@@ -76,10 +76,10 @@ resource "cloudflare_r2_bucket_lock" "backups" {
   account_id   = local.account_id
   bucket_name  = cloudflare_r2_bucket.backups.name
   jurisdiction = local.jurisdiction
-  rules = [for prefix, days in local.backup_lock_days : {
-    id        = "retain-${trimsuffix(prefix, "/")}"
+  rules = [for name, lock in local.backup_locks : {
+    id        = "retain-${name}"
     enabled   = true
-    prefix    = prefix
-    condition = { type = "Age", max_age_seconds = days * local.seconds_per_day }
+    prefix    = lock.prefix
+    condition = { type = "Age", max_age_seconds = lock.days * local.seconds_per_day }
   }]
 }
