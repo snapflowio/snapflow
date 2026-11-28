@@ -9,16 +9,18 @@
 
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { SettingsModule } from '../settings/settings.module';
 import { AdminUserController } from './controllers/admin-user.controller';
 import { UserController } from './controllers/user.controller';
 import { User } from './entities/user.entity';
 import { AdminUserService } from './services/admin-user.service';
 import { UserService } from './services/user.service';
+import { UserAccessService } from './services/user-access.service';
 
 @Module({
-	imports: [MikroOrmModule.forFeature([User])],
+	imports: [MikroOrmModule.forFeature([User]), SettingsModule],
 	controllers: [UserController, AdminUserController],
-	providers: [UserService, AdminUserService],
-	exports: [UserService],
+	providers: [UserService, UserAccessService, AdminUserService],
+	exports: [UserService, UserAccessService],
 })
 export class UserModule {}

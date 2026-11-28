@@ -44,6 +44,7 @@ const NATURALLY_IDEMPOTENT = [
 	'AdminAbuseReportController.recordCounterNoticeForwarded',
 	'AdminAbuseReportController.recordCourtAction',
 	'AdminPaymentChannelRefundController.record',
+	'AdminUserController.setAccess',
 	'AdminUserController.setRestrictedEvidenceAccess',
 	'AbuseAppealController.appeal',
 	'AbuseReportController.submit',

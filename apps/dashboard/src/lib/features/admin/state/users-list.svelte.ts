@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AdminUser } from '@snapflow/api-client';
+import { type AdminUser, UserAccessStatus } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
 	createQuery,
@@ -16,6 +16,7 @@ import {
 import {
 	adminUserQueryOptions,
 	adminUsersInfiniteQueryOptions,
+	adminWaitlistQueryOptions,
 } from '#lib/api/admin/users.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import {
@@ -30,6 +31,7 @@ import {
 	adminServerSort,
 } from '#lib/features/admin/lib/admin-list.ts';
 import {
+	USER_ACCESS_LABELS,
 	USER_FILTER_KEYS,
 	USER_PANEL_PARAM,
 	USER_ROLE_LABELS,
@@ -65,6 +67,13 @@ export class UsersList {
 				values: this.#params.current.status,
 				onChange: (status) => void this.#params.update({ status }),
 			}),
+			adminFilter({
+				id: 'access',
+				label: 'Waitlist',
+				options: adminFilterOptions(USER_ACCESS_LABELS),
+				values: this.#params.current.access,
+				onChange: (access) => void this.#params.update({ access }),
+			}),
 		],
 	});
 	readonly usersQuery = createInfiniteQuery(() => ({
@@ -73,6 +82,7 @@ export class UsersList {
 			query: this.#params.current.q.trim() || undefined,
 			roles: this.#params.current.role,
 			statuses: this.#params.current.status,
+			accessStatuses: this.#params.current.access,
 			...adminServerSort(
 				USER_SORT_FIELDS,
 				this.#params.current.sort,
@@ -83,6 +93,10 @@ export class UsersList {
 		placeholderData: keepPreviousData,
 	}));
 	readonly actions = new AdminUserActions(() => this.panel.close());
+	readonly waitlistQuery = createQuery(() => adminWaitlistQueryOptions());
+
+	showWaitlist = (): void =>
+		void this.#params.update({ access: [UserAccessStatus.Pending] });
 
 	readonly users: readonly AdminUser[] = $derived.by(() =>
 		adminPageItems(this.usersQuery.data)

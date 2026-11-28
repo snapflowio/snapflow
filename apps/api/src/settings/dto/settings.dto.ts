@@ -16,13 +16,24 @@ import {
 	AbuseEnforcementMode,
 	DrainingMode,
 	EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM,
+	SignupMode,
 } from '../constants/settings.constants';
 import type { SettingsSnapshot } from '../types/settings.types';
 
 const NULLABLE_STRING = { type: String, nullable: true } as const;
 
+export const SIGNUP_MODE_DESCRIPTION =
+	'Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.';
+
 @ApiSchema({ name: 'Settings' })
 export class SettingsDto {
+	@ApiProperty({
+		enum: SignupMode,
+		enumName: 'SignupMode',
+		description: SIGNUP_MODE_DESCRIPTION,
+	})
+	signupMode: SignupMode;
+
 	@ApiProperty({
 		...NULLABLE_STRING,
 		description: 'Image every installation imports as its default snapshot',

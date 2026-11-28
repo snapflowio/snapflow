@@ -8,6 +8,8 @@
  */
 
 import Ban from '@lucide/svelte/icons/ban';
+import CircleCheck from '@lucide/svelte/icons/circle-check';
+import CircleX from '@lucide/svelte/icons/circle-x';
 import Copy from '@lucide/svelte/icons/copy';
 import FileLock from '@lucide/svelte/icons/file-lock';
 import LogOut from '@lucide/svelte/icons/log-out';
@@ -15,15 +17,21 @@ import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import ShieldOff from '@lucide/svelte/icons/shield-off';
 import VenetianMask from '@lucide/svelte/icons/venetian-mask';
-import type { AdminUser } from '@snapflow/api-client';
+import {
+	type AdminUser,
+	UserAccessDecision,
+	UserAccessStatus,
+} from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
 	type AdminUserBan,
+	approveWaitlistMutationOptions,
 	banUserMutationOptions,
 	impersonateUserMutationOptions,
 	removeUserMutationOptions,
 	revokeUserSessionsMutationOptions,
 	setRestrictedEvidenceAccessMutationOptions,
+	setUserAccessMutationOptions,
 	setUserRoleMutationOptions,
 	unbanUserMutationOptions,
 } from '#lib/api/admin/users.ts';
@@ -47,6 +55,14 @@ export function isAdminUser(user: AdminUser): boolean {
 	return hasAuthRole(user.role, AUTH_ROLE.ADMIN);
 }
 
+export function canApproveAccess(user: AdminUser): boolean {
+	return user.accessStatus !== UserAccessStatus.Approved;
+}
+
+export function canRejectAccess(user: AdminUser): boolean {
+	return user.accessStatus === UserAccessStatus.Pending;
+}
+
 export function secondFactorLabel(user: AdminUser): string {
 	if (user.twoFactorEnabled && user.passkeyRegistered)
 		return 'TOTP and passkey';
@@ -60,6 +76,7 @@ export class AdminUserActions {
 	readonly #onRemoved: (user: AdminUser) => void;
 	dialog = $state.raw<AdminUserDialog | null>(null);
 	impersonatingId = $state<string | null>(null);
+	waitlistOpen = $state(false);
 
 	readonly setRole = createMutation(() => setUserRoleMutationOptions());
 	readonly ban = createMutation(() => banUserMutationOptions());
@@ -70,6 +87,10 @@ export class AdminUserActions {
 	readonly remove = createMutation(() => removeUserMutationOptions());
 	readonly restrictedEvidence = createMutation(() =>
 		setRestrictedEvidenceAccessMutationOptions()
+	);
+	readonly access = createMutation(() => setUserAccessMutationOptions());
+	readonly approveWaitlist = createMutation(() =>
+		approveWaitlistMutationOptions()
 	);
 	readonly impersonate = createMutation(() => ({
 		...impersonateUserMutationOptions(),
@@ -95,6 +116,21 @@ export class AdminUserActions {
 	close = (): void => {
 		this.dialog = null;
 	};
+
+	approve = (user: AdminUser): void => {
+		this.access.mutate({ users: [user], status: UserAccessDecision.Approved });
+	};
+
+	reject = (user: AdminUser): void => {
+		this.access.mutate({ users: [user], status: UserAccessDecision.Rejected });
+	};
+
+	confirmApproveWaitlist = (count: number): Promise<unknown> =>
+		this.approveWaitlist.mutateAsync(count, {
+			onSuccess: () => {
+				this.waitlistOpen = false;
+			},
+		});
 
 	startImpersonation = (user: AdminUser): void => {
 		if (this.impersonatingId !== null) return;
@@ -139,6 +175,20 @@ export class AdminUserActions {
 		const self = this.isSelf(user);
 		const admin = isAdminUser(user);
 		return [
+			{
+				icon: CircleCheck,
+				label: 'Approve',
+				onSelect: () => this.approve(user),
+				disabled: this.access.isPending,
+				visible: canApproveAccess(user),
+			},
+			{
+				icon: CircleX,
+				label: 'Reject',
+				onSelect: () => this.reject(user),
+				disabled: this.access.isPending,
+				visible: canRejectAccess(user),
+			},
 			{
 				icon: VenetianMask,
 				label: 'Impersonate',

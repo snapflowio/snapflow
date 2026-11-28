@@ -31,6 +31,14 @@ const ENTRY_COPY = {
 	},
 } as const;
 
+const WAITLIST_COPY = {
+	...ENTRY_COPY['sign-up'],
+	title: 'Join the waitlist',
+	description:
+		'We are letting people in a few at a time. Verify your email to save your spot.',
+	submitLabel: 'Join the waitlist',
+} as const;
+
 type AuthEntryMode = keyof typeof ENTRY_COPY;
 
 interface AuthEntryPanelProps {
@@ -50,11 +58,16 @@ function socialErrorMessage(
 </script>
 
 <script lang="ts">
-import { getPublicConfig } from '#lib/api/public-config.ts';
+import { SignupMode } from '@snapflow/api-client';
+import { getPublicConfig, getWebsiteLinks } from '#lib/api/public-config.ts';
 import AuthAlternativeSignIn from '#lib/features/auth/components/sign-in/auth-alternative-sign-in.svelte';
 import AuthEmailOtpForm, {
 	type EmailOtpStage,
 } from '#lib/features/auth/components/sign-in/auth-email-otp-form.svelte';
+import {
+	isAwaitingApproval,
+	signupClosedFor,
+} from '#lib/features/auth/lib/account-access.ts';
 import {
 	authEntryHref,
 	normalizeAuthReturnTo,
@@ -65,6 +78,7 @@ import LegalConsentLine from '#lib/features/legal/components/legal-consent-line.
 import AuthFormMessage from './auth-form-message.svelte';
 import AuthHeader from './auth-header.svelte';
 import AuthNavPrompt from './auth-nav-prompt.svelte';
+import AuthStatusCard from './auth-status-card.svelte';
 
 let {
 	errorCode,
@@ -75,15 +89,39 @@ let {
 }: AuthEntryPanelProps = $props();
 
 const auth = getAuth();
-const humanVerification = new HumanVerification(
-	getPublicConfig().humanVerification
-);
+const publicConfig = getPublicConfig();
+const { homeHref } = getWebsiteLinks();
+const humanVerification = new HumanVerification(publicConfig.humanVerification);
 const target = $derived(signedInTo ?? normalizeAuthReturnTo(returnTo));
-const copy = $derived(ENTRY_COPY[mode]);
+const signingUp = $derived(mode === 'sign-up');
+const signupClosed = $derived(
+	signingUp && signupClosedFor(publicConfig.signupMode, returnTo)
+);
+const copy = $derived(
+	signingUp && publicConfig.signupMode === SignupMode.Waitlist
+		? WAITLIST_COPY
+		: ENTRY_COPY[mode]
+);
 const authenticated = $derived(Boolean(auth.user));
 
 let stage = $state<EmailOtpStage>('email');
 let email = $state('');
+let redirectErrorDismissed = $state(false);
+const awaitingApproval = $derived(
+	stage === 'waitlisted' ||
+		(stage === 'email' &&
+			!redirectErrorDismissed &&
+			isAwaitingApproval(errorCode))
+);
+const redirectError = $derived(
+	errorCode && !isAwaitingApproval(errorCode) ? errorCode : undefined
+);
+
+function startOver() {
+	redirectErrorDismissed = true;
+	stage = 'email';
+	email = '';
+}
 </script>
 
 {#snippet submitConsent()}
@@ -91,55 +129,79 @@ let email = $state('');
 {/snippet}
 
 <div>
-	<div class="flex flex-col gap-8">
-		{#if stage === 'email'}
-			<AuthHeader title={copy.title} description={copy.description} />
-		{:else if stage === 'code'}
-			<AuthHeader
-				title="Verify your email"
-				description={`A verification code has been sent to ${email.trim() || 'your email'}`}
-			/>
-		{:else}
-			<AuthHeader
-				title="Email verified"
-				description="Your email has been verified. Redirecting..."
-			/>
-		{/if}
-		<div class="flex flex-col gap-y-4">
-			{#if stage === 'email'}
-				{#if errorCode}
-					<AuthFormMessage type="error">
-						{socialErrorMessage(errorCode, errorDescription)}
-					</AuthFormMessage>
-				{/if}
-				<AuthAlternativeSignIn
-					onSignedIn={auth.refetch}
-					returnTo={target}
-					socialConsent={copy.consentAtButtons}
-				/>
-			{/if}
-			<AuthEmailOtpForm
-				bind:stage
-				bind:email
-				{humanVerification}
-				collectName={mode === 'sign-up'}
-				submitLabel={copy.submitLabel}
-				disabled={authenticated}
-				onSignedIn={auth.refetch}
-				legal={copy.consentAtButtons ? submitConsent : undefined}
+	{#if signupClosed}
+		<div class="flex flex-col gap-8">
+			<AuthStatusCard
+				title="Sign-ups are closed"
+				description="Snapflow is not taking new accounts right now. If a team invited you, open the link in your invitation email."
+				actions={[
+					{ label: 'Sign in', href: authEntryHref(Path.LOGIN, returnTo) },
+					{ label: 'Back to Snapflow', href: homeHref },
+				]}
 			/>
 		</div>
-		{#if stage === 'email'}
-			{#if !copy.consentAtButtons}
-				<LegalConsentLine action="signing in" />
-			{/if}
-			<AuthNavPrompt
-				prompt={copy.prompt}
-				href={authEntryHref(copy.crossPath, returnTo)}
-				linkLabel={copy.linkLabel}
+	{:else if awaitingApproval}
+		<div class="flex flex-col gap-8">
+			<AuthStatusCard
+				title="You're on the waitlist"
+				description={`We'll email ${email.trim() || 'you'} as soon as your account is ready. There's nothing else to do for now.`}
+				actions={[
+					{ label: 'Back to Snapflow', href: homeHref },
+					{ label: 'Use a different email', onSelect: startOver },
+				]}
 			/>
-		{/if}
-	</div>
+		</div>
+	{:else}
+		<div class="flex flex-col gap-8">
+			{#if stage === 'email'}
+				<AuthHeader title={copy.title} description={copy.description} />
+			{:else if stage === 'code'}
+				<AuthHeader
+					title="Verify your email"
+					description={`A verification code has been sent to ${email.trim() || 'your email'}`}
+				/>
+			{:else}
+				<AuthHeader
+					title="Email verified"
+					description="Your email has been verified. Redirecting..."
+				/>
+			{/if}
+			<div class="flex flex-col gap-y-4">
+				{#if stage === 'email'}
+					{#if redirectError && !redirectErrorDismissed}
+						<AuthFormMessage type="error">
+							{socialErrorMessage(redirectError, errorDescription)}
+						</AuthFormMessage>
+					{/if}
+					<AuthAlternativeSignIn
+						onSignedIn={auth.refetch}
+						returnTo={target}
+						socialConsent={copy.consentAtButtons}
+					/>
+				{/if}
+				<AuthEmailOtpForm
+					bind:stage
+					bind:email
+					{humanVerification}
+					collectName={mode === 'sign-up'}
+					submitLabel={copy.submitLabel}
+					disabled={authenticated}
+					onSignedIn={auth.refetch}
+					legal={copy.consentAtButtons ? submitConsent : undefined}
+				/>
+			</div>
+			{#if stage === 'email'}
+				{#if !copy.consentAtButtons}
+					<LegalConsentLine action="signing in" />
+				{/if}
+				<AuthNavPrompt
+					prompt={copy.prompt}
+					href={authEntryHref(copy.crossPath, returnTo)}
+					linkLabel={copy.linkLabel}
+				/>
+			{/if}
+		</div>
+	{/if}
 	<div
 		class={humanVerification.interactive ? 'mt-6' : undefined}
 		{@attach humanVerification.widget}

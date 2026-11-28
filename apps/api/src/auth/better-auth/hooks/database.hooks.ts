@@ -15,6 +15,7 @@ import type { OrganizationService } from '../../../organization/services/organiz
 import type { OrganizationSuspensionService } from '../../../organization/services/organization-suspension.service';
 import type { PersonalOrganizationService } from '../../../organization/services/personal-organization.service';
 import { UserEvents } from '../../../user/constants/user-events.constants';
+import { UserAccessStatus } from '../../../user/enums/user-access-status.enum';
 import { UserBannedEvent } from '../../../user/events/user-banned.event';
 import type { UserService } from '../../../user/services/user.service';
 import { isBanActive } from '../../../user/utils/user-ban.util';
@@ -29,12 +30,21 @@ import {
 	assertSignUpRegionAllowed,
 	type SanctionedRegionDependencies,
 } from '../account/sanctioned-region';
-import { SECOND_FACTOR_VERIFIED_AT_FIELD } from '../schema/additional-fields';
+import {
+	assertSessionAccess,
+	signupAccessStatus,
+	type UserAccessDependencies,
+} from '../account/user-access';
+import {
+	ACCESS_STATUS_FIELD,
+	SECOND_FACTOR_VERIFIED_AT_FIELD,
+} from '../schema/additional-fields';
 import { auditImpersonation } from './impersonation-audit.hook';
 
 export interface AuthDatabaseHookDependencies
 	extends DisposableEmailDependencies,
-		SanctionedRegionDependencies {
+		SanctionedRegionDependencies,
+		UserAccessDependencies {
 	auditService: AuditService;
 	eventEmitter: EventEmitter2;
 	organizations: Pick<
@@ -57,6 +67,7 @@ export function createAuthDatabaseHooks({
 	organizations,
 	personalOrganizations,
 	suspensions,
+	userAccess,
 	userService,
 }: AuthDatabaseHookDependencies): NonNullable<
 	BetterAuthOptions['databaseHooks']
@@ -64,18 +75,25 @@ export function createAuthDatabaseHooks({
 	return {
 		session: {
 			create: {
-				before: async (session, context) => ({
-					data: {
-						...session,
-						activeOrganizationId:
-							await organizations.resolveInitialActiveOrganizationId(
-								session.userId
-							),
-						...(context?.path === AUTH_PATH.PASSKEY_VERIFY_AUTHENTICATION && {
-							[SECOND_FACTOR_VERIFIED_AT_FIELD]: new Date(),
-						}),
-					},
-				}),
+				before: async (session, context) => {
+					await assertSessionAccess(
+						{ userAccess },
+						session.userId,
+						context?.path
+					);
+					return {
+						data: {
+							...session,
+							activeOrganizationId:
+								await organizations.resolveInitialActiveOrganizationId(
+									session.userId
+								),
+							...(context?.path === AUTH_PATH.PASSKEY_VERIFY_AUTHENTICATION && {
+								[SECOND_FACTOR_VERIFIED_AT_FIELD]: new Date(),
+							}),
+						},
+					};
+				},
 				after: (session, context) =>
 					auditImpersonation(auditService, session, context),
 			},
@@ -91,9 +109,19 @@ export function createAuthDatabaseHooks({
 		},
 		user: {
 			create: {
-				before: (user, context) => {
+				before: async (user, context) => {
 					assertSignUpRegionAllowed({ geoIp }, context?.headers);
-					return assertPermanentEmail({ disposableEmails }, user.email);
+					await assertPermanentEmail({ disposableEmails }, user.email);
+					return {
+						data: {
+							...user,
+							[ACCESS_STATUS_FIELD]: await signupAccessStatus(
+								{ userAccess },
+								user.email,
+								isSelfServiceSignup(context?.path)
+							),
+						},
+					};
 				},
 				after: async (user, context) => {
 					await userService.completeAuthenticationProvisioning(
@@ -101,6 +129,9 @@ export function createAuthDatabaseHooks({
 						isSelfServiceSignup(context?.path)
 					);
 					await personalOrganizations.ensure(user.id);
+					if (user[ACCESS_STATUS_FIELD] === UserAccessStatus.PENDING) {
+						await userAccess.notifyWaitlisted(user);
+					}
 				},
 			},
 			update: {

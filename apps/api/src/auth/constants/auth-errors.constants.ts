@@ -24,4 +24,19 @@ export const AUTH_ERROR = {
 		code: 'SANCTIONED_REGION',
 		message: SANCTIONED_REGION_MESSAGE,
 	},
+	SIGNUP_CLOSED: {
+		code: 'SIGNUP_CLOSED',
+		message:
+			'Snapflow is not taking new sign-ups right now. If a team invited you, sign up with the email address the invitation was sent to.',
+	},
+	ACCOUNT_PENDING_APPROVAL: {
+		code: 'ACCOUNT_PENDING_APPROVAL',
+		message:
+			"You're on the Snapflow waitlist. We'll email you as soon as your account is ready.",
+	},
+	ACCOUNT_NOT_APPROVED: {
+		code: 'ACCOUNT_NOT_APPROVED',
+		message:
+			'Your Snapflow account was not approved. Contact support@snapflow.io if you think this is a mistake.',
+	},
 } as const;

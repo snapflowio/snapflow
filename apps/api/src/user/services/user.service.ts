@@ -21,6 +21,7 @@ import { assertCurrentVersion } from '../../legal/utils/legal-version.util';
 import { UserEvents } from '../constants/user-events.constants';
 import { User } from '../entities/user.entity';
 import { SystemRole } from '../enums/system-role.enum';
+import { UserAccessStatus } from '../enums/user-access-status.enum';
 import { UserErrorCode } from '../enums/user-error-code.enum';
 import { UserAuthorizationChangedEvent } from '../events/user-authorization-changed.event';
 import { UserDeletedEvent } from '../events/user-deleted.event';
@@ -88,6 +89,7 @@ export class UserService {
 			async (manager) => {
 				const user = await manager.findOneOrFail(User, { id: userId });
 				user.role = SystemRole.ADMIN;
+				user.accessStatus = UserAccessStatus.APPROVED;
 				user.emailVerified = true;
 				user.restrictedEvidenceAccess = true;
 			},

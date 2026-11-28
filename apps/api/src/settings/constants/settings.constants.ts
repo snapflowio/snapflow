@@ -20,6 +20,13 @@ export const DrainingMode = {
 } as const;
 export type DrainingMode = (typeof DrainingMode)[keyof typeof DrainingMode];
 
+export const SignupMode = {
+	OPEN: 'open',
+	WAITLIST: 'waitlist',
+	CLOSED: 'closed',
+} as const;
+export type SignupMode = (typeof SignupMode)[keyof typeof SignupMode];
+
 export const SETTINGS_WAKE = {
 	topic: 'settings',
 	id: 'current',
@@ -162,6 +169,7 @@ const DEFAULT_ORGANIZATION_QUOTA = {
 } as const;
 
 export const SETTINGS_DEFAULTS = {
+	signupMode: SignupMode.WAITLIST,
 	defaultSnapshot: null,
 	defaultSandboxClass: SandboxClass.LINUX_VM,
 	sandboxDefaultLimitedNetworkEgress: false,

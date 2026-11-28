@@ -51,6 +51,7 @@ export enum AuditAction {
 	RECORD_ABUSE_COURT_ACTION = 'record_abuse_court_action',
 	RECORD_ABUSE_COUNTER_NOTICE_FORWARDED = 'record_abuse_counter_notice_forwarded',
 	SET_RESTRICTED_EVIDENCE_ACCESS = 'set_restricted_evidence_access',
+	SET_USER_ACCESS = 'set_user_access',
 	ROTATE_SECRET = 'rotate_secret',
 	SEND_TEST = 'send_test',
 	RESEND = 'resend',

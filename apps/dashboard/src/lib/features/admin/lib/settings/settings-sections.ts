@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { AbuseEnforcementMode } from '@snapflow/api-client';
+import { AbuseEnforcementMode, SignupMode } from '@snapflow/api-client';
 import { quantitySetting, type SettingsSection } from './setting-fields.ts';
 import { SETTING_UNITS } from './setting-units.ts';
 import {
@@ -18,6 +18,28 @@ import {
 } from './settings-validators.ts';
 
 const EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM = 64;
+
+const SIGNUP_MODE_LABEL = {
+	[SignupMode.Open]: 'Open',
+	[SignupMode.Waitlist]: 'Waitlist',
+	[SignupMode.Closed]: 'Closed',
+} as const satisfies Record<SignupMode, string>;
+
+export const SIGNUP_SECTION: SettingsSection = {
+	title: 'Sign-ups',
+	note: 'Open lets anyone in. Waitlist creates accounts that wait for approval under Users. Closed turns new sign-ups away. People invited to an organization always get in.',
+	fields: [
+		{
+			kind: 'choice',
+			name: 'signupMode',
+			label: 'New accounts',
+			options: Object.values(SignupMode).map((mode) => ({
+				label: SIGNUP_MODE_LABEL[mode],
+				value: mode,
+			})),
+		},
+	],
+};
 
 export const QUOTA_SECTION: SettingsSection = {
 	title: 'Per-sandbox defaults',

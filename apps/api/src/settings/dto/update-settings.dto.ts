@@ -44,7 +44,9 @@ import {
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
 	SETTINGS_POSITIVE_MINIMUM,
+	SignupMode,
 } from '../constants/settings.constants';
+import { SIGNUP_MODE_DESCRIPTION } from './settings.dto';
 
 const MINIMUM_QUANTITY = 0;
 
@@ -113,6 +115,15 @@ function OptionalNullable(description: string) {
 
 @ApiSchema({ name: 'UpdateSettings' })
 export class UpdateSettingsDto {
+	@ApiPropertyOptional({
+		enum: SignupMode,
+		enumName: 'SignupMode',
+		description: SIGNUP_MODE_DESCRIPTION,
+	})
+	@IsOptional()
+	@IsEnum(SignupMode)
+	signupMode?: SignupMode;
+
 	@OptionalNullable('Image imported as the default snapshot')
 	@IsString()
 	@IsNotEmpty()

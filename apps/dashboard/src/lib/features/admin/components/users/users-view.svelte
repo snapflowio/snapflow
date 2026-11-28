@@ -29,6 +29,7 @@ import { timestampCell } from '#lib/components/resource/table/rich-cells.ts';
 import TableFooter from '#lib/components/resource/table/table-footer.svelte';
 import IdentityTile from '#lib/components/ui/avatar/identity-tile.svelte';
 import Badge from '#lib/components/ui/badge.svelte';
+import Chip from '#lib/components/ui/chip/chip.svelte';
 import { chipContentGap } from '#lib/components/ui/chip/chip-chrome.ts';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import OverflowText from '#lib/components/ui/overflow/overflow-text.svelte';
@@ -49,6 +50,7 @@ import {
 	adminTableError,
 	isAdminNotFound,
 } from '#lib/features/admin/lib/admin-load-error.ts';
+import { userStatusBadge } from '#lib/features/admin/lib/users-list.ts';
 import {
 	isAdminUser,
 	secondFactorLabel,
@@ -57,6 +59,7 @@ import { UsersList } from '#lib/features/admin/state/users-list.svelte.ts';
 import { countLabel } from '#lib/utils/format.ts';
 
 const list = new UsersList();
+const waitlistPending = $derived(list.waitlistQuery.data?.pending ?? 0);
 
 const column = resourceColumnHelper<AdminUser>();
 const columns = [
@@ -75,7 +78,7 @@ const columns = [
 				label: isAdminUser(row.original) ? 'Admin' : 'User',
 			}),
 	}),
-	column.accessor('banned', {
+	column.accessor((user) => userStatusBadge(user).label, {
 		id: 'status',
 		header: 'Status',
 		meta: STATUS_COLUMN,
@@ -128,9 +131,26 @@ const columns = [
 {/snippet}
 
 {#snippet statusCell(user: AdminUser)}
-	<Badge size="sm" variant={user.banned ? 'error' : 'success'}>
-		{user.banned ? 'Banned' : 'Active'}
-	</Badge>
+	{const status = $derived(userStatusBadge(user))}
+	<Badge size="sm" variant={status.variant}>{status.label}</Badge>
+{/snippet}
+
+{#snippet waitlistControls()}
+	{#if waitlistPending > 0}
+		<Chip variant="secondary" size="compact" onclick={list.showWaitlist}>
+			{countLabel(waitlistPending, 'person', 'people')}
+			waiting
+		</Chip>
+		<Chip
+			variant="primary"
+			size="compact"
+			onclick={() => {
+				list.actions.waitlistOpen = true;
+			}}
+		>
+			Approve…
+		</Chip>
+	{/if}
 {/snippet}
 
 {#snippet actionsCell(user: AdminUser)}
@@ -208,6 +228,7 @@ const columns = [
 		title="Users"
 		controls={list.controls}
 		searchPlaceholder="Search users"
+		trailing={waitlistControls}
 	/>
 	<ResourceRowContextMenu
 		actionsFor={(rowId) => (rowId === null ? [] : list.userRowActions(rowId))}
@@ -244,4 +265,4 @@ const columns = [
 		)}
 	/>
 </Resource>
-<AdminUserDialogs actions={list.actions} />
+<AdminUserDialogs actions={list.actions} {waitlistPending} />

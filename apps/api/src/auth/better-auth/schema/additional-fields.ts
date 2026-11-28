@@ -7,8 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+export const ACCESS_STATUS_FIELD = 'accessStatus';
+
 export const USER_ADDITIONAL_FIELDS = {
 	bannedAt: { type: 'date', required: false, input: false },
+	[ACCESS_STATUS_FIELD]: { type: 'string', required: false, input: false },
 } as const;
 
 export const SECOND_FACTOR_VERIFIED_AT_FIELD = 'secondFactorVerifiedAt';

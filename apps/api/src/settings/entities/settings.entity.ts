@@ -32,6 +32,7 @@ import {
 	SETTINGS_ID,
 	SETTINGS_POSITIVE_MINIMUM,
 	SETTINGS_RESOURCE_VERSION_INITIAL,
+	SignupMode,
 } from '../constants/settings.constants';
 
 const sqlList = (values: readonly string[]) =>
@@ -145,6 +146,10 @@ const booleanColumn = (fieldName: string) =>
 	expression: `"drainingMode" in (${sqlList(Object.values(DrainingMode))})`,
 })
 @Check({
+	name: 'CHK_settings_signup_mode',
+	expression: `"signupMode" in (${sqlList(Object.values(SignupMode))})`,
+})
+@Check({
 	name: 'CHK_settings_sandbox_class',
 	expression: `"defaultSandboxClass" in (${sqlList(Object.values(SandboxClass))})`,
 })
@@ -155,6 +160,13 @@ const booleanColumn = (fieldName: string) =>
 export class Settings {
 	@PrimaryKey({ type: 'integer', columnType: 'smallint', autoincrement: false })
 	id: number = SETTINGS_ID;
+
+	@Property({
+		type: 'string',
+		columnType: 'varchar',
+		fieldName: 'signupMode',
+	})
+	signupMode: SignupMode;
 
 	@Property({
 		type: 'string',

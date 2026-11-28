@@ -14,13 +14,15 @@ import {
 	type AdminUserActions,
 	isAdminUser,
 } from '#lib/features/admin/state/admin-user-actions.svelte.ts';
+import ApproveWaitlistModal from './approve-waitlist-modal.svelte';
 import BanUserModal from './ban-user-modal.svelte';
 
 interface AdminUserDialogsProps {
 	actions: AdminUserActions;
+	waitlistPending: number;
 }
 
-let { actions }: AdminUserDialogsProps = $props();
+let { actions, waitlistPending }: AdminUserDialogsProps = $props();
 
 const dialog = $derived(actions.dialog);
 const email = $derived(dialog?.user.email ?? 'this user');
@@ -114,4 +116,14 @@ function setDialogOpen(open: boolean) {
 	pending={actions.ban.isPending}
 	onBan={actions.confirmBan}
 	onClose={actions.close}
+/>
+
+<ApproveWaitlistModal
+	open={actions.waitlistOpen}
+	pending={waitlistPending}
+	busy={actions.approveWaitlist.isPending}
+	onApprove={actions.confirmApproveWaitlist}
+	onClose={() => {
+		actions.waitlistOpen = false;
+	}}
 />
