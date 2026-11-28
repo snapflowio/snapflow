@@ -401,7 +401,9 @@ func (e AdminUserStatus) Valid() bool {
 const (
 	ApiErrorCodeACCOUNTHASLIVERESOURCES                   ApiErrorCode = "ACCOUNT_HAS_LIVE_RESOURCES"
 	ApiErrorCodeACCOUNTHOLDSFUNDS                         ApiErrorCode = "ACCOUNT_HOLDS_FUNDS"
+	ApiErrorCodeACCOUNTNOTAPPROVED                        ApiErrorCode = "ACCOUNT_NOT_APPROVED"
 	ApiErrorCodeACCOUNTOWNSSHAREDORGANIZATIONS            ApiErrorCode = "ACCOUNT_OWNS_SHARED_ORGANIZATIONS"
+	ApiErrorCodeACCOUNTPENDINGAPPROVAL                    ApiErrorCode = "ACCOUNT_PENDING_APPROVAL"
 	ApiErrorCodeADMINMFAREQUIRED                          ApiErrorCode = "ADMIN_MFA_REQUIRED"
 	ApiErrorCodeAbuseCaseActionInvalid                    ApiErrorCode = "abuse_case_action_invalid"
 	ApiErrorCodeAbuseCaseNotFound                         ApiErrorCode = "abuse_case_not_found"
@@ -620,6 +622,7 @@ const (
 	ApiErrorCodeSETTINGNOTCONFIGURED                      ApiErrorCode = "SETTING_NOT_CONFIGURED"
 	ApiErrorCodeSETTINGSINVALID                           ApiErrorCode = "SETTINGS_INVALID"
 	ApiErrorCodeSETTINGSVERSIONCONFLICT                   ApiErrorCode = "SETTINGS_VERSION_CONFLICT"
+	ApiErrorCodeSIGNUPCLOSED                              ApiErrorCode = "SIGNUP_CLOSED"
 	ApiErrorCodeSanctionedRegion                          ApiErrorCode = "sanctioned_region"
 	ApiErrorCodeSanctionsScreeningUnavailable             ApiErrorCode = "sanctions_screening_unavailable"
 	ApiErrorCodeSandboxAbuseHold                          ApiErrorCode = "sandbox_abuse_hold"
@@ -742,7 +745,11 @@ func (e ApiErrorCode) Valid() bool {
 		return true
 	case ApiErrorCodeACCOUNTHOLDSFUNDS:
 		return true
+	case ApiErrorCodeACCOUNTNOTAPPROVED:
+		return true
 	case ApiErrorCodeACCOUNTOWNSSHAREDORGANIZATIONS:
+		return true
+	case ApiErrorCodeACCOUNTPENDINGAPPROVAL:
 		return true
 	case ApiErrorCodeADMINMFAREQUIRED:
 		return true
@@ -1179,6 +1186,8 @@ func (e ApiErrorCode) Valid() bool {
 	case ApiErrorCodeSETTINGSINVALID:
 		return true
 	case ApiErrorCodeSETTINGSVERSIONCONFLICT:
+		return true
+	case ApiErrorCodeSIGNUPCLOSED:
 		return true
 	case ApiErrorCodeSanctionedRegion:
 		return true
@@ -4165,6 +4174,27 @@ func (e SettlementParty) Valid() bool {
 	}
 }
 
+// Defines values for SignupMode.
+const (
+	SignupModeClosed   SignupMode = "closed"
+	SignupModeOpen     SignupMode = "open"
+	SignupModeWaitlist SignupMode = "waitlist"
+)
+
+// Valid indicates whether the value is a known member of the SignupMode enum.
+func (e SignupMode) Valid() bool {
+	switch e {
+	case SignupModeClosed:
+		return true
+	case SignupModeOpen:
+		return true
+	case SignupModeWaitlist:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SiweNonceVersion.
 const (
 	SiweNonceVersionN1 SiweNonceVersion = "1"
@@ -4378,6 +4408,45 @@ func (e UpdateBillingBudgetDtoMode) Valid() bool {
 	case UpdateBillingBudgetDtoModeAlert:
 		return true
 	case UpdateBillingBudgetDtoModeBlockNew:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserAccessDecision.
+const (
+	UserAccessDecisionApproved UserAccessDecision = "approved"
+	UserAccessDecisionRejected UserAccessDecision = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the UserAccessDecision enum.
+func (e UserAccessDecision) Valid() bool {
+	switch e {
+	case UserAccessDecisionApproved:
+		return true
+	case UserAccessDecisionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserAccessStatus.
+const (
+	UserAccessStatusApproved UserAccessStatus = "approved"
+	UserAccessStatusPending  UserAccessStatus = "pending"
+	UserAccessStatusRejected UserAccessStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the UserAccessStatus enum.
+func (e UserAccessStatus) Valid() bool {
+	switch e {
+	case UserAccessStatusApproved:
+		return true
+	case UserAccessStatusPending:
+		return true
+	case UserAccessStatusRejected:
 		return true
 	default:
 		return false
@@ -5522,6 +5591,11 @@ type AdminUpdateDockerRegistry struct {
 
 // AdminUser defines model for AdminUser.
 type AdminUser struct {
+	// AccessDecidedAt When an administrator last approved or rejected the account
+	AccessDecidedAt *time.Time `json:"accessDecidedAt"`
+
+	// AccessStatus Pending accounts are on the waitlist and cannot sign in until approved
+	AccessStatus  UserAccessStatus   `json:"accessStatus"`
 	BanExpires    *time.Time         `json:"banExpires"`
 	BanReason     *string            `json:"banReason"`
 	Banned        bool               `json:"banned"`
@@ -10482,6 +10556,9 @@ type PublicConfig struct {
 	ReceiptsAvailable bool                   `json:"receiptsAvailable"`
 	Settlement        PublicSettlementConfig `json:"settlement"`
 
+	// SignupMode How new accounts get in: open, through the waitlist, or not at all (closed)
+	SignupMode SignupMode `json:"signupMode"`
+
 	// SocialProviders Social sign-in providers enabled on this deployment
 	SocialProviders []SocialProvider `json:"socialProviders"`
 
@@ -11410,6 +11487,15 @@ type SetSnapshotGeneralStatusDto struct {
 	General bool `json:"general"`
 }
 
+// SetUserAccess defines model for SetUserAccess.
+type SetUserAccess struct {
+	// Status Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
+	Status UserAccessDecision `json:"status"`
+
+	// UserIds Users to approve or reject
+	UserIds []openapi_types.UUID `json:"userIds"`
+}
+
 // Settings defines model for Settings.
 type Settings struct {
 	// AbuseEnforcementMode Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes
@@ -11540,6 +11626,9 @@ type Settings struct {
 	// SettlementConfirmations Blocks the settlement chain must build on an escrow event before Snapflow indexes it
 	SettlementConfirmations float32 `json:"settlementConfirmations"`
 
+	// SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+	SignupMode SignupMode `json:"signupMode"`
+
 	// SpotCheckIntervalHoursCommunity Mean hours between Community spot checks
 	SpotCheckIntervalHoursCommunity float32 `json:"spotCheckIntervalHoursCommunity"`
 
@@ -11623,6 +11712,9 @@ type SignerScope struct {
 	// MaxFeeBps uint16; the highest voucher fee, in basis points of each claim, the customer consents to
 	MaxFeeBps int `json:"maxFeeBps"`
 }
+
+// SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+type SignupMode string
 
 // SiweNonce defines model for SiweNonce.
 type SiweNonce struct {
@@ -12275,6 +12367,9 @@ type UpdateSettings struct {
 	// SettlementConfirmations Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block
 	SettlementConfirmations *float32 `json:"settlementConfirmations,omitempty"`
 
+	// SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+	SignupMode *SignupMode `json:"signupMode,omitempty"`
+
 	// SpotCheckIntervalHoursCommunity Mean hours between Community spot checks
 	SpotCheckIntervalHoursCommunity *float32 `json:"spotCheckIntervalHoursCommunity,omitempty"`
 
@@ -12355,6 +12450,19 @@ type User struct {
 	// PublicKeys User public keys
 	PublicKeys []UserPublicKey `json:"publicKeys"`
 }
+
+// UserAccessDecision Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
+type UserAccessDecision string
+
+// UserAccessResult defines model for UserAccessResult.
+type UserAccessResult struct {
+	// Changed Users whose access changed; the others already had it
+	Changed float32     `json:"changed"`
+	Users   []AdminUser `json:"users"`
+}
+
+// UserAccessStatus defines model for UserAccessStatus.
+type UserAccessStatus string
 
 // UserPublicKey defines model for UserPublicKey.
 type UserPublicKey struct {
@@ -12560,6 +12668,13 @@ type VoucherMessage struct {
 
 // VoucherSigningMode defines model for VoucherSigningMode.
 type VoucherSigningMode string
+
+// Waitlist defines model for Waitlist.
+type Waitlist struct {
+	// Pending Accounts waiting for approval
+	Pending    float32    `json:"pending"`
+	SignupMode SignupMode `json:"signupMode"`
+}
 
 // WalletCall defines model for WalletCall.
 type WalletCall struct {
@@ -12854,6 +12969,9 @@ type AdminListUsersParams struct {
 
 	// Statuses Account statuses to include
 	Statuses *[]AdminUserStatus `form:"statuses,omitempty" json:"statuses,omitempty"`
+
+	// AccessStatuses Waitlist access statuses to include
+	AccessStatuses *[]UserAccessStatus `form:"accessStatuses,omitempty" json:"accessStatuses,omitempty"`
 
 	// Sort Field to sort by
 	Sort *AdminUserSortField `form:"sort,omitempty" json:"sort,omitempty"`
@@ -13739,6 +13857,9 @@ type AdminSetMaintenanceModeJSONRequestBody = SetMaintenanceMode
 
 // AdminSetSnapshotGeneralStatusJSONRequestBody defines body for AdminSetSnapshotGeneralStatus for application/json ContentType.
 type AdminSetSnapshotGeneralStatusJSONRequestBody = SetSnapshotGeneralStatusDto
+
+// AdminSetUserAccessJSONRequestBody defines body for AdminSetUserAccess for application/json ContentType.
+type AdminSetUserAccessJSONRequestBody = SetUserAccess
 
 // AdminSetRestrictedEvidenceAccessJSONRequestBody defines body for AdminSetRestrictedEvidenceAccess for application/json ContentType.
 type AdminSetRestrictedEvidenceAccessJSONRequestBody = SetRestrictedEvidenceAccess
@@ -15948,6 +16069,25 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /admin/users (the `AdminListUsers` operationId).
 	AdminListUsers(ctx context.Context, params *AdminListUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AdminSetUserAccessWithBody Approve or reject waitlisted users; approved users are emailed that they can sign in
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+	AdminSetUserAccessWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AdminSetUserAccess Approve or reject waitlisted users; approved users are emailed that they can sign in
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+	AdminSetUserAccess(ctx context.Context, body AdminSetUserAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AdminGetWaitlist Get the sign-up mode and how many accounts wait for approval
+	//
+	// Corresponds with GET /admin/users/waitlist (the `AdminGetWaitlist` operationId).
+	AdminGetWaitlist(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AdminGetUser Get a user
 	//
@@ -19027,6 +19167,55 @@ func (c *Client) AdminSetSnapshotGeneralStatus(ctx context.Context, id string, b
 // Corresponds with GET /admin/users (the `AdminListUsers` operationId).
 func (c *Client) AdminListUsers(ctx context.Context, params *AdminListUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAdminListUsersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AdminSetUserAccessWithBody Approve or reject waitlisted users; approved users are emailed that they can sign in
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+func (c *Client) AdminSetUserAccessWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminSetUserAccessRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AdminSetUserAccess Approve or reject waitlisted users; approved users are emailed that they can sign in
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+func (c *Client) AdminSetUserAccess(ctx context.Context, body AdminSetUserAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminSetUserAccessRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AdminGetWaitlist Get the sign-up mode and how many accounts wait for approval
+//
+// Corresponds with GET /admin/users/waitlist (the `AdminGetWaitlist` operationId).
+func (c *Client) AdminGetWaitlist(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAdminGetWaitlistRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -26755,6 +26944,18 @@ func NewAdminListUsersRequest(server string, params *AdminListUsersParams) (*htt
 
 		}
 
+		if params.AccessStatuses != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "accessStatuses", *params.AccessStatuses, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Sort != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
@@ -26783,6 +26984,73 @@ func NewAdminListUsersRequest(server string, params *AdminListUsersParams) (*htt
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAdminSetUserAccessRequest calls the generic AdminSetUserAccess builder with application/json body
+func NewAdminSetUserAccessRequest(server string, body AdminSetUserAccessJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAdminSetUserAccessRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewAdminSetUserAccessRequestWithBody constructs an http.Request for the AdminSetUserAccess method, with any body, and a specified content type
+func NewAdminSetUserAccessRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/users/access")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAdminGetWaitlistRequest constructs an http.Request for the AdminGetWaitlist method
+func NewAdminGetWaitlistRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/users/waitlist")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -38439,6 +38707,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /admin/users (the `AdminListUsers` operationId).
 	AdminListUsersWithResponse(ctx context.Context, params *AdminListUsersParams, reqEditors ...RequestEditorFn) (*AdminListUsersResult, error)
 
+	// AdminSetUserAccessWithBodyWithResponse Approve or reject waitlisted users; approved users are emailed that they can sign in
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+	AdminSetUserAccessWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AdminSetUserAccessResult, error)
+
+	// AdminSetUserAccessWithResponse Approve or reject waitlisted users; approved users are emailed that they can sign in
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+	AdminSetUserAccessWithResponse(ctx context.Context, body AdminSetUserAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*AdminSetUserAccessResult, error)
+
+	// AdminGetWaitlistWithResponse Get the sign-up mode and how many accounts wait for approval
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/users/waitlist (the `AdminGetWaitlist` operationId).
+	AdminGetWaitlistWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminGetWaitlistResult, error)
+
 	// AdminGetUserWithResponse Get a user
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -42910,6 +43199,88 @@ func (r AdminListUsersResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r AdminListUsersResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AdminSetUserAccessResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *UserAccessResult
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AdminSetUserAccessResult) GetJSON200() *UserAccessResult {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r AdminSetUserAccessResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminSetUserAccessResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminSetUserAccessResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AdminSetUserAccessResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AdminGetWaitlistResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Waitlist
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AdminGetWaitlistResult) GetJSON200() *Waitlist {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r AdminGetWaitlistResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AdminGetWaitlistResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AdminGetWaitlistResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AdminGetWaitlistResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -53691,6 +54062,45 @@ func (c *ClientWithResponses) AdminListUsersWithResponse(ctx context.Context, pa
 	return ParseAdminListUsersResult(rsp)
 }
 
+// AdminSetUserAccessWithBodyWithResponse Approve or reject waitlisted users; approved users are emailed that they can sign in
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+func (c *ClientWithResponses) AdminSetUserAccessWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AdminSetUserAccessResult, error) {
+	rsp, err := c.AdminSetUserAccessWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminSetUserAccessResult(rsp)
+}
+
+// AdminSetUserAccessWithResponse Approve or reject waitlisted users; approved users are emailed that they can sign in
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/users/access (the `AdminSetUserAccess` operationId).
+func (c *ClientWithResponses) AdminSetUserAccessWithResponse(ctx context.Context, body AdminSetUserAccessJSONRequestBody, reqEditors ...RequestEditorFn) (*AdminSetUserAccessResult, error) {
+	rsp, err := c.AdminSetUserAccess(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminSetUserAccessResult(rsp)
+}
+
+// AdminGetWaitlistWithResponse Get the sign-up mode and how many accounts wait for approval
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/users/waitlist (the `AdminGetWaitlist` operationId).
+func (c *ClientWithResponses) AdminGetWaitlistWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AdminGetWaitlistResult, error) {
+	rsp, err := c.AdminGetWaitlist(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAdminGetWaitlistResult(rsp)
+}
+
 // AdminGetUserWithResponse Get a user
 //
 // Returns a wrapper object for the known response body format(s).
@@ -59135,6 +59545,58 @@ func ParseAdminListUsersResult(rsp *http.Response) (*AdminListUsersResult, error
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest AdminUserPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAdminSetUserAccessResult parses an HTTP response from a AdminSetUserAccessWithResponse call
+func ParseAdminSetUserAccessResult(rsp *http.Response) (*AdminSetUserAccessResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminSetUserAccessResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest UserAccessResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAdminGetWaitlistResult parses an HTTP response from a AdminGetWaitlistWithResponse call
+func ParseAdminGetWaitlistResult(rsp *http.Response) (*AdminGetWaitlistResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AdminGetWaitlistResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Waitlist
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
