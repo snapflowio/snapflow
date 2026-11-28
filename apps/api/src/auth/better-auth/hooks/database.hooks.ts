@@ -76,11 +76,7 @@ export function createAuthDatabaseHooks({
 		session: {
 			create: {
 				before: async (session, context) => {
-					await assertSessionAccess(
-						{ userAccess },
-						session.userId,
-						context?.path
-					);
+					await assertSessionAccess({ userAccess }, session.userId, context);
 					return {
 						data: {
 							...session,

@@ -17,7 +17,7 @@ import {
 import { User } from '../../user/entities/user.entity';
 import { Organization } from './organization.entity';
 
-const PENDING_INVITATION_STATUS = 'pending';
+export const PENDING_INVITATION_STATUS = 'pending';
 
 @Entity({ tableName: 'invitation' })
 @Index({ name: 'invitation_email_index', properties: ['email'] })

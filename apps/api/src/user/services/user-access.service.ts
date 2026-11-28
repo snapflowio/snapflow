@@ -17,24 +17,25 @@ import {
 	EMAIL_CATEGORY,
 } from '../../infra/email/constants/email.constants';
 import { EmailService } from '../../infra/email/services/email.service';
+import {
+	Invitation,
+	PENDING_INVITATION_STATUS,
+} from '../../organization/entities/invitation.entity';
 import { SignupMode } from '../../settings/constants/settings.constants';
 import { SettingsService } from '../../settings/services/settings.service';
 import { USER_ACCESS_EMAIL } from '../constants/user-access.constants';
 import { User } from '../entities/user.entity';
 import { UserAccessStatus } from '../enums/user-access-status.enum';
 
-const PENDING_INVITATION_SQL = `
-	SELECT 1
-	FROM "invitation"
-	WHERE lower("email") = lower(?)
-	  AND "status" = 'pending'
-	  AND "expiresAt" > now()
-	LIMIT 1`;
+export interface StoredUserAccess {
+	email: string;
+	accessStatus: UserAccessStatus;
+}
 
-const ADMIT_PENDING_SQL = `
-	UPDATE "user"
-	SET "accessStatus" = ?, "accessDecidedAt" = now()
-	WHERE "id" = ? AND "accessStatus" = ?`;
+export interface UserAccessStore {
+	find(userId: string): Promise<StoredUserAccess | null>;
+	admit(userId: string): Promise<boolean>;
+}
 
 type AccessRecipient = Pick<User, 'id' | 'email'>;
 
@@ -58,23 +59,22 @@ export class UserAccessService {
 		return signupMode === SignupMode.WAITLIST ? UserAccessStatus.PENDING : null;
 	}
 
-	async sessionStatus(userId: string): Promise<UserAccessStatus> {
-		const user = await this.entityManager
-			.fork()
-			.findOne(User, { id: userId }, { fields: ['accessStatus', 'email'] });
-		if (!user) return UserAccessStatus.APPROVED;
+	async sessionStatus(
+		userId: string,
+		store: UserAccessStore = this.entityStore()
+	): Promise<UserAccessStatus> {
+		const user = await store.find(userId);
+		if (!user) return UserAccessStatus.REJECTED;
 		if (
 			user.accessStatus !== UserAccessStatus.PENDING ||
 			!(await this.admitsPending(user.email))
 		) {
 			return user.accessStatus;
 		}
-		await this.entityManager.execute(ADMIT_PENDING_SQL, [
-			UserAccessStatus.APPROVED,
-			userId,
-			UserAccessStatus.PENDING,
-		]);
-		return UserAccessStatus.APPROVED;
+		if (await store.admit(userId)) return UserAccessStatus.APPROVED;
+		return (
+			(await store.find(userId))?.accessStatus ?? UserAccessStatus.REJECTED
+		);
 	}
 
 	async notifyWaitlisted(user: AccessRecipient): Promise<void> {
@@ -102,11 +102,33 @@ export class UserAccessService {
 	}
 
 	private async hasPendingInvitation(email: string): Promise<boolean> {
-		const rows = await this.entityManager.execute<unknown[]>(
-			PENDING_INVITATION_SQL,
-			[email]
-		);
-		return rows.length > 0;
+		const count = await this.entityManager.fork().count(Invitation, {
+			email: email.toLowerCase(),
+			status: PENDING_INVITATION_STATUS,
+			expiresAt: { $gt: new Date() },
+		});
+		return count > 0;
+	}
+
+	private entityStore(): UserAccessStore {
+		const manager = this.entityManager.fork();
+		return {
+			find: (userId) =>
+				manager.findOne(
+					User,
+					{ id: userId },
+					{ fields: ['accessStatus', 'email'], disableIdentityMap: true }
+				),
+			admit: async (userId) =>
+				(await manager.nativeUpdate(
+					User,
+					{ id: userId, accessStatus: UserAccessStatus.PENDING },
+					{
+						accessStatus: UserAccessStatus.APPROVED,
+						accessDecidedAt: new Date(),
+					}
+				)) > 0,
+		};
 	}
 
 	private async notify(

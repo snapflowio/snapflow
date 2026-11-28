@@ -25,6 +25,7 @@ import {
 	IsUUID,
 	Max,
 	Min,
+	ValidateIf,
 	ValidateNested,
 } from 'class-validator';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
@@ -120,7 +121,7 @@ export class UpdateSettingsDto {
 		enumName: 'SignupMode',
 		description: SIGNUP_MODE_DESCRIPTION,
 	})
-	@IsOptional()
+	@ValidateIf((_, value) => value !== undefined)
 	@IsEnum(SignupMode)
 	signupMode?: SignupMode;
 

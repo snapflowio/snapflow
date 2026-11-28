@@ -136,7 +136,17 @@ const columns = [
 {/snippet}
 
 {#snippet waitlistControls()}
-	{#if waitlistPending > 0}
+	{#if list.waitlistQuery.isError}
+		<Chip
+			variant="destructive-secondary"
+			size="compact"
+			aria-busy={list.waitlistQuery.isFetching}
+			disabled={list.waitlistQuery.isFetching}
+			onclick={() => void list.waitlistQuery.refetch()}
+		>
+			Couldn't load the waitlist · Retry
+		</Chip>
+	{:else if waitlistPending > 0}
 		<Chip variant="secondary" size="compact" onclick={list.showWaitlist}>
 			{countLabel(waitlistPending, 'person', 'people')}
 			waiting

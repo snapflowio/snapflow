@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { FilterQuery } from '@mikro-orm/core';
+import { type FilterQuery, LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
@@ -121,11 +121,13 @@ export class AdminUserService {
 				const found = await manager.find(
 					User,
 					{ id: { $in: [...userIds] } },
-					{ orderBy: { createdAt: 'ASC', id: 'ASC' } }
+					{
+						orderBy: { createdAt: 'ASC', id: 'ASC' },
+						lockMode: LockMode.PESSIMISTIC_WRITE,
+					}
 				);
-				const missing = userIds.find(
-					(id) => !found.some((user) => user.id === id)
-				);
+				const foundIds = new Set(found.map((user) => user.id.toLowerCase()));
+				const missing = userIds.find((id) => !foundIds.has(id.toLowerCase()));
 				if (missing) {
 					throw new NotFoundException(userNotFound(missing));
 				}
