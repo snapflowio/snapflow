@@ -19,9 +19,9 @@ locals {
   backup_multipart_abort_days = 7
   backup_retention_days       = 30
   expiring_backup_prefixes    = ["openbao/"]
-  backup_lock_days = {
-    "postgres/" = 14
-    "openbao/"  = 14
-    "k3s/"      = 6
+  backup_locks = {
+    postgres-wals = { prefix = "postgres/snapflow-postgres/wals/", days = 14 }
+    openbao       = { prefix = "openbao/", days = 14 }
+    k3s           = { prefix = "k3s/", days = 6 }
   }
 }
