@@ -11,5 +11,5 @@ spec:
     web:
       path: /docs
     image:
-      tag: "" # {"$imagepolicy": "flux-system:snapflow-docs:tag"}
-      digest: "" # {"$imagepolicy": "flux-system:snapflow-docs:digest"}
+      tag: ${DOCS_IMAGE_TAG}
+      digest: ${DOCS_IMAGE_DIGEST}

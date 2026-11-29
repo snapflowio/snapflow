@@ -17,17 +17,12 @@ spec:
     name: alertmanager
   eventSeverity: error
   eventSources:
-    - kind: GitRepository
+    - kind: OCIRepository
       name: "*"
     - kind: OCIRepository
       name: "*"
+      namespace: snapflow
     - kind: Kustomization
-      name: "*"
-    - kind: ImageRepository
-      name: "*"
-    - kind: ImagePolicy
-      name: "*"
-    - kind: ImageUpdateAutomation
       name: "*"
     - kind: HelmRelease
       name: "*"
@@ -76,27 +71,3 @@ spec:
     - kind: HelmRepository
       name: "*"
       namespace: reloader
----
-apiVersion: notification.toolkit.fluxcd.io/v1beta3
-kind: Provider
-metadata:
-  name: github
-  namespace: flux-system
-spec:
-  type: github
-  address: https://github.com/snapflowio/snapflow
-  secretRef:
-    name: flux-system
----
-apiVersion: notification.toolkit.fluxcd.io/v1beta3
-kind: Alert
-metadata:
-  name: github-commit-status
-  namespace: flux-system
-spec:
-  providerRef:
-    name: github
-  eventSeverity: info
-  eventSources:
-    - kind: Kustomization
-      name: "*"

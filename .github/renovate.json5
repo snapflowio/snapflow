@@ -40,7 +40,7 @@
       automerge: false,
     },
     {
-      description: "Flux image automation pins Snapflow's own images",
+      description: "Snapflow's own images are pinned by the deploy workflow, not by Renovate",
       matchPackageNames: ["ghcr.io/snapflowio/**"],
       enabled: false,
     },

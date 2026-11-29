@@ -1,0 +1,54 @@
+name: Roll back
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit on main whose release to deploy again (full SHA)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Deploy the release of ${{ inputs.commit }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE: oci://ghcr.io/snapflowio/snapflow/deploy
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/deploy-tools
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point latest at the earlier release
+        run: |
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::commit must be a full 40 character SHA, got ${COMMIT}"
+            exit 1
+          fi
+          flux tag artifact "${RELEASE}:${COMMIT}" --tag latest
+          {
+            echo "### Rolled back to ${COMMIT}"
+            echo "Flux applies that release's manifests, chart and images within a few minutes."
+            echo "The next push to main publishes a new release and replaces it."
+          } >>"$GITHUB_STEP_SUMMARY"

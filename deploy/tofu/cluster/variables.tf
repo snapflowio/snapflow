@@ -4,11 +4,6 @@ variable "state_passphrase" {
   description = "Encrypts this configuration's state in R2; at least 16 characters, kept in the recovery kit"
 }
 
-variable "github_app_private_key_file" {
-  type        = string
-  description = "The snapflowio-automation GitHub App private key (.pem) Flux pulls the repository with"
-}
-
 variable "create_openbao_seal" {
   type        = bool
   default     = false

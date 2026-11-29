@@ -14,17 +14,26 @@ spec:
     - kustomize-controller
     - helm-controller
     - notification-controller
-    - image-reflector-controller
-    - image-automation-controller
   cluster:
     type: kubernetes
     multitenant: false
     networkPolicy: true
     domain: cluster.local
   sync:
-    kind: GitRepository
-    url: https://github.com/snapflowio/snapflow.git
-    ref: refs/heads/main
+    kind: OCIRepository
+    url: oci://ghcr.io/snapflowio/snapflow/deploy
+    ref: latest
     path: deploy/clusters/production
-    pullSecret: flux-system
-    provider: github
+  kustomize:
+    patches:
+      - target:
+          kind: OCIRepository
+          name: flux-system
+        patch: |
+          - op: add
+            path: /spec/verify
+            value:
+              provider: cosign
+              matchOIDCIdentity:
+                - issuer: ^https://token\.actions\.githubusercontent\.com$
+                  subject: ^https://github\.com/snapflowio/snapflow/\.github/workflows/deploy\.yml@refs/heads/main$

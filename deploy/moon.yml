@@ -178,7 +178,7 @@ tasks:
       runInCI: false
 
   status:
-    description: "Shows the state of every Flux stage, Helm release and image policy"
+    description: "Shows the state of every Flux stage and Helm release"
     command: "flux"
     args: ["get", "all", "--all-namespaces"]
     options:

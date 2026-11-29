@@ -12,42 +12,9 @@ patches:
       spec:
         interval: 10m
         timeout: 15m
-        chart:
-          spec:
-            chart: ./deploy/charts/snapflow
-            reconcileStrategy: Revision
-            sourceRef:
-              kind: GitRepository
-              name: flux-system
-              namespace: flux-system
+        chartRef:
+          kind: OCIRepository
+          name: snapflow-chart
+          namespace: snapflow
         values:
           imageNamespace: snapflowio/snapflow
-  - target:
-      group: image.toolkit.fluxcd.io
-      kind: ImageRepository
-    patch: |-
-      apiVersion: image.toolkit.fluxcd.io/v1
-      kind: ImageRepository
-      metadata:
-        name: _
-        labels:
-          app.kubernetes.io/part-of: snapflow
-      spec:
-        interval: 5m
-  - target:
-      group: image.toolkit.fluxcd.io
-      kind: ImagePolicy
-    patch: |-
-      apiVersion: image.toolkit.fluxcd.io/v1
-      kind: ImagePolicy
-      metadata:
-        name: _
-      spec:
-        interval: 5m
-        digestReflectionPolicy: Always
-        filterTags:
-          pattern: '^build-[a-f0-9]{40}-(?P<timestamp>[0-9]+)$'
-          extract: '$timestamp'
-        policy:
-          numerical:
-            order: asc

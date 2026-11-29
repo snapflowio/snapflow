@@ -143,5 +143,5 @@ jobs:
             echo "- Image: \`${IMAGE}\`"
             echo "- Tag: \`${IMAGE_TAG}\`"
             echo "- Digest: \`${DIGEST}\`"
-            echo "- Flux pins this digest on main and deploys it."
+            echo "- The Deploy job pins this digest in the release it publishes for this commit."
           } >>"$GITHUB_STEP_SUMMARY"

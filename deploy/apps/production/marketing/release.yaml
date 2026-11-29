@@ -9,5 +9,5 @@ spec:
     domains:
       public: ${PUBLIC_DOMAIN}
     image:
-      tag: "build-48cda2ac0468e516b35a9ee804c92c657247bba9-1795910867" # {"$imagepolicy": "flux-system:snapflow-marketing:tag"}
-      digest: "sha256:dc41a24da9f30456001488a72a58ac3a0893a4cde041c2e153c8723d174fc5a4" # {"$imagepolicy": "flux-system:snapflow-marketing:digest"}
+      tag: ${MARKETING_IMAGE_TAG}
+      digest: ${MARKETING_IMAGE_DIGEST}
