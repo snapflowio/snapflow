@@ -24,12 +24,12 @@
 		"dev:snapflow": "moon run snapflow:serve",
 		"dev:snapshot-manager": "moon run snapshot-manager:serve",
 		"generate:api-client": "moon run :generate-api-client --concurrency=4",
-		"migration:generate:init": "moon run api:migration-generate-init",
-		"migration:run:init": "moon run api:migrate-init",
+		"migration:create": "moon run api:migration-create",
+		"migration:up": "moon run api:migrate",
 		"migration:revert": "moon run api:migrate-revert",
 		"dev:t3-code": "moon run workspace:t3-code",
 		"dev:t3-code:pair": "moon run workspace:t3-code-pair",
-		"dev:database:reset": "moon run workspace:reset-local-database && moon run api:migrate-init"
+		"dev:database:reset": "moon run workspace:reset-local-database && moon run api:migrate"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",
@@ -41,6 +41,7 @@
 		"@types/node": "catalog:",
 		"husky": "catalog:",
 		"lint-staged": "catalog:",
+		"squawk-cli": "catalog:",
 		"t3": "catalog:",
 		"typescript": "catalog:"
 	},

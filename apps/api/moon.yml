@@ -67,7 +67,7 @@ tasks:
   serve:
     script: "exec env SNAPFLOW_PROCESS_ROLE=all pnpm --filter @snapflow/api dev"
     deps:
-      - "migrate-init"
+      - "migrate"
     preset: "server"
     options:
       runFromWorkspaceRoot: true
@@ -111,8 +111,8 @@ tasks:
       cache: false
       runInCI: false
 
-  migrate-init:
-    script: "pnpm --filter @snapflow/api migration:run:init"
+  migrate:
+    script: "pnpm --filter @snapflow/api migration:up"
     deps:
       - "build-production"
     options:
@@ -138,8 +138,18 @@ tasks:
       runFromWorkspaceRoot: true
       cache: false
 
-  migration-generate-init:
-    script: "pnpm --filter @snapflow/api migration:generate:init"
+  migration-create:
+    script: "pnpm --filter @snapflow/api migration:create"
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+
+  migration-verify:
+    script: >-
+      pnpm exec node --env-file-if-exists=apps/api/.env
+      dist/apps/api/cli.mjs verify-migrations
+    deps:
+      - "build-production"
     options:
       runFromWorkspaceRoot: true
       cache: false

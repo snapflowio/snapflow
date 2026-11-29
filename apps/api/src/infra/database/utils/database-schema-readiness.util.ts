@@ -9,7 +9,7 @@
 
 import type { MikroORM } from '@mikro-orm/postgresql';
 
-const MIGRATION_COMMAND = 'pnpm migration:run:init';
+const MIGRATION_COMMAND = 'pnpm migration:up';
 
 export async function assertDatabaseSchemaReady(orm: MikroORM): Promise<void> {
 	await orm.connect();

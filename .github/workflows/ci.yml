@@ -169,6 +169,8 @@ jobs:
       DATABASE_POOL_MAX: "10"
       DATABASE_POOL_IDLE_TIMEOUT_MS: "30000"
       DATABASE_CONNECTION_TIMEOUT_MS: "30000"
+      DATABASE_MIGRATION_LOCK_TIMEOUT_MS: "5000"
+      DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS: "300000"
       SQL_LOG_LEVEL: trace
       NODE_OPTIONS: --trace-warnings
     steps:
@@ -190,8 +192,17 @@ jobs:
           go-version-file: go.work
           cache: false
       - run: pnpm install --frozen-lockfile
-      - name: Apply the complete schema to an empty database
-        run: pnpm exec moon run api:migrate-init
+      - name: Reject edits to existing migrations
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed="$(git diff --name-only --diff-filter=DMRT "origin/$BASE_REF...HEAD" -- 'apps/api/src/migrations/*-migration.ts')"
+          test -z "$changed" || { printf 'Existing migrations must not change. Add a new migration instead:\n%s\n' "$changed"; exit 1; }
+      - name: Apply every migration to an empty database
+        run: pnpm exec moon run api:migrate
+      - name: Lint migrations and reject drift from the entities
+        run: pnpm exec moon run api:migration-verify
       - name: Reject entity and migration snapshot drift
         run: pnpm exec moon run api:migration-check
 
