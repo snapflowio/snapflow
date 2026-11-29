@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ReactElement } from 'react';
@@ -101,7 +101,7 @@ export class EmailService {
 		purpose: OneTimeCodePurpose;
 		expiresInMinutes: number;
 	}): Promise<void> {
-		const reference = digest(input.purpose, input.recipient, input.code);
+		const reference = randomUUID();
 		const Template = ONE_TIME_CODE_TEMPLATE[input.purpose];
 		await this.send({
 			category: EMAIL_CATEGORY.ONE_TIME_CODE,

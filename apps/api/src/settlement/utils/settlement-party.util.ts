@@ -18,22 +18,27 @@ type PartyOrganizationFilter =
 	| Pick<PartyOrganizations, 'customerOrganizationId'>
 	| Pick<PartyOrganizations, 'hostOrganizationId'>;
 
-const PARTY_FILTER: Readonly<
-	Record<SettlementParty, (organizationId: string) => PartyOrganizationFilter>
-> = {
-	[SettlementParty.CUSTOMER]: (organizationId) => ({
-		customerOrganizationId: organizationId,
-	}),
-	[SettlementParty.HOST]: (organizationId) => ({
-		hostOrganizationId: organizationId,
-	}),
-};
+function organizationFilter(
+	party: SettlementParty,
+	organizationId: string
+): PartyOrganizationFilter {
+	switch (party) {
+		case SettlementParty.CUSTOMER:
+			return { customerOrganizationId: organizationId };
+		case SettlementParty.HOST:
+			return { hostOrganizationId: organizationId };
+		default:
+			throw new TypeError(`Unknown settlement party ${String(party)}`);
+	}
+}
 
 export function partyFilter(
 	organizationId: string,
 	parties: readonly SettlementParty[]
 ): { $or: PartyOrganizationFilter[] } {
-	return { $or: parties.map((party) => PARTY_FILTER[party](organizationId)) };
+	return {
+		$or: parties.map((party) => organizationFilter(party, organizationId)),
+	};
 }
 
 export function partiesOf(

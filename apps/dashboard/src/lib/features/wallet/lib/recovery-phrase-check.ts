@@ -11,6 +11,16 @@ const CONFIRM_WORD_COUNT = 3;
 
 const WORD_SEPARATOR = ' ';
 
+const RANDOM_RANGE = 4_294_967_296;
+
+function randomIndex(count: number): number {
+	const unbiasedLimit = RANDOM_RANGE - (RANDOM_RANGE % count);
+	for (;;) {
+		const [random = unbiasedLimit] = crypto.getRandomValues(new Uint32Array(1));
+		if (random < unbiasedLimit) return random % count;
+	}
+}
+
 export function phraseWords(phrase: string): string[] {
 	return phrase.split(WORD_SEPARATOR);
 }
@@ -18,8 +28,7 @@ export function phraseWords(phrase: string): string[] {
 export function confirmWordIndices(wordCount: number): number[] {
 	const indices = new Set<number>();
 	while (indices.size < Math.min(CONFIRM_WORD_COUNT, wordCount)) {
-		const [random = 0] = crypto.getRandomValues(new Uint32Array(1));
-		indices.add(random % wordCount);
+		indices.add(randomIndex(wordCount));
 	}
 	return [...indices].toSorted((left, right) => left - right);
 }
