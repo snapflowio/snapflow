@@ -155,7 +155,7 @@ jobs:
           tar --extract --gzip --file "$archive" --directory "${RUNNER_TEMP}/buildkit"
           buildkit_bin="${RUNNER_TEMP}/buildkit/bin"
           sudo mkdir -p /run/snapflow-buildkit /var/lib/snapflow-buildkit
-          sudo env "PATH=${buildkit_bin}:${PATH}" "${buildkit_bin}/buildkitd" --addr "$BUILDKIT_ADDRESS" --root /var/lib/snapflow-buildkit &
+          sudo env "PATH=${buildkit_bin}:${PATH}" "${buildkit_bin}/buildkitd" --addr "$BUILDKIT_ADDRESS" \n            --group "$(id -gn)" --root /var/lib/snapflow-buildkit &
           for attempt in $(seq 1 30); do
             if "${buildkit_bin}/buildctl" --addr "$BUILDKIT_ADDRESS" debug workers; then
               break
