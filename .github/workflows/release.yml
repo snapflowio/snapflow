@@ -119,8 +119,10 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-24.04
+            buildkit-sha256: 1fc78750d0c96bdc18799a3c0b551d6807bd4939e8cd79e357823e467451e16e
           - arch: arm64
             runner: ubuntu-24.04-arm
+            buildkit-sha256: a4c9bef205f61c1e4253bdfd196e1db303aca25e8756105d75c6fddfbab7903f
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -143,20 +145,26 @@ jobs:
         env:
           TARGET_ARCH: ${{ matrix.arch }}
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          BUILDKIT_SHA256: ${{ matrix.buildkit-sha256 }}
         run: |
-          go install "github.com/moby/buildkit/cmd/buildkitd@${BUILDKIT_VERSION}"
-          go install "github.com/moby/buildkit/cmd/buildctl@${BUILDKIT_VERSION}"
+          archive="${RUNNER_TEMP}/buildkit.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/moby/buildkit/releases/download/${BUILDKIT_VERSION}/buildkit-${BUILDKIT_VERSION}.linux-${TARGET_ARCH}.tar.gz"
+          echo "${BUILDKIT_SHA256}  ${archive}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/buildkit"
+          tar --extract --gzip --file "$archive" --directory "${RUNNER_TEMP}/buildkit"
+          buildkit_bin="${RUNNER_TEMP}/buildkit/bin"
           sudo mkdir -p /run/snapflow-buildkit /var/lib/snapflow-buildkit
-          sudo "$(go env GOPATH)/bin/buildkitd" --addr "$BUILDKIT_ADDRESS" --root /var/lib/snapflow-buildkit &
+          sudo env "PATH=${buildkit_bin}:${PATH}" "${buildkit_bin}/buildkitd" --addr "$BUILDKIT_ADDRESS" --root /var/lib/snapflow-buildkit &
           for attempt in $(seq 1 30); do
-            if "$(go env GOPATH)/bin/buildctl" --addr "$BUILDKIT_ADDRESS" debug workers; then
+            if "${buildkit_bin}/buildctl" --addr "$BUILDKIT_ADDRESS" debug workers; then
               break
             fi
             test "$attempt" -lt 30
             sleep 1
           done
           for component in core desktop-extension benchmark; do
-            "$(go env GOPATH)/bin/buildctl" --addr "$BUILDKIT_ADDRESS" build \
+            "${buildkit_bin}/buildctl" --addr "$BUILDKIT_ADDRESS" build \
               --frontend dockerfile.v0 \
               --local context=. \
               --local dockerfile=. \
