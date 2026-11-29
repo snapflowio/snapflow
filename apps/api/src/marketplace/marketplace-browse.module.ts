@@ -12,6 +12,7 @@ import { BillingModule } from '../billing/billing.module';
 import { IdempotencyModule } from '../idempotency/idempotency.module';
 import { LocationModule } from '../location/location.module';
 import { SettingsModule } from '../settings/settings.module';
+import { SettlementChainModule } from '../settlement/settlement-chain.module';
 import { ListingController } from './controllers/listing.controller';
 import { LocationController } from './controllers/location.controller';
 import { MarketplaceModule } from './marketplace.module';
@@ -25,6 +26,7 @@ import { MachineLocationDirectoryService } from './services/machine-location-dir
 		LocationModule,
 		MarketplaceModule,
 		SettingsModule,
+		SettlementChainModule,
 	],
 	controllers: [ListingController, LocationController],
 	providers: [MachineBrowseService, MachineLocationDirectoryService],

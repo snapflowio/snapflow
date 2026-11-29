@@ -40,16 +40,21 @@ import { RefuseSanctionedRegions } from '../../location/decorators/refuse-sancti
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
 import { SETTLEMENT_WAKE_TOPIC } from '../constants/payment-channel.constants';
 import {
+	HostPayoutRegistrationDto,
+	RegisterPayoutAddressDto,
+} from '../dto/host-payout-registration.dto';
+import {
 	HostSettlementDto,
 	SettleMachineChannelsDto,
 } from '../dto/host-settlement.dto';
 import { MachineSettlementDocumentDto } from '../dto/machine-settlement.dto';
 import { MachineSettlementService } from '../services/machine-settlement.service';
+import { HostPayoutRegistrationService } from '../services/payouts/host-payout-registration.service';
 import { HostSettlementService } from '../services/settlements/host-settlement.service';
 
 const IF_NONE_MATCH_HEADER = 'if-none-match';
 
-@Controller('machines/settlement/v4')
+@Controller('machines/settlement/v1')
 @ApiTags(OpenApiTag.MACHINE_SETTLEMENT)
 @PublicEndpoint()
 @SessionGuarded(MachineSessionGuard)
@@ -57,6 +62,7 @@ export class MachineSettlementController {
 	constructor(
 		private readonly settlement: MachineSettlementService,
 		private readonly settlements: HostSettlementService,
+		private readonly payoutRegistrations: HostPayoutRegistrationService,
 		private readonly wakes: ControlWakeService
 	) {}
 
@@ -100,6 +106,36 @@ export class MachineSettlementController {
 		});
 	}
 
+	@Post('payout-address')
+	@RefuseSanctionedRegions()
+	@HttpCode(HttpStatus.ACCEPTED)
+	@ApiOperation({
+		summary:
+			"Submit the host key's EIP-712 PayoutAddress pinning the organization's payout wallet; Snapflow's relayer sends setPayoutAddressWithSig, which applies at once on the first registration and after the escrow's payout change delay otherwise",
+		operationId: 'registerMachinePayoutAddress',
+	})
+	@ApiResponse({ status: HttpStatus.ACCEPTED, type: HostPayoutRegistrationDto })
+	@ApiResponse({
+		status: HttpStatus.CONFLICT,
+		description:
+			'No host key or payout wallet, a payout other than the payout wallet, one already pinned, a stale nonce or a registration still in flight',
+	})
+	@ApiResponse({
+		status: HttpStatus.UNPROCESSABLE_ENTITY,
+		description:
+			'The deadline is out of range, the signature does not recover to the host key or the escrow would refuse the call',
+	})
+	@ApiResponse({
+		status: HttpStatus.SERVICE_UNAVAILABLE,
+		description: 'The escrow is paused or the settlement chain is unreachable',
+	})
+	registerPayoutAddress(
+		@IsMachineAuthContext() machineContext: MachineAuthContext,
+		@Body() input: RegisterPayoutAddressDto
+	): Promise<HostPayoutRegistrationDto> {
+		return this.payoutRegistrations.register(machineContext.machine, input);
+	}
+
 	@Post('settlements')
 	@RefuseSanctionedRegions()
 	@HttpCode(HttpStatus.ACCEPTED)
@@ -112,7 +148,7 @@ export class MachineSettlementController {
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
-			'No host key or payout wallet, a payout other than the payout wallet, a channel with nothing to claim, a stale nonce or a settlement still in flight',
+			"No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight",
 	})
 	@ApiResponse({
 		status: HttpStatus.UNPROCESSABLE_ENTITY,

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { feeBpsForMarkup, feeOf } from '@snapflow/contracts';
+import { platformFeeOn } from '@snapflow/contracts';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import {
@@ -149,7 +149,7 @@ function splitPrice(
 		)
 	);
 	const markupMicroUsd = MicroUsd.of(
-		feeOf(grossMicroUsd.toBigInt(), feeBpsForMarkup(markup.toNumber()))
+		platformFeeOn(grossMicroUsd.toBigInt(), markup.toNumber())
 	);
 	return {
 		hostMicroUsd: grossMicroUsd.subtract(markupMicroUsd),

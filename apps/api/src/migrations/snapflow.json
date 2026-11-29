@@ -7841,6 +7841,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "payoutEffectiveAt": {
+          "name": "payoutEffectiveAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "pendingMicroUsd": {
           "name": "pendingMicroUsd",
           "type": "numeric(40,0)",
@@ -7857,6 +7874,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "decimal"
+        },
+        "pendingPayoutAddress": {
+          "name": "pendingPayoutAddress",
+          "type": "varchar(42)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 42,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "updatedAt": {
           "name": "updatedAt",
@@ -7922,6 +7956,11 @@
           "name": "CHK_escrow_account_amounts",
           "expression": "\"freeMicroUsd\" >= 0 and \"pendingMicroUsd\" >= 0 and \"hostBalanceMicroUsd\" >= 0 and \"hostWithdrawnMicroUsd\" >= 0 and \"feesAccruedMicroUsd\" >= 0 and \"frozenMicroUsd\" >= 0",
           "definition": "check (\"freeMicroUsd\" >= 0 and \"pendingMicroUsd\" >= 0 and \"hostBalanceMicroUsd\" >= 0 and \"hostWithdrawnMicroUsd\" >= 0 and \"feesAccruedMicroUsd\" >= 0 and \"frozenMicroUsd\" >= 0)"
+        },
+        {
+          "name": "CHK_escrow_account_payout_change",
+          "expression": "(\"pendingPayoutAddress\" is null) = (\"payoutEffectiveAt\" is null)",
+          "definition": "check ((\"pendingPayoutAddress\" is null) = (\"payoutEffectiveAt\" is null))"
         }
       ],
       "triggers": [],
@@ -8691,8 +8730,8 @@
       "checks": [
         {
           "name": "CHK_escrow_event_kind",
-          "expression": "\"kind\" in ('AccountBlocked', 'AccountUnblocked', 'AutoTopUpDisabled', 'AutoTopUpExecuted', 'AutoTopUpSet', 'ClaimResult', 'Claimed', 'ClaimsFreezeRearmed', 'ClaimsFrozen', 'DefaultAdminDelayChangeCanceled', 'DefaultAdminDelayChangeScheduled', 'DefaultAdminTransferCanceled', 'DefaultAdminTransferScheduled', 'DepositCapsSet', 'Deposited', 'EIP712DomainChanged', 'FeesSwept', 'Frozen', 'FrozenReleased', 'HostWithdrawn', 'Paused', 'PayoutAddressSet', 'RelayFeePaid', 'RoleAdminChanged', 'RoleGranted', 'RoleRevoked', 'SignerAuthorized', 'SignerLimitLowerScheduled', 'SignerLimitRaised', 'SignerRevoked', 'SignerThawed', 'SurplusRecovered', 'Unpaused', 'WithdrawalCancelled', 'WithdrawalRequested', 'Withdrawn')",
-          "definition": "check (\"kind\" in ('AccountBlocked', 'AccountUnblocked', 'AutoTopUpDisabled', 'AutoTopUpExecuted', 'AutoTopUpSet', 'ClaimResult', 'Claimed', 'ClaimsFreezeRearmed', 'ClaimsFrozen', 'DefaultAdminDelayChangeCanceled', 'DefaultAdminDelayChangeScheduled', 'DefaultAdminTransferCanceled', 'DefaultAdminTransferScheduled', 'DepositCapsSet', 'Deposited', 'EIP712DomainChanged', 'FeesSwept', 'Frozen', 'FrozenReleased', 'HostWithdrawn', 'Paused', 'PayoutAddressSet', 'RelayFeePaid', 'RoleAdminChanged', 'RoleGranted', 'RoleRevoked', 'SignerAuthorized', 'SignerLimitLowerScheduled', 'SignerLimitRaised', 'SignerRevoked', 'SignerThawed', 'SurplusRecovered', 'Unpaused', 'WithdrawalCancelled', 'WithdrawalRequested', 'Withdrawn'))"
+          "expression": "\"kind\" in ('AccountBlocked', 'AccountUnblocked', 'AutoTopUpDisabled', 'AutoTopUpExecuted', 'AutoTopUpSet', 'ClaimLimitsSet', 'ClaimResult', 'Claimed', 'ClaimsFreezeRearmed', 'ClaimsFrozen', 'DepositCapsSet', 'Deposited', 'EIP712DomainChanged', 'FeeReceiverSet', 'FeesSwept', 'Frozen', 'FrozenReleased', 'HostWithdrawn', 'Paused', 'PayoutAddressSet', 'PayoutChangeCancelled', 'PayoutChangeScheduled', 'RelayFeePaid', 'RoleAdminChanged', 'RoleGranted', 'RoleRevoked', 'RoutedDeposit', 'SignerAuthorized', 'SignerLimitLowerScheduled', 'SignerLimitRaised', 'SignerRevoked', 'SignerThawed', 'SurplusRecovered', 'Unpaused', 'WithdrawalCancelled', 'WithdrawalRequested', 'Withdrawn')",
+          "definition": "check (\"kind\" in ('AccountBlocked', 'AccountUnblocked', 'AutoTopUpDisabled', 'AutoTopUpExecuted', 'AutoTopUpSet', 'ClaimLimitsSet', 'ClaimResult', 'Claimed', 'ClaimsFreezeRearmed', 'ClaimsFrozen', 'DepositCapsSet', 'Deposited', 'EIP712DomainChanged', 'FeeReceiverSet', 'FeesSwept', 'Frozen', 'FrozenReleased', 'HostWithdrawn', 'Paused', 'PayoutAddressSet', 'PayoutChangeCancelled', 'PayoutChangeScheduled', 'RelayFeePaid', 'RoleAdminChanged', 'RoleGranted', 'RoleRevoked', 'RoutedDeposit', 'SignerAuthorized', 'SignerLimitLowerScheduled', 'SignerLimitRaised', 'SignerRevoked', 'SignerThawed', 'SurplusRecovered', 'Unpaused', 'WithdrawalCancelled', 'WithdrawalRequested', 'Withdrawn'))"
         }
       ],
       "triggers": [],
@@ -8898,23 +8937,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "maxFeeBps": {
-          "name": "maxFeeBps",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "pendingEffectiveAt": {
           "name": "pendingEffectiveAt",
           "type": "timestamptz(3)",
@@ -8999,6 +9021,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "spendCap": {
+          "name": "spendCap",
+          "type": "numeric(40,0)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 40,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
+        },
+        "spent": {
+          "name": "spent",
+          "type": "numeric(40,0)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 40,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
         },
         "thawEndsAt": {
           "name": "thawEndsAt",
@@ -9596,6 +9652,344 @@
       "comment": null
     },
     {
+      "name": "host_payout_registration",
+      "schema": "public",
+      "columns": {
+        "chainId": {
+          "name": "chainId",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "contractAddress": {
+          "name": "contractAddress",
+          "type": "varchar(42)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 42,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "deadline": {
+          "name": "deadline",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "hostAddress": {
+          "name": "hostAddress",
+          "type": "varchar(42)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 42,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "machineId": {
+          "name": "machineId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "nonce": {
+          "name": "nonce",
+          "type": "numeric(40,0)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 40,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "decimal"
+        },
+        "payoutAddress": {
+          "name": "payoutAddress",
+          "type": "varchar(42)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 42,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "settledAt": {
+          "name": "settledAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "signature": {
+          "name": "signature",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "transactionId": {
+          "name": "transactionId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "machineId",
+            "createdAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_host_payout_registration_machine",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "transactionId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_host_payout_registration_transaction",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "UQ_host_payout_registration_open",
+          "primary": false,
+          "unique": false,
+          "expression": "create unique index \"UQ_host_payout_registration_open\" on \"host_payout_registration\" (\"chainId\", \"contractAddress\", \"hostAddress\") where \"status\" in ('queued', 'sent')"
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "host_payout_registration_id_pk",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "CHK_host_payout_registration_status",
+          "expression": "\"status\" in ('queued', 'sent', 'succeeded', 'failed')",
+          "definition": "check (\"status\" in ('queued', 'sent', 'succeeded', 'failed'))"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "FK_host_payout_registration_machine": {
+          "columnNames": [
+            "machineId"
+          ],
+          "constraintName": "FK_host_payout_registration_machine",
+          "localTableName": "public.host_payout_registration",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "cascade"
+        },
+        "FK_host_payout_registration_transaction": {
+          "columnNames": [
+            "transactionId"
+          ],
+          "constraintName": "FK_host_payout_registration_transaction",
+          "localTableName": "public.host_payout_registration",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.settlement_transaction",
+          "deleteRule": "set null"
+        }
+      },
+      "comment": null
+    },
+    {
       "name": "host_profile",
       "schema": "public",
       "columns": {
@@ -10100,8 +10494,8 @@
         },
         {
           "name": "CHK_host_settlement_status",
-          "expression": "\"status\" in ('queued', 'sent', 'succeeded', 'failed')",
-          "definition": "check (\"status\" in ('queued', 'sent', 'succeeded', 'failed'))"
+          "expression": "\"status\" in ('queued', 'sent', 'succeeded', 'partial', 'failed')",
+          "definition": "check (\"status\" in ('queued', 'sent', 'succeeded', 'partial', 'failed'))"
         }
       ],
       "triggers": [],
@@ -22911,40 +23305,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "feeBps": {
-          "name": "feeBps",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "feeReceiverAddress": {
-          "name": "feeReceiverAddress",
-          "type": "varchar(42)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 42,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "hostAddress": {
           "name": "hostAddress",
           "type": "varchar(42)",
@@ -23278,8 +23638,8 @@
       "checks": [
         {
           "name": "CHK_payment_channel_amounts",
-          "expression": "\"feeBps\" >= 0 and \"chargedMicroUsd\" >= 0 and \"issuedMicroUsd\" >= 0 and \"signedMicroUsd\" >= 0 and \"claimedMicroUsd\" >= 0 and \"refundedMicroUsd\" >= 0 and \"signedMicroUsd\" <= \"issuedMicroUsd\"",
-          "definition": "check (\"feeBps\" >= 0 and \"chargedMicroUsd\" >= 0 and \"issuedMicroUsd\" >= 0 and \"signedMicroUsd\" >= 0 and \"claimedMicroUsd\" >= 0 and \"refundedMicroUsd\" >= 0 and \"signedMicroUsd\" <= \"issuedMicroUsd\")"
+          "expression": "\"chargedMicroUsd\" >= 0 and \"issuedMicroUsd\" >= 0 and \"signedMicroUsd\" >= 0 and \"claimedMicroUsd\" >= 0 and \"refundedMicroUsd\" >= 0 and \"signedMicroUsd\" <= \"issuedMicroUsd\"",
+          "definition": "check (\"chargedMicroUsd\" >= 0 and \"issuedMicroUsd\" >= 0 and \"signedMicroUsd\" >= 0 and \"claimedMicroUsd\" >= 0 and \"refundedMicroUsd\" >= 0 and \"signedMicroUsd\" <= \"issuedMicroUsd\")"
         },
         {
           "name": "CHK_payment_channel_kind",
@@ -23293,8 +23653,8 @@
         },
         {
           "name": "CHK_payment_channel_voucher_error",
-          "expression": "\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope')",
-          "definition": "check (\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope'))"
+          "expression": "\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope')",
+          "definition": "check (\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope'))"
         }
       ],
       "triggers": [],
@@ -34031,23 +34391,6 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
-        "markupBasisPoints": {
-          "name": "markupBasisPoints",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "maxCpuPerSandbox": {
           "name": "maxCpuPerSandbox",
           "type": "int",
@@ -34695,14 +35038,9 @@
           "definition": "check (\"drainingMode\" in ('migrate', 'archive'))"
         },
         {
-          "name": "CHK_settings_markup",
-          "expression": "\"markupBasisPoints\" <= 4287",
-          "definition": "check (\"markupBasisPoints\" <= 4287)"
-        },
-        {
           "name": "CHK_settings_non_negative",
-          "expression": "\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"markupBasisPoints\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0",
-          "definition": "check (\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"markupBasisPoints\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0)"
+          "expression": "\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0",
+          "definition": "check (\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0)"
         },
         {
           "name": "CHK_settings_positive",
@@ -35200,8 +35538,8 @@
       "checks": [
         {
           "name": "CHK_settlement_transaction_kind",
-          "expression": "\"kind\" in ('host_settlement', 'claim_batch', 'withdraw_host', 'sweep_fees', 'wallet_transaction', 'auto_top_up', 'pause_escrow')",
-          "definition": "check (\"kind\" in ('host_settlement', 'claim_batch', 'withdraw_host', 'sweep_fees', 'wallet_transaction', 'auto_top_up', 'pause_escrow'))"
+          "expression": "\"kind\" in ('host_settlement', 'claim_batch', 'payout_registration', 'sweep_fees', 'wallet_transaction', 'auto_top_up', 'pause_escrow', 'lower_claim_limits')",
+          "definition": "check (\"kind\" in ('host_settlement', 'claim_batch', 'payout_registration', 'sweep_fees', 'wallet_transaction', 'auto_top_up', 'pause_escrow', 'lower_claim_limits'))"
         },
         {
           "name": "CHK_settlement_transaction_status",

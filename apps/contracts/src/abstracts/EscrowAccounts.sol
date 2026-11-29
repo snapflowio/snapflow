@@ -6,12 +6,8 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
-import { IERC20Permit } from "@openzeppelin-contracts/token/ERC20/extensions/IERC20Permit.sol";
 import { Math } from "@openzeppelin-contracts/utils/math/Math.sol";
 import { SafeCast } from "@openzeppelin-contracts/utils/math/SafeCast.sol";
-import { IERC3009 } from "../interfaces/IERC3009.sol";
-import { EscrowHashing } from "../libraries/EscrowHashing.sol";
-import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { Account, DepositCaps } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
 import { EscrowPause } from "./EscrowPause.sol";
@@ -21,47 +17,8 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
 
     DepositCaps private _depositCaps;
 
-    function deposit(uint256 amount) external nonReentrant {
-        _deposit(msg.sender, amount);
-    }
-
     function depositFor(address customer, uint256 amount) external nonReentrant {
         _deposit(customer, amount);
-    }
-
-    function depositWithPermit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external nonReentrant {
-        // slither-disable-next-line reentrancy-events,reentrancy-benign
-        try IERC20Permit(address(token)).permit(msg.sender, address(this), amount, deadline, v, r, s) { } catch { }
-        _deposit(msg.sender, amount);
-    }
-
-    function depositWithAuthorization(
-        address payer,
-        address customer,
-        uint256 amount,
-        uint256 relayFee,
-        uint256 validAfter,
-        uint256 validBefore,
-        bytes32 salt,
-        bytes calldata signature
-    )
-        external
-        nonReentrant
-    {
-        if (relayFee > EscrowLimits.MAX_RELAY_FEE) revert RelayFeeTooHigh(relayFee, EscrowLimits.MAX_RELAY_FEE);
-        if (amount <= relayFee) revert ZeroAmount();
-        uint256 credited = amount - relayFee;
-        _creditDeposit(customer, payer, credited);
-        _recordTokensIn(credited);
-        bytes32 nonce = EscrowHashing.depositNonce(
-            address(this), payer, customer, msg.sender, amount, relayFee, validAfter, validBefore, salt
-        );
-        IERC3009(address(token))
-            .receiveWithAuthorization(payer, address(this), amount, validAfter, validBefore, nonce, signature);
-        if (relayFee != 0) {
-            emit RelayFeePaid(msg.sender, payer, relayFee);
-            _forwardTokens(msg.sender, relayFee);
-        }
     }
 
     function requestWithdrawal(uint256 amount) external {
@@ -112,6 +69,7 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
     }
 
     function maxDepositOf(address customer) external view returns (uint256) {
+        if (paused() || !_isSolvent() || blockedAt(customer) != 0) return 0;
         return Math.min(_totalDepositRoom(), _accountDepositRoom(customer));
     }
 
@@ -131,7 +89,11 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         account.pending -= amount - free;
     }
 
-    function _takeAccount(address account) internal returns (uint256 amount) {
+    function _unlockAtOf(address customer) internal view returns (uint64) {
+        return _accounts[customer].unlockAt;
+    }
+
+    function _takeAccountBalance(address account) internal override returns (uint256 amount) {
         Account storage balances = _accounts[account];
         amount = uint256(balances.free) + balances.pending;
         delete _accounts[account];
@@ -154,7 +116,8 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         _pullTokens(amount);
     }
 
-    function _creditDeposit(address customer, address payer, uint256 amount) internal whenNotPaused {
+    function _creditDeposit(address customer, address payer, uint256 amount) private whenNotPaused {
+        _requireSolvent();
         if (customer == address(0)) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();
         _requireNotBlocked(customer);
@@ -169,6 +132,7 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
     }
 
     function _setDepositCaps(DepositCaps memory caps) internal {
+        if (caps.perAccount > caps.total) revert InvalidDepositCaps();
         _depositCaps = caps;
         emit DepositCapsSet(caps.total, caps.perAccount);
     }
@@ -182,7 +146,6 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
     }
 
     function _room(uint256 cap, uint256 used) private pure returns (uint256) {
-        if (cap == 0) return type(uint256).max;
         return used >= cap ? 0 : cap - used;
     }
 }

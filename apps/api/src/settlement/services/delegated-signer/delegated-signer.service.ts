@@ -44,6 +44,7 @@ import { withSettlementChain } from '../../utils/chain-error.util';
 import { delegatedSignerSpent } from '../../utils/delegated-signer/delegated-signer.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { DelegatedSignerKeyService } from './delegated-signer-key.service';
 
@@ -68,7 +69,8 @@ export class DelegatedSignerService {
 		private readonly keys: DelegatedSignerKeyService,
 		private readonly config: TypedConfigService,
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
-		private readonly chainClock: ChainClockService
+		private readonly chainClock: ChainClockService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	forCustomer(
@@ -231,12 +233,6 @@ export class DelegatedSignerService {
 				`Delegated signer ${signer.signerAddress} refused a voucher for customer ${voucher.customer}`
 			);
 		}
-		const feeReceiver = this.config.get('settlement.feeReceiverAddress');
-		if (!isAddressEqual(voucher.feeReceiver, feeReceiver)) {
-			throw new Error(
-				`Delegated signer ${signer.signerAddress} refused a voucher paying fees to ${voucher.feeReceiver} instead of ${feeReceiver}`
-			);
-		}
 		if (!(await this.payeeAllowed(manager, channel, voucher.host))) {
 			throw new Error(
 				`Delegated signer ${signer.signerAddress} refused a voucher paying ${voucher.host}, which is not the host of channel ${channel.id}`
@@ -250,10 +246,7 @@ export class DelegatedSignerService {
 		host: Address
 	): Promise<boolean> {
 		if (channel.kind === PaymentChannelKind.PLATFORM) {
-			return isAddressEqual(
-				host,
-				this.config.get('settlement.feeReceiverAddress')
-			);
+			return isAddressEqual(host, this.escrowTerms.platformHost);
 		}
 		if (channel.machineId === null || channel.hostOrganizationId === null) {
 			return false;

@@ -6,121 +6,19 @@ import {
 } from '@wagmi/core/codegen'
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// SnapflowEscrow
+// SnapflowDepositRouter
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-export const snapflowEscrowAbi = [
+export const snapflowDepositRouterAbi = [
   {
     type: 'constructor',
     inputs: [
-      { name: 'token_', internalType: 'contract IERC20', type: 'address' },
       {
-        name: 'roles',
-        internalType: 'struct EscrowRoles',
-        type: 'tuple',
-        components: [
-          { name: 'admin', internalType: 'address', type: 'address' },
-          { name: 'pauser', internalType: 'address', type: 'address' },
-          { name: 'guardian', internalType: 'address', type: 'address' },
-          { name: 'claimsFreezer', internalType: 'address', type: 'address' },
-          { name: 'compliance', internalType: 'address', type: 'address' },
-        ],
-      },
-      {
-        name: 'windows',
-        internalType: 'struct EscrowWindows',
-        type: 'tuple',
-        components: [
-          { name: 'withdrawalDelay', internalType: 'uint64', type: 'uint64' },
-          { name: 'claimWindow', internalType: 'uint64', type: 'uint64' },
-          { name: 'signerThawPeriod', internalType: 'uint64', type: 'uint64' },
-        ],
-      },
-      {
-        name: 'caps',
-        internalType: 'struct DepositCaps',
-        type: 'tuple',
-        components: [
-          { name: 'total', internalType: 'uint128', type: 'uint128' },
-          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
-        ],
+        name: 'escrow_',
+        internalType: 'contract ISnapflowEscrow',
+        type: 'address',
       },
     ],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'CLAIMS_FREEZE_ROLE',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'COMPLIANCE_ROLE',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'DEFAULT_ADMIN_ROLE',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'PAUSER_ROLE',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'acceptDefaultAdminTransfer',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'accountOf',
-    outputs: [
-      {
-        name: '',
-        internalType: 'struct Account',
-        type: 'tuple',
-        components: [
-          { name: 'free', internalType: 'uint128', type: 'uint128' },
-          { name: 'pending', internalType: 'uint128', type: 'uint128' },
-          { name: 'unlockAt', internalType: 'uint64', type: 'uint64' },
-        ],
-      },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'signer', internalType: 'address', type: 'address' },
-      {
-        name: 'scope',
-        internalType: 'struct SignerScope',
-        type: 'tuple',
-        components: [
-          { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
-          { name: 'expiry', internalType: 'uint64', type: 'uint64' },
-          { name: 'maxFeeBps', internalType: 'uint16', type: 'uint16' },
-          { name: 'host', internalType: 'address', type: 'address' },
-        ],
-      },
-      { name: 'proofDeadline', internalType: 'uint256', type: 'uint256' },
-      { name: 'proof', internalType: 'bytes', type: 'bytes' },
-    ],
-    name: 'authorizeSigner',
-    outputs: [],
     stateMutability: 'nonpayable',
   },
   {
@@ -153,308 +51,6 @@ export const snapflowEscrowAbi = [
       },
     ],
     stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
-    name: 'availableOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'newAdmin', internalType: 'address', type: 'address' }],
-    name: 'beginDefaultAdminTransfer',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'account', internalType: 'address', type: 'address' },
-      { name: 'reason', internalType: 'enum BlockReason', type: 'uint8' },
-      { name: 'duration', internalType: 'uint64', type: 'uint64' },
-    ],
-    name: 'blockAccount',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'blockOf',
-    outputs: [
-      {
-        name: '',
-        internalType: 'struct AccountBlock',
-        type: 'tuple',
-        components: [
-          { name: 'blockedAt', internalType: 'uint64', type: 'uint64' },
-          { name: 'until', internalType: 'uint64', type: 'uint64' },
-          { name: 'reason', internalType: 'enum BlockReason', type: 'uint8' },
-        ],
-      },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'blockedAt',
-    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'cancelDefaultAdminTransfer',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'cancelWithdrawal',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'newDelay', internalType: 'uint48', type: 'uint48' }],
-    name: 'changeDefaultAdminDelay',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      {
-        name: 'voucher',
-        internalType: 'struct Voucher',
-        type: 'tuple',
-        components: [
-          { name: 'customer', internalType: 'address', type: 'address' },
-          { name: 'host', internalType: 'address', type: 'address' },
-          { name: 'feeReceiver', internalType: 'address', type: 'address' },
-          { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-          { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-          {
-            name: 'cumulativeAmount',
-            internalType: 'uint128',
-            type: 'uint128',
-          },
-          { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
-          { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
-        ],
-      },
-    ],
-    name: 'channelIdOf',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      {
-        name: 'voucher',
-        internalType: 'struct Voucher',
-        type: 'tuple',
-        components: [
-          { name: 'customer', internalType: 'address', type: 'address' },
-          { name: 'host', internalType: 'address', type: 'address' },
-          { name: 'feeReceiver', internalType: 'address', type: 'address' },
-          { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-          { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-          {
-            name: 'cumulativeAmount',
-            internalType: 'uint128',
-            type: 'uint128',
-          },
-          { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
-          { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
-        ],
-      },
-      { name: 'signature', internalType: 'bytes', type: 'bytes' },
-      { name: 'signer', internalType: 'address', type: 'address' },
-      { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
-    ],
-    name: 'claim',
-    outputs: [{ name: 'paid', internalType: 'uint128', type: 'uint128' }],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      {
-        name: 'items',
-        internalType: 'struct ClaimItem[]',
-        type: 'tuple[]',
-        components: [
-          {
-            name: 'voucher',
-            internalType: 'struct Voucher',
-            type: 'tuple',
-            components: [
-              { name: 'customer', internalType: 'address', type: 'address' },
-              { name: 'host', internalType: 'address', type: 'address' },
-              { name: 'feeReceiver', internalType: 'address', type: 'address' },
-              { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-              { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-              {
-                name: 'cumulativeAmount',
-                internalType: 'uint128',
-                type: 'uint128',
-              },
-              { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
-              { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
-            ],
-          },
-          { name: 'signature', internalType: 'bytes', type: 'bytes' },
-          { name: 'signer', internalType: 'address', type: 'address' },
-          { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
-        ],
-      },
-    ],
-    name: 'claimBatch',
-    outputs: [{ name: 'totalPaid', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      {
-        name: 'items',
-        internalType: 'struct ClaimItem[]',
-        type: 'tuple[]',
-        components: [
-          {
-            name: 'voucher',
-            internalType: 'struct Voucher',
-            type: 'tuple',
-            components: [
-              { name: 'customer', internalType: 'address', type: 'address' },
-              { name: 'host', internalType: 'address', type: 'address' },
-              { name: 'feeReceiver', internalType: 'address', type: 'address' },
-              { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-              { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-              {
-                name: 'cumulativeAmount',
-                internalType: 'uint128',
-                type: 'uint128',
-              },
-              { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
-              { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
-            ],
-          },
-          { name: 'signature', internalType: 'bytes', type: 'bytes' },
-          { name: 'signer', internalType: 'address', type: 'address' },
-          { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
-        ],
-      },
-      { name: 'host', internalType: 'address', type: 'address' },
-      { name: 'payout', internalType: 'address', type: 'address' },
-      { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
-      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
-      { name: 'hostSignature', internalType: 'bytes', type: 'bytes' },
-    ],
-    name: 'claimBatchAndWithdraw',
-    outputs: [{ name: 'totalPaid', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'claimWindow',
-    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'channelId', internalType: 'bytes32', type: 'bytes32' }],
-    name: 'claimedOf',
-    outputs: [{ name: '', internalType: 'uint128', type: 'uint128' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'claimsFreeze',
-    outputs: [
-      {
-        name: '',
-        internalType: 'struct ClaimsFreeze',
-        type: 'tuple',
-        components: [
-          { name: 'since', internalType: 'uint64', type: 'uint64' },
-          { name: 'until', internalType: 'uint64', type: 'uint64' },
-          { name: 'accumulated', internalType: 'uint64', type: 'uint64' },
-          { name: 'armed', internalType: 'bool', type: 'bool' },
-        ],
-      },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'completeWithdrawal',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'defaultAdmin',
-    outputs: [{ name: '', internalType: 'address', type: 'address' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'defaultAdminDelay',
-    outputs: [{ name: '', internalType: 'uint48', type: 'uint48' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'defaultAdminDelayIncreaseWait',
-    outputs: [{ name: '', internalType: 'uint48', type: 'uint48' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'amount', internalType: 'uint256', type: 'uint256' }],
-    name: 'deposit',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'depositCaps',
-    outputs: [
-      {
-        name: '',
-        internalType: 'struct DepositCaps',
-        type: 'tuple',
-        components: [
-          { name: 'total', internalType: 'uint128', type: 'uint128' },
-          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
-        ],
-      },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'customer', internalType: 'address', type: 'address' },
-      { name: 'amount', internalType: 'uint256', type: 'uint256' },
-    ],
-    name: 'depositFor',
-    outputs: [],
-    stateMutability: 'nonpayable',
   },
   {
     type: 'function',
@@ -495,250 +91,11 @@ export const snapflowEscrowAbi = [
   {
     type: 'function',
     inputs: [],
-    name: 'eip712Domain',
+    name: 'escrow',
     outputs: [
-      { name: 'fields', internalType: 'bytes1', type: 'bytes1' },
-      { name: 'name', internalType: 'string', type: 'string' },
-      { name: 'version', internalType: 'string', type: 'string' },
-      { name: 'chainId', internalType: 'uint256', type: 'uint256' },
-      { name: 'verifyingContract', internalType: 'address', type: 'address' },
-      { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-      { name: 'extensions', internalType: 'uint256[]', type: 'uint256[]' },
+      { name: '', internalType: 'contract ISnapflowEscrow', type: 'address' },
     ],
     stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'feeReceiver', internalType: 'address', type: 'address' }],
-    name: 'feesAccruedOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'duration', internalType: 'uint64', type: 'uint64' }],
-    name: 'freezeClaims',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'frozenBalanceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'role', internalType: 'bytes32', type: 'bytes32' }],
-    name: 'getRoleAdmin',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
-      { name: 'account', internalType: 'address', type: 'address' },
-    ],
-    name: 'grantRole',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
-      { name: 'account', internalType: 'address', type: 'address' },
-    ],
-    name: 'hasRole',
-    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'hostBalanceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'host', internalType: 'address', type: 'address' },
-      { name: 'payout', internalType: 'address', type: 'address' },
-      { name: 'relayer', internalType: 'address', type: 'address' },
-      { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
-      { name: 'nonce', internalType: 'uint256', type: 'uint256' },
-      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
-    ],
-    name: 'hostWithdrawalDigest',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'hostWithdrawalNonceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'signer', internalType: 'address', type: 'address' },
-      { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
-    ],
-    name: 'lowerSignerLimit',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
-    name: 'maxDepositOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'owner',
-    outputs: [{ name: '', internalType: 'address', type: 'address' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'pause',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'paused',
-    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'host', internalType: 'address', type: 'address' },
-      { name: 'payout', internalType: 'address', type: 'address' },
-      { name: 'nonce', internalType: 'uint256', type: 'uint256' },
-      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
-    ],
-    name: 'payoutAddressDigest',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'payoutAddressOf',
-    outputs: [{ name: '', internalType: 'address', type: 'address' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'payoutNonceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'pendingDefaultAdmin',
-    outputs: [
-      { name: 'newAdmin', internalType: 'address', type: 'address' },
-      { name: 'schedule', internalType: 'uint48', type: 'uint48' },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'pendingDefaultAdminDelay',
-    outputs: [
-      { name: 'newDelay', internalType: 'uint48', type: 'uint48' },
-      { name: 'schedule', internalType: 'uint48', type: 'uint48' },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'signer', internalType: 'address', type: 'address' },
-      { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
-      { name: 'expiry', internalType: 'uint64', type: 'uint64' },
-    ],
-    name: 'raiseSignerLimit',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'rearmClaimsFreeze',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'to', internalType: 'address', type: 'address' }],
-    name: 'recoverSurplus',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'releaseFrozen',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
-      { name: 'account', internalType: 'address', type: 'address' },
-    ],
-    name: 'renounceRole',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'amount', internalType: 'uint256', type: 'uint256' }],
-    name: 'requestWithdrawal',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
-      { name: 'account', internalType: 'address', type: 'address' },
-    ],
-    name: 'revokeRole',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
-    name: 'revokeSigner',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'rollbackDefaultAdminDelay',
-    outputs: [],
-    stateMutability: 'nonpayable',
   },
   {
     type: 'function',
@@ -755,227 +112,10 @@ export const snapflowEscrowAbi = [
   },
   {
     type: 'function',
-    inputs: [
-      {
-        name: 'caps',
-        internalType: 'struct DepositCaps',
-        type: 'tuple',
-        components: [
-          { name: 'total', internalType: 'uint128', type: 'uint128' },
-          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
-        ],
-      },
-    ],
-    name: 'setDepositCaps',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'payout', internalType: 'address', type: 'address' }],
-    name: 'setPayoutAddress',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'host', internalType: 'address', type: 'address' },
-      { name: 'payout', internalType: 'address', type: 'address' },
-      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
-      { name: 'signature', internalType: 'bytes', type: 'bytes' },
-    ],
-    name: 'setPayoutAddressWithSig',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
-    name: 'signerOf',
-    outputs: [
-      {
-        name: '',
-        internalType: 'struct SignerGrant',
-        type: 'tuple',
-        components: [
-          { name: 'customer', internalType: 'address', type: 'address' },
-          { name: 'expiry', internalType: 'uint64', type: 'uint64' },
-          { name: 'revoked', internalType: 'bool', type: 'bool' },
-          { name: 'maxFeeBps', internalType: 'uint16', type: 'uint16' },
-          { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
-          { name: 'pendingHourlyCap', internalType: 'uint96', type: 'uint96' },
-          { name: 'updatedAt', internalType: 'uint64', type: 'uint64' },
-          { name: 'available', internalType: 'uint128', type: 'uint128' },
-          {
-            name: 'pendingEffectiveAt',
-            internalType: 'uint64',
-            type: 'uint64',
-          },
-          { name: 'thawEnd', internalType: 'uint64', type: 'uint64' },
-          { name: 'freezeOffset', internalType: 'uint64', type: 'uint64' },
-          { name: 'remainder', internalType: 'uint16', type: 'uint16' },
-          { name: 'host', internalType: 'address', type: 'address' },
-        ],
-      },
-    ],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'signerThawPeriod',
-    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'interfaceId', internalType: 'bytes4', type: 'bytes4' }],
-    name: 'supportsInterface',
-    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'feeReceiver', internalType: 'address', type: 'address' }],
-    name: 'sweepFees',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
-    name: 'thawSigner',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
     inputs: [],
     name: 'token',
     outputs: [{ name: '', internalType: 'contract IERC20', type: 'address' }],
     stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'totalHeld',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
-    name: 'unblockAccount',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'unfrozenTime',
-    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'unpause',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      {
-        name: 'voucher',
-        internalType: 'struct Voucher',
-        type: 'tuple',
-        components: [
-          { name: 'customer', internalType: 'address', type: 'address' },
-          { name: 'host', internalType: 'address', type: 'address' },
-          { name: 'feeReceiver', internalType: 'address', type: 'address' },
-          { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-          { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
-          {
-            name: 'cumulativeAmount',
-            internalType: 'uint128',
-            type: 'uint128',
-          },
-          { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
-          { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
-        ],
-      },
-    ],
-    name: 'voucherDigest',
-    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'withdrawHost',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [
-      { name: 'host', internalType: 'address', type: 'address' },
-      { name: 'payout', internalType: 'address', type: 'address' },
-      { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
-      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
-      { name: 'signature', internalType: 'bytes', type: 'bytes' },
-    ],
-    name: 'withdrawHostWithSig',
-    outputs: [],
-    stateMutability: 'nonpayable',
-  },
-  {
-    type: 'function',
-    inputs: [],
-    name: 'withdrawalDelay',
-    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
-    stateMutability: 'view',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [
-      {
-        name: 'account',
-        internalType: 'address',
-        type: 'address',
-        indexed: true,
-      },
-      {
-        name: 'reason',
-        internalType: 'enum BlockReason',
-        type: 'uint8',
-        indexed: false,
-      },
-      {
-        name: 'blockedAt',
-        internalType: 'uint64',
-        type: 'uint64',
-        indexed: false,
-      },
-      { name: 'until', internalType: 'uint64', type: 'uint64', indexed: false },
-    ],
-    name: 'AccountBlocked',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [
-      {
-        name: 'account',
-        internalType: 'address',
-        type: 'address',
-        indexed: true,
-      },
-    ],
-    name: 'AccountUnblocked',
   },
   {
     type: 'event',
@@ -1069,6 +209,1001 @@ export const snapflowEscrowAbi = [
     anonymous: false,
     inputs: [
       {
+        name: 'relayer',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'payer',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'amount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
+    ],
+    name: 'RelayFeePaid',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      {
+        name: 'customer',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'payer',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'amount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
+    ],
+    name: 'RoutedDeposit',
+  },
+  {
+    type: 'error',
+    inputs: [
+      { name: 'interval', internalType: 'uint32', type: 'uint32' },
+      { name: 'minInterval', internalType: 'uint32', type: 'uint32' },
+    ],
+    name: 'AutoTopUpIntervalTooShort',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
+    name: 'AutoTopUpNotEnabled',
+  },
+  {
+    type: 'error',
+    inputs: [
+      { name: 'customer', internalType: 'address', type: 'address' },
+      { name: 'available', internalType: 'uint256', type: 'uint256' },
+    ],
+    name: 'AutoTopUpNotNeeded',
+  },
+  {
+    type: 'error',
+    inputs: [
+      { name: 'customer', internalType: 'address', type: 'address' },
+      { name: 'nextAt', internalType: 'uint64', type: 'uint64' },
+    ],
+    name: 'AutoTopUpTooSoon',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'Blocked',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'relayer', internalType: 'address', type: 'address' }],
+    name: 'InvalidAutoTopUpRelayer',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'caller', internalType: 'address', type: 'address' }],
+    name: 'NotAuthorized',
+  },
+  { type: 'error', inputs: [], name: 'ReentrancyGuardReentrantCall' },
+  {
+    type: 'error',
+    inputs: [
+      { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
+      { name: 'maxRelayFee', internalType: 'uint256', type: 'uint256' },
+    ],
+    name: 'RelayFeeTooHigh',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'token', internalType: 'address', type: 'address' }],
+    name: 'SafeERC20FailedOperation',
+  },
+  { type: 'error', inputs: [], name: 'ZeroAddress' },
+  { type: 'error', inputs: [], name: 'ZeroAmount' },
+] as const
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// SnapflowEscrow
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+export const snapflowEscrowAbi = [
+  {
+    type: 'constructor',
+    inputs: [
+      { name: 'token_', internalType: 'contract IERC20', type: 'address' },
+      {
+        name: 'roles',
+        internalType: 'struct EscrowRoles',
+        type: 'tuple',
+        components: [
+          { name: 'admin', internalType: 'address', type: 'address' },
+          { name: 'guardian', internalType: 'address', type: 'address' },
+        ],
+      },
+      {
+        name: 'windows',
+        internalType: 'struct EscrowWindows',
+        type: 'tuple',
+        components: [
+          { name: 'withdrawalDelay', internalType: 'uint64', type: 'uint64' },
+          { name: 'claimWindow', internalType: 'uint64', type: 'uint64' },
+          { name: 'signerThawPeriod', internalType: 'uint64', type: 'uint64' },
+          { name: 'payoutChangeDelay', internalType: 'uint64', type: 'uint64' },
+        ],
+      },
+      {
+        name: 'fees',
+        internalType: 'struct FeeTerms',
+        type: 'tuple',
+        components: [
+          { name: 'receiver', internalType: 'address', type: 'address' },
+          { name: 'markupBps', internalType: 'uint16', type: 'uint16' },
+        ],
+      },
+      {
+        name: 'caps',
+        internalType: 'struct DepositCaps',
+        type: 'tuple',
+        components: [
+          { name: 'total', internalType: 'uint128', type: 'uint128' },
+          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+      {
+        name: 'limits',
+        internalType: 'struct ClaimLimits',
+        type: 'tuple',
+        components: [
+          { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'CLAIMS_FREEZE_ROLE',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'COMPLIANCE_ROLE',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'DEFAULT_ADMIN_ROLE',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'PAUSER_ROLE',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'accountOf',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct Account',
+        type: 'tuple',
+        components: [
+          { name: 'free', internalType: 'uint128', type: 'uint128' },
+          { name: 'pending', internalType: 'uint128', type: 'uint128' },
+          { name: 'unlockAt', internalType: 'uint64', type: 'uint64' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'signer', internalType: 'address', type: 'address' },
+      {
+        name: 'scope',
+        internalType: 'struct SignerScope',
+        type: 'tuple',
+        components: [
+          { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
+          { name: 'spendCap', internalType: 'uint128', type: 'uint128' },
+          { name: 'expiry', internalType: 'uint64', type: 'uint64' },
+          { name: 'host', internalType: 'address', type: 'address' },
+        ],
+      },
+      { name: 'proofDeadline', internalType: 'uint256', type: 'uint256' },
+      { name: 'proof', internalType: 'bytes', type: 'bytes' },
+    ],
+    name: 'authorizeSigner',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
+    name: 'availableOf',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'account', internalType: 'address', type: 'address' },
+      { name: 'reason', internalType: 'enum BlockReason', type: 'uint8' },
+      { name: 'duration', internalType: 'uint64', type: 'uint64' },
+    ],
+    name: 'blockAccount',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'blockOf',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct AccountBlock',
+        type: 'tuple',
+        components: [
+          { name: 'blockedAt', internalType: 'uint64', type: 'uint64' },
+          { name: 'until', internalType: 'uint64', type: 'uint64' },
+          { name: 'reason', internalType: 'enum BlockReason', type: 'uint8' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'blockedAt',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'cancelPayoutChange',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'cancelWithdrawal',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'voucher',
+        internalType: 'struct Voucher',
+        type: 'tuple',
+        components: [
+          { name: 'customer', internalType: 'address', type: 'address' },
+          { name: 'host', internalType: 'address', type: 'address' },
+          { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
+          {
+            name: 'cumulativeAmount',
+            internalType: 'uint128',
+            type: 'uint128',
+          },
+          { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
+          { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
+        ],
+      },
+      { name: 'signature', internalType: 'bytes', type: 'bytes' },
+      { name: 'signer', internalType: 'address', type: 'address' },
+      { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
+    ],
+    name: 'claim',
+    outputs: [{ name: 'paid', internalType: 'uint128', type: 'uint128' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'items',
+        internalType: 'struct ClaimItem[]',
+        type: 'tuple[]',
+        components: [
+          {
+            name: 'voucher',
+            internalType: 'struct Voucher',
+            type: 'tuple',
+            components: [
+              { name: 'customer', internalType: 'address', type: 'address' },
+              { name: 'host', internalType: 'address', type: 'address' },
+              { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
+              {
+                name: 'cumulativeAmount',
+                internalType: 'uint128',
+                type: 'uint128',
+              },
+              { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
+              { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
+            ],
+          },
+          { name: 'signature', internalType: 'bytes', type: 'bytes' },
+          { name: 'signer', internalType: 'address', type: 'address' },
+          { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    name: 'claimBatch',
+    outputs: [{ name: 'totalPaid', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'items',
+        internalType: 'struct ClaimItem[]',
+        type: 'tuple[]',
+        components: [
+          {
+            name: 'voucher',
+            internalType: 'struct Voucher',
+            type: 'tuple',
+            components: [
+              { name: 'customer', internalType: 'address', type: 'address' },
+              { name: 'host', internalType: 'address', type: 'address' },
+              { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
+              {
+                name: 'cumulativeAmount',
+                internalType: 'uint128',
+                type: 'uint128',
+              },
+              { name: 'timestamp', internalType: 'uint64', type: 'uint64' },
+              { name: 'metadata', internalType: 'bytes32', type: 'bytes32' },
+            ],
+          },
+          { name: 'signature', internalType: 'bytes', type: 'bytes' },
+          { name: 'signer', internalType: 'address', type: 'address' },
+          { name: 'maxAmount', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+      {
+        name: 'withdrawal',
+        internalType: 'struct HostWithdrawal',
+        type: 'tuple',
+        components: [
+          { name: 'host', internalType: 'address', type: 'address' },
+          { name: 'relayer', internalType: 'address', type: 'address' },
+          { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
+          { name: 'nonce', internalType: 'uint256', type: 'uint256' },
+          { name: 'deadline', internalType: 'uint256', type: 'uint256' },
+        ],
+      },
+      { name: 'hostSignature', internalType: 'bytes', type: 'bytes' },
+    ],
+    name: 'claimBatchAndWithdraw',
+    outputs: [{ name: 'totalPaid', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'customer', internalType: 'address', type: 'address' },
+      { name: 'signer', internalType: 'address', type: 'address' },
+    ],
+    name: 'claimDeadlineOf',
+    outputs: [{ name: 'deadline', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'claimLimits',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct ClaimLimits',
+        type: 'tuple',
+        components: [
+          { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'claimRoomOf',
+    outputs: [
+      { name: 'globalRoom', internalType: 'uint256', type: 'uint256' },
+      { name: 'hostRoom', internalType: 'uint256', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'claimWindow',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'channelId', internalType: 'bytes32', type: 'bytes32' }],
+    name: 'claimedOf',
+    outputs: [{ name: '', internalType: 'uint128', type: 'uint128' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'claimsFreeze',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct ClaimsFreeze',
+        type: 'tuple',
+        components: [
+          { name: 'since', internalType: 'uint64', type: 'uint64' },
+          { name: 'until', internalType: 'uint64', type: 'uint64' },
+          { name: 'accumulated', internalType: 'uint64', type: 'uint64' },
+          { name: 'armed', internalType: 'bool', type: 'bool' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'completeWithdrawal',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'depositCaps',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct DepositCaps',
+        type: 'tuple',
+        components: [
+          { name: 'total', internalType: 'uint128', type: 'uint128' },
+          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'customer', internalType: 'address', type: 'address' },
+      { name: 'amount', internalType: 'uint256', type: 'uint256' },
+    ],
+    name: 'depositFor',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'eip712Domain',
+    outputs: [
+      { name: 'fields', internalType: 'bytes1', type: 'bytes1' },
+      { name: 'name', internalType: 'string', type: 'string' },
+      { name: 'version', internalType: 'string', type: 'string' },
+      { name: 'chainId', internalType: 'uint256', type: 'uint256' },
+      { name: 'verifyingContract', internalType: 'address', type: 'address' },
+      { name: 'salt', internalType: 'bytes32', type: 'bytes32' },
+      { name: 'extensions', internalType: 'uint256[]', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'feeReceiver',
+    outputs: [{ name: '', internalType: 'address', type: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'feesAccrued',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'duration', internalType: 'uint64', type: 'uint64' }],
+    name: 'freezeClaims',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'frozenBalanceOf',
+    outputs: [
+      { name: 'amount', internalType: 'uint256', type: 'uint256' },
+      { name: 'hostAmount', internalType: 'uint256', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'role', internalType: 'bytes32', type: 'bytes32' }],
+    name: 'getRoleAdmin',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
+      { name: 'account', internalType: 'address', type: 'address' },
+    ],
+    name: 'grantRole',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
+      { name: 'account', internalType: 'address', type: 'address' },
+    ],
+    name: 'hasRole',
+    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'hostBalanceOf',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'hostWithdrawalNonceOf',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'limits',
+        internalType: 'struct ClaimLimits',
+        type: 'tuple',
+        components: [
+          { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    name: 'lowerClaimLimits',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'signer', internalType: 'address', type: 'address' },
+      { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
+    ],
+    name: 'lowerSignerLimit',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
+    name: 'maxDepositOf',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'pause',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'paused',
+    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'payoutChangeDelay',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'payoutNonceOf',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'payoutOf',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct PayoutPin',
+        type: 'tuple',
+        components: [
+          { name: 'current', internalType: 'address', type: 'address' },
+          { name: 'effectiveAt', internalType: 'uint64', type: 'uint64' },
+          { name: 'pending', internalType: 'address', type: 'address' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'platformMarkupBps',
+    outputs: [{ name: '', internalType: 'uint16', type: 'uint16' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'signer', internalType: 'address', type: 'address' },
+      { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
+      { name: 'spendCap', internalType: 'uint128', type: 'uint128' },
+      { name: 'expiry', internalType: 'uint64', type: 'uint64' },
+    ],
+    name: 'raiseSignerLimit',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'rearmClaimsFreeze',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'recoverSurplus',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'releaseFrozen',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
+      { name: 'account', internalType: 'address', type: 'address' },
+    ],
+    name: 'renounceRole',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'amount', internalType: 'uint256', type: 'uint256' }],
+    name: 'requestWithdrawal',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'role', internalType: 'bytes32', type: 'bytes32' },
+      { name: 'account', internalType: 'address', type: 'address' },
+    ],
+    name: 'revokeRole',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
+    name: 'revokeSigner',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'limits',
+        internalType: 'struct ClaimLimits',
+        type: 'tuple',
+        components: [
+          { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    name: 'setClaimLimits',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'caps',
+        internalType: 'struct DepositCaps',
+        type: 'tuple',
+        components: [
+          { name: 'total', internalType: 'uint128', type: 'uint128' },
+          { name: 'perAccount', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    name: 'setDepositCaps',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'receiver', internalType: 'address', type: 'address' }],
+    name: 'setFeeReceiver',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      { name: 'host', internalType: 'address', type: 'address' },
+      { name: 'payout', internalType: 'address', type: 'address' },
+      { name: 'deadline', internalType: 'uint256', type: 'uint256' },
+      { name: 'signature', internalType: 'bytes', type: 'bytes' },
+    ],
+    name: 'setPayoutAddressWithSig',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
+    name: 'signerOf',
+    outputs: [
+      {
+        name: '',
+        internalType: 'struct SignerGrant',
+        type: 'tuple',
+        components: [
+          { name: 'customer', internalType: 'address', type: 'address' },
+          { name: 'expiry', internalType: 'uint64', type: 'uint64' },
+          { name: 'revoked', internalType: 'bool', type: 'bool' },
+          { name: 'hourlyCap', internalType: 'uint96', type: 'uint96' },
+          { name: 'pendingHourlyCap', internalType: 'uint96', type: 'uint96' },
+          { name: 'updatedAt', internalType: 'uint64', type: 'uint64' },
+          { name: 'available', internalType: 'uint128', type: 'uint128' },
+          {
+            name: 'pendingEffectiveAt',
+            internalType: 'uint64',
+            type: 'uint64',
+          },
+          { name: 'thawEnd', internalType: 'uint64', type: 'uint64' },
+          { name: 'freezeOffset', internalType: 'uint64', type: 'uint64' },
+          { name: 'remainder', internalType: 'uint16', type: 'uint16' },
+          { name: 'host', internalType: 'address', type: 'address' },
+          { name: 'spendCap', internalType: 'uint128', type: 'uint128' },
+          { name: 'spent', internalType: 'uint128', type: 'uint128' },
+        ],
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'signerThawPeriod',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'interfaceId', internalType: 'bytes4', type: 'bytes4' }],
+    name: 'supportsInterface',
+    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'sweepFees',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
+    name: 'thawSigner',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'token',
+    outputs: [{ name: '', internalType: 'contract IERC20', type: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'totalHeld',
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'unblockAccount',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'unfrozenTime',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'unpause',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'withdrawHost',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [
+      {
+        name: 'withdrawal',
+        internalType: 'struct HostWithdrawal',
+        type: 'tuple',
+        components: [
+          { name: 'host', internalType: 'address', type: 'address' },
+          { name: 'relayer', internalType: 'address', type: 'address' },
+          { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
+          { name: 'nonce', internalType: 'uint256', type: 'uint256' },
+          { name: 'deadline', internalType: 'uint256', type: 'uint256' },
+        ],
+      },
+      { name: 'signature', internalType: 'bytes', type: 'bytes' },
+    ],
+    name: 'withdrawHostWithSig',
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    inputs: [],
+    name: 'withdrawalDelay',
+    outputs: [{ name: '', internalType: 'uint64', type: 'uint64' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      {
+        name: 'account',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'reason',
+        internalType: 'enum BlockReason',
+        type: 'uint8',
+        indexed: false,
+      },
+      {
+        name: 'blockedAt',
+        internalType: 'uint64',
+        type: 'uint64',
+        indexed: false,
+      },
+      { name: 'until', internalType: 'uint64', type: 'uint64', indexed: false },
+    ],
+    name: 'AccountBlocked',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      {
+        name: 'account',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+    ],
+    name: 'AccountUnblocked',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      { name: 'by', internalType: 'address', type: 'address', indexed: true },
+      {
+        name: 'globalHourly',
+        internalType: 'uint128',
+        type: 'uint128',
+        indexed: false,
+      },
+      {
+        name: 'hostHourly',
+        internalType: 'uint128',
+        type: 'uint128',
+        indexed: false,
+      },
+    ],
+    name: 'ClaimLimitsSet',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      {
         name: 'channelId',
         internalType: 'bytes32',
         type: 'bytes32',
@@ -1080,12 +1215,7 @@ export const snapflowEscrowAbi = [
         type: 'uint128',
         indexed: false,
       },
-      {
-        name: 'reason',
-        internalType: 'enum ClaimFailure',
-        type: 'uint8',
-        indexed: false,
-      },
+      { name: 'reason', internalType: 'bytes', type: 'bytes', indexed: false },
     ],
     name: 'ClaimResult',
   },
@@ -1113,12 +1243,6 @@ export const snapflowEscrowAbi = [
         indexed: false,
       },
       {
-        name: 'feeReceiver',
-        internalType: 'address',
-        type: 'address',
-        indexed: false,
-      },
-      {
         name: 'paid',
         internalType: 'uint128',
         type: 'uint128',
@@ -1129,6 +1253,18 @@ export const snapflowEscrowAbi = [
         name: 'claimed',
         internalType: 'uint128',
         type: 'uint128',
+        indexed: false,
+      },
+      {
+        name: 'cumulativeAmount',
+        internalType: 'uint128',
+        type: 'uint128',
+        indexed: false,
+      },
+      {
+        name: 'metadata',
+        internalType: 'bytes32',
+        type: 'bytes32',
         indexed: false,
       },
     ],
@@ -1143,56 +1279,6 @@ export const snapflowEscrowAbi = [
       { name: 'until', internalType: 'uint64', type: 'uint64', indexed: false },
     ],
     name: 'ClaimsFrozen',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [],
-    name: 'DefaultAdminDelayChangeCanceled',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [
-      {
-        name: 'newDelay',
-        internalType: 'uint48',
-        type: 'uint48',
-        indexed: false,
-      },
-      {
-        name: 'effectSchedule',
-        internalType: 'uint48',
-        type: 'uint48',
-        indexed: false,
-      },
-    ],
-    name: 'DefaultAdminDelayChangeScheduled',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [],
-    name: 'DefaultAdminTransferCanceled',
-  },
-  {
-    type: 'event',
-    anonymous: false,
-    inputs: [
-      {
-        name: 'newAdmin',
-        internalType: 'address',
-        type: 'address',
-        indexed: true,
-      },
-      {
-        name: 'acceptSchedule',
-        internalType: 'uint48',
-        type: 'uint48',
-        indexed: false,
-      },
-    ],
-    name: 'DefaultAdminTransferScheduled',
   },
   {
     type: 'event',
@@ -1244,6 +1330,25 @@ export const snapflowEscrowAbi = [
     anonymous: false,
     inputs: [
       {
+        name: 'previous',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+      {
+        name: 'receiver',
+        internalType: 'address',
+        type: 'address',
+        indexed: true,
+      },
+    ],
+    name: 'FeeReceiverSet',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      {
         name: 'feeReceiver',
         internalType: 'address',
         type: 'address',
@@ -1274,6 +1379,12 @@ export const snapflowEscrowAbi = [
         type: 'uint256',
         indexed: false,
       },
+      {
+        name: 'hostAmount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
     ],
     name: 'Frozen',
   },
@@ -1289,6 +1400,12 @@ export const snapflowEscrowAbi = [
       },
       {
         name: 'amount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
+      {
+        name: 'hostAmount',
         internalType: 'uint256',
         type: 'uint256',
         indexed: false,
@@ -1342,6 +1459,46 @@ export const snapflowEscrowAbi = [
       },
     ],
     name: 'PayoutAddressSet',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      { name: 'host', internalType: 'address', type: 'address', indexed: true },
+      {
+        name: 'pending',
+        internalType: 'address',
+        type: 'address',
+        indexed: false,
+      },
+    ],
+    name: 'PayoutChangeCancelled',
+  },
+  {
+    type: 'event',
+    anonymous: false,
+    inputs: [
+      { name: 'host', internalType: 'address', type: 'address', indexed: true },
+      {
+        name: 'current',
+        internalType: 'address',
+        type: 'address',
+        indexed: false,
+      },
+      {
+        name: 'pending',
+        internalType: 'address',
+        type: 'address',
+        indexed: false,
+      },
+      {
+        name: 'effectiveAt',
+        internalType: 'uint64',
+        type: 'uint64',
+        indexed: false,
+      },
+    ],
+    name: 'PayoutChangeScheduled',
   },
   {
     type: 'event',
@@ -1451,15 +1608,15 @@ export const snapflowEscrowAbi = [
         indexed: false,
       },
       {
-        name: 'expiry',
-        internalType: 'uint64',
-        type: 'uint64',
+        name: 'spendCap',
+        internalType: 'uint128',
+        type: 'uint128',
         indexed: false,
       },
       {
-        name: 'maxFeeBps',
-        internalType: 'uint16',
-        type: 'uint16',
+        name: 'expiry',
+        internalType: 'uint64',
+        type: 'uint64',
         indexed: false,
       },
       {
@@ -1522,6 +1679,12 @@ export const snapflowEscrowAbi = [
         name: 'hourlyCap',
         internalType: 'uint96',
         type: 'uint96',
+        indexed: false,
+      },
+      {
+        name: 'spendCap',
+        internalType: 'uint128',
+        type: 'uint128',
         indexed: false,
       },
       {
@@ -1676,19 +1839,6 @@ export const snapflowEscrowAbi = [
   { type: 'error', inputs: [], name: 'AccessControlBadConfirmation' },
   {
     type: 'error',
-    inputs: [{ name: 'schedule', internalType: 'uint48', type: 'uint48' }],
-    name: 'AccessControlEnforcedDefaultAdminDelay',
-  },
-  { type: 'error', inputs: [], name: 'AccessControlEnforcedDefaultAdminRules' },
-  {
-    type: 'error',
-    inputs: [
-      { name: 'defaultAdmin', internalType: 'address', type: 'address' },
-    ],
-    name: 'AccessControlInvalidDefaultAdmin',
-  },
-  {
-    type: 'error',
     inputs: [
       { name: 'account', internalType: 'address', type: 'address' },
       { name: 'neededRole', internalType: 'bytes32', type: 'bytes32' },
@@ -1709,43 +1859,7 @@ export const snapflowEscrowAbi = [
     inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
     name: 'AccountNotBlocked',
   },
-  {
-    type: 'error',
-    inputs: [
-      { name: 'delay', internalType: 'uint48', type: 'uint48' },
-      { name: 'minDelay', internalType: 'uint48', type: 'uint48' },
-    ],
-    name: 'AdminDelayTooShort',
-  },
-  {
-    type: 'error',
-    inputs: [
-      { name: 'interval', internalType: 'uint32', type: 'uint32' },
-      { name: 'minInterval', internalType: 'uint32', type: 'uint32' },
-    ],
-    name: 'AutoTopUpIntervalTooShort',
-  },
-  {
-    type: 'error',
-    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
-    name: 'AutoTopUpNotEnabled',
-  },
-  {
-    type: 'error',
-    inputs: [
-      { name: 'customer', internalType: 'address', type: 'address' },
-      { name: 'available', internalType: 'uint256', type: 'uint256' },
-    ],
-    name: 'AutoTopUpNotNeeded',
-  },
-  {
-    type: 'error',
-    inputs: [
-      { name: 'customer', internalType: 'address', type: 'address' },
-      { name: 'nextAt', internalType: 'uint64', type: 'uint64' },
-    ],
-    name: 'AutoTopUpTooSoon',
-  },
+  { type: 'error', inputs: [], name: 'AdminRoleLocked' },
   {
     type: 'error',
     inputs: [
@@ -1767,6 +1881,7 @@ export const snapflowEscrowAbi = [
     inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
     name: 'Blocked',
   },
+  { type: 'error', inputs: [], name: 'ClaimItemOutOfGas' },
   {
     type: 'error',
     inputs: [{ name: 'window', internalType: 'uint64', type: 'uint64' }],
@@ -1802,14 +1917,20 @@ export const snapflowEscrowAbi = [
   },
   { type: 'error', inputs: [], name: 'EmptyBatch' },
   { type: 'error', inputs: [], name: 'EnforcedPause' },
-  { type: 'error', inputs: [], name: 'ExpectedPause' },
   {
     type: 'error',
     inputs: [
-      { name: 'feeBps', internalType: 'uint16', type: 'uint16' },
-      { name: 'maxFeeBps', internalType: 'uint16', type: 'uint16' },
+      { name: 'balance', internalType: 'uint256', type: 'uint256' },
+      { name: 'held', internalType: 'uint256', type: 'uint256' },
     ],
-    name: 'FeeAboveSignerLimit',
+    name: 'EscrowInsolvent',
+  },
+  { type: 'error', inputs: [], name: 'ExpectedPause' },
+  { type: 'error', inputs: [], name: 'GlobalClaimLimitReached' },
+  {
+    type: 'error',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'HostClaimLimitReached',
   },
   {
     type: 'error',
@@ -1823,6 +1944,11 @@ export const snapflowEscrowAbi = [
   },
   {
     type: 'error',
+    inputs: [{ name: 'index', internalType: 'uint256', type: 'uint256' }],
+    name: 'InsufficientBatchGas',
+  },
+  {
+    type: 'error',
     inputs: [
       { name: 'account', internalType: 'address', type: 'address' },
       { name: 'requested', internalType: 'uint256', type: 'uint256' },
@@ -1830,10 +1956,21 @@ export const snapflowEscrowAbi = [
     ],
     name: 'InsufficientFreeBalance',
   },
+  { type: 'error', inputs: [], name: 'InvalidClaimLimits' },
+  { type: 'error', inputs: [], name: 'InvalidDepositCaps' },
   {
     type: 'error',
-    inputs: [{ name: 'relayer', internalType: 'address', type: 'address' }],
-    name: 'InvalidAutoTopUpRelayer',
+    inputs: [{ name: 'receiver', internalType: 'address', type: 'address' }],
+    name: 'InvalidFeeReceiver',
+  },
+  {
+    type: 'error',
+    inputs: [
+      { name: 'host', internalType: 'address', type: 'address' },
+      { name: 'nonce', internalType: 'uint256', type: 'uint256' },
+      { name: 'expectedNonce', internalType: 'uint256', type: 'uint256' },
+    ],
+    name: 'InvalidHostWithdrawalNonce',
   },
   {
     type: 'error',
@@ -1842,9 +1979,20 @@ export const snapflowEscrowAbi = [
   },
   {
     type: 'error',
+    inputs: [{ name: 'payout', internalType: 'address', type: 'address' }],
+    name: 'InvalidPayout',
+  },
+  {
+    type: 'error',
     inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
     name: 'InvalidPayoutSignature',
   },
+  {
+    type: 'error',
+    inputs: [{ name: 'markupBps', internalType: 'uint16', type: 'uint16' }],
+    name: 'InvalidPlatformMarkup',
+  },
+  { type: 'error', inputs: [], name: 'InvalidRoles' },
   { type: 'error', inputs: [], name: 'InvalidShortString' },
   {
     type: 'error',
@@ -1866,6 +2014,11 @@ export const snapflowEscrowAbi = [
     type: 'error',
     inputs: [{ name: 'channelId', internalType: 'bytes32', type: 'bytes32' }],
     name: 'InvalidVoucherTerms',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'NoPayoutChangePending',
   },
   { type: 'error', inputs: [], name: 'NoSurplus' },
   {
@@ -1890,8 +2043,23 @@ export const snapflowEscrowAbi = [
   },
   {
     type: 'error',
+    inputs: [{ name: 'delay', internalType: 'uint64', type: 'uint64' }],
+    name: 'PayoutChangeDelayOutOfRange',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'PayoutNotSet',
+  },
+  {
+    type: 'error',
     inputs: [{ name: 'deadline', internalType: 'uint256', type: 'uint256' }],
     name: 'PayoutSignatureExpired',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    name: 'PayoutUnchanged',
   },
   { type: 'error', inputs: [], name: 'ReentrancyGuardReentrantCall' },
   {
@@ -1901,6 +2069,11 @@ export const snapflowEscrowAbi = [
       { name: 'maxRelayFee', internalType: 'uint256', type: 'uint256' },
     ],
     name: 'RelayFeeTooHigh',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'relayer', internalType: 'address', type: 'address' }],
+    name: 'RelayerMismatch',
   },
   {
     type: 'error',
@@ -1963,6 +2136,11 @@ export const snapflowEscrowAbi = [
     type: 'error',
     inputs: [{ name: 'deadline', internalType: 'uint256', type: 'uint256' }],
     name: 'SignerProofExpired',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'signer', internalType: 'address', type: 'address' }],
+    name: 'SignerSpendCapReached',
   },
   {
     type: 'error',
@@ -2118,6 +2296,191 @@ export const usdcAbi = [
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__
+ */
+export const readSnapflowDepositRouter = /*#__PURE__*/ createReadContract({
+  abi: snapflowDepositRouterAbi,
+})
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"autoTopUpOf"`
+ */
+export const readSnapflowDepositRouterAutoTopUpOf =
+  /*#__PURE__*/ createReadContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'autoTopUpOf',
+  })
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"escrow"`
+ */
+export const readSnapflowDepositRouterEscrow = /*#__PURE__*/ createReadContract(
+  { abi: snapflowDepositRouterAbi, functionName: 'escrow' },
+)
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"token"`
+ */
+export const readSnapflowDepositRouterToken = /*#__PURE__*/ createReadContract({
+  abi: snapflowDepositRouterAbi,
+  functionName: 'token',
+})
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__
+ */
+export const writeSnapflowDepositRouter = /*#__PURE__*/ createWriteContract({
+  abi: snapflowDepositRouterAbi,
+})
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"autoTopUp"`
+ */
+export const writeSnapflowDepositRouterAutoTopUp =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'autoTopUp',
+  })
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"depositWithAuthorization"`
+ */
+export const writeSnapflowDepositRouterDepositWithAuthorization =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'depositWithAuthorization',
+  })
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"depositWithPermit"`
+ */
+export const writeSnapflowDepositRouterDepositWithPermit =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'depositWithPermit',
+  })
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"disableAutoTopUp"`
+ */
+export const writeSnapflowDepositRouterDisableAutoTopUp =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'disableAutoTopUp',
+  })
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"setAutoTopUp"`
+ */
+export const writeSnapflowDepositRouterSetAutoTopUp =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'setAutoTopUp',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__
+ */
+export const simulateSnapflowDepositRouter =
+  /*#__PURE__*/ createSimulateContract({ abi: snapflowDepositRouterAbi })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"autoTopUp"`
+ */
+export const simulateSnapflowDepositRouterAutoTopUp =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'autoTopUp',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"depositWithAuthorization"`
+ */
+export const simulateSnapflowDepositRouterDepositWithAuthorization =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'depositWithAuthorization',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"depositWithPermit"`
+ */
+export const simulateSnapflowDepositRouterDepositWithPermit =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'depositWithPermit',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"disableAutoTopUp"`
+ */
+export const simulateSnapflowDepositRouterDisableAutoTopUp =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'disableAutoTopUp',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `functionName` set to `"setAutoTopUp"`
+ */
+export const simulateSnapflowDepositRouterSetAutoTopUp =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowDepositRouterAbi,
+    functionName: 'setAutoTopUp',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__
+ */
+export const watchSnapflowDepositRouterEvent =
+  /*#__PURE__*/ createWatchContractEvent({ abi: snapflowDepositRouterAbi })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `eventName` set to `"AutoTopUpDisabled"`
+ */
+export const watchSnapflowDepositRouterAutoTopUpDisabledEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowDepositRouterAbi,
+    eventName: 'AutoTopUpDisabled',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `eventName` set to `"AutoTopUpExecuted"`
+ */
+export const watchSnapflowDepositRouterAutoTopUpExecutedEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowDepositRouterAbi,
+    eventName: 'AutoTopUpExecuted',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `eventName` set to `"AutoTopUpSet"`
+ */
+export const watchSnapflowDepositRouterAutoTopUpSetEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowDepositRouterAbi,
+    eventName: 'AutoTopUpSet',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `eventName` set to `"RelayFeePaid"`
+ */
+export const watchSnapflowDepositRouterRelayFeePaidEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowDepositRouterAbi,
+    eventName: 'RelayFeePaid',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowDepositRouterAbi}__ and `eventName` set to `"RoutedDeposit"`
+ */
+export const watchSnapflowDepositRouterRoutedDepositEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowDepositRouterAbi,
+    eventName: 'RoutedDeposit',
+  })
+
+/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__
  */
 export const readSnapflowEscrow = /*#__PURE__*/ createReadContract({
@@ -2168,14 +2531,6 @@ export const readSnapflowEscrowAccountOf = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"autoTopUpOf"`
- */
-export const readSnapflowEscrowAutoTopUpOf = /*#__PURE__*/ createReadContract({
-  abi: snapflowEscrowAbi,
-  functionName: 'autoTopUpOf',
-})
-
-/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"availableOf"`
  */
 export const readSnapflowEscrowAvailableOf = /*#__PURE__*/ createReadContract({
@@ -2200,11 +2555,28 @@ export const readSnapflowEscrowBlockedAt = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"channelIdOf"`
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"claimDeadlineOf"`
  */
-export const readSnapflowEscrowChannelIdOf = /*#__PURE__*/ createReadContract({
+export const readSnapflowEscrowClaimDeadlineOf =
+  /*#__PURE__*/ createReadContract({
+    abi: snapflowEscrowAbi,
+    functionName: 'claimDeadlineOf',
+  })
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"claimLimits"`
+ */
+export const readSnapflowEscrowClaimLimits = /*#__PURE__*/ createReadContract({
   abi: snapflowEscrowAbi,
-  functionName: 'channelIdOf',
+  functionName: 'claimLimits',
+})
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"claimRoomOf"`
+ */
+export const readSnapflowEscrowClaimRoomOf = /*#__PURE__*/ createReadContract({
+  abi: snapflowEscrowAbi,
+  functionName: 'claimRoomOf',
 })
 
 /**
@@ -2232,32 +2604,6 @@ export const readSnapflowEscrowClaimsFreeze = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"defaultAdmin"`
- */
-export const readSnapflowEscrowDefaultAdmin = /*#__PURE__*/ createReadContract({
-  abi: snapflowEscrowAbi,
-  functionName: 'defaultAdmin',
-})
-
-/**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"defaultAdminDelay"`
- */
-export const readSnapflowEscrowDefaultAdminDelay =
-  /*#__PURE__*/ createReadContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'defaultAdminDelay',
-  })
-
-/**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"defaultAdminDelayIncreaseWait"`
- */
-export const readSnapflowEscrowDefaultAdminDelayIncreaseWait =
-  /*#__PURE__*/ createReadContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'defaultAdminDelayIncreaseWait',
-  })
-
-/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositCaps"`
  */
 export const readSnapflowEscrowDepositCaps = /*#__PURE__*/ createReadContract({
@@ -2274,11 +2620,20 @@ export const readSnapflowEscrowEip712Domain = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"feesAccruedOf"`
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"feeReceiver"`
  */
-export const readSnapflowEscrowFeesAccruedOf = /*#__PURE__*/ createReadContract(
-  { abi: snapflowEscrowAbi, functionName: 'feesAccruedOf' },
-)
+export const readSnapflowEscrowFeeReceiver = /*#__PURE__*/ createReadContract({
+  abi: snapflowEscrowAbi,
+  functionName: 'feeReceiver',
+})
+
+/**
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"feesAccrued"`
+ */
+export const readSnapflowEscrowFeesAccrued = /*#__PURE__*/ createReadContract({
+  abi: snapflowEscrowAbi,
+  functionName: 'feesAccrued',
+})
 
 /**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"frozenBalanceOf"`
@@ -2313,15 +2668,6 @@ export const readSnapflowEscrowHostBalanceOf = /*#__PURE__*/ createReadContract(
 )
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"hostWithdrawalDigest"`
- */
-export const readSnapflowEscrowHostWithdrawalDigest =
-  /*#__PURE__*/ createReadContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'hostWithdrawalDigest',
-  })
-
-/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"hostWithdrawalNonceOf"`
  */
 export const readSnapflowEscrowHostWithdrawalNonceOf =
@@ -2339,14 +2685,6 @@ export const readSnapflowEscrowMaxDepositOf = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"owner"`
- */
-export const readSnapflowEscrowOwner = /*#__PURE__*/ createReadContract({
-  abi: snapflowEscrowAbi,
-  functionName: 'owner',
-})
-
-/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"paused"`
  */
 export const readSnapflowEscrowPaused = /*#__PURE__*/ createReadContract({
@@ -2355,21 +2693,12 @@ export const readSnapflowEscrowPaused = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"payoutAddressDigest"`
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"payoutChangeDelay"`
  */
-export const readSnapflowEscrowPayoutAddressDigest =
+export const readSnapflowEscrowPayoutChangeDelay =
   /*#__PURE__*/ createReadContract({
     abi: snapflowEscrowAbi,
-    functionName: 'payoutAddressDigest',
-  })
-
-/**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"payoutAddressOf"`
- */
-export const readSnapflowEscrowPayoutAddressOf =
-  /*#__PURE__*/ createReadContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'payoutAddressOf',
+    functionName: 'payoutChangeDelay',
   })
 
 /**
@@ -2380,21 +2709,20 @@ export const readSnapflowEscrowPayoutNonceOf = /*#__PURE__*/ createReadContract(
 )
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"pendingDefaultAdmin"`
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"payoutOf"`
  */
-export const readSnapflowEscrowPendingDefaultAdmin =
-  /*#__PURE__*/ createReadContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'pendingDefaultAdmin',
-  })
+export const readSnapflowEscrowPayoutOf = /*#__PURE__*/ createReadContract({
+  abi: snapflowEscrowAbi,
+  functionName: 'payoutOf',
+})
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"pendingDefaultAdminDelay"`
+ * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"platformMarkupBps"`
  */
-export const readSnapflowEscrowPendingDefaultAdminDelay =
+export const readSnapflowEscrowPlatformMarkupBps =
   /*#__PURE__*/ createReadContract({
     abi: snapflowEscrowAbi,
-    functionName: 'pendingDefaultAdminDelay',
+    functionName: 'platformMarkupBps',
   })
 
 /**
@@ -2448,13 +2776,6 @@ export const readSnapflowEscrowUnfrozenTime = /*#__PURE__*/ createReadContract({
 })
 
 /**
- * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"voucherDigest"`
- */
-export const readSnapflowEscrowVoucherDigest = /*#__PURE__*/ createReadContract(
-  { abi: snapflowEscrowAbi, functionName: 'voucherDigest' },
-)
-
-/**
  * Wraps __{@link readContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"withdrawalDelay"`
  */
 export const readSnapflowEscrowWithdrawalDelay =
@@ -2471,38 +2792,12 @@ export const writeSnapflowEscrow = /*#__PURE__*/ createWriteContract({
 })
 
 /**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"acceptDefaultAdminTransfer"`
- */
-export const writeSnapflowEscrowAcceptDefaultAdminTransfer =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'acceptDefaultAdminTransfer',
-  })
-
-/**
  * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"authorizeSigner"`
  */
 export const writeSnapflowEscrowAuthorizeSigner =
   /*#__PURE__*/ createWriteContract({
     abi: snapflowEscrowAbi,
     functionName: 'authorizeSigner',
-  })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"autoTopUp"`
- */
-export const writeSnapflowEscrowAutoTopUp = /*#__PURE__*/ createWriteContract({
-  abi: snapflowEscrowAbi,
-  functionName: 'autoTopUp',
-})
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"beginDefaultAdminTransfer"`
- */
-export const writeSnapflowEscrowBeginDefaultAdminTransfer =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'beginDefaultAdminTransfer',
   })
 
 /**
@@ -2515,12 +2810,12 @@ export const writeSnapflowEscrowBlockAccount =
   })
 
 /**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"cancelDefaultAdminTransfer"`
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"cancelPayoutChange"`
  */
-export const writeSnapflowEscrowCancelDefaultAdminTransfer =
+export const writeSnapflowEscrowCancelPayoutChange =
   /*#__PURE__*/ createWriteContract({
     abi: snapflowEscrowAbi,
-    functionName: 'cancelDefaultAdminTransfer',
+    functionName: 'cancelPayoutChange',
   })
 
 /**
@@ -2530,15 +2825,6 @@ export const writeSnapflowEscrowCancelWithdrawal =
   /*#__PURE__*/ createWriteContract({
     abi: snapflowEscrowAbi,
     functionName: 'cancelWithdrawal',
-  })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"changeDefaultAdminDelay"`
- */
-export const writeSnapflowEscrowChangeDefaultAdminDelay =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'changeDefaultAdminDelay',
   })
 
 /**
@@ -2576,47 +2862,12 @@ export const writeSnapflowEscrowCompleteWithdrawal =
   })
 
 /**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"deposit"`
- */
-export const writeSnapflowEscrowDeposit = /*#__PURE__*/ createWriteContract({
-  abi: snapflowEscrowAbi,
-  functionName: 'deposit',
-})
-
-/**
  * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositFor"`
  */
 export const writeSnapflowEscrowDepositFor = /*#__PURE__*/ createWriteContract({
   abi: snapflowEscrowAbi,
   functionName: 'depositFor',
 })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositWithAuthorization"`
- */
-export const writeSnapflowEscrowDepositWithAuthorization =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'depositWithAuthorization',
-  })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositWithPermit"`
- */
-export const writeSnapflowEscrowDepositWithPermit =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'depositWithPermit',
-  })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"disableAutoTopUp"`
- */
-export const writeSnapflowEscrowDisableAutoTopUp =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'disableAutoTopUp',
-  })
 
 /**
  * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"freezeClaims"`
@@ -2634,6 +2885,15 @@ export const writeSnapflowEscrowGrantRole = /*#__PURE__*/ createWriteContract({
   abi: snapflowEscrowAbi,
   functionName: 'grantRole',
 })
+
+/**
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"lowerClaimLimits"`
+ */
+export const writeSnapflowEscrowLowerClaimLimits =
+  /*#__PURE__*/ createWriteContract({
+    abi: snapflowEscrowAbi,
+    functionName: 'lowerClaimLimits',
+  })
 
 /**
  * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"lowerSignerLimit"`
@@ -2724,21 +2984,12 @@ export const writeSnapflowEscrowRevokeSigner =
   })
 
 /**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"rollbackDefaultAdminDelay"`
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setClaimLimits"`
  */
-export const writeSnapflowEscrowRollbackDefaultAdminDelay =
+export const writeSnapflowEscrowSetClaimLimits =
   /*#__PURE__*/ createWriteContract({
     abi: snapflowEscrowAbi,
-    functionName: 'rollbackDefaultAdminDelay',
-  })
-
-/**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setAutoTopUp"`
- */
-export const writeSnapflowEscrowSetAutoTopUp =
-  /*#__PURE__*/ createWriteContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'setAutoTopUp',
+    functionName: 'setClaimLimits',
   })
 
 /**
@@ -2751,12 +3002,12 @@ export const writeSnapflowEscrowSetDepositCaps =
   })
 
 /**
- * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setPayoutAddress"`
+ * Wraps __{@link writeContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setFeeReceiver"`
  */
-export const writeSnapflowEscrowSetPayoutAddress =
+export const writeSnapflowEscrowSetFeeReceiver =
   /*#__PURE__*/ createWriteContract({
     abi: snapflowEscrowAbi,
-    functionName: 'setPayoutAddress',
+    functionName: 'setFeeReceiver',
   })
 
 /**
@@ -2827,39 +3078,12 @@ export const simulateSnapflowEscrow = /*#__PURE__*/ createSimulateContract({
 })
 
 /**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"acceptDefaultAdminTransfer"`
- */
-export const simulateSnapflowEscrowAcceptDefaultAdminTransfer =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'acceptDefaultAdminTransfer',
-  })
-
-/**
  * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"authorizeSigner"`
  */
 export const simulateSnapflowEscrowAuthorizeSigner =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
     functionName: 'authorizeSigner',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"autoTopUp"`
- */
-export const simulateSnapflowEscrowAutoTopUp =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'autoTopUp',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"beginDefaultAdminTransfer"`
- */
-export const simulateSnapflowEscrowBeginDefaultAdminTransfer =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'beginDefaultAdminTransfer',
   })
 
 /**
@@ -2872,12 +3096,12 @@ export const simulateSnapflowEscrowBlockAccount =
   })
 
 /**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"cancelDefaultAdminTransfer"`
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"cancelPayoutChange"`
  */
-export const simulateSnapflowEscrowCancelDefaultAdminTransfer =
+export const simulateSnapflowEscrowCancelPayoutChange =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
-    functionName: 'cancelDefaultAdminTransfer',
+    functionName: 'cancelPayoutChange',
   })
 
 /**
@@ -2887,15 +3111,6 @@ export const simulateSnapflowEscrowCancelWithdrawal =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
     functionName: 'cancelWithdrawal',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"changeDefaultAdminDelay"`
- */
-export const simulateSnapflowEscrowChangeDefaultAdminDelay =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'changeDefaultAdminDelay',
   })
 
 /**
@@ -2933,48 +3148,12 @@ export const simulateSnapflowEscrowCompleteWithdrawal =
   })
 
 /**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"deposit"`
- */
-export const simulateSnapflowEscrowDeposit =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'deposit',
-  })
-
-/**
  * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositFor"`
  */
 export const simulateSnapflowEscrowDepositFor =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
     functionName: 'depositFor',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositWithAuthorization"`
- */
-export const simulateSnapflowEscrowDepositWithAuthorization =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'depositWithAuthorization',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"depositWithPermit"`
- */
-export const simulateSnapflowEscrowDepositWithPermit =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'depositWithPermit',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"disableAutoTopUp"`
- */
-export const simulateSnapflowEscrowDisableAutoTopUp =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'disableAutoTopUp',
   })
 
 /**
@@ -2993,6 +3172,15 @@ export const simulateSnapflowEscrowGrantRole =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
     functionName: 'grantRole',
+  })
+
+/**
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"lowerClaimLimits"`
+ */
+export const simulateSnapflowEscrowLowerClaimLimits =
+  /*#__PURE__*/ createSimulateContract({
+    abi: snapflowEscrowAbi,
+    functionName: 'lowerClaimLimits',
   })
 
 /**
@@ -3084,21 +3272,12 @@ export const simulateSnapflowEscrowRevokeSigner =
   })
 
 /**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"rollbackDefaultAdminDelay"`
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setClaimLimits"`
  */
-export const simulateSnapflowEscrowRollbackDefaultAdminDelay =
+export const simulateSnapflowEscrowSetClaimLimits =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
-    functionName: 'rollbackDefaultAdminDelay',
-  })
-
-/**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setAutoTopUp"`
- */
-export const simulateSnapflowEscrowSetAutoTopUp =
-  /*#__PURE__*/ createSimulateContract({
-    abi: snapflowEscrowAbi,
-    functionName: 'setAutoTopUp',
+    functionName: 'setClaimLimits',
   })
 
 /**
@@ -3111,12 +3290,12 @@ export const simulateSnapflowEscrowSetDepositCaps =
   })
 
 /**
- * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setPayoutAddress"`
+ * Wraps __{@link simulateContract}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `functionName` set to `"setFeeReceiver"`
  */
-export const simulateSnapflowEscrowSetPayoutAddress =
+export const simulateSnapflowEscrowSetFeeReceiver =
   /*#__PURE__*/ createSimulateContract({
     abi: snapflowEscrowAbi,
-    functionName: 'setPayoutAddress',
+    functionName: 'setFeeReceiver',
   })
 
 /**
@@ -3208,30 +3387,12 @@ export const watchSnapflowEscrowAccountUnblockedEvent =
   })
 
 /**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"AutoTopUpDisabled"`
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"ClaimLimitsSet"`
  */
-export const watchSnapflowEscrowAutoTopUpDisabledEvent =
+export const watchSnapflowEscrowClaimLimitsSetEvent =
   /*#__PURE__*/ createWatchContractEvent({
     abi: snapflowEscrowAbi,
-    eventName: 'AutoTopUpDisabled',
-  })
-
-/**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"AutoTopUpExecuted"`
- */
-export const watchSnapflowEscrowAutoTopUpExecutedEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'AutoTopUpExecuted',
-  })
-
-/**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"AutoTopUpSet"`
- */
-export const watchSnapflowEscrowAutoTopUpSetEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'AutoTopUpSet',
+    eventName: 'ClaimLimitsSet',
   })
 
 /**
@@ -3271,42 +3432,6 @@ export const watchSnapflowEscrowClaimsFrozenEvent =
   })
 
 /**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"DefaultAdminDelayChangeCanceled"`
- */
-export const watchSnapflowEscrowDefaultAdminDelayChangeCanceledEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'DefaultAdminDelayChangeCanceled',
-  })
-
-/**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"DefaultAdminDelayChangeScheduled"`
- */
-export const watchSnapflowEscrowDefaultAdminDelayChangeScheduledEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'DefaultAdminDelayChangeScheduled',
-  })
-
-/**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"DefaultAdminTransferCanceled"`
- */
-export const watchSnapflowEscrowDefaultAdminTransferCanceledEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'DefaultAdminTransferCanceled',
-  })
-
-/**
- * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"DefaultAdminTransferScheduled"`
- */
-export const watchSnapflowEscrowDefaultAdminTransferScheduledEvent =
-  /*#__PURE__*/ createWatchContractEvent({
-    abi: snapflowEscrowAbi,
-    eventName: 'DefaultAdminTransferScheduled',
-  })
-
-/**
  * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"DepositCapsSet"`
  */
 export const watchSnapflowEscrowDepositCapsSetEvent =
@@ -3331,6 +3456,15 @@ export const watchSnapflowEscrowEip712DomainChangedEvent =
   /*#__PURE__*/ createWatchContractEvent({
     abi: snapflowEscrowAbi,
     eventName: 'EIP712DomainChanged',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"FeeReceiverSet"`
+ */
+export const watchSnapflowEscrowFeeReceiverSetEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowEscrowAbi,
+    eventName: 'FeeReceiverSet',
   })
 
 /**
@@ -3385,6 +3519,24 @@ export const watchSnapflowEscrowPayoutAddressSetEvent =
   /*#__PURE__*/ createWatchContractEvent({
     abi: snapflowEscrowAbi,
     eventName: 'PayoutAddressSet',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"PayoutChangeCancelled"`
+ */
+export const watchSnapflowEscrowPayoutChangeCancelledEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowEscrowAbi,
+    eventName: 'PayoutChangeCancelled',
+  })
+
+/**
+ * Wraps __{@link watchContractEvent}__ with `abi` set to __{@link snapflowEscrowAbi}__ and `eventName` set to `"PayoutChangeScheduled"`
+ */
+export const watchSnapflowEscrowPayoutChangeScheduledEvent =
+  /*#__PURE__*/ createWatchContractEvent({
+    abi: snapflowEscrowAbi,
+    eventName: 'PayoutChangeScheduled',
   })
 
 /**

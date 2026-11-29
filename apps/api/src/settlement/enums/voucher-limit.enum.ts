@@ -10,6 +10,7 @@
 export const VoucherLimit = {
 	CUSTOMER_BALANCE: 'customer_balance',
 	SIGNER_CAP: 'signer_cap',
+	SIGNER_BUDGET: 'signer_budget',
 	SIGNER_MISSING: 'signer_missing',
 	SIGNER_THAWING: 'signer_thawing',
 	SIGNER_REVOKED: 'signer_revoked',

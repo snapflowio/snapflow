@@ -14,7 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type EscrowDomain, signerProofMessage } from '@snapflow/contracts';
+import {
+	type EscrowDomain,
+	type SignerScope,
+	signerProofMessage,
+} from '@snapflow/contracts';
 import type { Address, Hex, LocalAccount } from 'viem';
 import {
 	generatePrivateKey,
@@ -23,7 +27,7 @@ import {
 } from 'viem/accounts';
 import { SnapflowValidationError } from '../errors/snapflow-error.js';
 import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
-import type { SignerAuthorization, SignerScope } from './escrow-types.js';
+import type { SignerAuthorization } from './escrow-types.js';
 
 const SIGNER_PROOF_LIFETIME_MINUTES = 30n;
 export const SIGNER_PROOF_LIFETIME_SECONDS =

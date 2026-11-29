@@ -8,7 +8,7 @@
  */
 
 import {
-	MAX_FEE_BPS,
+	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
@@ -20,6 +20,7 @@ import {
 	maxUint8,
 	maxUint64,
 	maxUint128,
+	maxUint256,
 } from 'viem';
 import type { HostSettlement } from '../../entities/host-settlement.entity';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
@@ -31,12 +32,21 @@ import { voucherMessage } from '../vouchers/voucher-message.util';
 
 type SettlementWithdrawal = Pick<
 	HostSettlement,
-	| 'hostAddress'
-	| 'payoutAddress'
-	| 'relayFeeMicroUsd'
-	| 'deadline'
-	| 'signature'
+	'hostAddress' | 'relayFeeMicroUsd' | 'nonce' | 'deadline'
 >;
+
+export function hostWithdrawalOf(
+	settlement: SettlementWithdrawal,
+	relayer: Address
+): HostWithdrawal {
+	return {
+		host: settlement.hostAddress,
+		relayer,
+		relayFee: microUsd(settlement.relayFeeMicroUsd),
+		nonce: BigInt(settlement.nonce),
+		deadline: chainSeconds(settlement.deadline),
+	};
+}
 
 export function settlementItem(
 	channel: PaymentChannel,
@@ -68,26 +78,20 @@ export function escrowClaimItem(
 }
 
 export function hostSettlementCalldata(
-	settlement: SettlementWithdrawal,
+	withdrawal: HostWithdrawal,
+	signature: Hex,
 	items: readonly EscrowClaimItem[]
 ): Hex {
-	const withdrawal = [
-		settlement.hostAddress,
-		settlement.payoutAddress,
-		microUsd(settlement.relayFeeMicroUsd),
-		chainSeconds(settlement.deadline),
-		settlement.signature,
-	] as const;
 	return items.length === 0
 		? encodeFunctionData({
 				abi: snapflowEscrowAbi,
 				functionName: 'withdrawHostWithSig',
-				args: withdrawal,
+				args: [withdrawal, signature],
 			})
 		: encodeFunctionData({
 				abi: snapflowEscrowAbi,
 				functionName: 'claimBatchAndWithdraw',
-				args: [items, ...withdrawal],
+				args: [items, withdrawal, signature],
 			});
 }
 
@@ -96,8 +100,6 @@ const PLACEHOLDER_BYTES = {
 	WORD: 32,
 	SIGNATURE: 65,
 } as const;
-
-const PLACEHOLDER_DEADLINE = new Date(0);
 
 function placeholderBytes(length: number): Hex {
 	return bytesToHex(new Uint8Array(length).fill(Number(maxUint8)));
@@ -109,8 +111,6 @@ export function placeholderHostSettlementCalldata(claims: number): Hex {
 		voucher: {
 			customer: address,
 			host: address,
-			feeReceiver: address,
-			feeBps: MAX_FEE_BPS,
 			salt: placeholderBytes(PLACEHOLDER_BYTES.WORD),
 			cumulativeAmount: maxUint128,
 			timestamp: maxUint64,
@@ -122,12 +122,13 @@ export function placeholderHostSettlementCalldata(claims: number): Hex {
 	};
 	return hostSettlementCalldata(
 		{
-			hostAddress: address,
-			payoutAddress: address,
-			relayFeeMicroUsd: MAX_RELAY_FEE.toString(),
-			deadline: PLACEHOLDER_DEADLINE,
-			signature: placeholderBytes(PLACEHOLDER_BYTES.SIGNATURE),
+			host: address,
+			relayer: address,
+			relayFee: MAX_RELAY_FEE,
+			nonce: maxUint256,
+			deadline: maxUint256,
 		},
+		placeholderBytes(PLACEHOLDER_BYTES.SIGNATURE),
 		Array.from({ length: claims }, () => item)
 	);
 }

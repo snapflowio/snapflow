@@ -10,11 +10,13 @@ import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {
     Account,
     AccountBlock,
-    AutoTopUp,
     BlockReason,
     ClaimItem,
+    ClaimLimits,
     ClaimsFreeze,
     DepositCaps,
+    HostWithdrawal,
+    PayoutPin,
     SignerGrant,
     SignerScope,
     Voucher
@@ -23,34 +25,10 @@ import { ISnapflowEscrowErrors } from "./ISnapflowEscrowErrors.sol";
 import { ISnapflowEscrowEvents } from "./ISnapflowEscrowEvents.sol";
 
 interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
-    function deposit(uint256 amount) external;
     function depositFor(address customer, uint256 amount) external;
-    function depositWithPermit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external;
-    function depositWithAuthorization(
-        address payer,
-        address customer,
-        uint256 amount,
-        uint256 relayFee,
-        uint256 validAfter,
-        uint256 validBefore,
-        bytes32 salt,
-        bytes calldata signature
-    )
-        external;
     function requestWithdrawal(uint256 amount) external;
     function cancelWithdrawal() external;
     function completeWithdrawal() external;
-
-    function setAutoTopUp(
-        address relayer,
-        uint128 amount,
-        uint128 threshold,
-        uint128 maxRelayFee,
-        uint32 minInterval
-    )
-        external;
-    function disableAutoTopUp() external;
-    function autoTopUp(address customer, uint256 relayFee) external;
 
     function authorizeSigner(
         address signer,
@@ -59,7 +37,7 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
         bytes calldata proof
     )
         external;
-    function raiseSignerLimit(address signer, uint96 hourlyCap, uint64 expiry) external;
+    function raiseSignerLimit(address signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry) external;
     function lowerSignerLimit(address signer, uint96 hourlyCap) external;
     function thawSigner(address signer) external;
     function revokeSigner(address signer) external;
@@ -75,27 +53,20 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
     function claimBatch(ClaimItem[] calldata items) external returns (uint256 totalPaid);
     function claimBatchAndWithdraw(
         ClaimItem[] calldata items,
-        address host,
-        address payout,
-        uint256 relayFee,
-        uint256 deadline,
+        HostWithdrawal calldata withdrawal,
         bytes calldata hostSignature
     )
         external
         returns (uint256 totalPaid);
 
-    function setPayoutAddress(address payout) external;
     function setPayoutAddressWithSig(address host, address payout, uint256 deadline, bytes calldata signature) external;
+    function cancelPayoutChange(address host) external;
     function withdrawHost(address host) external;
-    function withdrawHostWithSig(
-        address host,
-        address payout,
-        uint256 relayFee,
-        uint256 deadline,
-        bytes calldata signature
-    )
-        external;
-    function sweepFees(address feeReceiver) external;
+    function withdrawHostWithSig(HostWithdrawal calldata withdrawal, bytes calldata signature) external;
+    function sweepFees() external;
+    function setFeeReceiver(address receiver) external;
+    function setClaimLimits(ClaimLimits calldata limits) external;
+    function lowerClaimLimits(ClaimLimits calldata limits) external;
 
     function pause() external;
     function unpause() external;
@@ -104,51 +75,34 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
     function blockAccount(address account, BlockReason reason, uint64 duration) external;
     function unblockAccount(address account) external;
     function releaseFrozen(address account) external;
-    function recoverSurplus(address to) external;
+    function recoverSurplus() external;
     function setDepositCaps(DepositCaps calldata caps) external;
 
     function token() external view returns (IERC20);
     function withdrawalDelay() external view returns (uint64);
     function claimWindow() external view returns (uint64);
     function signerThawPeriod() external view returns (uint64);
+    function payoutChangeDelay() external view returns (uint64);
+    function platformMarkupBps() external view returns (uint16);
+    function feeReceiver() external view returns (address);
+    function feesAccrued() external view returns (uint256);
+    function claimLimits() external view returns (ClaimLimits memory);
+    function claimRoomOf(address host) external view returns (uint256 globalRoom, uint256 hostRoom);
     function totalHeld() external view returns (uint256);
     function depositCaps() external view returns (DepositCaps memory);
     function maxDepositOf(address customer) external view returns (uint256);
     function accountOf(address account) external view returns (Account memory);
     function availableOf(address customer) external view returns (uint256);
-    function autoTopUpOf(address customer) external view returns (AutoTopUp memory);
     function claimedOf(bytes32 channelId) external view returns (uint128);
-    function channelIdOf(Voucher calldata voucher) external view returns (bytes32);
+    function claimDeadlineOf(address customer, address signer) external view returns (uint64 deadline);
     function signerOf(address signer) external view returns (SignerGrant memory);
     function hostBalanceOf(address host) external view returns (uint256);
-    function payoutAddressOf(address host) external view returns (address);
+    function payoutOf(address host) external view returns (PayoutPin memory);
     function payoutNonceOf(address host) external view returns (uint256);
     function hostWithdrawalNonceOf(address host) external view returns (uint256);
-    function feesAccruedOf(address feeReceiver) external view returns (uint256);
-    function frozenBalanceOf(address account) external view returns (uint256);
+    function frozenBalanceOf(address account) external view returns (uint256 amount, uint256 hostAmount);
     function blockedAt(address account) external view returns (uint64);
     function blockOf(address account) external view returns (AccountBlock memory);
     function claimsFreeze() external view returns (ClaimsFreeze memory);
     function unfrozenTime() external view returns (uint64);
-    function voucherDigest(Voucher calldata voucher) external view returns (bytes32);
-    function payoutAddressDigest(
-        address host,
-        address payout,
-        uint256 nonce,
-        uint256 deadline
-    )
-        external
-        view
-        returns (bytes32);
-    function hostWithdrawalDigest(
-        address host,
-        address payout,
-        address relayer,
-        uint256 relayFee,
-        uint256 nonce,
-        uint256 deadline
-    )
-        external
-        view
-        returns (bytes32);
 }

@@ -10,7 +10,6 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
 import type { PublicClient } from 'viem';
 import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
 import { TrackJobExecution } from '../../../../common/decorators/track-job-execution.decorator';
@@ -24,6 +23,7 @@ import {
 	ESCROW_INDEXER,
 	FINALIZED_BLOCK_TAG,
 	SAFE_BLOCK_TAG,
+	SETTLEMENT_CONTRACTS_ABI,
 } from '../../../constants/escrow.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../../constants/settlement.constants';
 import { SettlementAlertKind } from '../../../constants/settlement-alert.constants';
@@ -151,8 +151,11 @@ export class EscrowIndexerService extends TrackedJobs {
 	): Promise<void> {
 		const logs = await this.logs.read(range, (page) =>
 			this.client.getContractEvents({
-				address: escrow.contractAddress,
-				abi: snapflowEscrowAbi,
+				address: [
+					escrow.contractAddress,
+					this.config.get('settlement.depositRouterAddress'),
+				],
+				abi: SETTLEMENT_CONTRACTS_ABI,
 				fromBlock: page.fromBlock,
 				toBlock: page.toBlock,
 				strict: true,

@@ -12,6 +12,7 @@ import type { VoucherDelegation } from '@snapflow/api-client';
 import { SIGNER_BURST_HOURS } from '@snapflow/contracts';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
+import { getPublicConfig } from '#lib/api/public-config.ts';
 import { delegatedSignerMutationOptions } from '#lib/api/settlement/escrow-writes.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
@@ -30,7 +31,7 @@ import {
 import { feeConsentNote } from '#lib/features/billing/lib/fee-terms.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import { SignerScopeDraft } from '#lib/features/billing/state/signer-scope-draft.svelte.ts';
-import { formatHourlyPrice } from '#lib/utils/usd.ts';
+import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 
 interface DelegatedSignerModalProps {
 	open?: boolean;
@@ -50,9 +51,11 @@ const title = $derived(
 	replacing ? 'Turn automatic payments on again' : 'Turn on automatic payments'
 );
 
+const { platformMarkupBasisPoints } = getPublicConfig().settlement;
 const fieldId = $props.id();
 const ids = {
 	hourlyCap: `${fieldId}-hourly-cap`,
+	spendCap: `${fieldId}-spend-cap`,
 	days: `${fieldId}-days`,
 };
 const suggested = $derived(delegation.suggestedSignerScope);
@@ -112,7 +115,7 @@ function submit(event: SubmitEvent): void {
 	</ChipModalHeader>
 	<ChipModalBody>
 		<ChipModalField
-			label="Hourly spending limit"
+			label="Hourly limit"
 			for={ids.hourlyCap}
 			hint={`Most Snapflow can pay your hosts per hour. Running sandboxes cost ${formatHourlyPrice(delegation.hourlySpendMicroUsd)} now; Snapflow suggests ${formatHourlyPrice(suggested.hourlyCap)}.`}
 		>
@@ -123,6 +126,19 @@ function submit(event: SubmitEvent): void {
 				bind:value={draft.hourlyCap}
 				startAdornment={dollarPrefix}
 				endAdornment={hourSuffix}
+			/>
+		</ChipModalField>
+		<ChipModalField
+			label="Total limit"
+			for={ids.spendCap}
+			hint={`Most Snapflow can pay your hosts with this key in total; you can raise it later but never lower it. Snapflow suggests ${formatUsd(suggested.spendCap)}.`}
+		>
+			<ChipInput
+				id={ids.spendCap}
+				required
+				inputmode="decimal"
+				bind:value={draft.spendCap}
+				startAdornment={dollarPrefix}
 			/>
 		</ChipModalField>
 		<ChipModalField
@@ -139,7 +155,7 @@ function submit(event: SubmitEvent): void {
 			/>
 		</ChipModalField>
 		<p class="text-(--text-muted) text-xs">
-			{`The limit starts empty, refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it. Lowering it later takes effect after ${formatSeconds(delegation.windows.signerThawSeconds)}. ${feeConsentNote(draft.maxFeeBps)} Hosts: ${signerHostLabel(draft.host)}.`}
+			{`The hourly limit starts empty, refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it. Lowering it later takes effect after ${formatSeconds(delegation.windows.signerThawSeconds)}. ${feeConsentNote(platformMarkupBasisPoints)} Hosts: ${signerHostLabel(draft.host)}.`}
 		</p>
 		<ChipModalError message={draft.error} />
 	</ChipModalBody>

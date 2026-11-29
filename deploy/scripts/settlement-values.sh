@@ -11,16 +11,16 @@ set -euo pipefail
 readonly values="deploy/apps/production/api/release.yaml"
 readonly registry_dir="apps/contracts/deployments"
 readonly settlement=".spec.values.settlement"
-readonly required_keys='["chainId", "escrowAddress", "escrowDeploymentBlock", "usdcAddress", "relayerAddress", "feeReceiverAddress"]'
-readonly registry_fields='[.escrow.address, .escrow.blockNumber, .escrow.feeReceiver, .escrow.constructorArgs.token, .escrow.constructorArgs.roles.guardian]'
+readonly required_keys='["chainId", "escrowAddress", "depositRouterAddress", "escrowDeploymentBlock", "usdcAddress", "relayerAddress"]'
+readonly registry_fields='[.escrow.address, .router.address, .escrow.blockNumber, .escrow.constructorArgs.token, .escrow.constructorArgs.roles.guardian]'
 readonly render="load(strenv(REGISTRY)) as \$registry |
 with(${settlement};
   .escrowAddress = (\$registry.escrow.address | tostring) |
+  .depositRouterAddress = (\$registry.router.address | tostring) |
   .escrowDeploymentBlock = (\$registry.escrow.blockNumber | tostring) |
   .usdcAddress = (\$registry.escrow.constructorArgs.token | tostring) |
   .relayerAddress = (\$registry.escrow.constructorArgs.roles.guardian | tostring) |
-  .feeReceiverAddress = (\$registry.escrow.feeReceiver | tostring) |
-  (.escrowAddress, .escrowDeploymentBlock, .usdcAddress, .relayerAddress, .feeReceiverAddress) style=\"double\"
+  (.escrowAddress, .depositRouterAddress, .escrowDeploymentBlock, .usdcAddress, .relayerAddress) style=\"double\"
 )"
 
 mode="write"
@@ -46,7 +46,7 @@ if [[ ! -f "${registry}" ]]; then
 		echo "error: no escrow deployment recorded for chain ${chain_id} in ${registry}" >&2
 		exit 1
 	fi
-	if [[ -n "$(yq "${settlement}.escrowAddress" "${values}")" || -n "$(yq "${settlement}.escrowDeploymentBlock" "${values}")" ]]; then
+	if [[ -n "$(yq "${settlement}.escrowAddress" "${values}")" || -n "$(yq "${settlement}.depositRouterAddress" "${values}")" || -n "$(yq "${settlement}.escrowDeploymentBlock" "${values}")" ]]; then
 		echo "error: ${values} sets an escrow for chain ${chain_id} without ${registry}; deploy with moon run contracts:deploy-base" >&2
 		exit 1
 	fi
@@ -55,7 +55,7 @@ if [[ ! -f "${registry}" ]]; then
 fi
 
 if ! yq --exit-status "${registry_fields} | all_c(. != null)" "${registry}" >/dev/null 2>&1; then
-	echo "error: ${registry} is missing the escrow address, block, fee receiver, token or guardian" >&2
+	echo "error: ${registry} is missing the escrow address, router address, block, token or guardian" >&2
 	exit 1
 fi
 

@@ -31,6 +31,7 @@ import { EarningsPage } from '#lib/features/earnings/state/earnings-page.svelte.
 import { PayoutHistory } from '#lib/features/earnings/state/payout-history.svelte.ts';
 import { machineListingHref } from '#lib/features/machines/lib/machine-listing-link.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
+import WalletFeeConfirmModal from '#lib/features/wallet/components/wallet-fee-confirm-modal.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
@@ -40,6 +41,7 @@ import EarningsWells from './earnings-wells.svelte';
 import ExportStatementModal from './export-statement-modal.svelte';
 import MachineEarningsPanel from './machine-earnings-panel.svelte';
 import MachineEarningsTable from './machine-earnings-table.svelte';
+import PayoutChangeNotice from './payout-change-notice.svelte';
 import PayoutHistoryTable from './payout-history.svelte';
 
 const MACHINE_FILTER_FIELD = 'Machine';
@@ -141,6 +143,11 @@ const actions: HeaderAction[] = [
 		/>
 	{/if}
 
+	<PayoutChangeNotice
+		changes={page.payoutChanges}
+		manageReason={page.manageReason}
+	/>
+
 	<PageSection title="History" actions={historyActions}>
 		{#if page.view === EarningsView.Machines}
 			<MachineEarningsTable
@@ -176,9 +183,15 @@ const actions: HeaderAction[] = [
 		onPrevious={panel.previous}
 		onNext={panel.next}
 		onShowPayouts={page.showMachinePayouts}
+		changes={page.payoutChanges}
+		manageReason={page.manageReason}
 	/>
 {/if}
 
+<WalletFeeConfirmModal
+	confirmation={page.payoutChanges.own.feeConfirmation}
+	contracts={page.payoutChanges.own.settlement}
+/>
 <ChangePayoutWalletModal
 	open={page.changingWallet}
 	current={page.wallet}

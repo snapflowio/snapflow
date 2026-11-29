@@ -22,7 +22,7 @@ export class AutomaticPaymentsGapDto {
 		enum: VoucherLimit,
 		enumName: 'VoucherLimit',
 		description:
-			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes',
+			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent',
 	})
 	reason: AdmissionVoucherLimit;
 
@@ -33,6 +33,14 @@ export class AutomaticPaymentsGapDto {
 			'The hourly spending limit of the delegated signer, micro-USD; set when it is too low',
 	})
 	hourlyCapMicroUsd: string | null;
+
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		nullable: true,
+		description:
+			'The total spending limit of the delegated signer, micro-USD; null without a signer',
+	})
+	spendCapMicroUsd: string | null;
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,
@@ -52,6 +60,7 @@ export class AutomaticPaymentsGapDto {
 		return {
 			reason: gap.limit,
 			hourlyCapMicroUsd: gap.hourlyCapMicroUsd?.toString() ?? null,
+			spendCapMicroUsd: gap.spendCapMicroUsd?.toString() ?? null,
 			hourlySpendMicroUsd: gap.hourlySpendMicroUsd.toString(),
 			expiresAt: gap.expiresAt,
 		};

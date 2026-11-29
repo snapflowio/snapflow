@@ -18,10 +18,6 @@ import type {
 	PriceTerms,
 } from '../../marketplace/types/pricing.types';
 import {
-	type MarkupSettings,
-	marketMarkupBasisPoints,
-} from '../../marketplace/utils/pricing/markup.util';
-import {
 	FREE_TERMS,
 	interruptibleCard,
 	priceTerms,
@@ -82,17 +78,10 @@ export function recordedPriceTerms(
 
 export function repricedHourlyGross(
 	placementPrice: PricedColumns,
-	card: PriceCardTerms,
-	settings: MarkupSettings
+	card: PriceCardTerms
 ): MicroUsd {
-	const shape = priceShape(placementPrice);
 	return runningHourlyPrice(
-		placementPriceTerms(
-			card,
-			shape,
-			marketMarkupBasisPoints(settings),
-			placementPrice
-		),
-		shape
+		recordedPriceTerms(placementPrice, card),
+		priceShape(placementPrice)
 	).grossMicroUsd;
 }

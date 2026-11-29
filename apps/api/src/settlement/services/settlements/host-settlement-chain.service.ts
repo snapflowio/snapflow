@@ -8,7 +8,11 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
-import { MAX_RELAY_FEE, snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	MAX_RELAY_FEE,
+	type PayoutPin,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import { type Address, BaseError, type Hex, type PublicClient } from 'viem';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
@@ -20,9 +24,15 @@ import {
 	callRevertReason,
 	isChainUnreachable,
 } from '../../utils/chain-error.util';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
+import { maxBigInt, minBigInt } from '../../utils/escrow/escrow-amount.util';
 import { claimBatchGasFloor } from '../../utils/settlements/claim-batch-gas.util';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
+
+export interface ClaimRoom {
+	globalRoom: bigint;
+	hostRoom: bigint;
+	room: bigint;
+}
 
 export type SettlementSimulation =
 	| { gas: bigint; requiredFee: bigint; failure: null }
@@ -38,11 +48,42 @@ export class HostSettlementChainService {
 
 	withdrawalNonce(host: Address): Promise<bigint> {
 		return this.client.readContract({
-			address: this.config.get('settlement.escrowAddress'),
-			abi: snapflowEscrowAbi,
+			...this.contract,
 			functionName: 'hostWithdrawalNonceOf',
 			args: [host],
 		});
+	}
+
+	payoutNonce(host: Address): Promise<bigint> {
+		return this.client.readContract({
+			...this.contract,
+			functionName: 'payoutNonceOf',
+			args: [host],
+		});
+	}
+
+	payoutPin(host: Address): Promise<PayoutPin> {
+		return this.client.readContract({
+			...this.contract,
+			functionName: 'payoutOf',
+			args: [host],
+		});
+	}
+
+	async claimRoom(host: Address): Promise<ClaimRoom> {
+		const [globalRoom, hostRoom] = await this.client.readContract({
+			...this.contract,
+			functionName: 'claimRoomOf',
+			args: [host],
+		});
+		return { globalRoom, hostRoom, room: minBigInt(globalRoom, hostRoom) };
+	}
+
+	private get contract() {
+		return {
+			address: this.config.get('settlement.escrowAddress'),
+			abi: snapflowEscrowAbi,
+		} as const;
 	}
 
 	async simulate(data: Hex, claims: number): Promise<SettlementSimulation> {
@@ -61,10 +102,10 @@ export class HostSettlementChainService {
 				failure: callRevertReason(error, snapflowEscrowAbi),
 			};
 		}
-		const gas = maxBigInt(estimate, this.quotes.hostSettlementGas(claims));
+		const paidGas = this.quotes.hostSettlementGas(claims);
 		const requiredFee = this.quotes.cost(
-			gas,
-			await this.quotes.transactionPricing({ account, to, data, gas })
+			paidGas,
+			await this.quotes.transactionPricing({ account, to, data, gas: paidGas })
 		);
 		if (requiredFee > MAX_RELAY_FEE) {
 			return {
@@ -75,7 +116,7 @@ export class HostSettlementChainService {
 		}
 		return {
 			gas: maxBigInt(
-				gas,
+				estimate,
 				claimBatchGasFloor(data, claims, HOST_SETTLEMENT_GAS.WITHDRAWAL)
 			),
 			requiredFee,

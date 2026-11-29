@@ -101,11 +101,6 @@ export function blockedMovements(account: EscrowAccount): EscrowMovement[] {
 			EscrowBucket.FROZEN,
 			microUsd(account.hostBalanceMicroUsd)
 		),
-		...movement(
-			EscrowBucket.FEES_ACCRUED,
-			EscrowBucket.FROZEN,
-			microUsd(account.feesAccruedMicroUsd)
-		),
 	];
 }
 

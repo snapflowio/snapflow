@@ -57,6 +57,7 @@ import { HeldFundsErrorCode } from '../../settlement/constants/held-funds.consta
 import { HostSettlementErrorCode } from '../../settlement/constants/host-settlement.constants';
 import { SettlementErrorCode } from '../../settlement/constants/payment-channel.constants';
 import { PaymentWalletErrorCode } from '../../settlement/constants/payment-wallet.constants';
+import { PayoutRegistrationErrorCode } from '../../settlement/constants/payout-registration.constants';
 import { UserWalletErrorCode } from '../../settlement/constants/user-wallet.constants';
 import { SnapshotErrorCode } from '../../snapshot/enums/snapshot-error-code.enum';
 import { ADMIN_MFA_REQUIRED_CODE } from '../../user/constants/admin-access.constants';
@@ -84,6 +85,7 @@ const REGISTERED_API_ERROR_CODES = [
 	...Object.values(HostProfileErrorCode),
 	...Object.values(SettlementErrorCode),
 	...Object.values(HostSettlementErrorCode),
+	...Object.values(PayoutRegistrationErrorCode),
 	...Object.values(AutoTopUpErrorCode),
 	...Object.values(PaymentWalletErrorCode),
 	...Object.values(UserWalletErrorCode),

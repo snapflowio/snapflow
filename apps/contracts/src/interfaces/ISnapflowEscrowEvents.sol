@@ -6,7 +6,7 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
-import { BlockReason, ClaimFailure } from "../types/EscrowTypes.sol";
+import { BlockReason } from "../types/EscrowTypes.sol";
 
 interface ISnapflowEscrowEvents {
     event Deposited(address indexed customer, address indexed payer, uint256 amount);
@@ -16,26 +16,17 @@ interface ISnapflowEscrowEvents {
     event WithdrawalCancelled(address indexed account, uint128 amount);
     event Withdrawn(address indexed account, uint256 amount);
 
-    event AutoTopUpSet(
-        address indexed customer,
-        address indexed relayer,
-        uint128 amount,
-        uint128 threshold,
-        uint128 maxRelayFee,
-        uint32 minInterval
-    );
-    event AutoTopUpDisabled(address indexed customer);
-    event AutoTopUpExecuted(address indexed customer, address indexed relayer, uint256 amount, uint256 relayFee);
-
     event SignerAuthorized(
         address indexed customer,
         address indexed signer,
         uint96 hourlyCap,
+        uint128 spendCap,
         uint64 expiry,
-        uint16 maxFeeBps,
         address host
     );
-    event SignerLimitRaised(address indexed customer, address indexed signer, uint96 hourlyCap, uint64 expiry);
+    event SignerLimitRaised(
+        address indexed customer, address indexed signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry
+    );
     event SignerLimitLowerScheduled(
         address indexed customer, address indexed signer, uint96 hourlyCap, uint64 effectiveAt
     );
@@ -47,21 +38,26 @@ interface ISnapflowEscrowEvents {
         address indexed customer,
         address indexed host,
         address signer,
-        address feeReceiver,
         uint128 paid,
         uint128 fee,
-        uint128 claimed
+        uint128 claimed,
+        uint128 cumulativeAmount,
+        bytes32 metadata
     );
-    event ClaimResult(bytes32 indexed channelId, uint128 paid, ClaimFailure reason);
+    event ClaimResult(bytes32 indexed channelId, uint128 paid, bytes reason);
+    event ClaimLimitsSet(address indexed by, uint128 globalHourly, uint128 hostHourly);
 
     event PayoutAddressSet(address indexed host, address indexed payout);
+    event PayoutChangeScheduled(address indexed host, address current, address pending, uint64 effectiveAt);
+    event PayoutChangeCancelled(address indexed host, address pending);
     event HostWithdrawn(address indexed host, address indexed payout, uint256 amount);
     event FeesSwept(address indexed feeReceiver, uint256 amount);
+    event FeeReceiverSet(address indexed previous, address indexed receiver);
 
     event AccountBlocked(address indexed account, BlockReason reason, uint64 blockedAt, uint64 until);
     event AccountUnblocked(address indexed account);
-    event Frozen(address indexed account, uint256 amount);
-    event FrozenReleased(address indexed account, uint256 amount);
+    event Frozen(address indexed account, uint256 amount, uint256 hostAmount);
+    event FrozenReleased(address indexed account, uint256 amount, uint256 hostAmount);
 
     event ClaimsFrozen(address indexed by, uint64 until);
     event ClaimsFreezeRearmed();

@@ -10,11 +10,16 @@
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
 import { maxBigInt } from '../escrow/escrow-amount.util';
 
+export interface SignerBound {
+	bound: bigint;
+	limit: VoucherLimit;
+}
+
 interface VoucherBounds {
 	charged: bigint;
 	previous: bigint;
 	balanceBound: bigint;
-	signerBound: bigint | null;
+	signerBound: SignerBound | null;
 }
 
 interface SignableVoucher {
@@ -27,7 +32,7 @@ export function signableCumulative(bounds: VoucherBounds): SignableVoucher {
 		[VoucherLimit.CUSTOMER_BALANCE, bounds.balanceBound],
 	];
 	if (bounds.signerBound !== null) {
-		limits.push([VoucherLimit.SIGNER_CAP, bounds.signerBound]);
+		limits.push([bounds.signerBound.limit, bounds.signerBound.bound]);
 	}
 	let cumulative = bounds.charged;
 	let limitedBy: VoucherLimit | null = null;

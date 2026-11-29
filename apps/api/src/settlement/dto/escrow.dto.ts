@@ -23,7 +23,7 @@ import {
 } from '../constants/settlement.constants';
 import type { EscrowEvent } from '../entities/escrow-event.entity';
 import { SettlementParty } from '../enums/settlement-party.enum';
-import type { EscrowPolicy } from '../services/escrow/escrow-policy.service';
+import type { EscrowWindows } from '../services/chain/escrow-terms.service';
 import type { EscrowEventKind, StoredEscrowArgs } from '../types/escrow.types';
 import { partiesOf } from '../utils/settlement-party.util';
 import { SettlementPartyPageQueryDto } from './settlement-party-query.dto';
@@ -53,8 +53,15 @@ export class EscrowWindowsDto {
 	})
 	signerThawSeconds: number;
 
-	static from(policy: EscrowPolicy): EscrowWindowsDto {
-		return { ...policy };
+	@ApiProperty({
+		type: 'integer',
+		description:
+			"Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it",
+	})
+	payoutChangeDelaySeconds: number;
+
+	static from(windows: EscrowWindows): EscrowWindowsDto {
+		return { ...windows };
 	}
 }
 
@@ -186,11 +193,10 @@ export class EscrowAccountDto {
 
 	@ApiProperty({
 		...AMOUNT_PROPERTY,
-		nullable: true,
 		description:
-			'Micro-USD the funding wallet can still deposit under the escrow deposit caps; null when deposits are uncapped',
+			'Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent',
 	})
-	depositRoomMicroUsd: string | null;
+	depositRoomMicroUsd: string;
 
 	@ApiProperty({ type: EscrowWindowsDto })
 	windows: EscrowWindowsDto;

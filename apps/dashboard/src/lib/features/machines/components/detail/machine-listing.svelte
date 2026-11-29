@@ -52,6 +52,7 @@ import {
 	payoutProgressPercent,
 	statusBadgeVariant,
 } from '#lib/features/earnings/lib/earnings-status.ts';
+import { PAYOUT_STATE_STATUS } from '#lib/features/earnings/lib/payout-state.ts';
 import {
 	formatRatePer,
 	hostRateFields,
@@ -93,6 +94,9 @@ const progress = $derived(
 );
 const earningStatus = $derived(
 	currentKey ? machineEarningsStatus(currentKey) : null
+);
+const payoutStatus = $derived(
+	currentKey ? PAYOUT_STATE_STATUS[currentKey.payoutState] : null
 );
 </script>
 
@@ -395,6 +399,17 @@ const earningStatus = $derived(
 									tooltip={earningStatus.description ?? undefined}
 								>
 									{earningStatus.label}
+								</Badge>
+							</DetailItem>
+						{/if}
+						{#if payoutStatus}
+							<DetailItem label="On-chain payout">
+								<Badge
+									size="sm"
+									variant={statusBadgeVariant(payoutStatus)}
+									tooltip={payoutStatus.description}
+								>
+									{payoutStatus.label}
 								</Badge>
 							</DetailItem>
 						{/if}

@@ -39,11 +39,6 @@ import {
 	MILLISECONDS_PER_SECOND,
 } from '../utils/timeout.js';
 import { type SessionKeySource, toSessionKeyAccount } from './session-key.js';
-import { fetchSettlementFees, type SettlementFees } from './settlement-fees.js';
-import {
-	assertValidSpendPolicy,
-	type VoucherSpendPolicy,
-} from './spend-policy.js';
 import {
 	type ChannelFacts,
 	type SignedVoucherRecord,
@@ -67,7 +62,6 @@ export const CHANNEL_RETENTION_MILLISECONDS =
 export interface VoucherSignerOptions {
 	sessionKey: SessionKeySource;
 	fundingWallet: Address;
-	policy: VoucherSpendPolicy;
 	onError: (error: Error) => void;
 	pollIntervalMilliseconds?: number;
 	signal?: AbortSignal;
@@ -108,7 +102,6 @@ export class VoucherSigner {
 		private readonly client: Client,
 		private readonly options: VoucherSignerOptions
 	) {
-		assertValidSpendPolicy(options.policy);
 		this.pollIntervalMilliseconds =
 			options.pollIntervalMilliseconds ??
 			DEFAULT_VOUCHER_POLL_INTERVAL_MILLISECONDS;
@@ -176,14 +169,10 @@ export class VoucherSigner {
 	private async signPending(signal: AbortSignal): Promise<boolean> {
 		let pending: PendingVouchers;
 		let escrow: TrustedEscrow;
-		let fees: SettlementFees;
 		try {
 			pending = (await listPendingVouchers({ client: this.client, signal }))
 				.data;
-			[escrow, fees] = await Promise.all([
-				this.trustedEscrowFor(pending.domain, signal),
-				fetchSettlementFees(this.client, signal),
-			]);
+			escrow = await this.trustedEscrowFor(pending.domain, signal);
 		} catch (error) {
 			if (signal.aborted) return true;
 			this.report(error);
@@ -195,14 +184,7 @@ export class VoucherSigner {
 			if (signal.aborted) break;
 			const channel = this.channelState(entry, now);
 			try {
-				await this.signVoucher(
-					pending.domain,
-					escrow,
-					fees,
-					entry,
-					channel,
-					signal
-				);
+				await this.signVoucher(pending.domain, escrow, entry, channel, signal);
 			} catch (error) {
 				if (signal.aborted) break;
 				if (error instanceof SnapflowVoucherRejectedError) {
@@ -262,7 +244,6 @@ export class VoucherSigner {
 	private async signVoucher(
 		domain: EscrowDomain,
 		escrow: TrustedEscrow,
-		fees: SettlementFees,
 		entry: PendingVoucher,
 		channel: ChannelState,
 		signal: AbortSignal
@@ -274,11 +255,9 @@ export class VoucherSigner {
 		const verified = verifyPendingVoucher({
 			domain,
 			escrow,
-			fees,
 			entry,
 			channel: facts,
 			lastSigned: channel.lastSigned,
-			policy: this.options.policy,
 			now,
 		});
 		const signature = await this.account.signTypedData(
@@ -297,7 +276,6 @@ export class VoucherSigner {
 		channel.lastSigned = {
 			sequence: entry.voucher.sequence,
 			voucher: verified.voucher,
-			signedAt: now,
 		};
 	}
 

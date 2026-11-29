@@ -45,18 +45,9 @@ export class VoucherMessageDto {
 	@ApiProperty({
 		...EVM_ADDRESS_API_PROPERTY,
 		description:
-			"Paid host: a machine's host key, or Snapflow's platform receiver",
+			"Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges",
 	})
 	host: Address;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	feeReceiver: Address;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Fee share of every claim, in basis points',
-	})
-	feeBps: number;
 
 	@ApiProperty({ ...BYTES32_PROPERTY, description: 'The channel salt' })
 	salt: Hex;
@@ -64,7 +55,7 @@ export class VoucherMessageDto {
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,
 		description:
-			'Total the host may claim over the channel, fee included, in USDC base units (micro-USD)',
+			"Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals",
 	})
 	cumulativeAmount: string;
 
@@ -101,7 +92,7 @@ export class PaymentVoucherDto {
 
 	@ApiProperty({
 		...BYTES32_PROPERTY,
-		description: "EIP-712 digest, equal to the escrow's voucherDigest",
+		description: 'EIP-712 digest of the voucher under the escrow domain',
 	})
 	digest: Hex;
 

@@ -26,12 +26,11 @@ import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavai
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
 import type { PriceTermsUnavailableError } from '../../marketplace/exceptions/price-terms-unavailable.exception';
 import type { PriceTerms } from '../../marketplace/types/pricing.types';
-import { marketMarkupBasisPoints } from '../../marketplace/utils/pricing/markup.util';
 import { runningHourlyPrice } from '../../marketplace/utils/pricing/pricing.util';
 import { MACHINE_ALTERNATIVE_LIMIT } from '../../sandbox/constants/sandbox-placement.constants';
 import type { SandboxPlacementAlternativeDto } from '../../sandbox/dto/sandbox-quote.dto';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { MachineUnavailableException } from '../exceptions/machine-unavailable.exception';
 import { requestedShape } from '../queries/machine-candidates.query';
 import { sandboxSchedulingParameters } from '../utils/sandbox-scheduling.util';
@@ -48,7 +47,7 @@ export class MachineAvailabilityService {
 	constructor(
 		private readonly scheduling: MachineSchedulingService,
 		private readonly capacity: PlacementBillingCapacityService,
-		private readonly settings: SettingsService
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async pinnedTerms(
@@ -69,14 +68,13 @@ export class MachineAvailabilityService {
 						id: listing.currentPriceCardId,
 					})
 				: null;
-		const settings = await this.settings.get();
 		return {
 			machine,
 			priceCardId: card?.id ?? null,
 			terms: placementPriceTerms(
 				card,
 				shape,
-				marketMarkupBasisPoints(settings),
+				this.escrowTerms.platformMarkupBps,
 				{ wholeMachine, interruptible: false }
 			),
 		};

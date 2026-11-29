@@ -15,27 +15,36 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-func unclaimedOf(channel apiclient.MachineSettlementChannel) (*big.Int, error) {
+func channelAmounts(channel apiclient.MachineSettlementChannel) (claimed, cumulative *big.Int, err error) {
 	if channel.Voucher == nil {
-		return new(big.Int), nil
+		return new(big.Int), new(big.Int), nil
 	}
-	cumulative, err := decodeAmount("cumulative amount", channel.Voucher.CumulativeAmount)
-	if err != nil {
-		return nil, err
+	if cumulative, err = decodeAmount("cumulative amount", channel.Voucher.CumulativeAmount); err != nil {
+		return nil, nil, err
 	}
-	claimed, err := decodeAmount("claimed amount", channel.ClaimedAmount)
-	if err != nil {
-		return nil, err
+	if claimed, err = decodeAmount("claimed amount", channel.ClaimedAmount); err != nil {
+		return nil, nil, err
 	}
-	unclaimed := cumulative.Sub(cumulative, claimed)
-	if unclaimed.Sign() < 0 {
-		return unclaimed.SetInt64(0), nil
-	}
-	return unclaimed, nil
+	return claimed, cumulative, nil
 }
 
-func hostShare(amount *big.Int, feeBps uint16) *big.Int {
-	return new(big.Int).Sub(amount, escrowhash.FeeOf(amount, feeBps))
+func unclaimedOf(channel apiclient.MachineSettlementChannel) (*big.Int, error) {
+	claimed, cumulative, err := channelAmounts(channel)
+	if err != nil {
+		return nil, err
+	}
+	if cumulative.Cmp(claimed) <= 0 {
+		return new(big.Int), nil
+	}
+	return cumulative.Sub(cumulative, claimed), nil
+}
+
+func hostShare(claimed, cumulative *big.Int, markupBps uint16) *big.Int {
+	if cumulative.Cmp(claimed) <= 0 {
+		return new(big.Int)
+	}
+	share := new(big.Int).Sub(cumulative, claimed)
+	return share.Sub(share, escrowhash.PlatformFeeBetween(claimed, cumulative, markupBps))
 }
 
 func floatExcess(channel apiclient.MachineSettlementChannel, maxFloat *big.Int) (*holdCause, error) {

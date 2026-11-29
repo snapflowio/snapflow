@@ -22,15 +22,20 @@ import type {
 	AdmissionSignerLimit,
 	AdmissionVoucherLimit,
 } from '../../types/automatic-payments.types';
+import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import {
-	signerAvailableNow,
+	signerBudgetRemaining,
 	signerHourlyCapNow,
+	signerRoomNow,
 } from '../../utils/escrow/signer-budget.util';
-import { channelBound } from '../../utils/vouchers/voucher-limit.util';
+import {
+	channelBound,
+	type SignerBound,
+} from '../../utils/vouchers/voucher-limit.util';
 
 interface VoucherSignerScope {
-	bound: bigint | null;
+	bound: SignerBound | null;
 	unusable: VoucherLimit | null;
 }
 
@@ -42,7 +47,6 @@ type GrantParties = Pick<
 interface AdmissionTerms {
 	customerAddress: Address;
 	at: Date;
-	feeBps: number;
 	hourlySpendMicroUsd: bigint;
 }
 
@@ -146,7 +150,7 @@ export class VoucherSignerScopeService {
 			return { limit: check.limit, grant, hourlyCapMicroUsd: null };
 		}
 		const usable = check.usable;
-		if (terms.feeBps > usable.maxFeeBps || usable.hostAddress !== null) {
+		if (usable.hostAddress !== null) {
 			return {
 				limit: VoucherLimit.SIGNER_SCOPE,
 				grant,
@@ -157,9 +161,21 @@ export class VoucherSignerScopeService {
 			usable,
 			await escrowUnfrozenSeconds(manager, escrow, terms.at)
 		);
-		return hourlyCap < terms.hourlySpendMicroUsd
+		if (hourlyCap < terms.hourlySpendMicroUsd) {
+			return {
+				limit: VoucherLimit.SIGNER_CAP,
+				grant,
+				hourlyCapMicroUsd: hourlyCap,
+			};
+		}
+		const budget = maxBigInt(
+			0n,
+			signerBudgetRemaining(usable) -
+				(await signerOutstanding(manager, escrow, usable.signerAddress, null))
+		);
+		return budget < terms.hourlySpendMicroUsd
 			? {
-					limit: VoucherLimit.SIGNER_CAP,
+					limit: VoucherLimit.SIGNER_BUDGET,
 					grant,
 					hourlyCapMicroUsd: hourlyCap,
 				}
@@ -189,9 +205,8 @@ export class VoucherSignerScopeService {
 		if (check.limit !== null) return unusable(check.limit);
 		const grant = check.usable;
 		if (
-			channel.feeBps > grant.maxFeeBps ||
-			(grant.hostAddress !== null &&
-				!isAddressEqual(grant.hostAddress, channel.hostAddress))
+			grant.hostAddress !== null &&
+			!isAddressEqual(grant.hostAddress, channel.hostAddress)
 		) {
 			return unusable(VoucherLimit.SIGNER_SCOPE);
 		}
@@ -201,12 +216,12 @@ export class VoucherSignerScopeService {
 			grant.signerAddress,
 			channel.id
 		);
-		const available = signerAvailableNow(
+		const { room, limit } = signerRoomNow(
 			grant,
 			await escrowUnfrozenSeconds(manager, channel, at)
 		);
 		return {
-			bound: channelBound(available, outstanding, claimed),
+			bound: { bound: channelBound(room, outstanding, claimed), limit },
 			unusable: null,
 		};
 	}

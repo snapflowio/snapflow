@@ -11,7 +11,6 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { BillingLedgerService } from '../../../billing/services/ledger/billing-ledger.service';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
-import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
 	enqueueQuotaTierEvaluation,
@@ -26,6 +25,7 @@ import {
 	escrowEventPostable,
 	escrowEventPosting,
 } from '../../utils/escrow/escrow-event-posting.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 
 function chainOrder(left: EscrowEvent, right: EscrowEvent): number {
 	return left.blockNumber - right.blockNumber || left.logIndex - right.logIndex;
@@ -35,8 +35,8 @@ function chainOrder(left: EscrowEvent, right: EscrowEvent): number {
 export class EscrowLedgerService {
 	constructor(
 		private readonly ledger: BillingLedgerService,
-		private readonly config: TypedConfigService,
-		private readonly settings: SettingsService
+		private readonly settings: SettingsService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async postAttributed(
@@ -44,7 +44,7 @@ export class EscrowLedgerService {
 		events: readonly EscrowEvent[],
 		finalizedBlock: number | null
 	): Promise<void> {
-		const platformAddress = this.config.get('settlement.feeReceiverAddress');
+		const platformAddress = this.escrowTerms.platformHost;
 		const { largeDepositThresholdCents } = await this.settings.get();
 		const finality = {
 			largeDepositMicroUsd: MicroUsd.fromCents(

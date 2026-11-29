@@ -45,12 +45,6 @@ import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_MINUTE,
 } from '../utils/timeout.js';
-import type { SettlementFees } from './settlement-fees.js';
-import {
-	type SpendAnchor,
-	spendPolicyViolation,
-	type VoucherSpendPolicy,
-} from './spend-policy.js';
 
 const BYTES32_SIZE = 32;
 const UNSIGNED_INTEGER_PATTERN = /^\d+$/;
@@ -62,13 +56,11 @@ export interface ChannelFacts {
 	paymentChannelId: string;
 	channelId: Hex;
 	terms: ChannelTerms;
-	openedAt: number;
 }
 
 export interface SignedVoucherRecord {
 	sequence: number;
 	voucher: Voucher;
-	signedAt: number;
 }
 
 export type TrustedEscrow = Pick<EscrowDomain, 'chainId' | 'verifyingContract'>;
@@ -76,11 +68,9 @@ export type TrustedEscrow = Pick<EscrowDomain, 'chainId' | 'verifyingContract'>;
 export interface VoucherVerification {
 	domain: ApiEscrowDomain;
 	escrow: TrustedEscrow;
-	fees: SettlementFees;
 	entry: PendingVoucher;
 	channel: ChannelFacts;
 	lastSigned: SignedVoucherRecord | undefined;
-	policy: VoucherSpendPolicy;
 	now: number;
 }
 
@@ -129,20 +119,10 @@ function parseUnsigned(entry: PendingVoucher, value: string): bigint {
 	return BigInt(value);
 }
 
-function parseTime(entry: PendingVoucher, value: string): number {
-	const milliseconds = Date.parse(value);
-	if (Number.isNaN(milliseconds)) {
-		throw malformed(entry, `invalid timestamp ${value}`);
-	}
-	return milliseconds;
-}
-
 function sameTerms(left: ChannelTerms, right: ChannelTerms): boolean {
 	return (
 		isAddressEqual(left.customer, right.customer) &&
 		isAddressEqual(left.host, right.host) &&
-		isAddressEqual(left.feeReceiver, right.feeReceiver) &&
-		left.feeBps === right.feeBps &&
 		left.salt.toLowerCase() === right.salt.toLowerCase()
 	);
 }
@@ -184,8 +164,6 @@ export function verifyChannel(
 	const terms: ChannelTerms = {
 		customer: parseAddress(entry, channel.customerAddress),
 		host: parseAddress(entry, channel.hostAddress),
-		feeReceiver: parseAddress(entry, channel.feeReceiverAddress),
-		feeBps: channel.feeBps,
 		salt: parseBytes32(entry, channel.salt),
 	};
 	if (!isAddressEqual(terms.customer, fundingWallet)) {
@@ -208,7 +186,6 @@ export function verifyChannel(
 		paymentChannelId: channel.id,
 		channelId,
 		terms,
-		openedAt: parseTime(entry, channel.createdAt),
 	};
 }
 
@@ -217,30 +194,11 @@ export function parseVoucher(entry: PendingVoucher): Voucher {
 	return {
 		customer: parseAddress(entry, message.customer),
 		host: parseAddress(entry, message.host),
-		feeReceiver: parseAddress(entry, message.feeReceiver),
-		feeBps: message.feeBps,
 		salt: parseBytes32(entry, message.salt),
 		cumulativeAmount: parseUnsigned(entry, message.cumulativeAmount),
 		timestamp: parseUnsigned(entry, message.timestamp),
 		metadata: parseBytes32(entry, message.metadata),
 	};
-}
-
-function assertChargedFees(
-	entry: PendingVoucher,
-	voucher: Voucher,
-	fees: SettlementFees
-): void {
-	if (
-		!isAddressEqual(voucher.feeReceiver, fees.feeReceiver) ||
-		voucher.feeBps !== fees.feeBps
-	) {
-		throw rejectVoucher(
-			entry,
-			VoucherRejectionReason.FeeMismatch,
-			`the voucher pays a fee of ${voucher.feeBps} basis points to ${voucher.feeReceiver}, not the ${fees.feeBps} basis points to ${fees.feeReceiver} Snapflow charges`
-		);
-	}
 }
 
 function assertNotAhead(
@@ -289,44 +247,21 @@ function assertAdvances(
 export function verifyPendingVoucher({
 	domain,
 	escrow,
-	fees,
 	entry,
 	channel,
 	lastSigned,
-	policy,
 	now,
 }: VoucherVerification): VerifiedVoucher {
 	const typedDomain = verifyDomain(entry, domain, escrow);
 	const voucher = parseVoucher(entry);
-	assertChargedFees(entry, voucher, fees);
 	if (!sameTerms(voucher, channel.terms)) {
 		throw rejectVoucher(
 			entry,
 			VoucherRejectionReason.ChannelMismatch,
-			"the voucher's customer, host, fee receiver, fee or salt differ from its channel"
+			"the voucher's customer, host or salt differ from its channel"
 		);
 	}
 	assertNotAhead(entry, voucher, now);
-	const anchors: SpendAnchor[] = [{ total: 0n, at: channel.openedAt }];
-	if (lastSigned) {
-		assertAdvances(entry, voucher, lastSigned);
-		anchors.push({
-			total: lastSigned.voucher.cumulativeAmount,
-			at: lastSigned.signedAt,
-		});
-	}
-	const violation = spendPolicyViolation(
-		policy,
-		voucher.cumulativeAmount,
-		anchors,
-		now
-	);
-	if (violation) {
-		throw rejectVoucher(
-			entry,
-			violation,
-			`a total of ${voucher.cumulativeAmount} exceeds the spend policy`
-		);
-	}
+	if (lastSigned) assertAdvances(entry, voucher, lastSigned);
 	return { domain: typedDomain, voucher };
 }

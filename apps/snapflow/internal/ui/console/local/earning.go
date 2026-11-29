@@ -300,6 +300,12 @@ func (inputs earningInputs) listing() EarningCheck {
 }
 
 func (inputs earningInputs) payouts() EarningCheck {
+	if domains := inputs.result.EscrowDomain; domains != nil && domains.Offered != nil {
+		pinned, offered := domains.Pinned, *domains.Offered
+		return blocked(EarningPayouts,
+			text.EscrowUnapproved(pinned.ChainID, pinned.VerifyingContract.Hex(), offered.ChainID, offered.VerifyingContract.Hex()),
+			text.EscrowAcceptFix(offered.ChainID, offered.VerifyingContract.Hex()), "")
+	}
 	if pinned := inputs.result.PayoutAddress; pinned != nil && pinned.Offered != nil {
 		return blocked(EarningPayouts, text.PayoutsUnapproved(pinned.Pinned.Hex(), pinned.Offered.Hex()),
 			text.PayoutsAcceptFix(pinned.Offered.Hex()), inputs.pages.payouts())
@@ -310,14 +316,30 @@ func (inputs earningInputs) payouts() EarningCheck {
 	}
 	switch machine.Payouts {
 	case apiclient.PayoutReadinessReady:
-		if pinned := inputs.result.PayoutAddress; pinned != nil {
-			return passed(EarningPayouts, text.PayoutsPinned(pinned.Pinned.Hex(), inputs.result.Registration.HostAddress))
-		}
-		return passed(EarningPayouts, text.PayoutsReady(inputs.result.Registration.HostAddress))
+		return inputs.onChainPayout(machine.PayoutState)
 	case apiclient.PayoutReadinessBlocked:
 		return blocked(EarningPayouts, text.PayoutsBlocked, text.PayoutsReview, inputs.pages.payouts())
 	default:
 		return blocked(EarningPayouts, text.PayoutsNotSetUp, text.PayoutsFix, inputs.pages.payouts())
+	}
+}
+
+func (inputs earningInputs) onChainPayout(payoutState apiclient.MachinePayoutState) EarningCheck {
+	hostAddress := inputs.result.Registration.HostAddress
+	switch payoutState {
+	case apiclient.MachinePayoutStatePinned:
+		if pinned := inputs.result.PayoutAddress; pinned != nil {
+			return passed(EarningPayouts, text.PayoutsPinned(pinned.Pinned.Hex(), hostAddress))
+		}
+		return passed(EarningPayouts, text.PayoutsRegistered(hostAddress))
+	case apiclient.MachinePayoutStateRegistering:
+		return waiting(EarningPayouts, text.PayoutsRegistering)
+	case apiclient.MachinePayoutStateChangePending:
+		return waiting(EarningPayouts, text.PayoutsChangePending)
+	case apiclient.MachinePayoutStateUnapprovedChange:
+		return blocked(EarningPayouts, text.PayoutsAlarm, text.PayoutsCancelFix, inputs.pages.payouts())
+	default:
+		return waiting(EarningPayouts, text.PayoutsUnregistered)
 	}
 }
 

@@ -69,12 +69,6 @@ func verifyTerms(check verification, terms escrowhash.Voucher) error {
 	if terms.Customer == (common.Address{}) {
 		return errors.New("the channel names no customer")
 	}
-	if terms.FeeBps > escrowhash.MaxFeeBps {
-		return fmt.Errorf("the channel's fee of %d bps is above the escrow's %d", terms.FeeBps, escrowhash.MaxFeeBps)
-	}
-	if terms.FeeBps != 0 && terms.FeeReceiver == (common.Address{}) {
-		return errors.New("the channel carries a fee without a fee receiver")
-	}
 	derived, err := escrowhash.ChannelID(check.domain, terms)
 	if err != nil {
 		return fmt.Errorf("derive the channel id: %w", err)
@@ -90,8 +84,7 @@ func verifyTerms(check verification, terms escrowhash.Voucher) error {
 }
 
 func sameTerms(voucher, terms escrowhash.Voucher) bool {
-	return voucher.Customer == terms.Customer && voucher.Host == terms.Host && voucher.FeeReceiver == terms.FeeReceiver &&
-		voucher.FeeBps == terms.FeeBps && voucher.Salt == terms.Salt
+	return voucher.Customer == terms.Customer && voucher.Host == terms.Host && voucher.Salt == terms.Salt
 }
 
 func verifySignature(check verification, terms escrowhash.Voucher, received signedVoucher) error {

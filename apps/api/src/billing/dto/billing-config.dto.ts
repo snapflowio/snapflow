@@ -8,16 +8,16 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { MAX_MARKUP_BPS } from '@snapflow/contracts';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import type { SettingsSnapshot } from '../../settings/types/settings.types';
-import { MAXIMUM_MARKUP_BASIS_POINTS } from '../../settlement/constants/settlement.constants';
 
 @ApiSchema({ name: 'BillingConfig' })
 export class BillingConfigDto {
 	@ApiProperty({
 		description:
-			'Markup added on top of the host price of every machine rented from another organization, in basis points of the host price',
-		maximum: MAXIMUM_MARKUP_BASIS_POINTS,
+			'Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract',
+		maximum: MAX_MARKUP_BPS,
 	})
 	markupBasisPoints: number;
 
@@ -32,9 +32,12 @@ export class BillingConfigDto {
 	})
 	minimumDepositMicroUsd: string;
 
-	static from(settings: SettingsSnapshot): BillingConfigDto {
+	static from(
+		settings: SettingsSnapshot,
+		markupBasisPoints: number
+	): BillingConfigDto {
 		return {
-			markupBasisPoints: settings.markupBasisPoints,
+			markupBasisPoints,
 			storageMicroUsdPerGibMonth: String(settings.storageMicroUsdPerGibMonth),
 			minimumDepositMicroUsd: MicroUsd.fromCents(
 				settings.minimumDepositCents

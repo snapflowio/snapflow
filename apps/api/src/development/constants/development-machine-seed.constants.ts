@@ -16,6 +16,6 @@ export const DEVELOPMENT_HOST_RATES = {
 } as const;
 
 export const DEVELOPMENT_PAYOUT_WALLET_ADDRESS =
-	'0x70997970C51812dc3A010C7d01b50e0d17dc79C8' satisfies Address;
+	'0xa0Ee7A142d267C1f36714E4a8F75612F20a79720' satisfies Address;
 
 export const DEVELOPMENT_TIER_REASON = 'development machine seed';

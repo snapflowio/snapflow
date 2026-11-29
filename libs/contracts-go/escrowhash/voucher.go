@@ -23,16 +23,16 @@ import (
 	"github.com/snapflowio/contracts-go/escrow"
 )
 
-const voucherType = "Voucher(address customer,address host,address feeReceiver,uint16 feeBps,bytes32 salt," +
-	"uint128 cumulativeAmount,uint64 timestamp,bytes32 metadata)"
+const voucherType = "Voucher(address customer,address host,bytes32 salt,uint128 cumulativeAmount,uint64 timestamp," +
+	"bytes32 metadata)"
 
 type Voucher = escrow.Voucher
 
 func VoucherDigest(domain Domain, voucher Voucher) (common.Hash, error) {
 	encoded, err := encode(
-		[]string{"bytes32", "address", "address", "address", "uint16", "bytes32", "uint128", "uint64", "bytes32"},
-		typeHash(voucherType), voucher.Customer, voucher.Host, voucher.FeeReceiver, voucher.FeeBps, voucher.Salt,
-		voucher.CumulativeAmount, voucher.Timestamp, voucher.Metadata,
+		[]string{"bytes32", "address", "address", "bytes32", "uint128", "uint64", "bytes32"},
+		typeHash(voucherType), voucher.Customer, voucher.Host, voucher.Salt, voucher.CumulativeAmount,
+		voucher.Timestamp, voucher.Metadata,
 	)
 	if err != nil {
 		return common.Hash{}, fmt.Errorf("encode voucher: %w", err)
@@ -42,9 +42,8 @@ func VoucherDigest(domain Domain, voucher Voucher) (common.Hash, error) {
 
 func ChannelID(domain Domain, voucher Voucher) (common.Hash, error) {
 	encoded, err := encode(
-		[]string{"uint256", "address", "address", "address", "address", "uint16", "bytes32"},
-		domain.ChainID, domain.VerifyingContract, voucher.Customer, voucher.Host, voucher.FeeReceiver, voucher.FeeBps,
-		voucher.Salt,
+		[]string{"uint256", "address", "address", "address", "bytes32"},
+		domain.ChainID, domain.VerifyingContract, voucher.Customer, voucher.Host, voucher.Salt,
 	)
 	if err != nil {
 		return common.Hash{}, fmt.Errorf("encode channel id: %w", err)

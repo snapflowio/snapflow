@@ -20,9 +20,10 @@ import {
 import { SUPPORT_HREF } from '#lib/config/support.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
 import { formatDate, formatDateTime } from '#lib/utils/format.ts';
-import { formatHourlyPrice } from '#lib/utils/usd.ts';
+import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 import { formatSeconds } from './escrow-terms.ts';
 import { fundingDialogHref } from './funding-dialog-link.ts';
+import { signerBudgetLow, signerSpentLabel } from './signer-budget.ts';
 
 const BASIS_POINTS_PER_PERCENT = 100;
 const MAXIMUM_PERCENT = 100;
@@ -261,6 +262,11 @@ export const PAYMENT_HOLD_COPY = {
 		paused: 'the hourly spending limit was reached',
 		fix: BillingFix.SignerLimit,
 	},
+	[VoucherLimit.SignerBudget]: {
+		title: 'Total spending limit is used up',
+		paused: 'the total spending limit was used up',
+		fix: BillingFix.SignerLimit,
+	},
 	[VoucherLimit.CustomerBalance]: {
 		title: 'Funds are exhausted',
 		paused: 'the escrow balance ran out',
@@ -283,6 +289,10 @@ export function automaticPaymentsDescription(
 				: 'Turn them on again before starting billable sandboxes.';
 		case VoucherLimit.SignerCap:
 			return `Running sandboxes cost ${formatHourlyPrice(gap.hourlySpendMicroUsd)} but the limit is ${gap.hourlyCapMicroUsd === null ? 'lower' : formatHourlyPrice(gap.hourlyCapMicroUsd)}.`;
+		case VoucherLimit.SignerBudget:
+			return gap.spendCapMicroUsd === null
+				? 'Raise the total limit so Snapflow can keep paying your hosts.'
+				: `The total limit of ${formatUsd(gap.spendCapMicroUsd)} is nearly spent. Raise it so Snapflow can keep paying your hosts.`;
 		default:
 			return 'Billable sandboxes cannot start and running ones pause once payments fall behind.';
 	}
@@ -367,6 +377,15 @@ function signerNotice(
 	const grant = delegation?.delegatedSigner;
 	if (!(delegation && grant?.status === EscrowSignerStatus.Active)) {
 		return null;
+	}
+	if (signerBudgetLow(grant)) {
+		return notice(
+			'warning',
+			'The total spending limit is running out',
+			`${signerSpentLabel(grant)}. Raise it before automatic payments stop.`,
+			BillingFix.SignerLimit,
+			NoticeReach.Billing
+		);
 	}
 	if (secondsUntilExpiry(delegation, grant) >= SIGNER_EXPIRY_WARNING_SECONDS) {
 		return null;

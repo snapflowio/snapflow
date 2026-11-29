@@ -78,6 +78,7 @@ import {
 	transactionSignerColumns,
 	walletRelayCall,
 } from '../../utils/wallets/wallet-relay-call.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { DelegatedSignerService } from '../delegated-signer/delegated-signer.service';
 import {
 	SafeWalletChainService,
@@ -119,7 +120,8 @@ export class WalletTransactionService {
 		private readonly settings: SettingsService,
 		private readonly config: TypedConfigService,
 		private readonly delegatedSigners: DelegatedSignerService,
-		private readonly sanctions: SanctionsScreeningService
+		private readonly sanctions: SanctionsScreeningService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async refusal(
@@ -157,8 +159,9 @@ export class WalletTransactionService {
 		call: SafeCall,
 		context: WalletCallContext
 	): Promise<WalletCallRefusal | null> {
+		const { feeReceiver } = await this.escrowTerms.governed();
 		const counterparties = walletCallCounterparties(call, context, [
-			this.config.get('settlement.feeReceiverAddress'),
+			feeReceiver,
 		]);
 		for (const counterparty of counterparties) {
 			const screening = await this.sanctions.screen(counterparty);
@@ -219,6 +222,7 @@ export class WalletTransactionService {
 			safe: wallet.safeAddress,
 			usdc: this.config.get('settlement.usdcAddress'),
 			escrow: this.config.get('settlement.escrowAddress'),
+			depositRouter: this.config.get('settlement.depositRouterAddress'),
 		};
 	}
 
@@ -244,16 +248,17 @@ export class WalletTransactionService {
 		return controlled.length > 0;
 	}
 
-	private snapflowControlled(
+	private async snapflowControlled(
 		manager: EntityManager,
 		candidates: readonly Address[]
 	): Promise<Address[]> {
+		const { feeReceiver } = await this.escrowTerms.governed();
 		return snapflowControlledAmong(
 			manager,
 			configuredEscrow(this.config),
 			{
 				relayer: this.config.get('settlement.relayerAddress'),
-				feeReceiver: this.config.get('settlement.feeReceiverAddress'),
+				feeReceiver,
 			},
 			candidates
 		);

@@ -9,7 +9,11 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	type ClaimLimits,
+	MIN_CLAIM_LIMIT,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import { encodeFunctionData, type PublicClient } from 'viem';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { MicroUsd } from '../../../../common/values/micro-usd.value';
@@ -67,13 +71,51 @@ export class EscrowCircuitBreakerService {
 			(error: unknown) =>
 				`The relayer could not pause the escrow (${errorMessage(error)}), so deposits may still be open: pause() from the Safe now.`
 		);
+		const limitState = await this.lowerClaimLimits().catch(
+			(error: unknown) =>
+				`The relayer could not lower the claim limits (${errorMessage(error)}): lowerClaimLimits from the Safe now.`
+		);
 		this.logger.error(
-			`Escrow ${escrowAddress} is short ${MicroUsd.of(totalHeld - tokenBalance).toUsd()} USDC at block ${blockNumber}: ${pauseState}`
+			`Escrow ${escrowAddress} is short ${MicroUsd.of(totalHeld - tokenBalance).toUsd()} USDC at block ${blockNumber}: ${pauseState} ${limitState}`
 		);
 		await this.alerts.raise(
 			SettlementAlertKind.ESCROW_INSOLVENT,
-			`The escrow ${escrowAddress} holds ${MicroUsd.of(tokenBalance).toUsd()} USDC but owes ${MicroUsd.of(totalHeld).toUsd()} USDC at block ${blockNumber}, a shortfall that only a contract fault or exploit can cause. ${pauseState} Investigate before unpausing from the admin Safe.`
+			`The escrow ${escrowAddress} holds ${MicroUsd.of(tokenBalance).toUsd()} USDC but owes ${MicroUsd.of(totalHeld).toUsd()} USDC at block ${blockNumber}, a shortfall that only a contract fault or exploit can cause. ${pauseState} ${limitState} Investigate before unpausing and raising the limits from the admin Safe.`
 		);
+	}
+
+	private async lowerClaimLimits(): Promise<string> {
+		const escrowAddress = this.config.get('settlement.escrowAddress');
+		const current = await this.client.readContract({
+			address: escrowAddress,
+			abi: snapflowEscrowAbi,
+			functionName: 'claimLimits',
+		});
+		if (
+			current.globalHourly === MIN_CLAIM_LIMIT &&
+			current.hostHourly === MIN_CLAIM_LIMIT
+		) {
+			return 'Claim limits are already at the minimum.';
+		}
+		if (await this.pending(SettlementTransactionKind.LOWER_CLAIM_LIMITS)) {
+			return 'The relayer has already sent lowerClaimLimits; claims slow once it lands.';
+		}
+		const minimum: ClaimLimits = {
+			globalHourly: MIN_CLAIM_LIMIT,
+			hostHourly: MIN_CLAIM_LIMIT,
+		};
+		const hash = await this.transactions.send(
+			SettlementTransactionKind.LOWER_CLAIM_LIMITS,
+			{
+				to: escrowAddress,
+				data: encodeFunctionData({
+					abi: snapflowEscrowAbi,
+					functionName: 'lowerClaimLimits',
+					args: [minimum],
+				}),
+			}
+		);
+		return `The relayer sent lowerClaimLimits to the minimum in ${hash}.`;
 	}
 
 	private async pause(): Promise<string> {
@@ -93,7 +135,7 @@ export class EscrowCircuitBreakerService {
 		if (!canPause) {
 			return `The relayer ${relayer} cannot pause the escrow, so deposits are still open: pause() from the Safe now.`;
 		}
-		if (await this.pausePending()) {
+		if (await this.pending(SettlementTransactionKind.PAUSE_ESCROW)) {
 			return 'The relayer has already sent pause(); deposits stop once it lands.';
 		}
 		const hash = await this.transactions.send(
@@ -109,12 +151,12 @@ export class EscrowCircuitBreakerService {
 		return `The relayer sent pause() in ${hash}; deposits stop once it lands.`;
 	}
 
-	private async pausePending(): Promise<boolean> {
+	private async pending(kind: SettlementTransactionKind): Promise<boolean> {
 		const pending = await this.entityManager
 			.fork()
 			.count(SettlementTransaction, {
 				...configuredEscrow(this.config),
-				kind: SettlementTransactionKind.PAUSE_ESCROW,
+				kind,
 				status: SettlementTransactionStatus.PENDING,
 			});
 		return pending > 0;

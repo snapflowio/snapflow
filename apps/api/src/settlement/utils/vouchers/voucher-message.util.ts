@@ -13,16 +13,11 @@ import type { PaymentVoucher } from '../../entities/payment-voucher.entity';
 import { chainSeconds, microUsd } from '../escrow/escrow-amount.util';
 
 export function channelTerms(
-	channel: Pick<
-		PaymentChannel,
-		'customerAddress' | 'hostAddress' | 'feeReceiverAddress' | 'feeBps' | 'salt'
-	>
+	channel: Pick<PaymentChannel, 'customerAddress' | 'hostAddress' | 'salt'>
 ): ChannelTerms {
 	return {
 		customer: channel.customerAddress,
 		host: channel.hostAddress,
-		feeReceiver: channel.feeReceiverAddress,
-		feeBps: channel.feeBps,
 		salt: channel.salt,
 	};
 }

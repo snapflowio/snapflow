@@ -39,6 +39,9 @@ func Status(result local.StatusResult) string {
 	if registration.NeedsEnrollment {
 		lines = append(lines, Failure(registration.Error, text.ReenrollHint), "")
 	}
+	if machine := result.ControlPlane; machine != nil && machine.PayoutState == apiclient.MachinePayoutStateUnapprovedChange {
+		lines = append(lines, Failure(text.PayoutsAlarm, text.PayoutsCancelFix), "")
+	}
 	lines = append(lines, identityRows(result)...)
 	lines = append(lines, controlPlaneRows(result.ControlPlane)...)
 	lines = append(lines, localRows(result)...)

@@ -8,8 +8,7 @@
  */
 
 import type { SignerScope as SuggestedScope } from '@snapflow/api-client';
-import { MAX_FEE_BPS } from '@snapflow/contracts';
-import type { SignerScope } from '@snapflow/sdk';
+import type { SignerScope } from '@snapflow/contracts';
 import { type Address, getAddress } from 'viem';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
@@ -18,8 +17,10 @@ const MINIMUM_DAYS = 1;
 const MAXIMUM_DAYS = 365;
 const DAYS_PATTERN = /^\d+$/;
 
-const INVALID_HOURLY_CAP =
-	'Enter the spending limit as a dollar amount per hour, like 2.50.';
+export const INVALID_HOURLY_CAP =
+	'Enter the hourly limit as a dollar amount per hour, like 2.50.';
+export const INVALID_SPEND_CAP =
+	'Enter the total limit as a dollar amount, like 100.';
 const INVALID_DAYS = `Enter a whole number of days from ${MINIMUM_DAYS} to ${MAXIMUM_DAYS}.`;
 
 function validDays(value: string): number | null {
@@ -36,10 +37,16 @@ function suggestedDays(expiry: string, chainNow: string): number {
 	);
 }
 
+export function microUsdInput(value: string): bigint | null {
+	const microUsd = usdInputToMicroUsd(value);
+	return microUsd === null ? null : BigInt(microUsd);
+}
+
 export class SignerScopeDraft {
 	readonly #suggested: () => SuggestedScope;
 	readonly #chainNow: () => string;
 	hourlyCap = $state('');
+	spendCap = $state('');
 	days = $state('');
 
 	constructor(suggested: () => SuggestedScope, chainNow: () => string) {
@@ -48,35 +55,32 @@ export class SignerScopeDraft {
 		this.reset();
 	}
 
-	get maxFeeBps(): number {
-		return Math.min(this.#suggested().maxFeeBps, MAX_FEE_BPS);
-	}
-
 	get host(): Address {
 		return getAddress(this.#suggested().host);
 	}
 
 	readonly error = $derived.by(() => {
-		if (usdInputToMicroUsd(this.hourlyCap) === null) return INVALID_HOURLY_CAP;
+		if (microUsdInput(this.hourlyCap) === null) return INVALID_HOURLY_CAP;
+		if (microUsdInput(this.spendCap) === null) return INVALID_SPEND_CAP;
 		return validDays(this.days) === null ? INVALID_DAYS : null;
 	});
 
 	reset = (): void => {
 		const suggested = this.#suggested();
 		this.hourlyCap = formatMicroUsdAmount(suggested.hourlyCap);
+		this.spendCap = formatMicroUsdAmount(suggested.spendCap);
 		this.days = String(suggestedDays(suggested.expiry, this.#chainNow()));
 	};
 
 	scope(): SignerScope | null {
-		const hourlyCap = usdInputToMicroUsd(this.hourlyCap);
+		const hourlyCap = microUsdInput(this.hourlyCap);
+		const spendCap = microUsdInput(this.spendCap);
 		const days = validDays(this.days);
-		if (this.error !== null || hourlyCap === null || days === null) {
-			return null;
-		}
+		if (hourlyCap === null || spendCap === null || days === null) return null;
 		return {
-			hourlyCap: BigInt(hourlyCap),
+			hourlyCap,
+			spendCap,
 			expiry: BigInt(this.#chainNow()) + BigInt(days * SECONDS_PER_DAY),
-			maxFeeBps: this.maxFeeBps,
 			host: this.host,
 		};
 	}

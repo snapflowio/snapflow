@@ -7,21 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { snapflowEscrowAbi } from '@snapflow/contracts';
-import { type Address, erc20Abi, type PublicClient } from 'viem';
+import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	type Address,
+	erc20Abi,
+	isAddressEqual,
+	type PublicClient,
+	zeroAddress,
+} from 'viem';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';
-import { microUsd } from './escrow-amount.util';
+import { chainSeconds, microUsd } from './escrow-amount.util';
 
 export const RECONCILED_BALANCES = [
 	'freeMicroUsd',
 	'pendingMicroUsd',
 	'hostBalanceMicroUsd',
-	'feesAccruedMicroUsd',
 	'frozenMicroUsd',
 ] as const;
 
 export const TOTAL_HELD = 'totalHeld';
+
+export const FEES_ACCRUED = 'feesAccrued';
+
+export function describePayoutPinDrift(
+	host: Address,
+	projected: ProjectedPayoutPin,
+	onChain: PayoutPin
+): string {
+	return `${host} payout pin: projected ${projected.payoutAddress ?? zeroAddress} pending ${projected.pendingPayoutAddress ?? zeroAddress}, on chain ${onChain.current} pending ${onChain.pending} at ${onChain.effectiveAt}`;
+}
 
 export type ReconciledBalance = (typeof RECONCILED_BALANCES)[number];
 
@@ -29,7 +44,17 @@ export type EscrowBalances = Record<ReconciledBalance, bigint>;
 
 export type ProjectedEscrowAccount = Pick<
 	EscrowAccount,
-	'address' | ReconciledBalance
+	| 'address'
+	| ReconciledBalance
+	| 'feesAccruedMicroUsd'
+	| 'payoutAddress'
+	| 'pendingPayoutAddress'
+	| 'payoutEffectiveAt'
+>;
+
+export type ProjectedPayoutPin = Pick<
+	EscrowAccount,
+	'payoutAddress' | 'pendingPayoutAddress' | 'payoutEffectiveAt'
 >;
 
 export function projectedBalances(
@@ -39,9 +64,31 @@ export function projectedBalances(
 		freeMicroUsd: microUsd(account.freeMicroUsd),
 		pendingMicroUsd: microUsd(account.pendingMicroUsd),
 		hostBalanceMicroUsd: microUsd(account.hostBalanceMicroUsd),
-		feesAccruedMicroUsd: microUsd(account.feesAccruedMicroUsd),
 		frozenMicroUsd: microUsd(account.frozenMicroUsd),
 	};
+}
+
+export function hasPayoutPin(pin: ProjectedPayoutPin): boolean {
+	return pin.payoutAddress !== null || pin.pendingPayoutAddress !== null;
+}
+
+export function payoutPinMatches(
+	projected: ProjectedPayoutPin,
+	onChain: PayoutPin
+): boolean {
+	return (
+		sameAddress(projected.payoutAddress, onChain.current) &&
+		sameAddress(projected.pendingPayoutAddress, onChain.pending) &&
+		(projected.payoutEffectiveAt === null
+			? onChain.effectiveAt === 0n
+			: chainSeconds(projected.payoutEffectiveAt) === onChain.effectiveAt)
+	);
+}
+
+function sameAddress(projected: Address | null, onChain: Address): boolean {
+	return projected === null
+		? isAddressEqual(onChain, zeroAddress)
+		: isAddressEqual(projected, onChain);
 }
 
 export function heldBalance(balances: EscrowBalances): bigint {
@@ -52,8 +99,8 @@ export function heldBalance(balances: EscrowBalances): bigint {
 }
 
 export function escrowDrift(
-	subject: Address | typeof TOTAL_HELD,
-	balance: ReconciledBalance | typeof TOTAL_HELD,
+	subject: Address | typeof TOTAL_HELD | typeof FEES_ACCRUED,
+	balance: ReconciledBalance | typeof TOTAL_HELD | typeof FEES_ACCRUED,
 	projected: bigint,
 	onChain: bigint
 ) {

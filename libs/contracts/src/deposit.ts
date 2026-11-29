@@ -15,8 +15,13 @@
  */
 
 import type { TypedDataToPrimitiveTypes } from 'abitype';
-import { encodeAbiParameters, type Hex, keccak256, toBytes } from 'viem';
-import type { EscrowDomain } from './domain.js';
+import {
+	type Address,
+	encodeAbiParameters,
+	type Hex,
+	keccak256,
+	toBytes,
+} from 'viem';
 
 export const DEPOSIT_AUTHORIZATION_TAG = keccak256(
 	toBytes('SnapflowEscrow.depositWithAuthorization')
@@ -36,7 +41,7 @@ const depositAuthorizationFields = [
 const depositNonceParameters = [
 	{ name: 'tag', type: 'bytes32' },
 	{ name: 'chainId', type: 'uint256' },
-	{ name: 'escrow', type: 'address' },
+	{ name: 'router', type: 'address' },
 	...depositAuthorizationFields,
 ] as const;
 
@@ -45,14 +50,15 @@ export type DepositAuthorization = TypedDataToPrimitiveTypes<{
 }>['DepositAuthorization'];
 
 export function depositNonceOf(
-	domain: EscrowDomain,
+	chainId: number,
+	router: Address,
 	deposit: DepositAuthorization
 ): Hex {
 	return keccak256(
 		encodeAbiParameters(depositNonceParameters, [
 			DEPOSIT_AUTHORIZATION_TAG,
-			BigInt(domain.chainId),
-			domain.verifyingContract,
+			BigInt(chainId),
+			router,
 			deposit.payer,
 			deposit.customer,
 			deposit.relayer,

@@ -22,6 +22,7 @@ import type { ResourceRowAction } from '#lib/components/resource/resource-row-ac
 import ResourceRowActionItems from '#lib/components/resource/resource-row-action-items.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import AddressDisplay from '#lib/components/ui/address/address-display.svelte';
+import Chip from '#lib/components/ui/chip/chip.svelte';
 import DropdownMenu from '#lib/components/ui/dropdown-menu/dropdown-menu.svelte';
 import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-content.svelte';
 import DropdownMenuTrigger from '#lib/components/ui/dropdown-menu/dropdown-menu-trigger.svelte';
@@ -29,6 +30,7 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import Meter from '#lib/components/ui/meter.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
+import { formatRemaining } from '#lib/features/billing/lib/escrow-terms.ts';
 import {
 	belowMinimumLabel,
 	shortDate,
@@ -41,6 +43,12 @@ import {
 	payoutProgressPercent,
 	statusLabelProps,
 } from '#lib/features/earnings/lib/earnings-status.ts';
+import {
+	PAYOUT_STATE_STATUS,
+	payoutChangePending,
+	payoutChangeRemainingSeconds,
+} from '#lib/features/earnings/lib/payout-state.ts';
+import type { PayoutChangeCancel } from '#lib/features/earnings/state/payout-change-cancel.svelte.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 import { goto } from '$app/navigation';
 
@@ -52,6 +60,8 @@ interface MachineEarningsPanelProps {
 	onPrevious?: () => void;
 	onNext?: () => void;
 	onShowPayouts: (machineId: string) => void;
+	changes: PayoutChangeCancel;
+	manageReason: string | undefined;
 }
 
 let {
@@ -62,6 +72,8 @@ let {
 	onPrevious,
 	onNext,
 	onShowPayouts,
+	changes,
+	manageReason,
 }: MachineEarningsPanelProps = $props();
 
 const progress = $derived(machine ? payoutProgressPercent(machine) : null);
@@ -85,6 +97,9 @@ const actions = $derived.by((): ResourceRowAction[] => {
 		},
 	];
 });
+const changePending = $derived(
+	machine ? payoutChangePending(machine, changes.now) : false
+);
 const deadlineSoon = $derived(
 	machine && balance
 		? claimDeadlineSoon(machine, balance.claimDeadlineNoticeSeconds, Date.now())
@@ -200,12 +215,47 @@ const deadlineSoon = $derived(
 					<KeyValueRow label="Machine key">
 						<AddressDisplay value={machine.hostAddress} />
 					</KeyValueRow>
+					<KeyValueRow label="On-chain payout">
+						<StatusLabel
+							{...statusLabelProps(PAYOUT_STATE_STATUS[machine.payoutState])}
+						/>
+					</KeyValueRow>
 					{#if machine.payoutAddress}
 						<KeyValueRow label="Pays to">
 							<AddressDisplay value={machine.payoutAddress} />
 						</KeyValueRow>
 					{:else}
 						<KeyValueRow label="Pays to" value={null} />
+					{/if}
+					{#if changePending &&
+						machine.pendingPayoutAddress &&
+						machine.payoutEffectiveAt}
+						<KeyValueRow label="Changes to">
+							<AddressDisplay value={machine.pendingPayoutAddress} />
+						</KeyValueRow>
+						<KeyValueRow label="Takes effect">
+							<span class="inline-flex items-center gap-3">
+								<span class="tabular-nums">
+									{`in ${formatRemaining(
+										payoutChangeRemainingSeconds(
+											machine.payoutEffectiveAt,
+											changes.now
+										)
+									)}`}
+								</span>
+								<Chip
+									size="compact"
+									variant="secondary"
+									loading={changes.cancelling}
+									disabledReason={manageReason ?? changes.cancelReason(machine)}
+									onclick={() => {
+										if (machine) void changes.cancel([machine]);
+									}}
+								>
+									Cancel
+								</Chip>
+							</span>
+						</KeyValueRow>
 					{/if}
 				</KeyValueList>
 			</SettingsSection>

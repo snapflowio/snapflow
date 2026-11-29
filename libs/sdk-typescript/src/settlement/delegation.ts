@@ -19,6 +19,7 @@ import type {
 	SignerScope as SignerScopeDto,
 	VoucherDelegation,
 } from '@snapflow/api-client';
+import type { SignerScope } from '@snapflow/contracts';
 import {
 	type Address,
 	getAddress,
@@ -29,7 +30,7 @@ import {
 	size,
 } from 'viem';
 import { SnapflowValidationError } from '../errors/snapflow-error.js';
-import type { SignerAuthorization, SignerScope } from './escrow-types.js';
+import type { SignerAuthorization } from './escrow-types.js';
 
 const UNSIGNED_INTEGER_PATTERN = /^\d+$/;
 
@@ -59,8 +60,8 @@ export function addressOf(value: string, name: string): Address {
 export function signerScopeFrom(scope: SignerScopeDto): SignerScope {
 	return {
 		hourlyCap: unsigned(scope.hourlyCap, 'hourly cap'),
+		spendCap: unsigned(scope.spendCap, 'spend cap'),
 		expiry: unsigned(scope.expiry, 'expiry'),
-		maxFeeBps: scope.maxFeeBps,
 		host: addressOf(scope.host, 'signer host'),
 	};
 }

@@ -15,6 +15,7 @@ export const PageBannerKind = {
 	Offline: 'offline',
 	BillingBlocked: 'billing-blocked',
 	PayoutsBlocked: 'payouts-blocked',
+	PayoutChangeUnapproved: 'payout-change-unapproved',
 } as const;
 
 export type PageBannerKind =
@@ -24,6 +25,7 @@ const PRIORITY: readonly PageBannerKind[] = [
 	PageBannerKind.Impersonation,
 	PageBannerKind.Offline,
 	PageBannerKind.BillingBlocked,
+	PageBannerKind.PayoutChangeUnapproved,
 	PageBannerKind.PayoutsBlocked,
 ];
 

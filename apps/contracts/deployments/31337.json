@@ -2,28 +2,38 @@
   "chainId": 31337,
   "createX": "0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed",
   "escrow": {
-    "address": "0xA18e77a7E7e50a093221C82df8cb0613A60cc2BB",
-    "blockNumber": 42807,
+    "address": "0xb3d797507C709A0d57eeA1e16E14a371D70E828e",
+    "blockNumber": 0,
     "constructorArgs": {
+      "claimLimits": {
+        "globalHourly": 100000000000,
+        "hostHourly": 10000000000
+      },
       "depositCaps": {
         "perAccount": 50000000000,
         "total": 1000000000000
       },
+      "fees": {
+        "markupBps": 2000,
+        "receiver": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+      },
       "roles": {
         "admin": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "claimsFreezer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "compliance": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "guardian": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-        "pauser": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+        "guardian": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
       },
       "token": "0x7E83b9DFf53750E0B52617288e24eb90D08D3C7A",
       "windows": {
-        "claimWindow": 3600,
-        "signerThawPeriod": 3600,
-        "withdrawalDelay": 3600
+        "claimWindow": 172800,
+        "payoutChangeDelay": 259200,
+        "signerThawPeriod": 172800,
+        "withdrawalDelay": 172800
       }
     },
     "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    "salt": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb9226600657363726f772e76360000"
+    "salt": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb9226600657363726f772e76310000"
+  },
+  "router": {
+    "address": "0x28Ec4C1281acA9Fc4762d36D55e2337B7eCd2957",
+    "salt": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb9226600726f757465722e76310000"
   }
 }

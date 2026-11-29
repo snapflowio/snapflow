@@ -52,6 +52,7 @@ export const PaymentWalletErrorCode = {
 	SIGNATURE_INVALID: 'wallet_signature_invalid',
 	ADDRESS_SANCTIONED: 'wallet_address_sanctioned',
 	ADDRESS_IN_USE: 'wallet_address_in_use',
+	PAYOUT_WALLET_PINNED: 'payout_wallet_pinned',
 	SANCTIONS_SCREENING_UNAVAILABLE: 'sanctions_screening_unavailable',
 } as const;
 

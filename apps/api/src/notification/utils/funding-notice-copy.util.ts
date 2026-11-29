@@ -59,8 +59,9 @@ const PAYMENT_HOLD_CAUSE = {
 	[VoucherLimit.SIGNER_THAWING]: 'automatic payments are being turned off',
 	[VoucherLimit.SIGNER_EXPIRED]: 'automatic payments expired',
 	[VoucherLimit.SIGNER_SCOPE]:
-		'the automatic payment key does not cover this host or fee',
+		'the automatic payment key does not cover this host',
 	[VoucherLimit.SIGNER_CAP]: 'the hourly automatic payment limit was reached',
+	[VoucherLimit.SIGNER_BUDGET]: 'the total automatic payment limit was reached',
 	[VoucherLimit.CUSTOMER_BALANCE]: 'the escrow balance ran out',
 } as const satisfies Record<VoucherLimit, string>;
 
@@ -76,6 +77,7 @@ const PAYMENT_HOLD_FIX = {
 	},
 	[VoucherLimit.SIGNER_SCOPE]: ENABLE_AUTO_PAY,
 	[VoucherLimit.SIGNER_CAP]: RAISE_SIGNER_LIMIT,
+	[VoucherLimit.SIGNER_BUDGET]: RAISE_SIGNER_LIMIT,
 	[VoucherLimit.CUSTOMER_BALANCE]: ADD_FUNDS,
 } as const satisfies Record<VoucherLimit, NoticeAction>;
 

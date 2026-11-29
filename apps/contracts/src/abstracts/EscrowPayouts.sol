@@ -9,17 +9,15 @@ pragma solidity 0.8.38;
 import { SignatureChecker } from "@openzeppelin-contracts/utils/cryptography/SignatureChecker.sol";
 import { EscrowHashing } from "../libraries/EscrowHashing.sol";
 import { EscrowLimits } from "../libraries/EscrowLimits.sol";
+import { PayoutPins } from "../libraries/PayoutPins.sol";
+import { HostWithdrawal, PayoutPin } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
 
 abstract contract EscrowPayouts is EscrowCompliance {
     mapping(address host => uint256) private _hostBalances;
-    mapping(address host => address) private _payoutAddresses;
+    mapping(address host => PayoutPin) private _payouts;
     mapping(address host => uint256) private _payoutNonces;
     mapping(address host => uint256) private _hostWithdrawalNonces;
-
-    function setPayoutAddress(address payout) external {
-        _setPayoutAddress(msg.sender, payout);
-    }
 
     function setPayoutAddressWithSig(
         address host,
@@ -30,34 +28,44 @@ abstract contract EscrowPayouts is EscrowCompliance {
         external
     {
         if (deadline <= block.timestamp) revert PayoutSignatureExpired(deadline);
-        bytes32 digest = payoutAddressDigest(host, payout, _payoutNonces[host]++, deadline);
+        bytes32 digest = _payoutAddressDigest(host, payout, _payoutNonces[host]++, deadline);
         if (!SignatureChecker.isValidSignatureNowCalldata(host, digest, signature)) {
             revert InvalidPayoutSignature(host);
         }
-        _setPayoutAddress(host, payout);
+        if (payout == address(0)) revert ZeroAddress();
+        if (payout == address(this)) revert InvalidPayout(payout);
+        _requireNotBlocked(host);
+        _requireNotBlocked(payout);
+        PayoutPin memory pin = _promotedPin(host);
+        if (pin.current == address(0)) {
+            _payouts[host].current = payout;
+            emit PayoutAddressSet(host, payout);
+            return;
+        }
+        if (payout == pin.current) {
+            if (pin.pending == address(0)) revert PayoutUnchanged(host);
+            _clearPendingPayout(host, pin.pending);
+            return;
+        }
+        uint64 effectiveAt = _now64() + payoutChangeDelay;
+        _payouts[host] = PayoutPin({ current: pin.current, effectiveAt: effectiveAt, pending: payout });
+        emit PayoutChangeScheduled(host, pin.current, payout, effectiveAt);
+    }
+
+    function cancelPayoutChange(address host) external {
+        PayoutPin memory pin = _promotedPin(host);
+        if (msg.sender != pin.current) revert NotAuthorized(msg.sender);
+        if (pin.pending == address(0)) revert NoPayoutChangePending(host);
+        _clearPendingPayout(host, pin.pending);
     }
 
     function withdrawHost(address host) external nonReentrant {
-        address payout = _payoutAddresses[host];
-        if (payout == address(0)) {
-            if (msg.sender != host) revert NotAuthorized(msg.sender);
-            payout = host;
-        }
-        _withdrawHost(host, payout, 0);
+        _withdrawHost(host, 0);
     }
 
-    function withdrawHostWithSig(
-        address host,
-        address payout,
-        uint256 relayFee,
-        uint256 deadline,
-        bytes calldata signature
-    )
-        external
-        nonReentrant
-    {
-        _verifyHostWithdrawal(host, payout, relayFee, deadline, signature);
-        _withdrawHost(host, payout, relayFee);
+    function withdrawHostWithSig(HostWithdrawal calldata withdrawal, bytes calldata signature) external nonReentrant {
+        _verifyHostWithdrawal(withdrawal, signature);
+        _withdrawHost(withdrawal.host, withdrawal.relayFee);
     }
 
     function hostBalanceOf(address host) external view returns (uint256) {
@@ -68,67 +76,38 @@ abstract contract EscrowPayouts is EscrowCompliance {
         return _hostWithdrawalNonces[host];
     }
 
-    function payoutAddressOf(address host) public view returns (address) {
-        address payout = _payoutAddresses[host];
-        return payout == address(0) ? host : payout;
+    function payoutOf(address host) external view returns (PayoutPin memory) {
+        return _payouts[host];
     }
 
     function payoutNonceOf(address host) external view returns (uint256) {
         return _payoutNonces[host];
     }
 
-    function payoutAddressDigest(
-        address host,
-        address payout,
-        uint256 nonce,
-        uint256 deadline
-    )
-        public
-        view
-        returns (bytes32)
-    {
-        return _hashTypedDataV4(EscrowHashing.payoutAddressStructHash(host, payout, nonce, deadline));
-    }
-
-    function hostWithdrawalDigest(
-        address host,
-        address payout,
-        address relayer,
-        uint256 relayFee,
-        uint256 nonce,
-        uint256 deadline
-    )
-        public
-        view
-        returns (bytes32)
-    {
-        return
-            _hashTypedDataV4(EscrowHashing.hostWithdrawalStructHash(host, payout, relayer, relayFee, nonce, deadline));
-    }
-
-    function _verifyHostWithdrawal(
-        address host,
-        address payout,
-        uint256 relayFee,
-        uint256 deadline,
-        bytes calldata signature
-    )
-        internal
-    {
-        if (deadline <= block.timestamp) revert HostWithdrawalSignatureExpired(deadline);
-        if (relayFee > EscrowLimits.MAX_RELAY_FEE) revert RelayFeeTooHigh(relayFee, EscrowLimits.MAX_RELAY_FEE);
-        bytes32 digest =
-            hostWithdrawalDigest(host, payout, msg.sender, relayFee, _hostWithdrawalNonces[host]++, deadline);
-        if (!SignatureChecker.isValidSignatureNowCalldata(host, digest, signature)) {
+    function _verifyHostWithdrawal(HostWithdrawal calldata withdrawal, bytes calldata signature) internal {
+        address host = withdrawal.host;
+        if (withdrawal.deadline <= block.timestamp) revert HostWithdrawalSignatureExpired(withdrawal.deadline);
+        if (withdrawal.relayer != address(0) && withdrawal.relayer != msg.sender) {
+            revert RelayerMismatch(withdrawal.relayer);
+        }
+        if (withdrawal.relayFee > EscrowLimits.MAX_RELAY_FEE) {
+            revert RelayFeeTooHigh(withdrawal.relayFee, EscrowLimits.MAX_RELAY_FEE);
+        }
+        uint256 expectedNonce = _hostWithdrawalNonces[host]++;
+        if (withdrawal.nonce != expectedNonce) {
+            revert InvalidHostWithdrawalNonce(host, withdrawal.nonce, expectedNonce);
+        }
+        if (!SignatureChecker.isValidSignatureNowCalldata(host, _hostWithdrawalDigest(withdrawal), signature)) {
             revert InvalidHostWithdrawalSignature(host);
         }
     }
 
-    function _withdrawHost(address host, address payout, uint256 relayFee) internal {
-        if (payout == address(0)) revert ZeroAddress();
+    function _withdrawHost(address host, uint256 relayFee) internal {
+        address payout = _promotedPin(host).current;
+        if (payout == address(0)) revert PayoutNotSet(host);
         _requireNotBlocked(host);
         _requireNotBlocked(payout);
-        uint256 amount = _takeHostBalance(host);
+        uint256 amount = _takeHostEarnings(host);
         if (amount == 0) revert NothingToWithdraw(host);
         if (relayFee > amount) revert RelayFeeTooHigh(relayFee, amount);
         emit HostWithdrawn(host, payout, amount - relayFee);
@@ -141,20 +120,48 @@ abstract contract EscrowPayouts is EscrowCompliance {
     }
 
     function _creditHost(address host, uint256 amount) internal {
-        if (amount == 0 || _divertIfBlocked(host, amount)) return;
+        if (amount == 0 || _divertHostEarningsIfBlocked(host, amount)) return;
         _hostBalances[host] += amount;
     }
 
-    function _takeHostBalance(address host) internal returns (uint256 amount) {
+    function _takeHostEarnings(address host) internal override returns (uint256 amount) {
         amount = _hostBalances[host];
         _hostBalances[host] = 0;
     }
 
-    function _setPayoutAddress(address host, address payout) private {
-        if (payout == address(0)) revert ZeroAddress();
-        _requireNotBlocked(host);
-        _requireNotBlocked(payout);
-        _payoutAddresses[host] = payout;
-        emit PayoutAddressSet(host, payout);
+    function _creditReleasedHostEarnings(address host, uint256 amount) internal override {
+        _hostBalances[host] += amount;
+    }
+
+    function _payoutAddressDigest(
+        address host,
+        address payout,
+        uint256 nonce,
+        uint256 deadline
+    )
+        private
+        view
+        returns (bytes32)
+    {
+        return _hashTypedDataV4(EscrowHashing.payoutAddressStructHash(host, payout, nonce, deadline));
+    }
+
+    function _hostWithdrawalDigest(HostWithdrawal calldata withdrawal) private view returns (bytes32) {
+        return _hashTypedDataV4(EscrowHashing.hostWithdrawalStructHash(withdrawal));
+    }
+
+    function _promotedPin(address host) private returns (PayoutPin memory pin) {
+        pin = _payouts[host];
+        if (!PayoutPins.matured(pin, block.timestamp)) return pin;
+        pin = PayoutPin({ current: pin.pending, effectiveAt: 0, pending: address(0) });
+        _payouts[host] = pin;
+        emit PayoutAddressSet(host, pin.current);
+    }
+
+    function _clearPendingPayout(address host, address pending) private {
+        PayoutPin storage pin = _payouts[host];
+        pin.pending = address(0);
+        pin.effectiveAt = 0;
+        emit PayoutChangeCancelled(host, pending);
     }
 }

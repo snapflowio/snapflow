@@ -29,7 +29,7 @@ export const CHARGE_SETTLE_DELAY_MILLISECONDS =
 
 export const SETTLEMENT_WAKE_TOPIC = 'settlement-channels';
 
-export const MACHINE_SETTLEMENT_DOCUMENT_VERSION = 5;
+export const MACHINE_SETTLEMENT_DOCUMENT_VERSION = 1;
 
 export const PAYMENT_CHANNEL_QUERY = {
 	defaultLimit: 25,

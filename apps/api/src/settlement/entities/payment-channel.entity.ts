@@ -101,7 +101,7 @@ const columnsAre = (columns: readonly string[], test: string) =>
 })
 @Check({
 	name: 'CHK_payment_channel_amounts',
-	expression: `"feeBps" >= 0 and ${columnsAre(AMOUNT_COLUMNS, '>= 0')} and "signedMicroUsd" <= "issuedMicroUsd"`,
+	expression: `${columnsAre(AMOUNT_COLUMNS, '>= 0')} and "signedMicroUsd" <= "issuedMicroUsd"`,
 })
 export class PaymentChannel {
 	[OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';
@@ -151,12 +151,6 @@ export class PaymentChannel {
 
 	@Property(addressColumn('hostAddress'))
 	hostAddress: Address;
-
-	@Property(addressColumn('feeReceiverAddress'))
-	feeReceiverAddress: Address;
-
-	@Property(integerColumn('feeBps'))
-	feeBps: number;
 
 	@Property(hashColumn('salt'))
 	salt: Hex;

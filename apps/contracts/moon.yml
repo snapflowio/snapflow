@@ -51,11 +51,13 @@ tasks:
     outputs: ["test/vectors/vouchers.json"]
 
   deploy-local:
-    description: "Deploys CreateX, the mock USDC and the escrow at the current salt when they are missing, funding every dev account and recording the escrow in deployments/31337.json, and the Safe passkey wallet contracts at their canonical addresses when SafeL2 is missing; LOCAL_GUARDIAN names the automatic pauser and LOCAL_FEE_RECEIVER the account platform fees go to, both the first dev account by default"
+    description: "Deploys CreateX, the mock USDC, the escrow and its deposit router at the current salts when they are missing, funding every dev account and recording them in deployments/31337.json, and the Safe passkey wallet contracts at their canonical addresses when SafeL2 is missing; the first dev account is the admin, the second the guardian and the third the fee receiver"
     script: |
       set -euo pipefail
       mapfile -t accounts < <(cast rpc eth_accounts --rpc-url "${DEV_CHAIN_RPC_URL}" | jq -r '.[]')
-      LOCAL_FUNDED_ACCOUNTS="$(IFS=,; echo "${accounts[*]}")" forge script script/DeployLocal.s.sol \
+      LOCAL_FUNDED_ACCOUNTS="$(IFS=,; echo "${accounts[*]}")" \
+        LOCAL_GUARDIAN="${accounts[1]}" LOCAL_FEE_RECEIVER="${accounts[2]}" \
+        forge script script/DeployLocal.s.sol \
         --rpc-url "${DEV_CHAIN_RPC_URL}" --broadcast --unlocked --sender "${accounts[0]}"
       safe="$(jq -r '.address' script/safe/safe-l2.json)"
       if [[ "$(cast code "${safe}" --rpc-url "${DEV_CHAIN_RPC_URL}")" != "0x" ]]; then
@@ -67,18 +69,22 @@ tasks:
     deps: ["~:build"]
     env:
       DEV_CHAIN_RPC_URL: "http://anvil:8545"
-      ESCROW_WITHDRAWAL_DELAY_SECONDS: "3600"
-      ESCROW_CLAIM_WINDOW_SECONDS: "3600"
-      ESCROW_SIGNER_THAW_SECONDS: "3600"
+      ESCROW_WITHDRAWAL_DELAY_SECONDS: "172800"
+      ESCROW_CLAIM_WINDOW_SECONDS: "172800"
+      ESCROW_SIGNER_THAW_SECONDS: "172800"
+      ESCROW_PAYOUT_CHANGE_DELAY_SECONDS: "259200"
+      ESCROW_PLATFORM_MARKUP_BPS: "2000"
       ESCROW_DEPOSIT_CAP_TOTAL: "1000000000000"
       ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "50000000000"
+      ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "100000000000"
+      ESCROW_CLAIM_LIMIT_HOST_HOURLY: "10000000000"
       LOCAL_FUNDING_AMOUNT: "1000000000000"
     options:
       cache: false
       runInCI: false
 
   predict-escrow:
-    description: "Prints the escrow address ESCROW_DEPLOYER gets on every chain"
+    description: "Prints the escrow and deposit router addresses ESCROW_DEPLOYER gets on every chain"
     script: 'forge script script/DeployEscrow.s.sol --sig "predict()" --sender "${ESCROW_DEPLOYER:?set ESCROW_DEPLOYER to the deployer address}"'
     deps: ["~:build"]
     options:
@@ -86,26 +92,96 @@ tasks:
       runInCI: false
 
   deploy-base-sepolia:
-    description: "Deploys the escrow on Base Sepolia with ESCROW_SAFE holding every role, ESCROW_FEE_RECEIVER (the treasury Safe) receiving platform fees, both checked against their _OWNERS and _THRESHOLD on chain, and ESCROW_GUARDIAN (the relayer) as the automatic pauser; verifies it on Basescan and records it in deployments/84532.json"
+    description: "Deploys the escrow and its deposit router on Base Sepolia from the Foundry keystore ESCROW_DEPLOYER_ACCOUNT, with the admin Safe holding every role, the treasury Safe receiving platform fees (both checked against their owners and threshold on chain) and the relayer as guardian; verifies both on Sourcify, records them in deployments/84532.json and writes the settlement values"
     script: >-
-      : "${ETHERSCAN_API_KEY:?set ETHERSCAN_API_KEY}" &&
-      forge script script/DeployEscrow.s.sol --rpc-url base_sepolia --broadcast --slow --verify
-      --account "${ETH_KEYSTORE_ACCOUNT:?set ETH_KEYSTORE_ACCOUNT}"
+      forge script script/DeployEscrow.s.sol --rpc-url base_sepolia --broadcast --slow --verify --verifier sourcify
+      --account "${ESCROW_DEPLOYER_ACCOUNT:?set ESCROW_DEPLOYER_ACCOUNT to the Foundry keystore name}" &&
+      cd ../.. && bash deploy/scripts/settlement-values.sh
     deps: ["~:build"]
+    env:
+      ESCROW_USDC: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+      ESCROW_SAFE: "0xA861870B22F099e3aaE741184a64E9FFA44B8caA"
+      ESCROW_SAFE_OWNERS: "0x671Af0f95434A88afafbD66bF90bB621351B00f5"
+      ESCROW_SAFE_THRESHOLD: "1"
+      ESCROW_FEE_RECEIVER: "0x1592d3eE1a13DD85187091D4D53280f848CdCF27"
+      ESCROW_FEE_RECEIVER_OWNERS: "0x671Af0f95434A88afafbD66bF90bB621351B00f5"
+      ESCROW_FEE_RECEIVER_THRESHOLD: "1"
+      ESCROW_GUARDIAN: "0x06E50F0eb8F203E33C35e9A74c466087267b384c"
+      ESCROW_WITHDRAWAL_DELAY_SECONDS: "172800"
+      ESCROW_CLAIM_WINDOW_SECONDS: "172800"
+      ESCROW_SIGNER_THAW_SECONDS: "172800"
+      ESCROW_PAYOUT_CHANGE_DELAY_SECONDS: "259200"
+      ESCROW_PLATFORM_MARKUP_BPS: "2000"
+      ESCROW_DEPOSIT_CAP_TOTAL: "10000000000"
+      ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "500000000"
+      ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "2000000000"
+      ESCROW_CLAIM_LIMIT_HOST_HOURLY: "500000000"
     options:
       cache: false
       interactive: true
       runInCI: false
 
   deploy-base:
-    description: "Deploys the escrow on Base with ESCROW_SAFE holding every role, ESCROW_FEE_RECEIVER (the treasury Safe) receiving platform fees, both checked against their _OWNERS and _THRESHOLD on chain, and ESCROW_GUARDIAN (the relayer) as the automatic pauser; verifies it on Basescan, records it in deployments/8453.json and writes the production settlement values"
+    description: "Deploys the escrow and its deposit router on Base from the Ledger account ESCROW_DEPLOYER, with ESCROW_SAFE holding every role, ESCROW_FEE_RECEIVER (the treasury Safe) receiving platform fees (both checked against their _OWNERS and _THRESHOLD on chain) and ESCROW_GUARDIAN (the relayer) as guardian; verifies both on Sourcify, records them in deployments/8453.json and writes the production settlement values"
     script: >-
-      : "${ETHERSCAN_API_KEY:?set ETHERSCAN_API_KEY}" &&
-      forge script script/DeployEscrow.s.sol --rpc-url base --broadcast --slow --verify
-      --account "${ETH_KEYSTORE_ACCOUNT:?set ETH_KEYSTORE_ACCOUNT}" &&
+      forge script script/DeployEscrow.s.sol --rpc-url base --broadcast --slow --verify --verifier sourcify
+      --ledger --sender "${ESCROW_DEPLOYER:?set ESCROW_DEPLOYER to the Ledger deployer address}" &&
       cd ../.. && bash deploy/scripts/settlement-values.sh
     deps: ["~:build"]
+    env:
+      ESCROW_USDC: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+      ESCROW_WITHDRAWAL_DELAY_SECONDS: "172800"
+      ESCROW_CLAIM_WINDOW_SECONDS: "172800"
+      ESCROW_SIGNER_THAW_SECONDS: "172800"
+      ESCROW_PAYOUT_CHANGE_DELAY_SECONDS: "259200"
+      ESCROW_PLATFORM_MARKUP_BPS: "2000"
+      ESCROW_DEPOSIT_CAP_TOTAL: "10000000000"
+      ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "500000000"
+      ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "1000000000"
+      ESCROW_CLAIM_LIMIT_HOST_HOURLY: "250000000"
     options:
       cache: false
       interactive: true
+      runInCI: false
+
+  verify-mirrors:
+    description: "Verifies the deployed escrow and deposit router of CHAIN_ID (84532 or 8453) on Sourcify and Blockscout with constructor arguments rebuilt from deployments/<CHAIN_ID>.json, then checks the deployed bytecode matches this build"
+    script: |
+      set -euo pipefail
+      chain_id="${CHAIN_ID:?set CHAIN_ID to 84532 or 8453}"
+      registry="deployments/${chain_id}.json"
+      case "${chain_id}" in
+        84532) blockscout="https://base-sepolia.blockscout.com/api/" ;;
+        8453) blockscout="https://base.blockscout.com/api/" ;;
+        *) echo "unsupported CHAIN_ID ${chain_id}" >&2; exit 1 ;;
+      esac
+      escrow="$(jq -r '.escrow.address' "${registry}")"
+      router="$(jq -r '.router.address' "${registry}")"
+      mapfile -t escrow_args < <(jq -r '.escrow.constructorArgs |
+        .token,
+        "(\(.roles.admin),\(.roles.guardian))",
+        "(\(.windows.withdrawalDelay),\(.windows.claimWindow),\(.windows.signerThawPeriod),\(.windows.payoutChangeDelay))",
+        "(\(.fees.receiver),\(.fees.markupBps))",
+        "(\(.depositCaps.total),\(.depositCaps.perAccount))",
+        "(\(.claimLimits.globalHourly),\(.claimLimits.hostHourly))"' "${registry}")
+      escrow_encoded="$(cast abi-encode \
+        "constructor(address,(address,address),(uint64,uint64,uint64,uint64),(address,uint16),(uint128,uint128),(uint128,uint128))" \
+        "${escrow_args[@]}")"
+      router_encoded="$(cast abi-encode "constructor(address)" "${escrow}")"
+      for verifier in sourcify blockscout; do
+        url_flag=()
+        [[ "${verifier}" == "blockscout" ]] && url_flag=(--verifier-url "${blockscout}")
+        forge verify-contract --chain "${chain_id}" --verifier "${verifier}" "${url_flag[@]}" \
+          --constructor-args "${escrow_encoded}" --watch "${escrow}" src/SnapflowEscrow.sol:SnapflowEscrow
+        forge verify-contract --chain "${chain_id}" --verifier "${verifier}" "${url_flag[@]}" \
+          --constructor-args "${router_encoded}" --watch "${router}" src/SnapflowDepositRouter.sol:SnapflowDepositRouter
+      done
+      rpc="$([[ "${chain_id}" == "8453" ]] && echo base || echo base_sepolia)"
+      forge verify-bytecode --rpc-url "${rpc}" --constructor-args "${escrow_encoded}" \
+        "${escrow}" src/SnapflowEscrow.sol:SnapflowEscrow
+      forge verify-bytecode --rpc-url "${rpc}" --constructor-args "${router_encoded}" \
+        "${router}" src/SnapflowDepositRouter.sol:SnapflowDepositRouter
+    deps: ["~:build"]
+    options:
+      cache: false
       runInCI: false

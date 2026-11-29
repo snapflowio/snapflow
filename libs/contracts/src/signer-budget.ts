@@ -55,6 +55,27 @@ export function signerAvailableAt(budget: SignerBudget, now: bigint): bigint {
 	return refillSignerBudget(budget, now).available;
 }
 
+export type SignerAllowance = SignerBudget &
+	Pick<SignerGrant, 'spendCap' | 'spent'>;
+
+export function signerSpendRemaining(
+	allowance: Pick<SignerGrant, 'spendCap' | 'spent'>
+): bigint {
+	return allowance.spent >= allowance.spendCap
+		? 0n
+		: allowance.spendCap - allowance.spent;
+}
+
+export function signerRemainingAt(
+	allowance: SignerAllowance,
+	now: bigint
+): bigint {
+	const available = signerAvailableAt(allowance, now);
+	const spendable = signerSpendRemaining(allowance);
+	// biome-ignore lint/complexity/useMathMinMax: Math.min does not accept bigint
+	return available < spendable ? available : spendable;
+}
+
 function accrue<Budget extends SignerBudget>(
 	budget: Budget,
 	until: bigint

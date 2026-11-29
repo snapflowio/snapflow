@@ -21,6 +21,7 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
@@ -30,9 +31,8 @@ import (
 
 const (
 	vectorsPath      = "../../../apps/contracts/test/vectors/vouchers.json"
-	supportedVersion = "2"
+	supportedVersion = "1"
 	decimalBase      = 10
-	uint16Bits       = 16
 	uint64Bits       = 64
 )
 
@@ -49,8 +49,6 @@ type voucherVector struct {
 	named
 	Customer         common.Address `json:"customer"`
 	Host             common.Address `json:"host"`
-	FeeReceiver      common.Address `json:"feeReceiver"`
-	FeeBps           string         `json:"feeBps"`
 	Salt             common.Hash    `json:"salt"`
 	CumulativeAmount string         `json:"cumulativeAmount"`
 	Timestamp        string         `json:"timestamp"`
@@ -69,7 +67,6 @@ type signerProofVector struct {
 type hostWithdrawalVector struct {
 	named
 	Host     common.Address `json:"host"`
-	Payout   common.Address `json:"payout"`
 	Relayer  common.Address `json:"relayer"`
 	RelayFee string         `json:"relayFee"`
 	Nonce    string         `json:"nonce"`
@@ -99,6 +96,13 @@ type depositNonceVector struct {
 	Nonce       common.Hash    `json:"nonce"`
 }
 
+type feeVector struct {
+	named
+	ClaimedBefore string `json:"claimedBefore"`
+	ClaimedAfter  string `json:"claimedAfter"`
+	Fee           string `json:"fee"`
+}
+
 type invalidSignatureVector struct {
 	named
 	Voucher   string        `json:"voucher"`
@@ -109,8 +113,11 @@ type vectorFile struct {
 	Version                  string                   `json:"version"`
 	ChainID                  int64                    `json:"chainId"`
 	VerifyingContract        common.Address           `json:"verifyingContract"`
+	DepositRouter            common.Address           `json:"depositRouter"`
 	DomainName               string                   `json:"domainName"`
 	DomainVersion            string                   `json:"domainVersion"`
+	MarkupBps                string                   `json:"markupBps"`
+	Limits                   map[string]string        `json:"limits"`
 	Signer                   common.Address           `json:"signer"`
 	Host                     common.Address           `json:"host"`
 	Vouchers                 []voucherVector          `json:"vouchers"`
@@ -118,6 +125,7 @@ type vectorFile struct {
 	HostWithdrawals          []hostWithdrawalVector   `json:"hostWithdrawals"`
 	PayoutAddresses          []payoutAddressVector    `json:"payoutAddresses"`
 	DepositNonces            []depositNonceVector     `json:"depositNonces"`
+	Fees                     []feeVector              `json:"fees"`
 	InvalidVoucherSignatures []invalidSignatureVector `json:"invalidVoucherSignatures"`
 }
 
@@ -168,8 +176,6 @@ func (v voucherVector) voucher(t *testing.T) escrowhash.Voucher {
 	return escrowhash.Voucher{
 		Customer:         v.Customer,
 		Host:             v.Host,
-		FeeReceiver:      v.FeeReceiver,
-		FeeBps:           uint16(unsigned(t, v.FeeBps, uint16Bits)),
 		Salt:             v.Salt,
 		CumulativeAmount: decimal(t, v.CumulativeAmount),
 		Timestamp:        unsigned(t, v.Timestamp, uint64Bits),
@@ -234,7 +240,6 @@ func TestHostWithdrawalsMatchContractVectors(t *testing.T) {
 		t.Run(entry.Name, func(t *testing.T) {
 			withdrawal := escrowhash.HostWithdrawal{
 				Host:     entry.Host,
-				Payout:   entry.Payout,
 				Relayer:  entry.Relayer,
 				RelayFee: decimal(t, entry.RelayFee),
 				Nonce:    decimal(t, entry.Nonce),
@@ -280,7 +285,7 @@ func TestDepositNoncesMatchContractVectors(t *testing.T) {
 	vectors, domain := loadVectors(t)
 	for _, entry := range vectors.DepositNonces {
 		t.Run(entry.Name, func(t *testing.T) {
-			got, err := escrowhash.DepositNonce(domain, escrowhash.DepositAuthorization{
+			got, err := escrowhash.DepositNonce(domain.ChainID, vectors.DepositRouter, escrowhash.DepositAuthorization{
 				Payer:       entry.Payer,
 				Customer:    entry.Customer,
 				Relayer:     entry.Relayer,
@@ -298,6 +303,61 @@ func TestDepositNoncesMatchContractVectors(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLimitsMatchContractVectors(t *testing.T) {
+	vectors, _ := loadVectors(t)
+	mirrored := map[string]*big.Int{
+		"bpsDenominator":       new(big.Int).SetUint64(uint64(escrowhash.BPSDenominator)),
+		"maxMarkupBps":         new(big.Int).SetUint64(uint64(escrowhash.MaxMarkupBps)),
+		"relayerSettleWindow":  seconds(escrowhash.RelayerSettleWindow),
+		"hostExitWindow":       seconds(escrowhash.HostExitWindow),
+		"minWithdrawalDelay":   seconds(escrowhash.MinWithdrawalDelay),
+		"maxWithdrawalDelay":   seconds(escrowhash.MaxWithdrawalDelay),
+		"minClaimWindow":       seconds(escrowhash.MinClaimWindow),
+		"maxClaimWindow":       seconds(escrowhash.MaxClaimWindow),
+		"maxSignerThawPeriod":  seconds(escrowhash.MaxSignerThawPeriod),
+		"maxSignerLifetime":    seconds(escrowhash.MaxSignerLifetime),
+		"minPayoutChangeDelay": seconds(escrowhash.MinPayoutChangeDelay),
+		"maxPayoutChangeDelay": seconds(escrowhash.MaxPayoutChangeDelay),
+		"claimLimitWindow":     seconds(escrowhash.ClaimLimitWindow),
+		"minClaimLimit":        big.NewInt(escrowhash.MinClaimLimit),
+		"signerBurstHours":     big.NewInt(escrowhash.SignerBurstHours),
+		"maxRelayFee":          big.NewInt(escrowhash.MaxRelayFee),
+		"minAutoTopUpInterval": seconds(escrowhash.MinAutoTopUpInterval),
+		"maxBatchSize":         big.NewInt(escrowhash.MaxBatchSize),
+		"batchItemGas":         new(big.Int).SetUint64(escrowhash.BatchItemGas),
+		"batchItemGasRequired": new(big.Int).SetUint64(escrowhash.BatchItemGasRequired),
+	}
+	if len(mirrored) != len(vectors.Limits) {
+		t.Fatalf("mirrored %d limits, the contract has %d", len(mirrored), len(vectors.Limits))
+	}
+	for name, value := range mirrored {
+		want, found := vectors.Limits[name]
+		if !found {
+			t.Fatalf("limit %s is not in the vectors", name)
+		}
+		if value.Cmp(decimal(t, want)) != 0 {
+			t.Fatalf("%s = %s, want %s", name, value, want)
+		}
+	}
+}
+
+func TestFeesMatchContractVectors(t *testing.T) {
+	vectors, _ := loadVectors(t)
+	markup := uint16(unsigned(t, vectors.MarkupBps, uint64Bits))
+	for _, entry := range vectors.Fees {
+		t.Run(entry.Name, func(t *testing.T) {
+			got := escrowhash.PlatformFeeBetween(decimal(t, entry.ClaimedBefore), decimal(t, entry.ClaimedAfter), markup)
+			if got.Cmp(decimal(t, entry.Fee)) != 0 {
+				t.Fatalf("fee = %s, want %s", got, entry.Fee)
+			}
+		})
+	}
+}
+
+func seconds(duration time.Duration) *big.Int {
+	return big.NewInt(int64(duration / time.Second))
 }
 
 func TestInvalidVoucherSignaturesAreRejected(t *testing.T) {

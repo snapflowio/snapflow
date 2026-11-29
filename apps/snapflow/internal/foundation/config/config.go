@@ -11,8 +11,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,6 +37,7 @@ const (
 	stateDirectoryEnvironment   = "STATE_DIRECTORY"
 	runtimeDirectoryEnvironment = "RUNTIME_DIRECTORY"
 	LogLevelEnvironment         = "SNAPFLOW_LOG_LEVEL"
+	ChainRPCURLEnvironment      = "SNAPFLOW_CHAIN_RPC_URL"
 	defaultLogLevel             = slog.LevelInfo
 
 	DevelopmentMachineName                 = "local-machine"
@@ -83,6 +86,7 @@ type Config struct {
 
 type SettlementConfig struct {
 	MaxUnclaimedFloat int64
+	ChainRPCURL       string
 }
 
 type LogConfig struct {
@@ -180,6 +184,7 @@ func load(name ProfileName, lookup func(string) (string, bool)) (*Config, error)
 	if err := applyLogLevel(&configuration, lookup); err != nil {
 		return nil, err
 	}
+	applyChainRPCURL(&configuration, lookup)
 	return finalize(configuration)
 }
 
@@ -194,6 +199,12 @@ func applyLogLevel(cfg *Config, lookup func(string) (string, bool)) error {
 	}
 	cfg.Log.Level = level
 	return nil
+}
+
+func applyChainRPCURL(cfg *Config, lookup func(string) (string, bool)) {
+	if value, ok := lookup(ChainRPCURLEnvironment); ok {
+		cfg.Settlement.ChainRPCURL = strings.TrimSpace(value)
+	}
 }
 
 func applyServiceDirectories(cfg *Config, lookup func(string) (string, bool)) error {
@@ -311,7 +322,18 @@ func (cfg SettlementConfig) Validate() error {
 	if cfg.MaxUnclaimedFloat <= 0 {
 		return errors.New("the maximum unclaimed float must be positive")
 	}
+	if cfg.ChainRPCURL == "" {
+		return nil
+	}
+	endpoint, err := url.Parse(cfg.ChainRPCURL)
+	if err != nil || endpoint.Host == "" || !slices.Contains(chainRPCSchemes(), endpoint.Scheme) {
+		return fmt.Errorf("%s must be an http, https, ws or wss URL", ChainRPCURLEnvironment)
+	}
 	return nil
+}
+
+func chainRPCSchemes() []string {
+	return []string{"http", "https", "ws", "wss"}
 }
 
 func validPort(value int, name string) error {

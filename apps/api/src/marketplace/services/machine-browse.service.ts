@@ -18,7 +18,7 @@ import { PlacementBillingCapacityService } from '../../billing/services/placemen
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import { commonApiError } from '../../common/utils/error/api-error.util';
 import { GeoIpService } from '../../location/services/geo-ip.service';
-import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { MachineBenchmark } from '../../verification/entities/machine-benchmark.entity';
 import { BenchmarkState } from '../../verification/enums/benchmark-state.enum';
 import { MACHINE_BENCHMARK_HISTORY_LIMIT } from '../constants/marketplace.constants';
@@ -56,7 +56,7 @@ const SINGLE_MACHINE_LIMIT = 1;
 export class MachineBrowseService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly settings: SettingsService,
+		private readonly escrowTerms: EscrowTermsService,
 		private readonly capacity: PlacementBillingCapacityService,
 		private readonly geoIp: GeoIpService
 	) {}
@@ -136,16 +136,16 @@ export class MachineBrowseService {
 		filter: MachineBrowseFilter
 	): Promise<BrowseMachine[]> {
 		const query = machineBrowseQuery(filter);
-		const [rows, settings] = await Promise.all([
-			this.entityManager.execute<MachineBrowseRow[]>(query.sql, query.bindings),
-			this.settings.get(),
-		]);
+		const rows = await this.entityManager.execute<MachineBrowseRow[]>(
+			query.sql,
+			query.bindings
+		);
 		const priced = rows.flatMap((row) => {
 			const offer = machineOffer(
 				row,
 				filter.shape,
 				filter.customerOrganizationId,
-				settings
+				this.escrowTerms.platformMarkupBps
 			);
 			return offer
 				? [

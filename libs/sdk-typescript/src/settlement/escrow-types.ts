@@ -14,7 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { snapflowEscrowAbi } from '@snapflow/contracts';
+import type {
+	SignerScope,
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import type {
 	ContractFunctionArgs,
 	ContractFunctionName,
@@ -23,18 +27,23 @@ import type {
 
 type EscrowAbi = typeof snapflowEscrowAbi;
 
-type EscrowView<name extends ContractFunctionName<EscrowAbi, 'view'>> =
-	ContractFunctionReturnType<EscrowAbi, 'view', name>;
+type RouterAbi = typeof snapflowDepositRouterAbi;
 
 type EscrowWriteArgs<
 	name extends ContractFunctionName<EscrowAbi, 'nonpayable'>,
 > = ContractFunctionArgs<EscrowAbi, 'nonpayable', name>;
 
-export type EscrowAccountState = EscrowView<'accountOf'>;
+type RouterWriteArgs<
+	name extends ContractFunctionName<RouterAbi, 'nonpayable'>,
+> = ContractFunctionArgs<RouterAbi, 'nonpayable', name>;
 
-export type AutoTopUpState = EscrowView<'autoTopUpOf'>;
+export type AutoTopUpState = ContractFunctionReturnType<
+	RouterAbi,
+	'view',
+	'autoTopUpOf'
+>;
 
-type SetAutoTopUpArgs = EscrowWriteArgs<'setAutoTopUp'>;
+type SetAutoTopUpArgs = RouterWriteArgs<'setAutoTopUp'>;
 
 export interface EscrowAutoTopUpLimits {
 	relayer: SetAutoTopUpArgs[0];
@@ -44,18 +53,9 @@ export interface EscrowAutoTopUpLimits {
 	minInterval: SetAutoTopUpArgs[4];
 }
 
-export type SignerGrant = EscrowView<'signerOf'>;
+export type SignerLimitRaise = Omit<SignerScope, 'host'>;
 
 type AuthorizeSignerArgs = EscrowWriteArgs<'authorizeSigner'>;
-
-export type SignerScope = AuthorizeSignerArgs[1];
-
-type RaiseSignerLimitArgs = EscrowWriteArgs<'raiseSignerLimit'>;
-
-export interface SignerLimitRaise {
-	hourlyCap: RaiseSignerLimitArgs[1];
-	expiry: RaiseSignerLimitArgs[2];
-}
 
 export interface SignerAuthorization {
 	signer: AuthorizeSignerArgs[0];

@@ -10,32 +10,30 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { Machine } from '../../machine/entities/machine.entity';
-import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { MachineMarketDto } from '../dto/machine-market.dto';
 import { priceClassFillRates } from '../queries/price-class-fill.query';
 import { priceClassRatePercentiles } from '../queries/price-class-market.query';
-import { marketMarkupBasisPoints } from '../utils/pricing/markup.util';
 import { requirePriceClass } from '../utils/pricing/price-class.util';
 
 @Injectable()
 export class MachineMarketService {
-	constructor(private readonly settings: SettingsService) {}
+	constructor(private readonly escrowTerms: EscrowTermsService) {}
 
 	async market(
 		manager: EntityManager,
 		machine: Pick<Machine, 'id' | 'category' | 'gpuType'>
 	): Promise<MachineMarketDto> {
 		const { priceClass } = requirePriceClass(machine);
-		const [percentiles, fill, settings] = await Promise.all([
+		const [percentiles, fill] = await Promise.all([
 			priceClassRatePercentiles(manager, priceClass, machine.id),
 			priceClassFillRates(manager),
-			this.settings.get(),
 		]);
 		return {
 			priceClass,
 			comparableListings: percentiles?.listings ?? 0,
 			fillBasisPoints: fill.get(priceClass)?.fillBasisPoints ?? 0,
-			markupBasisPoints: marketMarkupBasisPoints(settings),
+			markupBasisPoints: this.escrowTerms.platformMarkupBps,
 			rates: MachineMarketDto.ratesFrom(percentiles),
 		};
 	}

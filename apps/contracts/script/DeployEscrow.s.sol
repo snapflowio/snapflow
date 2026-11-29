@@ -8,7 +8,6 @@ pragma solidity 0.8.38;
 
 import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import { console } from "forge-std/console.sol";
-import { SnapflowEscrow } from "../src/SnapflowEscrow.sol";
 import { EscrowRoles } from "../src/types/EscrowTypes.sol";
 import { EscrowDeployer } from "./base/EscrowDeployer.sol";
 import { ISafe } from "./base/ISafe.sol";
@@ -26,7 +25,7 @@ contract DeployEscrow is EscrowDeployer {
     error FeeReceiverIsSafe(address feeReceiver);
     error TokenMissing(address token);
 
-    function run() external returns (SnapflowEscrow escrow) {
+    function run() external returns (EscrowDeployment memory deployment) {
         address safe = vm.envAddress("ESCROW_SAFE");
         address feeReceiver = vm.envAddress("ESCROW_FEE_RECEIVER");
         address guardian = vm.envAddress("ESCROW_GUARDIAN");
@@ -43,26 +42,27 @@ contract DeployEscrow is EscrowDeployer {
         if (address(token).code.length == 0) revert TokenMissing(address(token));
 
         vm.startBroadcast();
-        escrow = _deployEscrow(
+        deployment = _deployEscrow(
             EscrowConfig({
                 token: token,
-                roles: EscrowRoles({
-                    admin: safe, pauser: safe, guardian: guardian, claimsFreezer: safe, compliance: safe
-                }),
+                roles: EscrowRoles({ admin: safe, guardian: guardian }),
                 windows: _envWindows(),
-                depositCaps: _envDepositCaps()
-            }),
-            feeReceiver
+                fees: _envFees(feeReceiver),
+                depositCaps: _envDepositCaps(),
+                claimLimits: _envClaimLimits()
+            })
         );
         vm.stopBroadcast();
 
-        console.log("SnapflowEscrow", address(escrow));
-        console.log("Fee receiver", feeReceiver);
+        console.log("SnapflowEscrow", address(deployment.escrow));
+        console.log("SnapflowDepositRouter", address(deployment.router));
     }
 
-    function predict() external view returns (address escrow) {
+    function predict() external view returns (address escrow, address router) {
         escrow = predictEscrow(msg.sender);
+        router = predictRouter(msg.sender);
         console.log("SnapflowEscrow", escrow);
+        console.log("SnapflowDepositRouter", router);
     }
 
     function _requireSafe(address safe, address[] memory expectedOwners, uint256 expectedThreshold) private view {

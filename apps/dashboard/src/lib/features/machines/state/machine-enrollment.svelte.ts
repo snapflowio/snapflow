@@ -7,9 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	CreatedMachineEnrollmentKey,
-	MachineEnrollmentKey,
+import {
+	type CreatedMachineEnrollmentKey,
+	type MachineEnrollmentKey,
+	MachinePayoutState,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { requestBenchmarkMutationOptions } from '#lib/api/listings.ts';
@@ -19,6 +20,7 @@ import {
 	revokeMachineEnrollmentKeyMutationOptions,
 } from '#lib/api/machines/enrollment-keys.ts';
 import { enrolledMachinesQueryOptions } from '#lib/api/machines/machines.ts';
+import { hostEscrowBalanceQueryOptions } from '#lib/api/settlement/escrow.ts';
 import {
 	DEFAULT_FLEET_LIFETIME,
 	defaultEnrollmentKeyName,
@@ -31,6 +33,7 @@ import {
 	enrollmentFailureActions,
 	enrollmentSteps,
 	newestEnrollmentKey,
+	payoutRegistrationSteps,
 } from '#lib/features/machines/lib/enrollment-progress.ts';
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { Clock } from '#lib/utils/clock.svelte.ts';
@@ -80,17 +83,34 @@ export class MachineEnrollment {
 		enabled: this.watchedKey !== null,
 		refetchInterval: ENROLLMENT_REFRESH_MILLISECONDS,
 	}));
+	readonly #balance = createQuery(() => ({
+		...hostEscrowBalanceQueryOptions(),
+		enabled: this.#permission.can({ payouts: ['read'] }),
+	}));
 	readonly machinesLoading = $derived(
 		this.watchedKey !== null && this.#machines.isPending
 	);
 	readonly progress = $derived(
 		(this.#machines.data ?? []).map((machine) => ({
 			machine,
-			steps: enrollmentSteps(machine.enrollmentPhase),
+			steps: [
+				...enrollmentSteps(machine.enrollmentPhase),
+				...payoutRegistrationSteps(this.#payoutState(machine.id)),
+			],
 			failure: enrollmentFailure(machine),
 			failureActions: enrollmentFailureActions(machine),
 		}))
 	);
+	#payoutState(machineId: string): MachinePayoutState | undefined {
+		const balance = this.#balance.data;
+		if (!balance) return undefined;
+		return (
+			balance.machines.find(
+				(earnings) => earnings.machineId === machineId && earnings.current
+			)?.payoutState ?? MachinePayoutState.Unregistered
+		);
+	}
+
 	readonly canRequestBenchmark = $derived(
 		this.#permission.can({ listings: ['write'] })
 	);

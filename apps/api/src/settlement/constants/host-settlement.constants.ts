@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { HOST_EXIT_WINDOW, RELAYER_SETTLE_WINDOW } from '@snapflow/contracts';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
@@ -45,14 +46,17 @@ export const HOST_SETTLEMENT_FAILURE = {
 	UNDERPAID: 'its relay fee no longer covers the gas at the current price',
 	GAS_ABOVE_MAXIMUM_FEE:
 		'its gas costs more than the most relay fee the escrow allows; settle again once gas is cheaper',
-	PAYOUT_CHANGED: "the organization's payout wallet changed",
 	DROPPED: 'dropped; relaying again',
+	DEFERRED:
+		"some claims paid less than signed, most often trimmed by the escrow's hourly claim limit; settle the rest again later",
 } as const;
 
 export const HostSettlementErrorCode = {
 	HOST_KEY_REQUIRED: SettlementErrorCode.HOST_KEY_REQUIRED,
 	PAYOUT_WALLET_REQUIRED: 'payout_wallet_required',
-	PAYOUT_NOT_REQUESTED: 'payout_address_not_requested',
+	PAYOUT_UNREGISTERED: 'payout_unregistered',
+	PAYOUT_NOT_PINNED: 'payout_not_pinned',
+	CLAIM_LIMIT_REACHED: 'claim_limit_reached',
 	CHANNEL_NOT_SETTLEABLE: 'payment_channel_not_settleable',
 	SETTLEMENT_IN_FLIGHT: 'host_settlement_in_flight',
 	NONCE_STALE: 'host_withdrawal_nonce_stale',
@@ -67,7 +71,7 @@ export const HostSettlementErrorCode = {
 export const DEADLINE_CLAIMS = {
 	CLAIM_KEY: 'claim-host-channels-before-deadlines',
 	INTERVAL_SECONDS: 15 * SECONDS_PER_MINUTE,
-	NOTICE_SECONDS: SECONDS_PER_DAY,
+	NOTICE_SECONDS: Number(RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW),
 } as const;
 
 export const HOST_PAYOUT_CHECK_SECONDS = SECONDS_PER_MINUTE;

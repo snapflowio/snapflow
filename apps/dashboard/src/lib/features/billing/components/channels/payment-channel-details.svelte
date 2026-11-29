@@ -8,8 +8,9 @@
 -->
 
 <script lang="ts">
-import { SettlementParty, VoucherLimit } from '@snapflow/api-client';
+import { SettlementParty } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
+import { getPublicConfig } from '#lib/api/public-config.ts';
 import { paymentChannelQueryOptions } from '#lib/api/settlement/channels.ts';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
@@ -23,6 +24,7 @@ import {
 	paymentChannelVoucherStatus,
 	SIGNING_MODE_LABELS,
 	VOUCHER_LIMIT_LABELS,
+	voucherLimitRaisable,
 } from '#lib/features/billing/lib/payment-channel.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
 import { formatBasisPointsPercent, formatDateTime } from '#lib/utils/format.ts';
@@ -36,6 +38,7 @@ interface PaymentChannelDetailsProps {
 let { paymentChannelId, party }: PaymentChannelDetailsProps = $props();
 
 const channel = createQuery(() => paymentChannelQueryOptions(paymentChannelId));
+const { platformMarkupBasisPoints } = getPublicConfig().settlement;
 </script>
 
 {#snippet row(rowLabel: string, rowValue: string)}
@@ -64,12 +67,12 @@ const channel = createQuery(() => paymentChannelQueryOptions(paymentChannelId));
 					The latest payment is held back
 				{/snippet}
 				{#snippet info()}
-					{voucherLimit === VoucherLimit.SignerCap
-						? `${VOUCHER_LIMIT_LABELS[voucherLimit]}. Raise the spending limit so Snapflow can keep paying for these sandboxes.`
+					{voucherLimitRaisable(voucherLimit)
+						? `${VOUCHER_LIMIT_LABELS[voucherLimit]}. Raise the spending limits so Snapflow can keep paying for these sandboxes.`
 						: VOUCHER_LIMIT_LABELS[voucherLimit]}
 				{/snippet}
 				{#snippet action()}
-					{#if voucherLimit === VoucherLimit.SignerCap &&
+					{#if voucherLimitRaisable(voucherLimit) &&
 						party === SettlementParty.Customer}
 						<Chip
 							variant="primary"
@@ -126,7 +129,10 @@ const channel = createQuery(() => paymentChannelQueryOptions(paymentChannelId));
 				label="Host"
 				value={data.hostAddress}
 			/>
-			{@render row('Snapflow fee', formatBasisPointsPercent(data.feeBps))}
+			{@render row(
+				'Snapflow markup',
+				formatBasisPointsPercent(platformMarkupBasisPoints)
+			)}
 			{@render row('Opened', formatDateTime(data.createdAt))}
 		</KeyValueList>
 		{#if data.charges.length > 0}

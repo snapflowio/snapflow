@@ -92,6 +92,10 @@ interface SignerLimitLowerChange extends SignerChange {
 	hourlyCap: SignerLimitRaise['hourlyCap'];
 }
 
+export interface PayoutChangeCancellation extends EscrowFunderOnly {
+	hosts: readonly Address[];
+}
+
 const INDEXING_NOTE = 'It shows here once Snapflow indexes the block.';
 
 const settlement = new SettlementService(client);
@@ -273,8 +277,8 @@ export function raiseSignerLimitMutationOptions() {
 				(await escrowOf(funder)).raiseSignerLimit(signer, raise)
 		),
 		meta: {
-			success: `Hourly spending limit raised. ${INDEXING_NOTE}`,
-			failure: walletFailure('The hourly spending limit could not be raised'),
+			success: `Spending limits raised. ${INDEXING_NOTE}`,
+			failure: walletFailure('The spending limits could not be raised'),
 			invalidates: ESCROW_QUERY_KEYS,
 		},
 	});
@@ -315,6 +319,20 @@ export function revokeSignerMutationOptions() {
 		meta: {
 			success: `Automatic payments key revoked. ${INDEXING_NOTE}`,
 			failure: walletFailure('The automatic payments key could not be revoked'),
+			invalidates: ESCROW_QUERY_KEYS,
+		},
+	});
+}
+
+export function cancelPayoutChangesMutationOptions() {
+	return mutationOptions({
+		mutationFn: walletMutationFn(
+			async ({ funder, hosts }: PayoutChangeCancellation) =>
+				(await escrowOf(funder)).cancelPayoutChanges(hosts)
+		),
+		meta: {
+			success: `Payout change cancelled. ${INDEXING_NOTE}`,
+			failure: walletFailure('The payout change could not be cancelled'),
 			invalidates: ESCROW_QUERY_KEYS,
 		},
 	});

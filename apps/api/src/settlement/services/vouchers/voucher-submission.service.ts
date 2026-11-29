@@ -186,7 +186,7 @@ export class VoucherSubmissionService {
 		}
 		if (
 			scope.bound !== null &&
-			microUsd(voucher.cumulativeMicroUsd) > scope.bound
+			microUsd(voucher.cumulativeMicroUsd) > scope.bound.bound
 		) {
 			throw this.rejection(SettlementErrorCode.SIGNER_CAP_EXCEEDED);
 		}

@@ -15,7 +15,7 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import type { ClaimFailureReason } from '../constants/escrow.constants';
+import type { ClaimFailure } from '../utils/escrow/claim-failure.util';
 import {
 	amountColumn,
 	createdAtColumn,
@@ -82,7 +82,7 @@ export class ClaimAttempt {
 	paidMicroUsd: string | null;
 
 	@Property({ ...varcharColumn('failure'), nullable: true })
-	failure: ClaimFailureReason | null;
+	failure: ClaimFailure | null;
 
 	@Property(createdAtColumn)
 	createdAt: Date;

@@ -22,6 +22,7 @@ import {
 	VoucherSelection,
 } from '../../../queries/latest-vouchers.query';
 import { settlementClaims } from '../../../queries/settlement-claims.query';
+import { EscrowTermsService } from '../../../services/chain/escrow-terms.service';
 import type { HostSettlementItem } from '../../../types/host-settlement.types';
 import type {
 	OperatorCall,
@@ -46,7 +47,8 @@ export class PlatformSettlementService {
 		private readonly config: TypedConfigService,
 		private readonly locks: RedisLockProvider,
 		private readonly writer: EscrowWriterService,
-		private readonly transactions: OperatorTransactionService
+		private readonly transactions: OperatorTransactionService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async settleDue(): Promise<void> {
@@ -65,25 +67,13 @@ export class PlatformSettlementService {
 
 	private async settle(): Promise<void> {
 		const manager = this.entityManager.fork();
-		const receiver = this.config.get('settlement.feeReceiverAddress');
-		const account = await manager.findOne(EscrowAccount, {
+		const platform = await manager.findOne(EscrowAccount, {
 			...configuredEscrow(this.config),
-			address: receiver,
+			address: this.escrowTerms.platformHost,
 		});
-		if (account && microUsd(account.feesAccruedMicroUsd) > 0n) {
+		if (platform && microUsd(platform.feesAccruedMicroUsd) > 0n) {
 			await this.send(SettlementTransactionKind.SWEEP_FEES, () =>
-				this.writer.sweepFees(receiver)
-			);
-		}
-		if (
-			account &&
-			microUsd(account.hostBalanceMicroUsd) > 0n &&
-			this.payoutAddressSet(account)
-		) {
-			await this.send(
-				SettlementTransactionKind.WITHDRAW_HOST,
-				() => this.writer.withdrawHost(receiver),
-				{ hostAddress: receiver }
+				this.writer.sweepFees()
 			);
 		}
 		const claims = await this.claims(manager);
@@ -122,14 +112,6 @@ export class PlatformSettlementService {
 			const voucher = signed.get(channel.id);
 			return voucher ? [settlementItem(channel, voucher)] : [];
 		});
-	}
-
-	private payoutAddressSet(account: EscrowAccount): boolean {
-		if (account.payoutAddress !== null) return true;
-		this.logger.error(
-			`The fee receiver ${account.address} set no payout address, so its platform channel earnings cannot be withdrawn; the fee receiver Safe must call setPayoutAddress(${account.address}) on the escrow once`
-		);
-		return false;
 	}
 
 	private async send(

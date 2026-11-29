@@ -37,12 +37,12 @@ email:
 settlement:
   chainId: ""
   escrowAddress: ""
+  depositRouterAddress: ""
   escrowDeploymentBlock: ""
   logBlockRange: ""
   indexerRangesPerRun: ""
   usdcAddress: ""
   relayerAddress: ""
-  feeReceiverAddress: ""
   ethUsdFeedAddress: ""
   walletConnectProjectId: ""
 

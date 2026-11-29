@@ -15,14 +15,15 @@ export async function signerOutstanding(
 	manager: EntityManager,
 	escrow: EscrowIdentity,
 	signerAddress: Address,
-	exceptPaymentChannelId: string
+	exceptPaymentChannelId: string | null
 ): Promise<bigint> {
 	const [row] = await manager.execute<{ outstanding: string }[]>(
 		`SELECT COALESCE(SUM(GREATEST(signed.cumulative - channel."claimedMicroUsd", 0)), 0)::text AS outstanding
 		 FROM (
 			SELECT voucher."paymentChannelId", MAX(voucher."cumulativeMicroUsd") AS cumulative
 			FROM payment_voucher voucher
-			WHERE voucher."signerAddress" = ? AND voucher."paymentChannelId" <> ?
+			WHERE voucher."signerAddress" = ?
+				AND voucher."paymentChannelId" IS DISTINCT FROM ?::uuid
 			GROUP BY 1
 		 ) signed
 		 INNER JOIN payment_channel channel ON channel.id = signed."paymentChannelId"

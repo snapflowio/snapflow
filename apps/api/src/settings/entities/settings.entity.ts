@@ -18,7 +18,6 @@ import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
 import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-import { MAXIMUM_MARKUP_BASIS_POINTS } from '../../settlement/constants/settlement.constants';
 import {
 	AbuseEnforcementMode,
 	ARCHIVE_AFTER_STOPPED_DAYS,
@@ -42,7 +41,6 @@ const NON_NEGATIVE_COLUMNS = [
 	'maxCpuPerSandbox',
 	'maxMemoryPerSandbox',
 	'maxDiskPerSandbox',
-	'markupBasisPoints',
 	'listingMinimumDownlinkMbps',
 	'listingMinimumUplinkMbps',
 	'listingMinimumDiskRandomReadIops',
@@ -138,10 +136,6 @@ const booleanColumn = (fieldName: string) =>
 	expression: `"abuseEnforcementMode" in (${sqlList(Object.values(AbuseEnforcementMode))})`,
 })
 @Check({
-	name: 'CHK_settings_markup',
-	expression: `"markupBasisPoints" <= ${MAXIMUM_MARKUP_BASIS_POINTS}`,
-})
-@Check({
 	name: 'CHK_settings_draining_mode',
 	expression: `"drainingMode" in (${sqlList(Object.values(DrainingMode))})`,
 })
@@ -219,9 +213,6 @@ export class Settings {
 
 	@Property(booleanColumn('publicIngressEnabled'))
 	publicIngressEnabled: boolean;
-
-	@Property(integerColumn('markupBasisPoints'))
-	markupBasisPoints: number;
 
 	@Property(integerColumn('priceLockDays'))
 	priceLockDays: number;

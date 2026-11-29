@@ -9,36 +9,37 @@ pragma solidity 0.8.38;
 import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin-contracts/token/ERC20/utils/SafeERC20.sol";
 import { EscrowBase } from "./abstracts/EscrowBase.sol";
-import { EscrowAutoTopUp } from "./abstracts/EscrowAutoTopUp.sol";
+import { EscrowClaimLimits } from "./abstracts/EscrowClaimLimits.sol";
 import { EscrowClaims } from "./abstracts/EscrowClaims.sol";
-import { DepositCaps, EscrowRoles, EscrowWindows } from "./types/EscrowTypes.sol";
+import { EscrowFees } from "./abstracts/EscrowFees.sol";
+import { ClaimLimits, DepositCaps, EscrowRoles, EscrowWindows, FeeTerms } from "./types/EscrowTypes.sol";
 
-contract SnapflowEscrow is EscrowClaims, EscrowAutoTopUp {
+contract SnapflowEscrow is EscrowClaims {
     using SafeERC20 for IERC20;
 
     constructor(
         IERC20 token_,
         EscrowRoles memory roles,
         EscrowWindows memory windows,
-        DepositCaps memory caps
+        FeeTerms memory fees,
+        DepositCaps memory caps,
+        ClaimLimits memory limits
     )
         EscrowBase(token_, roles, windows)
+        EscrowFees(fees)
+        EscrowClaimLimits(limits)
     {
         _setDepositCaps(caps);
     }
 
-    // recover
-    function recoverSurplus(address to) external nonReentrant onlyRole(DEFAULT_ADMIN_ROLE) {
-        if (to == address(0)) revert ZeroAddress();
+    function recoverSurplus() external nonReentrant onlyRole(DEFAULT_ADMIN_ROLE) {
         uint256 balance = token.balanceOf(address(this));
         uint256 held = totalHeld();
         if (balance <= held) revert NoSurplus();
         uint256 surplus = balance - held;
-        emit SurplusRecovered(to, surplus);
-        token.safeTransfer(to, surplus);
-    }
-
-    function _takeBalancesOf(address account) internal override returns (uint256) {
-        return _takeAccount(account) + _takeHostBalance(account) + _takeFees(account);
+        address receiver = feeReceiver;
+        _requireNotBlocked(receiver);
+        emit SurplusRecovered(receiver, surplus);
+        token.safeTransfer(receiver, surplus);
     }
 }

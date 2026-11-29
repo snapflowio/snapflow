@@ -12,10 +12,12 @@ import Globe from '@lucide/svelte/icons/globe';
 import KeyRound from '@lucide/svelte/icons/key-round';
 
 const REVIEW_FACTS = [
-	'Future payouts go to the new wallet.',
-	'Earnings not paid out yet go to the new wallet.',
+	'Each machine schedules the change on-chain. It takes effect once the waiting period ends, and until then only the current payout wallet can cancel it.',
+	'Payouts, including earnings not paid out yet, go to the new wallet once the change takes effect.',
 	'Listings keep taking rentals once the new wallet is screened.',
 ] as const;
+const EXCHANGE_WARNING =
+	'Use a wallet you control. An exchange deposit address cannot cancel a payout change, so it could not stop one you did not make.';
 
 const NOT_CREATED = 'Not created yet';
 const NOT_CONNECTED = 'Not connected';
@@ -177,6 +179,7 @@ function submit(): void {
 					<li class="text-(--text-body) text-sm">{fact}</li>
 				{/each}
 			</ul>
+			<Notice tone="warning" title={EXCHANGE_WARNING} />
 		{/if}
 	</ChipModalBody>
 	{#if change.step === PayoutWalletStep.Choose}

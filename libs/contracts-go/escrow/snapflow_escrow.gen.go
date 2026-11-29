@@ -38,22 +38,18 @@ type AccountBlock struct {
 	Reason    uint8
 }
 
-// AutoTopUp is an auto generated low-level Go binding around an user-defined struct.
-type AutoTopUp struct {
-	Relayer     common.Address
-	MinInterval uint32
-	LastTopUpAt uint64
-	Amount      *big.Int
-	Threshold   *big.Int
-	MaxRelayFee *big.Int
-}
-
 // ClaimItem is an auto generated low-level Go binding around an user-defined struct.
 type ClaimItem struct {
 	Voucher   Voucher
 	Signature []byte
 	Signer    common.Address
 	MaxAmount *big.Int
+}
+
+// ClaimLimits is an auto generated low-level Go binding around an user-defined struct.
+type ClaimLimits struct {
+	GlobalHourly *big.Int
+	HostHourly   *big.Int
 }
 
 // ClaimsFreeze is an auto generated low-level Go binding around an user-defined struct.
@@ -72,18 +68,38 @@ type DepositCaps struct {
 
 // EscrowRoles is an auto generated low-level Go binding around an user-defined struct.
 type EscrowRoles struct {
-	Admin         common.Address
-	Pauser        common.Address
-	Guardian      common.Address
-	ClaimsFreezer common.Address
-	Compliance    common.Address
+	Admin    common.Address
+	Guardian common.Address
 }
 
 // EscrowWindows is an auto generated low-level Go binding around an user-defined struct.
 type EscrowWindows struct {
-	WithdrawalDelay  uint64
-	ClaimWindow      uint64
-	SignerThawPeriod uint64
+	WithdrawalDelay   uint64
+	ClaimWindow       uint64
+	SignerThawPeriod  uint64
+	PayoutChangeDelay uint64
+}
+
+// FeeTerms is an auto generated low-level Go binding around an user-defined struct.
+type FeeTerms struct {
+	Receiver  common.Address
+	MarkupBps uint16
+}
+
+// HostWithdrawal is an auto generated low-level Go binding around an user-defined struct.
+type HostWithdrawal struct {
+	Host     common.Address
+	Relayer  common.Address
+	RelayFee *big.Int
+	Nonce    *big.Int
+	Deadline *big.Int
+}
+
+// PayoutPin is an auto generated low-level Go binding around an user-defined struct.
+type PayoutPin struct {
+	Current     common.Address
+	EffectiveAt uint64
+	Pending     common.Address
 }
 
 // SignerGrant is an auto generated low-level Go binding around an user-defined struct.
@@ -91,7 +107,6 @@ type SignerGrant struct {
 	Customer           common.Address
 	Expiry             uint64
 	Revoked            bool
-	MaxFeeBps          uint16
 	HourlyCap          *big.Int
 	PendingHourlyCap   *big.Int
 	UpdatedAt          uint64
@@ -101,13 +116,15 @@ type SignerGrant struct {
 	FreezeOffset       uint64
 	Remainder          uint16
 	Host               common.Address
+	SpendCap           *big.Int
+	Spent              *big.Int
 }
 
 // SignerScope is an auto generated low-level Go binding around an user-defined struct.
 type SignerScope struct {
 	HourlyCap *big.Int
+	SpendCap  *big.Int
 	Expiry    uint64
-	MaxFeeBps uint16
 	Host      common.Address
 }
 
@@ -115,8 +132,6 @@ type SignerScope struct {
 type Voucher struct {
 	Customer         common.Address
 	Host             common.Address
-	FeeReceiver      common.Address
-	FeeBps           uint16
 	Salt             [32]byte
 	CumulativeAmount *big.Int
 	Timestamp        uint64
@@ -125,7 +140,7 @@ type Voucher struct {
 
 // SnapflowEscrowMetaData contains all meta data concerning the SnapflowEscrow contract.
 var SnapflowEscrowMetaData = bind.MetaData{
-	ABI: "[{\"type\":\"constructor\",\"inputs\":[{\"name\":\"token_\",\"type\":\"address\",\"internalType\":\"contractIERC20\"},{\"name\":\"roles\",\"type\":\"tuple\",\"internalType\":\"structEscrowRoles\",\"components\":[{\"name\":\"admin\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"pauser\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"guardian\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"claimsFreezer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"compliance\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"name\":\"windows\",\"type\":\"tuple\",\"internalType\":\"structEscrowWindows\",\"components\":[{\"name\":\"withdrawalDelay\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"claimWindow\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"signerThawPeriod\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"name\":\"caps\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"CLAIMS_FREEZE_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"COMPLIANCE_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"DEFAULT_ADMIN_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"PAUSER_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"acceptDefaultAdminTransfer\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"accountOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structAccount\",\"components\":[{\"name\":\"free\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"pending\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"authorizeSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"scope\",\"type\":\"tuple\",\"internalType\":\"structSignerScope\",\"components\":[{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"maxFeeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"name\":\"proofDeadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"proof\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"autoTopUp\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"autoTopUpOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structAutoTopUp\",\"components\":[{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"minInterval\",\"type\":\"uint32\",\"internalType\":\"uint32\"},{\"name\":\"lastTopUpAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"amount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"threshold\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"maxRelayFee\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"availableOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"beginDefaultAdminTransfer\",\"inputs\":[{\"name\":\"newAdmin\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"blockAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"reason\",\"type\":\"uint8\",\"internalType\":\"enumBlockReason\"},{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"blockOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structAccountBlock\",\"components\":[{\"name\":\"blockedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"reason\",\"type\":\"uint8\",\"internalType\":\"enumBlockReason\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"blockedAt\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"cancelDefaultAdminTransfer\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"cancelWithdrawal\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"changeDefaultAdminDelay\",\"inputs\":[{\"name\":\"newDelay\",\"type\":\"uint48\",\"internalType\":\"uint48\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"channelIdOf\",\"inputs\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claim\",\"inputs\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"outputs\":[{\"name\":\"paid\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimBatch\",\"inputs\":[{\"name\":\"items\",\"type\":\"tuple[]\",\"internalType\":\"structClaimItem[]\",\"components\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[{\"name\":\"totalPaid\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimBatchAndWithdraw\",\"inputs\":[{\"name\":\"items\",\"type\":\"tuple[]\",\"internalType\":\"structClaimItem[]\",\"components\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"hostSignature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[{\"name\":\"totalPaid\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimWindow\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimedOf\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimsFreeze\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structClaimsFreeze\",\"components\":[{\"name\":\"since\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"accumulated\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"armed\",\"type\":\"bool\",\"internalType\":\"bool\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"completeWithdrawal\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"defaultAdmin\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"address\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"defaultAdminDelay\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint48\",\"internalType\":\"uint48\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"defaultAdminDelayIncreaseWait\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint48\",\"internalType\":\"uint48\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"deposit\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"depositCaps\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"depositFor\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"depositWithAuthorization\",\"inputs\":[{\"name\":\"payer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"validAfter\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"validBefore\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"depositWithPermit\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"v\",\"type\":\"uint8\",\"internalType\":\"uint8\"},{\"name\":\"r\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"s\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"disableAutoTopUp\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"eip712Domain\",\"inputs\":[],\"outputs\":[{\"name\":\"fields\",\"type\":\"bytes1\",\"internalType\":\"bytes1\"},{\"name\":\"name\",\"type\":\"string\",\"internalType\":\"string\"},{\"name\":\"version\",\"type\":\"string\",\"internalType\":\"string\"},{\"name\":\"chainId\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"verifyingContract\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"extensions\",\"type\":\"uint256[]\",\"internalType\":\"uint256[]\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"feesAccruedOf\",\"inputs\":[{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"freezeClaims\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"frozenBalanceOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"getRoleAdmin\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"grantRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"hasRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"hostBalanceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"hostWithdrawalDigest\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"nonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"hostWithdrawalNonceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"lowerSignerLimit\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"maxDepositOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"owner\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"address\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"pause\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"paused\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutAddressDigest\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"nonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutAddressOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"address\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutNonceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"pendingDefaultAdmin\",\"inputs\":[],\"outputs\":[{\"name\":\"newAdmin\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"schedule\",\"type\":\"uint48\",\"internalType\":\"uint48\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"pendingDefaultAdminDelay\",\"inputs\":[],\"outputs\":[{\"name\":\"newDelay\",\"type\":\"uint48\",\"internalType\":\"uint48\"},{\"name\":\"schedule\",\"type\":\"uint48\",\"internalType\":\"uint48\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"raiseSignerLimit\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"rearmClaimsFreeze\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"recoverSurplus\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"releaseFrozen\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"renounceRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"requestWithdrawal\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"revokeRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"revokeSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"rollbackDefaultAdminDelay\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setAutoTopUp\",\"inputs\":[{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"threshold\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"maxRelayFee\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"minInterval\",\"type\":\"uint32\",\"internalType\":\"uint32\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setDepositCaps\",\"inputs\":[{\"name\":\"caps\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setPayoutAddress\",\"inputs\":[{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setPayoutAddressWithSig\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"signerOf\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structSignerGrant\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"revoked\",\"type\":\"bool\",\"internalType\":\"bool\"},{\"name\":\"maxFeeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"pendingHourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"updatedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"available\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"pendingEffectiveAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"freezeOffset\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"remainder\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"signerThawPeriod\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"supportsInterface\",\"inputs\":[{\"name\":\"interfaceId\",\"type\":\"bytes4\",\"internalType\":\"bytes4\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"sweepFees\",\"inputs\":[{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"thawSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"token\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"contractIERC20\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"totalHeld\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"unblockAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"unfrozenTime\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"unpause\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"voucherDigest\",\"inputs\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"withdrawHost\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"withdrawHostWithSig\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"withdrawalDelay\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"event\",\"name\":\"AccountBlocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"reason\",\"type\":\"uint8\",\"indexed\":false,\"internalType\":\"enumBlockReason\"},{\"name\":\"blockedAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"AccountUnblocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"AutoTopUpDisabled\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"AutoTopUpExecuted\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"relayer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"AutoTopUpSet\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"relayer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"threshold\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"maxRelayFee\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"minInterval\",\"type\":\"uint32\",\"indexed\":false,\"internalType\":\"uint32\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimResult\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"paid\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"reason\",\"type\":\"uint8\",\"indexed\":false,\"internalType\":\"enumClaimFailure\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Claimed\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"},{\"name\":\"feeReceiver\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"},{\"name\":\"paid\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"fee\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"claimed\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimsFreezeRearmed\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimsFrozen\",\"inputs\":[{\"name\":\"by\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"until\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DefaultAdminDelayChangeCanceled\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DefaultAdminDelayChangeScheduled\",\"inputs\":[{\"name\":\"newDelay\",\"type\":\"uint48\",\"indexed\":false,\"internalType\":\"uint48\"},{\"name\":\"effectSchedule\",\"type\":\"uint48\",\"indexed\":false,\"internalType\":\"uint48\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DefaultAdminTransferCanceled\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DefaultAdminTransferScheduled\",\"inputs\":[{\"name\":\"newAdmin\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"acceptSchedule\",\"type\":\"uint48\",\"indexed\":false,\"internalType\":\"uint48\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DepositCapsSet\",\"inputs\":[{\"name\":\"total\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Deposited\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"EIP712DomainChanged\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"FeesSwept\",\"inputs\":[{\"name\":\"feeReceiver\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Frozen\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"FrozenReleased\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"HostWithdrawn\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Paused\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"PayoutAddressSet\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RelayFeePaid\",\"inputs\":[{\"name\":\"relayer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleAdminChanged\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"previousAdminRole\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"newAdminRole\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleGranted\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"sender\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleRevoked\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"sender\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerAuthorized\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"},{\"name\":\"maxFeeBps\",\"type\":\"uint16\",\"indexed\":false,\"internalType\":\"uint16\"},{\"name\":\"host\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerLimitLowerScheduled\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"effectiveAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerLimitRaised\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerRevoked\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerThawed\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SurplusRecovered\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Unpaused\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"WithdrawalCancelled\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"WithdrawalRequested\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"},{\"name\":\"pending\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Withdrawn\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"error\",\"name\":\"AccessControlBadConfirmation\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"AccessControlEnforcedDefaultAdminDelay\",\"inputs\":[{\"name\":\"schedule\",\"type\":\"uint48\",\"internalType\":\"uint48\"}]},{\"type\":\"error\",\"name\":\"AccessControlEnforcedDefaultAdminRules\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"AccessControlInvalidDefaultAdmin\",\"inputs\":[{\"name\":\"defaultAdmin\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"AccessControlUnauthorizedAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"neededRole\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"AccountDepositCapExceeded\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"room\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"AccountNotBlocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"AdminDelayTooShort\",\"inputs\":[{\"name\":\"delay\",\"type\":\"uint48\",\"internalType\":\"uint48\"},{\"name\":\"minDelay\",\"type\":\"uint48\",\"internalType\":\"uint48\"}]},{\"type\":\"error\",\"name\":\"AutoTopUpIntervalTooShort\",\"inputs\":[{\"name\":\"interval\",\"type\":\"uint32\",\"internalType\":\"uint32\"},{\"name\":\"minInterval\",\"type\":\"uint32\",\"internalType\":\"uint32\"}]},{\"type\":\"error\",\"name\":\"AutoTopUpNotEnabled\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"AutoTopUpNotNeeded\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"available\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"AutoTopUpTooSoon\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"nextAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"BatchTooLarge\",\"inputs\":[{\"name\":\"size\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"maxSize\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"BlockDurationOutOfRange\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"maxDuration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"Blocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"ClaimWindowOutOfRange\",\"inputs\":[{\"name\":\"window\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsAreFrozen\",\"inputs\":[{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeArmed\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ClaimsFreezeCoolingDown\",\"inputs\":[{\"name\":\"rearmAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeTooLong\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"maxDuration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeUnavailable\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"CustomerBlockedForVoucher\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"blockedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"EmptyBatch\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"EnforcedPause\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ExpectedPause\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"FeeAboveSignerLimit\",\"inputs\":[{\"name\":\"feeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"maxFeeBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"}]},{\"type\":\"error\",\"name\":\"HostWithdrawalSignatureExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InsufficientBalance\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InsufficientFreeBalance\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"requested\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"available\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InvalidAutoTopUpRelayer\",\"inputs\":[{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidHostWithdrawalSignature\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidPayoutSignature\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidShortString\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidSignature\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSignerProof\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSignerScope\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidVoucherTerms\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"NoSurplus\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"NoWithdrawalPending\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"NotAuthorized\",\"inputs\":[{\"name\":\"caller\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"NothingToClaim\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"NothingToWithdraw\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"PayoutSignatureExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"ReentrancyGuardReentrantCall\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"RelayFeeTooHigh\",\"inputs\":[{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"maxRelayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"SafeCastOverflowedUintDowncast\",\"inputs\":[{\"name\":\"bits\",\"type\":\"uint8\",\"internalType\":\"uint8\"},{\"name\":\"value\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"SafeERC20FailedOperation\",\"inputs\":[{\"name\":\"token\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerAlreadyBound\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerAlreadyThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"SignerCapReached\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerExpired\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerHostMismatch\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerNotAuthorized\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerNotThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerProofExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"SignerStillThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"SignerThawPeriodOutOfRange\",\"inputs\":[{\"name\":\"period\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"StringTooLong\",\"inputs\":[{\"name\":\"str\",\"type\":\"string\",\"internalType\":\"string\"}]},{\"type\":\"error\",\"name\":\"TotalDepositCapExceeded\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"room\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"VoucherFromFuture\",\"inputs\":[{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"WithdrawalDelayOutOfRange\",\"inputs\":[{\"name\":\"delay\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"WithdrawalLocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ZeroAddress\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ZeroAmount\",\"inputs\":[]}]",
+	ABI: "[{\"type\":\"constructor\",\"inputs\":[{\"name\":\"token_\",\"type\":\"address\",\"internalType\":\"contractIERC20\"},{\"name\":\"roles\",\"type\":\"tuple\",\"internalType\":\"structEscrowRoles\",\"components\":[{\"name\":\"admin\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"guardian\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"name\":\"windows\",\"type\":\"tuple\",\"internalType\":\"structEscrowWindows\",\"components\":[{\"name\":\"withdrawalDelay\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"claimWindow\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"signerThawPeriod\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"payoutChangeDelay\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"name\":\"fees\",\"type\":\"tuple\",\"internalType\":\"structFeeTerms\",\"components\":[{\"name\":\"receiver\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"markupBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"}]},{\"name\":\"caps\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]},{\"name\":\"limits\",\"type\":\"tuple\",\"internalType\":\"structClaimLimits\",\"components\":[{\"name\":\"globalHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"hostHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"CLAIMS_FREEZE_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"COMPLIANCE_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"DEFAULT_ADMIN_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"PAUSER_ROLE\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"accountOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structAccount\",\"components\":[{\"name\":\"free\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"pending\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"authorizeSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"scope\",\"type\":\"tuple\",\"internalType\":\"structSignerScope\",\"components\":[{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"spendCap\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"name\":\"proofDeadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"proof\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"availableOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"blockAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"reason\",\"type\":\"uint8\",\"internalType\":\"enumBlockReason\"},{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"blockOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structAccountBlock\",\"components\":[{\"name\":\"blockedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"reason\",\"type\":\"uint8\",\"internalType\":\"enumBlockReason\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"blockedAt\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"cancelPayoutChange\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"cancelWithdrawal\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claim\",\"inputs\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"outputs\":[{\"name\":\"paid\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimBatch\",\"inputs\":[{\"name\":\"items\",\"type\":\"tuple[]\",\"internalType\":\"structClaimItem[]\",\"components\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[{\"name\":\"totalPaid\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimBatchAndWithdraw\",\"inputs\":[{\"name\":\"items\",\"type\":\"tuple[]\",\"internalType\":\"structClaimItem[]\",\"components\":[{\"name\":\"voucher\",\"type\":\"tuple\",\"internalType\":\"structVoucher\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"maxAmount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]},{\"name\":\"withdrawal\",\"type\":\"tuple\",\"internalType\":\"structHostWithdrawal\",\"components\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"nonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"name\":\"hostSignature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[{\"name\":\"totalPaid\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"claimDeadlineOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"deadline\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimLimits\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structClaimLimits\",\"components\":[{\"name\":\"globalHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"hostHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimRoomOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"globalRoom\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"hostRoom\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimWindow\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimedOf\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint128\",\"internalType\":\"uint128\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"claimsFreeze\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structClaimsFreeze\",\"components\":[{\"name\":\"since\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"accumulated\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"armed\",\"type\":\"bool\",\"internalType\":\"bool\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"completeWithdrawal\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"depositCaps\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"depositFor\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"eip712Domain\",\"inputs\":[],\"outputs\":[{\"name\":\"fields\",\"type\":\"bytes1\",\"internalType\":\"bytes1\"},{\"name\":\"name\",\"type\":\"string\",\"internalType\":\"string\"},{\"name\":\"version\",\"type\":\"string\",\"internalType\":\"string\"},{\"name\":\"chainId\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"verifyingContract\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"salt\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"extensions\",\"type\":\"uint256[]\",\"internalType\":\"uint256[]\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"feeReceiver\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"address\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"feesAccrued\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"freezeClaims\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"frozenBalanceOf\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"hostAmount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"getRoleAdmin\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"grantRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"hasRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"hostBalanceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"hostWithdrawalNonceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"lowerClaimLimits\",\"inputs\":[{\"name\":\"limits\",\"type\":\"tuple\",\"internalType\":\"structClaimLimits\",\"components\":[{\"name\":\"globalHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"hostHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"lowerSignerLimit\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"maxDepositOf\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"pause\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"paused\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutChangeDelay\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutNonceOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"payoutOf\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structPayoutPin\",\"components\":[{\"name\":\"current\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"effectiveAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"pending\",\"type\":\"address\",\"internalType\":\"address\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"platformMarkupBps\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint16\",\"internalType\":\"uint16\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"raiseSignerLimit\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"spendCap\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"rearmClaimsFreeze\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"recoverSurplus\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"releaseFrozen\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"renounceRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"requestWithdrawal\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"revokeRole\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"revokeSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setClaimLimits\",\"inputs\":[{\"name\":\"limits\",\"type\":\"tuple\",\"internalType\":\"structClaimLimits\",\"components\":[{\"name\":\"globalHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"hostHourly\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setDepositCaps\",\"inputs\":[{\"name\":\"caps\",\"type\":\"tuple\",\"internalType\":\"structDepositCaps\",\"components\":[{\"name\":\"total\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setFeeReceiver\",\"inputs\":[{\"name\":\"receiver\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"setPayoutAddressWithSig\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"signerOf\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[{\"name\":\"\",\"type\":\"tuple\",\"internalType\":\"structSignerGrant\",\"components\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"revoked\",\"type\":\"bool\",\"internalType\":\"bool\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"pendingHourlyCap\",\"type\":\"uint96\",\"internalType\":\"uint96\"},{\"name\":\"updatedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"available\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"pendingEffectiveAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"freezeOffset\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"remainder\",\"type\":\"uint16\",\"internalType\":\"uint16\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"spendCap\",\"type\":\"uint128\",\"internalType\":\"uint128\"},{\"name\":\"spent\",\"type\":\"uint128\",\"internalType\":\"uint128\"}]}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"signerThawPeriod\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"supportsInterface\",\"inputs\":[{\"name\":\"interfaceId\",\"type\":\"bytes4\",\"internalType\":\"bytes4\"}],\"outputs\":[{\"name\":\"\",\"type\":\"bool\",\"internalType\":\"bool\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"sweepFees\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"thawSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"token\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"address\",\"internalType\":\"contractIERC20\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"totalHeld\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint256\",\"internalType\":\"uint256\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"unblockAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"unfrozenTime\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"unpause\",\"inputs\":[],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"withdrawHost\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"withdrawHostWithSig\",\"inputs\":[{\"name\":\"withdrawal\",\"type\":\"tuple\",\"internalType\":\"structHostWithdrawal\",\"components\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"nonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"name\":\"signature\",\"type\":\"bytes\",\"internalType\":\"bytes\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"},{\"type\":\"function\",\"name\":\"withdrawalDelay\",\"inputs\":[],\"outputs\":[{\"name\":\"\",\"type\":\"uint64\",\"internalType\":\"uint64\"}],\"stateMutability\":\"view\"},{\"type\":\"event\",\"name\":\"AccountBlocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"reason\",\"type\":\"uint8\",\"indexed\":false,\"internalType\":\"enumBlockReason\"},{\"name\":\"blockedAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"},{\"name\":\"until\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"AccountUnblocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimLimitsSet\",\"inputs\":[{\"name\":\"by\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"globalHourly\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"hostHourly\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimResult\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"paid\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"reason\",\"type\":\"bytes\",\"indexed\":false,\"internalType\":\"bytes\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Claimed\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"},{\"name\":\"paid\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"fee\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"claimed\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"cumulativeAmount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"metadata\",\"type\":\"bytes32\",\"indexed\":false,\"internalType\":\"bytes32\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimsFreezeRearmed\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"ClaimsFrozen\",\"inputs\":[{\"name\":\"by\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"until\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"DepositCapsSet\",\"inputs\":[{\"name\":\"total\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"perAccount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Deposited\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"EIP712DomainChanged\",\"inputs\":[],\"anonymous\":false},{\"type\":\"event\",\"name\":\"FeeReceiverSet\",\"inputs\":[{\"name\":\"previous\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"receiver\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"FeesSwept\",\"inputs\":[{\"name\":\"feeReceiver\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Frozen\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"},{\"name\":\"hostAmount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"FrozenReleased\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"},{\"name\":\"hostAmount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"HostWithdrawn\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Paused\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"PayoutAddressSet\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payout\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"PayoutChangeCancelled\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"pending\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"PayoutChangeScheduled\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"current\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"},{\"name\":\"pending\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"},{\"name\":\"effectiveAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RelayFeePaid\",\"inputs\":[{\"name\":\"relayer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"payer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleAdminChanged\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"previousAdminRole\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"newAdminRole\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleGranted\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"sender\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"RoleRevoked\",\"inputs\":[{\"name\":\"role\",\"type\":\"bytes32\",\"indexed\":true,\"internalType\":\"bytes32\"},{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"sender\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerAuthorized\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"spendCap\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"},{\"name\":\"host\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerLimitLowerScheduled\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"effectiveAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerLimitRaised\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"hourlyCap\",\"type\":\"uint96\",\"indexed\":false,\"internalType\":\"uint96\"},{\"name\":\"spendCap\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"expiry\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerRevoked\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SignerThawed\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"signer\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"SurplusRecovered\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Unpaused\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":false,\"internalType\":\"address\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"WithdrawalCancelled\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"WithdrawalRequested\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"},{\"name\":\"pending\",\"type\":\"uint128\",\"indexed\":false,\"internalType\":\"uint128\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"indexed\":false,\"internalType\":\"uint64\"}],\"anonymous\":false},{\"type\":\"event\",\"name\":\"Withdrawn\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"indexed\":true,\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"indexed\":false,\"internalType\":\"uint256\"}],\"anonymous\":false},{\"type\":\"error\",\"name\":\"AccessControlBadConfirmation\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"AccessControlUnauthorizedAccount\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"neededRole\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"AccountDepositCapExceeded\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"room\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"AccountNotBlocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"AdminRoleLocked\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"BatchTooLarge\",\"inputs\":[{\"name\":\"size\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"maxSize\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"BlockDurationOutOfRange\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"maxDuration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"Blocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"ClaimItemOutOfGas\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ClaimWindowOutOfRange\",\"inputs\":[{\"name\":\"window\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsAreFrozen\",\"inputs\":[{\"name\":\"until\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeArmed\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ClaimsFreezeCoolingDown\",\"inputs\":[{\"name\":\"rearmAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeTooLong\",\"inputs\":[{\"name\":\"duration\",\"type\":\"uint64\",\"internalType\":\"uint64\"},{\"name\":\"maxDuration\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ClaimsFreezeUnavailable\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"CustomerBlockedForVoucher\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"blockedAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"EmptyBatch\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"EnforcedPause\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"EscrowInsolvent\",\"inputs\":[{\"name\":\"balance\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"held\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"ExpectedPause\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"GlobalClaimLimitReached\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"HostClaimLimitReached\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"HostWithdrawalSignatureExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InsufficientBalance\",\"inputs\":[{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InsufficientBatchGas\",\"inputs\":[{\"name\":\"index\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InsufficientFreeBalance\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"requested\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"available\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InvalidClaimLimits\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidDepositCaps\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidFeeReceiver\",\"inputs\":[{\"name\":\"receiver\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidHostWithdrawalNonce\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"nonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"expectedNonce\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"InvalidHostWithdrawalSignature\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidPayout\",\"inputs\":[{\"name\":\"payout\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidPayoutSignature\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidPlatformMarkup\",\"inputs\":[{\"name\":\"markupBps\",\"type\":\"uint16\",\"internalType\":\"uint16\"}]},{\"type\":\"error\",\"name\":\"InvalidRoles\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidShortString\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidSignature\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSigner\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSignerProof\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"InvalidSignerScope\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"InvalidVoucherTerms\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"NoPayoutChangePending\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"NoSurplus\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"NoWithdrawalPending\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"NotAuthorized\",\"inputs\":[{\"name\":\"caller\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"NothingToClaim\",\"inputs\":[{\"name\":\"channelId\",\"type\":\"bytes32\",\"internalType\":\"bytes32\"}]},{\"type\":\"error\",\"name\":\"NothingToWithdraw\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"PayoutChangeDelayOutOfRange\",\"inputs\":[{\"name\":\"delay\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"PayoutNotSet\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"PayoutSignatureExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"PayoutUnchanged\",\"inputs\":[{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"ReentrancyGuardReentrantCall\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"RelayFeeTooHigh\",\"inputs\":[{\"name\":\"relayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"maxRelayFee\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"RelayerMismatch\",\"inputs\":[{\"name\":\"relayer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SafeCastOverflowedUintDowncast\",\"inputs\":[{\"name\":\"bits\",\"type\":\"uint8\",\"internalType\":\"uint8\"},{\"name\":\"value\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"SafeERC20FailedOperation\",\"inputs\":[{\"name\":\"token\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerAlreadyBound\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"customer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerAlreadyThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"SignerCapReached\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerExpired\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerHostMismatch\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"host\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerNotAuthorized\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerNotThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerProofExpired\",\"inputs\":[{\"name\":\"deadline\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"SignerSpendCapReached\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"}]},{\"type\":\"error\",\"name\":\"SignerStillThawing\",\"inputs\":[{\"name\":\"signer\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"thawEnd\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"SignerThawPeriodOutOfRange\",\"inputs\":[{\"name\":\"period\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"StringTooLong\",\"inputs\":[{\"name\":\"str\",\"type\":\"string\",\"internalType\":\"string\"}]},{\"type\":\"error\",\"name\":\"TotalDepositCapExceeded\",\"inputs\":[{\"name\":\"amount\",\"type\":\"uint256\",\"internalType\":\"uint256\"},{\"name\":\"room\",\"type\":\"uint256\",\"internalType\":\"uint256\"}]},{\"type\":\"error\",\"name\":\"VoucherFromFuture\",\"inputs\":[{\"name\":\"timestamp\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"WithdrawalDelayOutOfRange\",\"inputs\":[{\"name\":\"delay\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"WithdrawalLocked\",\"inputs\":[{\"name\":\"account\",\"type\":\"address\",\"internalType\":\"address\"},{\"name\":\"unlockAt\",\"type\":\"uint64\",\"internalType\":\"uint64\"}]},{\"type\":\"error\",\"name\":\"ZeroAddress\",\"inputs\":[]},{\"type\":\"error\",\"name\":\"ZeroAmount\",\"inputs\":[]}]",
 	ID:  "SnapflowEscrow",
 }
 
@@ -157,9 +172,9 @@ func (c *SnapflowEscrow) Instance(backend bind.ContractBackend, addr common.Addr
 // PackConstructor is the Go binding used to pack the parameters required for
 // contract deployment.
 //
-// Solidity: constructor(address token_, (address,address,address,address,address) roles, (uint64,uint64,uint64) windows, (uint128,uint128) caps) returns()
-func (snapflowEscrow *SnapflowEscrow) PackConstructor(token_ common.Address, roles EscrowRoles, windows EscrowWindows, caps DepositCaps) []byte {
-	enc, err := snapflowEscrow.abi.Pack("", token_, roles, windows, caps)
+// Solidity: constructor(address token_, (address,address) roles, (uint64,uint64,uint64,uint64) windows, (address,uint16) fees, (uint128,uint128) caps, (uint128,uint128) limits) returns()
+func (snapflowEscrow *SnapflowEscrow) PackConstructor(token_ common.Address, roles EscrowRoles, windows EscrowWindows, fees FeeTerms, caps DepositCaps, limits ClaimLimits) []byte {
+	enc, err := snapflowEscrow.abi.Pack("", token_, roles, windows, fees, caps, limits)
 	if err != nil {
 		panic(err)
 	}
@@ -306,28 +321,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackPAUSERROLE(data []byte) ([32]byte, e
 	return out0, nil
 }
 
-// PackAcceptDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcefc1429.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function acceptDefaultAdminTransfer() returns()
-func (snapflowEscrow *SnapflowEscrow) PackAcceptDefaultAdminTransfer() []byte {
-	enc, err := snapflowEscrow.abi.Pack("acceptDefaultAdminTransfer")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackAcceptDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcefc1429.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function acceptDefaultAdminTransfer() returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackAcceptDefaultAdminTransfer() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("acceptDefaultAdminTransfer")
-}
-
 // PackAccountOf is the Go binding used to pack the parameters required for calling
 // the contract method with ID 0x8086b8ba.  This method will panic if any
 // invalid/nil inputs are passed.
@@ -364,10 +357,10 @@ func (snapflowEscrow *SnapflowEscrow) UnpackAccountOf(data []byte) (Account, err
 }
 
 // PackAuthorizeSigner is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x90e444c5.  This method will panic if any
+// the contract method with ID 0xf2ef1f94.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function authorizeSigner(address signer, (uint96,uint64,uint16,address) scope, uint256 proofDeadline, bytes proof) returns()
+// Solidity: function authorizeSigner(address signer, (uint96,uint128,uint64,address) scope, uint256 proofDeadline, bytes proof) returns()
 func (snapflowEscrow *SnapflowEscrow) PackAuthorizeSigner(signer common.Address, scope SignerScope, proofDeadline *big.Int, proof []byte) []byte {
 	enc, err := snapflowEscrow.abi.Pack("authorizeSigner", signer, scope, proofDeadline, proof)
 	if err != nil {
@@ -377,69 +370,12 @@ func (snapflowEscrow *SnapflowEscrow) PackAuthorizeSigner(signer common.Address,
 }
 
 // TryPackAuthorizeSigner is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x90e444c5.  This method will return an error
+// the contract method with ID 0xf2ef1f94.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function authorizeSigner(address signer, (uint96,uint64,uint16,address) scope, uint256 proofDeadline, bytes proof) returns()
+// Solidity: function authorizeSigner(address signer, (uint96,uint128,uint64,address) scope, uint256 proofDeadline, bytes proof) returns()
 func (snapflowEscrow *SnapflowEscrow) TryPackAuthorizeSigner(signer common.Address, scope SignerScope, proofDeadline *big.Int, proof []byte) ([]byte, error) {
 	return snapflowEscrow.abi.Pack("authorizeSigner", signer, scope, proofDeadline, proof)
-}
-
-// PackAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x12151c36.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function autoTopUp(address customer, uint256 relayFee) returns()
-func (snapflowEscrow *SnapflowEscrow) PackAutoTopUp(customer common.Address, relayFee *big.Int) []byte {
-	enc, err := snapflowEscrow.abi.Pack("autoTopUp", customer, relayFee)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x12151c36.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function autoTopUp(address customer, uint256 relayFee) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackAutoTopUp(customer common.Address, relayFee *big.Int) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("autoTopUp", customer, relayFee)
-}
-
-// PackAutoTopUpOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xf44a4527.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function autoTopUpOf(address customer) view returns((address,uint32,uint64,uint128,uint128,uint128))
-func (snapflowEscrow *SnapflowEscrow) PackAutoTopUpOf(customer common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("autoTopUpOf", customer)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackAutoTopUpOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xf44a4527.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function autoTopUpOf(address customer) view returns((address,uint32,uint64,uint128,uint128,uint128))
-func (snapflowEscrow *SnapflowEscrow) TryPackAutoTopUpOf(customer common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("autoTopUpOf", customer)
-}
-
-// UnpackAutoTopUpOf is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xf44a4527.
-//
-// Solidity: function autoTopUpOf(address customer) view returns((address,uint32,uint64,uint128,uint128,uint128))
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpOf(data []byte) (AutoTopUp, error) {
-	out, err := snapflowEscrow.abi.Unpack("autoTopUpOf", data)
-	if err != nil {
-		return *new(AutoTopUp), err
-	}
-	out0 := *abi.ConvertType(out[0], new(AutoTopUp)).(*AutoTopUp)
-	return out0, nil
 }
 
 // PackAvailableOf is the Go binding used to pack the parameters required for calling
@@ -475,28 +411,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackAvailableOf(data []byte) (*big.Int, 
 	}
 	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
 	return out0, nil
-}
-
-// PackBeginDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x634e93da.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function beginDefaultAdminTransfer(address newAdmin) returns()
-func (snapflowEscrow *SnapflowEscrow) PackBeginDefaultAdminTransfer(newAdmin common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("beginDefaultAdminTransfer", newAdmin)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackBeginDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x634e93da.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function beginDefaultAdminTransfer(address newAdmin) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackBeginDefaultAdminTransfer(newAdmin common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("beginDefaultAdminTransfer", newAdmin)
 }
 
 // PackBlockAccount is the Go binding used to pack the parameters required for calling
@@ -591,26 +505,26 @@ func (snapflowEscrow *SnapflowEscrow) UnpackBlockedAt(data []byte) (uint64, erro
 	return out0, nil
 }
 
-// PackCancelDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xd602b9fd.  This method will panic if any
+// PackCancelPayoutChange is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x23da5ffa.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function cancelDefaultAdminTransfer() returns()
-func (snapflowEscrow *SnapflowEscrow) PackCancelDefaultAdminTransfer() []byte {
-	enc, err := snapflowEscrow.abi.Pack("cancelDefaultAdminTransfer")
+// Solidity: function cancelPayoutChange(address host) returns()
+func (snapflowEscrow *SnapflowEscrow) PackCancelPayoutChange(host common.Address) []byte {
+	enc, err := snapflowEscrow.abi.Pack("cancelPayoutChange", host)
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackCancelDefaultAdminTransfer is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xd602b9fd.  This method will return an error
+// TryPackCancelPayoutChange is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x23da5ffa.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function cancelDefaultAdminTransfer() returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackCancelDefaultAdminTransfer() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("cancelDefaultAdminTransfer")
+// Solidity: function cancelPayoutChange(address host) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackCancelPayoutChange(host common.Address) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("cancelPayoutChange", host)
 }
 
 // PackCancelWithdrawal is the Go binding used to pack the parameters required for calling
@@ -635,68 +549,11 @@ func (snapflowEscrow *SnapflowEscrow) TryPackCancelWithdrawal() ([]byte, error) 
 	return snapflowEscrow.abi.Pack("cancelWithdrawal")
 }
 
-// PackChangeDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x649a5ec7.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function changeDefaultAdminDelay(uint48 newDelay) returns()
-func (snapflowEscrow *SnapflowEscrow) PackChangeDefaultAdminDelay(newDelay *big.Int) []byte {
-	enc, err := snapflowEscrow.abi.Pack("changeDefaultAdminDelay", newDelay)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackChangeDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x649a5ec7.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function changeDefaultAdminDelay(uint48 newDelay) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackChangeDefaultAdminDelay(newDelay *big.Int) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("changeDefaultAdminDelay", newDelay)
-}
-
-// PackChannelIdOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xccb24135.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function channelIdOf((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) PackChannelIdOf(voucher Voucher) []byte {
-	enc, err := snapflowEscrow.abi.Pack("channelIdOf", voucher)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackChannelIdOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xccb24135.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function channelIdOf((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) TryPackChannelIdOf(voucher Voucher) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("channelIdOf", voucher)
-}
-
-// UnpackChannelIdOf is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xccb24135.
-//
-// Solidity: function channelIdOf((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) UnpackChannelIdOf(data []byte) ([32]byte, error) {
-	out, err := snapflowEscrow.abi.Unpack("channelIdOf", data)
-	if err != nil {
-		return *new([32]byte), err
-	}
-	out0 := *abi.ConvertType(out[0], new([32]byte)).(*[32]byte)
-	return out0, nil
-}
-
 // PackClaim is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x07ae5453.  This method will panic if any
+// the contract method with ID 0xb0ec50ea.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function claim((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
+// Solidity: function claim((address,address,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
 func (snapflowEscrow *SnapflowEscrow) PackClaim(voucher Voucher, signature []byte, signer common.Address, maxAmount *big.Int) []byte {
 	enc, err := snapflowEscrow.abi.Pack("claim", voucher, signature, signer, maxAmount)
 	if err != nil {
@@ -706,18 +563,18 @@ func (snapflowEscrow *SnapflowEscrow) PackClaim(voucher Voucher, signature []byt
 }
 
 // TryPackClaim is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x07ae5453.  This method will return an error
+// the contract method with ID 0xb0ec50ea.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function claim((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
+// Solidity: function claim((address,address,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
 func (snapflowEscrow *SnapflowEscrow) TryPackClaim(voucher Voucher, signature []byte, signer common.Address, maxAmount *big.Int) ([]byte, error) {
 	return snapflowEscrow.abi.Pack("claim", voucher, signature, signer, maxAmount)
 }
 
 // UnpackClaim is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x07ae5453.
+// from invoking the contract method with ID 0xb0ec50ea.
 //
-// Solidity: function claim((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
+// Solidity: function claim((address,address,bytes32,uint128,uint64,bytes32) voucher, bytes signature, address signer, uint128 maxAmount) returns(uint128 paid)
 func (snapflowEscrow *SnapflowEscrow) UnpackClaim(data []byte) (*big.Int, error) {
 	out, err := snapflowEscrow.abi.Unpack("claim", data)
 	if err != nil {
@@ -728,10 +585,10 @@ func (snapflowEscrow *SnapflowEscrow) UnpackClaim(data []byte) (*big.Int, error)
 }
 
 // PackClaimBatch is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xd1e5ee66.  This method will panic if any
+// the contract method with ID 0xd1a3d1b7.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function claimBatch(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
+// Solidity: function claimBatch(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
 func (snapflowEscrow *SnapflowEscrow) PackClaimBatch(items []ClaimItem) []byte {
 	enc, err := snapflowEscrow.abi.Pack("claimBatch", items)
 	if err != nil {
@@ -741,18 +598,18 @@ func (snapflowEscrow *SnapflowEscrow) PackClaimBatch(items []ClaimItem) []byte {
 }
 
 // TryPackClaimBatch is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xd1e5ee66.  This method will return an error
+// the contract method with ID 0xd1a3d1b7.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function claimBatch(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
+// Solidity: function claimBatch(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
 func (snapflowEscrow *SnapflowEscrow) TryPackClaimBatch(items []ClaimItem) ([]byte, error) {
 	return snapflowEscrow.abi.Pack("claimBatch", items)
 }
 
 // UnpackClaimBatch is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xd1e5ee66.
+// from invoking the contract method with ID 0xd1a3d1b7.
 //
-// Solidity: function claimBatch(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
+// Solidity: function claimBatch(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items) returns(uint256 totalPaid)
 func (snapflowEscrow *SnapflowEscrow) UnpackClaimBatch(data []byte) (*big.Int, error) {
 	out, err := snapflowEscrow.abi.Unpack("claimBatch", data)
 	if err != nil {
@@ -763,12 +620,12 @@ func (snapflowEscrow *SnapflowEscrow) UnpackClaimBatch(data []byte) (*big.Int, e
 }
 
 // PackClaimBatchAndWithdraw is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xe8bbf4be.  This method will panic if any
+// the contract method with ID 0x87aa1375.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function claimBatchAndWithdraw(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, address host, address payout, uint256 relayFee, uint256 deadline, bytes hostSignature) returns(uint256 totalPaid)
-func (snapflowEscrow *SnapflowEscrow) PackClaimBatchAndWithdraw(items []ClaimItem, host common.Address, payout common.Address, relayFee *big.Int, deadline *big.Int, hostSignature []byte) []byte {
-	enc, err := snapflowEscrow.abi.Pack("claimBatchAndWithdraw", items, host, payout, relayFee, deadline, hostSignature)
+// Solidity: function claimBatchAndWithdraw(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, (address,address,uint256,uint256,uint256) withdrawal, bytes hostSignature) returns(uint256 totalPaid)
+func (snapflowEscrow *SnapflowEscrow) PackClaimBatchAndWithdraw(items []ClaimItem, withdrawal HostWithdrawal, hostSignature []byte) []byte {
+	enc, err := snapflowEscrow.abi.Pack("claimBatchAndWithdraw", items, withdrawal, hostSignature)
 	if err != nil {
 		panic(err)
 	}
@@ -776,18 +633,18 @@ func (snapflowEscrow *SnapflowEscrow) PackClaimBatchAndWithdraw(items []ClaimIte
 }
 
 // TryPackClaimBatchAndWithdraw is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xe8bbf4be.  This method will return an error
+// the contract method with ID 0x87aa1375.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function claimBatchAndWithdraw(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, address host, address payout, uint256 relayFee, uint256 deadline, bytes hostSignature) returns(uint256 totalPaid)
-func (snapflowEscrow *SnapflowEscrow) TryPackClaimBatchAndWithdraw(items []ClaimItem, host common.Address, payout common.Address, relayFee *big.Int, deadline *big.Int, hostSignature []byte) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("claimBatchAndWithdraw", items, host, payout, relayFee, deadline, hostSignature)
+// Solidity: function claimBatchAndWithdraw(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, (address,address,uint256,uint256,uint256) withdrawal, bytes hostSignature) returns(uint256 totalPaid)
+func (snapflowEscrow *SnapflowEscrow) TryPackClaimBatchAndWithdraw(items []ClaimItem, withdrawal HostWithdrawal, hostSignature []byte) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("claimBatchAndWithdraw", items, withdrawal, hostSignature)
 }
 
 // UnpackClaimBatchAndWithdraw is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xe8bbf4be.
+// from invoking the contract method with ID 0x87aa1375.
 //
-// Solidity: function claimBatchAndWithdraw(((address,address,address,uint16,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, address host, address payout, uint256 relayFee, uint256 deadline, bytes hostSignature) returns(uint256 totalPaid)
+// Solidity: function claimBatchAndWithdraw(((address,address,bytes32,uint128,uint64,bytes32),bytes,address,uint128)[] items, (address,address,uint256,uint256,uint256) withdrawal, bytes hostSignature) returns(uint256 totalPaid)
 func (snapflowEscrow *SnapflowEscrow) UnpackClaimBatchAndWithdraw(data []byte) (*big.Int, error) {
 	out, err := snapflowEscrow.abi.Unpack("claimBatchAndWithdraw", data)
 	if err != nil {
@@ -795,6 +652,120 @@ func (snapflowEscrow *SnapflowEscrow) UnpackClaimBatchAndWithdraw(data []byte) (
 	}
 	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
 	return out0, nil
+}
+
+// PackClaimDeadlineOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x43a05d66.  This method will panic if any
+// invalid/nil inputs are passed.
+//
+// Solidity: function claimDeadlineOf(address customer, address signer) view returns(uint64 deadline)
+func (snapflowEscrow *SnapflowEscrow) PackClaimDeadlineOf(customer common.Address, signer common.Address) []byte {
+	enc, err := snapflowEscrow.abi.Pack("claimDeadlineOf", customer, signer)
+	if err != nil {
+		panic(err)
+	}
+	return enc
+}
+
+// TryPackClaimDeadlineOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x43a05d66.  This method will return an error
+// if any inputs are invalid/nil.
+//
+// Solidity: function claimDeadlineOf(address customer, address signer) view returns(uint64 deadline)
+func (snapflowEscrow *SnapflowEscrow) TryPackClaimDeadlineOf(customer common.Address, signer common.Address) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("claimDeadlineOf", customer, signer)
+}
+
+// UnpackClaimDeadlineOf is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x43a05d66.
+//
+// Solidity: function claimDeadlineOf(address customer, address signer) view returns(uint64 deadline)
+func (snapflowEscrow *SnapflowEscrow) UnpackClaimDeadlineOf(data []byte) (uint64, error) {
+	out, err := snapflowEscrow.abi.Unpack("claimDeadlineOf", data)
+	if err != nil {
+		return *new(uint64), err
+	}
+	out0 := *abi.ConvertType(out[0], new(uint64)).(*uint64)
+	return out0, nil
+}
+
+// PackClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x8218f9ce.  This method will panic if any
+// invalid/nil inputs are passed.
+//
+// Solidity: function claimLimits() view returns((uint128,uint128))
+func (snapflowEscrow *SnapflowEscrow) PackClaimLimits() []byte {
+	enc, err := snapflowEscrow.abi.Pack("claimLimits")
+	if err != nil {
+		panic(err)
+	}
+	return enc
+}
+
+// TryPackClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x8218f9ce.  This method will return an error
+// if any inputs are invalid/nil.
+//
+// Solidity: function claimLimits() view returns((uint128,uint128))
+func (snapflowEscrow *SnapflowEscrow) TryPackClaimLimits() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("claimLimits")
+}
+
+// UnpackClaimLimits is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x8218f9ce.
+//
+// Solidity: function claimLimits() view returns((uint128,uint128))
+func (snapflowEscrow *SnapflowEscrow) UnpackClaimLimits(data []byte) (ClaimLimits, error) {
+	out, err := snapflowEscrow.abi.Unpack("claimLimits", data)
+	if err != nil {
+		return *new(ClaimLimits), err
+	}
+	out0 := *abi.ConvertType(out[0], new(ClaimLimits)).(*ClaimLimits)
+	return out0, nil
+}
+
+// PackClaimRoomOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x33186eb7.  This method will panic if any
+// invalid/nil inputs are passed.
+//
+// Solidity: function claimRoomOf(address host) view returns(uint256 globalRoom, uint256 hostRoom)
+func (snapflowEscrow *SnapflowEscrow) PackClaimRoomOf(host common.Address) []byte {
+	enc, err := snapflowEscrow.abi.Pack("claimRoomOf", host)
+	if err != nil {
+		panic(err)
+	}
+	return enc
+}
+
+// TryPackClaimRoomOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x33186eb7.  This method will return an error
+// if any inputs are invalid/nil.
+//
+// Solidity: function claimRoomOf(address host) view returns(uint256 globalRoom, uint256 hostRoom)
+func (snapflowEscrow *SnapflowEscrow) TryPackClaimRoomOf(host common.Address) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("claimRoomOf", host)
+}
+
+// ClaimRoomOfOutput serves as a container for the return parameters of contract
+// method ClaimRoomOf.
+type ClaimRoomOfOutput struct {
+	GlobalRoom *big.Int
+	HostRoom   *big.Int
+}
+
+// UnpackClaimRoomOf is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x33186eb7.
+//
+// Solidity: function claimRoomOf(address host) view returns(uint256 globalRoom, uint256 hostRoom)
+func (snapflowEscrow *SnapflowEscrow) UnpackClaimRoomOf(data []byte) (ClaimRoomOfOutput, error) {
+	out, err := snapflowEscrow.abi.Unpack("claimRoomOf", data)
+	outstruct := new(ClaimRoomOfOutput)
+	if err != nil {
+		return *outstruct, err
+	}
+	outstruct.GlobalRoom = abi.ConvertType(out[0], new(big.Int)).(*big.Int)
+	outstruct.HostRoom = abi.ConvertType(out[1], new(big.Int)).(*big.Int)
+	return *outstruct, nil
 }
 
 // PackClaimWindow is the Go binding used to pack the parameters required for calling
@@ -924,133 +895,6 @@ func (snapflowEscrow *SnapflowEscrow) TryPackCompleteWithdrawal() ([]byte, error
 	return snapflowEscrow.abi.Pack("completeWithdrawal")
 }
 
-// PackDefaultAdmin is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x84ef8ffc.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function defaultAdmin() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) PackDefaultAdmin() []byte {
-	enc, err := snapflowEscrow.abi.Pack("defaultAdmin")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDefaultAdmin is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x84ef8ffc.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function defaultAdmin() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) TryPackDefaultAdmin() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("defaultAdmin")
-}
-
-// UnpackDefaultAdmin is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x84ef8ffc.
-//
-// Solidity: function defaultAdmin() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdmin(data []byte) (common.Address, error) {
-	out, err := snapflowEscrow.abi.Unpack("defaultAdmin", data)
-	if err != nil {
-		return *new(common.Address), err
-	}
-	out0 := *abi.ConvertType(out[0], new(common.Address)).(*common.Address)
-	return out0, nil
-}
-
-// PackDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcc8463c8.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function defaultAdminDelay() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) PackDefaultAdminDelay() []byte {
-	enc, err := snapflowEscrow.abi.Pack("defaultAdminDelay")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcc8463c8.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function defaultAdminDelay() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) TryPackDefaultAdminDelay() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("defaultAdminDelay")
-}
-
-// UnpackDefaultAdminDelay is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xcc8463c8.
-//
-// Solidity: function defaultAdminDelay() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminDelay(data []byte) (*big.Int, error) {
-	out, err := snapflowEscrow.abi.Unpack("defaultAdminDelay", data)
-	if err != nil {
-		return new(big.Int), err
-	}
-	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
-	return out0, nil
-}
-
-// PackDefaultAdminDelayIncreaseWait is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x022d63fb.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function defaultAdminDelayIncreaseWait() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) PackDefaultAdminDelayIncreaseWait() []byte {
-	enc, err := snapflowEscrow.abi.Pack("defaultAdminDelayIncreaseWait")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDefaultAdminDelayIncreaseWait is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x022d63fb.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function defaultAdminDelayIncreaseWait() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) TryPackDefaultAdminDelayIncreaseWait() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("defaultAdminDelayIncreaseWait")
-}
-
-// UnpackDefaultAdminDelayIncreaseWait is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x022d63fb.
-//
-// Solidity: function defaultAdminDelayIncreaseWait() view returns(uint48)
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminDelayIncreaseWait(data []byte) (*big.Int, error) {
-	out, err := snapflowEscrow.abi.Unpack("defaultAdminDelayIncreaseWait", data)
-	if err != nil {
-		return new(big.Int), err
-	}
-	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
-	return out0, nil
-}
-
-// PackDeposit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb6b55f25.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function deposit(uint256 amount) returns()
-func (snapflowEscrow *SnapflowEscrow) PackDeposit(amount *big.Int) []byte {
-	enc, err := snapflowEscrow.abi.Pack("deposit", amount)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDeposit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb6b55f25.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function deposit(uint256 amount) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackDeposit(amount *big.Int) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("deposit", amount)
-}
-
 // PackDepositCaps is the Go binding used to pack the parameters required for calling
 // the contract method with ID 0x8cc65ee7.  This method will panic if any
 // invalid/nil inputs are passed.
@@ -1108,72 +952,6 @@ func (snapflowEscrow *SnapflowEscrow) TryPackDepositFor(customer common.Address,
 	return snapflowEscrow.abi.Pack("depositFor", customer, amount)
 }
 
-// PackDepositWithAuthorization is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x82c0696f.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function depositWithAuthorization(address payer, address customer, uint256 amount, uint256 relayFee, uint256 validAfter, uint256 validBefore, bytes32 salt, bytes signature) returns()
-func (snapflowEscrow *SnapflowEscrow) PackDepositWithAuthorization(payer common.Address, customer common.Address, amount *big.Int, relayFee *big.Int, validAfter *big.Int, validBefore *big.Int, salt [32]byte, signature []byte) []byte {
-	enc, err := snapflowEscrow.abi.Pack("depositWithAuthorization", payer, customer, amount, relayFee, validAfter, validBefore, salt, signature)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDepositWithAuthorization is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x82c0696f.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function depositWithAuthorization(address payer, address customer, uint256 amount, uint256 relayFee, uint256 validAfter, uint256 validBefore, bytes32 salt, bytes signature) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackDepositWithAuthorization(payer common.Address, customer common.Address, amount *big.Int, relayFee *big.Int, validAfter *big.Int, validBefore *big.Int, salt [32]byte, signature []byte) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("depositWithAuthorization", payer, customer, amount, relayFee, validAfter, validBefore, salt, signature)
-}
-
-// PackDepositWithPermit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x4a970be7.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function depositWithPermit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) returns()
-func (snapflowEscrow *SnapflowEscrow) PackDepositWithPermit(amount *big.Int, deadline *big.Int, v uint8, r [32]byte, s [32]byte) []byte {
-	enc, err := snapflowEscrow.abi.Pack("depositWithPermit", amount, deadline, v, r, s)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDepositWithPermit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x4a970be7.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function depositWithPermit(uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackDepositWithPermit(amount *big.Int, deadline *big.Int, v uint8, r [32]byte, s [32]byte) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("depositWithPermit", amount, deadline, v, r, s)
-}
-
-// PackDisableAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb5da77cc.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function disableAutoTopUp() returns()
-func (snapflowEscrow *SnapflowEscrow) PackDisableAutoTopUp() []byte {
-	enc, err := snapflowEscrow.abi.Pack("disableAutoTopUp")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackDisableAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb5da77cc.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function disableAutoTopUp() returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackDisableAutoTopUp() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("disableAutoTopUp")
-}
-
 // PackEip712Domain is the Go binding used to pack the parameters required for calling
 // the contract method with ID 0x84b0196e.  This method will panic if any
 // invalid/nil inputs are passed.
@@ -1228,34 +1006,69 @@ func (snapflowEscrow *SnapflowEscrow) UnpackEip712Domain(data []byte) (Eip712Dom
 	return *outstruct, nil
 }
 
-// PackFeesAccruedOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x2fe13a84.  This method will panic if any
+// PackFeeReceiver is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xb3f00674.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function feesAccruedOf(address feeReceiver) view returns(uint256)
-func (snapflowEscrow *SnapflowEscrow) PackFeesAccruedOf(feeReceiver common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("feesAccruedOf", feeReceiver)
+// Solidity: function feeReceiver() view returns(address)
+func (snapflowEscrow *SnapflowEscrow) PackFeeReceiver() []byte {
+	enc, err := snapflowEscrow.abi.Pack("feeReceiver")
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackFeesAccruedOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x2fe13a84.  This method will return an error
+// TryPackFeeReceiver is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xb3f00674.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function feesAccruedOf(address feeReceiver) view returns(uint256)
-func (snapflowEscrow *SnapflowEscrow) TryPackFeesAccruedOf(feeReceiver common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("feesAccruedOf", feeReceiver)
+// Solidity: function feeReceiver() view returns(address)
+func (snapflowEscrow *SnapflowEscrow) TryPackFeeReceiver() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("feeReceiver")
 }
 
-// UnpackFeesAccruedOf is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x2fe13a84.
+// UnpackFeeReceiver is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0xb3f00674.
 //
-// Solidity: function feesAccruedOf(address feeReceiver) view returns(uint256)
-func (snapflowEscrow *SnapflowEscrow) UnpackFeesAccruedOf(data []byte) (*big.Int, error) {
-	out, err := snapflowEscrow.abi.Unpack("feesAccruedOf", data)
+// Solidity: function feeReceiver() view returns(address)
+func (snapflowEscrow *SnapflowEscrow) UnpackFeeReceiver(data []byte) (common.Address, error) {
+	out, err := snapflowEscrow.abi.Unpack("feeReceiver", data)
+	if err != nil {
+		return *new(common.Address), err
+	}
+	out0 := *abi.ConvertType(out[0], new(common.Address)).(*common.Address)
+	return out0, nil
+}
+
+// PackFeesAccrued is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x94db0595.  This method will panic if any
+// invalid/nil inputs are passed.
+//
+// Solidity: function feesAccrued() view returns(uint256)
+func (snapflowEscrow *SnapflowEscrow) PackFeesAccrued() []byte {
+	enc, err := snapflowEscrow.abi.Pack("feesAccrued")
+	if err != nil {
+		panic(err)
+	}
+	return enc
+}
+
+// TryPackFeesAccrued is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x94db0595.  This method will return an error
+// if any inputs are invalid/nil.
+//
+// Solidity: function feesAccrued() view returns(uint256)
+func (snapflowEscrow *SnapflowEscrow) TryPackFeesAccrued() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("feesAccrued")
+}
+
+// UnpackFeesAccrued is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x94db0595.
+//
+// Solidity: function feesAccrued() view returns(uint256)
+func (snapflowEscrow *SnapflowEscrow) UnpackFeesAccrued(data []byte) (*big.Int, error) {
+	out, err := snapflowEscrow.abi.Unpack("feesAccrued", data)
 	if err != nil {
 		return new(big.Int), err
 	}
@@ -1289,7 +1102,7 @@ func (snapflowEscrow *SnapflowEscrow) TryPackFreezeClaims(duration uint64) ([]by
 // the contract method with ID 0xbe91de53.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function frozenBalanceOf(address account) view returns(uint256)
+// Solidity: function frozenBalanceOf(address account) view returns(uint256 amount, uint256 hostAmount)
 func (snapflowEscrow *SnapflowEscrow) PackFrozenBalanceOf(account common.Address) []byte {
 	enc, err := snapflowEscrow.abi.Pack("frozenBalanceOf", account)
 	if err != nil {
@@ -1302,22 +1115,31 @@ func (snapflowEscrow *SnapflowEscrow) PackFrozenBalanceOf(account common.Address
 // the contract method with ID 0xbe91de53.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function frozenBalanceOf(address account) view returns(uint256)
+// Solidity: function frozenBalanceOf(address account) view returns(uint256 amount, uint256 hostAmount)
 func (snapflowEscrow *SnapflowEscrow) TryPackFrozenBalanceOf(account common.Address) ([]byte, error) {
 	return snapflowEscrow.abi.Pack("frozenBalanceOf", account)
+}
+
+// FrozenBalanceOfOutput serves as a container for the return parameters of contract
+// method FrozenBalanceOf.
+type FrozenBalanceOfOutput struct {
+	Amount     *big.Int
+	HostAmount *big.Int
 }
 
 // UnpackFrozenBalanceOf is the Go binding that unpacks the parameters returned
 // from invoking the contract method with ID 0xbe91de53.
 //
-// Solidity: function frozenBalanceOf(address account) view returns(uint256)
-func (snapflowEscrow *SnapflowEscrow) UnpackFrozenBalanceOf(data []byte) (*big.Int, error) {
+// Solidity: function frozenBalanceOf(address account) view returns(uint256 amount, uint256 hostAmount)
+func (snapflowEscrow *SnapflowEscrow) UnpackFrozenBalanceOf(data []byte) (FrozenBalanceOfOutput, error) {
 	out, err := snapflowEscrow.abi.Unpack("frozenBalanceOf", data)
+	outstruct := new(FrozenBalanceOfOutput)
 	if err != nil {
-		return new(big.Int), err
+		return *outstruct, err
 	}
-	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
-	return out0, nil
+	outstruct.Amount = abi.ConvertType(out[0], new(big.Int)).(*big.Int)
+	outstruct.HostAmount = abi.ConvertType(out[1], new(big.Int)).(*big.Int)
+	return *outstruct, nil
 }
 
 // PackGetRoleAdmin is the Go binding used to pack the parameters required for calling
@@ -1447,41 +1269,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackHostBalanceOf(data []byte) (*big.Int
 	return out0, nil
 }
 
-// PackHostWithdrawalDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x7dd9c3ba.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function hostWithdrawalDigest(address host, address payout, address relayer, uint256 relayFee, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) PackHostWithdrawalDigest(host common.Address, payout common.Address, relayer common.Address, relayFee *big.Int, nonce *big.Int, deadline *big.Int) []byte {
-	enc, err := snapflowEscrow.abi.Pack("hostWithdrawalDigest", host, payout, relayer, relayFee, nonce, deadline)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackHostWithdrawalDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x7dd9c3ba.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function hostWithdrawalDigest(address host, address payout, address relayer, uint256 relayFee, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) TryPackHostWithdrawalDigest(host common.Address, payout common.Address, relayer common.Address, relayFee *big.Int, nonce *big.Int, deadline *big.Int) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("hostWithdrawalDigest", host, payout, relayer, relayFee, nonce, deadline)
-}
-
-// UnpackHostWithdrawalDigest is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x7dd9c3ba.
-//
-// Solidity: function hostWithdrawalDigest(address host, address payout, address relayer, uint256 relayFee, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) UnpackHostWithdrawalDigest(data []byte) ([32]byte, error) {
-	out, err := snapflowEscrow.abi.Unpack("hostWithdrawalDigest", data)
-	if err != nil {
-		return *new([32]byte), err
-	}
-	out0 := *abi.ConvertType(out[0], new([32]byte)).(*[32]byte)
-	return out0, nil
-}
-
 // PackHostWithdrawalNonceOf is the Go binding used to pack the parameters required for calling
 // the contract method with ID 0x9af5c72b.  This method will panic if any
 // invalid/nil inputs are passed.
@@ -1515,6 +1302,28 @@ func (snapflowEscrow *SnapflowEscrow) UnpackHostWithdrawalNonceOf(data []byte) (
 	}
 	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
 	return out0, nil
+}
+
+// PackLowerClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xd038dced.  This method will panic if any
+// invalid/nil inputs are passed.
+//
+// Solidity: function lowerClaimLimits((uint128,uint128) limits) returns()
+func (snapflowEscrow *SnapflowEscrow) PackLowerClaimLimits(limits ClaimLimits) []byte {
+	enc, err := snapflowEscrow.abi.Pack("lowerClaimLimits", limits)
+	if err != nil {
+		panic(err)
+	}
+	return enc
+}
+
+// TryPackLowerClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xd038dced.  This method will return an error
+// if any inputs are invalid/nil.
+//
+// Solidity: function lowerClaimLimits((uint128,uint128) limits) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackLowerClaimLimits(limits ClaimLimits) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("lowerClaimLimits", limits)
 }
 
 // PackLowerSignerLimit is the Go binding used to pack the parameters required for calling
@@ -1571,41 +1380,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackMaxDepositOf(data []byte) (*big.Int,
 		return new(big.Int), err
 	}
 	out0 := abi.ConvertType(out[0], new(big.Int)).(*big.Int)
-	return out0, nil
-}
-
-// PackOwner is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x8da5cb5b.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function owner() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) PackOwner() []byte {
-	enc, err := snapflowEscrow.abi.Pack("owner")
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackOwner is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x8da5cb5b.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function owner() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) TryPackOwner() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("owner")
-}
-
-// UnpackOwner is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x8da5cb5b.
-//
-// Solidity: function owner() view returns(address)
-func (snapflowEscrow *SnapflowEscrow) UnpackOwner(data []byte) (common.Address, error) {
-	out, err := snapflowEscrow.abi.Unpack("owner", data)
-	if err != nil {
-		return *new(common.Address), err
-	}
-	out0 := *abi.ConvertType(out[0], new(common.Address)).(*common.Address)
 	return out0, nil
 }
 
@@ -1666,73 +1440,38 @@ func (snapflowEscrow *SnapflowEscrow) UnpackPaused(data []byte) (bool, error) {
 	return out0, nil
 }
 
-// PackPayoutAddressDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xf67360c1.  This method will panic if any
+// PackPayoutChangeDelay is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x92c12c75.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function payoutAddressDigest(address host, address payout, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) PackPayoutAddressDigest(host common.Address, payout common.Address, nonce *big.Int, deadline *big.Int) []byte {
-	enc, err := snapflowEscrow.abi.Pack("payoutAddressDigest", host, payout, nonce, deadline)
+// Solidity: function payoutChangeDelay() view returns(uint64)
+func (snapflowEscrow *SnapflowEscrow) PackPayoutChangeDelay() []byte {
+	enc, err := snapflowEscrow.abi.Pack("payoutChangeDelay")
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackPayoutAddressDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xf67360c1.  This method will return an error
+// TryPackPayoutChangeDelay is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x92c12c75.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function payoutAddressDigest(address host, address payout, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) TryPackPayoutAddressDigest(host common.Address, payout common.Address, nonce *big.Int, deadline *big.Int) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("payoutAddressDigest", host, payout, nonce, deadline)
+// Solidity: function payoutChangeDelay() view returns(uint64)
+func (snapflowEscrow *SnapflowEscrow) TryPackPayoutChangeDelay() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("payoutChangeDelay")
 }
 
-// UnpackPayoutAddressDigest is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xf67360c1.
+// UnpackPayoutChangeDelay is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x92c12c75.
 //
-// Solidity: function payoutAddressDigest(address host, address payout, uint256 nonce, uint256 deadline) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) UnpackPayoutAddressDigest(data []byte) ([32]byte, error) {
-	out, err := snapflowEscrow.abi.Unpack("payoutAddressDigest", data)
+// Solidity: function payoutChangeDelay() view returns(uint64)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutChangeDelay(data []byte) (uint64, error) {
+	out, err := snapflowEscrow.abi.Unpack("payoutChangeDelay", data)
 	if err != nil {
-		return *new([32]byte), err
+		return *new(uint64), err
 	}
-	out0 := *abi.ConvertType(out[0], new([32]byte)).(*[32]byte)
-	return out0, nil
-}
-
-// PackPayoutAddressOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x9fcdede2.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function payoutAddressOf(address host) view returns(address)
-func (snapflowEscrow *SnapflowEscrow) PackPayoutAddressOf(host common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("payoutAddressOf", host)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackPayoutAddressOf is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x9fcdede2.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function payoutAddressOf(address host) view returns(address)
-func (snapflowEscrow *SnapflowEscrow) TryPackPayoutAddressOf(host common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("payoutAddressOf", host)
-}
-
-// UnpackPayoutAddressOf is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x9fcdede2.
-//
-// Solidity: function payoutAddressOf(address host) view returns(address)
-func (snapflowEscrow *SnapflowEscrow) UnpackPayoutAddressOf(data []byte) (common.Address, error) {
-	out, err := snapflowEscrow.abi.Unpack("payoutAddressOf", data)
-	if err != nil {
-		return *new(common.Address), err
-	}
-	out0 := *abi.ConvertType(out[0], new(common.Address)).(*common.Address)
+	out0 := *abi.ConvertType(out[0], new(uint64)).(*uint64)
 	return out0, nil
 }
 
@@ -1771,101 +1510,83 @@ func (snapflowEscrow *SnapflowEscrow) UnpackPayoutNonceOf(data []byte) (*big.Int
 	return out0, nil
 }
 
-// PackPendingDefaultAdmin is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcf6eefb7.  This method will panic if any
+// PackPayoutOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x6da61d1e.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function pendingDefaultAdmin() view returns(address newAdmin, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) PackPendingDefaultAdmin() []byte {
-	enc, err := snapflowEscrow.abi.Pack("pendingDefaultAdmin")
+// Solidity: function payoutOf(address host) view returns((address,uint64,address))
+func (snapflowEscrow *SnapflowEscrow) PackPayoutOf(host common.Address) []byte {
+	enc, err := snapflowEscrow.abi.Pack("payoutOf", host)
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackPendingDefaultAdmin is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xcf6eefb7.  This method will return an error
+// TryPackPayoutOf is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0x6da61d1e.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function pendingDefaultAdmin() view returns(address newAdmin, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) TryPackPendingDefaultAdmin() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("pendingDefaultAdmin")
+// Solidity: function payoutOf(address host) view returns((address,uint64,address))
+func (snapflowEscrow *SnapflowEscrow) TryPackPayoutOf(host common.Address) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("payoutOf", host)
 }
 
-// PendingDefaultAdminOutput serves as a container for the return parameters of contract
-// method PendingDefaultAdmin.
-type PendingDefaultAdminOutput struct {
-	NewAdmin common.Address
-	Schedule *big.Int
-}
-
-// UnpackPendingDefaultAdmin is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xcf6eefb7.
+// UnpackPayoutOf is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0x6da61d1e.
 //
-// Solidity: function pendingDefaultAdmin() view returns(address newAdmin, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) UnpackPendingDefaultAdmin(data []byte) (PendingDefaultAdminOutput, error) {
-	out, err := snapflowEscrow.abi.Unpack("pendingDefaultAdmin", data)
-	outstruct := new(PendingDefaultAdminOutput)
+// Solidity: function payoutOf(address host) view returns((address,uint64,address))
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutOf(data []byte) (PayoutPin, error) {
+	out, err := snapflowEscrow.abi.Unpack("payoutOf", data)
 	if err != nil {
-		return *outstruct, err
+		return *new(PayoutPin), err
 	}
-	outstruct.NewAdmin = *abi.ConvertType(out[0], new(common.Address)).(*common.Address)
-	outstruct.Schedule = abi.ConvertType(out[1], new(big.Int)).(*big.Int)
-	return *outstruct, nil
+	out0 := *abi.ConvertType(out[0], new(PayoutPin)).(*PayoutPin)
+	return out0, nil
 }
 
-// PackPendingDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xa1eda53c.  This method will panic if any
+// PackPlatformMarkupBps is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xf2c4ac6a.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function pendingDefaultAdminDelay() view returns(uint48 newDelay, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) PackPendingDefaultAdminDelay() []byte {
-	enc, err := snapflowEscrow.abi.Pack("pendingDefaultAdminDelay")
+// Solidity: function platformMarkupBps() view returns(uint16)
+func (snapflowEscrow *SnapflowEscrow) PackPlatformMarkupBps() []byte {
+	enc, err := snapflowEscrow.abi.Pack("platformMarkupBps")
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackPendingDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xa1eda53c.  This method will return an error
+// TryPackPlatformMarkupBps is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xf2c4ac6a.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function pendingDefaultAdminDelay() view returns(uint48 newDelay, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) TryPackPendingDefaultAdminDelay() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("pendingDefaultAdminDelay")
+// Solidity: function platformMarkupBps() view returns(uint16)
+func (snapflowEscrow *SnapflowEscrow) TryPackPlatformMarkupBps() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("platformMarkupBps")
 }
 
-// PendingDefaultAdminDelayOutput serves as a container for the return parameters of contract
-// method PendingDefaultAdminDelay.
-type PendingDefaultAdminDelayOutput struct {
-	NewDelay *big.Int
-	Schedule *big.Int
-}
-
-// UnpackPendingDefaultAdminDelay is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0xa1eda53c.
+// UnpackPlatformMarkupBps is the Go binding that unpacks the parameters returned
+// from invoking the contract method with ID 0xf2c4ac6a.
 //
-// Solidity: function pendingDefaultAdminDelay() view returns(uint48 newDelay, uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) UnpackPendingDefaultAdminDelay(data []byte) (PendingDefaultAdminDelayOutput, error) {
-	out, err := snapflowEscrow.abi.Unpack("pendingDefaultAdminDelay", data)
-	outstruct := new(PendingDefaultAdminDelayOutput)
+// Solidity: function platformMarkupBps() view returns(uint16)
+func (snapflowEscrow *SnapflowEscrow) UnpackPlatformMarkupBps(data []byte) (uint16, error) {
+	out, err := snapflowEscrow.abi.Unpack("platformMarkupBps", data)
 	if err != nil {
-		return *outstruct, err
+		return *new(uint16), err
 	}
-	outstruct.NewDelay = abi.ConvertType(out[0], new(big.Int)).(*big.Int)
-	outstruct.Schedule = abi.ConvertType(out[1], new(big.Int)).(*big.Int)
-	return *outstruct, nil
+	out0 := *abi.ConvertType(out[0], new(uint16)).(*uint16)
+	return out0, nil
 }
 
 // PackRaiseSignerLimit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb226d029.  This method will panic if any
+// the contract method with ID 0x72a855c6.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function raiseSignerLimit(address signer, uint96 hourlyCap, uint64 expiry) returns()
-func (snapflowEscrow *SnapflowEscrow) PackRaiseSignerLimit(signer common.Address, hourlyCap *big.Int, expiry uint64) []byte {
-	enc, err := snapflowEscrow.abi.Pack("raiseSignerLimit", signer, hourlyCap, expiry)
+// Solidity: function raiseSignerLimit(address signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry) returns()
+func (snapflowEscrow *SnapflowEscrow) PackRaiseSignerLimit(signer common.Address, hourlyCap *big.Int, spendCap *big.Int, expiry uint64) []byte {
+	enc, err := snapflowEscrow.abi.Pack("raiseSignerLimit", signer, hourlyCap, spendCap, expiry)
 	if err != nil {
 		panic(err)
 	}
@@ -1873,12 +1594,12 @@ func (snapflowEscrow *SnapflowEscrow) PackRaiseSignerLimit(signer common.Address
 }
 
 // TryPackRaiseSignerLimit is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xb226d029.  This method will return an error
+// the contract method with ID 0x72a855c6.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function raiseSignerLimit(address signer, uint96 hourlyCap, uint64 expiry) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackRaiseSignerLimit(signer common.Address, hourlyCap *big.Int, expiry uint64) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("raiseSignerLimit", signer, hourlyCap, expiry)
+// Solidity: function raiseSignerLimit(address signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackRaiseSignerLimit(signer common.Address, hourlyCap *big.Int, spendCap *big.Int, expiry uint64) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("raiseSignerLimit", signer, hourlyCap, spendCap, expiry)
 }
 
 // PackRearmClaimsFreeze is the Go binding used to pack the parameters required for calling
@@ -1904,12 +1625,12 @@ func (snapflowEscrow *SnapflowEscrow) TryPackRearmClaimsFreeze() ([]byte, error)
 }
 
 // PackRecoverSurplus is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xce382d01.  This method will panic if any
+// the contract method with ID 0x7f16de63.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function recoverSurplus(address to) returns()
-func (snapflowEscrow *SnapflowEscrow) PackRecoverSurplus(to common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("recoverSurplus", to)
+// Solidity: function recoverSurplus() returns()
+func (snapflowEscrow *SnapflowEscrow) PackRecoverSurplus() []byte {
+	enc, err := snapflowEscrow.abi.Pack("recoverSurplus")
 	if err != nil {
 		panic(err)
 	}
@@ -1917,12 +1638,12 @@ func (snapflowEscrow *SnapflowEscrow) PackRecoverSurplus(to common.Address) []by
 }
 
 // TryPackRecoverSurplus is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xce382d01.  This method will return an error
+// the contract method with ID 0x7f16de63.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function recoverSurplus(address to) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackRecoverSurplus(to common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("recoverSurplus", to)
+// Solidity: function recoverSurplus() returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackRecoverSurplus() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("recoverSurplus")
 }
 
 // PackReleaseFrozen is the Go binding used to pack the parameters required for calling
@@ -2035,48 +1756,26 @@ func (snapflowEscrow *SnapflowEscrow) TryPackRevokeSigner(signer common.Address)
 	return snapflowEscrow.abi.Pack("revokeSigner", signer)
 }
 
-// PackRollbackDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x0aa6220b.  This method will panic if any
+// PackSetClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xb28896d6.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function rollbackDefaultAdminDelay() returns()
-func (snapflowEscrow *SnapflowEscrow) PackRollbackDefaultAdminDelay() []byte {
-	enc, err := snapflowEscrow.abi.Pack("rollbackDefaultAdminDelay")
+// Solidity: function setClaimLimits((uint128,uint128) limits) returns()
+func (snapflowEscrow *SnapflowEscrow) PackSetClaimLimits(limits ClaimLimits) []byte {
+	enc, err := snapflowEscrow.abi.Pack("setClaimLimits", limits)
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackRollbackDefaultAdminDelay is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x0aa6220b.  This method will return an error
+// TryPackSetClaimLimits is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xb28896d6.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function rollbackDefaultAdminDelay() returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackRollbackDefaultAdminDelay() ([]byte, error) {
-	return snapflowEscrow.abi.Pack("rollbackDefaultAdminDelay")
-}
-
-// PackSetAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xe247a1e0.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function setAutoTopUp(address relayer, uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval) returns()
-func (snapflowEscrow *SnapflowEscrow) PackSetAutoTopUp(relayer common.Address, amount *big.Int, threshold *big.Int, maxRelayFee *big.Int, minInterval uint32) []byte {
-	enc, err := snapflowEscrow.abi.Pack("setAutoTopUp", relayer, amount, threshold, maxRelayFee, minInterval)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackSetAutoTopUp is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xe247a1e0.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function setAutoTopUp(address relayer, uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackSetAutoTopUp(relayer common.Address, amount *big.Int, threshold *big.Int, maxRelayFee *big.Int, minInterval uint32) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("setAutoTopUp", relayer, amount, threshold, maxRelayFee, minInterval)
+// Solidity: function setClaimLimits((uint128,uint128) limits) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackSetClaimLimits(limits ClaimLimits) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("setClaimLimits", limits)
 }
 
 // PackSetDepositCaps is the Go binding used to pack the parameters required for calling
@@ -2101,26 +1800,26 @@ func (snapflowEscrow *SnapflowEscrow) TryPackSetDepositCaps(caps DepositCaps) ([
 	return snapflowEscrow.abi.Pack("setDepositCaps", caps)
 }
 
-// PackSetPayoutAddress is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x33ea51a8.  This method will panic if any
+// PackSetFeeReceiver is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xefdcd974.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function setPayoutAddress(address payout) returns()
-func (snapflowEscrow *SnapflowEscrow) PackSetPayoutAddress(payout common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("setPayoutAddress", payout)
+// Solidity: function setFeeReceiver(address receiver) returns()
+func (snapflowEscrow *SnapflowEscrow) PackSetFeeReceiver(receiver common.Address) []byte {
+	enc, err := snapflowEscrow.abi.Pack("setFeeReceiver", receiver)
 	if err != nil {
 		panic(err)
 	}
 	return enc
 }
 
-// TryPackSetPayoutAddress is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x33ea51a8.  This method will return an error
+// TryPackSetFeeReceiver is the Go binding used to pack the parameters required for calling
+// the contract method with ID 0xefdcd974.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function setPayoutAddress(address payout) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackSetPayoutAddress(payout common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("setPayoutAddress", payout)
+// Solidity: function setFeeReceiver(address receiver) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackSetFeeReceiver(receiver common.Address) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("setFeeReceiver", receiver)
 }
 
 // PackSetPayoutAddressWithSig is the Go binding used to pack the parameters required for calling
@@ -2149,7 +1848,7 @@ func (snapflowEscrow *SnapflowEscrow) TryPackSetPayoutAddressWithSig(host common
 // the contract method with ID 0x5b5175d5.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint16,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address))
+// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address,uint128,uint128))
 func (snapflowEscrow *SnapflowEscrow) PackSignerOf(signer common.Address) []byte {
 	enc, err := snapflowEscrow.abi.Pack("signerOf", signer)
 	if err != nil {
@@ -2162,7 +1861,7 @@ func (snapflowEscrow *SnapflowEscrow) PackSignerOf(signer common.Address) []byte
 // the contract method with ID 0x5b5175d5.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint16,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address))
+// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address,uint128,uint128))
 func (snapflowEscrow *SnapflowEscrow) TryPackSignerOf(signer common.Address) ([]byte, error) {
 	return snapflowEscrow.abi.Pack("signerOf", signer)
 }
@@ -2170,7 +1869,7 @@ func (snapflowEscrow *SnapflowEscrow) TryPackSignerOf(signer common.Address) ([]
 // UnpackSignerOf is the Go binding that unpacks the parameters returned
 // from invoking the contract method with ID 0x5b5175d5.
 //
-// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint16,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address))
+// Solidity: function signerOf(address signer) view returns((address,uint64,bool,uint96,uint96,uint64,uint128,uint64,uint64,uint64,uint16,address,uint128,uint128))
 func (snapflowEscrow *SnapflowEscrow) UnpackSignerOf(data []byte) (SignerGrant, error) {
 	out, err := snapflowEscrow.abi.Unpack("signerOf", data)
 	if err != nil {
@@ -2251,12 +1950,12 @@ func (snapflowEscrow *SnapflowEscrow) UnpackSupportsInterface(data []byte) (bool
 }
 
 // PackSweepFees is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x8d4b5cd2.  This method will panic if any
+// the contract method with ID 0xd113b95c.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function sweepFees(address feeReceiver) returns()
-func (snapflowEscrow *SnapflowEscrow) PackSweepFees(feeReceiver common.Address) []byte {
-	enc, err := snapflowEscrow.abi.Pack("sweepFees", feeReceiver)
+// Solidity: function sweepFees() returns()
+func (snapflowEscrow *SnapflowEscrow) PackSweepFees() []byte {
+	enc, err := snapflowEscrow.abi.Pack("sweepFees")
 	if err != nil {
 		panic(err)
 	}
@@ -2264,12 +1963,12 @@ func (snapflowEscrow *SnapflowEscrow) PackSweepFees(feeReceiver common.Address) 
 }
 
 // TryPackSweepFees is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x8d4b5cd2.  This method will return an error
+// the contract method with ID 0xd113b95c.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function sweepFees(address feeReceiver) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackSweepFees(feeReceiver common.Address) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("sweepFees", feeReceiver)
+// Solidity: function sweepFees() returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackSweepFees() ([]byte, error) {
+	return snapflowEscrow.abi.Pack("sweepFees")
 }
 
 // PackThawSigner is the Go binding used to pack the parameters required for calling
@@ -2443,41 +2142,6 @@ func (snapflowEscrow *SnapflowEscrow) TryPackUnpause() ([]byte, error) {
 	return snapflowEscrow.abi.Pack("unpause")
 }
 
-// PackVoucherDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x0fd3e087.  This method will panic if any
-// invalid/nil inputs are passed.
-//
-// Solidity: function voucherDigest((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) PackVoucherDigest(voucher Voucher) []byte {
-	enc, err := snapflowEscrow.abi.Pack("voucherDigest", voucher)
-	if err != nil {
-		panic(err)
-	}
-	return enc
-}
-
-// TryPackVoucherDigest is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0x0fd3e087.  This method will return an error
-// if any inputs are invalid/nil.
-//
-// Solidity: function voucherDigest((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) TryPackVoucherDigest(voucher Voucher) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("voucherDigest", voucher)
-}
-
-// UnpackVoucherDigest is the Go binding that unpacks the parameters returned
-// from invoking the contract method with ID 0x0fd3e087.
-//
-// Solidity: function voucherDigest((address,address,address,uint16,bytes32,uint128,uint64,bytes32) voucher) view returns(bytes32)
-func (snapflowEscrow *SnapflowEscrow) UnpackVoucherDigest(data []byte) ([32]byte, error) {
-	out, err := snapflowEscrow.abi.Unpack("voucherDigest", data)
-	if err != nil {
-		return *new([32]byte), err
-	}
-	out0 := *abi.ConvertType(out[0], new([32]byte)).(*[32]byte)
-	return out0, nil
-}
-
 // PackWithdrawHost is the Go binding used to pack the parameters required for calling
 // the contract method with ID 0x10f614f9.  This method will panic if any
 // invalid/nil inputs are passed.
@@ -2501,12 +2165,12 @@ func (snapflowEscrow *SnapflowEscrow) TryPackWithdrawHost(host common.Address) (
 }
 
 // PackWithdrawHostWithSig is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xbce9f03a.  This method will panic if any
+// the contract method with ID 0xcb2323db.  This method will panic if any
 // invalid/nil inputs are passed.
 //
-// Solidity: function withdrawHostWithSig(address host, address payout, uint256 relayFee, uint256 deadline, bytes signature) returns()
-func (snapflowEscrow *SnapflowEscrow) PackWithdrawHostWithSig(host common.Address, payout common.Address, relayFee *big.Int, deadline *big.Int, signature []byte) []byte {
-	enc, err := snapflowEscrow.abi.Pack("withdrawHostWithSig", host, payout, relayFee, deadline, signature)
+// Solidity: function withdrawHostWithSig((address,address,uint256,uint256,uint256) withdrawal, bytes signature) returns()
+func (snapflowEscrow *SnapflowEscrow) PackWithdrawHostWithSig(withdrawal HostWithdrawal, signature []byte) []byte {
+	enc, err := snapflowEscrow.abi.Pack("withdrawHostWithSig", withdrawal, signature)
 	if err != nil {
 		panic(err)
 	}
@@ -2514,12 +2178,12 @@ func (snapflowEscrow *SnapflowEscrow) PackWithdrawHostWithSig(host common.Addres
 }
 
 // TryPackWithdrawHostWithSig is the Go binding used to pack the parameters required for calling
-// the contract method with ID 0xbce9f03a.  This method will return an error
+// the contract method with ID 0xcb2323db.  This method will return an error
 // if any inputs are invalid/nil.
 //
-// Solidity: function withdrawHostWithSig(address host, address payout, uint256 relayFee, uint256 deadline, bytes signature) returns()
-func (snapflowEscrow *SnapflowEscrow) TryPackWithdrawHostWithSig(host common.Address, payout common.Address, relayFee *big.Int, deadline *big.Int, signature []byte) ([]byte, error) {
-	return snapflowEscrow.abi.Pack("withdrawHostWithSig", host, payout, relayFee, deadline, signature)
+// Solidity: function withdrawHostWithSig((address,address,uint256,uint256,uint256) withdrawal, bytes signature) returns()
+func (snapflowEscrow *SnapflowEscrow) TryPackWithdrawHostWithSig(withdrawal HostWithdrawal, signature []byte) ([]byte, error) {
+	return snapflowEscrow.abi.Pack("withdrawHostWithSig", withdrawal, signature)
 }
 
 // PackWithdrawalDelay is the Go binding used to pack the parameters required for calling
@@ -2648,128 +2312,34 @@ func (snapflowEscrow *SnapflowEscrow) UnpackAccountUnblockedEvent(log *types.Log
 	return out, nil
 }
 
-// SnapflowEscrowAutoTopUpDisabled represents a AutoTopUpDisabled event raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpDisabled struct {
-	Customer common.Address
-	Raw      *types.Log // Blockchain specific contextual infos
+// SnapflowEscrowClaimLimitsSet represents a ClaimLimitsSet event raised by the SnapflowEscrow contract.
+type SnapflowEscrowClaimLimitsSet struct {
+	By           common.Address
+	GlobalHourly *big.Int
+	HostHourly   *big.Int
+	Raw          *types.Log // Blockchain specific contextual infos
 }
 
-const SnapflowEscrowAutoTopUpDisabledEventName = "AutoTopUpDisabled"
+const SnapflowEscrowClaimLimitsSetEventName = "ClaimLimitsSet"
 
 // ContractEventName returns the user-defined event name.
-func (SnapflowEscrowAutoTopUpDisabled) ContractEventName() string {
-	return SnapflowEscrowAutoTopUpDisabledEventName
+func (SnapflowEscrowClaimLimitsSet) ContractEventName() string {
+	return SnapflowEscrowClaimLimitsSetEventName
 }
 
-// UnpackAutoTopUpDisabledEvent is the Go binding that unpacks the event data emitted
+// UnpackClaimLimitsSetEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event AutoTopUpDisabled(address indexed customer)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpDisabledEvent(log *types.Log) (*SnapflowEscrowAutoTopUpDisabled, error) {
-	event := "AutoTopUpDisabled"
+// Solidity: event ClaimLimitsSet(address indexed by, uint128 globalHourly, uint128 hostHourly)
+func (snapflowEscrow *SnapflowEscrow) UnpackClaimLimitsSetEvent(log *types.Log) (*SnapflowEscrowClaimLimitsSet, error) {
+	event := "ClaimLimitsSet"
 	if len(log.Topics) == 0 {
 		return nil, bind.ErrNoEventSignature
 	}
 	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
 		return nil, bind.ErrEventSignatureMismatch
 	}
-	out := new(SnapflowEscrowAutoTopUpDisabled)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpExecuted represents a AutoTopUpExecuted event raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpExecuted struct {
-	Customer common.Address
-	Relayer  common.Address
-	Amount   *big.Int
-	RelayFee *big.Int
-	Raw      *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowAutoTopUpExecutedEventName = "AutoTopUpExecuted"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowAutoTopUpExecuted) ContractEventName() string {
-	return SnapflowEscrowAutoTopUpExecutedEventName
-}
-
-// UnpackAutoTopUpExecutedEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event AutoTopUpExecuted(address indexed customer, address indexed relayer, uint256 amount, uint256 relayFee)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpExecutedEvent(log *types.Log) (*SnapflowEscrowAutoTopUpExecuted, error) {
-	event := "AutoTopUpExecuted"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowAutoTopUpExecuted)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpSet represents a AutoTopUpSet event raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpSet struct {
-	Customer    common.Address
-	Relayer     common.Address
-	Amount      *big.Int
-	Threshold   *big.Int
-	MaxRelayFee *big.Int
-	MinInterval uint32
-	Raw         *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowAutoTopUpSetEventName = "AutoTopUpSet"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowAutoTopUpSet) ContractEventName() string {
-	return SnapflowEscrowAutoTopUpSetEventName
-}
-
-// UnpackAutoTopUpSetEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event AutoTopUpSet(address indexed customer, address indexed relayer, uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpSetEvent(log *types.Log) (*SnapflowEscrowAutoTopUpSet, error) {
-	event := "AutoTopUpSet"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowAutoTopUpSet)
+	out := new(SnapflowEscrowClaimLimitsSet)
 	if len(log.Data) > 0 {
 		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
 			return nil, err
@@ -2792,7 +2362,7 @@ func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpSetEvent(log *types.Log) (*
 type SnapflowEscrowClaimResult struct {
 	ChannelId [32]byte
 	Paid      *big.Int
-	Reason    uint8
+	Reason    []byte
 	Raw       *types.Log // Blockchain specific contextual infos
 }
 
@@ -2806,7 +2376,7 @@ func (SnapflowEscrowClaimResult) ContractEventName() string {
 // UnpackClaimResultEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event ClaimResult(bytes32 indexed channelId, uint128 paid, uint8 reason)
+// Solidity: event ClaimResult(bytes32 indexed channelId, uint128 paid, bytes reason)
 func (snapflowEscrow *SnapflowEscrow) UnpackClaimResultEvent(log *types.Log) (*SnapflowEscrowClaimResult, error) {
 	event := "ClaimResult"
 	if len(log.Topics) == 0 {
@@ -2836,15 +2406,16 @@ func (snapflowEscrow *SnapflowEscrow) UnpackClaimResultEvent(log *types.Log) (*S
 
 // SnapflowEscrowClaimed represents a Claimed event raised by the SnapflowEscrow contract.
 type SnapflowEscrowClaimed struct {
-	ChannelId   [32]byte
-	Customer    common.Address
-	Host        common.Address
-	Signer      common.Address
-	FeeReceiver common.Address
-	Paid        *big.Int
-	Fee         *big.Int
-	Claimed     *big.Int
-	Raw         *types.Log // Blockchain specific contextual infos
+	ChannelId        [32]byte
+	Customer         common.Address
+	Host             common.Address
+	Signer           common.Address
+	Paid             *big.Int
+	Fee              *big.Int
+	Claimed          *big.Int
+	CumulativeAmount *big.Int
+	Metadata         [32]byte
+	Raw              *types.Log // Blockchain specific contextual infos
 }
 
 const SnapflowEscrowClaimedEventName = "Claimed"
@@ -2857,7 +2428,7 @@ func (SnapflowEscrowClaimed) ContractEventName() string {
 // UnpackClaimedEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event Claimed(bytes32 indexed channelId, address indexed customer, address indexed host, address signer, address feeReceiver, uint128 paid, uint128 fee, uint128 claimed)
+// Solidity: event Claimed(bytes32 indexed channelId, address indexed customer, address indexed host, address signer, uint128 paid, uint128 fee, uint128 claimed, uint128 cumulativeAmount, bytes32 metadata)
 func (snapflowEscrow *SnapflowEscrow) UnpackClaimedEvent(log *types.Log) (*SnapflowEscrowClaimed, error) {
 	event := "Claimed"
 	if len(log.Topics) == 0 {
@@ -2955,182 +2526,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackClaimsFrozenEvent(log *types.Log) (*
 		return nil, bind.ErrEventSignatureMismatch
 	}
 	out := new(SnapflowEscrowClaimsFrozen)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowDefaultAdminDelayChangeCanceled represents a DefaultAdminDelayChangeCanceled event raised by the SnapflowEscrow contract.
-type SnapflowEscrowDefaultAdminDelayChangeCanceled struct {
-	Raw *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowDefaultAdminDelayChangeCanceledEventName = "DefaultAdminDelayChangeCanceled"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowDefaultAdminDelayChangeCanceled) ContractEventName() string {
-	return SnapflowEscrowDefaultAdminDelayChangeCanceledEventName
-}
-
-// UnpackDefaultAdminDelayChangeCanceledEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event DefaultAdminDelayChangeCanceled()
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminDelayChangeCanceledEvent(log *types.Log) (*SnapflowEscrowDefaultAdminDelayChangeCanceled, error) {
-	event := "DefaultAdminDelayChangeCanceled"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowDefaultAdminDelayChangeCanceled)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowDefaultAdminDelayChangeScheduled represents a DefaultAdminDelayChangeScheduled event raised by the SnapflowEscrow contract.
-type SnapflowEscrowDefaultAdminDelayChangeScheduled struct {
-	NewDelay       *big.Int
-	EffectSchedule *big.Int
-	Raw            *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowDefaultAdminDelayChangeScheduledEventName = "DefaultAdminDelayChangeScheduled"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowDefaultAdminDelayChangeScheduled) ContractEventName() string {
-	return SnapflowEscrowDefaultAdminDelayChangeScheduledEventName
-}
-
-// UnpackDefaultAdminDelayChangeScheduledEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event DefaultAdminDelayChangeScheduled(uint48 newDelay, uint48 effectSchedule)
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminDelayChangeScheduledEvent(log *types.Log) (*SnapflowEscrowDefaultAdminDelayChangeScheduled, error) {
-	event := "DefaultAdminDelayChangeScheduled"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowDefaultAdminDelayChangeScheduled)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowDefaultAdminTransferCanceled represents a DefaultAdminTransferCanceled event raised by the SnapflowEscrow contract.
-type SnapflowEscrowDefaultAdminTransferCanceled struct {
-	Raw *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowDefaultAdminTransferCanceledEventName = "DefaultAdminTransferCanceled"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowDefaultAdminTransferCanceled) ContractEventName() string {
-	return SnapflowEscrowDefaultAdminTransferCanceledEventName
-}
-
-// UnpackDefaultAdminTransferCanceledEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event DefaultAdminTransferCanceled()
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminTransferCanceledEvent(log *types.Log) (*SnapflowEscrowDefaultAdminTransferCanceled, error) {
-	event := "DefaultAdminTransferCanceled"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowDefaultAdminTransferCanceled)
-	if len(log.Data) > 0 {
-		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
-			return nil, err
-		}
-	}
-	var indexed abi.Arguments
-	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
-		if arg.Indexed {
-			indexed = append(indexed, arg)
-		}
-	}
-	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
-		return nil, err
-	}
-	out.Raw = log
-	return out, nil
-}
-
-// SnapflowEscrowDefaultAdminTransferScheduled represents a DefaultAdminTransferScheduled event raised by the SnapflowEscrow contract.
-type SnapflowEscrowDefaultAdminTransferScheduled struct {
-	NewAdmin       common.Address
-	AcceptSchedule *big.Int
-	Raw            *types.Log // Blockchain specific contextual infos
-}
-
-const SnapflowEscrowDefaultAdminTransferScheduledEventName = "DefaultAdminTransferScheduled"
-
-// ContractEventName returns the user-defined event name.
-func (SnapflowEscrowDefaultAdminTransferScheduled) ContractEventName() string {
-	return SnapflowEscrowDefaultAdminTransferScheduledEventName
-}
-
-// UnpackDefaultAdminTransferScheduledEvent is the Go binding that unpacks the event data emitted
-// by contract.
-//
-// Solidity: event DefaultAdminTransferScheduled(address indexed newAdmin, uint48 acceptSchedule)
-func (snapflowEscrow *SnapflowEscrow) UnpackDefaultAdminTransferScheduledEvent(log *types.Log) (*SnapflowEscrowDefaultAdminTransferScheduled, error) {
-	event := "DefaultAdminTransferScheduled"
-	if len(log.Topics) == 0 {
-		return nil, bind.ErrNoEventSignature
-	}
-	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
-		return nil, bind.ErrEventSignatureMismatch
-	}
-	out := new(SnapflowEscrowDefaultAdminTransferScheduled)
 	if len(log.Data) > 0 {
 		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
 			return nil, err
@@ -3283,6 +2678,51 @@ func (snapflowEscrow *SnapflowEscrow) UnpackEIP712DomainChangedEvent(log *types.
 	return out, nil
 }
 
+// SnapflowEscrowFeeReceiverSet represents a FeeReceiverSet event raised by the SnapflowEscrow contract.
+type SnapflowEscrowFeeReceiverSet struct {
+	Previous common.Address
+	Receiver common.Address
+	Raw      *types.Log // Blockchain specific contextual infos
+}
+
+const SnapflowEscrowFeeReceiverSetEventName = "FeeReceiverSet"
+
+// ContractEventName returns the user-defined event name.
+func (SnapflowEscrowFeeReceiverSet) ContractEventName() string {
+	return SnapflowEscrowFeeReceiverSetEventName
+}
+
+// UnpackFeeReceiverSetEvent is the Go binding that unpacks the event data emitted
+// by contract.
+//
+// Solidity: event FeeReceiverSet(address indexed previous, address indexed receiver)
+func (snapflowEscrow *SnapflowEscrow) UnpackFeeReceiverSetEvent(log *types.Log) (*SnapflowEscrowFeeReceiverSet, error) {
+	event := "FeeReceiverSet"
+	if len(log.Topics) == 0 {
+		return nil, bind.ErrNoEventSignature
+	}
+	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
+		return nil, bind.ErrEventSignatureMismatch
+	}
+	out := new(SnapflowEscrowFeeReceiverSet)
+	if len(log.Data) > 0 {
+		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
+			return nil, err
+		}
+	}
+	var indexed abi.Arguments
+	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
+		if arg.Indexed {
+			indexed = append(indexed, arg)
+		}
+	}
+	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
+		return nil, err
+	}
+	out.Raw = log
+	return out, nil
+}
+
 // SnapflowEscrowFeesSwept represents a FeesSwept event raised by the SnapflowEscrow contract.
 type SnapflowEscrowFeesSwept struct {
 	FeeReceiver common.Address
@@ -3330,9 +2770,10 @@ func (snapflowEscrow *SnapflowEscrow) UnpackFeesSweptEvent(log *types.Log) (*Sna
 
 // SnapflowEscrowFrozen represents a Frozen event raised by the SnapflowEscrow contract.
 type SnapflowEscrowFrozen struct {
-	Account common.Address
-	Amount  *big.Int
-	Raw     *types.Log // Blockchain specific contextual infos
+	Account    common.Address
+	Amount     *big.Int
+	HostAmount *big.Int
+	Raw        *types.Log // Blockchain specific contextual infos
 }
 
 const SnapflowEscrowFrozenEventName = "Frozen"
@@ -3345,7 +2786,7 @@ func (SnapflowEscrowFrozen) ContractEventName() string {
 // UnpackFrozenEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event Frozen(address indexed account, uint256 amount)
+// Solidity: event Frozen(address indexed account, uint256 amount, uint256 hostAmount)
 func (snapflowEscrow *SnapflowEscrow) UnpackFrozenEvent(log *types.Log) (*SnapflowEscrowFrozen, error) {
 	event := "Frozen"
 	if len(log.Topics) == 0 {
@@ -3375,9 +2816,10 @@ func (snapflowEscrow *SnapflowEscrow) UnpackFrozenEvent(log *types.Log) (*Snapfl
 
 // SnapflowEscrowFrozenReleased represents a FrozenReleased event raised by the SnapflowEscrow contract.
 type SnapflowEscrowFrozenReleased struct {
-	Account common.Address
-	Amount  *big.Int
-	Raw     *types.Log // Blockchain specific contextual infos
+	Account    common.Address
+	Amount     *big.Int
+	HostAmount *big.Int
+	Raw        *types.Log // Blockchain specific contextual infos
 }
 
 const SnapflowEscrowFrozenReleasedEventName = "FrozenReleased"
@@ -3390,7 +2832,7 @@ func (SnapflowEscrowFrozenReleased) ContractEventName() string {
 // UnpackFrozenReleasedEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event FrozenReleased(address indexed account, uint256 amount)
+// Solidity: event FrozenReleased(address indexed account, uint256 amount, uint256 hostAmount)
 func (snapflowEscrow *SnapflowEscrow) UnpackFrozenReleasedEvent(log *types.Log) (*SnapflowEscrowFrozenReleased, error) {
 	event := "FrozenReleased"
 	if len(log.Topics) == 0 {
@@ -3535,6 +2977,98 @@ func (snapflowEscrow *SnapflowEscrow) UnpackPayoutAddressSetEvent(log *types.Log
 		return nil, bind.ErrEventSignatureMismatch
 	}
 	out := new(SnapflowEscrowPayoutAddressSet)
+	if len(log.Data) > 0 {
+		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
+			return nil, err
+		}
+	}
+	var indexed abi.Arguments
+	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
+		if arg.Indexed {
+			indexed = append(indexed, arg)
+		}
+	}
+	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
+		return nil, err
+	}
+	out.Raw = log
+	return out, nil
+}
+
+// SnapflowEscrowPayoutChangeCancelled represents a PayoutChangeCancelled event raised by the SnapflowEscrow contract.
+type SnapflowEscrowPayoutChangeCancelled struct {
+	Host    common.Address
+	Pending common.Address
+	Raw     *types.Log // Blockchain specific contextual infos
+}
+
+const SnapflowEscrowPayoutChangeCancelledEventName = "PayoutChangeCancelled"
+
+// ContractEventName returns the user-defined event name.
+func (SnapflowEscrowPayoutChangeCancelled) ContractEventName() string {
+	return SnapflowEscrowPayoutChangeCancelledEventName
+}
+
+// UnpackPayoutChangeCancelledEvent is the Go binding that unpacks the event data emitted
+// by contract.
+//
+// Solidity: event PayoutChangeCancelled(address indexed host, address pending)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutChangeCancelledEvent(log *types.Log) (*SnapflowEscrowPayoutChangeCancelled, error) {
+	event := "PayoutChangeCancelled"
+	if len(log.Topics) == 0 {
+		return nil, bind.ErrNoEventSignature
+	}
+	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
+		return nil, bind.ErrEventSignatureMismatch
+	}
+	out := new(SnapflowEscrowPayoutChangeCancelled)
+	if len(log.Data) > 0 {
+		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
+			return nil, err
+		}
+	}
+	var indexed abi.Arguments
+	for _, arg := range snapflowEscrow.abi.Events[event].Inputs {
+		if arg.Indexed {
+			indexed = append(indexed, arg)
+		}
+	}
+	if err := abi.ParseTopics(out, indexed, log.Topics[1:]); err != nil {
+		return nil, err
+	}
+	out.Raw = log
+	return out, nil
+}
+
+// SnapflowEscrowPayoutChangeScheduled represents a PayoutChangeScheduled event raised by the SnapflowEscrow contract.
+type SnapflowEscrowPayoutChangeScheduled struct {
+	Host        common.Address
+	Current     common.Address
+	Pending     common.Address
+	EffectiveAt uint64
+	Raw         *types.Log // Blockchain specific contextual infos
+}
+
+const SnapflowEscrowPayoutChangeScheduledEventName = "PayoutChangeScheduled"
+
+// ContractEventName returns the user-defined event name.
+func (SnapflowEscrowPayoutChangeScheduled) ContractEventName() string {
+	return SnapflowEscrowPayoutChangeScheduledEventName
+}
+
+// UnpackPayoutChangeScheduledEvent is the Go binding that unpacks the event data emitted
+// by contract.
+//
+// Solidity: event PayoutChangeScheduled(address indexed host, address current, address pending, uint64 effectiveAt)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutChangeScheduledEvent(log *types.Log) (*SnapflowEscrowPayoutChangeScheduled, error) {
+	event := "PayoutChangeScheduled"
+	if len(log.Topics) == 0 {
+		return nil, bind.ErrNoEventSignature
+	}
+	if log.Topics[0] != snapflowEscrow.abi.Events[event].ID {
+		return nil, bind.ErrEventSignatureMismatch
+	}
+	out := new(SnapflowEscrowPayoutChangeScheduled)
 	if len(log.Data) > 0 {
 		if err := snapflowEscrow.abi.UnpackIntoInterface(out, event, log.Data); err != nil {
 			return nil, err
@@ -3742,8 +3276,8 @@ type SnapflowEscrowSignerAuthorized struct {
 	Customer  common.Address
 	Signer    common.Address
 	HourlyCap *big.Int
+	SpendCap  *big.Int
 	Expiry    uint64
-	MaxFeeBps uint16
 	Host      common.Address
 	Raw       *types.Log // Blockchain specific contextual infos
 }
@@ -3758,7 +3292,7 @@ func (SnapflowEscrowSignerAuthorized) ContractEventName() string {
 // UnpackSignerAuthorizedEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event SignerAuthorized(address indexed customer, address indexed signer, uint96 hourlyCap, uint64 expiry, uint16 maxFeeBps, address host)
+// Solidity: event SignerAuthorized(address indexed customer, address indexed signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry, address host)
 func (snapflowEscrow *SnapflowEscrow) UnpackSignerAuthorizedEvent(log *types.Log) (*SnapflowEscrowSignerAuthorized, error) {
 	event := "SignerAuthorized"
 	if len(log.Topics) == 0 {
@@ -3838,6 +3372,7 @@ type SnapflowEscrowSignerLimitRaised struct {
 	Customer  common.Address
 	Signer    common.Address
 	HourlyCap *big.Int
+	SpendCap  *big.Int
 	Expiry    uint64
 	Raw       *types.Log // Blockchain specific contextual infos
 }
@@ -3852,7 +3387,7 @@ func (SnapflowEscrowSignerLimitRaised) ContractEventName() string {
 // UnpackSignerLimitRaisedEvent is the Go binding that unpacks the event data emitted
 // by contract.
 //
-// Solidity: event SignerLimitRaised(address indexed customer, address indexed signer, uint96 hourlyCap, uint64 expiry)
+// Solidity: event SignerLimitRaised(address indexed customer, address indexed signer, uint96 hourlyCap, uint128 spendCap, uint64 expiry)
 func (snapflowEscrow *SnapflowEscrow) UnpackSignerLimitRaisedEvent(log *types.Log) (*SnapflowEscrowSignerLimitRaised, error) {
 	event := "SignerLimitRaised"
 	if len(log.Topics) == 0 {
@@ -4203,15 +3738,6 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccessControlBadConfirmation"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackAccessControlBadConfirmationError(raw[4:])
 	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccessControlEnforcedDefaultAdminDelay"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAccessControlEnforcedDefaultAdminDelayError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccessControlEnforcedDefaultAdminRules"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAccessControlEnforcedDefaultAdminRulesError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccessControlInvalidDefaultAdmin"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAccessControlInvalidDefaultAdminError(raw[4:])
-	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccessControlUnauthorizedAccount"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackAccessControlUnauthorizedAccountError(raw[4:])
 	}
@@ -4221,20 +3747,8 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AccountNotBlocked"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackAccountNotBlockedError(raw[4:])
 	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AdminDelayTooShort"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAdminDelayTooShortError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AutoTopUpIntervalTooShort"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAutoTopUpIntervalTooShortError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AutoTopUpNotEnabled"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAutoTopUpNotEnabledError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AutoTopUpNotNeeded"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAutoTopUpNotNeededError(raw[4:])
-	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AutoTopUpTooSoon"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackAutoTopUpTooSoonError(raw[4:])
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["AdminRoleLocked"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackAdminRoleLockedError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["BatchTooLarge"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackBatchTooLargeError(raw[4:])
@@ -4244,6 +3758,9 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["Blocked"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackBlockedError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["ClaimItemOutOfGas"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackClaimItemOutOfGasError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["ClaimWindowOutOfRange"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackClaimWindowOutOfRangeError(raw[4:])
@@ -4272,11 +3789,17 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["EnforcedPause"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackEnforcedPauseError(raw[4:])
 	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["EscrowInsolvent"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackEscrowInsolventError(raw[4:])
+	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["ExpectedPause"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackExpectedPauseError(raw[4:])
 	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["FeeAboveSignerLimit"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackFeeAboveSignerLimitError(raw[4:])
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["GlobalClaimLimitReached"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackGlobalClaimLimitReachedError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["HostClaimLimitReached"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackHostClaimLimitReachedError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["HostWithdrawalSignatureExpired"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackHostWithdrawalSignatureExpiredError(raw[4:])
@@ -4284,17 +3807,38 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InsufficientBalance"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInsufficientBalanceError(raw[4:])
 	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InsufficientBatchGas"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInsufficientBatchGasError(raw[4:])
+	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InsufficientFreeBalance"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInsufficientFreeBalanceError(raw[4:])
 	}
-	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidAutoTopUpRelayer"].ID.Bytes()[:4]) {
-		return snapflowEscrow.UnpackInvalidAutoTopUpRelayerError(raw[4:])
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidClaimLimits"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidClaimLimitsError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidDepositCaps"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidDepositCapsError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidFeeReceiver"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidFeeReceiverError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidHostWithdrawalNonce"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidHostWithdrawalNonceError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidHostWithdrawalSignature"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInvalidHostWithdrawalSignatureError(raw[4:])
 	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidPayout"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidPayoutError(raw[4:])
+	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidPayoutSignature"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInvalidPayoutSignatureError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidPlatformMarkup"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidPlatformMarkupError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidRoles"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackInvalidRolesError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidShortString"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInvalidShortStringError(raw[4:])
@@ -4314,6 +3858,9 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["InvalidVoucherTerms"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackInvalidVoucherTermsError(raw[4:])
 	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["NoPayoutChangePending"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackNoPayoutChangePendingError(raw[4:])
+	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["NoSurplus"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackNoSurplusError(raw[4:])
 	}
@@ -4329,14 +3876,26 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["NothingToWithdraw"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackNothingToWithdrawError(raw[4:])
 	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["PayoutChangeDelayOutOfRange"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackPayoutChangeDelayOutOfRangeError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["PayoutNotSet"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackPayoutNotSetError(raw[4:])
+	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["PayoutSignatureExpired"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackPayoutSignatureExpiredError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["PayoutUnchanged"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackPayoutUnchangedError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["ReentrancyGuardReentrantCall"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackReentrancyGuardReentrantCallError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["RelayFeeTooHigh"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackRelayFeeTooHighError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["RelayerMismatch"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackRelayerMismatchError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["SafeCastOverflowedUintDowncast"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackSafeCastOverflowedUintDowncastError(raw[4:])
@@ -4367,6 +3926,9 @@ func (snapflowEscrow *SnapflowEscrow) UnpackError(raw []byte) (any, error) {
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["SignerProofExpired"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackSignerProofExpiredError(raw[4:])
+	}
+	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["SignerSpendCapReached"].ID.Bytes()[:4]) {
+		return snapflowEscrow.UnpackSignerSpendCapReachedError(raw[4:])
 	}
 	if bytes.Equal(raw[:4], snapflowEscrow.abi.Errors["SignerStillThawing"].ID.Bytes()[:4]) {
 		return snapflowEscrow.UnpackSignerStillThawingError(raw[4:])
@@ -4416,77 +3978,6 @@ func SnapflowEscrowAccessControlBadConfirmationErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackAccessControlBadConfirmationError(raw []byte) (*SnapflowEscrowAccessControlBadConfirmation, error) {
 	out := new(SnapflowEscrowAccessControlBadConfirmation)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AccessControlBadConfirmation", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAccessControlEnforcedDefaultAdminDelay represents a AccessControlEnforcedDefaultAdminDelay error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAccessControlEnforcedDefaultAdminDelay struct {
-	Schedule *big.Int
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AccessControlEnforcedDefaultAdminDelay(uint48 schedule)
-func SnapflowEscrowAccessControlEnforcedDefaultAdminDelayErrorID() common.Hash {
-	return common.HexToHash("0x19ca5ebb8fb33f00e502c9392eddab1501674629178bf69b853cf037aaf4bb5d")
-}
-
-// UnpackAccessControlEnforcedDefaultAdminDelayError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AccessControlEnforcedDefaultAdminDelay(uint48 schedule)
-func (snapflowEscrow *SnapflowEscrow) UnpackAccessControlEnforcedDefaultAdminDelayError(raw []byte) (*SnapflowEscrowAccessControlEnforcedDefaultAdminDelay, error) {
-	out := new(SnapflowEscrowAccessControlEnforcedDefaultAdminDelay)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AccessControlEnforcedDefaultAdminDelay", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAccessControlEnforcedDefaultAdminRules represents a AccessControlEnforcedDefaultAdminRules error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAccessControlEnforcedDefaultAdminRules struct {
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AccessControlEnforcedDefaultAdminRules()
-func SnapflowEscrowAccessControlEnforcedDefaultAdminRulesErrorID() common.Hash {
-	return common.HexToHash("0x3fc3c27ae3db78c81b8f6e685172134623efa268ee8cd8d54be38ad2a74fc13b")
-}
-
-// UnpackAccessControlEnforcedDefaultAdminRulesError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AccessControlEnforcedDefaultAdminRules()
-func (snapflowEscrow *SnapflowEscrow) UnpackAccessControlEnforcedDefaultAdminRulesError(raw []byte) (*SnapflowEscrowAccessControlEnforcedDefaultAdminRules, error) {
-	out := new(SnapflowEscrowAccessControlEnforcedDefaultAdminRules)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AccessControlEnforcedDefaultAdminRules", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAccessControlInvalidDefaultAdmin represents a AccessControlInvalidDefaultAdmin error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAccessControlInvalidDefaultAdmin struct {
-	DefaultAdmin common.Address
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AccessControlInvalidDefaultAdmin(address defaultAdmin)
-func SnapflowEscrowAccessControlInvalidDefaultAdminErrorID() common.Hash {
-	return common.HexToHash("0xc22c8022f2a840d6b6a9f113407715f5bbd4e88c1b0dd9434dc00700ba609ed4")
-}
-
-// UnpackAccessControlInvalidDefaultAdminError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AccessControlInvalidDefaultAdmin(address defaultAdmin)
-func (snapflowEscrow *SnapflowEscrow) UnpackAccessControlInvalidDefaultAdminError(raw []byte) (*SnapflowEscrowAccessControlInvalidDefaultAdmin, error) {
-	out := new(SnapflowEscrowAccessControlInvalidDefaultAdmin)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AccessControlInvalidDefaultAdmin", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -4567,125 +4058,24 @@ func (snapflowEscrow *SnapflowEscrow) UnpackAccountNotBlockedError(raw []byte) (
 	return out, nil
 }
 
-// SnapflowEscrowAdminDelayTooShort represents a AdminDelayTooShort error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAdminDelayTooShort struct {
-	Delay    *big.Int
-	MinDelay *big.Int
+// SnapflowEscrowAdminRoleLocked represents a AdminRoleLocked error raised by the SnapflowEscrow contract.
+type SnapflowEscrowAdminRoleLocked struct {
 }
 
 // ErrorID returns the hash of canonical representation of the error's signature.
 //
-// Solidity: error AdminDelayTooShort(uint48 delay, uint48 minDelay)
-func SnapflowEscrowAdminDelayTooShortErrorID() common.Hash {
-	return common.HexToHash("0x856ca1db85b7a75bcbfce54b699aa287b1f6bab1acd39147b65a9c715ddb13e9")
+// Solidity: error AdminRoleLocked()
+func SnapflowEscrowAdminRoleLockedErrorID() common.Hash {
+	return common.HexToHash("0xa8879b98d1cb82a332ca41abd4dbf0142d6b7ba4f2babcd28778fa53d70c7f53")
 }
 
-// UnpackAdminDelayTooShortError is the Go binding used to decode the provided
+// UnpackAdminRoleLockedError is the Go binding used to decode the provided
 // error data into the corresponding Go error struct.
 //
-// Solidity: error AdminDelayTooShort(uint48 delay, uint48 minDelay)
-func (snapflowEscrow *SnapflowEscrow) UnpackAdminDelayTooShortError(raw []byte) (*SnapflowEscrowAdminDelayTooShort, error) {
-	out := new(SnapflowEscrowAdminDelayTooShort)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AdminDelayTooShort", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpIntervalTooShort represents a AutoTopUpIntervalTooShort error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpIntervalTooShort struct {
-	Interval    uint32
-	MinInterval uint32
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AutoTopUpIntervalTooShort(uint32 interval, uint32 minInterval)
-func SnapflowEscrowAutoTopUpIntervalTooShortErrorID() common.Hash {
-	return common.HexToHash("0x91b3c8a8452c821aeb695e5a233fa8fadb5c146e35519cdaae09e5710baa930c")
-}
-
-// UnpackAutoTopUpIntervalTooShortError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AutoTopUpIntervalTooShort(uint32 interval, uint32 minInterval)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpIntervalTooShortError(raw []byte) (*SnapflowEscrowAutoTopUpIntervalTooShort, error) {
-	out := new(SnapflowEscrowAutoTopUpIntervalTooShort)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AutoTopUpIntervalTooShort", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpNotEnabled represents a AutoTopUpNotEnabled error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpNotEnabled struct {
-	Customer common.Address
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AutoTopUpNotEnabled(address customer)
-func SnapflowEscrowAutoTopUpNotEnabledErrorID() common.Hash {
-	return common.HexToHash("0x55449dd74549fa0544dd069eb799772293866a008cfaec61251aa21f36aa7fd8")
-}
-
-// UnpackAutoTopUpNotEnabledError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AutoTopUpNotEnabled(address customer)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpNotEnabledError(raw []byte) (*SnapflowEscrowAutoTopUpNotEnabled, error) {
-	out := new(SnapflowEscrowAutoTopUpNotEnabled)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AutoTopUpNotEnabled", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpNotNeeded represents a AutoTopUpNotNeeded error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpNotNeeded struct {
-	Customer  common.Address
-	Available *big.Int
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AutoTopUpNotNeeded(address customer, uint256 available)
-func SnapflowEscrowAutoTopUpNotNeededErrorID() common.Hash {
-	return common.HexToHash("0xbb043c129a09d5e485ddc91deafaac71e2a13f71f8afe6ed381d11836208dd41")
-}
-
-// UnpackAutoTopUpNotNeededError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AutoTopUpNotNeeded(address customer, uint256 available)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpNotNeededError(raw []byte) (*SnapflowEscrowAutoTopUpNotNeeded, error) {
-	out := new(SnapflowEscrowAutoTopUpNotNeeded)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AutoTopUpNotNeeded", raw); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// SnapflowEscrowAutoTopUpTooSoon represents a AutoTopUpTooSoon error raised by the SnapflowEscrow contract.
-type SnapflowEscrowAutoTopUpTooSoon struct {
-	Customer common.Address
-	NextAt   uint64
-}
-
-// ErrorID returns the hash of canonical representation of the error's signature.
-//
-// Solidity: error AutoTopUpTooSoon(address customer, uint64 nextAt)
-func SnapflowEscrowAutoTopUpTooSoonErrorID() common.Hash {
-	return common.HexToHash("0x447f02c1c9f37861d776940c343d61e814c2a2a5fbf77bfd6c00797d0a56a7d0")
-}
-
-// UnpackAutoTopUpTooSoonError is the Go binding used to decode the provided
-// error data into the corresponding Go error struct.
-//
-// Solidity: error AutoTopUpTooSoon(address customer, uint64 nextAt)
-func (snapflowEscrow *SnapflowEscrow) UnpackAutoTopUpTooSoonError(raw []byte) (*SnapflowEscrowAutoTopUpTooSoon, error) {
-	out := new(SnapflowEscrowAutoTopUpTooSoon)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AutoTopUpTooSoon", raw); err != nil {
+// Solidity: error AdminRoleLocked()
+func (snapflowEscrow *SnapflowEscrow) UnpackAdminRoleLockedError(raw []byte) (*SnapflowEscrowAdminRoleLocked, error) {
+	out := new(SnapflowEscrowAdminRoleLocked)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "AdminRoleLocked", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -4760,6 +4150,29 @@ func SnapflowEscrowBlockedErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackBlockedError(raw []byte) (*SnapflowEscrowBlocked, error) {
 	out := new(SnapflowEscrowBlocked)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "Blocked", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowClaimItemOutOfGas represents a ClaimItemOutOfGas error raised by the SnapflowEscrow contract.
+type SnapflowEscrowClaimItemOutOfGas struct {
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error ClaimItemOutOfGas()
+func SnapflowEscrowClaimItemOutOfGasErrorID() common.Hash {
+	return common.HexToHash("0x29161b5931c511f866a3e3254393a042fa9b72d29ad96d79eeafb808aaa85e67")
+}
+
+// UnpackClaimItemOutOfGasError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error ClaimItemOutOfGas()
+func (snapflowEscrow *SnapflowEscrow) UnpackClaimItemOutOfGasError(raw []byte) (*SnapflowEscrowClaimItemOutOfGas, error) {
+	out := new(SnapflowEscrowClaimItemOutOfGas)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "ClaimItemOutOfGas", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -4979,6 +4392,31 @@ func (snapflowEscrow *SnapflowEscrow) UnpackEnforcedPauseError(raw []byte) (*Sna
 	return out, nil
 }
 
+// SnapflowEscrowEscrowInsolvent represents a EscrowInsolvent error raised by the SnapflowEscrow contract.
+type SnapflowEscrowEscrowInsolvent struct {
+	Balance *big.Int
+	Held    *big.Int
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error EscrowInsolvent(uint256 balance, uint256 held)
+func SnapflowEscrowEscrowInsolventErrorID() common.Hash {
+	return common.HexToHash("0xd36a94cf40848b92ad2b847435f6140d0302f7d480079d8f455ebe90dbc71927")
+}
+
+// UnpackEscrowInsolventError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error EscrowInsolvent(uint256 balance, uint256 held)
+func (snapflowEscrow *SnapflowEscrow) UnpackEscrowInsolventError(raw []byte) (*SnapflowEscrowEscrowInsolvent, error) {
+	out := new(SnapflowEscrowEscrowInsolvent)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "EscrowInsolvent", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SnapflowEscrowExpectedPause represents a ExpectedPause error raised by the SnapflowEscrow contract.
 type SnapflowEscrowExpectedPause struct {
 }
@@ -5002,26 +4440,48 @@ func (snapflowEscrow *SnapflowEscrow) UnpackExpectedPauseError(raw []byte) (*Sna
 	return out, nil
 }
 
-// SnapflowEscrowFeeAboveSignerLimit represents a FeeAboveSignerLimit error raised by the SnapflowEscrow contract.
-type SnapflowEscrowFeeAboveSignerLimit struct {
-	FeeBps    uint16
-	MaxFeeBps uint16
+// SnapflowEscrowGlobalClaimLimitReached represents a GlobalClaimLimitReached error raised by the SnapflowEscrow contract.
+type SnapflowEscrowGlobalClaimLimitReached struct {
 }
 
 // ErrorID returns the hash of canonical representation of the error's signature.
 //
-// Solidity: error FeeAboveSignerLimit(uint16 feeBps, uint16 maxFeeBps)
-func SnapflowEscrowFeeAboveSignerLimitErrorID() common.Hash {
-	return common.HexToHash("0x8d555f748b1c21809dffa6d93e6af4342c6470d9256ba8f063d2e22a43781b88")
+// Solidity: error GlobalClaimLimitReached()
+func SnapflowEscrowGlobalClaimLimitReachedErrorID() common.Hash {
+	return common.HexToHash("0x35bbc0bf34b4246c6ec55a3b7333d4c92b9e3969331964d9dee1b62be302b980")
 }
 
-// UnpackFeeAboveSignerLimitError is the Go binding used to decode the provided
+// UnpackGlobalClaimLimitReachedError is the Go binding used to decode the provided
 // error data into the corresponding Go error struct.
 //
-// Solidity: error FeeAboveSignerLimit(uint16 feeBps, uint16 maxFeeBps)
-func (snapflowEscrow *SnapflowEscrow) UnpackFeeAboveSignerLimitError(raw []byte) (*SnapflowEscrowFeeAboveSignerLimit, error) {
-	out := new(SnapflowEscrowFeeAboveSignerLimit)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "FeeAboveSignerLimit", raw); err != nil {
+// Solidity: error GlobalClaimLimitReached()
+func (snapflowEscrow *SnapflowEscrow) UnpackGlobalClaimLimitReachedError(raw []byte) (*SnapflowEscrowGlobalClaimLimitReached, error) {
+	out := new(SnapflowEscrowGlobalClaimLimitReached)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "GlobalClaimLimitReached", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowHostClaimLimitReached represents a HostClaimLimitReached error raised by the SnapflowEscrow contract.
+type SnapflowEscrowHostClaimLimitReached struct {
+	Host common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error HostClaimLimitReached(address host)
+func SnapflowEscrowHostClaimLimitReachedErrorID() common.Hash {
+	return common.HexToHash("0xd7e8af99eda8c163a1dafb05afef2888e67866b71fdb09d04a1de829d24f7f49")
+}
+
+// UnpackHostClaimLimitReachedError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error HostClaimLimitReached(address host)
+func (snapflowEscrow *SnapflowEscrow) UnpackHostClaimLimitReachedError(raw []byte) (*SnapflowEscrowHostClaimLimitReached, error) {
+	out := new(SnapflowEscrowHostClaimLimitReached)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "HostClaimLimitReached", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -5075,6 +4535,30 @@ func (snapflowEscrow *SnapflowEscrow) UnpackInsufficientBalanceError(raw []byte)
 	return out, nil
 }
 
+// SnapflowEscrowInsufficientBatchGas represents a InsufficientBatchGas error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInsufficientBatchGas struct {
+	Index *big.Int
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InsufficientBatchGas(uint256 index)
+func SnapflowEscrowInsufficientBatchGasErrorID() common.Hash {
+	return common.HexToHash("0xd4aed97056da27305c0599d6c66887a81a92878881f9e46f9d5eea98b1a8562c")
+}
+
+// UnpackInsufficientBatchGasError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InsufficientBatchGas(uint256 index)
+func (snapflowEscrow *SnapflowEscrow) UnpackInsufficientBatchGasError(raw []byte) (*SnapflowEscrowInsufficientBatchGas, error) {
+	out := new(SnapflowEscrowInsufficientBatchGas)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InsufficientBatchGas", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SnapflowEscrowInsufficientFreeBalance represents a InsufficientFreeBalance error raised by the SnapflowEscrow contract.
 type SnapflowEscrowInsufficientFreeBalance struct {
 	Account   common.Address
@@ -5101,25 +4585,97 @@ func (snapflowEscrow *SnapflowEscrow) UnpackInsufficientFreeBalanceError(raw []b
 	return out, nil
 }
 
-// SnapflowEscrowInvalidAutoTopUpRelayer represents a InvalidAutoTopUpRelayer error raised by the SnapflowEscrow contract.
-type SnapflowEscrowInvalidAutoTopUpRelayer struct {
-	Relayer common.Address
+// SnapflowEscrowInvalidClaimLimits represents a InvalidClaimLimits error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidClaimLimits struct {
 }
 
 // ErrorID returns the hash of canonical representation of the error's signature.
 //
-// Solidity: error InvalidAutoTopUpRelayer(address relayer)
-func SnapflowEscrowInvalidAutoTopUpRelayerErrorID() common.Hash {
-	return common.HexToHash("0xfca19d75af54981106f1312fed3ff8447d8f0bcb66ea962e6e1572b46a800a7c")
+// Solidity: error InvalidClaimLimits()
+func SnapflowEscrowInvalidClaimLimitsErrorID() common.Hash {
+	return common.HexToHash("0x50e303b90365b44c5b367605aa0390f80f4dbe286679f8d7f9f3e43123705406")
 }
 
-// UnpackInvalidAutoTopUpRelayerError is the Go binding used to decode the provided
+// UnpackInvalidClaimLimitsError is the Go binding used to decode the provided
 // error data into the corresponding Go error struct.
 //
-// Solidity: error InvalidAutoTopUpRelayer(address relayer)
-func (snapflowEscrow *SnapflowEscrow) UnpackInvalidAutoTopUpRelayerError(raw []byte) (*SnapflowEscrowInvalidAutoTopUpRelayer, error) {
-	out := new(SnapflowEscrowInvalidAutoTopUpRelayer)
-	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidAutoTopUpRelayer", raw); err != nil {
+// Solidity: error InvalidClaimLimits()
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidClaimLimitsError(raw []byte) (*SnapflowEscrowInvalidClaimLimits, error) {
+	out := new(SnapflowEscrowInvalidClaimLimits)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidClaimLimits", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowInvalidDepositCaps represents a InvalidDepositCaps error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidDepositCaps struct {
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidDepositCaps()
+func SnapflowEscrowInvalidDepositCapsErrorID() common.Hash {
+	return common.HexToHash("0x14bc83b6da6d512f867507b1c923395f176a3d942a505f8f1bb74d0754ecd369")
+}
+
+// UnpackInvalidDepositCapsError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidDepositCaps()
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidDepositCapsError(raw []byte) (*SnapflowEscrowInvalidDepositCaps, error) {
+	out := new(SnapflowEscrowInvalidDepositCaps)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidDepositCaps", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowInvalidFeeReceiver represents a InvalidFeeReceiver error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidFeeReceiver struct {
+	Receiver common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidFeeReceiver(address receiver)
+func SnapflowEscrowInvalidFeeReceiverErrorID() common.Hash {
+	return common.HexToHash("0xcb9339d52d6439ab53c61e947fab873ae1d39de167aa945b8308c6df3907562d")
+}
+
+// UnpackInvalidFeeReceiverError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidFeeReceiver(address receiver)
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidFeeReceiverError(raw []byte) (*SnapflowEscrowInvalidFeeReceiver, error) {
+	out := new(SnapflowEscrowInvalidFeeReceiver)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidFeeReceiver", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowInvalidHostWithdrawalNonce represents a InvalidHostWithdrawalNonce error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidHostWithdrawalNonce struct {
+	Host          common.Address
+	Nonce         *big.Int
+	ExpectedNonce *big.Int
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidHostWithdrawalNonce(address host, uint256 nonce, uint256 expectedNonce)
+func SnapflowEscrowInvalidHostWithdrawalNonceErrorID() common.Hash {
+	return common.HexToHash("0x922f4ec410797528d86d24d62f890a14fb1513521a4bc86205342ea7aa03a1ff")
+}
+
+// UnpackInvalidHostWithdrawalNonceError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidHostWithdrawalNonce(address host, uint256 nonce, uint256 expectedNonce)
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidHostWithdrawalNonceError(raw []byte) (*SnapflowEscrowInvalidHostWithdrawalNonce, error) {
+	out := new(SnapflowEscrowInvalidHostWithdrawalNonce)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidHostWithdrawalNonce", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -5149,6 +4705,30 @@ func (snapflowEscrow *SnapflowEscrow) UnpackInvalidHostWithdrawalSignatureError(
 	return out, nil
 }
 
+// SnapflowEscrowInvalidPayout represents a InvalidPayout error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidPayout struct {
+	Payout common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidPayout(address payout)
+func SnapflowEscrowInvalidPayoutErrorID() common.Hash {
+	return common.HexToHash("0x5360a43bca02546148ef2b3543bf953087f5738bb778e29610f477bbc6c1f4c6")
+}
+
+// UnpackInvalidPayoutError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidPayout(address payout)
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidPayoutError(raw []byte) (*SnapflowEscrowInvalidPayout, error) {
+	out := new(SnapflowEscrowInvalidPayout)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidPayout", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SnapflowEscrowInvalidPayoutSignature represents a InvalidPayoutSignature error raised by the SnapflowEscrow contract.
 type SnapflowEscrowInvalidPayoutSignature struct {
 	Host common.Address
@@ -5168,6 +4748,53 @@ func SnapflowEscrowInvalidPayoutSignatureErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackInvalidPayoutSignatureError(raw []byte) (*SnapflowEscrowInvalidPayoutSignature, error) {
 	out := new(SnapflowEscrowInvalidPayoutSignature)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidPayoutSignature", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowInvalidPlatformMarkup represents a InvalidPlatformMarkup error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidPlatformMarkup struct {
+	MarkupBps uint16
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidPlatformMarkup(uint16 markupBps)
+func SnapflowEscrowInvalidPlatformMarkupErrorID() common.Hash {
+	return common.HexToHash("0x3f0aa8b92845b1a6f83710eeeb76a821b3de74f10e9310f862b74c2c07f51556")
+}
+
+// UnpackInvalidPlatformMarkupError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidPlatformMarkup(uint16 markupBps)
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidPlatformMarkupError(raw []byte) (*SnapflowEscrowInvalidPlatformMarkup, error) {
+	out := new(SnapflowEscrowInvalidPlatformMarkup)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidPlatformMarkup", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowInvalidRoles represents a InvalidRoles error raised by the SnapflowEscrow contract.
+type SnapflowEscrowInvalidRoles struct {
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error InvalidRoles()
+func SnapflowEscrowInvalidRolesErrorID() common.Hash {
+	return common.HexToHash("0xe9d9f874734df39dba257291bf2678f0f8ac26ae90489eff033028946f248055")
+}
+
+// UnpackInvalidRolesError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error InvalidRoles()
+func (snapflowEscrow *SnapflowEscrow) UnpackInvalidRolesError(raw []byte) (*SnapflowEscrowInvalidRoles, error) {
+	out := new(SnapflowEscrowInvalidRoles)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "InvalidRoles", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -5315,6 +4942,30 @@ func (snapflowEscrow *SnapflowEscrow) UnpackInvalidVoucherTermsError(raw []byte)
 	return out, nil
 }
 
+// SnapflowEscrowNoPayoutChangePending represents a NoPayoutChangePending error raised by the SnapflowEscrow contract.
+type SnapflowEscrowNoPayoutChangePending struct {
+	Host common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error NoPayoutChangePending(address host)
+func SnapflowEscrowNoPayoutChangePendingErrorID() common.Hash {
+	return common.HexToHash("0x9155f84e0ba8a8e7d9a8c4035f661ea5d03540e43961ca5160f78453f1a4c8fa")
+}
+
+// UnpackNoPayoutChangePendingError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error NoPayoutChangePending(address host)
+func (snapflowEscrow *SnapflowEscrow) UnpackNoPayoutChangePendingError(raw []byte) (*SnapflowEscrowNoPayoutChangePending, error) {
+	out := new(SnapflowEscrowNoPayoutChangePending)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "NoPayoutChangePending", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SnapflowEscrowNoSurplus represents a NoSurplus error raised by the SnapflowEscrow contract.
 type SnapflowEscrowNoSurplus struct {
 }
@@ -5434,6 +5085,54 @@ func (snapflowEscrow *SnapflowEscrow) UnpackNothingToWithdrawError(raw []byte) (
 	return out, nil
 }
 
+// SnapflowEscrowPayoutChangeDelayOutOfRange represents a PayoutChangeDelayOutOfRange error raised by the SnapflowEscrow contract.
+type SnapflowEscrowPayoutChangeDelayOutOfRange struct {
+	Delay uint64
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error PayoutChangeDelayOutOfRange(uint64 delay)
+func SnapflowEscrowPayoutChangeDelayOutOfRangeErrorID() common.Hash {
+	return common.HexToHash("0x56f24aceec5b75840a02081eab61db872db682624501d02f841b74bc79d32faf")
+}
+
+// UnpackPayoutChangeDelayOutOfRangeError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error PayoutChangeDelayOutOfRange(uint64 delay)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutChangeDelayOutOfRangeError(raw []byte) (*SnapflowEscrowPayoutChangeDelayOutOfRange, error) {
+	out := new(SnapflowEscrowPayoutChangeDelayOutOfRange)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "PayoutChangeDelayOutOfRange", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowPayoutNotSet represents a PayoutNotSet error raised by the SnapflowEscrow contract.
+type SnapflowEscrowPayoutNotSet struct {
+	Host common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error PayoutNotSet(address host)
+func SnapflowEscrowPayoutNotSetErrorID() common.Hash {
+	return common.HexToHash("0xa4263584fbd68e0a303620fadff7823047530c14202eb9d31b3daf4dd1e430fd")
+}
+
+// UnpackPayoutNotSetError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error PayoutNotSet(address host)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutNotSetError(raw []byte) (*SnapflowEscrowPayoutNotSet, error) {
+	out := new(SnapflowEscrowPayoutNotSet)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "PayoutNotSet", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SnapflowEscrowPayoutSignatureExpired represents a PayoutSignatureExpired error raised by the SnapflowEscrow contract.
 type SnapflowEscrowPayoutSignatureExpired struct {
 	Deadline *big.Int
@@ -5453,6 +5152,30 @@ func SnapflowEscrowPayoutSignatureExpiredErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackPayoutSignatureExpiredError(raw []byte) (*SnapflowEscrowPayoutSignatureExpired, error) {
 	out := new(SnapflowEscrowPayoutSignatureExpired)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "PayoutSignatureExpired", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowPayoutUnchanged represents a PayoutUnchanged error raised by the SnapflowEscrow contract.
+type SnapflowEscrowPayoutUnchanged struct {
+	Host common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error PayoutUnchanged(address host)
+func SnapflowEscrowPayoutUnchangedErrorID() common.Hash {
+	return common.HexToHash("0x7bb6da48c02dcfdb2d55918f5ea090868ed907b937c23227c2c1469c3c012be2")
+}
+
+// UnpackPayoutUnchangedError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error PayoutUnchanged(address host)
+func (snapflowEscrow *SnapflowEscrow) UnpackPayoutUnchangedError(raw []byte) (*SnapflowEscrowPayoutUnchanged, error) {
+	out := new(SnapflowEscrowPayoutUnchanged)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "PayoutUnchanged", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -5501,6 +5224,30 @@ func SnapflowEscrowRelayFeeTooHighErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackRelayFeeTooHighError(raw []byte) (*SnapflowEscrowRelayFeeTooHigh, error) {
 	out := new(SnapflowEscrowRelayFeeTooHigh)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "RelayFeeTooHigh", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowRelayerMismatch represents a RelayerMismatch error raised by the SnapflowEscrow contract.
+type SnapflowEscrowRelayerMismatch struct {
+	Relayer common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error RelayerMismatch(address relayer)
+func SnapflowEscrowRelayerMismatchErrorID() common.Hash {
+	return common.HexToHash("0x1bd1b9103556a750f2331164fe4d0978359e4c972a1945f6928adf9d59e9b0bb")
+}
+
+// UnpackRelayerMismatchError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error RelayerMismatch(address relayer)
+func (snapflowEscrow *SnapflowEscrow) UnpackRelayerMismatchError(raw []byte) (*SnapflowEscrowRelayerMismatch, error) {
+	out := new(SnapflowEscrowRelayerMismatch)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "RelayerMismatch", raw); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -5745,6 +5492,30 @@ func SnapflowEscrowSignerProofExpiredErrorID() common.Hash {
 func (snapflowEscrow *SnapflowEscrow) UnpackSignerProofExpiredError(raw []byte) (*SnapflowEscrowSignerProofExpired, error) {
 	out := new(SnapflowEscrowSignerProofExpired)
 	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "SignerProofExpired", raw); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SnapflowEscrowSignerSpendCapReached represents a SignerSpendCapReached error raised by the SnapflowEscrow contract.
+type SnapflowEscrowSignerSpendCapReached struct {
+	Signer common.Address
+}
+
+// ErrorID returns the hash of canonical representation of the error's signature.
+//
+// Solidity: error SignerSpendCapReached(address signer)
+func SnapflowEscrowSignerSpendCapReachedErrorID() common.Hash {
+	return common.HexToHash("0x3c32183ff05c14bcbd86c792e0de15322256f61399d12a323596c9553f80724f")
+}
+
+// UnpackSignerSpendCapReachedError is the Go binding used to decode the provided
+// error data into the corresponding Go error struct.
+//
+// Solidity: error SignerSpendCapReached(address signer)
+func (snapflowEscrow *SnapflowEscrow) UnpackSignerSpendCapReachedError(raw []byte) (*SnapflowEscrowSignerSpendCapReached, error) {
+	out := new(SnapflowEscrowSignerSpendCapReached)
+	if err := snapflowEscrow.abi.UnpackIntoInterface(out, "SignerSpendCapReached", raw); err != nil {
 		return nil, err
 	}
 	return out, nil

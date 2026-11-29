@@ -73,7 +73,7 @@ export class PaymentChannelDto {
 	@ApiProperty({
 		type: String,
 		description:
-			'The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)',
+			'The escrow channel id: keccak256(chainId, escrow, customer, host, salt)',
 	})
 	channelId: Hex;
 
@@ -89,18 +89,9 @@ export class PaymentChannelDto {
 	@ApiProperty({
 		...EVM_ADDRESS_API_PROPERTY,
 		description:
-			"Paid host: the machine's host key, or Snapflow's platform receiver for a platform channel",
+			"Paid host: the machine's host key, or the escrow contract itself for a platform channel, whose claims all go to Snapflow's fees",
 	})
 	hostAddress: Address;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	feeReceiverAddress: Address;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Fee share of every claim, in basis points',
-	})
-	feeBps: number;
 
 	@ApiProperty({ type: String })
 	salt: Hex;
@@ -197,8 +188,6 @@ export class PaymentChannelDto {
 			signingMode: channel.signingMode,
 			customerAddress: channel.customerAddress,
 			hostAddress: channel.hostAddress,
-			feeReceiverAddress: channel.feeReceiverAddress,
-			feeBps: channel.feeBps,
 			salt: channel.salt,
 			machineId: channel.machineId,
 			chargedMicroUsd: channel.chargedMicroUsd,

@@ -10,6 +10,7 @@ tasks:
     inputs:
       - "wagmi.config.ts"
       - "/apps/contracts/out/SnapflowEscrow.sol/SnapflowEscrow.json"
+      - "/apps/contracts/out/SnapflowDepositRouter.sol/SnapflowDepositRouter.json"
     outputs: ["src/generated"]
 
   build:

@@ -9,8 +9,6 @@ pragma solidity 0.8.38;
 struct Voucher {
     address customer;
     address host;
-    address feeReceiver;
-    uint16 feeBps;
     bytes32 salt;
     uint128 cumulativeAmount;
     uint64 timestamp;
@@ -22,6 +20,20 @@ struct ClaimItem {
     bytes signature;
     address signer;
     uint128 maxAmount;
+}
+
+struct HostWithdrawal {
+    address host;
+    address relayer;
+    uint256 relayFee;
+    uint256 nonce;
+    uint256 deadline;
+}
+
+struct PayoutPin {
+    address current;
+    uint64 effectiveAt;
+    address pending;
 }
 
 struct Account {
@@ -41,8 +53,8 @@ struct AutoTopUp {
 
 struct SignerScope {
     uint96 hourlyCap;
+    uint128 spendCap;
     uint64 expiry;
-    uint16 maxFeeBps;
     address host;
 }
 
@@ -50,7 +62,6 @@ struct SignerGrant {
     address customer;
     uint64 expiry;
     bool revoked;
-    uint16 maxFeeBps;
     uint96 hourlyCap;
     uint96 pendingHourlyCap;
     uint64 updatedAt;
@@ -60,6 +71,8 @@ struct SignerGrant {
     uint64 freezeOffset;
     uint16 remainder;
     address host;
+    uint128 spendCap;
+    uint128 spent;
 }
 
 enum BlockReason {
@@ -82,16 +95,14 @@ struct ClaimsFreeze {
 
 struct EscrowRoles {
     address admin;
-    address pauser;
     address guardian;
-    address claimsFreezer;
-    address compliance;
 }
 
 struct EscrowWindows {
     uint64 withdrawalDelay;
     uint64 claimWindow;
     uint64 signerThawPeriod;
+    uint64 payoutChangeDelay;
 }
 
 struct DepositCaps {
@@ -99,20 +110,17 @@ struct DepositCaps {
     uint128 perAccount;
 }
 
-enum ClaimFailure {
-    None,
-    ClaimsFrozen,
-    InvalidVoucherTerms,
-    VoucherFromFuture,
-    InvalidSignature,
-    SignerNotAuthorized,
-    SignerExpired,
-    SignerHostMismatch,
-    FeeAboveSignerLimit,
-    CustomerBlockedForVoucher,
-    ZeroAmount,
-    NothingToClaim,
-    InsufficientBalance,
-    SignerCapReached,
-    Other
+struct FeeTerms {
+    address receiver;
+    uint16 markupBps;
+}
+
+struct ClaimLimits {
+    uint128 globalHourly;
+    uint128 hostHourly;
+}
+
+struct EpochUsage {
+    uint64 epoch;
+    uint128 used;
 }

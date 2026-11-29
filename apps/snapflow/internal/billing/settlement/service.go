@@ -45,6 +45,7 @@ type Dependencies struct {
 type Config struct {
 	MaxUnclaimedFloat *big.Int
 	StateDirectory    string
+	ChainRPCURL       string
 }
 
 type Service struct {
@@ -57,6 +58,8 @@ type Service struct {
 	host           *state.HostKey
 	maxFloat       *big.Int
 	stateDirectory string
+	chainEndpoint  string
+	chain          *escrowChain
 	accepted       chan struct{}
 	watchdog       *watchdog
 	observedDigest string
@@ -83,6 +86,7 @@ func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
 		host:           deps.HostKey,
 		maxFloat:       new(big.Int).Set(cfg.MaxUnclaimedFloat),
 		stateDirectory: cfg.StateDirectory,
+		chainEndpoint:  cfg.ChainRPCURL,
 		accepted:       make(chan struct{}, 1),
 		watchdog:       newWatchdog(),
 	}, nil
@@ -102,6 +106,11 @@ func (service *Service) Restore(ctx context.Context) error {
 }
 
 func (service *Service) Run(ctx context.Context) error {
+	if service.chainEndpoint == "" {
+		service.log.WarnContext(ctx, "No settlement chain RPC is configured, so this machine cannot settle on its own while Snapflow is down; "+
+			"`sudo snapflow payout export` still writes the calls any wallet can submit")
+	}
+	defer service.closeChain()
 	group, groupContext := errgroup.WithContext(ctx)
 	group.Go(func() error { return service.watch(groupContext) })
 	group.Go(func() error {

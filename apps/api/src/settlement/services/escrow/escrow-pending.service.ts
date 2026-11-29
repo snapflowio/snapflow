@@ -9,7 +9,10 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import {
 	type Address,
 	BaseError,
@@ -39,7 +42,10 @@ import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { PendingDepositKind } from '../../enums/pending-deposit-kind.enum';
 import { PendingDepositStage } from '../../enums/pending-deposit-stage.enum';
 import { EscrowPendingUnavailableException } from '../../exceptions/escrow-pending-unavailable.exception';
-import { unprocessedDeposits } from '../../queries/unprocessed-deposits.query';
+import {
+	routedDepositPayers,
+	unprocessedDeposits,
+} from '../../queries/unprocessed-deposits.query';
 import type { EscrowIdentity } from '../../types/escrow.types';
 import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
@@ -133,7 +139,7 @@ export class EscrowPendingService {
 		const range = wallet
 			? this.pendingRange(wallet.address, indexedThroughBlock, latestBlock)
 			: null;
-		const [chain, unprocessed] = await Promise.all([
+		const [chain, { deposits: unprocessed, payers }] = await Promise.all([
 			this.cached(
 				[
 					escrow.contractAddress,
@@ -143,7 +149,9 @@ export class EscrowPendingService {
 				].join(ESCROW_PENDING.CACHE_KEY_SEPARATOR),
 				() => this.readChain(escrow, range, latestBlock)
 			),
-			wallet ? unprocessedDeposits(manager, escrow, organizationId) : [],
+			wallet
+				? this.unprocessed(manager, escrow, organizationId)
+				: { deposits: [], payers: new Map<Hash, Address>() },
 		]);
 		const confirming = chain.deposits.map(
 			(deposit): PendingEscrowDepositDto => ({
@@ -157,7 +165,8 @@ export class EscrowPendingService {
 				stage: PendingDepositStage.FINALIZING,
 				transactionHash: event.transactionHash,
 				logIndex: event.logIndex,
-				payerAddress: getAddress(event.args.payer),
+				payerAddress:
+					payers.get(event.transactionHash) ?? getAddress(event.args.payer),
 				amountMicroUsd: event.args.amount,
 				blockNumber: event.blockNumber,
 				blockTimestamp: event.blockTimestamp,
@@ -176,6 +185,22 @@ export class EscrowPendingService {
 				...confirming.filter((deposit) => !finalizingKeys.has(logKey(deposit))),
 			].sort(newestFirst),
 			withdrawalChanges: chain.withdrawalChanges,
+		};
+	}
+
+	private async unprocessed(
+		manager: EntityManager,
+		escrow: EscrowIdentity,
+		organizationId: string
+	) {
+		const deposits = await unprocessedDeposits(manager, escrow, organizationId);
+		return {
+			deposits,
+			payers: await routedDepositPayers(
+				manager,
+				escrow,
+				deposits.map(({ transactionHash }) => transactionHash)
+			),
 		};
 	}
 
@@ -234,6 +259,9 @@ export class EscrowPendingService {
 					withdrawalChanges: [],
 				};
 			}
+			const routedPayers = new Map(
+				logs.routed.map((log) => [log.transactionHash, log.args.payer])
+			);
 			const timestamps = await this.blockTimestamps([
 				...logs.deposits,
 				...logs.transfers,
@@ -253,7 +281,8 @@ export class EscrowPendingService {
 						stage: PendingDepositStage.CONFIRMING,
 						transactionHash: log.transactionHash,
 						logIndex: log.logIndex,
-						payerAddress: log.args.payer,
+						payerAddress:
+							routedPayers.get(log.transactionHash) ?? log.args.payer,
 						amountMicroUsd: log.args.amount.toString(),
 						blockNumber: Number(log.blockNumber),
 						blockTimestamp: at(log),
@@ -306,7 +335,7 @@ export class EscrowPendingService {
 			abi: snapflowEscrowAbi,
 			strict: true,
 		} as const;
-		const [deposits, transfers, requested, cancelled, withdrawn] =
+		const [deposits, routed, transfers, requested, cancelled, withdrawn] =
 			await Promise.all([
 				this.logs.read(window, (page) =>
 					this.client.getContractEvents({
@@ -314,6 +343,16 @@ export class EscrowPendingService {
 						...page,
 						eventName: 'Deposited',
 						args: { customer: range.wallet },
+					})
+				),
+				this.logs.read(window, (page) =>
+					this.client.getContractEvents({
+						address: this.config.get('settlement.depositRouterAddress'),
+						abi: snapflowDepositRouterAbi,
+						eventName: 'RoutedDeposit',
+						args: { customer: range.wallet },
+						strict: true,
+						...page,
 					})
 				),
 				this.logs.read(window, (page) =>
@@ -359,7 +398,7 @@ export class EscrowPendingService {
 			['WithdrawalCancelled', cancelled],
 			['Withdrawn', withdrawn],
 		];
-		return { deposits, transfers, withdrawals };
+		return { deposits, routed, transfers, withdrawals };
 	}
 
 	private async blockTimestamps(

@@ -15,14 +15,17 @@ import type {
 	GetContractEventsReturnType,
 	Hex,
 } from 'viem';
+import type { SETTLEMENT_CONTRACTS_ABI } from '../constants/escrow.constants';
 import type { EscrowBucket } from '../enums/escrow-bucket.enum';
 
 type EscrowAbi = typeof snapflowEscrowAbi;
 
-export type EscrowEventKind = ContractEventName<EscrowAbi>;
+type SettlementContractsAbi = typeof SETTLEMENT_CONTRACTS_ABI;
+
+export type EscrowEventKind = ContractEventName<SettlementContractsAbi>;
 
 export type EscrowLog = GetContractEventsReturnType<
-	EscrowAbi,
+	SettlementContractsAbi,
 	undefined,
 	true,
 	bigint,

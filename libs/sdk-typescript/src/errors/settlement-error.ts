@@ -22,12 +22,9 @@ export const VoucherRejectionReason = {
 	DomainMismatch: 'voucher_domain_mismatch',
 	ChannelMismatch: 'voucher_channel_mismatch',
 	CustomerMismatch: 'voucher_customer_mismatch',
-	FeeMismatch: 'voucher_fee_mismatch',
 	TimestampOutOfRange: 'voucher_timestamp_out_of_range',
 	StaleSequence: 'voucher_stale_sequence',
 	AmountDecreased: 'voucher_amount_decreased',
-	ChannelCapExceeded: 'voucher_channel_cap_exceeded',
-	HourlyRateExceeded: 'voucher_hourly_rate_exceeded',
 } as const;
 
 export type VoucherRejectionReason =

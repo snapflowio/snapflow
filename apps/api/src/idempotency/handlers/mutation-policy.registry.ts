@@ -178,6 +178,7 @@ const INTERNAL_PROTOCOL = [
 	'MachineSessionController.create',
 	'MachineSessionController.renew',
 	'MachineSessionController.status',
+	'MachineSettlementController.registerPayoutAddress',
 	'MachineSettlementController.settle',
 	'MachineTunnelController.acknowledge',
 	'MachineTunnelController.acknowledgeTargetPlan',

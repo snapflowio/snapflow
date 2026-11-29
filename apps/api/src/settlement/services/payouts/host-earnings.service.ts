@@ -33,11 +33,13 @@ import {
 	type HostPayoutSchedule,
 	hostPayoutSchedules,
 } from '../../queries/host-payout-schedule.query';
+import { registeringHosts } from '../../queries/payout-registrations.query';
 import { activeBlockedAt } from '../../utils/escrow/account-block.util';
 import { maxBigInt, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { machinePayoutState } from '../../utils/payouts/effective-payout.util';
 import {
-	hostShare,
+	hostShareBetween,
 	netPayout,
 	payoutDue,
 	payoutThreshold,
@@ -46,6 +48,7 @@ import {
 	type SettlementFeeQuote,
 	settlementRelayFee,
 } from '../../utils/relay/gas-cost.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
 
@@ -82,7 +85,8 @@ export class HostEarningsService {
 		private readonly config: TypedConfigService,
 		private readonly settings: SettingsService,
 		private readonly chainClock: ChainClockService,
-		private readonly quotes: RelayFeeQuoteService
+		private readonly quotes: RelayFeeQuoteService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async forOrganization(organizationId: string): Promise<HostEscrowBalanceDto> {
@@ -112,25 +116,24 @@ export class HostEarningsService {
 		const byAddress = new Map(
 			accounts.map((account) => [account.address, account])
 		);
-		const [settings, now, schedules, quote] = await Promise.all([
+		const [settings, now, schedules, quote, registering] = await Promise.all([
 			this.settings.get(),
 			this.chainClock.now(),
 			hostPayoutSchedules(manager, escrow, { keys, channels }),
 			this.quote(),
+			registeringHosts(manager, escrow, addresses),
 		]);
 		const payoutMinimum = MicroUsd.fromCents(
 			settings.hostPayoutMinimumCents
 		).toBigInt();
 		const unclaimed = new Map<Address, bigint>();
 		for (const channel of channels) {
-			const owed = maxBigInt(
-				0n,
-				microUsd(channel.signedMicroUsd) - microUsd(channel.claimedMicroUsd)
-			);
+			const claimed = microUsd(channel.claimedMicroUsd);
+			const signed = maxBigInt(claimed, microUsd(channel.signedMicroUsd));
 			unclaimed.set(
 				channel.hostAddress,
 				(unclaimed.get(channel.hostAddress) ?? 0n) +
-					hostShare(owed, channel.feeBps)
+					hostShareBetween(claimed, signed, this.escrowTerms.platformMarkupBps)
 			);
 		}
 		const machines = keys.map((key): HostMachineEarningsDto => {
@@ -146,6 +149,14 @@ export class HostEarningsService {
 				hostAddress: key.address,
 				current: key.retiredAt === null,
 				payoutAddress: account?.payoutAddress ?? null,
+				pendingPayoutAddress: account?.pendingPayoutAddress ?? null,
+				payoutEffectiveAt: account?.payoutEffectiveAt ?? null,
+				payoutState: machinePayoutState({
+					account: account ?? null,
+					payoutWallet: wallet?.address ?? null,
+					registering: registering.has(key.address),
+					now,
+				}),
 				unclaimedMicroUsd: owed.toString(),
 				creditedMicroUsd: credited.toString(),
 				withdrawnMicroUsd: account?.hostWithdrawnMicroUsd ?? ZERO,

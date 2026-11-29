@@ -36,6 +36,19 @@ export async function hostKeyOwners(
 	return new Map(rows.map((row) => [row.address, row.organizationId]));
 }
 
+export async function hostKeyOwner(
+	manager: EntityManager,
+	address: Address
+): Promise<OwnedHostKey | null> {
+	const [row] = await manager.execute<OwnedHostKey[]>(
+		`SELECT ${OWNED_HOST_KEY_COLUMNS}
+		 FROM machine_host_key k JOIN machine m ON m.id = k."machineId"
+		 WHERE k.address = ?`,
+		[address]
+	);
+	return row ?? null;
+}
+
 export function organizationHostKeys(
 	manager: EntityManager,
 	organizationId: string

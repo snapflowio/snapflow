@@ -9,7 +9,11 @@
 
 import { QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { DEPOSITED_EVENT } from '../constants/escrow.constants';
+import { type Address, getAddress, type Hash } from 'viem';
+import {
+	DEPOSITED_EVENT,
+	ROUTED_DEPOSIT_EVENT,
+} from '../constants/escrow.constants';
 import { EscrowEvent } from '../entities/escrow-event.entity';
 import type { EscrowIdentity } from '../types/escrow.types';
 
@@ -29,5 +33,25 @@ export function unprocessedDeposits(
 		{
 			orderBy: { blockNumber: QueryOrder.DESC, logIndex: QueryOrder.DESC },
 		}
+	);
+}
+
+export async function routedDepositPayers(
+	manager: EntityManager,
+	escrow: EscrowIdentity,
+	transactionHashes: readonly Hash[]
+): Promise<Map<Hash, Address>> {
+	if (transactionHashes.length === 0) return new Map();
+	const routed = await manager.find(
+		EscrowEvent,
+		{
+			...escrow,
+			kind: ROUTED_DEPOSIT_EVENT,
+			transactionHash: { $in: [...new Set(transactionHashes)] },
+		},
+		{ fields: ['transactionHash', 'args'] }
+	);
+	return new Map(
+		routed.map((event) => [event.transactionHash, getAddress(event.args.payer)])
 	);
 }

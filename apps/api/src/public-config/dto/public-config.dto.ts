@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { MAX_MARKUP_BPS } from '@snapflow/contracts';
 import type { Address } from 'viem';
 import { SocialProvider } from '../../auth/constants/social-provider.constants';
 import {
@@ -30,15 +31,30 @@ class PublicSettlementConfigDto {
 	})
 	escrowAddress: Address;
 
+	@ApiProperty({
+		type: String,
+		description:
+			'Address of the deposit router that relays permit and authorization deposits and runs auto top-up; customers approve it to spend their USDC',
+	})
+	depositRouterAddress: Address;
+
 	@ApiProperty({ type: String, description: 'Address of the USDC token' })
 	usdcAddress: Address;
 
 	@ApiProperty({
 		type: String,
 		description:
-			"Snapflow's fee receiver, which every voucher Snapflow accepts names",
+			"Snapflow's treasury that the escrow sweeps accrued fees to, read from the escrow",
 	})
 	feeReceiverAddress: Address;
+
+	@ApiProperty({
+		type: 'integer',
+		maximum: MAX_MARKUP_BPS,
+		description:
+			"Snapflow's markup on host prices in basis points of the host price, fixed by the escrow contract",
+	})
+	platformMarkupBasisPoints: number;
 
 	@ApiProperty({
 		type: String,

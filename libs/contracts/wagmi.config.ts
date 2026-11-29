@@ -37,7 +37,7 @@ const BASE_CHAIN_ID = '8453';
 const escrowArtifacts = () =>
 	foundry({
 		project: '../../apps/contracts',
-		include: ['SnapflowEscrow.json'],
+		include: ['SnapflowEscrow.json', 'SnapflowDepositRouter.json'],
 		forge: { build: false, rebuild: false },
 	});
 

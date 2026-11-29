@@ -30,10 +30,10 @@ spec:
         email: "support@${PUBLIC_DOMAIN}"
     settlement:
       chainId: 84532
-      escrowAddress: "0xb4B6AAe61349D8384E1B8D197DDA7F61A25c2489"
-      escrowDeploymentBlock: "63605062"
+      escrowAddress: "0xef44C7457F77A9fCa1fE5e0763c0C1e5fcD5503D"
+      depositRouterAddress: "0xe064d4BD485C031fd0F1b9aCEf65aCBdccE346df"
+      escrowDeploymentBlock: "65340355"
       usdcAddress: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
       relayerAddress: "0x06E50F0eb8F203E33C35e9A74c466087267b384c"
-      feeReceiverAddress: "0x1592d3eE1a13DD85187091D4D53280f848CdCF27"
       ethUsdFeedAddress: "0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1"
       walletConnectProjectId: f1562a9dacc1b66ae14f4120c7435185

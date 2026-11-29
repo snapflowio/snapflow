@@ -132,7 +132,9 @@ export class VoucherIssuanceService {
 					availableMicroUsd: balance.available.toString(),
 					outstandingMicroUsd: balance.outstanding.toString(),
 					signerRemainingMicroUsd:
-						scope.bound === null ? null : (scope.bound - claimed).toString(),
+						scope.bound === null
+							? null
+							: (scope.bound.bound - claimed).toString(),
 					limitedBy: signable.limitedBy,
 					receiptHeads: heads,
 				}

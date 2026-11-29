@@ -36,7 +36,7 @@ const NO_LIMIT_LABEL = 'No limit';
 const AUTO_TOP_UP_DESCRIPTION =
 	'Refills the escrow from the funding wallet when the balance runs low.';
 const AUTOMATIC_PAYMENTS_DESCRIPTION =
-	'Pays your hosts from the escrow, up to an hourly limit.';
+	'Pays your hosts from the escrow, up to an hourly and a total limit.';
 const SPEND_LIMIT_DESCRIPTION =
 	'Warns you or stops new sandboxes once the month reaches it.';
 
@@ -111,6 +111,7 @@ import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
 import { formatSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
+import { signerSpentLabel } from '#lib/features/billing/lib/signer-budget.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import type { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
@@ -151,9 +152,9 @@ const spendStatus = $derived.by((): RowStatus => {
 });
 const signerInfo = $derived.by((): string | undefined => {
 	if (!delegation) return undefined;
-	const thaw = `Lowering the limit takes ${formatSeconds(delegation.windows.signerThawSeconds)}.`;
+	const thaw = `Lowering the hourly limit takes ${formatSeconds(delegation.windows.signerThawSeconds)}.`;
 	return grant?.status === EscrowSignerStatus.Active
-		? `Expires ${formatDate(grant.expiresAt)}. ${thaw}`
+		? `${signerSpentLabel(grant)}. Expires ${formatDate(grant.expiresAt)}. ${thaw}`
 		: thaw;
 });
 const signerAddress = $derived(

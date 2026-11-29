@@ -13,6 +13,7 @@ import {
 	EVM_ADDRESS_API_PROPERTY,
 	UINT_STRING_API_PROPERTY,
 } from '../constants/settlement.constants';
+import { MachinePayoutState } from '../enums/machine-payout-state.enum';
 
 const AMOUNT_PROPERTY = UINT_STRING_API_PROPERTY;
 
@@ -52,9 +53,31 @@ export class HostMachineEarningsDto {
 		...EVM_ADDRESS_API_PROPERTY,
 		nullable: true,
 		description:
-			"The key's default payout address as indexed from the escrow; null pays the key itself. Settlements relayed for the machine name the payout wallet in the key's signature instead",
+			"The payout address the escrow pays the key's earnings to, as indexed; null until the machine registers one",
 	})
 	payoutAddress: Address | null;
+
+	@ApiProperty({
+		...EVM_ADDRESS_API_PROPERTY,
+		nullable: true,
+		description:
+			'A scheduled change of the payout address, as indexed; the current payout address can cancel it until it takes effect',
+	})
+	pendingPayoutAddress: Address | null;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description: 'When the pending payout address change takes effect',
+	})
+	payoutEffectiveAt: Date | null;
+
+	@ApiProperty({
+		enum: MachinePayoutState,
+		enumName: 'MachinePayoutState',
+		description:
+			"Where the key's on-chain payout stands against the organization's payout wallet",
+	})
+	payoutState: MachinePayoutState;
 
 	@ApiProperty({
 		...AMOUNT_PROPERTY,

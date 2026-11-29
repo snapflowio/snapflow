@@ -55,9 +55,7 @@ export class EscrowDeposit {
 
 	readonly mutation = createMutation(() => escrowDepositMutationOptions());
 	readonly room = $derived(
-		this.#account?.depositRoomMicroUsd
-			? BigInt(this.#account.depositRoomMicroUsd)
-			: null
+		this.#account ? BigInt(this.#account.depositRoomMicroUsd) : null
 	);
 	readonly offersAutomaticPayments = $derived(
 		this.#delegation !== undefined &&

@@ -11,6 +11,7 @@ export const HostSettlementStatus = {
 	QUEUED: 'queued',
 	SENT: 'sent',
 	SUCCEEDED: 'succeeded',
+	PARTIAL: 'partial',
 	FAILED: 'failed',
 } as const;
 

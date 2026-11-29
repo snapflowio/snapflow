@@ -1,61 +1,79 @@
 {
-  "version": "2",
+  "version": "1",
   "chainId": 84532,
   "verifyingContract": "0x5aAdFB43eF8dAF45DD80F4676345b7676f1D70e3",
+  "depositRouter": "0x000000000000000000000000000000000000D3b0",
   "domainName": "SnapflowEscrow",
-  "domainVersion": "3",
+  "domainVersion": "1",
+  "markupBps": "2000",
   "signer": "0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7",
   "signerKey": "0x00000000000000000000000000000000000000000000000000000000000a11ce",
   "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
   "hostKey": "0x0000000000000000000000000000000000000000000000000000000000000b0b",
   "typeHashes": {
-    "voucher": "0x576ece5d20821739439cc0ee7c4b576e98b22fbbafbc6b6a204c6bbbf216b37d",
+    "voucher": "0x82076e70bc650bb61c779acbdf4539b18fde4f2e6d99a28f4107d308d0daa5ee",
     "payoutAddress": "0xa26f2cf2437741de0bf97a8b5130920c415da4f4bca1d957078f6e7ae0ccdb37",
-    "hostWithdrawal": "0x4e1b8dde7968668f3c150a460ddae727cd8b60dc16f0c525909877b0ca1538a2",
+    "hostWithdrawal": "0x6057891980f42e18abe6402f6c27804c2ad426df52e8369aa65ad49328ceef05",
     "depositAuthorizationTag": "0x991cdfaaf85e96d5538860ced60c32f71cca31f08d68d4ceaba6faf5f132a968"
+  },
+  "limits": {
+    "bpsDenominator": "10000",
+    "maxMarkupBps": "2000",
+    "relayerSettleWindow": "86400",
+    "hostExitWindow": "86400",
+    "minWithdrawalDelay": "172800",
+    "maxWithdrawalDelay": "604800",
+    "minClaimWindow": "172800",
+    "maxClaimWindow": "604800",
+    "maxSignerThawPeriod": "2592000",
+    "maxSignerLifetime": "31536000",
+    "minPayoutChangeDelay": "172800",
+    "maxPayoutChangeDelay": "259200",
+    "claimLimitWindow": "3600",
+    "minClaimLimit": "100000000",
+    "signerBurstHours": "24",
+    "maxRelayFee": "1000000",
+    "minAutoTopUpInterval": "3600",
+    "maxBatchSize": "20",
+    "batchItemGas": "500000",
+    "batchItemGasRequired": "517936"
   },
   "vouchers": [
     {
-      "name": "standard fee",
+      "name": "first voucher",
       "customer": "0x000000000000000000000000000000000000c057",
       "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
-      "feeReceiver": "0x000000000000000000000000000000000000FEE0",
-      "feeBps": "2000",
       "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
       "cumulativeAmount": "1000000",
       "timestamp": "1900000000",
       "metadata": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "channelId": "0xf6fdc2c3f6fcc42fd467670bf4172fc37a080d2bf29c5b7ba054092500015584",
-      "digest": "0x0e41ac676d070d5d157dfd0fec56ce3b11ad185b1e75f2617ad6af7244fd2386",
-      "signature": "0xe856b5c2f782aea8dbc935ac20ee198e206961c7899e653ce759fc559cb738f86997a06f2f6ca996e92322607bca00bce95b6f64abc942d59429f7aa3770dafa1c"
+      "channelId": "0x1b0f22bb005f873c41f3f1a9ee739a822700d858c4fd1ede015548fb8baa291b",
+      "digest": "0x5a5c629bd4cdf0f392533fedeba7e5760dc78ea1ad5753bdf7a82be139667267",
+      "signature": "0xae5600342a5b1f4d5a32669293c55b590071cc00021582a36d3f3ec9d8404cee61f2c628eb917b2c00a6f575364e3bccd7b3186c499a0e5de4b75e2a8a6400e71c"
     },
     {
-      "name": "no fee with salt and metadata",
+      "name": "salt and metadata",
       "customer": "0x000000000000000000000000000000000000c057",
       "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
-      "feeReceiver": "0x0000000000000000000000000000000000000000",
-      "feeBps": "0",
       "salt": "0x0d8400c5c6a5f7ac5295709ca5f0d478bd90b2e94a86618cd979dbfd7783e507",
       "cumulativeAmount": "123456789",
       "timestamp": "1900000060",
       "metadata": "0xeb8812f12e27484bb5060506d3ed841369eb1f70f8d9db1b2b1f4b0cf3080664",
-      "channelId": "0x2ccf9ca3ee3b84b676d70e0149e48d35fc708fe5ec1859d4b4ecd0192e276441",
-      "digest": "0x59ef0aeae230fc8652fd2bd22201277d052e387ad73ef22b9baf6d85c9263a94",
-      "signature": "0x5671800ccf45551ed880ddbc3b39c4d3f59ab5179b714e4ac46c4c64d343ec26012fec2c036cadcd0a1258da1a4b61f4490035bd0dcb01f7d457d3a37307af141c"
+      "channelId": "0xd18b1ccc6644b30c51781ca9611c6b520cd8fb09c9dd5d976c2d9e0a59654dea",
+      "digest": "0x8dec2097f6bf19a617f8958c016607c87d7a654d679afd692cffe76696f99222",
+      "signature": "0xdf54915e04382a56e9cfee3951ddff8ce4c334a8b19912d5c0d17a94c3e2b47043ec9de73a3db8e609d0b04d2dcf261aeb51d521f0cc2e7451758aa597f8e9de1b"
     },
     {
       "name": "largest values",
       "customer": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
       "host": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
-      "feeReceiver": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
-      "feeBps": "65535",
       "salt": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "cumulativeAmount": "340282366920938463463374607431768211455",
       "timestamp": "18446744073709551615",
       "metadata": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      "channelId": "0xe89baaaea83bb99a7ee72038fcb3e813361b7e7d1c5bbe28aaae14b9885de58c",
-      "digest": "0x445c4bdbd1933267685f6351aa0cd396a576619588df4581e48aafd4cb0e0739",
-      "signature": "0xc70204de69e2a83cabd4ec1712aeea5e72100e687b60fe75411d9196bdad5cb933c70f541dac7a2e479f0d64fa20b294cf84c3f9a993d7b6d3f138717d80eb751c"
+      "channelId": "0xf753cc7533b9f052edfad23cd14c9bea717fbecdaa30516c2bcbff38856040a2",
+      "digest": "0xebdc106f29789bd666de2a088c4264ee5856401d1a5cd6c472452b148aaf1273",
+      "signature": "0x1a85213fae0ff73e399c5866504cca0d2a059f5e05976391328a6f1c3bf842be406812156ea59de11f4b70c7556994fd7a83e6e4988225ab4c2a1524bdd1a1171b"
     }
   ],
   "signerProofs": [
@@ -78,35 +96,43 @@
     {
       "name": "first withdrawal with relay fee",
       "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
-      "payout": "0x000000000000000000000000000000000000fA11",
       "relayer": "0x0000000000000000000000000000000000000AE7",
       "relayFee": "100000",
       "nonce": "0",
       "deadline": "1900003600",
-      "digest": "0x3c520950f0f0bbed21e7606db8bcf2e6d13e1f2485fd8cf3408fa0c8ab2a3dd0",
-      "signature": "0xee5000a9d9bf79a361011ff9fb921249108fcefabb1bff0b5f29e4e36e61db3241da74ade3aa1eec67be6f127987e102fb8998fb4e8682b33b4e56563c4cfc1c1c"
+      "digest": "0x5c9313715a056035797435378ff748a88fd2c39d69ae56764b94a267b17268ea",
+      "signature": "0x043feb006221e88df8806b665d98c29db00216ecab383ae74bde8992276cabc456c4130f04aaacd4f6a598f688707c8ec23e6d9d1840d0aa09f9a207a533c5fd1b"
+    },
+    {
+      "name": "open relay without fee",
+      "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
+      "relayer": "0x0000000000000000000000000000000000000000",
+      "relayFee": "0",
+      "nonce": "1",
+      "deadline": "1900003600",
+      "digest": "0x9de561bb9afb7bb345e888f53703b2ab208e0e9bce5414fe9129845cacae22df",
+      "signature": "0x6a2f6ea2c251017ba15ee5bf4a1ea0ce7c3f6b316a24a19450bc15bed652965128e98d527ba8aea41ee1ace77a8f7257c7b67ded3442dd4cd13fbd0881d69b2a1c"
     },
     {
       "name": "largest values",
       "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
-      "payout": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
       "relayer": "0xFFfFfFffFFfffFFfFFfFFFFFffFFFffffFfFFFfF",
       "relayFee": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
       "nonce": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
       "deadline": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
-      "digest": "0xca6d2a78b1b2a5d0af9ae83d17ccbb97a6c334e7e4057640074cdf48394bf4db",
-      "signature": "0xa004e49e710f4cc94c72566af5e7b0cebf2133960fd7ffb99e83fd533b9e5f05106e6bd5dd6e0d193b36a466916653cb16d6d13b7389cc69cae557bc2b919b811b"
+      "digest": "0x260d5830c80f39aced1be506eca4977551c532855a8a8d5da394243301713074",
+      "signature": "0xa0916031c9ebe5fccc65c942aed204e2d5f41a3f96cd028f112591e86c8b194e7de63d73d2bd3fbdbf6e05ce17472c77b397111cfc5d0fc70d21919d9c97fd601b"
     }
   ],
   "payoutAddresses": [
     {
-      "name": "first change",
+      "name": "first registration",
       "host": "0x0376AAc07Ad725E01357B1725B5ceC61aE10473c",
       "payout": "0x000000000000000000000000000000000000fA11",
       "nonce": "0",
       "deadline": "1900003600",
-      "digest": "0x577ca22502969df660c5ba456dcead9cd19a24a5b463da40e260e9f587071bca",
-      "signature": "0x75eafe342ad21928b77a99d098b06dfecfa49ad04bd7383a1bb2dd05a067406d5d17b5fc8c387df450d17d4143d7a5543a7be9c46c54c95b8e91625013688d3d1c"
+      "digest": "0x6fe8cf891350d82b4eb1a589c7060e4935873ce19c8aec45b25f2614902c67bd",
+      "signature": "0x1afa8e8a8c8064b18b6dc4edd96b8407b1432a764c43769fccb72d9745dac4bb2c1b5f92c3d90240c2637fcd53caca944a035a05a748c6d993b426fddc4f563b1c"
     },
     {
       "name": "largest nonce and deadline",
@@ -114,8 +140,8 @@
       "payout": "0x000000000000000000000000000000000000c057",
       "nonce": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
       "deadline": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
-      "digest": "0xbaff54924f7d6acc4f3cf4f2cf9336d64421fa922b1fbf06658655391d528094",
-      "signature": "0x0ad6b1a9c46f5bd38b0db7d72bbdd950b81a87404ad30abad9c4492d28a64a6c79608329909c4d297e7c24bb2221cbbb62d2aea0f054057a3ba0d4e1f88f21f51b"
+      "digest": "0xe65a04d1272f3b2f03dc894dd4635220bb6269beb28c47651a48cd436fdd47df",
+      "signature": "0xf976c20ef6e4a55637b96718361d63d471b1c375e4a5e5e2c2abf27ffefd7c3f115736253ccf271323accccd9e95f2cf2f5b8fb30432a2eda28360d5e97f38281c"
     }
   ],
   "depositNonces": [
@@ -129,7 +155,7 @@
       "validAfter": "0",
       "validBefore": "1900003600",
       "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "nonce": "0x280c034c9c2a54a0322671d23e07ca3f27cc6a4e63f2d2a2dfa0d1c7fe568e0b"
+      "nonce": "0xb6883890fcfe4b9302bffd7462e113ce3fc45949387c1548bbe28338d3f87b6b"
     },
     {
       "name": "relayed at the largest values",
@@ -141,29 +167,55 @@
       "validAfter": "1900000000",
       "validBefore": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
       "salt": "0xb10108f9c0bd5dc3c13b863fe34cf4360ac9053f0ea76b9a7378ac52d27f2593",
-      "nonce": "0xe40be3e2ddc6cbfb3eabeffd4c8562e6749102cf4d8be348f87f8855fee178e5"
+      "nonce": "0x896406729808ff4e9d49bd93d0f3150d647c1150f49297d47f1ced192d127bc6"
+    }
+  ],
+  "fees": [
+    {
+      "name": "first claim",
+      "claimedBefore": "0",
+      "claimedAfter": "6000000",
+      "fee": "1000000"
+    },
+    {
+      "name": "small claim that rounds down",
+      "claimedBefore": "6000000",
+      "claimedAfter": "6000005",
+      "fee": "0"
+    },
+    {
+      "name": "small claim that carries the rounding",
+      "claimedBefore": "6000005",
+      "claimedAfter": "6000006",
+      "fee": "1"
+    },
+    {
+      "name": "largest cumulative",
+      "claimedBefore": "123456789",
+      "claimedAfter": "340282366920938463463374607431768211455",
+      "fee": "56713727820156410577229101238607459111"
     }
   ],
   "invalidVoucherSignatures": [
     {
       "name": "s in the upper half of the curve order",
       "voucher": "0",
-      "signature": "0xe856b5c2f782aea8dbc935ac20ee198e206961c7899e653ce759fc559cb738f896685f90d093566916dcdd9f8435ff41d1536d82037f5d662ba866e298c566471b"
+      "signature": "0xae5600342a5b1f4d5a32669293c55b590071cc00021582a36d3f3ec9d8404cee9e0d39d7146e84d3ff590a8ac9b1c431e2fbc47a65ae91dddb1b006245d2405a1b"
     },
     {
       "name": "recovery id 0 or 1",
       "voucher": "0",
-      "signature": "0xe856b5c2f782aea8dbc935ac20ee198e206961c7899e653ce759fc559cb738f86997a06f2f6ca996e92322607bca00bce95b6f64abc942d59429f7aa3770dafa01"
+      "signature": "0xae5600342a5b1f4d5a32669293c55b590071cc00021582a36d3f3ec9d8404cee61f2c628eb917b2c00a6f575364e3bccd7b3186c499a0e5de4b75e2a8a6400e701"
     },
     {
       "name": "64-byte compact signature",
       "voucher": "0",
-      "signature": "0xe856b5c2f782aea8dbc935ac20ee198e206961c7899e653ce759fc559cb738f8e997a06f2f6ca996e92322607bca00bce95b6f64abc942d59429f7aa3770dafa"
+      "signature": "0xae5600342a5b1f4d5a32669293c55b590071cc00021582a36d3f3ec9d8404ceee1f2c628eb917b2c00a6f575364e3bccd7b3186c499a0e5de4b75e2a8a6400e7"
     },
     {
       "name": "signed for another chain",
       "voucher": "0",
-      "signature": "0x45be6c33534534b1fe78f14b41f1ab4d19d14c5961b94d9439c8abf865f5cd57304fe5a720d1af34d656ba59d9ddd80363769640c5ac23aba22d5c8df62c925d1c"
+      "signature": "0x74f2e0430a42164d14394b0cddd6052ad07e54de1c02772b2d525b89121d73433a4c58105fbebf6ef64da4bfcd09ca5fdc22b2dcb4c2617c6085c95e2fc3d0651b"
     }
   ]
 }

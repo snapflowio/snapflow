@@ -93,6 +93,7 @@ const ErrorAction = {
 	},
 	OPEN_WALLET: { label: 'Open wallet', path: Path.BILLING_WALLET },
 	OPEN_HOST_PROFILE: { label: 'Open host profile', path: Path.HOST_PROFILE },
+	OPEN_EARNINGS: { label: 'Open earnings', path: Path.EARNINGS },
 	OPEN_SANDBOXES: { label: 'Open sandboxes', path: Path.SANDBOXES },
 	OPEN_SNAPSHOTS: { label: 'Open snapshots', path: Path.SNAPSHOTS },
 	OPEN_VOLUMES: { label: 'Open volumes', path: Path.VOLUMES },
@@ -253,6 +254,29 @@ const ERROR_CATALOG: Readonly<Partial<Record<ErrorCode, ErrorCatalogEntry>>> = {
 	[ApiErrorCode.PayoutWalletRequired]: {
 		message: 'Set a payout wallet before listing machines or withdrawing.',
 		action: ErrorAction.OPEN_HOST_PROFILE,
+	},
+	[ApiErrorCode.PayoutWalletPinned]: {
+		message:
+			'Machines are paid to this wallet on-chain, so it cannot be unlinked. Change the payout wallet instead; machines switch once the change takes effect.',
+		action: ErrorAction.OPEN_EARNINGS,
+	},
+	[ApiErrorCode.PayoutUnregistered]: {
+		message:
+			'The machine has not registered its payout wallet on-chain yet. It does on its next check.',
+		action: ErrorAction.OPEN_EARNINGS,
+	},
+	[ApiErrorCode.PayoutNotPinned]: {
+		message:
+			"The machine's on-chain payout is not the organization's payout wallet yet. It pays out once the change takes effect.",
+		action: ErrorAction.OPEN_EARNINGS,
+	},
+	[ApiErrorCode.ClaimLimitReached]: {
+		message:
+			"The escrow's hourly payout limit is used up. The earnings stay safe and pay out within the hour.",
+	},
+	[ApiErrorCode.EscrowPaused]: {
+		message:
+			'The escrow is paused right now. Withdrawals stay open; try this again later.',
 	},
 	[ApiErrorCode.WalletFeeTooLow]: {
 		message:

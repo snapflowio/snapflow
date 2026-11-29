@@ -7,19 +7,18 @@
 pragma solidity 0.8.38;
 
 import { MessageHashUtils } from "@openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
-import { Voucher } from "../types/EscrowTypes.sol";
+import { HostWithdrawal, Voucher } from "../types/EscrowTypes.sol";
 
 library EscrowHashing {
     bytes32 internal constant VOUCHER_TYPEHASH = keccak256(
-        "Voucher(address customer,address host,address feeReceiver,uint16 feeBps,bytes32 salt,uint128 cumulativeAmount,uint64 timestamp,bytes32 metadata)"
+        "Voucher(address customer,address host,bytes32 salt,uint128 cumulativeAmount,uint64 timestamp,bytes32 metadata)"
     );
 
     bytes32 internal constant PAYOUT_ADDRESS_TYPEHASH =
         keccak256("PayoutAddress(address host,address payout,uint256 nonce,uint256 deadline)");
 
-    bytes32 internal constant HOST_WITHDRAWAL_TYPEHASH = keccak256(
-        "HostWithdrawal(address host,address payout,address relayer,uint256 relayFee,uint256 nonce,uint256 deadline)"
-    );
+    bytes32 internal constant HOST_WITHDRAWAL_TYPEHASH =
+        keccak256("HostWithdrawal(address host,address relayer,uint256 relayFee,uint256 nonce,uint256 deadline)");
 
     string internal constant SIGNER_PROOF_TAG = "authorizeSignerProof";
 
@@ -31,8 +30,6 @@ library EscrowHashing {
                 VOUCHER_TYPEHASH,
                 voucher.customer,
                 voucher.host,
-                voucher.feeReceiver,
-                voucher.feeBps,
                 voucher.salt,
                 voucher.cumulativeAmount,
                 voucher.timestamp,
@@ -42,11 +39,7 @@ library EscrowHashing {
     }
 
     function channelIdOf(Voucher calldata voucher, address escrow) internal view returns (bytes32) {
-        return keccak256(
-            abi.encode(
-                block.chainid, escrow, voucher.customer, voucher.host, voucher.feeReceiver, voucher.feeBps, voucher.salt
-            )
-        );
+        return keccak256(abi.encode(block.chainid, escrow, voucher.customer, voucher.host, voucher.salt));
     }
 
     function payoutAddressStructHash(
@@ -62,19 +55,17 @@ library EscrowHashing {
         return keccak256(abi.encode(PAYOUT_ADDRESS_TYPEHASH, host, payout, nonce, deadline));
     }
 
-    function hostWithdrawalStructHash(
-        address host,
-        address payout,
-        address relayer,
-        uint256 relayFee,
-        uint256 nonce,
-        uint256 deadline
-    )
-        internal
-        pure
-        returns (bytes32)
-    {
-        return keccak256(abi.encode(HOST_WITHDRAWAL_TYPEHASH, host, payout, relayer, relayFee, nonce, deadline));
+    function hostWithdrawalStructHash(HostWithdrawal calldata withdrawal) internal pure returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                HOST_WITHDRAWAL_TYPEHASH,
+                withdrawal.host,
+                withdrawal.relayer,
+                withdrawal.relayFee,
+                withdrawal.nonce,
+                withdrawal.deadline
+            )
+        );
     }
 
     function signerProofDigest(address escrow, uint256 deadline, address customer) internal view returns (bytes32) {

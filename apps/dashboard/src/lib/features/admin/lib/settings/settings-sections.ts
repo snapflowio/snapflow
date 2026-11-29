@@ -101,13 +101,8 @@ export const RELAY_FEE_SECTION: SettingsSection = {
 
 export const PRICING_SECTION: SettingsSection = {
 	title: 'Pricing',
-	note: 'The markup applies to sandbox prices and quotes set after saving; the storage rate applies from the next hourly sample.',
+	note: 'The storage rate applies from the next hourly sample. The markup is fixed by the escrow contract.',
 	fields: [
-		quantitySetting(
-			'markupBasisPoints',
-			'Markup',
-			SETTING_UNITS.basisPointsOfHostPrice
-		),
 		quantitySetting(
 			'storageMicroUsdPerGibMonth',
 			'Snapflow storage rate',

@@ -6,29 +6,58 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
+import { EscrowLimits } from "../libraries/EscrowLimits.sol";
+import { FeeTerms } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
 
 abstract contract EscrowFees is EscrowCompliance {
-    mapping(address feeReceiver => uint256) private _feesAccrued;
+    uint16 public immutable platformMarkupBps;
 
-    function sweepFees(address feeReceiver) external nonReentrant {
-        uint256 amount = _takeFees(feeReceiver);
-        if (amount == 0) revert NothingToWithdraw(feeReceiver);
-        emit FeesSwept(feeReceiver, amount);
-        _pushTokens(feeReceiver, amount);
+    address public feeReceiver;
+
+    uint256 private _feesAccrued;
+
+    constructor(FeeTerms memory terms) {
+        if (terms.markupBps == 0 || terms.markupBps > EscrowLimits.MAX_MARKUP_BPS) {
+            revert InvalidPlatformMarkup(terms.markupBps);
+        }
+        platformMarkupBps = terms.markupBps;
+        _setFeeReceiver(terms.receiver);
     }
 
-    function feesAccruedOf(address feeReceiver) external view returns (uint256) {
-        return _feesAccrued[feeReceiver];
+    function setFeeReceiver(address receiver) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _setFeeReceiver(receiver);
     }
 
-    function _creditFee(address feeReceiver, uint256 amount) internal {
-        if (amount == 0 || _divertIfBlocked(feeReceiver, amount)) return;
-        _feesAccrued[feeReceiver] += amount;
+    function sweepFees() external nonReentrant {
+        uint256 amount = _feesAccrued;
+        address receiver = feeReceiver;
+        if (amount == 0) revert NothingToWithdraw(receiver);
+        _requireNotBlocked(receiver);
+        _feesAccrued = 0;
+        emit FeesSwept(receiver, amount);
+        _pushTokens(receiver, amount);
     }
 
-    function _takeFees(address feeReceiver) internal returns (uint256 amount) {
-        amount = _feesAccrued[feeReceiver];
-        _feesAccrued[feeReceiver] = 0;
+    function feesAccrued() external view returns (uint256) {
+        return _feesAccrued;
+    }
+
+    function _feeReceiver() internal view override returns (address) {
+        return feeReceiver;
+    }
+
+    function _creditFee(uint256 amount) internal {
+        _feesAccrued += amount;
+    }
+
+    function _setFeeReceiver(address receiver) private {
+        if (
+            receiver == address(0) || receiver == address(this) || hasRole(DEFAULT_ADMIN_ROLE, receiver)
+                || hasRole(PAUSER_ROLE, receiver) || hasRole(CLAIMS_FREEZE_ROLE, receiver)
+                || hasRole(COMPLIANCE_ROLE, receiver)
+        ) revert InvalidFeeReceiver(receiver);
+        emit FeeReceiverSet(feeReceiver, receiver);
+        feeReceiver = receiver;
     }
 }

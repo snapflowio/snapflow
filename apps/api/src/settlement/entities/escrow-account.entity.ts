@@ -41,6 +41,11 @@ const AMOUNT_COLUMNS = [
 	name: 'CHK_escrow_account_amounts',
 	expression: AMOUNT_COLUMNS.map((column) => `"${column}" >= 0`).join(' and '),
 })
+@Check({
+	name: 'CHK_escrow_account_payout_change',
+	expression:
+		'("pendingPayoutAddress" is null) = ("payoutEffectiveAt" is null)',
+})
 export class EscrowAccount {
 	[OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';
 
@@ -97,6 +102,12 @@ export class EscrowAccount {
 
 	@Property({ ...addressColumn('payoutAddress'), nullable: true })
 	payoutAddress: Address | null;
+
+	@Property({ ...addressColumn('pendingPayoutAddress'), nullable: true })
+	pendingPayoutAddress: Address | null;
+
+	@Property({ ...timestampColumn('payoutEffectiveAt'), nullable: true })
+	payoutEffectiveAt: Date | null;
 
 	@Property({
 		...timestampColumn('createdAt'),

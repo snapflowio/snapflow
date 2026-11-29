@@ -27,6 +27,7 @@ export type {
 	PaymentChannelPage,
 	PaymentVoucher,
 	PaymentWallet,
+	PublicSettlementConfig,
 	RecoveryOwner,
 	SandboxPlacementAlternative,
 	SandboxPrice,
@@ -63,7 +64,15 @@ export {
 	WalletTransactionStatus,
 	WhenMachineUnavailable,
 } from '@snapflow/api-client';
-export type { ChannelTerms, WebAuthnAssertion } from '@snapflow/contracts';
+export type {
+	ChannelTerms,
+	EscrowAccount as EscrowAccountState,
+	HostWithdrawal,
+	PayoutPin,
+	SignerGrant,
+	SignerScope,
+	WebAuthnAssertion,
+} from '@snapflow/contracts';
 export { channelIdOf } from '@snapflow/contracts';
 export type {
 	FileInfo,
@@ -180,12 +189,9 @@ export type {
 export { walletExecutor } from './settlement/escrow-transaction.js';
 export type {
 	AutoTopUpState,
-	EscrowAccountState,
 	EscrowAutoTopUpLimits,
 	SignerAuthorization,
-	SignerGrant,
 	SignerLimitRaise,
-	SignerScope,
 } from './settlement/escrow-types.js';
 export type {
 	GeneratedSessionKey,
@@ -197,8 +203,6 @@ export {
 	sessionKeyAuthorization,
 	toSessionKeyAccount,
 } from './settlement/session-key.js';
-export type { VoucherSpendPolicy } from './settlement/spend-policy.js';
-export { SPEND_RATE_TOLERANCE_MILLISECONDS } from './settlement/spend-policy.js';
 export type { VoucherSignerOptions } from './settlement/voucher-signer.js';
 export {
 	CHANNEL_RETENTION_MILLISECONDS,

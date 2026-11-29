@@ -22,17 +22,20 @@ import {
 	getEscrowAccount,
 	getHostEscrowBalance,
 	getPaymentChannel,
+	getPublicConfig,
 	getVoucherDelegation,
 	type HostEscrowBalance,
 	type ListPaymentChannelsData,
 	listPaymentChannels,
 	type PaymentChannel,
 	type PaymentChannelPage,
+	type PublicSettlementConfig,
 	type UpdateAutoTopUp,
 	updateAutoTopUp,
 	type VoucherDelegation,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
+import type { SignerScope } from '@snapflow/contracts';
 import { getAddress, type Hash, type TransactionReceipt } from 'viem';
 import { SnapflowValidationError } from './errors/snapflow-error.js';
 import {
@@ -49,11 +52,7 @@ import type {
 	EscrowClients,
 	EscrowExecutorClients,
 } from './settlement/escrow-transaction.js';
-import type {
-	SignerAuthorization,
-	SignerScope,
-} from './settlement/escrow-types.js';
-import { fetchChargedFeeBps } from './settlement/settlement-fees.js';
+import type { SignerAuthorization } from './settlement/escrow-types.js';
 import {
 	VoucherSigner,
 	type VoucherSignerOptions,
@@ -88,8 +87,9 @@ export class SettlementService {
 		return response.data;
 	}
 
-	public chargedFeeBps(): Promise<number> {
-		return fetchChargedFeeBps(this.client);
+	public async settlementConfig(): Promise<PublicSettlementConfig> {
+		const response = await getPublicConfig({ client: this.client });
+		return response.data.settlement;
 	}
 
 	public async channels(
@@ -123,20 +123,17 @@ export class SettlementService {
 	public async escrow(
 		clients: EscrowClients | EscrowExecutorClients
 	): Promise<Escrow> {
-		const [account, feeBps] = await Promise.all([
-			this.escrowAccount(),
-			this.chargedFeeBps(),
-		]);
-		if (clients.publicClient.chain.id !== account.chainId) {
+		const config = await this.settlementConfig();
+		if (clients.publicClient.chain.id !== config.chainId) {
 			throw new SnapflowValidationError(
-				`Snapflow settles on chain ${account.chainId}, not ${clients.publicClient.chain.id}`
+				`Snapflow settles on chain ${config.chainId}, not ${clients.publicClient.chain.id}`
 			);
 		}
 		return new Escrow({
 			...clients,
-			escrowAddress: getAddress(account.escrowAddress),
-			usdcAddress: getAddress(account.usdcAddress),
-			feeBps,
+			escrowAddress: getAddress(config.escrowAddress),
+			depositRouterAddress: getAddress(config.depositRouterAddress),
+			usdcAddress: getAddress(config.usdcAddress),
 		});
 	}
 

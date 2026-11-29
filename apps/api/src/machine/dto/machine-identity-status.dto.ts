@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { MachinePayoutState } from '../../settlement/enums/machine-payout-state.enum';
 import { PayoutReadiness } from '../../settlement/enums/payout-readiness.enum';
 import { MachineFullDto } from './machine-full.dto';
 
@@ -21,4 +22,12 @@ export class MachineIdentityStatusDto extends MachineFullDto {
 		example: PayoutReadiness.READY,
 	})
 	payouts: PayoutReadiness;
+
+	@ApiProperty({
+		description:
+			"Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it",
+		enum: MachinePayoutState,
+		enumName: 'MachinePayoutState',
+	})
+	payoutState: MachinePayoutState;
 }

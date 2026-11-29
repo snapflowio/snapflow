@@ -9,8 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { feeBpsForMarkup } from '@snapflow/contracts';
-import { SettingsService } from '../../../settings/services/settings.service';
 import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
@@ -18,6 +16,7 @@ import { VoucherSigningMode } from '../../enums/voucher-signing-mode.enum';
 import { AutomaticPaymentsRequiredException } from '../../exceptions/automatic-payments-required.exception';
 import { committedHourlySpend } from '../../queries/committed-hourly-spend.query';
 import type { AutomaticPaymentsGap } from '../../types/automatic-payments.types';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { VoucherSignerScopeService } from './voucher-signer-scope.service';
 
@@ -25,7 +24,6 @@ import { VoucherSignerScopeService } from './voucher-signer-scope.service';
 export class AutomaticPaymentsService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly settings: SettingsService,
 		private readonly chainClock: ChainClockService,
 		private readonly scopes: VoucherSignerScopeService
 	) {}
@@ -40,7 +38,6 @@ export class AutomaticPaymentsService {
 			{ fields: ['address'] }
 		);
 		if (!wallet) return null;
-		const { markupBasisPoints } = await this.settings.get();
 		const hourlySpendMicroUsd = await committedHourlySpend(
 			manager,
 			organizationId
@@ -48,13 +45,13 @@ export class AutomaticPaymentsService {
 		const signer = await this.scopes.forAdmission(manager, {
 			customerAddress: wallet.address,
 			at: await this.chainClock.now(),
-			feeBps: feeBpsForMarkup(markupBasisPoints),
 			hourlySpendMicroUsd,
 		});
 		if (!signer) return null;
 		return {
 			limit: signer.limit,
 			hourlyCapMicroUsd: signer.hourlyCapMicroUsd,
+			spendCapMicroUsd: signer.grant ? microUsd(signer.grant.spendCap) : null,
 			hourlySpendMicroUsd,
 			expiresAt:
 				signer.limit === VoucherLimit.SIGNER_EXPIRED

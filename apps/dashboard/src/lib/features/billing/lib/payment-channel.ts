@@ -21,13 +21,23 @@ export const SIGNING_MODE_LABELS = {
 
 export const VOUCHER_LIMIT_LABELS = {
 	[VoucherLimit.CustomerBalance]: 'The escrow balance is too low',
-	[VoucherLimit.SignerCap]: 'The signer reached its spending limit',
+	[VoucherLimit.SignerCap]: 'The signer reached its hourly spending limit',
+	[VoucherLimit.SignerBudget]: 'The signer used up its total spending limit',
 	[VoucherLimit.SignerMissing]: 'No signer is authorized',
 	[VoucherLimit.SignerThawing]: 'The signer is stopping',
 	[VoucherLimit.SignerRevoked]: 'The signer was revoked',
 	[VoucherLimit.SignerExpired]: 'The signer expired',
 	[VoucherLimit.SignerScope]: 'The signer scope does not cover this channel',
 } as const satisfies Record<VoucherLimit, string>;
+
+const RAISABLE_VOUCHER_LIMITS: ReadonlySet<VoucherLimit> = new Set([
+	VoucherLimit.SignerCap,
+	VoucherLimit.SignerBudget,
+]);
+
+export function voucherLimitRaisable(limit: VoucherLimit): boolean {
+	return RAISABLE_VOUCHER_LIMITS.has(limit);
+}
 
 const PLATFORM_CHANNEL_LABEL = 'Snapflow storage';
 const VOUCHER_CURRENT_LABEL = 'Up to date';

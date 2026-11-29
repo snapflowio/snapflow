@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MAX_FEE_BPS } from '@snapflow/contracts';
 import type { Chain } from 'viem';
 import { base, baseSepolia, foundry } from 'viem/chains';
 import {
@@ -20,7 +19,6 @@ import {
 } from '../../config/constants/settlement-chain.constants';
 import type { PermissionPair } from '../../organization/utils/organization-permissions.util';
 import { SettlementParty } from '../enums/settlement-party.enum';
-import { maximumMarkupForFee } from '../utils/fees/markup-fee.util';
 
 export const SETTLEMENT_PUBLIC_CLIENT = Symbol('SETTLEMENT_PUBLIC_CLIENT');
 export const SETTLEMENT_RELAYER_WALLET = Symbol('SETTLEMENT_RELAYER_WALLET');
@@ -47,8 +45,6 @@ export const RELAYER_FEE_BUMP = {
 } as const;
 
 export const CHAIN_CLOCK_REFRESH_MILLISECONDS = 5 * MILLISECONDS_PER_SECOND;
-
-export const MAXIMUM_MARKUP_BASIS_POINTS = maximumMarkupForFee(MAX_FEE_BPS);
 
 export const EVM_ADDRESS_LENGTH = 42;
 export const EVM_HASH_LENGTH = 66;

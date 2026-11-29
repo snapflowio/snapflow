@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
@@ -23,11 +24,19 @@ import (
 )
 
 const (
-	documentSchemaVersion       = 5
+	documentSchemaVersion       = 1
 	documentReadMargin          = 10 * time.Second
 	documentReadTimeout         = documentWait + documentReadMargin
 	minimumDocumentReadInterval = time.Second
+	escrowRecheckInterval       = time.Minute
 )
+
+type acceptedDocument struct {
+	escrow    state.SettlementEscrow
+	domain    escrowhash.Domain
+	markupBps uint16
+	credited  *big.Int
+}
 
 type rejectedDocumentError struct {
 	cause error
@@ -38,6 +47,13 @@ func (failure *rejectedDocumentError) Error() string {
 }
 
 func (failure *rejectedDocumentError) Unwrap() error { return failure.cause }
+
+func (failure *rejectedDocumentError) retryDelay(delay time.Duration) time.Duration {
+	if errors.Is(failure.cause, errEscrowUnapproved) {
+		return escrowRecheckInterval
+	}
+	return delay
+}
 
 func (service *Service) watch(ctx context.Context) error {
 	failures := reconnect.DefaultBackoff()
@@ -59,6 +75,7 @@ func (service *Service) watch(ctx context.Context) error {
 			failures.Reset()
 		case errors.As(err, &rejected):
 			service.log.WarnContext(ctx, "Rejected machine settlement document; keeping the accepted vouchers", "error", err)
+			delay = rejected.retryDelay(delay)
 		case apierror.IsPermanent(err):
 			return err
 		default:
@@ -82,14 +99,11 @@ func (service *Service) refresh(ctx context.Context) error {
 }
 
 func (service *Service) merge(ctx context.Context, document *apiclient.MachineSettlementDocument) error {
-	escrow, domain, err := service.documentEscrow(document)
+	accepted, err := service.validateDocument(ctx, document)
 	if err != nil {
-		service.observedDigest = document.Digest
-		return &rejectedDocumentError{cause: err}
-	}
-	credited, err := decodeAmount("credited amount", document.CreditedAmount)
-	if err != nil {
-		service.observedDigest = document.Digest
+		if !errors.Is(err, errEscrowUnapproved) {
+			service.observedDigest = document.Digest
+		}
 		return &rejectedDocumentError{cause: err}
 	}
 	service.observeChainTime(document)
@@ -97,14 +111,16 @@ func (service *Service) merge(ctx context.Context, document *apiclient.MachineSe
 	if err != nil {
 		return err
 	}
-	channels, accepted := service.accept(ctx, document, domain, stored)
-	if err := service.store.ReplaceSettlement(ctx, escrow, channels); err != nil {
+	channels, count := service.accept(ctx, document, accepted.domain, stored)
+	if err := service.store.ReplaceSettlement(ctx, accepted.escrow, channels); err != nil {
 		return err
 	}
 	service.observedDigest = document.Digest
-	service.settling.credited = credited
-	if accepted > 0 {
-		service.log.DebugContext(ctx, "Accepted machine vouchers", "accepted", accepted, "channels", len(channels))
+	service.settling.document, service.settling.credited, service.settling.markupBps =
+		document, accepted.credited, accepted.markupBps
+	service.observeClaimLimit(document.LatestSettlement)
+	if count > 0 {
+		service.log.DebugContext(ctx, "Accepted machine vouchers", "accepted", count, "channels", len(channels))
 		service.signalAccepted()
 	}
 	return nil
@@ -155,46 +171,45 @@ func (service *Service) accept(
 	return channels, accepted
 }
 
-func (service *Service) documentEscrow(
+func (service *Service) validateDocument(
+	ctx context.Context,
 	document *apiclient.MachineSettlementDocument,
-) (state.SettlementEscrow, escrowhash.Domain, error) {
+) (acceptedDocument, error) {
 	if document.SchemaVersion != documentSchemaVersion {
-		return state.SettlementEscrow{}, escrowhash.Domain{}, fmt.Errorf(
+		return acceptedDocument{}, fmt.Errorf(
 			"settlement document schema %d is not supported (want %d)", document.SchemaVersion, documentSchemaVersion,
 		)
 	}
 	window := time.Duration(document.VoucherIntervalSeconds) * time.Second * time.Duration(document.VoucherGraceIntervals)
 	if document.VoucherIntervalSeconds <= 0 || window <= 0 {
-		return state.SettlementEscrow{}, escrowhash.Domain{}, fmt.Errorf("voucher interval %ds and grace %d leave no payment window",
+		return acceptedDocument{}, fmt.Errorf("voucher interval %ds and grace %d leave no payment window",
 			document.VoucherIntervalSeconds, document.VoucherGraceIntervals)
 	}
 	if document.HostAddress != nil && common.HexToAddress(*document.HostAddress) != service.host.Address() {
-		return state.SettlementEscrow{}, escrowhash.Domain{}, fmt.Errorf(
-			"the document lists host key %s, not this machine's %s", *document.HostAddress, service.host,
-		)
+		return acceptedDocument{}, fmt.Errorf("the document lists host key %s, not this machine's %s",
+			*document.HostAddress, service.host)
 	}
-	domain, err := decodeDomain(document.Domain)
-	if err != nil {
-		return state.SettlementEscrow{}, escrowhash.Domain{}, err
-	}
-	if _, err := decodeAmount("payout minimum", document.PayoutMinimumMicroUsd); err != nil {
-		return state.SettlementEscrow{}, escrowhash.Domain{}, err
-	}
-	return state.SettlementEscrow{
+	accepted := acceptedDocument{escrow: state.SettlementEscrow{
 		Domain: document.Domain, Windows: document.Windows, HoldWindow: window,
 		PayoutMinimum: document.PayoutMinimumMicroUsd,
-	}, domain, nil
-}
-
-func decodePayout(value string) (common.Address, error) {
-	payout, err := decodeAddress("payout", value)
-	if err != nil {
-		return common.Address{}, err
+	}}
+	var err error
+	if accepted.domain, err = decodeDomain(document.Domain); err != nil {
+		return acceptedDocument{}, err
 	}
-	if payout == (common.Address{}) {
-		return common.Address{}, errors.New("the payout wallet is the zero address")
+	if err := service.approveDomain(ctx, accepted.domain); err != nil {
+		return acceptedDocument{}, err
 	}
-	return payout, nil
+	if accepted.markupBps, err = decodeMarkup(document.PlatformMarkupBps); err != nil {
+		return acceptedDocument{}, err
+	}
+	if accepted.credited, err = decodeAmount("credited amount", document.CreditedAmount); err != nil {
+		return acceptedDocument{}, err
+	}
+	if _, err := decodeAmount("payout minimum", document.PayoutMinimumMicroUsd); err != nil {
+		return acceptedDocument{}, err
+	}
+	return accepted, nil
 }
 
 func sameChannel(stored, listed apiclient.MachineSettlementChannel) bool {

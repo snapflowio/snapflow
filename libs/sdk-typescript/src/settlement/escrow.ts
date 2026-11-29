@@ -15,14 +15,21 @@
  */
 
 import {
+	type EscrowAccount,
 	type EscrowDomain,
 	escrowDomain,
+	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	MIN_AUTO_TOP_UP_INTERVAL,
-	signerAvailableAt,
+	type PayoutPin,
+	type SignerGrant,
+	type SignerScope,
+	signerRemainingAt,
+	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
 import {
+	type Abi,
 	type Address,
 	type ContractFunctionArgs,
 	type ContractFunctionName,
@@ -53,22 +60,20 @@ import {
 } from './escrow-transaction.js';
 import type {
 	AutoTopUpState,
-	EscrowAccountState,
 	EscrowAutoTopUpLimits,
 	SignerAuthorization,
-	SignerGrant,
 	SignerLimitRaise,
-	SignerScope,
 } from './escrow-types.js';
 import {
 	type SessionKeySource,
 	SIGNER_PROOF_LIFETIME_SECONDS,
 	sessionKeyAuthorization,
 } from './session-key.js';
-import { assertFeeBps } from './settlement-fees.js';
 
 type EscrowAbi = typeof snapflowEscrowAbi;
 type EscrowWriteName = ContractFunctionName<EscrowAbi, 'nonpayable'>;
+type RouterAbi = typeof snapflowDepositRouterAbi;
+type RouterWriteName = ContractFunctionName<RouterAbi, 'nonpayable'>;
 
 const NO_RELAY_FEE = 0n;
 
@@ -76,8 +81,8 @@ const SECONDS_PER_DAY = 86_400;
 
 export interface EscrowContracts {
 	escrowAddress: Address;
+	depositRouterAddress: Address;
 	usdcAddress: Address;
-	feeBps: number;
 }
 
 export type EscrowOptions = EscrowContracts &
@@ -123,14 +128,9 @@ function assertPositive(amount: bigint, name: string): void {
 	}
 }
 
-function assertValidScope(scope: SignerScope, chargedFeeBps: number): void {
-	assertPositive(scope.hourlyCap, 'hourlyCap');
-	assertFeeBps(scope.maxFeeBps, 'maxFeeBps');
-	if (scope.maxFeeBps > chargedFeeBps) {
-		throw new SnapflowValidationError(
-			`maxFeeBps ${scope.maxFeeBps} is above the ${chargedFeeBps} basis points Snapflow charges`
-		);
-	}
+function assertValidLimits(limits: SignerLimitRaise): void {
+	assertPositive(limits.hourlyCap, 'hourlyCap');
+	assertPositive(limits.spendCap, 'spendCap');
 }
 
 function assertRelayFee(relayFee: bigint, amount: bigint): void {
@@ -176,10 +176,17 @@ function escrowAutoTopUpLimits(limits: AutoTopUpLimits): EscrowAutoTopUpLimits {
 	return { relayer, amount, threshold, maxRelayFee, minInterval };
 }
 
+function contractStep(
+	to: Address,
+	call: EncodeFunctionDataParameters & { abi: Abi }
+): EscrowStep {
+	return { to, data: encodeFunctionData(call), abi: call.abi };
+}
+
 export class Escrow {
 	public readonly escrowAddress: Address;
+	public readonly depositRouterAddress: Address;
 	public readonly usdcAddress: Address;
-	public readonly feeBps: number;
 	private readonly publicClient: EscrowPublicClient;
 	private readonly executor: EscrowExecutor;
 	private readonly walletClient?: EscrowWalletClient;
@@ -192,10 +199,9 @@ export class Escrow {
 				`The wallet is on chain ${executor.chainId} but the public client on ${options.publicClient.chain.id}`
 			);
 		}
-		assertFeeBps(options.feeBps, 'feeBps');
 		this.escrowAddress = options.escrowAddress;
+		this.depositRouterAddress = options.depositRouterAddress;
 		this.usdcAddress = options.usdcAddress;
-		this.feeBps = options.feeBps;
 		this.publicClient = options.publicClient;
 		this.executor = executor;
 		this.walletClient =
@@ -218,42 +224,34 @@ export class Escrow {
 		amount: bigint,
 		options: DepositOptions = {}
 	): Promise<TransactionReceipt> {
+		if (!options.permit) return this.depositFor(this.account, amount);
 		assertPositive(amount, 'amount');
-		if (options.permit) {
-			const walletClient = this.signingWallet('A permit deposit');
-			const permit = await readChain(() =>
-				signPermit(
-					walletClient,
-					this.publicClient,
-					this.usdcAddress,
-					this.escrowAddress,
-					amount
-				)
-			);
-			return this.send(
-				this.escrowStep('depositWithPermit', [
-					amount,
-					permit.deadline,
-					permit.v,
-					permit.r,
-					permit.s,
-				])
-			);
-		}
-		return this.sendSteps(
-			await this.depositSteps(amount, this.escrowStep('deposit', [amount]))
+		const walletClient = this.signingWallet('A permit deposit');
+		const permit = await readChain(() =>
+			signPermit(
+				walletClient,
+				this.publicClient,
+				this.usdcAddress,
+				this.depositRouterAddress,
+				amount
+			)
+		);
+		return this.send(
+			this.routerStep('depositWithPermit', [
+				amount,
+				permit.deadline,
+				permit.v,
+				permit.r,
+				permit.s,
+			])
 		);
 	}
 
-	public depositFor(
+	public async depositFor(
 		customer: Address,
 		amount: bigint
 	): Promise<TransactionReceipt> {
-		assertPositive(amount, 'amount');
-		return this.depositSteps(
-			amount,
-			this.escrowStep('depositFor', [customer, amount])
-		).then((steps) => this.sendSteps(steps));
+		return this.sendSteps(await this.depositSteps(customer, amount));
 	}
 
 	public signDepositAuthorization(
@@ -270,7 +268,8 @@ export class Escrow {
 		const walletClient = this.signingWallet('A deposit authorization');
 		return readChain(() =>
 			signDepositAuthorization(walletClient, this.publicClient, {
-				escrow: this.domain,
+				chainId: this.chainId,
+				router: this.depositRouterAddress,
 				usdc: this.usdcAddress,
 				customer: options.customer ?? this.account,
 				relayer,
@@ -285,7 +284,7 @@ export class Escrow {
 		deposit: SignedDepositAuthorization
 	): Promise<TransactionReceipt> {
 		return this.send(
-			this.escrowStep('depositWithAuthorization', [
+			this.routerStep('depositWithAuthorization', [
 				deposit.payer,
 				deposit.customer,
 				deposit.amount,
@@ -314,7 +313,6 @@ export class Escrow {
 	public authorizeSigner(
 		authorization: SignerAuthorization
 	): Promise<TransactionReceipt> {
-		assertValidScope(authorization.scope, this.feeBps);
 		return this.send(this.signerStep(authorization));
 	}
 
@@ -329,11 +327,12 @@ export class Escrow {
 		signer: Address,
 		raise: SignerLimitRaise
 	): Promise<TransactionReceipt> {
-		assertPositive(raise.hourlyCap, 'hourlyCap');
+		assertValidLimits(raise);
 		return this.send(
 			this.escrowStep('raiseSignerLimit', [
 				signer,
 				raise.hourlyCap,
+				raise.spendCap,
 				raise.expiry,
 			])
 		);
@@ -355,27 +354,48 @@ export class Escrow {
 		return this.send(this.escrowStep('revokeSigner', [signer]));
 	}
 
+	public cancelPayoutChanges(
+		hosts: readonly Address[]
+	): Promise<TransactionReceipt> {
+		if (hosts.length === 0) {
+			throw new SnapflowValidationError('No payout change to cancel');
+		}
+		return this.sendSteps(
+			hosts.map((host) => this.escrowStep('cancelPayoutChange', [host]))
+		);
+	}
+
+	public withdrawHost(host: Address): Promise<TransactionReceipt> {
+		return this.send(this.escrowStep('withdrawHost', [host]));
+	}
+
+	public withdrawHostWithSig(
+		withdrawal: HostWithdrawal,
+		signature: Hex
+	): Promise<TransactionReceipt> {
+		return this.send(
+			this.escrowStep('withdrawHostWithSig', [withdrawal, signature])
+		);
+	}
+
+	public sweepFees(): Promise<TransactionReceipt> {
+		return this.send(this.escrowStep('sweepFees', []));
+	}
+
 	public enableAutoTopUp(setup: AutoTopUpSetup): Promise<TransactionReceipt> {
 		return this.sendSteps(this.autoTopUpSteps(setup));
 	}
 
 	public disableAutoTopUp(): Promise<TransactionReceipt> {
-		return this.send(this.escrowStep('disableAutoTopUp', []));
+		return this.send(this.routerStep('disableAutoTopUp', []));
 	}
 
 	public async depositAndAuthorize(setup: EscrowSetup): Promise<Hash[]> {
 		const steps: EscrowStep[] = [];
 		if (setup.deposit !== undefined) {
-			assertPositive(setup.deposit, 'deposit');
-			steps.push(
-				...(await this.depositSteps(
-					setup.deposit,
-					this.escrowStep('deposit', [setup.deposit])
-				))
-			);
+			steps.push(...(await this.depositSteps(this.account, setup.deposit)));
 		}
 		for (const authorization of setup.signers ?? []) {
-			assertValidScope(authorization.scope, this.feeBps);
 			steps.push(this.signerStep(authorization));
 		}
 		if (setup.autoTopUp) {
@@ -392,7 +412,7 @@ export class Escrow {
 		key: SessionKeySource,
 		scope: SignerScope
 	): Promise<SignerAuthorization> {
-		assertValidScope(scope, this.feeBps);
+		assertValidLimits(scope);
 		const block = await readChain(() => this.publicClient.getBlock());
 		return sessionKeyAuthorization(
 			key,
@@ -403,9 +423,7 @@ export class Escrow {
 		);
 	}
 
-	public readAccount(
-		customer: Address = this.account
-	): Promise<EscrowAccountState> {
+	public readAccount(customer: Address = this.account): Promise<EscrowAccount> {
 		return readChain(() =>
 			this.publicClient.readContract({
 				...this.contract,
@@ -444,7 +462,7 @@ export class Escrow {
 		);
 	}
 
-	public async readSignerAvailable(signer: Address): Promise<bigint> {
+	public async readSignerRemaining(signer: Address): Promise<bigint> {
 		const [grant, now] = await Promise.all([
 			this.readSigner(signer),
 			readChain(() =>
@@ -454,7 +472,17 @@ export class Escrow {
 				})
 			),
 		]);
-		return signerAvailableAt(grant, now);
+		return signerRemainingAt(grant, now);
+	}
+
+	public readPayout(host: Address): Promise<PayoutPin> {
+		return readChain(() =>
+			this.publicClient.readContract({
+				...this.contract,
+				functionName: 'payoutOf',
+				args: [host],
+			})
+		);
 	}
 
 	public readAutoTopUp(
@@ -462,7 +490,8 @@ export class Escrow {
 	): Promise<AutoTopUpState> {
 		return readChain(() =>
 			this.publicClient.readContract({
-				...this.contract,
+				address: this.depositRouterAddress,
+				abi: snapflowDepositRouterAbi,
 				functionName: 'autoTopUpOf',
 				args: [customer],
 			})
@@ -506,19 +535,26 @@ export class Escrow {
 		functionName: functionName,
 		args: ContractFunctionArgs<EscrowAbi, 'nonpayable', functionName>
 	): EscrowStep {
-		const call = {
+		return contractStep(this.escrowAddress, {
 			abi: snapflowEscrowAbi,
 			functionName,
 			args,
-		} as EncodeFunctionDataParameters;
-		return {
-			to: this.escrowAddress,
-			data: encodeFunctionData(call),
-			abi: snapflowEscrowAbi,
-		};
+		} as EncodeFunctionDataParameters & { abi: EscrowAbi });
+	}
+
+	private routerStep<const functionName extends RouterWriteName>(
+		functionName: functionName,
+		args: ContractFunctionArgs<RouterAbi, 'nonpayable', functionName>
+	): EscrowStep {
+		return contractStep(this.depositRouterAddress, {
+			abi: snapflowDepositRouterAbi,
+			functionName,
+			args,
+		} as EncodeFunctionDataParameters & { abi: RouterAbi });
 	}
 
 	private signerStep(authorization: SignerAuthorization): EscrowStep {
+		assertValidLimits(authorization.scope);
 		return this.escrowStep('authorizeSigner', [
 			authorization.signer,
 			authorization.scope,
@@ -527,16 +563,12 @@ export class Escrow {
 		]);
 	}
 
-	private approvalStep(amount: bigint): EscrowStep {
-		return {
-			to: this.usdcAddress,
-			data: encodeFunctionData({
-				abi: erc20Abi,
-				functionName: 'approve',
-				args: [this.escrowAddress, amount],
-			}),
+	private approvalStep(spender: Address, amount: bigint): EscrowStep {
+		return contractStep(this.usdcAddress, {
 			abi: erc20Abi,
-		};
+			functionName: 'approve',
+			args: [spender, amount],
+		});
 	}
 
 	private autoTopUpSteps({ limits, allowance }: AutoTopUpSetup): EscrowStep[] {
@@ -544,8 +576,8 @@ export class Escrow {
 		const { relayer, amount, threshold, maxRelayFee, minInterval } =
 			escrowAutoTopUpLimits(limits);
 		return [
-			this.approvalStep(allowance),
-			this.escrowStep('setAutoTopUp', [
+			this.approvalStep(this.depositRouterAddress, allowance),
+			this.routerStep('setAutoTopUp', [
 				relayer,
 				amount,
 				threshold,
@@ -556,9 +588,11 @@ export class Escrow {
 	}
 
 	private async depositSteps(
-		amount: bigint,
-		deposit: EscrowStep
+		customer: Address,
+		amount: bigint
 	): Promise<EscrowStep[]> {
+		assertPositive(amount, 'amount');
+		const deposit = this.escrowStep('depositFor', [customer, amount]);
 		const allowance = await readChain(() =>
 			this.publicClient.readContract({
 				address: this.usdcAddress,
@@ -569,6 +603,6 @@ export class Escrow {
 		);
 		return allowance >= amount
 			? [deposit]
-			: [this.approvalStep(amount), deposit];
+			: [this.approvalStep(this.escrowAddress, amount), deposit];
 	}
 }

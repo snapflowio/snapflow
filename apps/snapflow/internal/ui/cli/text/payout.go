@@ -10,12 +10,14 @@ package text
 func HelpPayout() Help {
 	return Help{
 		Use:   "payout",
-		Short: "Approve the wallet this machine's earnings are paid out to",
-		Long: `This machine signs every payout of its earnings, and it signs payouts only to
-the wallet pinned on the machine. The first payout pins the organization's
-payout wallet. If the wallet later changes in the dashboard, payouts pause and
-earnings stay in escrow until the wallet is accepted here, so a compromised
-dashboard account or control plane cannot redirect them.`,
+		Short: "Approve the wallet this machine's earnings are paid out to, or export them",
+		Long: `The escrow pays this machine's earnings only to the payout address its host key
+registered on-chain. The machine pins the organization's payout wallet the
+first time it sees one and registers exactly that wallet. If the wallet later
+changes in the dashboard, the machine registers it only after it is accepted
+here, and the change waits out the escrow's payout change delay, during which
+the current payout wallet can cancel it. A compromised dashboard account or
+control plane therefore cannot redirect earnings.`,
 	}
 }
 
@@ -23,10 +25,24 @@ func HelpPayoutAccept() Help {
 	return Help{
 		Use:   "accept <address>",
 		Short: "Pin a new payout wallet after changing it in the dashboard",
-		Long: `Accept pins the given wallet as this machine's payout wallet. Paused payouts
-resume on the next settlement when the dashboard's payout wallet matches it.
-Check the address against the wallet you control before accepting it.`,
+		Long: `Accept pins the given wallet as this machine's payout wallet. Once the dashboard's
+payout wallet matches it, the machine schedules the change on-chain; it takes
+effect after the escrow's payout change delay unless the current payout wallet
+cancels it. Check the address against the wallet you control before accepting it.`,
 		Example: `  sudo snapflow payout accept 0x1234...abcd`,
+	}
+}
+
+func HelpPayoutExport() Help {
+	return Help{
+		Use:   "export",
+		Short: "Write the calls that claim and pay out this machine's earnings from any wallet",
+		Long: `Export writes, as JSON, the escrow calls that claim every voucher this machine
+accepted and pay the host key's escrow balance to its registered payout address.
+Anyone may submit them, so any wallet with gas can settle the earnings when
+Snapflow is unreachable and the host key holds no ETH. Claims already made pay
+nothing again, and the escrow pays only the registered payout address.`,
+		Example: `  sudo snapflow payout export > payout-calls.json`,
 	}
 }
 
@@ -35,5 +51,6 @@ func PayoutAcceptConfirm(address string) string {
 }
 
 func PayoutAccepted(address string) string {
-	return "Pinned " + address + " as this machine's payout wallet; payouts resume once the dashboard's payout wallet matches it"
+	return "Pinned " + address + " as this machine's payout wallet; once the dashboard's payout wallet matches it, " +
+		"the machine schedules it on-chain and it takes effect after the escrow's payout change delay"
 }

@@ -12,17 +12,21 @@ import {
 	EscrowEventKind,
 	SettlementParty,
 } from '@snapflow/api-client';
-import type { snapflowEscrowAbi } from '@snapflow/contracts';
+import type {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
+import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 import { unixSecondsDate } from './escrow-terms.ts';
 
 type EscrowEventArgument = Extract<
-	(typeof snapflowEscrowAbi)[number],
+	(typeof snapflowEscrowAbi | typeof snapflowDepositRouterAbi)[number],
 	{ type: 'event' }
 >['inputs'][number]['name'];
 
@@ -37,12 +41,15 @@ const EVENT_LABELS: Partial<Record<EscrowEventKind, string>> = {
 	[EscrowEventKind.SignerAuthorized]: 'Automatic payments turned on',
 	[EscrowEventKind.SignerThawed]: 'Automatic payments stopping',
 	[EscrowEventKind.SignerRevoked]: 'Automatic payments key revoked',
-	[EscrowEventKind.SignerLimitRaised]: 'Hourly spending limit raised',
+	[EscrowEventKind.SignerLimitRaised]: 'Spending limits raised',
 	[EscrowEventKind.SignerLimitLowerScheduled]: 'Hourly spending limit lowering',
 	[EscrowEventKind.Claimed]: 'Claim',
 	[EscrowEventKind.HostWithdrawn]: 'Payout',
 	[EscrowEventKind.RelayFeePaid]: 'Relay fee',
 	[EscrowEventKind.PayoutAddressSet]: 'Payout address set',
+	[EscrowEventKind.PayoutChangeScheduled]: 'Payout change scheduled',
+	[EscrowEventKind.PayoutChangeCancelled]: 'Payout change cancelled',
+	[EscrowEventKind.RoutedDeposit]: 'Deposit through the router',
 	[EscrowEventKind.AccountBlocked]: 'Wallet frozen',
 	[EscrowEventKind.AccountUnblocked]: 'Wallet unfrozen',
 	[EscrowEventKind.Frozen]: 'Value frozen',
@@ -253,11 +260,29 @@ function rateArgument(event: EscrowEvent): string | null {
 	return hourlyCap ? formatHourlyPrice(hourlyCap) : null;
 }
 
+function limitsArgument(event: EscrowEvent): string | null {
+	const rate = rateArgument(event);
+	const spendCap = argument(event, 'spendCap');
+	return rate && spendCap ? `${rate}, ${formatUsd(spendCap)} in total` : rate;
+}
+
+function payoutChangeDetail(event: EscrowEvent): string | null {
+	const pending = argument(event, 'pending');
+	if (!pending) return null;
+	const effectiveAt = dateArgument(event, 'effectiveAt');
+	return effectiveAt
+		? `to ${shortAddress(pending)} from ${effectiveAt}`
+		: `to ${shortAddress(pending)}`;
+}
+
 export function escrowEventDetail(event: EscrowEvent): string | null {
 	switch (event.kind) {
 		case EscrowEventKind.SignerAuthorized:
 		case EscrowEventKind.SignerLimitRaised:
-			return rateArgument(event);
+			return limitsArgument(event);
+		case EscrowEventKind.PayoutChangeScheduled:
+		case EscrowEventKind.PayoutChangeCancelled:
+			return payoutChangeDetail(event);
 		case EscrowEventKind.SignerLimitLowerScheduled: {
 			const rate = rateArgument(event);
 			const effectiveAt = dateArgument(event, 'effectiveAt');

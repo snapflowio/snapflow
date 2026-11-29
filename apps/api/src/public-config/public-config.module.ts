@@ -9,7 +9,11 @@
 
 import { Module } from '@nestjs/common';
 import { SettingsModule } from '../settings/settings.module';
+import { SettlementChainModule } from '../settlement/settlement-chain.module';
 import { PublicConfigController } from './controllers/public-config.controller';
 
-@Module({ imports: [SettingsModule], controllers: [PublicConfigController] })
+@Module({
+	imports: [SettingsModule, SettlementChainModule],
+	controllers: [PublicConfigController],
+})
 export class PublicConfigModule {}

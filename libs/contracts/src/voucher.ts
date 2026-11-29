@@ -29,8 +29,6 @@ import { assertEscrowSignature } from './signature.js';
 const channelFields = [
 	{ name: 'customer', type: 'address' },
 	{ name: 'host', type: 'address' },
-	{ name: 'feeReceiver', type: 'address' },
-	{ name: 'feeBps', type: 'uint16' },
 	{ name: 'salt', type: 'bytes32' },
 ] as const;
 
@@ -62,8 +60,6 @@ export function channelIdOf(domain: EscrowDomain, terms: ChannelTerms): Hex {
 			domain.verifyingContract,
 			terms.customer,
 			terms.host,
-			terms.feeReceiver,
-			terms.feeBps,
 			terms.salt,
 		])
 	);

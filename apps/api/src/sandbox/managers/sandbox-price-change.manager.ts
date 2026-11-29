@@ -275,12 +275,11 @@ export class SandboxPriceChangeManager extends TrackedJobs {
 		if (!placementPrice.wholeMachine && !shapeFits(nextCard, shape)) {
 			return { ...base, next: current, announced: null, fits: false };
 		}
-		const settings = await this.settings.get();
 		return {
 			...base,
-			next: repricedHourlyGross(placementPrice, nextCard, settings),
+			next: repricedHourlyGross(placementPrice, nextCard),
 			announced: announcedCard
-				? repricedHourlyGross(placementPrice, announcedCard, settings)
+				? repricedHourlyGross(placementPrice, announcedCard)
 				: null,
 			fits: true,
 		};
