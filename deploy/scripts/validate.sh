@@ -12,9 +12,7 @@ readonly deploy_root="deploy"
 readonly chart="${deploy_root}/charts/snapflow"
 readonly cluster="${deploy_root}/clusters/production"
 readonly cluster_settings="${deploy_root}/clusters/production/cluster-settings.env"
-readonly release_pins="${deploy_root}/clusters/production/release.env"
 readonly placeholder_digest="sha256:0000000000000000000000000000000000000000000000000000000000000000"
-readonly placeholder_tag="build-0000000000000000000000000000000000000000-0"
 readonly crd_schemas='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 readonly k3s_only_kinds="HelmChartConfig"
 readonly substitution_opt_out='.metadata.annotations["kustomize.toolkit.fluxcd.io/substitute"] == "disabled"'
@@ -60,23 +58,11 @@ missing_dependencies() {
 temporary=()
 trap 'rm -rf "${temporary[@]}"' EXIT
 
-if [[ ! -f "${release_pins}" ]]; then
-	temporary+=("${release_pins}")
-	{
-		printf 'SNAPFLOW_CHART_DIGEST=%s\n' "${placeholder_digest}"
-		grep --recursive --only-matching --no-filename --extended-regexp '\$\{[A-Z_]+_IMAGE_TAG\}' "${deploy_root}/apps/production" |
-			sed -E 's/^\$\{([A-Z_]+)_IMAGE_TAG\}$/\1/' | sort --unique |
-			while read -r variable; do
-				printf '%s_IMAGE_TAG=%s\n%s_IMAGE_DIGEST=%s\n' "${variable}" "${placeholder_tag}" "${variable}" "${placeholder_digest}"
-			done
-	} >"${release_pins}"
-fi
+export SNAPFLOW_CHART_DIGEST="${placeholder_digest}"
 
 set -a
 # shellcheck source=deploy/clusters/production/cluster-settings.env
 . "${cluster_settings}"
-# shellcheck source=/dev/null
-. "${release_pins}"
 set +a
 
 for values in "${chart}"/ci/*-values.yaml; do

@@ -13,9 +13,11 @@ app.kubernetes.io/instance: {{ .root.Release.Name }}
 
 {{- define "snapflow.image" -}}
 {{- $repository := printf "ghcr.io/%s/%s" (required "imageNamespace is required" .root.Values.imageNamespace) .name -}}
-{{- $tag := required "image.tag is required" .root.Values.image.tag -}}
-{{- if .root.Values.image.digest -}}
-{{ printf "%s:%s@%s" $repository $tag .root.Values.image.digest }}
+{{- $pinned := index (default (dict) .root.Values.images) .name | default (dict) -}}
+{{- $tag := required (printf "an image tag for %s is required" .name) (coalesce .root.Values.image.tag $pinned.tag) -}}
+{{- $digest := coalesce .root.Values.image.digest $pinned.digest -}}
+{{- if $digest -}}
+{{ printf "%s:%s@%s" $repository $tag $digest }}
 {{- else -}}
 {{ printf "%s:%s" $repository $tag }}
 {{- end -}}

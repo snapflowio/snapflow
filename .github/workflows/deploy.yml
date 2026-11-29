@@ -41,7 +41,7 @@ jobs:
       - name: Package, sign and publish the chart and the deploy manifests
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash deploy/scripts/publish-release.sh | tee "${RUNNER_TEMP}/release.txt"
+        run: bash deploy/scripts/publish-release.sh 2>&1 | tee "${RUNNER_TEMP}/release.txt"
 
       - name: Summarize the release
         run: |

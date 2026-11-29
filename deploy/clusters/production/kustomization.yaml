@@ -13,9 +13,5 @@ configMapGenerator:
     namespace: flux-system
     envs:
       - cluster-settings.env
-  - name: release
-    namespace: flux-system
-    envs:
-      - release.env
 generatorOptions:
   disableNameSuffixHash: true

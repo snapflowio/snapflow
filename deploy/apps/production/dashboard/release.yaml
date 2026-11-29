@@ -11,6 +11,3 @@ spec:
     web:
       path: /dashboard
       stripPathPrefix: true
-    image:
-      tag: ${DASHBOARD_IMAGE_TAG}
-      digest: ${DASHBOARD_IMAGE_DIGEST}
