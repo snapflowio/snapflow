@@ -9,7 +9,3 @@ spec:
   interval: 10m
   timeout: 5m
   path: ./deploy/apps/production/chart
-  postBuild:
-    substituteFrom:
-      - kind: ConfigMap
-        name: release

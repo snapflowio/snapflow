@@ -55,4 +55,3 @@ snapflow-recovery-kit-*.tar.gpg
 /deploy/ansible/.collections/
 /deploy/ansible/.venv/
 
-deploy/clusters/production/release.env

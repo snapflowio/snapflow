@@ -8,6 +8,3 @@ spec:
     component: marketing
     domains:
       public: ${PUBLIC_DOMAIN}
-    image:
-      tag: ${MARKETING_IMAGE_TAG}
-      digest: ${MARKETING_IMAGE_DIGEST}

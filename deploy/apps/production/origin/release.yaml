@@ -10,6 +10,3 @@ spec:
       site: ${ORIGIN_SITE}
       edges: ${ORIGIN_EDGE_TUNNELS}
       hosts: ${ORIGIN_HOSTS}
-    image:
-      tag: ${ORIGIN_IMAGE_TAG}
-      digest: ${ORIGIN_IMAGE_DIGEST}

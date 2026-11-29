@@ -16,6 +16,3 @@ spec:
     origin:
       site: ${ORIGIN_SITE}
       hosts: ${ORIGIN_HOSTS}
-    image:
-      tag: ${EDGE_IMAGE_TAG}
-      digest: ${EDGE_IMAGE_DIGEST}
