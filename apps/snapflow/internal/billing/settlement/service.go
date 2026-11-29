@@ -44,6 +44,7 @@ type Dependencies struct {
 
 type Config struct {
 	MaxUnclaimedFloat *big.Int
+	StateDirectory    string
 }
 
 type Service struct {
@@ -55,6 +56,7 @@ type Service struct {
 	holds          Holds
 	host           *state.HostKey
 	maxFloat       *big.Int
+	stateDirectory string
 	accepted       chan struct{}
 	watchdog       *watchdog
 	observedDigest string
@@ -68,17 +70,21 @@ func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
 	if cfg.MaxUnclaimedFloat == nil || cfg.MaxUnclaimedFloat.Sign() <= 0 {
 		return nil, errors.New("the maximum unclaimed float must be positive")
 	}
+	if cfg.StateDirectory == "" {
+		return nil, errors.New("the settlement state directory is required")
+	}
 	configured := newOptions(opts)
 	return &Service{
-		log:      configured.logger.With(slog.String("component", componentName)),
-		control:  deps.Control,
-		store:    deps.Store,
-		runtime:  deps.Runtime,
-		holds:    deps.Holds,
-		host:     deps.HostKey,
-		maxFloat: new(big.Int).Set(cfg.MaxUnclaimedFloat),
-		accepted: make(chan struct{}, 1),
-		watchdog: newWatchdog(),
+		log:            configured.logger.With(slog.String("component", componentName)),
+		control:        deps.Control,
+		store:          deps.Store,
+		runtime:        deps.Runtime,
+		holds:          deps.Holds,
+		host:           deps.HostKey,
+		maxFloat:       new(big.Int).Set(cfg.MaxUnclaimedFloat),
+		stateDirectory: cfg.StateDirectory,
+		accepted:       make(chan struct{}, 1),
+		watchdog:       newWatchdog(),
 	}, nil
 }
 

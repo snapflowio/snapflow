@@ -304,8 +304,15 @@ func (inputs earningInputs) payouts() EarningCheck {
 	if machine == nil {
 		return waiting(EarningPayouts, text.UnknownWhileOffline)
 	}
+	if pinned := inputs.result.PayoutAddress; pinned != nil && pinned.Offered != nil {
+		return blocked(EarningPayouts, text.PayoutsUnapproved(pinned.Pinned.Hex(), pinned.Offered.Hex()),
+			text.PayoutsAcceptFix(pinned.Offered.Hex()), inputs.pages.payouts())
+	}
 	switch machine.Payouts {
 	case apiclient.PayoutReadinessReady:
+		if pinned := inputs.result.PayoutAddress; pinned != nil {
+			return passed(EarningPayouts, text.PayoutsPinned(pinned.Pinned.Hex(), inputs.result.Registration.HostAddress))
+		}
 		return passed(EarningPayouts, text.PayoutsReady(inputs.result.Registration.HostAddress))
 	case apiclient.PayoutReadinessBlocked:
 		return blocked(EarningPayouts, text.PayoutsBlocked, text.PayoutsReview, inputs.pages.payouts())
