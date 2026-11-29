@@ -6,9 +6,7 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
-import {
-    AccessControlDefaultAdminRules
-} from "@openzeppelin-contracts/access/extensions/AccessControlDefaultAdminRules.sol";
+import { AccessControl } from "@openzeppelin-contracts/access/AccessControl.sol";
 import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import { SafeERC20 } from "@openzeppelin-contracts/token/ERC20/utils/SafeERC20.sol";
 import { EIP712 } from "@openzeppelin-contracts/utils/cryptography/EIP712.sol";
@@ -18,13 +16,7 @@ import { ISnapflowEscrow } from "../interfaces/ISnapflowEscrow.sol";
 import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { EscrowRoles, EscrowWindows } from "../types/EscrowTypes.sol";
 
-abstract contract EscrowBase is
-    ISnapflowEscrow,
-    AccessControlDefaultAdminRules,
-    EIP712,
-    Pausable,
-    ReentrancyGuardTransient
-{
+abstract contract EscrowBase is ISnapflowEscrow, AccessControl, EIP712, Pausable, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
 
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
@@ -32,7 +24,7 @@ abstract contract EscrowBase is
     bytes32 public constant COMPLIANCE_ROLE = keccak256("COMPLIANCE_ROLE");
 
     string private constant DOMAIN_NAME = "SnapflowEscrow";
-    string private constant DOMAIN_VERSION = "3";
+    string private constant DOMAIN_VERSION = "4";
 
     IERC20 public immutable token;
 
@@ -42,6 +34,8 @@ abstract contract EscrowBase is
 
     uint64 public immutable signerThawPeriod;
 
+    uint64 public immutable payoutChangeDelay;
+
     uint256 private _totalHeld;
 
     constructor(
@@ -49,10 +43,64 @@ abstract contract EscrowBase is
         EscrowRoles memory roles,
         EscrowWindows memory windows
     )
-        AccessControlDefaultAdminRules(EscrowLimits.ADMIN_TRANSFER_DELAY, roles.admin)
         EIP712(DOMAIN_NAME, DOMAIN_VERSION)
     {
         if (address(token_) == address(0)) revert ZeroAddress();
+        if (roles.admin == address(0) || roles.guardian == address(0) || roles.guardian == roles.admin) {
+            revert InvalidRoles();
+        }
+        _validateWindows(windows);
+        token = token_;
+        withdrawalDelay = windows.withdrawalDelay;
+        claimWindow = windows.claimWindow;
+        signerThawPeriod = windows.signerThawPeriod;
+        payoutChangeDelay = windows.payoutChangeDelay;
+        _grantRole(DEFAULT_ADMIN_ROLE, roles.admin);
+        _grantRole(PAUSER_ROLE, roles.admin);
+        _grantRole(CLAIMS_FREEZE_ROLE, roles.admin);
+        _grantRole(COMPLIANCE_ROLE, roles.admin);
+        _grantRole(PAUSER_ROLE, roles.guardian);
+    }
+
+    function totalHeld() public view returns (uint256) {
+        return _totalHeld;
+    }
+
+    function _pullTokens(uint256 amount) internal {
+        _totalHeld += amount;
+        token.safeTransferFrom(msg.sender, address(this), amount);
+    }
+
+    function _pushTokens(address to, uint256 amount) internal {
+        _totalHeld -= amount;
+        token.safeTransfer(to, amount);
+    }
+
+    function _isSolvent() internal view returns (bool) {
+        return token.balanceOf(address(this)) >= _totalHeld;
+    }
+
+    function _requireSolvent() internal view {
+        uint256 balance = token.balanceOf(address(this));
+        if (balance < _totalHeld) revert EscrowInsolvent(balance, _totalHeld);
+    }
+
+    function renounceRole(bytes32 role, address account) public override {
+        if (role == DEFAULT_ADMIN_ROLE) revert AdminRoleLocked();
+        super.renounceRole(role, account);
+    }
+
+    function revokeRole(bytes32 role, address account) public override {
+        if (role == DEFAULT_ADMIN_ROLE && account == msg.sender) revert AdminRoleLocked();
+        super.revokeRole(role, account);
+    }
+
+    function _now64() internal view returns (uint64) {
+        // forge-lint: disable-next-line(unsafe-typecast)
+        return uint64(block.timestamp);
+    }
+
+    function _validateWindows(EscrowWindows memory windows) private pure {
         if (
             windows.withdrawalDelay < EscrowLimits.MIN_WITHDRAWAL_DELAY
                 || windows.withdrawalDelay > EscrowLimits.MAX_WITHDRAWAL_DELAY
@@ -65,52 +113,9 @@ abstract contract EscrowBase is
             windows.signerThawPeriod < windows.withdrawalDelay
                 || windows.signerThawPeriod > EscrowLimits.MAX_SIGNER_THAW_PERIOD
         ) revert SignerThawPeriodOutOfRange(windows.signerThawPeriod);
-        token = token_;
-        withdrawalDelay = windows.withdrawalDelay;
-        claimWindow = windows.claimWindow;
-        signerThawPeriod = windows.signerThawPeriod;
-        _grantOperatingRole(PAUSER_ROLE, roles.pauser);
-        _grantOperatingRole(PAUSER_ROLE, roles.guardian);
-        _grantOperatingRole(CLAIMS_FREEZE_ROLE, roles.claimsFreezer);
-        _grantOperatingRole(COMPLIANCE_ROLE, roles.compliance);
-    }
-
-    function totalHeld() public view returns (uint256) {
-        return _totalHeld;
-    }
-
-    function _pullTokens(uint256 amount) internal {
-        _totalHeld += amount;
-        token.safeTransferFrom(msg.sender, address(this), amount);
-    }
-
-    function _recordTokensIn(uint256 amount) internal {
-        _totalHeld += amount;
-    }
-
-    function _pushTokens(address to, uint256 amount) internal {
-        _totalHeld -= amount;
-        token.safeTransfer(to, amount);
-    }
-
-    function _forwardTokens(address to, uint256 amount) internal {
-        token.safeTransfer(to, amount);
-    }
-
-    function _changeDefaultAdminDelay(uint48 newDelay) internal override {
-        if (newDelay < EscrowLimits.ADMIN_TRANSFER_DELAY) {
-            revert AdminDelayTooShort(newDelay, EscrowLimits.ADMIN_TRANSFER_DELAY);
-        }
-        super._changeDefaultAdminDelay(newDelay);
-    }
-
-    function _now64() internal view returns (uint64) {
-        // forge-lint: disable-next-line(unsafe-typecast)
-        return uint64(block.timestamp);
-    }
-
-    function _grantOperatingRole(bytes32 role, address account) private {
-        if (account == address(0)) revert ZeroAddress();
-        _grantRole(role, account);
+        if (
+            windows.payoutChangeDelay < EscrowLimits.MIN_PAYOUT_CHANGE_DELAY
+                || windows.payoutChangeDelay > EscrowLimits.MAX_PAYOUT_CHANGE_DELAY
+        ) revert PayoutChangeDelayOutOfRange(windows.payoutChangeDelay);
     }
 }

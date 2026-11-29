@@ -6,39 +6,59 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
+import { MessageHashUtils } from "@openzeppelin-contracts/utils/cryptography/MessageHashUtils.sol";
 import { Script } from "forge-std/Script.sol";
 import { SnapflowEscrow } from "../../src/SnapflowEscrow.sol";
 import { EscrowHashing } from "../../src/libraries/EscrowHashing.sol";
-import { Voucher } from "../../src/types/EscrowTypes.sol";
+import { EscrowLimits } from "../../src/libraries/EscrowLimits.sol";
+import { HostWithdrawal, Voucher } from "../../src/types/EscrowTypes.sol";
+import { VectorHashing } from "./VectorHashing.sol";
 import { VoucherVectorsConfig } from "./VoucherVectorsConfig.sol";
 
 contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
+    struct Eip712Domain {
+        string name;
+        string version;
+        uint256 chainId;
+        address verifyingContract;
+    }
+
+    string private constant DOMAIN_TYPE =
+        "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)";
     string private constant SEPARATOR = ",";
     uint8 private constant LEGACY_RECOVERY_OFFSET = 27;
     uint256 private constant COMPACT_PARITY_BIT = 255;
     uint256 private constant SIGNED_VOUCHER = 0;
 
+    SnapflowEscrow private escrow;
+    VectorHashing private hashing;
+
     function run() external {
         vm.chainId(VECTOR_CHAIN_ID);
-        address escrow = deployCode("SnapflowEscrow.sol:SnapflowEscrow", vectorConstructorArgs());
-        string memory json = _header(escrow);
+        escrow = SnapflowEscrow(deployCode("SnapflowEscrow.sol:SnapflowEscrow", vectorConstructorArgs()));
+        hashing = new VectorHashing();
+        string memory json = _header();
         json = _join(json, _field("typeHashes", _typeHashes()));
-        json = _join(json, _field("vouchers", _vouchers(SnapflowEscrow(escrow))));
-        json = _join(json, _field("signerProofs", _signerProofs(escrow)));
-        json = _join(json, _field("hostWithdrawals", _hostWithdrawals(SnapflowEscrow(escrow))));
-        json = _join(json, _field("payoutAddresses", _payoutAddresses(SnapflowEscrow(escrow))));
-        json = _join(json, _field("depositNonces", _depositNonces(escrow)));
-        json = _join(json, _field("invalidVoucherSignatures", _invalidVoucherSignatures(SnapflowEscrow(escrow))));
+        json = _join(json, _field("limits", _limits()));
+        json = _join(json, _field("vouchers", _vouchers()));
+        json = _join(json, _field("signerProofs", _signerProofs()));
+        json = _join(json, _field("hostWithdrawals", _hostWithdrawals()));
+        json = _join(json, _field("payoutAddresses", _payoutAddresses()));
+        json = _join(json, _field("depositNonces", _depositNonces()));
+        json = _join(json, _field("fees", _fees()));
+        json = _join(json, _field("invalidVoucherSignatures", _invalidVoucherSignatures()));
         vm.writeJson(_object(json), VECTORS_PATH);
     }
 
-    function _header(address escrow) private view returns (string memory fields) {
-        (, string memory name, string memory version,,,,) = SnapflowEscrow(escrow).eip712Domain();
+    function _header() private view returns (string memory fields) {
+        (, string memory name, string memory version,,,,) = escrow.eip712Domain();
         fields = _field("version", _number(VECTORS_VERSION));
         fields = _join(fields, _field("chainId", vm.toString(VECTOR_CHAIN_ID)));
-        fields = _join(fields, _field("verifyingContract", _address(escrow)));
+        fields = _join(fields, _field("verifyingContract", _address(address(escrow))));
+        fields = _join(fields, _field("depositRouter", _address(VECTOR_ROUTER)));
         fields = _join(fields, _field("domainName", _quoted(name)));
         fields = _join(fields, _field("domainVersion", _quoted(version)));
+        fields = _join(fields, _field("markupBps", _number(VECTOR_MARKUP_BPS)));
         fields = _join(fields, _field("signer", _address(vm.addr(VECTOR_SIGNER_KEY))));
         fields = _join(fields, _field("signerKey", _word(bytes32(VECTOR_SIGNER_KEY))));
         fields = _join(fields, _field("host", _address(VECTOR_HOST)));
@@ -53,65 +73,78 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
         return _object(fields);
     }
 
-    function _vouchers(SnapflowEscrow escrow) private view returns (string memory entries) {
+    function _limits() private pure returns (string memory) {
+        string memory fields = _field("bpsDenominator", _number(EscrowLimits.BPS_DENOMINATOR));
+        fields = _join(fields, _field("maxMarkupBps", _number(EscrowLimits.MAX_MARKUP_BPS)));
+        fields = _join(fields, _field("relayerSettleWindow", _number(EscrowLimits.RELAYER_SETTLE_WINDOW)));
+        fields = _join(fields, _field("hostExitWindow", _number(EscrowLimits.HOST_EXIT_WINDOW)));
+        fields = _join(fields, _field("minWithdrawalDelay", _number(EscrowLimits.MIN_WITHDRAWAL_DELAY)));
+        fields = _join(fields, _field("maxWithdrawalDelay", _number(EscrowLimits.MAX_WITHDRAWAL_DELAY)));
+        fields = _join(fields, _field("minClaimWindow", _number(EscrowLimits.MIN_CLAIM_WINDOW)));
+        fields = _join(fields, _field("maxClaimWindow", _number(EscrowLimits.MAX_CLAIM_WINDOW)));
+        fields = _join(fields, _field("maxSignerThawPeriod", _number(EscrowLimits.MAX_SIGNER_THAW_PERIOD)));
+        fields = _join(fields, _field("minPayoutChangeDelay", _number(EscrowLimits.MIN_PAYOUT_CHANGE_DELAY)));
+        fields = _join(fields, _field("maxPayoutChangeDelay", _number(EscrowLimits.MAX_PAYOUT_CHANGE_DELAY)));
+        fields = _join(fields, _field("claimLimitWindow", _number(EscrowLimits.CLAIM_LIMIT_WINDOW)));
+        fields = _join(fields, _field("minClaimLimit", _number(EscrowLimits.MIN_CLAIM_LIMIT)));
+        fields = _join(fields, _field("signerBurstHours", _number(EscrowLimits.SIGNER_BURST_HOURS)));
+        fields = _join(fields, _field("maxRelayFee", _number(EscrowLimits.MAX_RELAY_FEE)));
+        fields = _join(fields, _field("minAutoTopUpInterval", _number(EscrowLimits.MIN_AUTO_TOP_UP_INTERVAL)));
+        fields = _join(fields, _field("maxBatchSize", _number(EscrowLimits.MAX_BATCH_SIZE)));
+        fields = _join(fields, _field("batchItemGas", _number(EscrowLimits.BATCH_ITEM_GAS)));
+        fields = _join(fields, _field("batchItemGasRequired", _number(EscrowLimits.BATCH_ITEM_GAS_REQUIRED)));
+        return _object(fields);
+    }
+
+    function _vouchers() private view returns (string memory entries) {
         (string[] memory names, Voucher[] memory vouchers) = vectorVouchers();
         for (uint256 i; i < vouchers.length; ++i) {
             Voucher memory voucher = vouchers[i];
             string memory fields = _field("name", _quoted(names[i]));
             fields = _join(fields, _field("customer", _address(voucher.customer)));
             fields = _join(fields, _field("host", _address(voucher.host)));
-            fields = _join(fields, _field("feeReceiver", _address(voucher.feeReceiver)));
-            fields = _join(fields, _field("feeBps", _number(voucher.feeBps)));
             fields = _join(fields, _field("salt", _word(voucher.salt)));
             fields = _join(fields, _field("cumulativeAmount", _number(voucher.cumulativeAmount)));
             fields = _join(fields, _field("timestamp", _number(voucher.timestamp)));
             fields = _join(fields, _field("metadata", _word(voucher.metadata)));
-            fields = _join(fields, _field("channelId", _word(escrow.channelIdOf(voucher))));
-            fields = _join(fields, _signed(escrow.voucherDigest(voucher), VECTOR_SIGNER_KEY));
+            fields = _join(fields, _field("channelId", _word(hashing.channelIdOf(voucher, address(escrow)))));
+            fields = _join(fields, _signed(_voucherDigest(voucher), VECTOR_SIGNER_KEY));
             entries = _append(entries, i, _object(fields));
         }
         return _array(entries);
     }
 
-    function _signerProofs(address escrow) private view returns (string memory entries) {
+    function _signerProofs() private view returns (string memory entries) {
         (string[] memory names, address[] memory customers, uint256[] memory deadlines) = vectorSignerProofs();
         for (uint256 i; i < customers.length; ++i) {
             string memory fields = _field("name", _quoted(names[i]));
             fields = _join(fields, _field("customer", _address(customers[i])));
             fields = _join(fields, _field("deadline", _number(deadlines[i])));
-            bytes32 digest = EscrowHashing.signerProofDigest(escrow, deadlines[i], customers[i]);
+            bytes32 digest = EscrowHashing.signerProofDigest(address(escrow), deadlines[i], customers[i]);
             fields = _join(fields, _signed(digest, VECTOR_SIGNER_KEY));
             entries = _append(entries, i, _object(fields));
         }
         return _array(entries);
     }
 
-    function _hostWithdrawals(SnapflowEscrow escrow) private view returns (string memory entries) {
-        (string[] memory names, HostWithdrawalVector[] memory withdrawals) = vectorHostWithdrawals();
+    function _hostWithdrawals() private view returns (string memory entries) {
+        (string[] memory names, HostWithdrawal[] memory withdrawals) = vectorHostWithdrawals();
         for (uint256 i; i < withdrawals.length; ++i) {
-            HostWithdrawalVector memory withdrawal = withdrawals[i];
+            HostWithdrawal memory withdrawal = withdrawals[i];
             string memory fields = _field("name", _quoted(names[i]));
             fields = _join(fields, _field("host", _address(withdrawal.host)));
-            fields = _join(fields, _field("payout", _address(withdrawal.payout)));
             fields = _join(fields, _field("relayer", _address(withdrawal.relayer)));
             fields = _join(fields, _field("relayFee", _number(withdrawal.relayFee)));
             fields = _join(fields, _field("nonce", _number(withdrawal.nonce)));
             fields = _join(fields, _field("deadline", _number(withdrawal.deadline)));
-            bytes32 digest = escrow.hostWithdrawalDigest(
-                withdrawal.host,
-                withdrawal.payout,
-                withdrawal.relayer,
-                withdrawal.relayFee,
-                withdrawal.nonce,
-                withdrawal.deadline
-            );
+            bytes32 digest = _typedDigest(hashing.hostWithdrawalStructHash(withdrawal));
             fields = _join(fields, _signed(digest, VECTOR_HOST_KEY));
             entries = _append(entries, i, _object(fields));
         }
         return _array(entries);
     }
 
-    function _payoutAddresses(SnapflowEscrow escrow) private view returns (string memory entries) {
+    function _payoutAddresses() private view returns (string memory entries) {
         (string[] memory names, PayoutAddressVector[] memory changes) = vectorPayoutAddresses();
         for (uint256 i; i < changes.length; ++i) {
             PayoutAddressVector memory change = changes[i];
@@ -120,14 +153,16 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
             fields = _join(fields, _field("payout", _address(change.payout)));
             fields = _join(fields, _field("nonce", _number(change.nonce)));
             fields = _join(fields, _field("deadline", _number(change.deadline)));
-            bytes32 digest = escrow.payoutAddressDigest(change.host, change.payout, change.nonce, change.deadline);
+            bytes32 digest = _typedDigest(
+                hashing.payoutAddressStructHash(change.host, change.payout, change.nonce, change.deadline)
+            );
             fields = _join(fields, _signed(digest, VECTOR_HOST_KEY));
             entries = _append(entries, i, _object(fields));
         }
         return _array(entries);
     }
 
-    function _depositNonces(address escrow) private view returns (string memory entries) {
+    function _depositNonces() private view returns (string memory entries) {
         (string[] memory names, DepositNonceVector[] memory deposits) = vectorDepositNonces();
         for (uint256 i; i < deposits.length; ++i) {
             DepositNonceVector memory deposit = deposits[i];
@@ -140,16 +175,30 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
             fields = _join(fields, _field("validAfter", _number(deposit.validAfter)));
             fields = _join(fields, _field("validBefore", _number(deposit.validBefore)));
             fields = _join(fields, _field("salt", _word(deposit.salt)));
-            fields = _join(fields, _field("nonce", _word(vectorDepositNonce(escrow, deposit))));
+            fields = _join(fields, _field("nonce", _word(vectorDepositNonce(deposit))));
             entries = _append(entries, i, _object(fields));
         }
         return _array(entries);
     }
 
-    function _invalidVoucherSignatures(SnapflowEscrow escrow) private returns (string memory) {
+    function _fees() private view returns (string memory entries) {
+        (string[] memory names, FeeVector[] memory fees) = vectorFees();
+        for (uint256 i; i < fees.length; ++i) {
+            FeeVector memory fee = fees[i];
+            string memory fields = _field("name", _quoted(names[i]));
+            fields = _join(fields, _field("claimedBefore", _number(fee.claimedBefore)));
+            fields = _join(fields, _field("claimedAfter", _number(fee.claimedAfter)));
+            uint256 platformFee = hashing.feeBetween(fee.claimedBefore, fee.claimedAfter, VECTOR_MARKUP_BPS);
+            fields = _join(fields, _field("fee", _number(platformFee)));
+            entries = _append(entries, i, _object(fields));
+        }
+        return _array(entries);
+    }
+
+    function _invalidVoucherSignatures() private returns (string memory) {
         (, Voucher[] memory vouchers) = vectorVouchers();
         Voucher memory voucher = vouchers[SIGNED_VOUCHER];
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(VECTOR_SIGNER_KEY, escrow.voucherDigest(voucher));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(VECTOR_SIGNER_KEY, _voucherDigest(voucher));
         uint8 recoveryId = v - LEGACY_RECOVERY_OFFSET;
         uint8 otherV = recoveryId == 0 ? LEGACY_RECOVERY_OFFSET + 1 : LEGACY_RECOVERY_OFFSET;
         bytes32 highS = bytes32(SECP256K1_ORDER - uint256(s));
@@ -157,7 +206,7 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
 
         vm.chainId(OTHER_CHAIN_ID);
         (uint8 otherChainV, bytes32 otherChainR, bytes32 otherChainS) =
-            vm.sign(VECTOR_SIGNER_KEY, escrow.voucherDigest(voucher));
+            vm.sign(VECTOR_SIGNER_KEY, _voucherDigest(voucher));
         vm.chainId(VECTOR_CHAIN_ID);
 
         string memory entries = _invalid("s in the upper half of the curve order", abi.encodePacked(r, highS, otherV));
@@ -167,6 +216,17 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
             entries, _invalid("signed for another chain", abi.encodePacked(otherChainR, otherChainS, otherChainV))
         );
         return _array(entries);
+    }
+
+    function _voucherDigest(Voucher memory voucher) private view returns (bytes32) {
+        return _typedDigest(hashing.voucherStructHash(voucher));
+    }
+
+    function _typedDigest(bytes32 structHash) private view returns (bytes32) {
+        (, string memory name, string memory version,,,,) = escrow.eip712Domain();
+        bytes32 domainSeparator =
+            vm.eip712HashStruct(DOMAIN_TYPE, abi.encode(Eip712Domain(name, version, block.chainid, address(escrow))));
+        return MessageHashUtils.toTypedDataHash(domainSeparator, structHash);
     }
 
     function _invalid(string memory name, bytes memory signature) private pure returns (string memory) {

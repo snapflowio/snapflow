@@ -7,23 +7,36 @@
 pragma solidity 0.8.38;
 
 library EscrowLimits {
+    uint128 internal constant USDC_UNIT = 1_000_000;
+
     uint16 internal constant BPS_DENOMINATOR = 10_000;
 
-    uint16 internal constant MAX_FEE_BPS = 3000;
+    uint16 internal constant MAX_MARKUP_BPS = 2000;
 
-    uint64 internal constant MIN_WITHDRAWAL_DELAY = 1 hours;
+    uint64 internal constant RELAYER_SETTLE_WINDOW = 24 hours;
+
+    uint64 internal constant HOST_EXIT_WINDOW = 24 hours;
+
+    uint64 internal constant MIN_WITHDRAWAL_DELAY = RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW;
     uint64 internal constant MAX_WITHDRAWAL_DELAY = 7 days;
 
-    uint64 internal constant MIN_CLAIM_WINDOW = 1 hours;
+    uint64 internal constant MIN_CLAIM_WINDOW = RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW;
     uint64 internal constant MAX_CLAIM_WINDOW = 7 days;
 
     uint64 internal constant MAX_SIGNER_THAW_PERIOD = 30 days;
+
+    uint64 internal constant MIN_PAYOUT_CHANGE_DELAY = 48 hours;
+    uint64 internal constant MAX_PAYOUT_CHANGE_DELAY = 72 hours;
+
+    uint64 internal constant CLAIM_LIMIT_WINDOW = 1 hours;
+
+    uint128 internal constant MIN_CLAIM_LIMIT = 100 * USDC_UNIT;
 
     uint64 internal constant SIGNER_BURST_HOURS = 24;
 
     uint64 internal constant SECONDS_PER_HOUR = 1 hours;
 
-    uint256 internal constant MAX_RELAY_FEE = 1_000_000;
+    uint256 internal constant MAX_RELAY_FEE = USDC_UNIT;
 
     uint32 internal constant MIN_AUTO_TOP_UP_INTERVAL = 1 hours;
 
@@ -37,5 +50,10 @@ library EscrowLimits {
 
     uint256 internal constant BATCH_ITEM_GAS = 500_000;
 
-    uint48 internal constant ADMIN_TRANSFER_DELAY = 5 days;
+    uint256 internal constant BATCH_ITEM_GAS_OVERHEAD = 10_000;
+
+    uint256 internal constant CALL_GAS_RETAINED_DIVISOR = 63;
+
+    uint256 internal constant BATCH_ITEM_GAS_REQUIRED =
+        BATCH_ITEM_GAS * (CALL_GAS_RETAINED_DIVISOR + 1) / CALL_GAS_RETAINED_DIVISOR + BATCH_ITEM_GAS_OVERHEAD;
 }

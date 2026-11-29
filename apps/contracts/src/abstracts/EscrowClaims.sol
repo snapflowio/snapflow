@@ -8,17 +8,17 @@ pragma solidity 0.8.38;
 
 import { Math } from "@openzeppelin-contracts/utils/math/Math.sol";
 import { SafeCast } from "@openzeppelin-contracts/utils/math/SafeCast.sol";
-import { ClaimFailures } from "../libraries/ClaimFailures.sol";
 import { EscrowHashing } from "../libraries/EscrowHashing.sol";
 import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { PaymentMath } from "../libraries/PaymentMath.sol";
-import { ClaimFailure, ClaimItem, Voucher } from "../types/EscrowTypes.sol";
+import { ClaimItem, HostWithdrawal, Voucher } from "../types/EscrowTypes.sol";
 import { EscrowAccounts } from "./EscrowAccounts.sol";
+import { EscrowClaimLimits } from "./EscrowClaimLimits.sol";
 import { EscrowFees } from "./EscrowFees.sol";
 import { EscrowPayouts } from "./EscrowPayouts.sol";
 import { EscrowSigners } from "./EscrowSigners.sol";
 
-abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, EscrowFees {
+abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, EscrowFees, EscrowClaimLimits {
     mapping(bytes32 channelId => uint128) private _claimed;
 
     function claim(
@@ -33,21 +33,33 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         _requireClaimsNotFrozen();
         bytes32 channelId = EscrowHashing.channelIdOf(voucher, address(this));
         _requireValidVoucher(voucher, channelId);
-        uint256 signerRemaining = _authorizeVoucherSigner(signer, voucher, voucherDigest(voucher), signature);
+        uint256 signerRoom = _authorizeVoucherSigner(signer, voucher, _voucherDigest(voucher), signature);
         address customer = voucher.customer;
-        paid = _payable(channelId, voucher, maxAmount, signerRemaining, signer);
+        address host = voucher.host;
+        uint256 amount = _payable(channelId, voucher, maxAmount, signerRoom, signer);
+        if (signer != customer && host != address(this)) amount = _takeClaimRoom(host, amount);
+        paid = SafeCast.toUint128(amount);
 
-        uint128 claimed = _claimed[channelId] + paid;
+        uint128 claimedBefore = _claimed[channelId];
+        uint128 claimed = claimedBefore + paid;
         _claimed[channelId] = claimed;
         _debitForClaim(customer, paid);
         if (signer != customer) _chargeSigner(signer, paid);
 
-        uint256 fee = PaymentMath.fee(paid, voucher.feeBps);
-        address host = voucher.host;
-        // forge-lint: disable-next-line(unsafe-typecast)
-        emit Claimed(channelId, customer, host, signer, voucher.feeReceiver, paid, uint128(fee), claimed);
+        uint256 fee = host == address(this) ? paid : PaymentMath.feeBetween(claimedBefore, claimed, platformMarkupBps);
+        emit Claimed(
+            channelId,
+            customer,
+            host,
+            signer,
+            paid,
+            SafeCast.toUint128(fee),
+            claimed,
+            voucher.cumulativeAmount,
+            voucher.metadata
+        );
         _creditHost(host, paid - fee);
-        _creditFee(voucher.feeReceiver, fee);
+        _creditFee(fee);
     }
 
     function claimBatch(ClaimItem[] calldata items) external returns (uint256 totalPaid) {
@@ -56,31 +68,33 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
 
     function claimBatchAndWithdraw(
         ClaimItem[] calldata items,
-        address host,
-        address payout,
-        uint256 relayFee,
-        uint256 deadline,
+        HostWithdrawal calldata withdrawal,
         bytes calldata hostSignature
     )
         external
         nonReentrant
         returns (uint256 totalPaid)
     {
-        _verifyHostWithdrawal(host, payout, relayFee, deadline, hostSignature);
+        _verifyHostWithdrawal(withdrawal, hostSignature);
         totalPaid = _claimBatch(items);
         // slither-disable-next-line reentrancy-benign
-        _withdrawHost(host, payout, relayFee);
+        _withdrawHost(withdrawal.host, withdrawal.relayFee);
     }
 
     function claimedOf(bytes32 channelId) external view returns (uint128) {
         return _claimed[channelId];
     }
 
-    function channelIdOf(Voucher calldata voucher) external view returns (bytes32) {
-        return EscrowHashing.channelIdOf(voucher, address(this));
+    function claimDeadlineOf(address customer, address signer) external view returns (uint64 deadline) {
+        uint64 frozen = _frozenSeconds();
+        uint64 unlockAt = _unlockAtOf(customer);
+        deadline = unlockAt == 0 ? type(uint64).max : unlockAt + frozen;
+        if (signer == customer) return deadline;
+        uint64 signerDeadline = _signerClaimDeadline(customer, signer) + frozen;
+        return signerDeadline < deadline ? signerDeadline : deadline;
     }
 
-    function voucherDigest(Voucher calldata voucher) public view returns (bytes32) {
+    function _voucherDigest(Voucher calldata voucher) private view returns (bytes32) {
         return _hashTypedDataV4(EscrowHashing.voucherStructHash(voucher));
     }
 
@@ -90,6 +104,8 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         if (count == 0) revert EmptyBatch();
         if (count > EscrowLimits.MAX_BATCH_SIZE) revert BatchTooLarge(count, EscrowLimits.MAX_BATCH_SIZE);
         for (uint256 i; i < count; ++i) {
+            // forge-lint: disable-next-line(require-revert-in-loop)
+            if (gasleft() < EscrowLimits.BATCH_ITEM_GAS_REQUIRED) revert InsufficientBatchGas(i);
             ClaimItem calldata item = items[i];
             bytes32 channelId = EscrowHashing.channelIdOf(item.voucher, address(this));
             // slither-disable-start calls-loop,reentrancy-events
@@ -99,19 +115,20 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
                 uint128 paid
             ) {
                 totalPaid += paid;
-                emit ClaimResult(channelId, paid, ClaimFailure.None);
-            } catch (bytes memory revertData) {
-                emit ClaimResult(channelId, 0, ClaimFailures.fromRevert(revertData));
+                emit ClaimResult(channelId, paid, "");
+            } catch (bytes memory reason) {
+                emit ClaimResult(
+                    channelId, 0, reason.length == 0 ? abi.encodeWithSelector(ClaimItemOutOfGas.selector) : reason
+                );
             }
             // slither-disable-end calls-loop,reentrancy-events
         }
     }
 
     function _requireValidVoucher(Voucher calldata voucher, bytes32 channelId) private view {
-        if (
-            voucher.customer == address(0) || voucher.host == address(0) || voucher.feeBps > EscrowLimits.MAX_FEE_BPS
-                || (voucher.feeBps != 0 && voucher.feeReceiver == address(0))
-        ) revert InvalidVoucherTerms(channelId);
+        if (voucher.customer == address(0) || voucher.host == address(0) || voucher.customer == voucher.host) {
+            revert InvalidVoucherTerms(channelId);
+        }
         uint64 timestamp = voucher.timestamp;
         if (timestamp > block.timestamp) revert VoucherFromFuture(timestamp);
         uint64 customerBlockedAt = blockedAt(voucher.customer);
@@ -122,22 +139,20 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         bytes32 channelId,
         Voucher calldata voucher,
         uint128 maxAmount,
-        uint256 signerRemaining,
+        uint256 signerRoom,
         address signer
     )
         private
         view
-        returns (uint128)
+        returns (uint256)
     {
         if (maxAmount == 0) revert ZeroAmount();
         uint128 claimed = _claimed[channelId];
         if (voucher.cumulativeAmount <= claimed) revert NothingToClaim(channelId);
-        if (signerRemaining == 0) revert SignerCapReached(signer);
+        if (signerRoom == 0) revert SignerCapReached(signer);
         uint256 available = availableOf(voucher.customer);
         if (available == 0) revert InsufficientBalance(voucher.customer);
-
         uint256 amount = Math.min(maxAmount, voucher.cumulativeAmount - claimed);
-        amount = Math.min(Math.min(amount, signerRemaining), available);
-        return SafeCast.toUint128(amount);
+        return Math.min(Math.min(amount, signerRoom), available);
     }
 }

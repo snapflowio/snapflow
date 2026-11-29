@@ -9,7 +9,11 @@ pragma solidity 0.8.38;
 import { EscrowLimits } from "./EscrowLimits.sol";
 
 library PaymentMath {
-    function fee(uint256 paid, uint16 feeBps) internal pure returns (uint256) {
-        return paid * feeBps / EscrowLimits.BPS_DENOMINATOR;
+    function feeOn(uint256 cumulative, uint16 markupBps) internal pure returns (uint256) {
+        return cumulative * markupBps / (uint256(EscrowLimits.BPS_DENOMINATOR) + markupBps);
+    }
+
+    function feeBetween(uint256 claimedBefore, uint256 claimedAfter, uint16 markupBps) internal pure returns (uint256) {
+        return feeOn(claimedAfter, markupBps) - feeOn(claimedBefore, markupBps);
     }
 }

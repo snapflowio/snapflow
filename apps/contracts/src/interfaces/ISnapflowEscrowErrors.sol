@@ -10,7 +10,11 @@ interface ISnapflowEscrowErrors {
     error WithdrawalDelayOutOfRange(uint64 delay);
     error ClaimWindowOutOfRange(uint64 window);
     error SignerThawPeriodOutOfRange(uint64 period);
-    error AdminDelayTooShort(uint48 delay, uint48 minDelay);
+    error PayoutChangeDelayOutOfRange(uint64 delay);
+    error InvalidRoles();
+    error InvalidPlatformMarkup(uint16 markupBps);
+    error InvalidFeeReceiver(address receiver);
+    error AdminRoleLocked();
 
     error ZeroAddress();
     error ZeroAmount();
@@ -19,16 +23,12 @@ interface ISnapflowEscrowErrors {
     error RelayFeeTooHigh(uint256 relayFee, uint256 maxRelayFee);
     error TotalDepositCapExceeded(uint256 amount, uint256 room);
     error AccountDepositCapExceeded(address account, uint256 amount, uint256 room);
+    error InvalidDepositCaps();
+    error EscrowInsolvent(uint256 balance, uint256 held);
 
     error InsufficientFreeBalance(address account, uint256 requested, uint256 available);
     error NoWithdrawalPending(address account);
     error WithdrawalLocked(address account, uint64 unlockAt);
-
-    error InvalidAutoTopUpRelayer(address relayer);
-    error AutoTopUpIntervalTooShort(uint32 interval, uint32 minInterval);
-    error AutoTopUpNotEnabled(address customer);
-    error AutoTopUpTooSoon(address customer, uint64 nextAt);
-    error AutoTopUpNotNeeded(address customer, uint256 available);
 
     error InvalidSigner(address signer);
     error SignerAlreadyBound(address signer, address customer);
@@ -46,18 +46,30 @@ interface ISnapflowEscrowErrors {
     error SignerNotAuthorized(address signer);
     error SignerExpired(address signer);
     error SignerHostMismatch(address signer, address host);
-    error FeeAboveSignerLimit(uint16 feeBps, uint16 maxFeeBps);
     error CustomerBlockedForVoucher(address customer, uint64 blockedAt);
     error NothingToClaim(bytes32 channelId);
     error InsufficientBalance(address customer);
     error SignerCapReached(address signer);
+    error SignerSpendCapReached(address signer);
     error EmptyBatch();
     error BatchTooLarge(uint256 size, uint256 maxSize);
+    error InsufficientBatchGas(uint256 index);
+    error ClaimItemOutOfGas();
+
+    error InvalidClaimLimits();
+    error GlobalClaimLimitReached();
+    error HostClaimLimitReached(address host);
 
     error PayoutSignatureExpired(uint256 deadline);
     error InvalidPayoutSignature(address host);
+    error InvalidPayout(address payout);
+    error PayoutNotSet(address host);
+    error PayoutUnchanged(address host);
+    error NoPayoutChangePending(address host);
     error HostWithdrawalSignatureExpired(uint256 deadline);
     error InvalidHostWithdrawalSignature(address host);
+    error InvalidHostWithdrawalNonce(address host, uint256 nonce, uint256 expectedNonce);
+    error RelayerMismatch(address relayer);
 
     error Blocked(address account);
     error BlockDurationOutOfRange(uint64 duration, uint64 maxDuration);

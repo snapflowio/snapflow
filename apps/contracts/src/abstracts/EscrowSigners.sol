@@ -7,8 +7,8 @@
 pragma solidity 0.8.38;
 
 import { ECDSA } from "@openzeppelin-contracts/utils/cryptography/ECDSA.sol";
+import { Math } from "@openzeppelin-contracts/utils/math/Math.sol";
 import { EscrowHashing } from "../libraries/EscrowHashing.sol";
-import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { SignerBudget } from "../libraries/SignerBudget.sol";
 import { SignerGrant, SignerScope, Voucher } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
@@ -32,7 +32,7 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
         SignerGrant storage grant = _signers[signer];
         address bound = grant.customer;
         if (bound != address(0)) revert SignerAlreadyBound(signer, bound);
-        if (scope.hourlyCap == 0 || scope.expiry <= block.timestamp || scope.maxFeeBps > EscrowLimits.MAX_FEE_BPS) {
+        if (scope.hourlyCap == 0 || scope.spendCap == 0 || scope.expiry <= block.timestamp) {
             revert InvalidSignerScope();
         }
         if (proofDeadline <= block.timestamp) revert SignerProofExpired(proofDeadline);
@@ -42,28 +42,37 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
 
         grant.customer = msg.sender;
         grant.expiry = scope.expiry;
-        grant.maxFeeBps = scope.maxFeeBps;
         grant.hourlyCap = scope.hourlyCap;
+        grant.spendCap = scope.spendCap;
         grant.updatedAt = unfrozenTime();
         grant.freezeOffset = _frozenSeconds();
         grant.host = scope.host;
-        emit SignerAuthorized(msg.sender, signer, scope.hourlyCap, scope.expiry, scope.maxFeeBps, scope.host);
+        emit SignerAuthorized(msg.sender, signer, scope.hourlyCap, scope.spendCap, scope.expiry, scope.host);
     }
 
-    function raiseSignerLimit(address signer, uint96 hourlyCap, uint64 expiry) external whenNotPaused {
+    function raiseSignerLimit(
+        address signer,
+        uint96 hourlyCap,
+        uint128 spendCap,
+        uint64 expiry
+    )
+        external
+        whenNotPaused
+    {
         _requireNotBlocked(msg.sender);
         SignerGrant memory grant = _refilledOwnGrant(signer);
         if (grant.thawEnd != 0) revert SignerAlreadyThawing(signer, grant.thawEnd);
         if (
-            hourlyCap < grant.hourlyCap || expiry < grant.expiry
-                || (hourlyCap == grant.hourlyCap && expiry == grant.expiry)
+            hourlyCap < grant.hourlyCap || spendCap < grant.spendCap || expiry < grant.expiry
+                || (hourlyCap == grant.hourlyCap && spendCap == grant.spendCap && expiry == grant.expiry)
         ) revert InvalidSignerScope();
         grant.hourlyCap = hourlyCap;
+        grant.spendCap = spendCap;
         grant.expiry = expiry;
         grant.pendingHourlyCap = 0;
         grant.pendingEffectiveAt = 0;
         _storeGrant(signer, grant);
-        emit SignerLimitRaised(msg.sender, signer, hourlyCap, expiry);
+        emit SignerLimitRaised(msg.sender, signer, hourlyCap, spendCap, expiry);
     }
 
     function lowerSignerLimit(address signer, uint96 hourlyCap) external {
@@ -123,16 +132,25 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
         if (restrictedTo != address(0) && restrictedTo != voucher.host) {
             revert SignerHostMismatch(signer, voucher.host);
         }
-        uint16 maxFeeBps = grant.maxFeeBps;
-        if (voucher.feeBps > maxFeeBps) revert FeeAboveSignerLimit(voucher.feeBps, maxFeeBps);
+        if (grant.spent >= grant.spendCap) revert SignerSpendCapReached(signer);
 
         SignerBudget.refill(grant, now_);
         _storeGrant(signer, grant);
-        return grant.available;
+        return Math.min(grant.available, grant.spendCap - grant.spent);
     }
 
     function _chargeSigner(address signer, uint128 amount) internal {
-        _signers[signer].available -= amount;
+        SignerGrant storage grant = _signers[signer];
+        grant.available -= amount;
+        grant.spent += amount;
+    }
+
+    function _signerClaimDeadline(address customer, address signer) internal view returns (uint64) {
+        SignerGrant storage grant = _signers[signer];
+        if (grant.customer != customer || grant.revoked) revert SignerNotAuthorized(signer);
+        uint64 deadline = grant.expiry - grant.freezeOffset + claimWindow;
+        uint64 thawEnd = grant.thawEnd;
+        return thawEnd != 0 && thawEnd < deadline ? thawEnd : deadline;
     }
 
     function _storeGrant(address signer, SignerGrant memory grant) private {
