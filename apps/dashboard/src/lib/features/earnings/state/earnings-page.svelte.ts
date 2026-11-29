@@ -21,6 +21,7 @@ import {
 	type NextPayout,
 	nextPayout,
 } from '#lib/features/earnings/lib/earnings-status.ts';
+import { PayoutChangeCancel } from '#lib/features/earnings/state/payout-change-cancel.svelte.ts';
 import { HostPayoutReadiness } from '#lib/features/machines/state/host-payout-readiness.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 
@@ -30,6 +31,9 @@ export class EarningsPage {
 	readonly #params = new SearchParams(earningsSearchSchema);
 	readonly payout = new HostPayoutReadiness();
 	readonly balance = createQuery(() => hostEscrowBalanceQueryOptions());
+	readonly payoutChanges = new PayoutChangeCancel(
+		() => this.balance.data?.machines ?? []
+	);
 	readonly #unlink = createMutation(() =>
 		quietMutation(unlinkPaymentWalletMutationOptions())
 	);

@@ -31,6 +31,7 @@ import {
 	dateUnixSeconds,
 	formatSeconds,
 } from '#lib/features/billing/lib/escrow-terms.ts';
+import { signerSpentLabel } from '#lib/features/billing/lib/signer-budget.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import {
 	SignerLimitChange,
@@ -55,7 +56,11 @@ let {
 }: SignerLimitModalProps = $props();
 
 const fieldId = $props.id();
-const draft = new SignerLimitDraft(() => grant.hourlyCap);
+const ids = {
+	hourlyCap: `${fieldId}-hourly-cap`,
+	spendCap: `${fieldId}-spend-cap`,
+};
+const draft = new SignerLimitDraft(() => grant);
 const raise = createMutation(() => raiseSignerLimitMutationOptions());
 const lower = createMutation(() => lowerSignerLimitMutationOptions());
 const pending = $derived(raise.isPending || lower.isPending);
@@ -63,10 +68,10 @@ const changeNote = $derived.by(() => {
 	switch (draft.change) {
 		case SignerLimitChange.Raise:
 			return grant.pendingHourlyCap
-				? 'A higher limit applies as soon as the transaction lands and cancels the scheduled lowering.'
-				: 'A higher limit applies as soon as the transaction lands.';
+				? 'Higher limits apply as soon as the transaction lands and cancel the scheduled lowering.'
+				: 'Higher limits apply as soon as the transaction lands.';
 		case SignerLimitChange.Lower:
-			return `A lower limit takes effect after ${formatSeconds(windows.signerThawSeconds)}, so payments hosts already hold stay claimable.`;
+			return `A lower hourly limit takes effect after ${formatSeconds(windows.signerThawSeconds)}, so payments hosts already hold stay claimable.`;
 		default:
 			return null;
 	}
@@ -89,8 +94,11 @@ function close(): void {
 
 function submit(event: SubmitEvent): void {
 	event.preventDefault();
-	const hourlyCap = draft.next;
-	if (!draft.ready || hourlyCap === null || pending) return;
+	const hourlyCap = draft.nextHourlyCap;
+	const spendCap = draft.nextSpendCap;
+	if (!draft.ready || hourlyCap === null || spendCap === null || pending) {
+		return;
+	}
 	const signer = getAddress(grant.signerAddress);
 	const done = {
 		onSuccess: () => {
@@ -102,7 +110,11 @@ function submit(event: SubmitEvent): void {
 			{
 				funder: source.funder,
 				signer,
-				raise: { hourlyCap, expiry: dateUnixSeconds(grant.expiresAt) },
+				raise: {
+					hourlyCap,
+					spendCap,
+					expiry: dateUnixSeconds(grant.expiresAt),
+				},
 			},
 			done
 		);
@@ -123,20 +135,20 @@ function submit(event: SubmitEvent): void {
 <ChipModal
 	bind:open
 	dismissDisabled={pending}
-	srTitle="Hourly spending limit"
+	srTitle="Spending limits"
 	onsubmit={submit}
 >
 	<ChipModalHeader onClose={close} closeDisabled={pending}>
-		Hourly spending limit
+		Spending limits
 	</ChipModalHeader>
 	<ChipModalBody>
 		<ChipModalField
-			label="New limit"
-			for={fieldId}
+			label="Hourly limit"
+			for={ids.hourlyCap}
 			hint={`Now ${formatHourlyPrice(grant.hourlyCap)}. Running sandboxes cost ${formatHourlyPrice(hourlySpendMicroUsd)}.`}
 		>
 			<ChipInput
-				id={fieldId}
+				id={ids.hourlyCap}
 				required
 				inputmode="decimal"
 				bind:value={draft.hourlyCap}
@@ -144,9 +156,22 @@ function submit(event: SubmitEvent): void {
 				endAdornment={hourSuffix}
 			/>
 		</ChipModalField>
+		<ChipModalField
+			label="Total limit"
+			for={ids.spendCap}
+			hint={`${signerSpentLabel(grant)}. It can only go up.`}
+		>
+			<ChipInput
+				id={ids.spendCap}
+				required
+				inputmode="decimal"
+				bind:value={draft.spendCap}
+				startAdornment={dollarPrefix}
+			/>
+		</ChipModalField>
 		<p class="text-(--text-muted) text-xs">
 			{changeNote ??
-				`The limit refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it.`}
+				`The hourly limit refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it.`}
 		</p>
 		<ChipModalError message={draft.error} />
 	</ChipModalBody>

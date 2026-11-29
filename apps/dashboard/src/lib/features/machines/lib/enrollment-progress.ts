@@ -11,7 +11,9 @@ import {
 	type MachineEnrollmentKey,
 	MachineEnrollmentPhase,
 	type MachineFull,
+	MachinePayoutState,
 } from '@snapflow/api-client';
+import { PAYOUT_REGISTERED_STATES } from '#lib/features/earnings/lib/payout-state.ts';
 
 export const EnrollmentStepStatus = {
 	Done: 'done',
@@ -138,6 +140,23 @@ export function enrollmentSteps(
 		label,
 		status: stepStatus(index, current),
 	}));
+}
+
+const PAYOUT_STEP_LABEL = 'Payout registered';
+
+function payoutStepStatus(state: MachinePayoutState): EnrollmentStepStatus {
+	if (PAYOUT_REGISTERED_STATES.has(state)) return EnrollmentStepStatus.Done;
+	return state === MachinePayoutState.Registering
+		? EnrollmentStepStatus.Current
+		: EnrollmentStepStatus.Waiting;
+}
+
+export function payoutRegistrationSteps(
+	state: MachinePayoutState | undefined
+): EnrollmentStep[] {
+	return state === undefined
+		? []
+		: [{ label: PAYOUT_STEP_LABEL, status: payoutStepStatus(state) }];
 }
 
 export function enrollmentFailure(machine: MachineFull): string | null {

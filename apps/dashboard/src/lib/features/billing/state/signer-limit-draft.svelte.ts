@@ -7,7 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
+import type { EscrowSignerGrant } from '@snapflow/api-client';
+import {
+	INVALID_HOURLY_CAP,
+	INVALID_SPEND_CAP,
+	microUsdInput,
+} from '#lib/features/billing/state/signer-scope-draft.svelte.ts';
+import { formatMicroUsdAmount } from '#lib/utils/usd.ts';
 
 export const SignerLimitChange = {
 	Raise: 'raise',
@@ -17,37 +23,61 @@ export const SignerLimitChange = {
 export type SignerLimitChange =
 	(typeof SignerLimitChange)[keyof typeof SignerLimitChange];
 
-const INVALID_HOURLY_CAP =
-	'Enter the spending limit as a dollar amount per hour, like 2.50.';
+type SignerLimits = Pick<EscrowSignerGrant, 'hourlyCap' | 'spendCap'>;
+
+const SPEND_CAP_ONLY_RISES =
+	'The total limit can only go up. Stop automatic payments to end them.';
+const LOWER_HOURLY_ALONE =
+	'Lower the hourly limit on its own, then raise the total limit.';
 
 export class SignerLimitDraft {
-	readonly #current: () => string;
+	readonly #current: () => SignerLimits;
 	hourlyCap = $state('');
+	spendCap = $state('');
 
-	readonly next: bigint | null = $derived.by(() => {
-		const microUsd = usdInputToMicroUsd(this.hourlyCap);
-		return microUsd === null ? null : BigInt(microUsd);
+	readonly nextHourlyCap: bigint | null = $derived(
+		microUsdInput(this.hourlyCap)
+	);
+	readonly nextSpendCap: bigint | null = $derived(microUsdInput(this.spendCap));
+
+	readonly #hourlyDelta = $derived.by(() =>
+		this.nextHourlyCap === null
+			? null
+			: this.nextHourlyCap - BigInt(this.#current().hourlyCap)
+	);
+	readonly #spendDelta = $derived.by(() =>
+		this.nextSpendCap === null
+			? null
+			: this.nextSpendCap - BigInt(this.#current().spendCap)
+	);
+
+	readonly error: string | null = $derived.by(() => {
+		if (this.#hourlyDelta === null) return INVALID_HOURLY_CAP;
+		if (this.#spendDelta === null) return INVALID_SPEND_CAP;
+		if (this.#spendDelta < 0n) return SPEND_CAP_ONLY_RISES;
+		return this.#hourlyDelta < 0n && this.#spendDelta > 0n
+			? LOWER_HOURLY_ALONE
+			: null;
 	});
 
 	readonly change: SignerLimitChange | null = $derived.by(() => {
-		if (this.next === null) return null;
-		const current = BigInt(this.#current());
-		if (this.next === current) return null;
-		return this.next > current
-			? SignerLimitChange.Raise
-			: SignerLimitChange.Lower;
+		const hourly = this.#hourlyDelta;
+		const spend = this.#spendDelta;
+		if (this.error !== null || hourly === null || spend === null) return null;
+		if (hourly < 0n) return SignerLimitChange.Lower;
+		return hourly > 0n || spend > 0n ? SignerLimitChange.Raise : null;
 	});
 
-	readonly error = $derived(this.next === null ? INVALID_HOURLY_CAP : null);
+	readonly ready = $derived(this.change !== null);
 
-	readonly ready = $derived(this.error === null && this.change !== null);
-
-	constructor(current: () => string) {
+	constructor(current: () => SignerLimits) {
 		this.#current = current;
 		this.reset();
 	}
 
 	reset = (): void => {
-		this.hourlyCap = formatMicroUsdAmount(this.#current());
+		const current = this.#current();
+		this.hourlyCap = formatMicroUsdAmount(current.hourlyCap);
+		this.spendCap = formatMicroUsdAmount(current.spendCap);
 	};
 }

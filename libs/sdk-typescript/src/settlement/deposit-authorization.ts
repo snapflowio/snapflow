@@ -14,11 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-	type DepositAuthorization,
-	depositNonceOf,
-	type EscrowDomain,
-} from '@snapflow/contracts';
+import { type DepositAuthorization, depositNonceOf } from '@snapflow/contracts';
 import { type Address, bytesToHex, type Hex } from 'viem';
 import { SECONDS_PER_MINUTE } from '../utils/timeout.js';
 import type {
@@ -49,7 +45,8 @@ export interface SignedDepositAuthorization extends DepositAuthorization {
 }
 
 export interface DepositAuthorizationRequest {
-	escrow: EscrowDomain;
+	chainId: number;
+	router: Address;
 	usdc: Address;
 	customer: Address;
 	relayer: Address;
@@ -88,11 +85,11 @@ export async function signDepositAuthorization(
 		primaryType: 'ReceiveWithAuthorization',
 		message: {
 			from: deposit.payer,
-			to: request.escrow.verifyingContract,
+			to: request.router,
 			value: deposit.amount,
 			validAfter: deposit.validAfter,
 			validBefore: deposit.validBefore,
-			nonce: depositNonceOf(request.escrow, deposit),
+			nonce: depositNonceOf(request.chainId, request.router, deposit),
 		},
 	});
 	return { ...deposit, signature };

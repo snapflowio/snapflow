@@ -10,6 +10,7 @@
 import {
 	type HostEscrowBalance,
 	type HostMachineEarnings,
+	MachinePayoutState,
 	SanctionsStatus,
 } from '@snapflow/api-client';
 import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
@@ -17,6 +18,7 @@ import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
+import { PAYOUT_STATE_STATUS } from './payout-state.ts';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const PERCENT_SCALE = 100;
@@ -69,11 +71,23 @@ export const EARNINGS_STATUS = {
 	},
 } as const satisfies Record<string, EarningsStatus>;
 
+const PAYOUT_STATES_SHOWN: ReadonlySet<MachinePayoutState> = new Set([
+	MachinePayoutState.Unregistered,
+	MachinePayoutState.Registering,
+	MachinePayoutState.UnapprovedChange,
+]);
+
 export function machineEarningsStatus(
-	machine: Pick<HostMachineEarnings, 'blockedAt' | 'current' | 'payoutDue'>
+	machine: Pick<
+		HostMachineEarnings,
+		'blockedAt' | 'current' | 'payoutDue' | 'payoutState'
+	>
 ): EarningsStatus {
 	if (machine.blockedAt) return EARNINGS_STATUS.held;
 	if (!machine.current) return EARNINGS_STATUS.retired;
+	if (PAYOUT_STATES_SHOWN.has(machine.payoutState)) {
+		return PAYOUT_STATE_STATUS[machine.payoutState];
+	}
 	if (machine.payoutDue) return EARNINGS_STATUS.payingOut;
 	return EARNINGS_STATUS.earning;
 }

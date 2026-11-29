@@ -150,7 +150,7 @@ function submit(event: SubmitEvent): void {
 		<ChipModalField
 			label="USDC allowance"
 			for={ids.allowance}
-			hint="Total the escrow may pull from the funding wallet; top-ups stop once it is used up."
+			hint="Total the deposit router may pull from the funding wallet into the escrow; top-ups stop once it is used up."
 		>
 			<ChipInput
 				id={ids.allowance}

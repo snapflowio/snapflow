@@ -15,6 +15,7 @@ import {
 	type MultiSendCall,
 	type SafeCall,
 	safeCallBatch,
+	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
 import {
@@ -32,12 +33,12 @@ import { sameAddress, shortAddress } from './payment-wallet.ts';
 
 export type WalletCallContracts = Pick<
 	PublicSettlementConfig,
-	'escrowAddress' | 'usdcAddress'
+	'escrowAddress' | 'depositRouterAddress' | 'usdcAddress'
 >;
 
 export const WalletCallDetail = {
 	Amount: 'Amount',
-	Limit: 'Hourly spending limit',
+	Limit: 'Spending limits',
 	Terms: 'Terms',
 	Address: 'Address',
 } as const;
@@ -53,10 +54,12 @@ export interface WalletCallAction {
 }
 
 type EscrowCall = DecodeFunctionDataReturnType<typeof snapflowEscrowAbi>;
+type RouterCall = DecodeFunctionDataReturnType<typeof snapflowDepositRouterAbi>;
 type TokenCall = DecodeFunctionDataReturnType<typeof erc20Abi>;
 
 const RELAYED_VALUE = 0n;
 const ESCROW_CALL_LABEL = 'Escrow call';
+const DEPOSIT_ROUTER_CALL_LABEL = 'Deposit router call';
 const CONTRACT_CALL_LABEL = 'Contract call';
 
 function action(
@@ -76,11 +79,12 @@ function hourly(amount: bigint): string {
 	return formatHourlyPrice(amount.toString());
 }
 
+function limits(hourlyCap: bigint, spendCap: bigint): string {
+	return `${hourly(hourlyCap)}, ${usd(spendCap)} in total`;
+}
+
 function escrowAction(call: EscrowCall): WalletCallAction {
 	switch (call.functionName) {
-		case 'deposit':
-		case 'depositWithPermit':
-			return action('Deposit to escrow', usd(call.args[0]));
 		case 'depositFor':
 			return action('Deposit to escrow', usd(call.args[1]));
 		case 'requestWithdrawal':
@@ -89,30 +93,22 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 			return action('Cancel the requested withdrawal');
 		case 'completeWithdrawal':
 			return action('Complete the withdrawal to your funding wallet');
-		case 'setAutoTopUp': {
-			const [, amount, threshold] = call.args;
-			return action(
-				'Turn on auto top-up',
-				`${usd(amount)} when below ${usd(threshold)}`,
-				WalletCallDetail.Terms
-			);
-		}
-		case 'disableAutoTopUp':
-			return action('Turn off auto top-up');
 		case 'authorizeSigner': {
 			const [, scope] = call.args;
 			return action(
 				'Turn on automatic payments',
-				`${hourly(scope.hourlyCap)} until ${formatDateTime(unixSecondsDate(scope.expiry))}`,
+				`${limits(scope.hourlyCap, scope.spendCap)} until ${formatDateTime(unixSecondsDate(scope.expiry))}`,
 				WalletCallDetail.Limit
 			);
 		}
-		case 'raiseSignerLimit':
+		case 'raiseSignerLimit': {
+			const [, hourlyCap, spendCap] = call.args;
 			return action(
-				'Raise the hourly spending limit',
-				hourly(call.args[1]),
+				'Raise the spending limits',
+				limits(hourlyCap, spendCap),
 				WalletCallDetail.Limit
 			);
+		}
 		case 'lowerSignerLimit':
 			return action(
 				'Lower the hourly spending limit',
@@ -123,9 +119,9 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 			return action('Stop automatic payments');
 		case 'revokeSigner':
 			return action('Revoke the automatic payments key');
-		case 'setPayoutAddress':
+		case 'cancelPayoutChange':
 			return action(
-				'Set the payout address',
+				"Cancel the machine's payout address change",
 				shortAddress(call.args[0]),
 				WalletCallDetail.Address
 			);
@@ -134,6 +130,31 @@ function escrowAction(call: EscrowCall): WalletCallAction {
 		default:
 			return action(
 				ESCROW_CALL_LABEL,
+				call.functionName,
+				WalletCallDetail.Terms
+			);
+	}
+}
+
+function routerAction(call: RouterCall): WalletCallAction {
+	switch (call.functionName) {
+		case 'depositWithPermit':
+			return action('Deposit to escrow', usd(call.args[0]));
+		case 'depositWithAuthorization':
+			return action('Deposit to escrow', usd(call.args[2]));
+		case 'setAutoTopUp': {
+			const [, amount, threshold] = call.args;
+			return action(
+				'Turn on auto top-up',
+				`${usd(amount)} when below ${usd(threshold)}`,
+				WalletCallDetail.Terms
+			);
+		}
+		case 'disableAutoTopUp':
+			return action('Turn off auto top-up');
+		default:
+			return action(
+				DEPOSIT_ROUTER_CALL_LABEL,
 				call.functionName,
 				WalletCallDetail.Terms
 			);
@@ -151,9 +172,17 @@ function tokenAction(
 		}
 		case 'approve': {
 			const [spender, amount] = call.args;
-			return sameAddress(spender, contracts.escrowAddress)
+			if (sameAddress(spender, contracts.escrowAddress)) {
+				return action(
+					'Let the escrow pull USDC',
+					usd(amount),
+					WalletCallDetail.Amount,
+					true
+				);
+			}
+			return sameAddress(spender, contracts.depositRouterAddress)
 				? action(
-						'Let the escrow pull USDC',
+						'Let the deposit router pull USDC for auto top-up',
 						usd(amount),
 						WalletCallDetail.Amount,
 						true
@@ -173,6 +202,11 @@ function callAction(
 		if (sameAddress(call.to, contracts.escrowAddress)) {
 			return escrowAction(
 				decodeFunctionData({ abi: snapflowEscrowAbi, data: call.data })
+			);
+		}
+		if (sameAddress(call.to, contracts.depositRouterAddress)) {
+			return routerAction(
+				decodeFunctionData({ abi: snapflowDepositRouterAbi, data: call.data })
 			);
 		}
 		if (sameAddress(call.to, contracts.usdcAddress)) {

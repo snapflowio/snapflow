@@ -75,10 +75,6 @@ export const SETTING_UNITS = {
 		label: BASIS_POINTS_LABEL,
 		format: percentOf('the gas cost'),
 	},
-	basisPointsOfHostPrice: {
-		label: BASIS_POINTS_LABEL,
-		format: percentOf('the host price'),
-	},
 	basisPointsOfMeasuredLinks: {
 		label: BASIS_POINTS_LABEL,
 		format: percentOf('the measured links'),

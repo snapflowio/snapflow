@@ -30,7 +30,7 @@ export function belowMinimumMessage(minimum: bigint): string {
 
 export function aboveCapMessage(room: bigint): string {
 	return room === 0n
-		? 'The escrow deposit cap is reached, so it cannot take more USDC right now.'
+		? 'The escrow takes no deposits right now: its cap is reached or it is paused.'
 		: `The escrow can take ${formatUsd(room.toString())} more.`;
 }
 
