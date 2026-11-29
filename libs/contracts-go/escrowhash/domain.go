@@ -24,7 +24,7 @@ import (
 
 const (
 	DomainName    = "SnapflowEscrow"
-	DomainVersion = "3"
+	DomainVersion = "4"
 
 	domainType      = "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
 	typedDataPrefix = "\x19\x01"

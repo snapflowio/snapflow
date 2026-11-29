@@ -35,13 +35,13 @@ type DepositAuthorization struct {
 	Salt        common.Hash
 }
 
-func DepositNonce(domain Domain, deposit DepositAuthorization) (common.Hash, error) {
+func DepositNonce(chainID *big.Int, router common.Address, deposit DepositAuthorization) (common.Hash, error) {
 	encoded, err := encode(
 		[]string{
 			"bytes32", "uint256", "address", "address", "address", "address", "uint256", "uint256", "uint256", "uint256",
 			"bytes32",
 		},
-		typeHash(depositAuthorizationTag), domain.ChainID, domain.VerifyingContract, deposit.Payer, deposit.Customer,
+		typeHash(depositAuthorizationTag), chainID, router, deposit.Payer, deposit.Customer,
 		deposit.Relayer, deposit.Amount, deposit.RelayFee, deposit.ValidAfter, deposit.ValidBefore, deposit.Salt,
 	)
 	if err != nil {

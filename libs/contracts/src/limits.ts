@@ -14,46 +14,72 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+export const USDC_UNIT = 1_000_000n;
+
 export const BPS_DENOMINATOR = 10_000;
 
-export const MAX_FEE_BPS = 3000;
+export const MAX_MARKUP_BPS = 2000;
 
-export const MAX_RELAY_FEE = 1_000_000n;
+export const SECONDS_PER_HOUR = 3600n;
+
+export const RELAYER_SETTLE_WINDOW = 86_400n;
+
+export const HOST_EXIT_WINDOW = 86_400n;
+
+export const MIN_WITHDRAWAL_DELAY = RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW;
+
+export const MAX_WITHDRAWAL_DELAY = 604_800n;
+
+export const MIN_CLAIM_WINDOW = RELAYER_SETTLE_WINDOW + HOST_EXIT_WINDOW;
+
+export const MAX_CLAIM_WINDOW = 604_800n;
+
+export const MAX_SIGNER_THAW_PERIOD = 2_592_000n;
+
+export const MIN_PAYOUT_CHANGE_DELAY = 172_800n;
+
+export const MAX_PAYOUT_CHANGE_DELAY = 259_200n;
+
+export const CLAIM_LIMIT_WINDOW = SECONDS_PER_HOUR;
+
+export const MIN_CLAIM_LIMIT = 100_000_000n;
+
+export const SIGNER_BURST_HOURS = 24n;
+
+export const MAX_RELAY_FEE = USDC_UNIT;
+
+export const MIN_AUTO_TOP_UP_INTERVAL = 3600;
+
+export const MAX_BLOCK_DURATION = 7_776_000;
 
 export const MAX_BATCH_SIZE = 20;
 
 export const BATCH_ITEM_GAS = 500_000n;
 
-const CALL_GAS_RETAINED_DIVISOR = 64n;
+const BATCH_ITEM_GAS_OVERHEAD = 10_000n;
+
+const CALL_GAS_RETAINED_DIVISOR = 63n;
+
+export const BATCH_ITEM_GAS_REQUIRED =
+	(BATCH_ITEM_GAS * (CALL_GAS_RETAINED_DIVISOR + 1n)) /
+		CALL_GAS_RETAINED_DIVISOR +
+	BATCH_ITEM_GAS_OVERHEAD;
 
 export function batchItemsGas(items: number): bigint {
-	const perItem =
-		(BATCH_ITEM_GAS * CALL_GAS_RETAINED_DIVISOR +
-			CALL_GAS_RETAINED_DIVISOR -
-			2n) /
-		(CALL_GAS_RETAINED_DIVISOR - 1n);
-	return perItem * BigInt(items);
+	return BATCH_ITEM_GAS_REQUIRED * BigInt(items);
 }
 
-export const SIGNER_BURST_HOURS = 24n;
-
-export const SECONDS_PER_HOUR = 3600n;
-
-export const MAX_BLOCK_DURATION = 7_776_000;
-
-export const MIN_AUTO_TOP_UP_INTERVAL = 3600;
-
-export function feeOf(paid: bigint, feeBps: number): bigint {
-	return (paid * BigInt(feeBps)) / BigInt(BPS_DENOMINATOR);
+export function platformFeeOn(cumulative: bigint, markupBps: number): bigint {
+	return (cumulative * BigInt(markupBps)) / BigInt(BPS_DENOMINATOR + markupBps);
 }
 
-export function feeBpsForMarkup(markupBps: number): number {
-	if (!Number.isSafeInteger(markupBps) || markupBps < 0) {
-		throw new RangeError(
-			`markupBps must be a non-negative integer, got ${markupBps}`
-		);
-	}
-	return Math.floor(
-		(markupBps * BPS_DENOMINATOR) / (BPS_DENOMINATOR + markupBps)
+export function platformFeeBetween(
+	claimedBefore: bigint,
+	claimedAfter: bigint,
+	markupBps: number
+): bigint {
+	return (
+		platformFeeOn(claimedAfter, markupBps) -
+		platformFeeOn(claimedBefore, markupBps)
 	);
 }

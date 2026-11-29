@@ -16,29 +16,23 @@ package escrowhash
 
 import (
 	"fmt"
-	"math/big"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
+
+	"github.com/snapflowio/contracts-go/escrow"
 )
 
-const hostWithdrawalType = "HostWithdrawal(address host,address payout,address relayer,uint256 relayFee," +
-	"uint256 nonce,uint256 deadline)"
+const hostWithdrawalType = "HostWithdrawal(address host,address relayer,uint256 relayFee,uint256 nonce," +
+	"uint256 deadline)"
 
-type HostWithdrawal struct {
-	Host     common.Address
-	Payout   common.Address
-	Relayer  common.Address
-	RelayFee *big.Int
-	Nonce    *big.Int
-	Deadline *big.Int
-}
+type HostWithdrawal = escrow.HostWithdrawal
 
 func HostWithdrawalDigest(domain Domain, withdrawal HostWithdrawal) (common.Hash, error) {
 	encoded, err := encode(
-		[]string{"bytes32", "address", "address", "address", "uint256", "uint256", "uint256"},
-		typeHash(hostWithdrawalType), withdrawal.Host, withdrawal.Payout, withdrawal.Relayer, withdrawal.RelayFee,
-		withdrawal.Nonce, withdrawal.Deadline,
+		[]string{"bytes32", "address", "address", "uint256", "uint256", "uint256"},
+		typeHash(hostWithdrawalType), withdrawal.Host, withdrawal.Relayer, withdrawal.RelayFee, withdrawal.Nonce,
+		withdrawal.Deadline,
 	)
 	if err != nil {
 		return common.Hash{}, fmt.Errorf("encode host withdrawal: %w", err)

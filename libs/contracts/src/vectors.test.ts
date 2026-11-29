@@ -32,6 +32,28 @@ import {
 	recoverHostWithdrawalSigner,
 } from './host-withdrawal.js';
 import {
+	BATCH_ITEM_GAS,
+	BATCH_ITEM_GAS_REQUIRED,
+	BPS_DENOMINATOR,
+	CLAIM_LIMIT_WINDOW,
+	HOST_EXIT_WINDOW,
+	MAX_BATCH_SIZE,
+	MAX_CLAIM_WINDOW,
+	MAX_MARKUP_BPS,
+	MAX_PAYOUT_CHANGE_DELAY,
+	MAX_RELAY_FEE,
+	MAX_SIGNER_THAW_PERIOD,
+	MAX_WITHDRAWAL_DELAY,
+	MIN_AUTO_TOP_UP_INTERVAL,
+	MIN_CLAIM_LIMIT,
+	MIN_CLAIM_WINDOW,
+	MIN_PAYOUT_CHANGE_DELAY,
+	MIN_WITHDRAWAL_DELAY,
+	platformFeeBetween,
+	RELAYER_SETTLE_WINDOW,
+	SIGNER_BURST_HOURS,
+} from './limits.js';
+import {
 	hashPayoutAddress,
 	type PayoutAddress,
 	payoutAddressTypedData,
@@ -52,7 +74,7 @@ import {
 } from './voucher.js';
 
 const VECTORS_PATH = '../../../apps/contracts/test/vectors/vouchers.json';
-const SUPPORTED_VERSION = '2';
+const SUPPORTED_VERSION = '3';
 
 type Decimal<Value> = {
 	[Field in keyof Value]: Value[Field] extends bigint | number
@@ -62,12 +84,21 @@ type Decimal<Value> = {
 type Named = { name: string };
 type Signed = { digest: Hex; signature: Hex };
 
+type FeeVector = {
+	claimedBefore: string;
+	claimedAfter: string;
+	fee: string;
+};
+
 type VectorFile = {
 	version: string;
 	chainId: number;
 	verifyingContract: Address;
+	depositRouter: Address;
 	domainName: string;
 	domainVersion: string;
+	markupBps: string;
+	limits: Record<string, string>;
 	signer: Address;
 	signerKey: Hex;
 	host: Address;
@@ -77,6 +108,7 @@ type VectorFile = {
 	hostWithdrawals: (Named & Decimal<HostWithdrawal> & Signed)[];
 	payoutAddresses: (Named & Decimal<PayoutAddress> & Signed)[];
 	depositNonces: (Named & Decimal<DepositAuthorization> & { nonce: Hex })[];
+	fees: (Named & FeeVector)[];
 	invalidVoucherSignatures: (Named & { voucher: string; signature: Hex })[];
 };
 
@@ -92,8 +124,6 @@ function toVoucher(entry: Decimal<Voucher>): Voucher {
 	return {
 		customer: getAddress(entry.customer),
 		host: getAddress(entry.host),
-		feeReceiver: getAddress(entry.feeReceiver),
-		feeBps: Number(entry.feeBps),
 		salt: entry.salt,
 		cumulativeAmount: BigInt(entry.cumulativeAmount),
 		timestamp: BigInt(entry.timestamp),
@@ -104,7 +134,6 @@ function toVoucher(entry: Decimal<Voucher>): Voucher {
 function toHostWithdrawal(entry: Decimal<HostWithdrawal>): HostWithdrawal {
 	return {
 		host: getAddress(entry.host),
-		payout: getAddress(entry.payout),
 		relayer: getAddress(entry.relayer),
 		relayFee: BigInt(entry.relayFee),
 		nonce: BigInt(entry.nonce),
@@ -159,6 +188,52 @@ describe('header', () => {
 	it('matches the contract domain', () => {
 		expect(ESCROW_DOMAIN_NAME).toBe(vectors.domainName);
 		expect(ESCROW_DOMAIN_VERSION).toBe(vectors.domainVersion);
+	});
+});
+
+describe('limits', () => {
+	const mirrored: Record<string, bigint> = {
+		bpsDenominator: BigInt(BPS_DENOMINATOR),
+		maxMarkupBps: BigInt(MAX_MARKUP_BPS),
+		relayerSettleWindow: RELAYER_SETTLE_WINDOW,
+		hostExitWindow: HOST_EXIT_WINDOW,
+		minWithdrawalDelay: MIN_WITHDRAWAL_DELAY,
+		maxWithdrawalDelay: MAX_WITHDRAWAL_DELAY,
+		minClaimWindow: MIN_CLAIM_WINDOW,
+		maxClaimWindow: MAX_CLAIM_WINDOW,
+		maxSignerThawPeriod: MAX_SIGNER_THAW_PERIOD,
+		minPayoutChangeDelay: MIN_PAYOUT_CHANGE_DELAY,
+		maxPayoutChangeDelay: MAX_PAYOUT_CHANGE_DELAY,
+		claimLimitWindow: CLAIM_LIMIT_WINDOW,
+		minClaimLimit: MIN_CLAIM_LIMIT,
+		signerBurstHours: SIGNER_BURST_HOURS,
+		maxRelayFee: MAX_RELAY_FEE,
+		minAutoTopUpInterval: BigInt(MIN_AUTO_TOP_UP_INTERVAL),
+		maxBatchSize: BigInt(MAX_BATCH_SIZE),
+		batchItemGas: BATCH_ITEM_GAS,
+		batchItemGasRequired: BATCH_ITEM_GAS_REQUIRED,
+	};
+
+	it('mirrors every contract limit', () => {
+		expect(Object.keys(mirrored).sort()).toEqual(
+			Object.keys(vectors.limits).sort()
+		);
+	});
+
+	it.each(Object.entries(mirrored))('%s', (name, value) => {
+		expect(value).toBe(BigInt(vectors.limits[name] ?? Number.NaN));
+	});
+});
+
+describe('platform fees', () => {
+	it.each(vectors.fees)('$name', (entry) => {
+		expect(
+			platformFeeBetween(
+				BigInt(entry.claimedBefore),
+				BigInt(entry.claimedAfter),
+				Number(vectors.markupBps)
+			)
+		).toBe(BigInt(entry.fee));
 	});
 });
 
@@ -220,9 +295,13 @@ describe('payout addresses', () => {
 
 describe('deposit nonces', () => {
 	it.each(vectors.depositNonces)('$name', (entry) => {
-		expect(depositNonceOf(domain, toDepositAuthorization(entry))).toBe(
-			entry.nonce
-		);
+		expect(
+			depositNonceOf(
+				vectors.chainId,
+				vectors.depositRouter,
+				toDepositAuthorization(entry)
+			)
+		).toBe(entry.nonce);
 	});
 });
 

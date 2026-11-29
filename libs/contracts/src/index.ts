@@ -27,8 +27,11 @@ export {
 } from './domain.js';
 export type {
 	ClaimItem,
+	ClaimLimits,
 	ClaimsFreeze,
+	DepositCaps,
 	EscrowAccount,
+	PayoutPin,
 	SignerGrant,
 	SignerScope,
 } from './escrow-types.js';
@@ -44,7 +47,10 @@ export {
 	safeWebAuthnSignerFactoryAbi,
 	safeWebAuthnSignerFactoryAddress,
 } from './generated/safe.abi.js';
-export { snapflowEscrowAbi } from './generated/snapflow-escrow.abi.js';
+export {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from './generated/snapflow-escrow.abi.js';
 export {
 	type HostWithdrawal,
 	hashHostWithdrawal,
@@ -54,17 +60,30 @@ export {
 } from './host-withdrawal.js';
 export {
 	BATCH_ITEM_GAS,
+	BATCH_ITEM_GAS_REQUIRED,
 	BPS_DENOMINATOR,
 	batchItemsGas,
-	feeBpsForMarkup,
-	feeOf,
+	CLAIM_LIMIT_WINDOW,
+	HOST_EXIT_WINDOW,
 	MAX_BATCH_SIZE,
 	MAX_BLOCK_DURATION,
-	MAX_FEE_BPS,
+	MAX_CLAIM_WINDOW,
+	MAX_MARKUP_BPS,
+	MAX_PAYOUT_CHANGE_DELAY,
 	MAX_RELAY_FEE,
+	MAX_SIGNER_THAW_PERIOD,
+	MAX_WITHDRAWAL_DELAY,
 	MIN_AUTO_TOP_UP_INTERVAL,
+	MIN_CLAIM_LIMIT,
+	MIN_CLAIM_WINDOW,
+	MIN_PAYOUT_CHANGE_DELAY,
+	MIN_WITHDRAWAL_DELAY,
+	platformFeeBetween,
+	platformFeeOn,
+	RELAYER_SETTLE_WINDOW,
 	SECONDS_PER_HOUR,
 	SIGNER_BURST_HOURS,
+	USDC_UNIT,
 } from './limits.js';
 export {
 	hashPayoutAddress,
@@ -73,6 +92,11 @@ export {
 	payoutAddressTypes,
 	recoverPayoutAddressSigner,
 } from './payout-address.js';
+export {
+	effectivePayout,
+	payoutChangeMatured,
+	pendingPayoutChange,
+} from './payout-pin.js';
 export {
 	addOwnerCall,
 	P256_PRECOMPILE_ADDRESS,
@@ -104,9 +128,12 @@ export {
 } from './signature.js';
 export {
 	refillSignerBudget,
+	type SignerAllowance,
 	type SignerBudget,
 	signerAvailableAt,
 	signerBudgetCapacity,
+	signerRemainingAt,
+	signerSpendRemaining,
 } from './signer-budget.js';
 export {
 	hashSignerProof,

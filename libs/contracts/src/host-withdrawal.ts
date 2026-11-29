@@ -27,7 +27,6 @@ import { assertEscrowSignature } from './signature.js';
 export const hostWithdrawalTypes = {
 	HostWithdrawal: [
 		{ name: 'host', type: 'address' },
-		{ name: 'payout', type: 'address' },
 		{ name: 'relayer', type: 'address' },
 		{ name: 'relayFee', type: 'uint256' },
 		{ name: 'nonce', type: 'uint256' },
