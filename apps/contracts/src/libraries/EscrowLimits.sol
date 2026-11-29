@@ -25,6 +25,8 @@ library EscrowLimits {
 
     uint64 internal constant MAX_SIGNER_THAW_PERIOD = 30 days;
 
+    uint64 internal constant MAX_SIGNER_LIFETIME = 365 days;
+
     uint64 internal constant MIN_PAYOUT_CHANGE_DELAY = 48 hours;
     uint64 internal constant MAX_PAYOUT_CHANGE_DELAY = 72 hours;
 

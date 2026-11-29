@@ -755,7 +755,10 @@ export const snapflowEscrowAbi = [
     type: 'function',
     inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
     name: 'frozenBalanceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    outputs: [
+      { name: 'amount', internalType: 'uint256', type: 'uint256' },
+      { name: 'hostAmount', internalType: 'uint256', type: 'uint256' },
+    ],
     stateMutability: 'view',
   },
   {
@@ -1376,6 +1379,12 @@ export const snapflowEscrowAbi = [
         type: 'uint256',
         indexed: false,
       },
+      {
+        name: 'hostAmount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
     ],
     name: 'Frozen',
   },
@@ -1391,6 +1400,12 @@ export const snapflowEscrowAbi = [
       },
       {
         name: 'amount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
+      {
+        name: 'hostAmount',
         internalType: 'uint256',
         type: 'uint256',
         indexed: false,

@@ -38,11 +38,8 @@ contract SnapflowEscrow is EscrowClaims {
         if (balance <= held) revert NoSurplus();
         uint256 surplus = balance - held;
         address receiver = feeReceiver;
+        _requireNotBlocked(receiver);
         emit SurplusRecovered(receiver, surplus);
         token.safeTransfer(receiver, surplus);
-    }
-
-    function _takeBalancesOf(address account) internal override returns (uint256) {
-        return _takeAccount(account) + _takeHostBalance(account);
     }
 }

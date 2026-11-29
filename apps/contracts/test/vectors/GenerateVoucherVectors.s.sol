@@ -83,6 +83,7 @@ contract GenerateVoucherVectors is Script, VoucherVectorsConfig {
         fields = _join(fields, _field("minClaimWindow", _number(EscrowLimits.MIN_CLAIM_WINDOW)));
         fields = _join(fields, _field("maxClaimWindow", _number(EscrowLimits.MAX_CLAIM_WINDOW)));
         fields = _join(fields, _field("maxSignerThawPeriod", _number(EscrowLimits.MAX_SIGNER_THAW_PERIOD)));
+        fields = _join(fields, _field("maxSignerLifetime", _number(EscrowLimits.MAX_SIGNER_LIFETIME)));
         fields = _join(fields, _field("minPayoutChangeDelay", _number(EscrowLimits.MIN_PAYOUT_CHANGE_DELAY)));
         fields = _join(fields, _field("maxPayoutChangeDelay", _number(EscrowLimits.MAX_PAYOUT_CHANGE_DELAY)));
         fields = _join(fields, _field("claimLimitWindow", _number(EscrowLimits.CLAIM_LIMIT_WINDOW)));

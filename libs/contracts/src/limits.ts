@@ -36,6 +36,8 @@ export const MAX_CLAIM_WINDOW = 604_800n;
 
 export const MAX_SIGNER_THAW_PERIOD = 2_592_000n;
 
+export const MAX_SIGNER_LIFETIME = 31_536_000n;
+
 export const MIN_PAYOUT_CHANGE_DELAY = 172_800n;
 
 export const MAX_PAYOUT_CHANGE_DELAY = 259_200n;

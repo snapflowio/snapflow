@@ -292,14 +292,17 @@ export class EscrowReconciliationService {
 				),
 			}),
 		]);
-		return accounts.map((account, index) => ({
-			balances: {
-				freeMicroUsd: account.free,
-				pendingMicroUsd: account.pending,
-				hostBalanceMicroUsd: hostBalances[index],
-				frozenMicroUsd: frozen[index],
-			},
-			payoutPin: payoutPins[index],
-		}));
+		return accounts.map((account, index) => {
+			const [frozenAmount, frozenHostAmount] = frozen[index] ?? [0n, 0n];
+			return {
+				balances: {
+					freeMicroUsd: account.free,
+					pendingMicroUsd: account.pending,
+					hostBalanceMicroUsd: hostBalances[index],
+					frozenMicroUsd: frozenAmount + frozenHostAmount,
+				},
+				payoutPin: payoutPins[index],
+			};
+		});
 	}
 }

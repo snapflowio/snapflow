@@ -8,9 +8,9 @@ pragma solidity 0.8.38;
 
 import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { FeeTerms } from "../types/EscrowTypes.sol";
-import { EscrowBase } from "./EscrowBase.sol";
+import { EscrowCompliance } from "./EscrowCompliance.sol";
 
-abstract contract EscrowFees is EscrowBase {
+abstract contract EscrowFees is EscrowCompliance {
     uint16 public immutable platformMarkupBps;
 
     address public feeReceiver;
@@ -33,6 +33,7 @@ abstract contract EscrowFees is EscrowBase {
         uint256 amount = _feesAccrued;
         address receiver = feeReceiver;
         if (amount == 0) revert NothingToWithdraw(receiver);
+        _requireNotBlocked(receiver);
         _feesAccrued = 0;
         emit FeesSwept(receiver, amount);
         _pushTokens(receiver, amount);
@@ -42,6 +43,10 @@ abstract contract EscrowFees is EscrowBase {
         return _feesAccrued;
     }
 
+    function _feeReceiver() internal view override returns (address) {
+        return feeReceiver;
+    }
+
     function _creditFee(uint256 amount) internal {
         _feesAccrued += amount;
     }
@@ -49,7 +54,8 @@ abstract contract EscrowFees is EscrowBase {
     function _setFeeReceiver(address receiver) private {
         if (
             receiver == address(0) || receiver == address(this) || hasRole(DEFAULT_ADMIN_ROLE, receiver)
-                || hasRole(PAUSER_ROLE, receiver)
+                || hasRole(PAUSER_ROLE, receiver) || hasRole(CLAIMS_FREEZE_ROLE, receiver)
+                || hasRole(COMPLIANCE_ROLE, receiver)
         ) revert InvalidFeeReceiver(receiver);
         emit FeeReceiverSet(feeReceiver, receiver);
         feeReceiver = receiver;

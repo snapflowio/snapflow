@@ -100,7 +100,7 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
     function payoutOf(address host) external view returns (PayoutPin memory);
     function payoutNonceOf(address host) external view returns (uint256);
     function hostWithdrawalNonceOf(address host) external view returns (uint256);
-    function frozenBalanceOf(address account) external view returns (uint256);
+    function frozenBalanceOf(address account) external view returns (uint256 amount, uint256 hostAmount);
     function blockedAt(address account) external view returns (uint64);
     function blockOf(address account) external view returns (AccountBlock memory);
     function claimsFreeze() external view returns (ClaimsFreeze memory);

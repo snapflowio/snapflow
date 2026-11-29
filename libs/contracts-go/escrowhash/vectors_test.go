@@ -317,6 +317,7 @@ func TestLimitsMatchContractVectors(t *testing.T) {
 		"minClaimWindow":       seconds(escrowhash.MinClaimWindow),
 		"maxClaimWindow":       seconds(escrowhash.MaxClaimWindow),
 		"maxSignerThawPeriod":  seconds(escrowhash.MaxSignerThawPeriod),
+		"maxSignerLifetime":    seconds(escrowhash.MaxSignerLifetime),
 		"minPayoutChangeDelay": seconds(escrowhash.MinPayoutChangeDelay),
 		"maxPayoutChangeDelay": seconds(escrowhash.MaxPayoutChangeDelay),
 		"claimLimitWindow":     seconds(escrowhash.ClaimLimitWindow),

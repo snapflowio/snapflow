@@ -81,6 +81,7 @@ contract VoucherVectors_Test is Test, VoucherVectorsConfig {
         assertEq(vm.parseJsonUint(json, ".limits.minClaimWindow"), EscrowLimits.MIN_CLAIM_WINDOW);
         assertEq(vm.parseJsonUint(json, ".limits.maxClaimWindow"), EscrowLimits.MAX_CLAIM_WINDOW);
         assertEq(vm.parseJsonUint(json, ".limits.maxSignerThawPeriod"), EscrowLimits.MAX_SIGNER_THAW_PERIOD);
+        assertEq(vm.parseJsonUint(json, ".limits.maxSignerLifetime"), EscrowLimits.MAX_SIGNER_LIFETIME);
         assertEq(vm.parseJsonUint(json, ".limits.minPayoutChangeDelay"), EscrowLimits.MIN_PAYOUT_CHANGE_DELAY);
         assertEq(vm.parseJsonUint(json, ".limits.maxPayoutChangeDelay"), EscrowLimits.MAX_PAYOUT_CHANGE_DELAY);
         assertEq(vm.parseJsonUint(json, ".limits.claimLimitWindow"), EscrowLimits.CLAIM_LIMIT_WINDOW);

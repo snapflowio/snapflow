@@ -107,7 +107,7 @@ abstract contract EscrowPayouts is EscrowCompliance {
         if (payout == address(0)) revert PayoutNotSet(host);
         _requireNotBlocked(host);
         _requireNotBlocked(payout);
-        uint256 amount = _takeHostBalance(host);
+        uint256 amount = _takeHostEarnings(host);
         if (amount == 0) revert NothingToWithdraw(host);
         if (relayFee > amount) revert RelayFeeTooHigh(relayFee, amount);
         emit HostWithdrawn(host, payout, amount - relayFee);
@@ -120,13 +120,17 @@ abstract contract EscrowPayouts is EscrowCompliance {
     }
 
     function _creditHost(address host, uint256 amount) internal {
-        if (amount == 0 || _divertIfBlocked(host, amount)) return;
+        if (amount == 0 || _divertHostEarningsIfBlocked(host, amount)) return;
         _hostBalances[host] += amount;
     }
 
-    function _takeHostBalance(address host) internal returns (uint256 amount) {
+    function _takeHostEarnings(address host) internal override returns (uint256 amount) {
         amount = _hostBalances[host];
         _hostBalances[host] = 0;
+    }
+
+    function _creditReleasedHostEarnings(address host, uint256 amount) internal override {
+        _hostBalances[host] += amount;
     }
 
     function _payoutAddressDigest(

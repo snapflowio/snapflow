@@ -30,6 +30,7 @@ const (
 	MinClaimWindow                = RelayerSettleWindow + HostExitWindow
 	MaxClaimWindow                = 7 * 24 * time.Hour
 	MaxSignerThawPeriod           = 30 * 24 * time.Hour
+	MaxSignerLifetime             = 365 * 24 * time.Hour
 	MinPayoutChangeDelay          = 48 * time.Hour
 	MaxPayoutChangeDelay          = 72 * time.Hour
 	ClaimLimitWindow              = time.Hour

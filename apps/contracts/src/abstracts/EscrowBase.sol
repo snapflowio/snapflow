@@ -76,6 +76,13 @@ abstract contract EscrowBase is ISnapflowEscrow, AccessControl, EIP712, Pausable
         token.safeTransfer(to, amount);
     }
 
+    function _grantRole(bytes32 role, address account) internal override returns (bool) {
+        if (account == _feeReceiver()) revert InvalidFeeReceiver(account);
+        return super._grantRole(role, account);
+    }
+
+    function _feeReceiver() internal view virtual returns (address);
+
     function _isSolvent() internal view returns (bool) {
         return token.balanceOf(address(this)) >= _totalHeld;
     }

@@ -26,6 +26,7 @@
     "minClaimWindow": "172800",
     "maxClaimWindow": "604800",
     "maxSignerThawPeriod": "2592000",
+    "maxSignerLifetime": "31536000",
     "minPayoutChangeDelay": "172800",
     "maxPayoutChangeDelay": "259200",
     "claimLimitWindow": "3600",

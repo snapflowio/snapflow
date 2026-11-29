@@ -487,11 +487,11 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'Frozen'>
 	): Promise<ProjectedEscrowEvent> {
-		const address = log.args.account;
+		const { account: address, amount, hostAmount } = log.args;
 		adjustAmount(
 			await this.account(context, address),
 			'frozenMicroUsd',
-			log.args.amount
+			amount + hostAmount
 		);
 		return projected({ customerAddress: address, hostAddress: address });
 	}
@@ -500,14 +500,22 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'FrozenReleased'>
 	): Promise<ProjectedEscrowEvent> {
-		const { account: address, amount } = log.args;
+		const { account: address, amount, hostAmount } = log.args;
 		const account = await this.account(context, address);
-		adjustAmount(account, 'frozenMicroUsd', -amount);
+		adjustAmount(account, 'frozenMicroUsd', -(amount + hostAmount));
 		adjustAmount(account, 'freeMicroUsd', amount);
+		adjustAmount(account, 'hostBalanceMicroUsd', hostAmount);
 		return projected({
 			customerAddress: address,
 			hostAddress: address,
-			movements: movement(EscrowBucket.FROZEN, EscrowBucket.FREE, amount),
+			movements: [
+				...movement(EscrowBucket.FROZEN, EscrowBucket.FREE, amount),
+				...movement(
+					EscrowBucket.FROZEN,
+					EscrowBucket.HOST_CREDITED,
+					hostAmount
+				),
+			],
 		});
 	}
 

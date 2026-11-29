@@ -56,8 +56,8 @@ interface ISnapflowEscrowEvents {
 
     event AccountBlocked(address indexed account, BlockReason reason, uint64 blockedAt, uint64 until);
     event AccountUnblocked(address indexed account);
-    event Frozen(address indexed account, uint256 amount);
-    event FrozenReleased(address indexed account, uint256 amount);
+    event Frozen(address indexed account, uint256 amount, uint256 hostAmount);
+    event FrozenReleased(address indexed account, uint256 amount, uint256 hostAmount);
 
     event ClaimsFrozen(address indexed by, uint64 until);
     event ClaimsFreezeRearmed();

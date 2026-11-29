@@ -93,7 +93,7 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         return _accounts[customer].unlockAt;
     }
 
-    function _takeAccount(address account) internal returns (uint256 amount) {
+    function _takeAccountBalance(address account) internal override returns (uint256 amount) {
         Account storage balances = _accounts[account];
         amount = uint256(balances.free) + balances.pending;
         delete _accounts[account];

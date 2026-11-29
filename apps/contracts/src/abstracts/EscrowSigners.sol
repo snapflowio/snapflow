@@ -9,6 +9,7 @@ pragma solidity 0.8.38;
 import { ECDSA } from "@openzeppelin-contracts/utils/cryptography/ECDSA.sol";
 import { Math } from "@openzeppelin-contracts/utils/math/Math.sol";
 import { EscrowHashing } from "../libraries/EscrowHashing.sol";
+import { EscrowLimits } from "../libraries/EscrowLimits.sol";
 import { SignerBudget } from "../libraries/SignerBudget.sol";
 import { SignerGrant, SignerScope, Voucher } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
@@ -32,9 +33,7 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
         SignerGrant storage grant = _signers[signer];
         address bound = grant.customer;
         if (bound != address(0)) revert SignerAlreadyBound(signer, bound);
-        if (scope.hourlyCap == 0 || scope.spendCap == 0 || scope.expiry <= block.timestamp) {
-            revert InvalidSignerScope();
-        }
+        if (scope.hourlyCap == 0 || scope.spendCap == 0 || !_validExpiry(scope.expiry)) revert InvalidSignerScope();
         if (proofDeadline <= block.timestamp) revert SignerProofExpired(proofDeadline);
         if (!_isSignedBy(signer, EscrowHashing.signerProofDigest(address(this), proofDeadline, msg.sender), proof)) {
             revert InvalidSignerProof(signer);
@@ -65,6 +64,7 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
         if (
             hourlyCap < grant.hourlyCap || spendCap < grant.spendCap || expiry < grant.expiry
                 || (hourlyCap == grant.hourlyCap && spendCap == grant.spendCap && expiry == grant.expiry)
+                || !_validExpiry(expiry)
         ) revert InvalidSignerScope();
         grant.hourlyCap = hourlyCap;
         grant.spendCap = spendCap;
@@ -166,6 +166,10 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
     function _refilledOwnGrant(address signer) private view returns (SignerGrant memory grant) {
         grant = _ownGrant(signer);
         SignerBudget.refill(grant, unfrozenTime());
+    }
+
+    function _validExpiry(uint64 expiry) private view returns (bool) {
+        return expiry > block.timestamp && expiry <= block.timestamp + EscrowLimits.MAX_SIGNER_LIFETIME;
     }
 
     function _isSignedBy(address signer, bytes32 digest, bytes calldata signature) private pure returns (bool) {
