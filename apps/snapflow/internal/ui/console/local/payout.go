@@ -33,16 +33,15 @@ func (result *StatusResult) inspectPayoutAddress(cfg *config.Config) {
 }
 
 func AcceptPayoutAddress(cfg *config.Config, address common.Address) (PayoutAcceptResult, error) {
-	current, err := state.LoadPayoutAddress(cfg.Machine.StateDirectory)
-	if err != nil {
-		return PayoutAcceptResult{}, err
-	}
-	if err := state.SavePayoutAddress(cfg.Machine.StateDirectory, state.PayoutAddress{Pinned: address}); err != nil {
-		return PayoutAcceptResult{}, fmt.Errorf("pin the payout wallet: %w", err)
-	}
 	result := PayoutAcceptResult{Pinned: address.Hex()}
-	if current != nil && current.Pinned != address {
-		result.Previous = current.Pinned.Hex()
+	err := state.UpdatePayoutAddress(cfg.Machine.StateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+		if current != nil && current.Pinned != address {
+			result.Previous = current.Pinned.Hex()
+		}
+		return &state.PayoutAddress{Pinned: address}, nil
+	})
+	if err != nil {
+		return PayoutAcceptResult{}, fmt.Errorf("pin the payout wallet: %w", err)
 	}
 	return result, nil
 }

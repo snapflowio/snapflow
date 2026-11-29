@@ -35,5 +35,5 @@ func PayoutAcceptConfirm(address string) string {
 }
 
 func PayoutAccepted(address string) string {
-	return "Payouts now go to " + address + "; paused payouts resume on the next settlement"
+	return "Pinned " + address + " as this machine's payout wallet; payouts resume once the dashboard's payout wallet matches it"
 }

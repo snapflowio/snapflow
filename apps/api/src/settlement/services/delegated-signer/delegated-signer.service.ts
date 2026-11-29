@@ -231,6 +231,12 @@ export class DelegatedSignerService {
 				`Delegated signer ${signer.signerAddress} refused a voucher for customer ${voucher.customer}`
 			);
 		}
+		const feeReceiver = this.config.get('settlement.feeReceiverAddress');
+		if (!isAddressEqual(voucher.feeReceiver, feeReceiver)) {
+			throw new Error(
+				`Delegated signer ${signer.signerAddress} refused a voucher paying fees to ${voucher.feeReceiver} instead of ${feeReceiver}`
+			);
+		}
 		if (!(await this.payeeAllowed(manager, channel, voucher.host))) {
 			throw new Error(
 				`Delegated signer ${signer.signerAddress} refused a voucher paying ${voucher.host}, which is not the host of channel ${channel.id}`

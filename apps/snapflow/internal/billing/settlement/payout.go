@@ -27,29 +27,31 @@ func (service *Service) approvedPayout(ctx context.Context, document *apiclient.
 	if err != nil {
 		return common.Address{}, err
 	}
-	pinned, err := state.LoadPayoutAddress(service.stateDirectory)
+	var pinned common.Address
+	firstPin := false
+	err = state.UpdatePayoutAddress(service.stateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+		if current == nil {
+			pinned, firstPin = offered, true
+			return &state.PayoutAddress{Pinned: offered}, nil
+		}
+		pinned = current.Pinned
+		return recordOffer(*current, offered), nil
+	})
 	if err != nil {
 		return common.Address{}, err
 	}
-	if pinned == nil {
-		if err := state.SavePayoutAddress(service.stateDirectory, state.PayoutAddress{Pinned: offered}); err != nil {
-			return common.Address{}, err
-		}
+	if firstPin {
 		service.log.InfoContext(ctx, "Pinned the payout wallet on this machine; later changes need `sudo snapflow payout accept`",
 			"payout", offered.Hex())
-		return offered, nil
 	}
-	if err := service.recordOffer(*pinned, offered); err != nil {
-		return common.Address{}, err
-	}
-	if pinned.Pinned != offered {
+	if pinned != offered {
 		return common.Address{}, fmt.Errorf("%w: pinned %s, offered %s; run `sudo snapflow payout accept %s` only if you changed it",
-			errPayoutUnapproved, pinned.Pinned.Hex(), offered.Hex(), offered.Hex())
+			errPayoutUnapproved, pinned.Hex(), offered.Hex(), offered.Hex())
 	}
 	return offered, nil
 }
 
-func (service *Service) recordOffer(current state.PayoutAddress, offered common.Address) error {
+func recordOffer(current state.PayoutAddress, offered common.Address) *state.PayoutAddress {
 	next := state.PayoutAddress{Pinned: current.Pinned}
 	if current.Pinned != offered {
 		next.Offered = &offered
@@ -57,7 +59,7 @@ func (service *Service) recordOffer(current state.PayoutAddress, offered common.
 	if sameOffer(current.Offered, next.Offered) {
 		return nil
 	}
-	return state.SavePayoutAddress(service.stateDirectory, next)
+	return &next
 }
 
 func sameOffer(left, right *common.Address) bool {

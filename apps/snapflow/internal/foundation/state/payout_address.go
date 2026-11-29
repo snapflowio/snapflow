@@ -13,11 +13,13 @@ import (
 	"path/filepath"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/gofrs/flock"
 )
 
 const (
 	payoutAddressSchema   = "snapflow.payout-address.v1"
 	payoutAddressFilename = "payout-address.json"
+	payoutLockFilename    = "payout-address.lock"
 	payoutAddressFileMode = 0o600
 	maximumPayoutBytes    = 1024
 )
@@ -61,7 +63,28 @@ func LoadPayoutAddress(stateDirectory string) (*PayoutAddress, error) {
 	return &stored.Payouts, nil
 }
 
-func SavePayoutAddress(stateDirectory string, payouts PayoutAddress) error {
+func UpdatePayoutAddress(stateDirectory string, update func(current *PayoutAddress) (*PayoutAddress, error)) (err error) {
+	lock := flock.New(filepath.Join(stateDirectory, payoutLockFilename))
+	if err := lock.Lock(); err != nil {
+		return fmt.Errorf("lock the pinned payout address: %w", err)
+	}
+	defer func() {
+		if unlockErr := lock.Unlock(); unlockErr != nil && err == nil {
+			err = fmt.Errorf("unlock the pinned payout address: %w", unlockErr)
+		}
+	}()
+	current, err := LoadPayoutAddress(stateDirectory)
+	if err != nil {
+		return err
+	}
+	next, err := update(current)
+	if err != nil || next == nil {
+		return err
+	}
+	return savePayoutAddress(stateDirectory, *next)
+}
+
+func savePayoutAddress(stateDirectory string, payouts PayoutAddress) error {
 	if payouts.Pinned == (common.Address{}) {
 		return errors.New("save the pinned payout address: the pinned address is the zero address")
 	}
