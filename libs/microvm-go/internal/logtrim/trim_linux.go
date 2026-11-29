@@ -42,7 +42,8 @@ func Trim(path string, maxBytes, keepBytes int64) error {
 	if stat.Blocks*statBlockBytes <= maxBytes || stat.Size <= keepBytes {
 		return nil
 	}
-	length := (stat.Size - keepBytes) / stat.Blksize * stat.Blksize
+	blockSize := int64(stat.Blksize)
+	length := (stat.Size - keepBytes) / blockSize * blockSize
 	if length <= 0 {
 		return nil
 	}
