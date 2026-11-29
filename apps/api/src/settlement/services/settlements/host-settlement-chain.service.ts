@@ -102,10 +102,10 @@ export class HostSettlementChainService {
 				failure: callRevertReason(error, snapflowEscrowAbi),
 			};
 		}
-		const gas = maxBigInt(estimate, this.quotes.hostSettlementGas(claims));
+		const paidGas = this.quotes.hostSettlementGas(claims);
 		const requiredFee = this.quotes.cost(
-			gas,
-			await this.quotes.transactionPricing({ account, to, data, gas })
+			paidGas,
+			await this.quotes.transactionPricing({ account, to, data, gas: paidGas })
 		);
 		if (requiredFee > MAX_RELAY_FEE) {
 			return {
@@ -116,7 +116,7 @@ export class HostSettlementChainService {
 		}
 		return {
 			gas: maxBigInt(
-				gas,
+				estimate,
 				claimBatchGasFloor(data, claims, HOST_SETTLEMENT_GAS.WITHDRAWAL)
 			),
 			requiredFee,

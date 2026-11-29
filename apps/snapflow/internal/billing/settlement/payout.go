@@ -144,6 +144,9 @@ func (service *Service) maintainPayout(ctx context.Context) {
 		return
 	}
 	service.alarmUnapproved(ctx, view)
+	if service.trackProposal(ctx, local, view) {
+		return
+	}
 	if document.PayoutWalletAddress == nil || local.Offered != nil || view.reachesPinned() {
 		return
 	}
@@ -151,6 +154,52 @@ func (service *Service) maintainPayout(ctx context.Context) {
 		service.log.WarnContext(ctx, "Failed to register the pinned payout wallet on-chain; retrying later",
 			"payout", local.Pinned.Hex(), "error", err)
 	}
+}
+
+func (view payoutView) vetoed(local state.PayoutAddress) bool {
+	return local.Proposed != nil && *local.Proposed == local.Pinned &&
+		view.registered && !view.changing && view.effective != local.Pinned
+}
+
+func (service *Service) trackProposal(ctx context.Context, local state.PayoutAddress, view payoutView) bool {
+	next, vetoed := proposalState(local, view)
+	if sameProposal(local, next) {
+		return false
+	}
+	err := state.UpdatePayoutAddress(service.stateDirectory, func(current *state.PayoutAddress) (*state.PayoutAddress, error) {
+		if current == nil || !sameProposal(*current, local) {
+			return nil, nil
+		}
+		return &next, nil
+	})
+	if err != nil {
+		service.log.WarnContext(ctx, "Failed to record the on-chain payout change", "error", err)
+		return false
+	}
+	if vetoed {
+		service.log.WarnContext(ctx, "The current payout wallet cancelled the change to the pinned wallet; "+
+			"this machine keeps paying the current wallet until `sudo snapflow payout accept` proposes the change again",
+			"current", view.effective.Hex(), "cancelled", local.Pinned.Hex())
+	}
+	return vetoed
+}
+
+func proposalState(local state.PayoutAddress, view payoutView) (state.PayoutAddress, bool) {
+	switch {
+	case view.vetoed(local):
+		cancelled := local.Pinned
+		return state.PayoutAddress{Pinned: view.effective, Offered: &cancelled}, true
+	case view.changing && view.pending == local.Pinned:
+		proposed := local.Pinned
+		return state.PayoutAddress{Pinned: local.Pinned, Offered: local.Offered, Proposed: &proposed}, false
+	case view.registered && view.effective == local.Pinned:
+		return state.PayoutAddress{Pinned: local.Pinned, Offered: local.Offered}, false
+	}
+	return local, false
+}
+
+func sameProposal(left, right state.PayoutAddress) bool {
+	return left.Pinned == right.Pinned && sameOffer(left.Offered, right.Offered) && sameOffer(left.Proposed, right.Proposed)
 }
 
 func (service *Service) alarmUnapproved(ctx context.Context, view payoutView) {

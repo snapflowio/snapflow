@@ -54,7 +54,13 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 		{PhaseOpenState, func() error { return daemon.openState(ctx, ready) }},
 		{PhaseLoadIdentity, func() error { return daemon.loadIdentity(ctx, ready) }},
 		{PhaseCreateSession, func() error {
-			if err := daemon.openSession(ctx, ready); err != nil {
+			stopExits, err := daemon.settleExitsUntilSession(ctx, ready)
+			if err != nil {
+				return err
+			}
+			err = daemon.openSession(ctx, ready)
+			stopExits()
+			if err != nil {
 				return err
 			}
 			daemon.reportUpdateStatus(ctx)

@@ -29,6 +29,9 @@ while IFS= read -r setting; do
 done < <(sed -n '/^\[Service\]/,/^\[/{/^[A-Za-z]/p}' "${unit_file}" | grep -Ev "${skipped_settings}")
 
 optional_environment=()
+if [[ -n "${SNAPFLOW_CHAIN_RPC_URL:-}" ]]; then
+	optional_environment+=("--setenv=SNAPFLOW_CHAIN_RPC_URL=${SNAPFLOW_CHAIN_RPC_URL}")
+fi
 if [[ -n "${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE:-}" ]]; then
 	optional_environment+=("--setenv=SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE=${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE}")
 fi

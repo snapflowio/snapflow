@@ -24,8 +24,9 @@ const (
 )
 
 type PayoutAddress struct {
-	Pinned  common.Address  `json:"pinned"`
-	Offered *common.Address `json:"offered,omitempty"`
+	Pinned   common.Address  `json:"pinned"`
+	Offered  *common.Address `json:"offered,omitempty"`
+	Proposed *common.Address `json:"proposed,omitempty"`
 }
 
 type payoutAddressFile struct {

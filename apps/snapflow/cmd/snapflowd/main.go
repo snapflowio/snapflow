@@ -74,7 +74,7 @@ func newDaemonCommand() *cobra.Command {
 		if err := configuration.Validate(); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, "")
 		}
-		configuration.Settlement = config.SettlementConfig{MaxUnclaimedFloat: maxUnclaimedFloat}
+		configuration.Settlement.MaxUnclaimedFloat = maxUnclaimedFloat
 		if err := configuration.Settlement.Validate(); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, "")
 		}
