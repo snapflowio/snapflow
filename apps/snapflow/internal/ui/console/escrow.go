@@ -77,6 +77,8 @@ func runEscrowAccept(console *cli.Console, options escrowAcceptOptions, chainID,
 	if options.json {
 		return writeJSON(console.Out, result)
 	}
-	fmt.Fprintln(console.Out, view.Success(text.EscrowAccepted(domain.ChainID, contractHex)))
+	if _, err := fmt.Fprintln(console.Out, view.Success(text.EscrowAccepted(domain.ChainID, contractHex))); err != nil {
+		return fmt.Errorf("pinned escrow %s, but could not print the confirmation: %w", contractHex, err)
+	}
 	return nil
 }
