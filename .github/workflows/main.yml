@@ -23,3 +23,13 @@ jobs:
       packages: write
       attestations: write
       id-token: write
+
+  deploy:
+    name: Deploy
+    needs: images
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: read

@@ -12,7 +12,7 @@ patches:
       spec:
         retryInterval: 2m
         sourceRef:
-          kind: GitRepository
+          kind: OCIRepository
           name: flux-system
         prune: true
         wait: true

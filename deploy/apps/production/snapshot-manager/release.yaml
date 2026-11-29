@@ -4,10 +4,6 @@ metadata:
   name: snapshot-manager
   namespace: snapflow
 spec:
-  valuesFrom:
-    - kind: ConfigMap
-      name: snapshot-manager-image
-      valuesKey: values.yaml
   values:
     component: snapshot-manager
     domains:
@@ -16,3 +12,6 @@ spec:
       endpoint: ${OBJECT_STORAGE_ENDPOINT}
       bucket: ${OBJECT_STORAGE_BUCKET}
       snapshotBucket: ${OBJECT_STORAGE_SNAPSHOT_BUCKET}
+    image:
+      tag: ${SNAPSHOT_MANAGER_IMAGE_TAG}
+      digest: ${SNAPSHOT_MANAGER_IMAGE_DIGEST}

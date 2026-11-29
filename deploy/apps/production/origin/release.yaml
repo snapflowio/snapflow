@@ -4,13 +4,12 @@ metadata:
   name: origin
   namespace: snapflow
 spec:
-  valuesFrom:
-    - kind: ConfigMap
-      name: origin-image
-      valuesKey: values.yaml
   values:
     component: origin
     origin:
       site: ${ORIGIN_SITE}
       edges: ${ORIGIN_EDGE_TUNNELS}
       hosts: ${ORIGIN_HOSTS}
+    image:
+      tag: ${ORIGIN_IMAGE_TAG}
+      digest: ${ORIGIN_IMAGE_DIGEST}

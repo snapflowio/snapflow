@@ -4,13 +4,12 @@ metadata:
   name: docs
   namespace: snapflow
 spec:
-  valuesFrom:
-    - kind: ConfigMap
-      name: docs-image
-      valuesKey: values.yaml
   values:
     component: docs
     domains:
       public: ${PUBLIC_DOMAIN}
     web:
       path: /docs
+    image:
+      tag: ${DOCS_IMAGE_TAG}
+      digest: ${DOCS_IMAGE_DIGEST}

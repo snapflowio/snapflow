@@ -1,0 +1,54 @@
+name: Deploy
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/deploy-tools
+
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Package, sign and publish the chart and the deploy manifests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash deploy/scripts/publish-release.sh | tee "${RUNNER_TEMP}/release.txt"
+
+      - name: Summarize the release
+        run: |
+          {
+            echo "### Release ${GITHUB_SHA}"
+            echo '```'
+            cat "${RUNNER_TEMP}/release.txt"
+            echo '```'
+            echo "Flux applies it within a few minutes. To roll back, run the Roll back workflow with an earlier commit."
+          } >>"$GITHUB_STEP_SUMMARY"

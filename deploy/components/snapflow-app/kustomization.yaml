@@ -12,30 +12,9 @@ patches:
       spec:
         interval: 10m
         timeout: 15m
-        chart:
-          spec:
-            chart: ./deploy/charts/snapflow
-            reconcileStrategy: Revision
-            sourceRef:
-              kind: GitRepository
-              name: flux-system
-              namespace: flux-system
+        chartRef:
+          kind: OCIRepository
+          name: snapflow-chart
+          namespace: snapflow
         values:
           imageNamespace: snapflowio/snapflow
-  - target:
-      group: fluxcd.controlplane.io
-      kind: ResourceSetInputProvider
-    patch: |-
-      apiVersion: fluxcd.controlplane.io/v1
-      kind: ResourceSetInputProvider
-      metadata:
-        name: _
-        labels:
-          app.kubernetes.io/part-of: snapflow
-        annotations:
-          fluxcd.controlplane.io/reconcileEvery: 2m
-      spec:
-        type: OCIArtifactTag
-        filter:
-          includeTag: ^main$
-          limit: 1

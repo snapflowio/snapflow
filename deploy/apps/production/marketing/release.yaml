@@ -4,11 +4,10 @@ metadata:
   name: marketing
   namespace: snapflow
 spec:
-  valuesFrom:
-    - kind: ConfigMap
-      name: marketing-image
-      valuesKey: values.yaml
   values:
     component: marketing
     domains:
       public: ${PUBLIC_DOMAIN}
+    image:
+      tag: ${MARKETING_IMAGE_TAG}
+      digest: ${MARKETING_IMAGE_DIGEST}

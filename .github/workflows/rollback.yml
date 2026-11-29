@@ -3,43 +3,36 @@ name: Roll back
 on:
   workflow_dispatch:
     inputs:
-      application:
-        description: Application to roll back
-        required: true
-        type: choice
-        options:
-          - marketing
-          - docs
-          - dashboard
-          - api
-          - snapshot-manager
-          - edge
-          - origin
-      tag:
-        description: Earlier build to deploy (build-<commit>-<timestamp>)
+      commit:
+        description: Commit on main whose release to deploy again (full SHA)
         required: true
         type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   rollback:
-    name: Roll ${{ inputs.application }} back to ${{ inputs.tag }}
+    name: Deploy the release of ${{ inputs.commit }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    concurrency:
-      group: images-${{ inputs.application }}
-      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/snapflowio/snapflow/${{ inputs.application }}
-      BUILD_TAG: ${{ inputs.tag }}
+      RELEASE: oci://ghcr.io/snapflowio/snapflow/deploy
+      COMMIT: ${{ inputs.commit }}
     steps:
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/deploy-tools
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -47,17 +40,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Point the main tag at the earlier build
+      - name: Point latest at the earlier release
         run: |
-          if [[ ! "$BUILD_TAG" =~ ^build-[0-9a-f]{40}-[0-9]+$ ]]; then
-            echo "::error::tag must look like build-<commit>-<timestamp>, got ${BUILD_TAG}"
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::commit must be a full 40 character SHA, got ${COMMIT}"
             exit 1
           fi
-          digest="$(docker buildx imagetools inspect "${IMAGE}:${BUILD_TAG}" --format '{{json .Manifest}}' | jq --exit-status --raw-output .digest)"
-          docker buildx imagetools create --tag "${IMAGE}:main" "${IMAGE}@${digest}"
+          flux tag artifact "${RELEASE}:${COMMIT}" --tag latest
           {
-            echo "### ${IMAGE} rolled back"
-            echo "- Build: \`${BUILD_TAG}\`"
-            echo "- Digest: \`${digest}\`"
-            echo "- Flux deploys it within a few minutes. The next build from main replaces it."
+            echo "### Rolled back to ${COMMIT}"
+            echo "Flux applies that release's manifests, chart and images within a few minutes."
+            echo "The next push to main publishes a new release and replaces it."
           } >>"$GITHUB_STEP_SUMMARY"

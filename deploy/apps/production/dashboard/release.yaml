@@ -4,10 +4,6 @@ metadata:
   name: dashboard
   namespace: snapflow
 spec:
-  valuesFrom:
-    - kind: ConfigMap
-      name: dashboard-image
-      valuesKey: values.yaml
   values:
     component: dashboard
     domains:
@@ -15,3 +11,6 @@ spec:
     web:
       path: /dashboard
       stripPathPrefix: true
+    image:
+      tag: ${DASHBOARD_IMAGE_TAG}
+      digest: ${DASHBOARD_IMAGE_DIGEST}

@@ -5,6 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
+    - name: chart
     - name: infrastructure-configs
   interval: 10m
   timeout: 15m
@@ -13,3 +14,5 @@ spec:
     substituteFrom:
       - kind: ConfigMap
         name: cluster-settings
+      - kind: ConfigMap
+        name: release
