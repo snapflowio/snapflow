@@ -75,7 +75,7 @@ import {
 } from './voucher.js';
 
 const VECTORS_PATH = '../../../apps/contracts/test/vectors/vouchers.json';
-const SUPPORTED_VERSION = '3';
+const SUPPORTED_VERSION = '1';
 
 type Decimal<Value> = {
 	[Field in keyof Value]: Value[Field] extends bigint | number

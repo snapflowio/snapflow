@@ -17,7 +17,7 @@
 import type { Address } from 'viem';
 
 export const ESCROW_DOMAIN_NAME = 'SnapflowEscrow';
-export const ESCROW_DOMAIN_VERSION = '4';
+export const ESCROW_DOMAIN_VERSION = '1';
 
 export function escrowDomain(chainId: number, verifyingContract: Address) {
 	return {

@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	documentSchemaVersion       = 6
+	documentSchemaVersion       = 1
 	documentReadMargin          = 10 * time.Second
 	documentReadTimeout         = documentWait + documentReadMargin
 	minimumDocumentReadInterval = time.Second

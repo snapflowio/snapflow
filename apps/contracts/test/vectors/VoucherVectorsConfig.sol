@@ -44,7 +44,7 @@ abstract contract VoucherVectorsConfig {
     }
 
     string internal constant VECTORS_PATH = "test/vectors/vouchers.json";
-    uint256 internal constant VECTORS_VERSION = 3;
+    uint256 internal constant VECTORS_VERSION = 1;
     uint256 internal constant VECTOR_CHAIN_ID = 84_532;
     uint256 internal constant OTHER_CHAIN_ID = 8453;
     address internal constant VECTOR_TOKEN = 0x036CbD53842c5426634e7929541eC2318f3dCF7e;

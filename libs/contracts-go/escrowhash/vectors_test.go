@@ -31,7 +31,7 @@ import (
 
 const (
 	vectorsPath      = "../../../apps/contracts/test/vectors/vouchers.json"
-	supportedVersion = "3"
+	supportedVersion = "1"
 	decimalBase      = 10
 	uint64Bits       = 64
 )

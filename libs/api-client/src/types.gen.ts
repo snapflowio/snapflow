@@ -12203,7 +12203,7 @@ export type GetMachineSettlementChannelsData = {
     query?: {
         waitSeconds?: number;
     };
-    url: '/machines/settlement/v5/channels';
+    url: '/machines/settlement/v1/channels';
 };
 
 export type GetMachineSettlementChannelsErrors = {
@@ -12223,7 +12223,7 @@ export type RegisterMachinePayoutAddressData = {
     body: RegisterPayoutAddress;
     path?: never;
     query?: never;
-    url: '/machines/settlement/v5/payout-address';
+    url: '/machines/settlement/v1/payout-address';
 };
 
 export type RegisterMachinePayoutAddressErrors = {
@@ -12255,7 +12255,7 @@ export type SettleMachineChannelsData = {
     body: SettleMachineChannels;
     path?: never;
     query?: never;
-    url: '/machines/settlement/v5/settlements';
+    url: '/machines/settlement/v1/settlements';
 };
 
 export type SettleMachineChannelsErrors = {

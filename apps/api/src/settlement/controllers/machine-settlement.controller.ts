@@ -54,7 +54,7 @@ import { HostSettlementService } from '../services/settlements/host-settlement.s
 
 const IF_NONE_MATCH_HEADER = 'if-none-match';
 
-@Controller('machines/settlement/v5')
+@Controller('machines/settlement/v1')
 @ApiTags(OpenApiTag.MACHINE_SETTLEMENT)
 @PublicEndpoint()
 @SessionGuarded(MachineSessionGuard)

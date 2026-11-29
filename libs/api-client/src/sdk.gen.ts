@@ -1399,10 +1399,10 @@ export const renewMachineSession = <ThrowOnError extends boolean = true>(options
 
 export const getMachineHostSettings = <ThrowOnError extends boolean = true>(options?: Options<GetMachineHostSettingsData, ThrowOnError>): RequestResult<GetMachineHostSettingsResponses, GetMachineHostSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetMachineHostSettingsResponses, GetMachineHostSettingsErrors, ThrowOnError>({ url: '/machines/settings/v1', ...options });
 
-export const getMachineSettlementChannels = <ThrowOnError extends boolean = true>(options?: Options<GetMachineSettlementChannelsData, ThrowOnError>): RequestResult<GetMachineSettlementChannelsResponses, GetMachineSettlementChannelsErrors, ThrowOnError> => (options?.client ?? client).get<GetMachineSettlementChannelsResponses, GetMachineSettlementChannelsErrors, ThrowOnError>({ url: '/machines/settlement/v5/channels', ...options });
+export const getMachineSettlementChannels = <ThrowOnError extends boolean = true>(options?: Options<GetMachineSettlementChannelsData, ThrowOnError>): RequestResult<GetMachineSettlementChannelsResponses, GetMachineSettlementChannelsErrors, ThrowOnError> => (options?.client ?? client).get<GetMachineSettlementChannelsResponses, GetMachineSettlementChannelsErrors, ThrowOnError>({ url: '/machines/settlement/v1/channels', ...options });
 
 export const registerMachinePayoutAddress = <ThrowOnError extends boolean = true>(options: Options<RegisterMachinePayoutAddressData, ThrowOnError>): RequestResult<RegisterMachinePayoutAddressResponses, RegisterMachinePayoutAddressErrors, ThrowOnError> => (options.client ?? client).post<RegisterMachinePayoutAddressResponses, RegisterMachinePayoutAddressErrors, ThrowOnError>({
-    url: '/machines/settlement/v5/payout-address',
+    url: '/machines/settlement/v1/payout-address',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -1411,7 +1411,7 @@ export const registerMachinePayoutAddress = <ThrowOnError extends boolean = true
 });
 
 export const settleMachineChannels = <ThrowOnError extends boolean = true>(options: Options<SettleMachineChannelsData, ThrowOnError>): RequestResult<SettleMachineChannelsResponses, SettleMachineChannelsErrors, ThrowOnError> => (options.client ?? client).post<SettleMachineChannelsResponses, SettleMachineChannelsErrors, ThrowOnError>({
-    url: '/machines/settlement/v5/settlements',
+    url: '/machines/settlement/v1/settlements',
     ...options,
     headers: {
         'Content-Type': 'application/json',

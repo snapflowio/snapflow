@@ -24,7 +24,7 @@ abstract contract EscrowBase is ISnapflowEscrow, AccessControl, EIP712, Pausable
     bytes32 public constant COMPLIANCE_ROLE = keccak256("COMPLIANCE_ROLE");
 
     string private constant DOMAIN_NAME = "SnapflowEscrow";
-    string private constant DOMAIN_VERSION = "4";
+    string private constant DOMAIN_VERSION = "1";
 
     IERC20 public immutable token;
 

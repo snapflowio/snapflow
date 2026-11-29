@@ -16854,22 +16854,22 @@ type ClientInterface interface {
 	// GetMachineHostSettings performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
 	GetMachineHostSettings(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetMachineSettlementChannels performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
+	// GetMachineSettlementChannels performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
 	GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+	// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 	// with any type of body and a specified content type.
 	RegisterMachinePayoutAddressWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// RegisterMachinePayoutAddress performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+	// RegisterMachinePayoutAddress performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
 	// Takes a body of the `application/json` content type.
 	RegisterMachinePayoutAddress(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SettleMachineChannelsWithBody performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
+	// SettleMachineChannelsWithBody performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request,
 	// with any type of body and a specified content type.
 	SettleMachineChannelsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SettleMachineChannels performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
+	// SettleMachineChannels performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request.
 	// Takes a body of the `application/json` content type.
 	SettleMachineChannels(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21229,7 +21229,7 @@ func (c *Client) GetMachineHostSettings(ctx context.Context, params *GetMachineH
 	return c.Client.Do(req)
 }
 
-// GetMachineSettlementChannels performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
+// GetMachineSettlementChannels performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
 func (c *Client) GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMachineSettlementChannelsRequest(c.Server, params)
 	if err != nil {
@@ -21242,7 +21242,7 @@ func (c *Client) GetMachineSettlementChannels(ctx context.Context, params *GetMa
 	return c.Client.Do(req)
 }
 
-// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 // with any type of body and a specified content type.
 func (c *Client) RegisterMachinePayoutAddressWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRegisterMachinePayoutAddressRequestWithBody(c.Server, contentType, body)
@@ -21256,7 +21256,7 @@ func (c *Client) RegisterMachinePayoutAddressWithBody(ctx context.Context, conte
 	return c.Client.Do(req)
 }
 
-// RegisterMachinePayoutAddress performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+// RegisterMachinePayoutAddress performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
 // Takes a body of the `application/json` content type.
 func (c *Client) RegisterMachinePayoutAddress(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRegisterMachinePayoutAddressRequest(c.Server, body)
@@ -21270,7 +21270,7 @@ func (c *Client) RegisterMachinePayoutAddress(ctx context.Context, body Register
 	return c.Client.Do(req)
 }
 
-// SettleMachineChannelsWithBody performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
+// SettleMachineChannelsWithBody performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request,
 // with any type of body and a specified content type.
 func (c *Client) SettleMachineChannelsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSettleMachineChannelsRequestWithBody(c.Server, contentType, body)
@@ -21284,7 +21284,7 @@ func (c *Client) SettleMachineChannelsWithBody(ctx context.Context, contentType 
 	return c.Client.Do(req)
 }
 
-// SettleMachineChannels performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
+// SettleMachineChannels performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request.
 // Takes a body of the `application/json` content type.
 func (c *Client) SettleMachineChannels(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSettleMachineChannelsRequest(c.Server, body)
@@ -31629,7 +31629,7 @@ func NewGetMachineSettlementChannelsRequest(server string, params *GetMachineSet
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/machines/settlement/v5/channels")
+	operationPath := fmt.Sprintf("/machines/settlement/v1/channels")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -31709,7 +31709,7 @@ func NewRegisterMachinePayoutAddressRequestWithBody(server string, contentType s
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/machines/settlement/v5/payout-address")
+	operationPath := fmt.Sprintf("/machines/settlement/v1/payout-address")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -31749,7 +31749,7 @@ func NewSettleMachineChannelsRequestWithBody(server string, contentType string, 
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/machines/settlement/v5/settlements")
+	operationPath := fmt.Sprintf("/machines/settlement/v1/settlements")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -39719,28 +39719,28 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMachineHostSettingsWithResponse(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*GetMachineHostSettingsResult, error)
 
-	// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
+	// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error)
 
-	// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+	// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RegisterMachinePayoutAddressWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error)
 
-	// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+	// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	RegisterMachinePayoutAddressWithResponse(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error)
 
-	// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
+	// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SettleMachineChannelsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error)
 
-	// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
+	// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	SettleMachineChannelsWithResponse(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error)
 
@@ -55881,7 +55881,7 @@ func (c *ClientWithResponses) GetMachineHostSettingsWithResponse(ctx context.Con
 	return ParseGetMachineHostSettingsResult(rsp)
 }
 
-// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
+// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error) {
@@ -55892,7 +55892,7 @@ func (c *ClientWithResponses) GetMachineSettlementChannelsWithResponse(ctx conte
 	return ParseGetMachineSettlementChannelsResult(rsp)
 }
 
-// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 // with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -55904,7 +55904,7 @@ func (c *ClientWithResponses) RegisterMachinePayoutAddressWithBodyWithResponse(c
 	return ParseRegisterMachinePayoutAddressResult(rsp)
 }
 
-// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) RegisterMachinePayoutAddressWithResponse(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error) {
 	rsp, err := c.RegisterMachinePayoutAddress(ctx, body, reqEditors...)
@@ -55914,7 +55914,7 @@ func (c *ClientWithResponses) RegisterMachinePayoutAddressWithResponse(ctx conte
 	return ParseRegisterMachinePayoutAddressResult(rsp)
 }
 
-// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
+// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request,
 // with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -55926,7 +55926,7 @@ func (c *ClientWithResponses) SettleMachineChannelsWithBodyWithResponse(ctx cont
 	return ParseSettleMachineChannelsResult(rsp)
 }
 
-// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
+// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v1/settlements (the `SettleMachineChannels` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) SettleMachineChannelsWithResponse(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error) {
 	rsp, err := c.SettleMachineChannels(ctx, body, reqEditors...)
