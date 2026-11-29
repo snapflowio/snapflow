@@ -36,6 +36,7 @@ import {
 import { secondsUntil } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { partyFilter } from '../../utils/settlement-party.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from './chain-clock.service';
 import { EscrowPolicyService } from './escrow-policy.service';
 
@@ -47,6 +48,7 @@ export class EscrowAccountService {
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
 		private readonly escrowPolicy: EscrowPolicyService,
+		private readonly escrowTerms: EscrowTermsService,
 		private readonly runway: BillingRunwayService,
 		private readonly chainClock: ChainClockService
 	) {}
@@ -60,11 +62,10 @@ export class EscrowAccountService {
 		});
 		const address = wallet?.address;
 		const now = await this.chainClock.now();
-		const [account, cursor, policy, runway, clock, depositRoom, latestRequest] =
+		const [account, cursor, runway, clock, depositRoom, latestRequest] =
 			await Promise.all([
 				address ? manager.findOne(EscrowAccount, { ...escrow, address }) : null,
 				manager.findOne(SettlementChainCursor, escrow),
-				this.escrowPolicy.policy(),
 				this.runway.runway(this.entityManager.fork(), organizationId),
 				escrowUnfrozenClock(this.entityManager.fork(), escrow, now),
 				this.escrowPolicy.depositRoom(address),
@@ -120,8 +121,8 @@ export class EscrowAccountService {
 			blockedUntil: accountBlocked(account, now)
 				? (account?.blockedUntil ?? null)
 				: null,
-			depositRoomMicroUsd: depositRoom?.toString() ?? null,
-			windows: EscrowWindowsDto.from(policy),
+			depositRoomMicroUsd: depositRoom.toString(),
+			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
 			indexedThroughBlock: cursor?.lastIndexedBlock ?? null,
 		};
 	}

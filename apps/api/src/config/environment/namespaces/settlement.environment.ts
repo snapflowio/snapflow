@@ -54,6 +54,10 @@ export const settlementEnvironment = defineEnvironment(
 		SETTLEMENT_ESCROW_ADDRESS: environmentVariable(evmAddressText(), {
 			description: 'Address of the deployed SnapflowEscrow contract.',
 		}),
+		SETTLEMENT_DEPOSIT_ROUTER_ADDRESS: environmentVariable(evmAddressText(), {
+			description:
+				'Address of the deployed SnapflowDepositRouter contract that relays permit and authorization deposits and runs auto top-up into the escrow.',
+		}),
 		SETTLEMENT_ESCROW_DEPLOYMENT_BLOCK: environmentVariable(
 			nonNegativeIntegerText().default(0),
 			{
@@ -83,10 +87,6 @@ export const settlementEnvironment = defineEnvironment(
 		SETTLEMENT_RELAYER_ADDRESS: environmentVariable(evmAddressText(), {
 			description:
 				"Address of Snapflow's relayer wallet: machines name it in the HostWithdrawal they sign, so it alone can submit their settlements and collect the relay fee that repays its gas. It is also the escrow's guardian, which pauses deposits when the escrow's USDC balance falls below what it owes.",
-		}),
-		SETTLEMENT_FEE_RECEIVER_ADDRESS: environmentVariable(evmAddressText(), {
-			description:
-				"Address every voucher names as its fee receiver; Snapflow's fees accrue to it in the escrow and are swept from there. Platform channels also pay it as their host.",
 		}),
 		SETTLEMENT_RELAYER_PRIVATE_KEY: environmentVariable(
 			privateKeyText().optional(),

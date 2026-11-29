@@ -35,6 +35,7 @@ import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { SanctionsStatus } from '../../enums/sanctions-status.enum';
 import { hostFundsHeld } from '../../queries/held-funds.query';
+import { payoutWalletPinned } from '../../queries/pinned-payout-wallet.query';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { EscrowAttributionService } from '../escrow/escrow-attribution.service';
 import { SettlementWakeService } from '../settlement-wake.service';
@@ -210,6 +211,26 @@ export class PaymentWalletService {
 		);
 	}
 
+	private async assertPayoutUnlinkable(
+		manager: EntityManager,
+		organizationId: string,
+		wallet: PaymentWallet
+	): Promise<void> {
+		const escrow = configuredEscrow(this.config);
+		if (await hostFundsHeld(manager, escrow, organizationId)) {
+			throw payoutEarningsHeld();
+		}
+		if (
+			await payoutWalletPinned(manager, escrow, organizationId, wallet.address)
+		) {
+			throw new ConflictException({
+				code: PaymentWalletErrorCode.PAYOUT_WALLET_PINNED,
+				message:
+					'Host keys of this organization pay their earnings to this wallet in the escrow. Link a different payout wallet so the machines move their payout to it instead of unlinking this one.',
+			});
+		}
+	}
+
 	async unlink(
 		organizationId: string,
 		purpose: PaymentWalletPurpose
@@ -221,15 +242,8 @@ export class PaymentWalletService {
 				{ lockMode: LockMode.PESSIMISTIC_WRITE }
 			);
 			if (!wallet) return;
-			if (
-				purpose === PaymentWalletPurpose.PAYOUT &&
-				(await hostFundsHeld(
-					manager,
-					configuredEscrow(this.config),
-					organizationId
-				))
-			) {
-				throw payoutEarningsHeld();
+			if (purpose === PaymentWalletPurpose.PAYOUT) {
+				await this.assertPayoutUnlinkable(manager, organizationId, wallet);
 			}
 			await manager.nativeDelete(PaymentWallet, { id: wallet.id });
 			if (purpose === PaymentWalletPurpose.PAYOUT) {

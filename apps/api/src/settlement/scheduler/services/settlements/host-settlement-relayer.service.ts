@@ -10,10 +10,8 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { isAddressEqual } from 'viem';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
-import { Machine } from '../../../../machine/entities/machine.entity';
 import {
 	HOST_SETTLEMENT_FAILURE,
 	HOST_WITHDRAWAL_SIGNATURE_SECONDS,
@@ -22,7 +20,6 @@ import {
 import { HostSettlement } from '../../../entities/host-settlement.entity';
 import { HostSettlementStatus } from '../../../enums/host-settlement-status.enum';
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
-import { readyPayoutWallet } from '../../../queries/payout-wallet.query';
 import { settlementClaims } from '../../../queries/settlement-claims.query';
 import { ChainClockService } from '../../../services/escrow/chain-clock.service';
 import { HostSettlementChainService } from '../../../services/settlements/host-settlement-chain.service';
@@ -33,7 +30,10 @@ import {
 	failQueued,
 	relayEach,
 } from '../../../utils/operator/operator-queue.util';
-import { hostSettlementCalldata } from '../../../utils/settlements/host-settlement-call.util';
+import {
+	hostSettlementCalldata,
+	hostWithdrawalOf,
+} from '../../../utils/settlements/host-settlement-call.util';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
 
 @Injectable()
@@ -79,17 +79,12 @@ export class HostSettlementRelayerService {
 		) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.EXPIRED);
 		}
-		const { organizationId } = await manager.findOneOrFail(
-			Machine,
-			{ id: settlement.machineId },
-			{ fields: ['organizationId'] }
-		);
-		const payout = await readyPayoutWallet(manager, organizationId);
-		if (!payout || !isAddressEqual(payout, settlement.payoutAddress)) {
-			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.PAYOUT_CHANGED);
-		}
 		const data = hostSettlementCalldata(
-			settlement,
+			hostWithdrawalOf(
+				settlement,
+				this.config.get('settlement.relayerAddress')
+			),
+			settlement.signature,
 			await settlementClaims(manager, settlement.items)
 		);
 		const simulation = await this.chain.simulate(data, settlement.items.length);

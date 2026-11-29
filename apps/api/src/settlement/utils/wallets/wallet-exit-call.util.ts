@@ -22,7 +22,8 @@ function isExitCall(decoded: DecodedWalletCall | null): boolean {
 		case WalletCallTarget.ESCROW:
 			return (
 				decoded.call.functionName === 'requestWithdrawal' ||
-				decoded.call.functionName === 'completeWithdrawal'
+				decoded.call.functionName === 'completeWithdrawal' ||
+				decoded.call.functionName === 'cancelPayoutChange'
 			);
 		case WalletCallTarget.SAFE:
 			return decoded.call.functionName === 'addOwnerWithThreshold';

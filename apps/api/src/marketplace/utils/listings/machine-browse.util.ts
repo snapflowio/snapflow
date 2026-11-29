@@ -39,10 +39,6 @@ import type {
 import type { OfferCardRow } from '../../queries/offer-card-columns.query';
 import type { LinePrice, PriceCardTerms } from '../../types/pricing.types';
 import {
-	type MarkupSettings,
-	marketMarkupBasisPoints,
-} from '../pricing/markup.util';
-import {
 	priceTerms,
 	runningHourlyPrice,
 	stoppedHourlyPrice,
@@ -190,7 +186,7 @@ export function machineOffer(
 	row: OfferCardRow & { organization_id: string },
 	shape: ResourceShapeFields,
 	customerOrganizationId: string,
-	settings: MarkupSettings
+	markupBasisPoints: number
 ): MachineOffer | null {
 	if (row.organization_id === customerOrganizationId) {
 		return {
@@ -209,7 +205,6 @@ export function machineOffer(
 	) {
 		return null;
 	}
-	const markupBasisPoints = marketMarkupBasisPoints(settings);
 	const terms = priceTerms(card, shape, markupBasisPoints);
 	const whole = wholeMachineShape(card, shape.diskGiB);
 	return {

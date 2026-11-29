@@ -20,10 +20,12 @@ import {
 } from '../../../notification/utils/notice-outbox.util';
 import { HOST_SETTLEMENT_FAILURE } from '../../constants/host-settlement.constants';
 import { SETTLEMENT_WAKE_TOPIC } from '../../constants/payment-channel.constants';
+import { ClaimAttempt } from '../../entities/claim-attempt.entity';
 import { HostSettlement } from '../../entities/host-settlement.entity';
 import type { SettlementTransaction } from '../../entities/settlement-transaction.entity';
 import { HostSettlementStatus } from '../../enums/host-settlement-status.enum';
 import { SettlementTransactionStatus } from '../../enums/settlement-transaction-status.enum';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 
 @Injectable()
 export class HostSettlementOutcomeService {
@@ -39,10 +41,16 @@ export class HostSettlementOutcomeService {
 		});
 		switch (transaction.status) {
 			case SettlementTransactionStatus.SUCCEEDED:
-				return this.conclude(manager, settlement, {
-					status: HostSettlementStatus.SUCCEEDED,
-					error: null,
-				});
+				return this.conclude(
+					manager,
+					settlement,
+					(await this.deferred(manager, transaction))
+						? {
+								status: HostSettlementStatus.PARTIAL,
+								error: HOST_SETTLEMENT_FAILURE.DEFERRED,
+							}
+						: { status: HostSettlementStatus.SUCCEEDED, error: null }
+				);
 			case SettlementTransactionStatus.DROPPED:
 				manager.assign(settlement, {
 					status: HostSettlementStatus.QUEUED,
@@ -56,6 +64,20 @@ export class HostSettlementOutcomeService {
 					error: transaction.status,
 				});
 		}
+	}
+
+	private async deferred(
+		manager: EntityManager,
+		transaction: SettlementTransaction
+	): Promise<boolean> {
+		const attempts = await manager.find(ClaimAttempt, {
+			transactionId: transaction.id,
+		});
+		return attempts.some(
+			(attempt) =>
+				attempt.paidMicroUsd === null ||
+				microUsd(attempt.paidMicroUsd) < microUsd(attempt.maxAmountMicroUsd)
+		);
 	}
 
 	async fail(
@@ -82,7 +104,7 @@ export class HostSettlementOutcomeService {
 		this.wakes.notifyAfterCommit(manager, SETTLEMENT_WAKE_TOPIC, [
 			settlement.machineId,
 		]);
-		if (outcome.status === HostSettlementStatus.SUCCEEDED) {
+		if (outcome.status !== HostSettlementStatus.FAILED) {
 			await this.notifyPayoutSent(manager, settlement, settledAt);
 		}
 	}

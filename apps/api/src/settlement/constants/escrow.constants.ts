@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
@@ -17,32 +20,24 @@ import {
 } from '../../common/constants/time.constants';
 import type { EscrowEventKind } from '../types/escrow.types';
 
-export const ESCROW_EVENT_KINDS: readonly EscrowEventKind[] =
-	snapflowEscrowAbi.flatMap((item) =>
-		item.type === 'event' ? [item.name] : []
-	);
-
-export const CLAIM_FAILURE_REASONS = [
-	'None',
-	'ClaimsFrozen',
-	'InvalidVoucherTerms',
-	'VoucherFromFuture',
-	'InvalidSignature',
-	'SignerNotAuthorized',
-	'SignerExpired',
-	'SignerHostMismatch',
-	'FeeAboveSignerLimit',
-	'CustomerBlockedForVoucher',
-	'ZeroAmount',
-	'NothingToClaim',
-	'InsufficientBalance',
-	'SignerCapReached',
-	'Other',
+export const SETTLEMENT_CONTRACTS_ABI = [
+	...snapflowEscrowAbi,
+	...snapflowDepositRouterAbi,
 ] as const;
 
-export type ClaimFailureReason = (typeof CLAIM_FAILURE_REASONS)[number];
+export const ESCROW_EVENT_KINDS: readonly EscrowEventKind[] = [
+	...new Set(
+		SETTLEMENT_CONTRACTS_ABI.flatMap((item) =>
+			item.type === 'event' ? [item.name] : []
+		)
+	),
+].sort();
 
-export const CLAIM_FAILURE_OTHER: ClaimFailureReason = 'Other';
+export const UNDECODED_CLAIM_FAILURE = 'Undecoded';
+
+export const ESCROW_TERMS = {
+	GOVERNED_REFRESH_MILLISECONDS: MILLISECONDS_PER_MINUTE,
+} as const;
 
 export const ESCROW_RECONCILIATION = {
 	JOB: 'reconcile-escrow',
@@ -104,6 +99,8 @@ export const HOST_PAYOUT_QUERY = {
 export const MAXIMUM_DATE_MILLISECONDS = 8_640_000_000_000_000;
 
 export const DEPOSITED_EVENT: EscrowEventKind = 'Deposited';
+
+export const ROUTED_DEPOSIT_EVENT: EscrowEventKind = 'RoutedDeposit';
 
 export const ROLE_GRANTED_EVENT: EscrowEventKind = 'RoleGranted';
 

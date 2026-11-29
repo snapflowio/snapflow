@@ -14,11 +14,7 @@ import {
 	ForbiddenException,
 	Injectable,
 } from '@nestjs/common';
-import {
-	channelIdOf,
-	escrowDomain,
-	feeBpsForMarkup,
-} from '@snapflow/contracts';
+import { channelIdOf, escrowDomain } from '@snapflow/contracts';
 import type { Address, Hex } from 'viem';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
@@ -45,6 +41,7 @@ import {
 } from '../../utils/channels/channel-salt.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { payoutReadiness } from '../../utils/payouts/payout-readiness.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 
 const ZERO = '0';
 
@@ -62,7 +59,6 @@ type ChannelParties = Pick<
 	| 'machineId'
 	| 'customerAddress'
 	| 'hostAddress'
-	| 'feeBps'
 	| 'salt'
 	| 'signingMode'
 >;
@@ -71,7 +67,8 @@ type ChannelParties = Pick<
 export class PaymentChannelService {
 	constructor(
 		private readonly config: TypedConfigService,
-		private readonly wakes: ControlWakeService
+		private readonly wakes: ControlWakeService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async attach(
@@ -114,7 +111,6 @@ export class PaymentChannelService {
 				machineId: placementPrice.machineId,
 				customerAddress,
 				hostAddress,
-				feeBps: feeBpsForMarkup(placementPrice.markupBasisPoints),
 				salt: sandboxChannelSalt(placementPrice.machineId, voucherSigning),
 				signingMode: voucherSigning,
 			},
@@ -163,7 +159,6 @@ export class PaymentChannelService {
 		chargedMicroUsd: bigint,
 		at: Date
 	): Promise<void> {
-		const platformReceiver = this.config.get('settlement.feeReceiverAddress');
 		const channel = await this.channel(
 			manager,
 			{
@@ -172,8 +167,7 @@ export class PaymentChannelService {
 				hostOrganizationId: null,
 				machineId: null,
 				customerAddress: await this.fundingAddress(manager, organizationId),
-				hostAddress: platformReceiver,
-				feeBps: 0,
+				hostAddress: this.escrowTerms.platformHost,
 				salt: platformChannelSalt(organizationId),
 				signingMode: VoucherSigningMode.DELEGATED,
 			},
@@ -191,15 +185,13 @@ export class PaymentChannelService {
 		at: Date
 	): Promise<PaymentChannel> {
 		const escrow = configuredEscrow(this.config);
-		const feeReceiverAddress = this.config.get('settlement.feeReceiverAddress');
-		const channelId = this.channelId(parties, feeReceiverAddress);
+		const channelId = this.channelId(parties);
 		await manager.upsert(
 			PaymentChannel,
 			{
 				...escrow,
 				...parties,
 				channelId,
-				feeReceiverAddress,
 				chargedMicroUsd: ZERO,
 				issuedMicroUsd: ZERO,
 				signedMicroUsd: ZERO,
@@ -222,13 +214,11 @@ export class PaymentChannelService {
 		);
 	}
 
-	private channelId(parties: ChannelParties, feeReceiver: Address): Hex {
+	private channelId(parties: ChannelParties): Hex {
 		const escrow = configuredEscrow(this.config);
 		return channelIdOf(escrowDomain(escrow.chainId, escrow.contractAddress), {
 			customer: parties.customerAddress,
 			host: parties.hostAddress,
-			feeReceiver,
-			feeBps: parties.feeBps,
 			salt: parties.salt,
 		});
 	}

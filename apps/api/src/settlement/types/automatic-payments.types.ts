@@ -24,6 +24,7 @@ export interface AdmissionSignerLimit {
 export interface AutomaticPaymentsGap {
 	limit: AdmissionVoucherLimit;
 	hourlyCapMicroUsd: bigint | null;
+	spendCapMicroUsd: bigint | null;
 	hourlySpendMicroUsd: bigint;
 	expiresAt: Date | null;
 }

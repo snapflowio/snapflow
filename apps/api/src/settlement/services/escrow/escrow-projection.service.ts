@@ -9,14 +9,16 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { feeOf } from '@snapflow/contracts';
 import { type Address, type Hex, isAddressEqual } from 'viem';
+import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
+import { SETTLEMENT_WAKE_TOPIC } from '../../constants/payment-channel.constants';
 import { EscrowAccount } from '../../entities/escrow-account.entity';
 import { EscrowClaimsFreeze } from '../../entities/escrow-claims-freeze.entity';
 import { EscrowSigner } from '../../entities/escrow-signer.entity';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { EscrowBucket } from '../../enums/escrow-bucket.enum';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
+import { hostKeyOwner } from '../../queries/host-keys.query';
 import type {
 	EscrowIdentity,
 	EscrowLog,
@@ -45,11 +47,18 @@ import {
 	signerHostRestriction,
 } from '../../utils/escrow/escrow-projection.util';
 import {
+	cancelPayoutChange,
+	noticePayoutChange,
+	pinPayout,
+	schedulePayoutChange,
+} from '../../utils/escrow/payout-pin-projection.util';
+import {
 	chargedSignerBudget,
 	grantedSignerBudget,
 	loweringScheduledSignerBudget,
 	raisedSignerBudget,
 } from '../../utils/escrow/signer-budget.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 
 const ZERO = '0';
 
@@ -65,10 +74,17 @@ const EMPTY_ACCOUNT = {
 	blockedUntil: null,
 	blockReason: null,
 	payoutAddress: null,
+	pendingPayoutAddress: null,
+	payoutEffectiveAt: null,
 } as const;
 
 @Injectable()
 export class EscrowProjectionService {
+	constructor(
+		private readonly wakes: ControlWakeService,
+		private readonly escrowTerms: EscrowTermsService
+	) {}
+
 	async apply(
 		manager: EntityManager,
 		escrow: EscrowIdentity,
@@ -108,6 +124,16 @@ export class EscrowProjectionService {
 				return this.signerRevoked(context, log);
 			case 'PayoutAddressSet':
 				return this.payoutAddressSet(context, log);
+			case 'PayoutChangeScheduled':
+				return this.payoutChangeScheduled(context, log);
+			case 'PayoutChangeCancelled':
+				return this.payoutChangeCancelled(context, log);
+			case 'ClaimLimitsSet':
+			case 'FeeReceiverSet':
+				this.escrowTerms.invalidateGoverned();
+				return projected();
+			case 'RoutedDeposit':
+				return projected({ customerAddress: log.args.customer });
 			case 'HostWithdrawn':
 				return this.hostWithdrawn(context, log);
 			case 'FeesSwept':
@@ -194,25 +220,19 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'Claimed'>
 	): Promise<ProjectedEscrowEvent> {
-		const { channelId, customer, host, signer, feeReceiver, paid, fee } =
-			log.args;
+		const { channelId, customer, host, signer, paid, fee } = log.args;
 		const channel = await this.channel(context, channelId);
 		if (channel) {
-			if (fee !== feeOf(paid, channel.feeBps)) {
-				throw new Error(
-					`Claim on channel ${channelId} reports a fee of ${fee}, not ${channel.feeBps} basis points of ${paid}`
-				);
-			}
 			channel.claimedMicroUsd = log.args.claimed.toString();
 			channel.lastClaimedAt = context.blockTimestamp;
 		}
 		if (!isAddressEqual(signer, customer)) {
 			const grant = await this.signer(context, signer);
 			if (grant) {
-				context.manager.assign(
-					grant,
-					chargedSignerBudget(grant, paid, await context.unfrozenAt())
-				);
+				context.manager.assign(grant, {
+					...chargedSignerBudget(grant, paid, await context.unfrozenAt()),
+					spent: (microUsd(grant.spent) + paid).toString(),
+				});
 			}
 		}
 		const payer = await this.account(context, customer);
@@ -228,15 +248,7 @@ export class EscrowProjectionService {
 		if (hostBucket === EscrowBucket.HOST_CREDITED) {
 			adjustAmount(hostAccount, 'hostBalanceMicroUsd', paid - fee);
 		}
-		const receiver = await this.account(context, feeReceiver);
-		const feeBucket = creditBucket(
-			receiver,
-			EscrowBucket.FEES_ACCRUED,
-			context.blockTimestamp
-		);
-		if (feeBucket === EscrowBucket.FEES_ACCRUED) {
-			adjustAmount(receiver, 'feesAccruedMicroUsd', fee);
-		}
+		adjustAmount(await this.platform(context), 'feesAccruedMicroUsd', fee);
 		return projected({
 			customerAddress: customer,
 			hostAddress: host,
@@ -248,7 +260,7 @@ export class EscrowProjectionService {
 				],
 				[
 					{ bucket: hostBucket, amount: paid - fee },
-					{ bucket: feeBucket, amount: fee },
+					{ bucket: EscrowBucket.FEES_ACCRUED, amount: fee },
 				]
 			),
 		});
@@ -265,7 +277,8 @@ export class EscrowProjectionService {
 			customerAddress: customer,
 			...grantedSignerBudget(log.args.hourlyCap, await context.unfrozenAt()),
 			expiresAt: chainTimestamp(log.args.expiry),
-			maxFeeBps: log.args.maxFeeBps,
+			spendCap: log.args.spendCap.toString(),
+			spent: ZERO,
 			hostAddress: signerHostRestriction(log.args.host),
 			thawEndsAt: null,
 			revokedAt: null,
@@ -278,10 +291,11 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'SignerLimitRaised'>
 	): Promise<ProjectedEscrowEvent> {
-		const { customer, signer, hourlyCap, expiry } = log.args;
+		const { customer, signer, hourlyCap, spendCap, expiry } = log.args;
 		const grant = await this.requiredSigner(context, signer);
 		context.manager.assign(grant, {
 			...raisedSignerBudget(grant, hourlyCap, await context.unfrozenAt()),
+			spendCap: spendCap.toString(),
 			expiresAt: chainTimestamp(expiry),
 		});
 		return projected({ customerAddress: customer });
@@ -347,8 +361,44 @@ export class EscrowProjectionService {
 		log: EscrowLogOf<'PayoutAddressSet'>
 	): Promise<ProjectedEscrowEvent> {
 		const { host, payout } = log.args;
-		(await this.account(context, host)).payoutAddress = payout;
+		pinPayout(await this.account(context, host), payout);
+		const owner = await hostKeyOwner(context.manager, host);
+		if (owner) this.wake(context, owner.machineId);
 		return projected({ hostAddress: host });
+	}
+
+	private async payoutChangeScheduled(
+		context: ProjectionContext,
+		log: EscrowLogOf<'PayoutChangeScheduled'>
+	): Promise<ProjectedEscrowEvent> {
+		schedulePayoutChange(await this.account(context, log.args.host), log);
+		await this.noticePayoutChange(context, log);
+		return projected({ hostAddress: log.args.host });
+	}
+
+	private async payoutChangeCancelled(
+		context: ProjectionContext,
+		log: EscrowLogOf<'PayoutChangeCancelled'>
+	): Promise<ProjectedEscrowEvent> {
+		cancelPayoutChange(await this.account(context, log.args.host));
+		await this.noticePayoutChange(context, log);
+		return projected({ hostAddress: log.args.host });
+	}
+
+	private async noticePayoutChange(
+		context: ProjectionContext,
+		log: EscrowLogOf<'PayoutChangeScheduled' | 'PayoutChangeCancelled'>
+	): Promise<void> {
+		const noticed = await noticePayoutChange(
+			context.manager,
+			log,
+			context.blockTimestamp
+		);
+		if (noticed) this.wake(context, noticed.machineId);
+	}
+
+	private wake({ manager }: ProjectionContext, machineId: string): void {
+		this.wakes.notifyAfterCommit(manager, SETTLEMENT_WAKE_TOPIC, [machineId]);
 	}
 
 	private async hostWithdrawn(
@@ -379,12 +429,8 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'FeesSwept'>
 	): Promise<ProjectedEscrowEvent> {
-		const { feeReceiver, amount } = log.args;
-		adjustAmount(
-			await this.account(context, feeReceiver),
-			'feesAccruedMicroUsd',
-			-amount
-		);
+		const { amount } = log.args;
+		adjustAmount(await this.platform(context), 'feesAccruedMicroUsd', -amount);
 		return projected({
 			movements: movement(
 				EscrowBucket.FEES_ACCRUED,
@@ -416,7 +462,6 @@ export class EscrowProjectionService {
 			pendingMicroUsd: ZERO,
 			withdrawalUnlockAt: null,
 			hostBalanceMicroUsd: ZERO,
-			feesAccruedMicroUsd: ZERO,
 		});
 		return projected({
 			customerAddress: address,
@@ -483,6 +528,10 @@ export class EscrowProjectionService {
 			hostAddress: channel?.hostAddress ?? null,
 			channelId,
 		});
+	}
+
+	private platform(context: ProjectionContext): Promise<EscrowAccount> {
+		return this.account(context, this.escrowTerms.platformHost);
 	}
 
 	private async account(

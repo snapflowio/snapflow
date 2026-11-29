@@ -29,9 +29,11 @@ function reason(gap: AutomaticPaymentsGap): string {
 		case VoucherLimit.SIGNER_EXPIRED:
 			return `Automatic payments for this organization expired${gap.expiresAt ? ` on ${gap.expiresAt.toISOString()}` : ''}.`;
 		case VoucherLimit.SIGNER_SCOPE:
-			return 'The automatic payment key does not cover the current marketplace fee or is limited to a single host.';
+			return 'The automatic payment key is limited to a single host.';
 		case VoucherLimit.SIGNER_CAP:
 			return `The automatic payment limit${gap.hourlyCapMicroUsd === null ? '' : ` of ${hourly(gap.hourlyCapMicroUsd)}`} is below what the running sandboxes cost (${hourly(gap.hourlySpendMicroUsd)}). Raise the limit on the Funding page.`;
+		case VoucherLimit.SIGNER_BUDGET:
+			return `The automatic payment key spent its total limit${gap.spendCapMicroUsd === null ? '' : ` of $${MicroUsd.of(gap.spendCapMicroUsd).toUsd()}`}. Raise the limit on the Funding page.`;
 	}
 }
 

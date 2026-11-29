@@ -681,7 +681,9 @@ export const ApiErrorCode = {
     PaymentChannelRefundNotDue: 'payment_channel_refund_not_due',
     PaymentChannelRefundAlreadyRecorded: 'payment_channel_refund_already_recorded',
     PaymentChannelRefundAmountChanged: 'payment_channel_refund_amount_changed',
-    PayoutAddressNotRequested: 'payout_address_not_requested',
+    PayoutUnregistered: 'payout_unregistered',
+    PayoutNotPinned: 'payout_not_pinned',
+    ClaimLimitReached: 'claim_limit_reached',
     PaymentChannelNotSettleable: 'payment_channel_not_settleable',
     HostSettlementInFlight: 'host_settlement_in_flight',
     HostWithdrawalNonceStale: 'host_withdrawal_nonce_stale',
@@ -691,6 +693,14 @@ export const ApiErrorCode = {
     HostSettlementSimulationFailed: 'host_settlement_simulation_failed',
     HostPayoutBelowMinimum: 'host_payout_below_minimum',
     RelayFeeExceedsPayout: 'relay_fee_exceeds_payout',
+    PayoutNotPayoutWallet: 'payout_not_payout_wallet',
+    PayoutAlreadyPinned: 'payout_already_pinned',
+    EscrowPaused: 'escrow_paused',
+    PayoutNonceStale: 'payout_nonce_stale',
+    PayoutDeadlineInvalid: 'payout_deadline_invalid',
+    PayoutSignatureInvalid: 'payout_signature_invalid',
+    PayoutRegistrationSimulationFailed: 'payout_registration_simulation_failed',
+    PayoutRegistrationInFlight: 'payout_registration_in_flight',
     AutoTopUpAmountBelowMinimumDeposit: 'auto_top_up_amount_below_minimum_deposit',
     AutoTopUpThresholdZero: 'auto_top_up_threshold_zero',
     AutoTopUpMaxRelayFeeInvalid: 'auto_top_up_max_relay_fee_invalid',
@@ -699,6 +709,7 @@ export const ApiErrorCode = {
     WalletSignatureInvalid: 'wallet_signature_invalid',
     WalletAddressSanctioned: 'wallet_address_sanctioned',
     WalletAddressInUse: 'wallet_address_in_use',
+    PayoutWalletPinned: 'payout_wallet_pinned',
     SanctionsScreeningUnavailable: 'sanctions_screening_unavailable',
     UserWalletNotFound: 'user_wallet_not_found',
     UserWalletExists: 'user_wallet_exists',
@@ -1073,13 +1084,17 @@ export type AutoTopUpStatus = typeof AutoTopUpStatus[keyof typeof AutoTopUpStatu
 
 export type AutomaticPaymentsGap = {
     /**
-     * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+     * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
     reason: VoucherLimit;
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
     hourlyCapMicroUsd: string | null;
+    /**
+     * The total spending limit of the delegated signer, micro-USD; null without a signer
+     */
+    spendCapMicroUsd: string | null;
     /**
      * What the running sandboxes cost per hour now, micro-USD
      */
@@ -1092,13 +1107,17 @@ export type AutomaticPaymentsGap = {
 
 export type AutomaticPaymentsRequiredError = {
     /**
-     * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+     * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
     reason: VoucherLimit;
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
     hourlyCapMicroUsd: string | null;
+    /**
+     * The total spending limit of the delegated signer, micro-USD; null without a signer
+     */
+    spendCapMicroUsd: string | null;
     /**
      * What the running sandboxes cost per hour now, micro-USD
      */
@@ -1252,7 +1271,7 @@ export type BillingBudgetDto = {
 
 export type BillingConfig = {
     /**
-     * Markup added on top of the host price of every machine rented from another organization, in basis points of the host price
+     * Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract
      */
     markupBasisPoints: number;
     /**
@@ -2924,9 +2943,9 @@ export type EscrowAccount = {
      */
     blockedUntil: string | null;
     /**
-     * Micro-USD the funding wallet can still deposit under the escrow deposit caps; null when deposits are uncapped
+     * Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent
      */
-    depositRoomMicroUsd: string | null;
+    depositRoomMicroUsd: string;
     windows: EscrowWindows;
     /**
      * Last chain block whose escrow events are indexed
@@ -2972,27 +2991,28 @@ export const EscrowEventKind = {
     AutoTopUpDisabled: 'AutoTopUpDisabled',
     AutoTopUpExecuted: 'AutoTopUpExecuted',
     AutoTopUpSet: 'AutoTopUpSet',
+    ClaimLimitsSet: 'ClaimLimitsSet',
     ClaimResult: 'ClaimResult',
     Claimed: 'Claimed',
     ClaimsFreezeRearmed: 'ClaimsFreezeRearmed',
     ClaimsFrozen: 'ClaimsFrozen',
-    DefaultAdminDelayChangeCanceled: 'DefaultAdminDelayChangeCanceled',
-    DefaultAdminDelayChangeScheduled: 'DefaultAdminDelayChangeScheduled',
-    DefaultAdminTransferCanceled: 'DefaultAdminTransferCanceled',
-    DefaultAdminTransferScheduled: 'DefaultAdminTransferScheduled',
     DepositCapsSet: 'DepositCapsSet',
     Deposited: 'Deposited',
     Eip712DomainChanged: 'EIP712DomainChanged',
+    FeeReceiverSet: 'FeeReceiverSet',
     FeesSwept: 'FeesSwept',
     Frozen: 'Frozen',
     FrozenReleased: 'FrozenReleased',
     HostWithdrawn: 'HostWithdrawn',
     Paused: 'Paused',
     PayoutAddressSet: 'PayoutAddressSet',
+    PayoutChangeCancelled: 'PayoutChangeCancelled',
+    PayoutChangeScheduled: 'PayoutChangeScheduled',
     RelayFeePaid: 'RelayFeePaid',
     RoleAdminChanged: 'RoleAdminChanged',
     RoleGranted: 'RoleGranted',
     RoleRevoked: 'RoleRevoked',
+    RoutedDeposit: 'RoutedDeposit',
     SignerAuthorized: 'SignerAuthorized',
     SignerLimitLowerScheduled: 'SignerLimitLowerScheduled',
     SignerLimitRaised: 'SignerLimitRaised',
@@ -3056,7 +3076,18 @@ export type EscrowSignerGrant = {
      */
     pendingEffectiveAt: string | null;
     expiresAt: string;
-    maxFeeBps: number;
+    /**
+     * uint128, micro-USD the key may authorize in total over its life; it can only be raised
+     */
+    spendCap: string;
+    /**
+     * Micro-USD the escrow has paid through the key so far
+     */
+    spent: string;
+    /**
+     * Micro-USD of the total limit left: the spend cap minus what was spent
+     */
+    spendRemaining: string;
     /**
      * The only host the key may sign for; null for any host
      */
@@ -3105,6 +3136,10 @@ export type EscrowWindows = {
      * Seconds a thawing signer stays valid before it can be revoked
      */
     signerThawSeconds: number;
+    /**
+     * Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it
+     */
+    payoutChangeDelaySeconds: number;
 };
 
 export const ExposureBackendState = {
@@ -3308,9 +3343,21 @@ export type HostMachineEarnings = {
      */
     current: boolean;
     /**
-     * The key's default payout address as indexed from the escrow; null pays the key itself. Settlements relayed for the machine name the payout wallet in the key's signature instead
+     * The payout address the escrow pays the key's earnings to, as indexed; null until the machine registers one
      */
     payoutAddress: string | null;
+    /**
+     * A scheduled change of the payout address, as indexed; the current payout address can cancel it until it takes effect
+     */
+    pendingPayoutAddress: string | null;
+    /**
+     * When the pending payout address change takes effect
+     */
+    payoutEffectiveAt: string | null;
+    /**
+     * Where the key's on-chain payout stands against the organization's payout wallet
+     */
+    payoutState: MachinePayoutState;
     /**
      * What the key's signed vouchers still owe it beyond what was claimed, after the fee, in micro-USD
      */
@@ -3441,6 +3488,33 @@ export type HostPayoutPage = {
     nextCursor: string | null;
 };
 
+export type HostPayoutRegistration = {
+    id: string;
+    /**
+     * EIP-55 checksummed address
+     */
+    hostAddress: string;
+    /**
+     * EIP-55 checksummed address
+     */
+    payoutAddress: string;
+    nonce: string;
+    deadline: string;
+    status: HostPayoutRegistrationStatus;
+    error: string | null;
+    createdAt: string;
+    settledAt: string | null;
+};
+
+export const HostPayoutRegistrationStatus = {
+    Queued: 'queued',
+    Sent: 'sent',
+    Succeeded: 'succeeded',
+    Failed: 'failed'
+} as const;
+
+export type HostPayoutRegistrationStatus = typeof HostPayoutRegistrationStatus[keyof typeof HostPayoutRegistrationStatus];
+
 export type HostProfile = {
     /**
      * The name listings show for the host; the organization's name until the host sets one
@@ -3461,7 +3535,7 @@ export type HostSettlement = {
      */
     hostAddress: string;
     /**
-     * EIP-55 checksummed address
+     * The host key's pinned payout address the escrow pays, which equaled the organization's payout wallet when the settlement was accepted
      */
     payoutAddress: string;
     /**
@@ -3491,6 +3565,7 @@ export const HostSettlementStatus = {
     Queued: 'queued',
     Sent: 'sent',
     Succeeded: 'succeeded',
+    Partial: 'partial',
     Failed: 'failed'
 } as const;
 
@@ -4813,6 +4888,10 @@ export type MachineIdentityStatus = {
      * Whether the organization that owns the machine has a payout wallet that can receive its earnings
      */
     payouts: PayoutReadiness;
+    /**
+     * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+     */
+    payoutState: MachinePayoutState;
 };
 
 export type MachineListing = {
@@ -5027,6 +5106,37 @@ export type MachinePaymentHolds = {
      */
     observedAt: string;
 };
+
+export type MachinePayoutPin = {
+    /**
+     * The payout address the escrow pays the host key's earnings to, as indexed; null before the first registration
+     */
+    current: string | null;
+    /**
+     * A scheduled payout address change, as indexed; null when none is pending
+     */
+    pending: string | null;
+    /**
+     * When the pending change takes effect on its own, unless the current payout address cancels it first
+     */
+    effectiveAt: string | null;
+};
+
+/**
+ * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+ */
+export const MachinePayoutState = {
+    Unregistered: 'unregistered',
+    Registering: 'registering',
+    Pinned: 'pinned',
+    ChangePending: 'change_pending',
+    UnapprovedChange: 'unapproved_change'
+} as const;
+
+/**
+ * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+ */
+export type MachinePayoutState = typeof MachinePayoutState[keyof typeof MachinePayoutState];
 
 export type MachinePlatformArtifact = {
     /**
@@ -5278,7 +5388,7 @@ export type MachineSessionDto = {
 export type MachineSettlementChannel = {
     paymentChannelId: string;
     /**
-     * The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)
+     * The escrow channel id: keccak256(chainId, escrow, customer, host, salt)
      */
     channelId: string;
     /**
@@ -5289,11 +5399,6 @@ export type MachineSettlementChannel = {
      * The machine's host key the channel pays
      */
     hostAddress: string;
-    /**
-     * EIP-55 checksummed address
-     */
-    feeReceiverAddress: string;
-    feeBps: number;
     salt: string;
     signingMode: VoucherSigningMode;
     /**
@@ -5346,9 +5451,30 @@ export type MachineSettlementDocument = {
      */
     hostAddress: string | null;
     /**
-     * The organization's payout wallet: the payout a HostWithdrawal must name
+     * The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay
      */
-    payoutAddress: string | null;
+    payoutWalletAddress: string | null;
+    payout: MachinePayoutPin;
+    /**
+     * Where the host key's on-chain payout stands against the payout wallet: unregistered, registering, pinned, an approved change pending, or a change to another address pending
+     */
+    payoutState: MachinePayoutState;
+    /**
+     * The host key's latest payout registration
+     */
+    payoutRegistration: HostPayoutRegistration | null;
+    /**
+     * The host key's payoutNonceOf, which its next PayoutAddress commits to; null while the chain is unreachable
+     */
+    payoutNonce: string | null;
+    /**
+     * The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains
+     */
+    claimDeadline: string | null;
+    /**
+     * Snapflow's markup, fixed by the escrow: the escrow takes platformFee(cumulative) = cumulative * markup / (10000 + markup) of each channel's claims as its fee
+     */
+    platformMarkupBps: number;
     /**
      * What a payout must bring the host after its relay fee, micro-USD, before the agent settles; smaller earnings carry over, and Snapflow claims any that near a deadline into the credited balance at its own gas
      */
@@ -5390,23 +5516,15 @@ export type MachineSignedVoucher = {
      */
     customer: string;
     /**
-     * Paid host: a machine's host key, or Snapflow's platform receiver
+     * Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges
      */
     host: string;
-    /**
-     * EIP-55 checksummed address
-     */
-    feeReceiver: string;
-    /**
-     * Fee share of every claim, in basis points
-     */
-    feeBps: number;
     /**
      * The channel salt
      */
     salt: string;
     /**
-     * Total the host may claim over the channel, fee included, in USDC base units (micro-USD)
+     * Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals
      */
     cumulativeAmount: string;
     /**
@@ -6047,7 +6165,7 @@ export type PaymentChannel = {
     id: string;
     kind: PaymentChannelKind;
     /**
-     * The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)
+     * The escrow channel id: keccak256(chainId, escrow, customer, host, salt)
      */
     channelId: string;
     signingMode: VoucherSigningMode;
@@ -6056,17 +6174,9 @@ export type PaymentChannel = {
      */
     customerAddress: string;
     /**
-     * Paid host: the machine's host key, or Snapflow's platform receiver for a platform channel
+     * Paid host: the machine's host key, or the escrow contract itself for a platform channel, whose claims all go to Snapflow's fees
      */
     hostAddress: string;
-    /**
-     * EIP-55 checksummed address
-     */
-    feeReceiverAddress: string;
-    /**
-     * Fee share of every claim, in basis points
-     */
-    feeBps: number;
     salt: string;
     /**
      * The paid machine; null for a platform channel
@@ -6154,7 +6264,7 @@ export type PaymentVoucher = {
     sequence: number;
     message: VoucherMessage;
     /**
-     * EIP-712 digest, equal to the escrow's voucherDigest
+     * EIP-712 digest of the voucher under the escrow domain
      */
     digest: string;
     issuedAt: string;
@@ -6519,13 +6629,21 @@ export type PublicSettlementConfig = {
      */
     escrowAddress: string;
     /**
+     * Address of the deposit router that relays permit and authorization deposits and runs auto top-up; customers approve it to spend their USDC
+     */
+    depositRouterAddress: string;
+    /**
      * Address of the USDC token
      */
     usdcAddress: string;
     /**
-     * Snapflow's fee receiver, which every voucher Snapflow accepts names
+     * Snapflow's treasury that the escrow sweeps accrued fees to, read from the escrow
      */
     feeReceiverAddress: string;
+    /**
+     * Snapflow's markup on host prices in basis points of the host price, fixed by the escrow contract
+     */
+    platformMarkupBasisPoints: number;
     /**
      * WalletConnect project id the dashboard links phone wallets with; null when phone wallets are off
      */
@@ -6738,6 +6856,25 @@ export type RefundDue = {
      * When the last charge of the channel ended
      */
     endedAt: string;
+};
+
+export type RegisterPayoutAddress = {
+    /**
+     * The payout address the host key pins: the organization's payout wallet from the settlement document
+     */
+    payoutAddress: string;
+    /**
+     * The host key's payoutNonceOf from the settlement document
+     */
+    nonce: string;
+    /**
+     * Signature deadline in Unix seconds
+     */
+    deadline: string;
+    /**
+     * The host key's 65-byte EIP-712 PayoutAddress signature
+     */
+    signature: string;
 };
 
 export type RegistryJsonWebKey = {
@@ -7534,10 +7671,6 @@ export type Settings = {
      */
     publicIngressEnabled: boolean;
     /**
-     * Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee
-     */
-    markupBasisPoints: number;
-    /**
      * Days before a price increase reaches a running sandbox that does not start again
      */
     priceLockDays: number;
@@ -7728,10 +7861,6 @@ export type SettleMachineChannels = {
      */
     channelIds: Array<string>;
     /**
-     * The payout wallet from the settlement document
-     */
-    payoutAddress: string;
-    /**
      * Relay fee in USDC base units, at least the quote for this many channels
      */
     relayFee: string;
@@ -7759,13 +7888,13 @@ export type SignerScope = {
      */
     hourlyCap: string;
     /**
+     * uint128, micro-USD the key may authorize in total over its life; it can only be raised
+     */
+    spendCap: string;
+    /**
      * uint64, unix seconds
      */
     expiry: string;
-    /**
-     * uint16; the highest voucher fee, in basis points of each claim, the customer consents to
-     */
-    maxFeeBps: number;
     /**
      * The only host the key may sign for; zero allows any host
      */
@@ -8411,10 +8540,6 @@ export type UpdateSettings = {
      */
     publicIngressEnabled?: boolean;
     /**
-     * Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee
-     */
-    markupBasisPoints?: number;
-    /**
      * Days before a price increase reaches a running sandbox that does not start again
      */
     priceLockDays?: number;
@@ -8886,11 +9011,12 @@ export type VoucherDelegation = {
 };
 
 /**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+ * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
  */
 export const VoucherLimit = {
     CustomerBalance: 'customer_balance',
     SignerCap: 'signer_cap',
+    SignerBudget: 'signer_budget',
     SignerMissing: 'signer_missing',
     SignerThawing: 'signer_thawing',
     SignerRevoked: 'signer_revoked',
@@ -8899,7 +9025,7 @@ export const VoucherLimit = {
 } as const;
 
 /**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+ * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
  */
 export type VoucherLimit = typeof VoucherLimit[keyof typeof VoucherLimit];
 
@@ -8909,23 +9035,15 @@ export type VoucherMessage = {
      */
     customer: string;
     /**
-     * Paid host: a machine's host key, or Snapflow's platform receiver
+     * Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges
      */
     host: string;
-    /**
-     * EIP-55 checksummed address
-     */
-    feeReceiver: string;
-    /**
-     * Fee share of every claim, in basis points
-     */
-    feeBps: number;
     /**
      * The channel salt
      */
     salt: string;
     /**
-     * Total the host may claim over the channel, fee included, in USDC base units (micro-USD)
+     * Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals
      */
     cumulativeAmount: string;
     /**
@@ -12085,7 +12203,7 @@ export type GetMachineSettlementChannelsData = {
     query?: {
         waitSeconds?: number;
     };
-    url: '/machines/settlement/v4/channels';
+    url: '/machines/settlement/v5/channels';
 };
 
 export type GetMachineSettlementChannelsErrors = {
@@ -12101,11 +12219,43 @@ export type GetMachineSettlementChannelsResponses = {
 
 export type GetMachineSettlementChannelsResponse = GetMachineSettlementChannelsResponses[keyof GetMachineSettlementChannelsResponses];
 
+export type RegisterMachinePayoutAddressData = {
+    body: RegisterPayoutAddress;
+    path?: never;
+    query?: never;
+    url: '/machines/settlement/v5/payout-address';
+};
+
+export type RegisterMachinePayoutAddressErrors = {
+    /**
+     * Snapflow is not available in comprehensively sanctioned countries and regions.
+     */
+    403: unknown;
+    /**
+     * No host key or payout wallet, a payout other than the payout wallet, one already pinned, a stale nonce or a registration still in flight
+     */
+    409: unknown;
+    /**
+     * The deadline is out of range, the signature does not recover to the host key or the escrow would refuse the call
+     */
+    422: unknown;
+    /**
+     * The escrow is paused or the settlement chain is unreachable
+     */
+    503: unknown;
+};
+
+export type RegisterMachinePayoutAddressResponses = {
+    202: HostPayoutRegistration;
+};
+
+export type RegisterMachinePayoutAddressResponse = RegisterMachinePayoutAddressResponses[keyof RegisterMachinePayoutAddressResponses];
+
 export type SettleMachineChannelsData = {
     body: SettleMachineChannels;
     path?: never;
     query?: never;
-    url: '/machines/settlement/v4/settlements';
+    url: '/machines/settlement/v5/settlements';
 };
 
 export type SettleMachineChannelsErrors = {
@@ -12114,7 +12264,7 @@ export type SettleMachineChannelsErrors = {
      */
     403: unknown;
     /**
-     * No host key or payout wallet, a payout other than the payout wallet, a channel with nothing to claim, a stale nonce or a settlement still in flight
+     * No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight
      */
     409: unknown;
     /**

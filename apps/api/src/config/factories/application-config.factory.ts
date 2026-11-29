@@ -6,7 +6,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import { type Address, isAddressEqual } from 'viem';
+import type { Address } from 'viem';
 import { BUILD_PROVENANCE } from '../constants/build-provenance.constants';
 import { SETTLEMENT_CHAIN_ID } from '../constants/settlement-chain.constants';
 import type { LogLevel } from '../environment/namespaces/observability.environment';
@@ -31,14 +31,6 @@ function ethUsdPriceSource(
 	);
 }
 
-function feeReceiverAddress(feeReceiver: Address, relayer: Address): Address {
-	if (isAddressEqual(feeReceiver, relayer)) {
-		throw new Error(
-			'SETTLEMENT_FEE_RECEIVER_ADDRESS must differ from SETTLEMENT_RELAYER_ADDRESS'
-		);
-	}
-	return feeReceiver;
-}
 const DASHBOARD_PATH = '/dashboard';
 const OAUTH_ENVIRONMENT_PREFIX = {
 	GOOGLE: 'GOOGLE',
@@ -170,15 +162,12 @@ export function createApplicationConfig({
 			chainId: values.SETTLEMENT_CHAIN_ID,
 			rpcUrl: values.SETTLEMENT_RPC_URL,
 			escrowAddress: values.SETTLEMENT_ESCROW_ADDRESS,
+			depositRouterAddress: values.SETTLEMENT_DEPOSIT_ROUTER_ADDRESS,
 			escrowDeploymentBlock: values.SETTLEMENT_ESCROW_DEPLOYMENT_BLOCK,
 			logBlockRange: values.SETTLEMENT_LOG_BLOCK_RANGE,
 			indexerRangesPerRun: values.SETTLEMENT_INDEXER_RANGES_PER_RUN,
 			usdcAddress: values.SETTLEMENT_USDC_ADDRESS,
 			relayerAddress: values.SETTLEMENT_RELAYER_ADDRESS,
-			feeReceiverAddress: feeReceiverAddress(
-				values.SETTLEMENT_FEE_RECEIVER_ADDRESS,
-				values.SETTLEMENT_RELAYER_ADDRESS
-			),
 			relayerPrivateKey: values.SETTLEMENT_RELAYER_PRIVATE_KEY,
 			alertmanagerUrl: values.SETTLEMENT_ALERTMANAGER_URL ?? null,
 			ethUsdPrice: ethUsdPriceSource(

@@ -9,10 +9,13 @@
 
 import {
 	refillSignerBudget,
+	type SignerAllowance,
 	type SignerBudget,
 	signerAvailableAt,
+	signerSpendRemaining,
 } from '@snapflow/contracts';
 import type { EscrowSigner } from '../../entities/escrow-signer.entity';
+import { VoucherLimit } from '../../enums/voucher-limit.enum';
 import { chainSeconds, microUsd } from './escrow-amount.util';
 import { chainTimestamp } from './escrow-event-record.util';
 
@@ -70,11 +73,38 @@ export function grantedSignerBudget(
 	});
 }
 
-export function signerAvailableNow(
-	stored: StoredSignerBudget,
+export type StoredSignerAllowance = StoredSignerBudget &
+	Pick<EscrowSigner, 'spendCap' | 'spent'>;
+
+export interface SignerRoom {
+	room: bigint;
+	limit: typeof VoucherLimit.SIGNER_CAP | typeof VoucherLimit.SIGNER_BUDGET;
+}
+
+export function signerAllowanceOf(
+	stored: StoredSignerAllowance
+): SignerAllowance {
+	return {
+		...signerBudgetOf(stored),
+		spendCap: microUsd(stored.spendCap),
+		spent: microUsd(stored.spent),
+	};
+}
+
+export function signerBudgetRemaining(stored: StoredSignerAllowance): bigint {
+	return signerSpendRemaining(signerAllowanceOf(stored));
+}
+
+export function signerRoomNow(
+	stored: StoredSignerAllowance,
 	now: bigint
-): bigint {
-	return signerAvailableAt(signerBudgetOf(stored), now);
+): SignerRoom {
+	const allowance = signerAllowanceOf(stored);
+	const available = signerAvailableAt(allowance, now);
+	const budget = signerSpendRemaining(allowance);
+	return budget < available
+		? { room: budget, limit: VoucherLimit.SIGNER_BUDGET }
+		: { room: available, limit: VoucherLimit.SIGNER_CAP };
 }
 
 export function signerHourlyCapNow(

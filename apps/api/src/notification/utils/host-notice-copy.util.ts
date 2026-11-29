@@ -133,6 +133,29 @@ export function hostNoticeCopy(
 				note: `Payouts of ${organizationName} go to the new wallet from now on.`,
 				action: { ...VIEW_PAYOUTS, label: 'Review payout wallet' },
 			};
+		case HostNoticeKind.PAYOUT_CHANGE_SCHEDULED:
+			return {
+				subject: `${notice.machineName}: payout address change scheduled`,
+				heading: 'Payout address change scheduled',
+				paragraphs: [
+					`The host key of ${notice.machineName} asked the escrow to pay its earnings to ${notice.payoutAddress} from ${notice.effectiveAt}.`,
+					notice.approved
+						? `That is the payout wallet of ${organizationName}.`
+						: `That is not the payout wallet of ${organizationName}. If this wasn't you, cancel the change with your current payout wallet before it takes effect.`,
+				],
+				note: 'Until then, payouts keep going to the current payout address.',
+				action: { ...VIEW_PAYOUTS, label: 'Review payout address' },
+			};
+		case HostNoticeKind.PAYOUT_CHANGE_CANCELLED:
+			return {
+				subject: `${notice.machineName}: payout address change cancelled`,
+				heading: 'Payout address change cancelled',
+				paragraphs: [
+					`The scheduled change of ${notice.machineName}'s payout address to ${notice.payoutAddress} was cancelled.`,
+				],
+				note: 'Payouts keep going to the current payout address.',
+				action: VIEW_PAYOUTS,
+			};
 		case HostNoticeKind.MACHINE_OFFLINE:
 			return {
 				subject: `${notice.machineName} is offline`,

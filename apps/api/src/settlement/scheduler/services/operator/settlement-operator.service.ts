@@ -19,6 +19,7 @@ import { isChainUnreachable } from '../../../utils/chain-error.util';
 import { AutoTopUpKeeperService } from '../auto-top-up/auto-top-up-keeper.service';
 import { EscrowCircuitBreakerService } from '../escrow/escrow-circuit-breaker.service';
 import { DeadlineClaimService } from '../settlements/deadline-claim.service';
+import { HostPayoutRegistrationRelayerService } from '../settlements/host-payout-registration-relayer.service';
 import { HostSettlementRelayerService } from '../settlements/host-settlement-relayer.service';
 import { PlatformSettlementService } from '../settlements/platform-settlement.service';
 import { WalletRelayerService } from '../wallets/wallet-relayer.service';
@@ -36,6 +37,7 @@ export class SettlementOperatorService extends TrackedJobs {
 		private readonly circuitBreaker: EscrowCircuitBreakerService,
 		private readonly walletRelayer: WalletRelayerService,
 		private readonly hostSettlements: HostSettlementRelayerService,
+		private readonly payoutRegistrations: HostPayoutRegistrationRelayerService,
 		private readonly platformSettlement: PlatformSettlementService,
 		private readonly deadlineClaims: DeadlineClaimService,
 		private readonly autoTopUps: AutoTopUpKeeperService,
@@ -64,11 +66,15 @@ export class SettlementOperatorService extends TrackedJobs {
 			['guard escrow solvency', () => this.circuitBreaker.guardDue()],
 			['settle transactions', () => this.transactions.settlePending()],
 			['relay wallet transactions', () => this.walletRelayer.relayQueued()],
-			['relay host settlements', () => this.hostSettlements.relayQueued()],
+			[
+				'relay payout registrations',
+				() => this.payoutRegistrations.relayQueued(),
+			],
 			[
 				'claim host channels before their deadline',
 				() => this.deadlineClaims.claimDue(),
 			],
+			['relay host settlements', () => this.hostSettlements.relayQueued()],
 			['top up balances', () => this.autoTopUps.topUpDue()],
 			['check relayer health', () => this.relayerHealth.checkDue()],
 			['settle platform channels', () => this.platformSettlement.settleDue()],

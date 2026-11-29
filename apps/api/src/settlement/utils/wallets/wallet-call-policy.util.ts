@@ -15,6 +15,7 @@ import {
 	type SafeCall,
 	SafeOperation,
 	safeL2Abi,
+	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
 import {
@@ -38,6 +39,7 @@ export interface WalletCallContext {
 	safe: Address;
 	usdc: Address;
 	escrow: Address;
+	depositRouter: Address;
 	signer: Address;
 	delegatedSigner: Address | null;
 	relayer: Address;
@@ -50,7 +52,6 @@ export type WalletCallVerdict =
 	| { allowed: false; reason: string };
 
 const ESCROW_CUSTOMER_FUNCTIONS = [
-	'deposit',
 	'depositFor',
 	'requestWithdrawal',
 	'cancelWithdrawal',
@@ -60,10 +61,17 @@ const ESCROW_CUSTOMER_FUNCTIONS = [
 	'lowerSignerLimit',
 	'thawSigner',
 	'revokeSigner',
+	'cancelPayoutChange',
+] as const satisfies readonly ContractFunctionName<
+	typeof snapflowEscrowAbi,
+	'nonpayable'
+>[];
+
+const ROUTER_CUSTOMER_FUNCTIONS = [
 	'setAutoTopUp',
 	'disableAutoTopUp',
 ] as const satisfies readonly ContractFunctionName<
-	typeof snapflowEscrowAbi,
+	typeof snapflowDepositRouterAbi,
 	'nonpayable'
 >[];
 
@@ -78,6 +86,9 @@ const SAFE_OWNER_FUNCTIONS = [
 
 const ESCROW_FUNCTIONS: ReadonlySet<string> = new Set(
 	ESCROW_CUSTOMER_FUNCTIONS
+);
+const ROUTER_FUNCTIONS: ReadonlySet<string> = new Set(
+	ROUTER_CUSTOMER_FUNCTIONS
 );
 const OWNER_FUNCTIONS: ReadonlySet<string> = new Set(SAFE_OWNER_FUNCTIONS);
 
@@ -105,9 +116,12 @@ function usdcCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
 		case 'transfer':
 			return OUTGOING;
 		case 'approve':
-			return isAddressEqual(call.args[0], context.escrow)
+			return isAddressEqual(call.args[0], context.escrow) ||
+				isAddressEqual(call.args[0], context.depositRouter)
 				? ALLOWED
-				: refused('USDC may only be approved for the escrow');
+				: refused(
+						'USDC may only be approved for the escrow or its deposit router'
+					);
 		default:
 			return refused('Only USDC transfer and approve are relayed');
 	}
@@ -141,16 +155,12 @@ function escrowCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
 		return refused('Only escrow customer functions are relayed');
 	}
 	switch (call.functionName) {
-		case 'deposit':
-			return depositVerdict(call.args[0], ALLOWED, context);
 		case 'depositFor':
 			return depositVerdict(
 				call.args[1],
 				isAddressEqual(call.args[0], context.safe) ? ALLOWED : OUTGOING,
 				context
 			);
-		case 'setAutoTopUp':
-			return isAddressEqual(call.args[0], context.relayer) ? ALLOWED : OUTGOING;
 		case 'authorizeSigner':
 			return isDelegatedSigner(call.args[0], context) ? ALLOWED : OUTGOING;
 		case 'raiseSignerLimit':
@@ -160,6 +170,19 @@ function escrowCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
 				: refused(
 						"Only the limit of Snapflow's delegated signer for this wallet is changed through the relayer"
 					);
+		default:
+			return ALLOWED;
+	}
+}
+
+function routerCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
+	const call = decodedCall(snapflowDepositRouterAbi, data);
+	if (!call || !ROUTER_FUNCTIONS.has(call.functionName)) {
+		return refused('Only deposit router auto top-up functions are relayed');
+	}
+	switch (call.functionName) {
+		case 'setAutoTopUp':
+			return isAddressEqual(call.args[0], context.relayer) ? ALLOWED : OUTGOING;
 		default:
 			return ALLOWED;
 	}
@@ -226,6 +249,9 @@ function plainCall(
 ): WalletCallVerdict {
 	if (isAddressEqual(to, context.usdc)) return usdcCall(data, context);
 	if (isAddressEqual(to, context.escrow)) return escrowCall(data, context);
+	if (isAddressEqual(to, context.depositRouter)) {
+		return routerCall(data, context);
+	}
 	if (isAddressEqual(to, context.safe)) return ownerCall(data, context);
 	return refused('The target contract is not on the relay allowlist');
 }

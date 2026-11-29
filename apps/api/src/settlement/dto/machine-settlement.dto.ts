@@ -8,15 +8,18 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { MAX_MARKUP_BPS } from '@snapflow/contracts';
 import type { Address, Hex } from 'viem';
 import {
 	EVM_ADDRESS_API_PROPERTY,
 	UINT_STRING_API_PROPERTY,
 } from '../constants/settlement.constants';
+import { MachinePayoutState } from '../enums/machine-payout-state.enum';
 import { VoucherLimit } from '../enums/voucher-limit.enum';
 import { VoucherSigningMode } from '../enums/voucher-signing-mode.enum';
 import { EscrowWindowsDto } from './escrow.dto';
 import { EscrowDomainDto } from './escrow-domain.dto';
+import { HostPayoutRegistrationDto } from './host-payout-registration.dto';
 import { HostSettlementDto } from './host-settlement.dto';
 import { VoucherMessageDto } from './payment-voucher.dto';
 
@@ -98,7 +101,7 @@ export class MachineSettlementChannelDto {
 	@ApiProperty({
 		type: String,
 		description:
-			'The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)',
+			'The escrow channel id: keccak256(chainId, escrow, customer, host, salt)',
 	})
 	channelId: Hex;
 
@@ -110,12 +113,6 @@ export class MachineSettlementChannelDto {
 		description: "The machine's host key the channel pays",
 	})
 	hostAddress: Address;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	feeReceiverAddress: Address;
-
-	@ApiProperty({ type: 'integer' })
-	feeBps: number;
 
 	@ApiProperty({ type: String })
 	salt: Hex;
@@ -251,6 +248,30 @@ export class MachineSettlementRelayerDto {
 	quote: MachineRelayFeeQuoteDto | null;
 }
 
+@ApiSchema({ name: 'MachinePayoutPin' })
+export class MachinePayoutPinDto {
+	@ApiProperty({
+		...NULLABLE_ADDRESS,
+		description:
+			"The payout address the escrow pays the host key's earnings to, as indexed; null before the first registration",
+	})
+	current: Address | null;
+
+	@ApiProperty({
+		...NULLABLE_ADDRESS,
+		description:
+			'A scheduled payout address change, as indexed; null when none is pending',
+	})
+	pending: Address | null;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description:
+			'When the pending change takes effect on its own, unless the current payout address cancels it first',
+	})
+	effectiveAt: Date | null;
+}
+
 @ApiSchema({ name: 'MachineSettlementDocument' })
 export class MachineSettlementDocumentDto {
 	@ApiProperty({
@@ -283,9 +304,50 @@ export class MachineSettlementDocumentDto {
 	@ApiProperty({
 		...NULLABLE_ADDRESS,
 		description:
-			"The organization's payout wallet: the payout a HostWithdrawal must name",
+			"The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay",
 	})
-	payoutAddress: Address | null;
+	payoutWalletAddress: Address | null;
+
+	@ApiProperty({ type: MachinePayoutPinDto })
+	payout: MachinePayoutPinDto;
+
+	@ApiProperty({
+		enum: MachinePayoutState,
+		enumName: 'MachinePayoutState',
+		description:
+			"Where the host key's on-chain payout stands against the payout wallet: unregistered, registering, pinned, an approved change pending, or a change to another address pending",
+	})
+	payoutState: MachinePayoutState;
+
+	@ApiProperty({
+		type: HostPayoutRegistrationDto,
+		nullable: true,
+		description: "The host key's latest payout registration",
+	})
+	payoutRegistration: HostPayoutRegistrationDto | null;
+
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		nullable: true,
+		description:
+			"The host key's payoutNonceOf, which its next PayoutAddress commits to; null while the chain is unreachable",
+	})
+	payoutNonce: string | null;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description:
+			"The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains",
+	})
+	claimDeadline: Date | null;
+
+	@ApiProperty({
+		type: 'integer',
+		maximum: MAX_MARKUP_BPS,
+		description:
+			"Snapflow's markup, fixed by the escrow: the escrow takes platformFee(cumulative) = cumulative * markup / (10000 + markup) of each channel's claims as its fee",
+	})
+	platformMarkupBps: number;
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,

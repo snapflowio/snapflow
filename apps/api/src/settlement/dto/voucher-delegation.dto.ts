@@ -20,6 +20,7 @@ import { microUsd, secondsUntil } from '../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../utils/escrow/escrow-event-record.util';
 import {
 	signerBudgetOf,
+	signerBudgetRemaining,
 	storedSignerBudget,
 } from '../utils/escrow/signer-budget.util';
 import { EscrowWindowsDto } from './escrow.dto';
@@ -36,6 +37,12 @@ const HOURLY_CAP_PROPERTY = {
 		'uint96, micro-USD per hour the key may authorize; its bucket holds at most SIGNER_BURST_HOURS (24) hours of it',
 } as const;
 
+const SPEND_CAP_PROPERTY = {
+	...UINT_STRING_API_PROPERTY,
+	description:
+		'uint128, micro-USD the key may authorize in total over its life; it can only be raised',
+} as const;
+
 const EXPIRY_PROPERTY = {
 	...UINT_STRING_API_PROPERTY,
 	description: 'uint64, unix seconds',
@@ -46,15 +53,11 @@ export class SignerScopeDto {
 	@ApiProperty(HOURLY_CAP_PROPERTY)
 	hourlyCap: string;
 
+	@ApiProperty(SPEND_CAP_PROPERTY)
+	spendCap: string;
+
 	@ApiProperty(EXPIRY_PROPERTY)
 	expiry: string;
-
-	@ApiProperty({
-		type: 'integer',
-		description:
-			'uint16; the highest voucher fee, in basis points of each claim, the customer consents to',
-	})
-	maxFeeBps: number;
 
 	@ApiProperty({
 		...EVM_ADDRESS_API_PROPERTY,
@@ -105,8 +108,21 @@ export class EscrowSignerGrantDto {
 	@ApiProperty({ type: String, format: 'date-time' })
 	expiresAt: Date;
 
-	@ApiProperty({ type: 'integer' })
-	maxFeeBps: number;
+	@ApiProperty(SPEND_CAP_PROPERTY)
+	spendCap: string;
+
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description: 'Micro-USD the escrow has paid through the key so far',
+	})
+	spent: string;
+
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description:
+			'Micro-USD of the total limit left: the spend cap minus what was spent',
+	})
+	spendRemaining: string;
 
 	@ApiProperty({
 		...EVM_ADDRESS_API_PROPERTY,
@@ -158,7 +174,9 @@ export class EscrowSignerGrantDto {
 			pendingHourlyCap: pending ? budget.pendingHourlyCap : null,
 			pendingEffectiveAt: budget.pendingEffectiveAt,
 			expiresAt: grant.expiresAt,
-			maxFeeBps: grant.maxFeeBps,
+			spendCap: grant.spendCap,
+			spent: grant.spent,
+			spendRemaining: signerBudgetRemaining(grant).toString(),
 			hostAddress: grant.hostAddress,
 			thawEndsAt: grant.thawEndsAt,
 			thawEndsInSeconds: secondsUntil(grant.thawEndsAt, unfrozenNow),

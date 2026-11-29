@@ -7,9 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BPS_DENOMINATOR } from '@snapflow/contracts';
+export const HostPayoutRegistrationStatus = {
+	QUEUED: 'queued',
+	SENT: 'sent',
+	SUCCEEDED: 'succeeded',
+	FAILED: 'failed',
+} as const;
 
-export function maximumMarkupForFee(feeBps: number): number {
-	const next = feeBps + 1;
-	return Math.ceil((next * BPS_DENOMINATOR) / (BPS_DENOMINATOR - next)) - 1;
-}
+export type HostPayoutRegistrationStatus =
+	(typeof HostPayoutRegistrationStatus)[keyof typeof HostPayoutRegistrationStatus];

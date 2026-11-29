@@ -21,6 +21,7 @@ import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
+import { MachinePayoutStateService } from '../../settlement/services/payouts/machine-payout-state.service';
 import { PayoutReadinessService } from '../../settlement/services/payouts/payout-readiness.service';
 import { ActiveMachineSession } from '../decorators/machine-session.decorator';
 import { MachineIdentityStatusDto } from '../dto/machine-identity-status.dto';
@@ -45,7 +46,8 @@ export class MachineSessionController {
 		private readonly machineDirectory: MachineDirectoryService,
 		private readonly machineSessionService: MachineSessionService,
 		private readonly machineProofService: MachineProofService,
-		private readonly payoutReadiness: PayoutReadinessService
+		private readonly payoutReadiness: PayoutReadinessService,
+		private readonly payoutStates: MachinePayoutStateService
 	) {}
 
 	@Post('session')
@@ -75,11 +77,12 @@ export class MachineSessionController {
 	): Promise<MachineIdentityStatusDto> {
 		const machine = await this.machineService.findOneOrFail(input.machineId);
 		await this.machineProofService.verify(request, machine);
-		const [full, payouts] = await Promise.all([
+		const [full, payouts, payoutState] = await Promise.all([
 			this.machineDirectory.toFullDto(machine),
 			this.payoutReadiness.forOrganization(machine.organizationId),
+			this.payoutStates.forMachine(machine),
 		]);
-		return { ...full, payouts };
+		return { ...full, payouts, payoutState };
 	}
 
 	@Post('session/renew')

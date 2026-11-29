@@ -15,13 +15,13 @@ import {
 	relayedSafeTransaction,
 	type SafeCall,
 	safeCallBatch,
-	snapflowEscrowAbi,
 	type WalletFeePayee,
 	walletFeeBatch,
 } from '@snapflow/contracts';
 import { BaseError } from 'viem';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
+import { SETTLEMENT_CONTRACTS_ABI } from '../../constants/escrow.constants';
 import {
 	UserWalletErrorCode,
 	WALLET_GAS,
@@ -120,7 +120,7 @@ export class WalletFeeService {
 			}
 			return refused(
 				UserWalletErrorCode.SIMULATION_FAILED,
-				`The transaction would fail: ${callRevertReason(error, snapflowEscrowAbi)}`
+				`The transaction would fail: ${callRevertReason(error, SETTLEMENT_CONTRACTS_ABI)}`
 			);
 		}
 		const calls = safeCallBatch(call);

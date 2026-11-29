@@ -10,11 +10,12 @@
 export const SettlementTransactionKind = {
 	HOST_SETTLEMENT: 'host_settlement',
 	CLAIM_BATCH: 'claim_batch',
-	WITHDRAW_HOST: 'withdraw_host',
+	PAYOUT_REGISTRATION: 'payout_registration',
 	SWEEP_FEES: 'sweep_fees',
 	WALLET_TRANSACTION: 'wallet_transaction',
 	AUTO_TOP_UP: 'auto_top_up',
 	PAUSE_ESCROW: 'pause_escrow',
+	LOWER_CLAIM_LIMITS: 'lower_claim_limits',
 } as const;
 
 export type SettlementTransactionKind =

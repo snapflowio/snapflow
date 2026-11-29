@@ -26,14 +26,7 @@ function plainOutflow(to: Address, data: Hex, context: OutflowContext): bigint {
 	}
 	if (isAddressEqual(to, context.escrow)) {
 		const call = decodedCall(snapflowEscrowAbi, data);
-		switch (call?.functionName) {
-			case 'deposit':
-				return call.args[0];
-			case 'depositFor':
-				return call.args[1];
-			default:
-				return 0n;
-		}
+		return call?.functionName === 'depositFor' ? call.args[1] : 0n;
 	}
 	return 0n;
 }

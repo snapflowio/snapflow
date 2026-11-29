@@ -29,6 +29,8 @@ export const HostNoticeKind = {
 	PAYOUT_SENT: 'payout_sent',
 	PAYOUT_WALLET_MISSING: 'payout_wallet_missing',
 	PAYOUT_WALLET_CHANGED: 'payout_wallet_changed',
+	PAYOUT_CHANGE_SCHEDULED: 'payout_change_scheduled',
+	PAYOUT_CHANGE_CANCELLED: 'payout_change_cancelled',
 	MACHINE_OFFLINE: 'machine_offline',
 	MACHINE_FAILED: 'machine_failed',
 	MACHINE_CHECK_FAILED: 'machine_check_failed',
@@ -102,6 +104,8 @@ export const HOST_NOTICE_RECIPIENT_ROLES: Readonly<
 	Partial<Record<HostNoticeKind, readonly string[]>>
 > = {
 	[HostNoticeKind.PAYOUT_WALLET_CHANGED]: NOTICE_RECIPIENT_ROLES.PAYOUTS,
+	[HostNoticeKind.PAYOUT_CHANGE_SCHEDULED]: NOTICE_RECIPIENT_ROLES.PAYOUTS,
+	[HostNoticeKind.PAYOUT_CHANGE_CANCELLED]: NOTICE_RECIPIENT_ROLES.PAYOUTS,
 };
 
 const PAYOUT_WALLET_REMINDER_DAYS = 7;

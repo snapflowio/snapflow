@@ -9,13 +9,20 @@
 
 import { Injectable } from '@nestjs/common';
 import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { BillingConfigDto } from '../dto/billing-config.dto';
 
 @Injectable()
 export class BillingConfigService {
-	constructor(private readonly settings: SettingsService) {}
+	constructor(
+		private readonly settings: SettingsService,
+		private readonly escrowTerms: EscrowTermsService
+	) {}
 
 	async get(): Promise<BillingConfigDto> {
-		return BillingConfigDto.from(await this.settings.get());
+		return BillingConfigDto.from(
+			await this.settings.get(),
+			this.escrowTerms.platformMarkupBps
+		);
 	}
 }

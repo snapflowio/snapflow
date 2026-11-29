@@ -13,6 +13,7 @@ import {
 	type SafeCall,
 	SafeOperation,
 	safeL2Abi,
+	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
 import {
@@ -27,10 +28,14 @@ import { decodedCall, type WalletCallContext } from './wallet-call-policy.util';
 export const WalletCallTarget = {
 	USDC: 'usdc',
 	ESCROW: 'escrow',
+	DEPOSIT_ROUTER: 'deposit_router',
 	SAFE: 'safe',
 } as const;
 
 export type EscrowCall = DecodeFunctionDataReturnType<typeof snapflowEscrowAbi>;
+export type DepositRouterCall = DecodeFunctionDataReturnType<
+	typeof snapflowDepositRouterAbi
+>;
 export type SafeOwnerCall = DecodeFunctionDataReturnType<typeof safeL2Abi>;
 
 export type DecodedWalletCall =
@@ -39,11 +44,15 @@ export type DecodedWalletCall =
 			call: DecodeFunctionDataReturnType<typeof erc20Abi>;
 	  }
 	| { target: typeof WalletCallTarget.ESCROW; call: EscrowCall }
+	| {
+			target: typeof WalletCallTarget.DEPOSIT_ROUTER;
+			call: DepositRouterCall;
+	  }
 	| { target: typeof WalletCallTarget.SAFE; call: SafeOwnerCall };
 
 export type WalletCallTargets = Pick<
 	WalletCallContext,
-	'safe' | 'usdc' | 'escrow'
+	'safe' | 'usdc' | 'escrow' | 'depositRouter'
 >;
 
 function decodedPlainCall(
@@ -58,6 +67,10 @@ function decodedPlainCall(
 	if (isAddressEqual(to, targets.escrow)) {
 		const call = decodedCall(snapflowEscrowAbi, data);
 		return call && { target: WalletCallTarget.ESCROW, call };
+	}
+	if (isAddressEqual(to, targets.depositRouter)) {
+		const call = decodedCall(snapflowDepositRouterAbi, data);
+		return call && { target: WalletCallTarget.DEPOSIT_ROUTER, call };
 	}
 	if (isAddressEqual(to, targets.safe)) {
 		const call = decodedCall(safeL2Abi, data);

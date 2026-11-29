@@ -74,8 +74,11 @@ export class EscrowSigner {
 	@Property(timestampColumn('expiresAt'))
 	expiresAt: Date;
 
-	@Property(integerColumn('maxFeeBps'))
-	maxFeeBps: number;
+	@Property(amountColumn('spendCap'))
+	spendCap: string;
+
+	@Property(amountColumn('spent'))
+	spent: string;
 
 	@Property({ ...addressColumn('hostAddress'), nullable: true })
 	hostAddress: Address | null;

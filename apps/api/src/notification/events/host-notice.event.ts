@@ -24,6 +24,20 @@ export type HostNotice =
 			payoutAddress: string;
 	  }
 	| {
+			kind: typeof HostNoticeKind.PAYOUT_CHANGE_SCHEDULED;
+			machineId: string;
+			machineName: string;
+			payoutAddress: string;
+			effectiveAt: string;
+			approved: boolean;
+	  }
+	| {
+			kind: typeof HostNoticeKind.PAYOUT_CHANGE_CANCELLED;
+			machineId: string;
+			machineName: string;
+			payoutAddress: string;
+	  }
+	| {
 			kind: typeof HostNoticeKind.MACHINE_OFFLINE;
 			machineId: string;
 			machineName: string;

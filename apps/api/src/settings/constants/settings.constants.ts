@@ -49,10 +49,6 @@ export const EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM = 64;
 
 export const SETTINGS_POSITIVE_MINIMUM = 1;
 
-const DEFAULT_FEE_SETTINGS = {
-	markupBasisPoints: 2_000,
-} as const;
-
 const DEFAULT_PRICING_SETTINGS = {
 	storageMicroUsdPerGibMonth: 45_000,
 	storageCapGibDefault: 1_000,
@@ -179,7 +175,6 @@ export const SETTINGS_DEFAULTS = {
 	machineSerialConsoleEnabled: false,
 	minimumMachineReleaseVersion: null,
 	publicIngressEnabled: false,
-	...DEFAULT_FEE_SETTINGS,
 	...DEFAULT_PRICING_SETTINGS,
 	...DEFAULT_TRAFFIC_SETTINGS,
 	...DEFAULT_ARCHIVE_SETTINGS,

@@ -18,6 +18,7 @@ import { TypedConfigService } from '../../config/services/typed-config.service';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
 import { AvailableInMaintenance } from '../../settings/guards/maintenance.guard';
 import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { PublicConfigDto } from '../dto/public-config.dto';
 
 @Controller('public-config')
@@ -27,7 +28,8 @@ import { PublicConfigDto } from '../dto/public-config.dto';
 export class PublicConfigController {
 	constructor(
 		private readonly config: TypedConfigService,
-		private readonly settings: SettingsService
+		private readonly settings: SettingsService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	@Get()
@@ -37,7 +39,10 @@ export class PublicConfigController {
 	})
 	@ApiResponse({ status: HttpStatus.OK, type: PublicConfigDto })
 	async get(): Promise<PublicConfigDto> {
-		const { signupMode } = await this.settings.get();
+		const [{ signupMode }, { feeReceiver }] = await Promise.all([
+			this.settings.get(),
+			this.escrowTerms.governed(),
+		]);
 		return {
 			signupMode,
 			analytics: this.config.get('analytics'),
@@ -58,8 +63,12 @@ export class PublicConfigController {
 			settlement: {
 				chainId: this.config.get('settlement.chainId'),
 				escrowAddress: this.config.get('settlement.escrowAddress'),
+				depositRouterAddress: this.config.get(
+					'settlement.depositRouterAddress'
+				),
 				usdcAddress: this.config.get('settlement.usdcAddress'),
-				feeReceiverAddress: this.config.get('settlement.feeReceiverAddress'),
+				feeReceiverAddress: feeReceiver,
+				platformMarkupBasisPoints: this.escrowTerms.platformMarkupBps,
 				walletConnectProjectId: this.config.get(
 					'settlement.walletConnectProjectId'
 				),

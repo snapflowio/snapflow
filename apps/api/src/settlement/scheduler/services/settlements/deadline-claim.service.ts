@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts';
+import { type Address, isAddressEqual } from 'viem';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
@@ -21,6 +22,10 @@ import { hostClaimsDueBy } from '../../../queries/claim-deadline.query';
 import { settlementClaims } from '../../../queries/settlement-claims.query';
 import { SettlementAlertService } from '../../../services/alerts/settlement-alert.service';
 import { ChainClockService } from '../../../services/escrow/chain-clock.service';
+import {
+	type ClaimRoom,
+	HostSettlementChainService,
+} from '../../../services/settlements/host-settlement-chain.service';
 import type { HostSettlementItem } from '../../../types/host-settlement.types';
 import type { ClaimBatchCall } from '../../../types/operator-transaction.types';
 import {
@@ -42,7 +47,8 @@ export class DeadlineClaimService {
 		private readonly chainClock: ChainClockService,
 		private readonly writer: EscrowWriterService,
 		private readonly transactions: OperatorTransactionService,
-		private readonly alerts: SettlementAlertService
+		private readonly alerts: SettlementAlertService,
+		private readonly chain: HostSettlementChainService
 	) {}
 
 	async claimDue(): Promise<void> {
@@ -72,14 +78,61 @@ export class DeadlineClaimService {
 			DEADLINE_CLAIMS.NOTICE_SECONDS
 		);
 		const claiming = await this.transactions.claimingChannels(manager);
-		const claims = (
+		const due = (
 			await hostClaimsDueBy(manager, configuredEscrow(this.config), cutoff)
 		).filter(({ paymentChannelId }) => !claiming.has(paymentChannelId));
+		const claims = await this.withClaimRoom(manager, due, cutoff);
 		for (let start = 0; start < claims.length; start += MAX_BATCH_SIZE) {
 			await this.claimBatch(
 				manager,
 				claims.slice(start, start + MAX_BATCH_SIZE),
 				cutoff
+			);
+		}
+	}
+
+	private async withClaimRoom(
+		manager: EntityManager,
+		due: readonly HostSettlementItem[],
+		cutoff: Date
+	): Promise<HostSettlementItem[]> {
+		const items = await settlementClaims(manager, due);
+		const rooms = new Map<Address, ClaimRoom>();
+		const claimable: HostSettlementItem[] = [];
+		let limited = 0;
+		for (const [index, claim] of due.entries()) {
+			const item = items[index];
+			if (isAddressEqual(item.signer, item.voucher.customer)) {
+				claimable.push(claim);
+				continue;
+			}
+			const host = item.voucher.host;
+			const room = rooms.get(host) ?? (await this.chain.claimRoom(host));
+			rooms.set(host, room);
+			if (room.room === 0n) {
+				limited += 1;
+				continue;
+			}
+			claimable.push(claim);
+		}
+		await this.alertLimited(limited, rooms, cutoff);
+		return claimable;
+	}
+
+	private async alertLimited(
+		limited: number,
+		rooms: ReadonlyMap<Address, ClaimRoom>,
+		cutoff: Date
+	): Promise<void> {
+		if (limited === 0) return;
+		await this.alerts.raise(
+			SettlementAlertKind.DEADLINE_CLAIM_LIMITED,
+			`The escrow's hourly claim limits leave no room for ${limited} host channels whose deadline comes before ${cutoff.toISOString()}; they are claimed in the next hour unless the admin Safe raises the limits`
+		);
+		if ([...rooms.values()].some(({ globalRoom }) => globalRoom === 0n)) {
+			await this.alerts.raise(
+				SettlementAlertKind.CLAIM_LIMIT_SATURATED,
+				"The escrow's global hourly claim limit is used up; delegated claims to every host wait for the next hour. Look for a customer filling it and block them, or raise the limit from the admin Safe"
 			);
 		}
 	}

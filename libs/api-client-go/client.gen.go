@@ -445,6 +445,7 @@ const (
 	ApiErrorCodeBillingUsageNotFound                      ApiErrorCode = "billing_usage_not_found"
 	ApiErrorCodeBuildContextHashInvalid                   ApiErrorCode = "build_context_hash_invalid"
 	ApiErrorCodeBuildContextLimitExceeded                 ApiErrorCode = "build_context_limit_exceeded"
+	ApiErrorCodeClaimLimitReached                         ApiErrorCode = "claim_limit_reached"
 	ApiErrorCodeCloudflareWebhookUnauthorized             ApiErrorCode = "cloudflare_webhook_unauthorized"
 	ApiErrorCodeConflict                                  ApiErrorCode = "conflict"
 	ApiErrorCodeConnectionReportWindowInvalid             ApiErrorCode = "connection_report_window_invalid"
@@ -478,6 +479,7 @@ const (
 	ApiErrorCodeEdgeSessionInvalid                        ApiErrorCode = "edge_session_invalid"
 	ApiErrorCodeEdgeStateInvalid                          ApiErrorCode = "edge_state_invalid"
 	ApiErrorCodeEdgeUsageEpochClosed                      ApiErrorCode = "edge_usage_epoch_closed"
+	ApiErrorCodeEscrowPaused                              ApiErrorCode = "escrow_paused"
 	ApiErrorCodeExposureCutoverStateInvalid               ApiErrorCode = "exposure_cutover_state_invalid"
 	ApiErrorCodeExposureDeleting                          ApiErrorCode = "exposure_deleting"
 	ApiErrorCodeExposureHostnameTooLong                   ApiErrorCode = "exposure_hostname_too_long"
@@ -595,7 +597,16 @@ const (
 	ApiErrorCodePaymentChannelRefundAmountChanged         ApiErrorCode = "payment_channel_refund_amount_changed"
 	ApiErrorCodePaymentChannelRefundNotDue                ApiErrorCode = "payment_channel_refund_not_due"
 	ApiErrorCodePaymentRequired                           ApiErrorCode = "payment_required"
-	ApiErrorCodePayoutAddressNotRequested                 ApiErrorCode = "payout_address_not_requested"
+	ApiErrorCodePayoutAlreadyPinned                       ApiErrorCode = "payout_already_pinned"
+	ApiErrorCodePayoutDeadlineInvalid                     ApiErrorCode = "payout_deadline_invalid"
+	ApiErrorCodePayoutNonceStale                          ApiErrorCode = "payout_nonce_stale"
+	ApiErrorCodePayoutNotPayoutWallet                     ApiErrorCode = "payout_not_payout_wallet"
+	ApiErrorCodePayoutNotPinned                           ApiErrorCode = "payout_not_pinned"
+	ApiErrorCodePayoutRegistrationInFlight                ApiErrorCode = "payout_registration_in_flight"
+	ApiErrorCodePayoutRegistrationSimulationFailed        ApiErrorCode = "payout_registration_simulation_failed"
+	ApiErrorCodePayoutSignatureInvalid                    ApiErrorCode = "payout_signature_invalid"
+	ApiErrorCodePayoutUnregistered                        ApiErrorCode = "payout_unregistered"
+	ApiErrorCodePayoutWalletPinned                        ApiErrorCode = "payout_wallet_pinned"
 	ApiErrorCodePayoutWalletRequired                      ApiErrorCode = "payout_wallet_required"
 	ApiErrorCodePersistentSandboxNotAllowed               ApiErrorCode = "persistent_sandbox_not_allowed"
 	ApiErrorCodePersonalOrganizationMissing               ApiErrorCode = "personal_organization_missing"
@@ -833,6 +844,8 @@ func (e ApiErrorCode) Valid() bool {
 		return true
 	case ApiErrorCodeBuildContextLimitExceeded:
 		return true
+	case ApiErrorCodeClaimLimitReached:
+		return true
 	case ApiErrorCodeCloudflareWebhookUnauthorized:
 		return true
 	case ApiErrorCodeConflict:
@@ -898,6 +911,8 @@ func (e ApiErrorCode) Valid() bool {
 	case ApiErrorCodeEdgeStateInvalid:
 		return true
 	case ApiErrorCodeEdgeUsageEpochClosed:
+		return true
+	case ApiErrorCodeEscrowPaused:
 		return true
 	case ApiErrorCodeExposureCutoverStateInvalid:
 		return true
@@ -1133,7 +1148,25 @@ func (e ApiErrorCode) Valid() bool {
 		return true
 	case ApiErrorCodePaymentRequired:
 		return true
-	case ApiErrorCodePayoutAddressNotRequested:
+	case ApiErrorCodePayoutAlreadyPinned:
+		return true
+	case ApiErrorCodePayoutDeadlineInvalid:
+		return true
+	case ApiErrorCodePayoutNonceStale:
+		return true
+	case ApiErrorCodePayoutNotPayoutWallet:
+		return true
+	case ApiErrorCodePayoutNotPinned:
+		return true
+	case ApiErrorCodePayoutRegistrationInFlight:
+		return true
+	case ApiErrorCodePayoutRegistrationSimulationFailed:
+		return true
+	case ApiErrorCodePayoutSignatureInvalid:
+		return true
+	case ApiErrorCodePayoutUnregistered:
+		return true
+	case ApiErrorCodePayoutWalletPinned:
 		return true
 	case ApiErrorCodePayoutWalletRequired:
 		return true
@@ -2208,42 +2241,43 @@ func (e EdgeUdpRouteDtoProtocol) Valid() bool {
 
 // Defines values for EscrowEventKind.
 const (
-	EscrowEventKindAccountBlocked                   EscrowEventKind = "AccountBlocked"
-	EscrowEventKindAccountUnblocked                 EscrowEventKind = "AccountUnblocked"
-	EscrowEventKindAutoTopUpDisabled                EscrowEventKind = "AutoTopUpDisabled"
-	EscrowEventKindAutoTopUpExecuted                EscrowEventKind = "AutoTopUpExecuted"
-	EscrowEventKindAutoTopUpSet                     EscrowEventKind = "AutoTopUpSet"
-	EscrowEventKindClaimResult                      EscrowEventKind = "ClaimResult"
-	EscrowEventKindClaimed                          EscrowEventKind = "Claimed"
-	EscrowEventKindClaimsFreezeRearmed              EscrowEventKind = "ClaimsFreezeRearmed"
-	EscrowEventKindClaimsFrozen                     EscrowEventKind = "ClaimsFrozen"
-	EscrowEventKindDefaultAdminDelayChangeCanceled  EscrowEventKind = "DefaultAdminDelayChangeCanceled"
-	EscrowEventKindDefaultAdminDelayChangeScheduled EscrowEventKind = "DefaultAdminDelayChangeScheduled"
-	EscrowEventKindDefaultAdminTransferCanceled     EscrowEventKind = "DefaultAdminTransferCanceled"
-	EscrowEventKindDefaultAdminTransferScheduled    EscrowEventKind = "DefaultAdminTransferScheduled"
-	EscrowEventKindDepositCapsSet                   EscrowEventKind = "DepositCapsSet"
-	EscrowEventKindDeposited                        EscrowEventKind = "Deposited"
-	EscrowEventKindEIP712DomainChanged              EscrowEventKind = "EIP712DomainChanged"
-	EscrowEventKindFeesSwept                        EscrowEventKind = "FeesSwept"
-	EscrowEventKindFrozen                           EscrowEventKind = "Frozen"
-	EscrowEventKindFrozenReleased                   EscrowEventKind = "FrozenReleased"
-	EscrowEventKindHostWithdrawn                    EscrowEventKind = "HostWithdrawn"
-	EscrowEventKindPaused                           EscrowEventKind = "Paused"
-	EscrowEventKindPayoutAddressSet                 EscrowEventKind = "PayoutAddressSet"
-	EscrowEventKindRelayFeePaid                     EscrowEventKind = "RelayFeePaid"
-	EscrowEventKindRoleAdminChanged                 EscrowEventKind = "RoleAdminChanged"
-	EscrowEventKindRoleGranted                      EscrowEventKind = "RoleGranted"
-	EscrowEventKindRoleRevoked                      EscrowEventKind = "RoleRevoked"
-	EscrowEventKindSignerAuthorized                 EscrowEventKind = "SignerAuthorized"
-	EscrowEventKindSignerLimitLowerScheduled        EscrowEventKind = "SignerLimitLowerScheduled"
-	EscrowEventKindSignerLimitRaised                EscrowEventKind = "SignerLimitRaised"
-	EscrowEventKindSignerRevoked                    EscrowEventKind = "SignerRevoked"
-	EscrowEventKindSignerThawed                     EscrowEventKind = "SignerThawed"
-	EscrowEventKindSurplusRecovered                 EscrowEventKind = "SurplusRecovered"
-	EscrowEventKindUnpaused                         EscrowEventKind = "Unpaused"
-	EscrowEventKindWithdrawalCancelled              EscrowEventKind = "WithdrawalCancelled"
-	EscrowEventKindWithdrawalRequested              EscrowEventKind = "WithdrawalRequested"
-	EscrowEventKindWithdrawn                        EscrowEventKind = "Withdrawn"
+	EscrowEventKindAccountBlocked            EscrowEventKind = "AccountBlocked"
+	EscrowEventKindAccountUnblocked          EscrowEventKind = "AccountUnblocked"
+	EscrowEventKindAutoTopUpDisabled         EscrowEventKind = "AutoTopUpDisabled"
+	EscrowEventKindAutoTopUpExecuted         EscrowEventKind = "AutoTopUpExecuted"
+	EscrowEventKindAutoTopUpSet              EscrowEventKind = "AutoTopUpSet"
+	EscrowEventKindClaimLimitsSet            EscrowEventKind = "ClaimLimitsSet"
+	EscrowEventKindClaimResult               EscrowEventKind = "ClaimResult"
+	EscrowEventKindClaimed                   EscrowEventKind = "Claimed"
+	EscrowEventKindClaimsFreezeRearmed       EscrowEventKind = "ClaimsFreezeRearmed"
+	EscrowEventKindClaimsFrozen              EscrowEventKind = "ClaimsFrozen"
+	EscrowEventKindDepositCapsSet            EscrowEventKind = "DepositCapsSet"
+	EscrowEventKindDeposited                 EscrowEventKind = "Deposited"
+	EscrowEventKindEIP712DomainChanged       EscrowEventKind = "EIP712DomainChanged"
+	EscrowEventKindFeeReceiverSet            EscrowEventKind = "FeeReceiverSet"
+	EscrowEventKindFeesSwept                 EscrowEventKind = "FeesSwept"
+	EscrowEventKindFrozen                    EscrowEventKind = "Frozen"
+	EscrowEventKindFrozenReleased            EscrowEventKind = "FrozenReleased"
+	EscrowEventKindHostWithdrawn             EscrowEventKind = "HostWithdrawn"
+	EscrowEventKindPaused                    EscrowEventKind = "Paused"
+	EscrowEventKindPayoutAddressSet          EscrowEventKind = "PayoutAddressSet"
+	EscrowEventKindPayoutChangeCancelled     EscrowEventKind = "PayoutChangeCancelled"
+	EscrowEventKindPayoutChangeScheduled     EscrowEventKind = "PayoutChangeScheduled"
+	EscrowEventKindRelayFeePaid              EscrowEventKind = "RelayFeePaid"
+	EscrowEventKindRoleAdminChanged          EscrowEventKind = "RoleAdminChanged"
+	EscrowEventKindRoleGranted               EscrowEventKind = "RoleGranted"
+	EscrowEventKindRoleRevoked               EscrowEventKind = "RoleRevoked"
+	EscrowEventKindRoutedDeposit             EscrowEventKind = "RoutedDeposit"
+	EscrowEventKindSignerAuthorized          EscrowEventKind = "SignerAuthorized"
+	EscrowEventKindSignerLimitLowerScheduled EscrowEventKind = "SignerLimitLowerScheduled"
+	EscrowEventKindSignerLimitRaised         EscrowEventKind = "SignerLimitRaised"
+	EscrowEventKindSignerRevoked             EscrowEventKind = "SignerRevoked"
+	EscrowEventKindSignerThawed              EscrowEventKind = "SignerThawed"
+	EscrowEventKindSurplusRecovered          EscrowEventKind = "SurplusRecovered"
+	EscrowEventKindUnpaused                  EscrowEventKind = "Unpaused"
+	EscrowEventKindWithdrawalCancelled       EscrowEventKind = "WithdrawalCancelled"
+	EscrowEventKindWithdrawalRequested       EscrowEventKind = "WithdrawalRequested"
+	EscrowEventKindWithdrawn                 EscrowEventKind = "Withdrawn"
 )
 
 // Valid indicates whether the value is a known member of the EscrowEventKind enum.
@@ -2259,6 +2293,8 @@ func (e EscrowEventKind) Valid() bool {
 		return true
 	case EscrowEventKindAutoTopUpSet:
 		return true
+	case EscrowEventKindClaimLimitsSet:
+		return true
 	case EscrowEventKindClaimResult:
 		return true
 	case EscrowEventKindClaimed:
@@ -2267,19 +2303,13 @@ func (e EscrowEventKind) Valid() bool {
 		return true
 	case EscrowEventKindClaimsFrozen:
 		return true
-	case EscrowEventKindDefaultAdminDelayChangeCanceled:
-		return true
-	case EscrowEventKindDefaultAdminDelayChangeScheduled:
-		return true
-	case EscrowEventKindDefaultAdminTransferCanceled:
-		return true
-	case EscrowEventKindDefaultAdminTransferScheduled:
-		return true
 	case EscrowEventKindDepositCapsSet:
 		return true
 	case EscrowEventKindDeposited:
 		return true
 	case EscrowEventKindEIP712DomainChanged:
+		return true
+	case EscrowEventKindFeeReceiverSet:
 		return true
 	case EscrowEventKindFeesSwept:
 		return true
@@ -2293,6 +2323,10 @@ func (e EscrowEventKind) Valid() bool {
 		return true
 	case EscrowEventKindPayoutAddressSet:
 		return true
+	case EscrowEventKindPayoutChangeCancelled:
+		return true
+	case EscrowEventKindPayoutChangeScheduled:
+		return true
 	case EscrowEventKindRelayFeePaid:
 		return true
 	case EscrowEventKindRoleAdminChanged:
@@ -2300,6 +2334,8 @@ func (e EscrowEventKind) Valid() bool {
 	case EscrowEventKindRoleGranted:
 		return true
 	case EscrowEventKindRoleRevoked:
+		return true
+	case EscrowEventKindRoutedDeposit:
 		return true
 	case EscrowEventKindSignerAuthorized:
 		return true
@@ -2524,9 +2560,34 @@ func (e HeldFund) Valid() bool {
 	}
 }
 
+// Defines values for HostPayoutRegistrationStatus.
+const (
+	HostPayoutRegistrationStatusFailed    HostPayoutRegistrationStatus = "failed"
+	HostPayoutRegistrationStatusQueued    HostPayoutRegistrationStatus = "queued"
+	HostPayoutRegistrationStatusSent      HostPayoutRegistrationStatus = "sent"
+	HostPayoutRegistrationStatusSucceeded HostPayoutRegistrationStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the HostPayoutRegistrationStatus enum.
+func (e HostPayoutRegistrationStatus) Valid() bool {
+	switch e {
+	case HostPayoutRegistrationStatusFailed:
+		return true
+	case HostPayoutRegistrationStatusQueued:
+		return true
+	case HostPayoutRegistrationStatusSent:
+		return true
+	case HostPayoutRegistrationStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HostSettlementStatus.
 const (
 	HostSettlementStatusFailed    HostSettlementStatus = "failed"
+	HostSettlementStatusPartial   HostSettlementStatus = "partial"
 	HostSettlementStatusQueued    HostSettlementStatus = "queued"
 	HostSettlementStatusSent      HostSettlementStatus = "sent"
 	HostSettlementStatusSucceeded HostSettlementStatus = "succeeded"
@@ -2536,6 +2597,8 @@ const (
 func (e HostSettlementStatus) Valid() bool {
 	switch e {
 	case HostSettlementStatusFailed:
+		return true
+	case HostSettlementStatusPartial:
 		return true
 	case HostSettlementStatusQueued:
 		return true
@@ -3109,6 +3172,33 @@ func (e MachinePaymentHoldReason) Valid() bool {
 	case MachinePaymentHoldReasonFundsUnreadable:
 		return true
 	case MachinePaymentHoldReasonPaymentWindowLapsed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MachinePayoutState.
+const (
+	MachinePayoutStateChangePending    MachinePayoutState = "change_pending"
+	MachinePayoutStatePinned           MachinePayoutState = "pinned"
+	MachinePayoutStateRegistering      MachinePayoutState = "registering"
+	MachinePayoutStateUnapprovedChange MachinePayoutState = "unapproved_change"
+	MachinePayoutStateUnregistered     MachinePayoutState = "unregistered"
+)
+
+// Valid indicates whether the value is a known member of the MachinePayoutState enum.
+func (e MachinePayoutState) Valid() bool {
+	switch e {
+	case MachinePayoutStateChangePending:
+		return true
+	case MachinePayoutStatePinned:
+		return true
+	case MachinePayoutStateRegistering:
+		return true
+	case MachinePayoutStateUnapprovedChange:
+		return true
+	case MachinePayoutStateUnregistered:
 		return true
 	default:
 		return false
@@ -4585,6 +4675,7 @@ func (e VolumeState) Valid() bool {
 // Defines values for VoucherLimit.
 const (
 	VoucherLimitCustomerBalance VoucherLimit = "customer_balance"
+	VoucherLimitSignerBudget    VoucherLimit = "signer_budget"
 	VoucherLimitSignerCap       VoucherLimit = "signer_cap"
 	VoucherLimitSignerExpired   VoucherLimit = "signer_expired"
 	VoucherLimitSignerMissing   VoucherLimit = "signer_missing"
@@ -4597,6 +4688,8 @@ const (
 func (e VoucherLimit) Valid() bool {
 	switch e {
 	case VoucherLimitCustomerBalance:
+		return true
+	case VoucherLimitSignerBudget:
 		return true
 	case VoucherLimitSignerCap:
 		return true
@@ -5810,8 +5903,11 @@ type AutomaticPaymentsGap struct {
 	// HourlySpendMicroUsd What the running sandboxes cost per hour now, micro-USD
 	HourlySpendMicroUsd string `json:"hourlySpendMicroUsd"`
 
-	// Reason Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+	// Reason Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
 	Reason VoucherLimit `json:"reason"`
+
+	// SpendCapMicroUsd The total spending limit of the delegated signer, micro-USD; null without a signer
+	SpendCapMicroUsd *string `json:"spendCapMicroUsd"`
 }
 
 // AutomaticPaymentsRequiredError defines model for AutomaticPaymentsRequiredError.
@@ -5829,8 +5925,11 @@ type AutomaticPaymentsRequiredError struct {
 	HourlySpendMicroUsd string `json:"hourlySpendMicroUsd"`
 	Message             string `json:"message"`
 
-	// Reason Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+	// Reason Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
 	Reason VoucherLimit `json:"reason"`
+
+	// SpendCapMicroUsd The total spending limit of the delegated signer, micro-USD; null without a signer
+	SpendCapMicroUsd *string `json:"spendCapMicroUsd"`
 }
 
 // AutomaticPaymentsRequiredErrorCode Example: automatic_payments_required
@@ -5897,7 +5996,7 @@ type BillingBudgetDtoMode string
 
 // BillingConfig defines model for BillingConfig.
 type BillingConfig struct {
-	// MarkupBasisPoints Markup added on top of the host price of every machine rented from another organization, in basis points of the host price
+	// MarkupBasisPoints Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract
 	MarkupBasisPoints float32 `json:"markupBasisPoints"`
 
 	// MinimumDepositMicroUsd Smallest escrow deposit, micro-USD
@@ -7517,8 +7616,8 @@ type EscrowAccount struct {
 	// ChainId EIP-155 chain id
 	ChainId int `json:"chainId"`
 
-	// DepositRoomMicroUsd Micro-USD the funding wallet can still deposit under the escrow deposit caps; null when deposits are uncapped
-	DepositRoomMicroUsd *string `json:"depositRoomMicroUsd"`
+	// DepositRoomMicroUsd Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent
+	DepositRoomMicroUsd string `json:"depositRoomMicroUsd"`
 
 	// EscrowAddress EIP-55 checksummed address
 	EscrowAddress string `json:"escrowAddress"`
@@ -7628,7 +7727,6 @@ type EscrowSignerGrant struct {
 
 	// HourlyCap Micro-USD per hour the bucket refills at
 	HourlyCap string `json:"hourlyCap"`
-	MaxFeeBps int    `json:"maxFeeBps"`
 
 	// PendingEffectiveAt When the pending lower hourly cap takes effect, on the escrow unfrozen clock
 	PendingEffectiveAt *time.Time `json:"pendingEffectiveAt"`
@@ -7639,6 +7737,15 @@ type EscrowSignerGrant struct {
 
 	// SignerAddress EIP-55 checksummed address
 	SignerAddress string `json:"signerAddress"`
+
+	// SpendCap uint128, micro-USD the key may authorize in total over its life; it can only be raised
+	SpendCap string `json:"spendCap"`
+
+	// SpendRemaining Micro-USD of the total limit left: the spend cap minus what was spent
+	SpendRemaining string `json:"spendRemaining"`
+
+	// Spent Micro-USD the escrow has paid through the key so far
+	Spent string `json:"spent"`
 
 	// Status Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired
 	Status EscrowSignerStatus `json:"status"`
@@ -7657,6 +7764,9 @@ type EscrowSignerStatus string
 type EscrowWindows struct {
 	// ClaimWindowSeconds Seconds vouchers a signer key stamped before its expiry stay claimable after it
 	ClaimWindowSeconds int `json:"claimWindowSeconds"`
+
+	// PayoutChangeDelaySeconds Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it
+	PayoutChangeDelaySeconds int `json:"payoutChangeDelaySeconds"`
 
 	// SignerThawSeconds Seconds a thawing signer stays valid before it can be revoked
 	SignerThawSeconds int `json:"signerThawSeconds"`
@@ -7831,17 +7941,26 @@ type HostMachineEarnings struct {
 	// NextPayoutAt When the machine's next payout is expected: its next settlement check while the payout is due; null while it is not
 	NextPayoutAt *time.Time `json:"nextPayoutAt"`
 
-	// PayoutAddress The key's default payout address as indexed from the escrow; null pays the key itself. Settlements relayed for the machine name the payout wallet in the key's signature instead
+	// PayoutAddress The payout address the escrow pays the key's earnings to, as indexed; null until the machine registers one
 	PayoutAddress *string `json:"payoutAddress"`
 
 	// PayoutDue True when the machine settles on its next check: the net payout reached the payout minimum, or the machine drains or a signer cap holds its vouchers and the payout still exceeds its fee
 	PayoutDue bool `json:"payoutDue"`
+
+	// PayoutEffectiveAt When the pending payout address change takes effect
+	PayoutEffectiveAt *time.Time `json:"payoutEffectiveAt"`
+
+	// PayoutState Where the key's on-chain payout stands against the organization's payout wallet
+	PayoutState MachinePayoutState `json:"payoutState"`
 
 	// PayoutThresholdMicroUsd Pending earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced
 	PayoutThresholdMicroUsd *string `json:"payoutThresholdMicroUsd"`
 
 	// PendingMicroUsd Unclaimed plus credited: everything the next payout withdraws before its relay fee, in micro-USD
 	PendingMicroUsd string `json:"pendingMicroUsd"`
+
+	// PendingPayoutAddress A scheduled change of the payout address, as indexed; the current payout address can cancel it until it takes effect
+	PendingPayoutAddress *string `json:"pendingPayoutAddress"`
 
 	// RelayFeeMicroUsd The relay fee the machine's next payout would pay at the chain's live gas price plus the relay fee margin, in micro-USD; null while the chain cannot be priced
 	RelayFeeMicroUsd *string `json:"relayFeeMicroUsd"`
@@ -7927,6 +8046,26 @@ type HostPayoutPage struct {
 	NextCursor *string      `json:"nextCursor"`
 }
 
+// HostPayoutRegistration defines model for HostPayoutRegistration.
+type HostPayoutRegistration struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Deadline  time.Time `json:"deadline"`
+	Error     *string   `json:"error"`
+
+	// HostAddress EIP-55 checksummed address
+	HostAddress string             `json:"hostAddress"`
+	Id          openapi_types.UUID `json:"id"`
+	Nonce       string             `json:"nonce"`
+
+	// PayoutAddress EIP-55 checksummed address
+	PayoutAddress string                       `json:"payoutAddress"`
+	SettledAt     *time.Time                   `json:"settledAt"`
+	Status        HostPayoutRegistrationStatus `json:"status"`
+}
+
+// HostPayoutRegistrationStatus defines model for HostPayoutRegistrationStatus.
+type HostPayoutRegistrationStatus string
+
 // HostProfile defines model for HostProfile.
 type HostProfile struct {
 	Description *string `json:"description"`
@@ -7951,7 +8090,7 @@ type HostSettlement struct {
 	Items       []HostSettlementItem `json:"items"`
 	Nonce       string               `json:"nonce"`
 
-	// PayoutAddress EIP-55 checksummed address
+	// PayoutAddress The host key's pinned payout address the escrow pays, which equaled the organization's payout wallet when the settlement was accepted
 	PayoutAddress string `json:"payoutAddress"`
 
 	// RelayFeeMicroUsd The relay fee the host signed, micro-USD
@@ -9130,6 +9269,9 @@ type MachineIdentityStatus struct {
 	// PaymentHolds Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them
 	PaymentHolds *MachinePaymentHolds `json:"paymentHolds"`
 
+	// PayoutState Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+	PayoutState MachinePayoutState `json:"payoutState"`
+
 	// Payouts Whether the organization that owns the machine has a payout wallet that can receive its earnings
 	//
 	// Example: ready
@@ -9365,6 +9507,21 @@ type MachinePaymentHolds struct {
 	ObservedAt time.Time `json:"observedAt"`
 }
 
+// MachinePayoutPin defines model for MachinePayoutPin.
+type MachinePayoutPin struct {
+	// Current The payout address the escrow pays the host key's earnings to, as indexed; null before the first registration
+	Current *string `json:"current"`
+
+	// EffectiveAt When the pending change takes effect on its own, unless the current payout address cancels it first
+	EffectiveAt *time.Time `json:"effectiveAt"`
+
+	// Pending A scheduled payout address change, as indexed; null when none is pending
+	Pending *string `json:"pending"`
+}
+
+// MachinePayoutState Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+type MachinePayoutState string
+
 // MachinePlatformArtifact defines model for MachinePlatformArtifact.
 type MachinePlatformArtifact struct {
 	// Capabilities Guest capabilities supplied by the bundle
@@ -9589,7 +9746,7 @@ type MachineSessionDtoTokenType string
 
 // MachineSettlementChannel defines model for MachineSettlementChannel.
 type MachineSettlementChannel struct {
-	// ChannelId The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)
+	// ChannelId The escrow channel id: keccak256(chainId, escrow, customer, host, salt)
 	ChannelId string `json:"channelId"`
 
 	// ChargedAmount What the channel was charged so far, micro-USD
@@ -9609,10 +9766,6 @@ type MachineSettlementChannel struct {
 
 	// CustomerWithdrawalUnlockAt When the customer's pending withdrawal unlocks, on the escrow's unfrozen clock; Snapflow claims the channel before then
 	CustomerWithdrawalUnlockAt *time.Time `json:"customerWithdrawalUnlockAt"`
-	FeeBps                     int        `json:"feeBps"`
-
-	// FeeReceiverAddress EIP-55 checksummed address
-	FeeReceiverAddress string `json:"feeReceiverAddress"`
 
 	// HostAddress The machine's host key the channel pays
 	HostAddress      string             `json:"hostAddress"`
@@ -9635,6 +9788,9 @@ type MachineSettlementChannel struct {
 type MachineSettlementDocument struct {
 	Channels []MachineSettlementChannel `json:"channels"`
 
+	// ClaimDeadline The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains
+	ClaimDeadline *time.Time `json:"claimDeadline"`
+
 	// CreditedAmount The host key's escrow balance from earlier claims, as indexed: a settlement withdraws it together with what it claims, micro-USD
 	CreditedAmount string       `json:"creditedAmount"`
 	Digest         string       `json:"digest"`
@@ -9644,14 +9800,27 @@ type MachineSettlementDocument struct {
 	HostAddress *string `json:"hostAddress"`
 
 	// LatestSettlement The host key's latest settlement
-	LatestSettlement *HostSettlement `json:"latestSettlement"`
-
-	// PayoutAddress The organization's payout wallet: the payout a HostWithdrawal must name
-	PayoutAddress *string `json:"payoutAddress"`
+	LatestSettlement *HostSettlement  `json:"latestSettlement"`
+	Payout           MachinePayoutPin `json:"payout"`
 
 	// PayoutMinimumMicroUsd What a payout must bring the host after its relay fee, micro-USD, before the agent settles; smaller earnings carry over, and Snapflow claims any that near a deadline into the credited balance at its own gas
-	PayoutMinimumMicroUsd string                   `json:"payoutMinimumMicroUsd"`
-	Relayer               MachineSettlementRelayer `json:"relayer"`
+	PayoutMinimumMicroUsd string `json:"payoutMinimumMicroUsd"`
+
+	// PayoutNonce The host key's payoutNonceOf, which its next PayoutAddress commits to; null while the chain is unreachable
+	PayoutNonce *string `json:"payoutNonce"`
+
+	// PayoutRegistration The host key's latest payout registration
+	PayoutRegistration *HostPayoutRegistration `json:"payoutRegistration"`
+
+	// PayoutState Where the host key's on-chain payout stands against the payout wallet: unregistered, registering, pinned, an approved change pending, or a change to another address pending
+	PayoutState MachinePayoutState `json:"payoutState"`
+
+	// PayoutWalletAddress The organization's sanctions-screened payout wallet: the only payout address the host key may register, and the one settlements require the escrow to pay
+	PayoutWalletAddress *string `json:"payoutWalletAddress"`
+
+	// PlatformMarkupBps Snapflow's markup, fixed by the escrow: the escrow takes platformFee(cumulative) = cumulative * markup / (10000 + markup) of each channel's claims as its fee
+	PlatformMarkupBps int                      `json:"platformMarkupBps"`
+	Relayer           MachineSettlementRelayer `json:"relayer"`
 
 	// SchemaVersion Version of this document shape
 	SchemaVersion          int           `json:"schemaVersion"`
@@ -9677,7 +9846,7 @@ type MachineSettlementRelayer struct {
 
 // MachineSignedVoucher defines model for MachineSignedVoucher.
 type MachineSignedVoucher struct {
-	// CumulativeAmount Total the host may claim over the channel, fee included, in USDC base units (micro-USD)
+	// CumulativeAmount Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals
 	CumulativeAmount string `json:"cumulativeAmount"`
 
 	// Customer Paying funding wallet
@@ -9686,13 +9855,7 @@ type MachineSignedVoucher struct {
 	// Digest EIP-712 digest
 	Digest string `json:"digest"`
 
-	// FeeBps Fee share of every claim, in basis points
-	FeeBps int `json:"feeBps"`
-
-	// FeeReceiver EIP-55 checksummed address
-	FeeReceiver string `json:"feeReceiver"`
-
-	// Host Paid host: a machine's host key, or Snapflow's platform receiver
+	// Host Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges
 	Host string `json:"host"`
 
 	// Metadata Commitment to the usage receipt chains of the sandboxes the channel paid for when the voucher was issued
@@ -10216,7 +10379,7 @@ type OrganizationUsageOverview struct {
 
 // PaymentChannel defines model for PaymentChannel.
 type PaymentChannel struct {
-	// ChannelId The escrow channel id: keccak256(chainId, escrow, customer, host, feeReceiver, feeBps, salt)
+	// ChannelId The escrow channel id: keccak256(chainId, escrow, customer, host, salt)
 	ChannelId string `json:"channelId"`
 
 	// ChargedMicroUsd What the channel was charged so far, micro-USD; never less than the latest signed voucher, which binds the customer
@@ -10235,13 +10398,7 @@ type PaymentChannel struct {
 	// CustomerAddress Paying funding wallet
 	CustomerAddress string `json:"customerAddress"`
 
-	// FeeBps Fee share of every claim, in basis points
-	FeeBps int `json:"feeBps"`
-
-	// FeeReceiverAddress EIP-55 checksummed address
-	FeeReceiverAddress string `json:"feeReceiverAddress"`
-
-	// HostAddress Paid host: the machine's host key, or Snapflow's platform receiver for a platform channel
+	// HostAddress Paid host: the machine's host key, or the escrow contract itself for a platform channel, whose claims all go to Snapflow's fees
 	HostAddress string             `json:"hostAddress"`
 	Id          openapi_types.UUID `json:"id"`
 
@@ -10304,7 +10461,7 @@ type PaymentChannelRefund struct {
 
 // PaymentVoucher defines model for PaymentVoucher.
 type PaymentVoucher struct {
-	// Digest EIP-712 digest, equal to the escrow's voucherDigest
+	// Digest EIP-712 digest of the voucher under the escrow domain
 	Digest    string         `json:"digest"`
 	IssuedAt  time.Time      `json:"issuedAt"`
 	Message   VoucherMessage `json:"message"`
@@ -10595,11 +10752,17 @@ type PublicSettlementConfig struct {
 	// ChainId EIP-155 chain id of the settlement chain
 	ChainId PublicSettlementConfigChainId `json:"chainId"`
 
+	// DepositRouterAddress Address of the deposit router that relays permit and authorization deposits and runs auto top-up; customers approve it to spend their USDC
+	DepositRouterAddress string `json:"depositRouterAddress"`
+
 	// EscrowAddress Address of the USDC escrow contract
 	EscrowAddress string `json:"escrowAddress"`
 
-	// FeeReceiverAddress Snapflow's fee receiver, which every voucher Snapflow accepts names
+	// FeeReceiverAddress Snapflow's treasury that the escrow sweeps accrued fees to, read from the escrow
 	FeeReceiverAddress string `json:"feeReceiverAddress"`
+
+	// PlatformMarkupBasisPoints Snapflow's markup on host prices in basis points of the host price, fixed by the escrow contract
+	PlatformMarkupBasisPoints int `json:"platformMarkupBasisPoints"`
 
 	// UsdcAddress Address of the USDC token
 	UsdcAddress string `json:"usdcAddress"`
@@ -10766,6 +10929,21 @@ type RefundDue struct {
 
 	// RefundedMicroUsd What was already refunded on the channel, micro-USD
 	RefundedMicroUsd string `json:"refundedMicroUsd"`
+}
+
+// RegisterPayoutAddress defines model for RegisterPayoutAddress.
+type RegisterPayoutAddress struct {
+	// Deadline Signature deadline in Unix seconds
+	Deadline string `json:"deadline"`
+
+	// Nonce The host key's payoutNonceOf from the settlement document
+	Nonce string `json:"nonce"`
+
+	// PayoutAddress The payout address the host key pins: the organization's payout wallet from the settlement document
+	PayoutAddress string `json:"payoutAddress"`
+
+	// Signature The host key's 65-byte EIP-712 PayoutAddress signature
+	Signature string `json:"signature"`
 }
 
 // RegistryJsonWebKey defines model for RegistryJsonWebKey.
@@ -11566,9 +11744,6 @@ type Settings struct {
 	// MaintenanceMode API requests answer 503 and scheduled jobs stop
 	MaintenanceMode bool `json:"maintenanceMode"`
 
-	// MarkupBasisPoints Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee
-	MarkupBasisPoints float32 `json:"markupBasisPoints"`
-
 	// MaxCpuPerSandbox vCPUs per sandbox
 	MaxCpuPerSandbox float32 `json:"maxCpuPerSandbox"`
 
@@ -11685,9 +11860,6 @@ type SettleMachineChannels struct {
 	// Nonce The host key's hostWithdrawalNonceOf from the document
 	Nonce string `json:"nonce"`
 
-	// PayoutAddress The payout wallet from the settlement document
-	PayoutAddress string `json:"payoutAddress"`
-
 	// RelayFee Relay fee in USDC base units, at least the quote for this many channels
 	RelayFee string `json:"relayFee"`
 
@@ -11709,8 +11881,8 @@ type SignerScope struct {
 	// HourlyCap uint96, micro-USD per hour the key may authorize; its bucket holds at most SIGNER_BURST_HOURS (24) hours of it
 	HourlyCap string `json:"hourlyCap"`
 
-	// MaxFeeBps uint16; the highest voucher fee, in basis points of each claim, the customer consents to
-	MaxFeeBps int `json:"maxFeeBps"`
+	// SpendCap uint128, micro-USD the key may authorize in total over its life; it can only be raised
+	SpendCap string `json:"spendCap"`
 }
 
 // SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
@@ -12310,9 +12482,6 @@ type UpdateSettings struct {
 	// MachineSerialConsoleEnabled Let hosts attach to serial consoles
 	MachineSerialConsoleEnabled *bool `json:"machineSerialConsoleEnabled,omitempty"`
 
-	// MarkupBasisPoints Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee
-	MarkupBasisPoints *float32 `json:"markupBasisPoints,omitempty"`
-
 	// MaxCpuPerSandbox vCPUs per sandbox
 	MaxCpuPerSandbox *float32 `json:"maxCpuPerSandbox,omitempty"`
 
@@ -12636,24 +12805,18 @@ type VoucherDelegation struct {
 	Windows              EscrowWindows `json:"windows"`
 }
 
-// VoucherLimit Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, or its hourly limit is below the running sandboxes
+// VoucherLimit Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
 type VoucherLimit string
 
 // VoucherMessage defines model for VoucherMessage.
 type VoucherMessage struct {
-	// CumulativeAmount Total the host may claim over the channel, fee included, in USDC base units (micro-USD)
+	// CumulativeAmount Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals
 	CumulativeAmount string `json:"cumulativeAmount"`
 
 	// Customer Paying funding wallet
 	Customer string `json:"customer"`
 
-	// FeeBps Fee share of every claim, in basis points
-	FeeBps int `json:"feeBps"`
-
-	// FeeReceiver EIP-55 checksummed address
-	FeeReceiver string `json:"feeReceiver"`
-
-	// Host Paid host: a machine's host key, or Snapflow's platform receiver
+	// Host Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges
 	Host string `json:"host"`
 
 	// Metadata Commitment to the usage receipt chains of the sandboxes the channel paid for when the voucher was issued
@@ -13962,6 +14125,9 @@ type ReportMachineObservedStatusJSONRequestBody = MachineObservedStatusReportDto
 
 // CreateMachineSessionJSONRequestBody defines body for CreateMachineSession for application/json ContentType.
 type CreateMachineSessionJSONRequestBody = CreateMachineSessionDto
+
+// RegisterMachinePayoutAddressJSONRequestBody defines body for RegisterMachinePayoutAddress for application/json ContentType.
+type RegisterMachinePayoutAddressJSONRequestBody = RegisterPayoutAddress
 
 // SettleMachineChannelsJSONRequestBody defines body for SettleMachineChannels for application/json ContentType.
 type SettleMachineChannelsJSONRequestBody = SettleMachineChannels
@@ -16688,14 +16854,22 @@ type ClientInterface interface {
 	// GetMachineHostSettings performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
 	GetMachineHostSettings(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetMachineSettlementChannels performs a GET /machines/settlement/v4/channels (the `GetMachineSettlementChannels` operationId) request.
+	// GetMachineSettlementChannels performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
 	GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SettleMachineChannelsWithBody performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request,
+	// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+	// with any type of body and a specified content type.
+	RegisterMachinePayoutAddressWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RegisterMachinePayoutAddress performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+	// Takes a body of the `application/json` content type.
+	RegisterMachinePayoutAddress(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SettleMachineChannelsWithBody performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
 	// with any type of body and a specified content type.
 	SettleMachineChannelsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// SettleMachineChannels performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request.
+	// SettleMachineChannels performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
 	// Takes a body of the `application/json` content type.
 	SettleMachineChannels(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21055,7 +21229,7 @@ func (c *Client) GetMachineHostSettings(ctx context.Context, params *GetMachineH
 	return c.Client.Do(req)
 }
 
-// GetMachineSettlementChannels performs a GET /machines/settlement/v4/channels (the `GetMachineSettlementChannels` operationId) request.
+// GetMachineSettlementChannels performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
 func (c *Client) GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMachineSettlementChannelsRequest(c.Server, params)
 	if err != nil {
@@ -21068,7 +21242,35 @@ func (c *Client) GetMachineSettlementChannels(ctx context.Context, params *GetMa
 	return c.Client.Do(req)
 }
 
-// SettleMachineChannelsWithBody performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request,
+// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) RegisterMachinePayoutAddressWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRegisterMachinePayoutAddressRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RegisterMachinePayoutAddress performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) RegisterMachinePayoutAddress(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRegisterMachinePayoutAddressRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SettleMachineChannelsWithBody performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
 // with any type of body and a specified content type.
 func (c *Client) SettleMachineChannelsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSettleMachineChannelsRequestWithBody(c.Server, contentType, body)
@@ -21082,7 +21284,7 @@ func (c *Client) SettleMachineChannelsWithBody(ctx context.Context, contentType 
 	return c.Client.Do(req)
 }
 
-// SettleMachineChannels performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request.
+// SettleMachineChannels performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
 // Takes a body of the `application/json` content type.
 func (c *Client) SettleMachineChannels(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSettleMachineChannelsRequest(c.Server, body)
@@ -31427,7 +31629,7 @@ func NewGetMachineSettlementChannelsRequest(server string, params *GetMachineSet
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/machines/settlement/v4/channels")
+	operationPath := fmt.Sprintf("/machines/settlement/v5/channels")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -31487,6 +31689,46 @@ func NewGetMachineSettlementChannelsRequest(server string, params *GetMachineSet
 	return req, nil
 }
 
+// NewRegisterMachinePayoutAddressRequest calls the generic RegisterMachinePayoutAddress builder with application/json body
+func NewRegisterMachinePayoutAddressRequest(server string, body RegisterMachinePayoutAddressJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRegisterMachinePayoutAddressRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRegisterMachinePayoutAddressRequestWithBody constructs an http.Request for the RegisterMachinePayoutAddress method, with any body, and a specified content type
+func NewRegisterMachinePayoutAddressRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/machines/settlement/v5/payout-address")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSettleMachineChannelsRequest calls the generic SettleMachineChannels builder with application/json body
 func NewSettleMachineChannelsRequest(server string, body SettleMachineChannelsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -31507,7 +31749,7 @@ func NewSettleMachineChannelsRequestWithBody(server string, contentType string, 
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/machines/settlement/v4/settlements")
+	operationPath := fmt.Sprintf("/machines/settlement/v5/settlements")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -39477,18 +39719,28 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMachineHostSettingsWithResponse(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*GetMachineHostSettingsResult, error)
 
-	// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v4/channels (the `GetMachineSettlementChannels` operationId) request.
+	// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error)
 
-	// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request,
+	// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RegisterMachinePayoutAddressWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error)
+
+	// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	RegisterMachinePayoutAddressWithResponse(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error)
+
+	// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
 	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	SettleMachineChannelsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error)
 
-	// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request.
+	// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	SettleMachineChannelsWithResponse(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error)
 
@@ -46942,6 +47194,47 @@ func (r GetMachineSettlementChannelsResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetMachineSettlementChannelsResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RegisterMachinePayoutAddressResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *HostPayoutRegistration
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RegisterMachinePayoutAddressResult) GetJSON202() *HostPayoutRegistration {
+	return r.JSON202
+}
+
+// GetBody returns the raw response body bytes
+func (r RegisterMachinePayoutAddressResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RegisterMachinePayoutAddressResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RegisterMachinePayoutAddressResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RegisterMachinePayoutAddressResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -55588,7 +55881,7 @@ func (c *ClientWithResponses) GetMachineHostSettingsWithResponse(ctx context.Con
 	return ParseGetMachineHostSettingsResult(rsp)
 }
 
-// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v4/channels (the `GetMachineSettlementChannels` operationId) request.
+// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v5/channels (the `GetMachineSettlementChannels` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error) {
@@ -55599,7 +55892,29 @@ func (c *ClientWithResponses) GetMachineSettlementChannelsWithResponse(ctx conte
 	return ParseGetMachineSettlementChannelsResult(rsp)
 }
 
-// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request,
+// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RegisterMachinePayoutAddressWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error) {
+	rsp, err := c.RegisterMachinePayoutAddressWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRegisterMachinePayoutAddressResult(rsp)
+}
+
+// RegisterMachinePayoutAddressWithResponse performs a POST /machines/settlement/v5/payout-address (the `RegisterMachinePayoutAddress` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RegisterMachinePayoutAddressWithResponse(ctx context.Context, body RegisterMachinePayoutAddressJSONRequestBody, reqEditors ...RequestEditorFn) (*RegisterMachinePayoutAddressResult, error) {
+	rsp, err := c.RegisterMachinePayoutAddress(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRegisterMachinePayoutAddressResult(rsp)
+}
+
+// SettleMachineChannelsWithBodyWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request,
 // with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -55611,7 +55926,7 @@ func (c *ClientWithResponses) SettleMachineChannelsWithBodyWithResponse(ctx cont
 	return ParseSettleMachineChannelsResult(rsp)
 }
 
-// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v4/settlements (the `SettleMachineChannels` operationId) request.
+// SettleMachineChannelsWithResponse performs a POST /machines/settlement/v5/settlements (the `SettleMachineChannels` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) SettleMachineChannelsWithResponse(ctx context.Context, body SettleMachineChannelsJSONRequestBody, reqEditors ...RequestEditorFn) (*SettleMachineChannelsResult, error) {
 	rsp, err := c.SettleMachineChannels(ctx, body, reqEditors...)
@@ -61899,6 +62214,44 @@ func ParseGetMachineSettlementChannelsResult(rsp *http.Response) (*GetMachineSet
 		response.JSON200 = &dest
 
 	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseRegisterMachinePayoutAddressResult parses an HTTP response from a RegisterMachinePayoutAddressWithResponse call
+func ParseRegisterMachinePayoutAddressResult(rsp *http.Response) (*RegisterMachinePayoutAddressResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RegisterMachinePayoutAddressResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest HostPayoutRegistration
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case rsp.StatusCode == 403:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
+		break // No content-type
+
+	case rsp.StatusCode == 422:
 		break // No content-type
 
 	case rsp.StatusCode == 503:

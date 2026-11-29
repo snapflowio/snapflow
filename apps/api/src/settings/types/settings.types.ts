@@ -32,7 +32,6 @@ export function toSettingsSnapshot(settings: Settings): SettingsSnapshot {
 		machineSerialConsoleEnabled: settings.machineSerialConsoleEnabled,
 		minimumMachineReleaseVersion: settings.minimumMachineReleaseVersion,
 		publicIngressEnabled: settings.publicIngressEnabled,
-		markupBasisPoints: settings.markupBasisPoints,
 		priceLockDays: settings.priceLockDays,
 		startWaitMinutes: settings.startWaitMinutes,
 		exposureCeilingProbationaryCents: settings.exposureCeilingProbationaryCents,

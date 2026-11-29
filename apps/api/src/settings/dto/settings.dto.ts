@@ -11,7 +11,6 @@ import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
 import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-import { MAXIMUM_MARKUP_BASIS_POINTS } from '../../settlement/constants/settlement.constants';
 import {
 	AbuseEnforcementMode,
 	DrainingMode,
@@ -76,13 +75,6 @@ export class SettingsDto {
 
 	@ApiProperty({ description: 'Allow public (unauthenticated) exposures' })
 	publicIngressEnabled: boolean;
-
-	@ApiProperty({
-		description:
-			"Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee",
-		maximum: MAXIMUM_MARKUP_BASIS_POINTS,
-	})
-	markupBasisPoints: number;
 
 	@ApiProperty({
 		description:

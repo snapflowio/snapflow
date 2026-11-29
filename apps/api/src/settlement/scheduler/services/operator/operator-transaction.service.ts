@@ -24,10 +24,6 @@ import { errorMessage } from '../../../../common/utils/error/error.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import {
-	CLAIM_FAILURE_OTHER,
-	CLAIM_FAILURE_REASONS,
-} from '../../../constants/escrow.constants';
-import {
 	SETTLEMENT_PUBLIC_CLIENT,
 	SETTLEMENT_RELAYER_WALLET,
 } from '../../../constants/settlement.constants';
@@ -36,6 +32,7 @@ import { SettlementTransaction } from '../../../entities/settlement-transaction.
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
 import { SettlementTransactionStatus } from '../../../enums/settlement-transaction-status.enum';
 import type { RelayerWallet } from '../../../providers/relayer-wallet.provider';
+import { HostPayoutRegistrationService } from '../../../services/payouts/host-payout-registration.service';
 import { HostSettlementOutcomeService } from '../../../services/settlements/host-settlement-outcome.service';
 import { WalletTransactionOutcomeService } from '../../../services/wallets/wallet-transaction-outcome.service';
 import type {
@@ -43,6 +40,7 @@ import type {
 	OperatorCall,
 	OperatorTransactionSubject,
 } from '../../../types/operator-transaction.types';
+import { claimFailureOf } from '../../../utils/escrow/claim-failure.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { pointSettlementTransactionAt } from '../../../utils/escrow/settlement-transaction-hash.util';
 import { RelayerRepricingService } from './relayer-repricing.service';
@@ -77,6 +75,7 @@ export class OperatorTransactionService {
 		private readonly config: TypedConfigService,
 		private readonly walletOutcomes: WalletTransactionOutcomeService,
 		private readonly settlementOutcomes: HostSettlementOutcomeService,
+		private readonly payoutRegistrations: HostPayoutRegistrationService,
 		private readonly repricing: RelayerRepricingService
 	) {}
 
@@ -175,6 +174,7 @@ export class OperatorTransactionService {
 				}
 				await this.walletOutcomes.settle(manager, current);
 				await this.settlementOutcomes.settle(manager, current);
+				await this.payoutRegistrations.settle(manager, current);
 			});
 		}
 	}
@@ -317,8 +317,7 @@ export class OperatorTransactionService {
 				);
 			}
 			attempt.paidMicroUsd = result.args.paid.toString();
-			attempt.failure =
-				CLAIM_FAILURE_REASONS[result.args.reason] ?? CLAIM_FAILURE_OTHER;
+			attempt.failure = claimFailureOf(result.args.reason);
 		});
 	}
 }

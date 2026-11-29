@@ -12,6 +12,7 @@ import { type Address, getAddress, isAddressEqual } from 'viem';
 import type { WalletCallContext } from './wallet-call-policy.util';
 import {
 	type DecodedWalletCall,
+	type DepositRouterCall,
 	decodedWalletCalls,
 	type EscrowCall,
 	type SafeOwnerCall,
@@ -20,18 +21,21 @@ import {
 
 type CounterpartyContext = Pick<
 	WalletCallContext,
-	'safe' | 'usdc' | 'escrow' | 'relayer' | 'delegatedSigner'
+	'safe' | 'usdc' | 'escrow' | 'depositRouter' | 'relayer' | 'delegatedSigner'
 >;
 
 function escrowCounterparties(call: EscrowCall): Address[] {
 	switch (call.functionName) {
 		case 'depositFor':
-		case 'setAutoTopUp':
 		case 'authorizeSigner':
 			return [call.args[0]];
 		default:
 			return [];
 	}
+}
+
+function routerCounterparties(call: DepositRouterCall): Address[] {
+	return call.functionName === 'setAutoTopUp' ? [call.args[0]] : [];
 }
 
 function ownerCounterparties(call: SafeOwnerCall): Address[] {
@@ -53,6 +57,8 @@ function counterparties(decoded: DecodedWalletCall | null): Address[] {
 				: [];
 		case WalletCallTarget.ESCROW:
 			return escrowCounterparties(decoded.call);
+		case WalletCallTarget.DEPOSIT_ROUTER:
+			return routerCounterparties(decoded.call);
 		case WalletCallTarget.SAFE:
 			return ownerCounterparties(decoded.call);
 		default:
@@ -68,6 +74,7 @@ export function walletCallCounterparties(
 	const own = [
 		context.safe,
 		context.escrow,
+		context.depositRouter,
 		context.relayer,
 		...(context.delegatedSigner ? [context.delegatedSigner] : []),
 		...snapflowOwned,

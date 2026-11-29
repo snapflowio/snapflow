@@ -9,16 +9,18 @@
 
 import { Module } from '@nestjs/common';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
+import { SettingsModule } from '../settings/settings.module';
 import { SETTLEMENT_PUBLIC_CLIENT } from './constants/settlement.constants';
 import { chainClientProvider } from './providers/chain-client.provider';
 import { SettlementAlertService } from './services/alerts/settlement-alert.service';
 import { ChainIdentityCheckService } from './services/chain/chain-identity-check.service';
+import { EscrowTermsService } from './services/chain/escrow-terms.service';
 import { ChainClockService } from './services/escrow/chain-clock.service';
 import { EscrowLogReaderService } from './services/escrow/escrow-log-reader.service';
 import { SafeWalletChainService } from './services/wallets/safe-wallet-chain.service';
 
 @Module({
-	imports: [RedisConnectionModule],
+	imports: [RedisConnectionModule, SettingsModule],
 	providers: [
 		chainClientProvider,
 		ChainClockService,
@@ -26,12 +28,14 @@ import { SafeWalletChainService } from './services/wallets/safe-wallet-chain.ser
 		SafeWalletChainService,
 		SettlementAlertService,
 		ChainIdentityCheckService,
+		EscrowTermsService,
 	],
 	exports: [
 		SETTLEMENT_PUBLIC_CLIENT,
 		ChainClockService,
 		ChainIdentityCheckService,
 		EscrowLogReaderService,
+		EscrowTermsService,
 		SafeWalletChainService,
 		SettlementAlertService,
 	],

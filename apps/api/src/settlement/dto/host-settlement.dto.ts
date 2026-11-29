@@ -9,13 +9,7 @@
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts';
-import {
-	ArrayMaxSize,
-	ArrayUnique,
-	IsArray,
-	IsEthereumAddress,
-	Matches,
-} from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, Matches } from 'class-validator';
 import type { Address, Hash, Hex } from 'viem';
 import { MACHINE_HOST_SIGNATURE_PATTERN } from '../../machine/constants/machine-registration.constants';
 import {
@@ -57,7 +51,11 @@ export class HostSettlementDto {
 	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
 	hostAddress: Address;
 
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
+	@ApiProperty({
+		...EVM_ADDRESS_API_PROPERTY,
+		description:
+			"The host key's pinned payout address the escrow pays, which equaled the organization's payout wallet when the settlement was accepted",
+	})
 	payoutAddress: Address;
 
 	@ApiProperty({
@@ -123,13 +121,6 @@ export class SettleMachineChannelsDto {
 	@ArrayUnique()
 	@Matches(EVM_HASH_PATTERN, { each: true })
 	channelIds: Hex[];
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The payout wallet from the settlement document',
-	})
-	@IsEthereumAddress()
-	payoutAddress: Address;
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,

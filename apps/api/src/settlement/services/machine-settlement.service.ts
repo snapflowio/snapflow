@@ -33,6 +33,7 @@ import { HOST_WITHDRAWAL_SIGNATURE_SECONDS } from '../constants/host-settlement.
 import { MACHINE_SETTLEMENT_DOCUMENT_VERSION } from '../constants/payment-channel.constants';
 import { EscrowWindowsDto } from '../dto/escrow.dto';
 import { EscrowDomainDto } from '../dto/escrow-domain.dto';
+import { HostPayoutRegistrationDto } from '../dto/host-payout-registration.dto';
 import { HostSettlementDto } from '../dto/host-settlement.dto';
 import type {
 	MachineRelayFeeQuoteDto,
@@ -47,17 +48,23 @@ import { HostSettlement } from '../entities/host-settlement.entity';
 import { PaymentChannel } from '../entities/payment-channel.entity';
 import { PaymentChannelCharge } from '../entities/payment-channel-charge.entity';
 import type { PaymentVoucher } from '../entities/payment-voucher.entity';
+import { earliestClaimDeadline } from '../queries/claim-deadline.query';
 import { currentHostKey } from '../queries/host-keys.query';
 import {
 	latestVouchers,
 	VoucherSelection,
 } from '../queries/latest-vouchers.query';
+import {
+	latestPayoutRegistration,
+	registeringHosts,
+} from '../queries/payout-registrations.query';
 import { readyPayoutWallet } from '../queries/payout-wallet.query';
 import type { EscrowIdentity } from '../types/escrow.types';
 import { microUsd } from '../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../utils/escrow/escrow-identity.util';
+import { machinePayoutState } from '../utils/payouts/effective-payout.util';
+import { EscrowTermsService } from './chain/escrow-terms.service';
 import { ChainClockService } from './escrow/chain-clock.service';
-import { EscrowPolicyService } from './escrow/escrow-policy.service';
 import { RelayFeeQuoteService } from './relay/relay-fee-quote.service';
 import { HostSettlementChainService } from './settlements/host-settlement-chain.service';
 
@@ -65,7 +72,15 @@ const DIGEST_ALGORITHM = 'sha256';
 const DIGEST_ENCODING = 'hex';
 const ZERO = '0';
 
-type StableDocument = Omit<MachineSettlementDocumentDto, 'digest'>;
+type StableDocument = Omit<
+	MachineSettlementDocumentDto,
+	'digest' | 'payoutNonce'
+>;
+
+interface DocumentChannel {
+	channel: MachineSettlementChannelDto;
+	unclaimedVoucherId: string | null;
+}
 
 @Injectable()
 export class MachineSettlementService {
@@ -75,7 +90,7 @@ export class MachineSettlementService {
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
 		private readonly settings: SettingsService,
-		private readonly escrowPolicy: EscrowPolicyService,
+		private readonly escrowTerms: EscrowTermsService,
 		private readonly quotes: RelayFeeQuoteService,
 		private readonly settlementChain: HostSettlementChainService,
 		private readonly chainClock: ChainClockService
@@ -95,22 +110,62 @@ export class MachineSettlementService {
 					{ orderBy: { createdAt: QueryOrder.DESC } }
 				)
 			: null;
+		const payoutWalletAddress = await readyPayoutWallet(
+			manager,
+			machine.organizationId
+		);
+		const account = hostAddress
+			? await manager.findOne(EscrowAccount, {
+					...escrow,
+					address: hostAddress,
+				})
+			: null;
+		const registration = hostAddress
+			? await latestPayoutRegistration(manager, escrow, hostAddress)
+			: null;
+		const channels = hostAddress
+			? await this.channels(manager, escrow, machine.id, hostAddress)
+			: [];
 		const document: StableDocument = {
 			schemaVersion: MACHINE_SETTLEMENT_DOCUMENT_VERSION,
 			domain: EscrowDomainDto.from(
 				escrowDomain(escrow.chainId, escrow.contractAddress)
 			),
-			windows: EscrowWindowsDto.from(await this.escrowPolicy.policy()),
+			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
 			voucherIntervalSeconds: settings.voucherIntervalSeconds,
 			voucherGraceIntervals: settings.voucherGraceIntervals,
 			hostAddress,
-			payoutAddress: await readyPayoutWallet(manager, machine.organizationId),
+			payoutWalletAddress,
+			payout: {
+				current: account?.payoutAddress ?? null,
+				pending: account?.pendingPayoutAddress ?? null,
+				effectiveAt: account?.payoutEffectiveAt ?? null,
+			},
+			payoutState: machinePayoutState({
+				account,
+				payoutWallet: payoutWalletAddress,
+				registering: hostAddress
+					? (await registeringHosts(manager, escrow, [hostAddress])).has(
+							hostAddress
+						)
+					: false,
+				now: await this.chainClock.now(),
+			}),
+			payoutRegistration: registration
+				? HostPayoutRegistrationDto.from(registration)
+				: null,
+			claimDeadline: await earliestClaimDeadline(
+				manager,
+				escrow,
+				channels.flatMap(({ unclaimedVoucherId }) =>
+					unclaimedVoucherId ? [unclaimedVoucherId] : []
+				)
+			),
+			platformMarkupBps: this.escrowTerms.platformMarkupBps,
 			payoutMinimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
 			).toString(),
-			creditedAmount: hostAddress
-				? await this.credited(manager, escrow, hostAddress)
-				: ZERO,
+			creditedAmount: account?.hostBalanceMicroUsd ?? ZERO,
 			relayer: {
 				address: this.config.get('settlement.relayerAddress'),
 				maxBatchSize: MAX_BATCH_SIZE,
@@ -120,22 +175,37 @@ export class MachineSettlementService {
 			latestSettlement: latestSettlement
 				? HostSettlementDto.from(latestSettlement)
 				: null,
-			channels: hostAddress
-				? await this.channels(manager, escrow, machine.id, hostAddress)
-				: [],
+			channels: channels.map(({ channel }) => channel),
 		};
-		if (document.payoutAddress === null) {
+		if (document.payoutWalletAddress === null) {
 			await this.notifyPayoutWalletMissing(manager, machine, document.channels);
 		}
 		const digest = createHash(DIGEST_ALGORITHM)
 			.update(canonicalJson(document))
 			.digest(DIGEST_ENCODING);
-		const quote = hostAddress ? await this.quote(hostAddress) : null;
+		const [quote, payoutNonce] = hostAddress
+			? await Promise.all([
+					this.quote(hostAddress),
+					this.payoutNonce(hostAddress),
+				])
+			: [null, null];
 		return {
 			digest,
 			...document,
+			payoutNonce,
 			relayer: { ...document.relayer, quote },
 		};
+	}
+
+	private async payoutNonce(hostAddress: Address): Promise<string | null> {
+		try {
+			return (await this.settlementChain.payoutNonce(hostAddress)).toString();
+		} catch (error) {
+			this.logger.warn(
+				`Serving the settlement document without a payout nonce: ${errorMessage(error)}`
+			);
+			return null;
+		}
 	}
 
 	private async notifyPayoutWalletMissing(
@@ -173,7 +243,7 @@ export class MachineSettlementService {
 		escrow: EscrowIdentity,
 		machineId: string,
 		hostAddress: Address
-	): Promise<MachineSettlementChannelDto[]> {
+	): Promise<DocumentChannel[]> {
 		const channels = (
 			await manager.find(
 				PaymentChannel,
@@ -209,55 +279,64 @@ export class MachineSettlementService {
 			const voucher = signed.get(channel.id);
 			const customer = accounts.get(channel.customerAddress);
 			return {
-				paymentChannelId: channel.id,
-				channelId: channel.channelId,
-				customerAddress: channel.customerAddress,
-				hostAddress: channel.hostAddress,
-				feeReceiverAddress: channel.feeReceiverAddress,
-				feeBps: channel.feeBps,
-				salt: channel.salt,
-				signingMode: channel.signingMode,
-				sandboxes: placementPrices
-					.filter(({ paymentChannelId }) => paymentChannelId === channel.id)
-					.map((placementPrice) => ({
-						sandboxId: placementPrice.sandboxId,
-						placementPriceId: placementPrice.placementPriceId,
-						endedAt: placementPrice.endedAt,
-					})),
-				chargedAmount: channel.chargedMicroUsd,
-				claimedAmount: channel.claimedMicroUsd,
-				coveredAt: channel.coveredAt,
-				voucherLimit: channel.voucherError,
-				voucher:
-					voucher?.signature && voucher.signerAddress
-						? {
-								...VoucherMessageDto.from(channel, voucher),
-								sequence: voucher.sequence,
-								digest: voucher.digest,
-								signer: voucher.signerAddress,
-								signature: voucher.signature,
-							}
+				unclaimedVoucherId:
+					voucher?.signature &&
+					microUsd(voucher.cumulativeMicroUsd) >
+						microUsd(channel.claimedMicroUsd)
+						? voucher.id
 						: null,
-				signer: voucher?.signerAddress
-					? this.signerState(channel, voucher.signerAddress, signers)
-					: null,
-				customerPendingAmount: customer?.pendingMicroUsd ?? ZERO,
-				customerWithdrawalUnlockAt: customer?.withdrawalUnlockAt ?? null,
+				channel: this.channel(
+					channel,
+					voucher,
+					customer,
+					placementPrices,
+					signers
+				),
 			};
 		});
 	}
 
-	private async credited(
-		manager: EntityManager,
-		escrow: EscrowIdentity,
-		hostAddress: Address
-	): Promise<string> {
-		const account = await manager.findOne(
-			EscrowAccount,
-			{ ...escrow, address: hostAddress },
-			{ fields: ['hostBalanceMicroUsd'] }
-		);
-		return account?.hostBalanceMicroUsd ?? ZERO;
+	private channel(
+		channel: PaymentChannel,
+		voucher: PaymentVoucher | undefined,
+		customer: EscrowAccount | undefined,
+		placementPrices: readonly PaymentChannelCharge[],
+		signers: ReadonlyMap<Address, EscrowSigner>
+	): MachineSettlementChannelDto {
+		return {
+			paymentChannelId: channel.id,
+			channelId: channel.channelId,
+			customerAddress: channel.customerAddress,
+			hostAddress: channel.hostAddress,
+			salt: channel.salt,
+			signingMode: channel.signingMode,
+			sandboxes: placementPrices
+				.filter(({ paymentChannelId }) => paymentChannelId === channel.id)
+				.map((placementPrice) => ({
+					sandboxId: placementPrice.sandboxId,
+					placementPriceId: placementPrice.placementPriceId,
+					endedAt: placementPrice.endedAt,
+				})),
+			chargedAmount: channel.chargedMicroUsd,
+			claimedAmount: channel.claimedMicroUsd,
+			coveredAt: channel.coveredAt,
+			voucherLimit: channel.voucherError,
+			voucher:
+				voucher?.signature && voucher.signerAddress
+					? {
+							...VoucherMessageDto.from(channel, voucher),
+							sequence: voucher.sequence,
+							digest: voucher.digest,
+							signer: voucher.signerAddress,
+							signature: voucher.signature,
+						}
+					: null,
+			signer: voucher?.signerAddress
+				? this.signerState(channel, voucher.signerAddress, signers)
+				: null,
+			customerPendingAmount: customer?.pendingMicroUsd ?? ZERO,
+			customerWithdrawalUnlockAt: customer?.withdrawalUnlockAt ?? null,
+		};
 	}
 
 	private async quote(

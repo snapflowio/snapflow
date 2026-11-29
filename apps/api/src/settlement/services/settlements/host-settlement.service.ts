@@ -15,6 +15,7 @@ import {
 	UnprocessableEntityException,
 } from '@nestjs/common';
 import {
+	effectivePayout,
 	escrowDomain,
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
@@ -50,11 +51,11 @@ import { readyPayoutWallet } from '../../queries/payout-wallet.query';
 import { settlementClaims } from '../../queries/settlement-claims.query';
 import type { HostSettlementItem } from '../../types/host-settlement.types';
 import { withSettlementChain } from '../../utils/chain-error.util';
-import { microUsd } from '../../utils/escrow/escrow-amount.util';
+import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import {
-	hostShare,
+	hostShareBetween,
 	isSignerCapped,
 	netPayout,
 	payoutDue,
@@ -63,6 +64,7 @@ import {
 	hostSettlementCalldata,
 	settlementItem,
 } from '../../utils/settlements/host-settlement-call.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { HostSettlementChainService } from './host-settlement-chain.service';
 
@@ -92,7 +94,8 @@ export class HostSettlementService {
 		private readonly chain: HostSettlementChainService,
 		private readonly wakes: ControlWakeService,
 		private readonly settings: SettingsService,
-		private readonly chainClock: ChainClockService
+		private readonly chainClock: ChainClockService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async settle(
@@ -107,7 +110,9 @@ export class HostSettlementService {
 				message: 'The machine has not enrolled a host key',
 			});
 		}
-		const payout = await this.requestedPayout(manager, machine, input);
+		const payout = await withSettlementChain(this.logger, () =>
+			this.pinnedPayout(manager, machine, host)
+		);
 		const deadline = await this.checkedDeadline(input.deadline);
 		const relayFee = BigInt(input.relayFee);
 		if (relayFee > MAX_RELAY_FEE) {
@@ -128,7 +133,6 @@ export class HostSettlementService {
 		});
 		const withdrawal: HostWithdrawal = {
 			host,
-			payout,
 			relayer: this.config.get('settlement.relayerAddress'),
 			relayFee,
 			nonce: BigInt(input.nonce),
@@ -156,10 +160,10 @@ export class HostSettlementService {
 		return HostSettlementDto.from(settlement);
 	}
 
-	private async requestedPayout(
+	private async pinnedPayout(
 		manager: EntityManager,
 		machine: Pick<Machine, 'organizationId'>,
-		input: SettleMachineChannelsDto
+		host: Address
 	): Promise<Address> {
 		const wallet = await readyPayoutWallet(manager, machine.organizationId);
 		if (!wallet) {
@@ -168,14 +172,29 @@ export class HostSettlementService {
 				message: 'The organization has no usable payout wallet',
 			});
 		}
-		if (!isAddressEqual(wallet, input.payoutAddress)) {
+		const [pin, now] = await Promise.all([
+			this.chain.payoutPin(host),
+			this.chainClock.now(),
+		]);
+		const pinned = effectivePayout(pin, chainSeconds(now));
+		if (pinned === null) {
 			throw new ConflictException({
-				code: HostSettlementErrorCode.PAYOUT_NOT_REQUESTED,
-				message: "The payout address is not the organization's payout wallet",
+				code: HostSettlementErrorCode.PAYOUT_UNREGISTERED,
+				message:
+					'The host key has not registered a payout address in the escrow yet',
 				payoutWalletAddress: wallet,
 			});
 		}
-		return getAddress(wallet);
+		if (!isAddressEqual(pinned, wallet)) {
+			throw new ConflictException({
+				code: HostSettlementErrorCode.PAYOUT_NOT_PINNED,
+				message:
+					"The escrow pays the host key to an address other than the organization's payout wallet",
+				payoutWalletAddress: wallet,
+				pinnedPayoutAddress: pinned,
+			});
+		}
+		return getAddress(pinned);
 	}
 
 	private async checkedDeadline(deadline: string): Promise<Date> {
@@ -281,9 +300,11 @@ export class HostSettlementService {
 				return [];
 			}
 			const item = settlementItem(channel, voucher);
-			earnedMicroUsd += hostShare(
-				microUsd(item.maxAmountMicroUsd),
-				channel.feeBps
+			const claimed = microUsd(channel.claimedMicroUsd);
+			earnedMicroUsd += hostShareBetween(
+				claimed,
+				claimed + microUsd(item.maxAmountMicroUsd),
+				this.escrowTerms.platformMarkupBps
 			);
 			return [item];
 		});
@@ -327,7 +348,10 @@ export class HostSettlementService {
 		signature: Hex,
 		items: readonly HostSettlementItem[]
 	): Promise<void> {
-		const nonce = await this.chain.withdrawalNonce(withdrawal.host);
+		const [nonce, claimRoom] = await Promise.all([
+			this.chain.withdrawalNonce(withdrawal.host),
+			this.chain.claimRoom(withdrawal.host),
+		]);
 		if (nonce !== withdrawal.nonce) {
 			throw new ConflictException({
 				code: HostSettlementErrorCode.NONCE_STALE,
@@ -335,15 +359,17 @@ export class HostSettlementService {
 				nonce: nonce.toString(),
 			});
 		}
+		if (items.length > 0 && claimRoom.room === 0n) {
+			throw new ConflictException({
+				code: HostSettlementErrorCode.CLAIM_LIMIT_REACHED,
+				message:
+					"The escrow's hourly claim limit is used up for this host; claim again in the next hour or withdraw only what is credited",
+			});
+		}
 		const simulation = await this.chain.simulate(
 			hostSettlementCalldata(
-				{
-					hostAddress: withdrawal.host,
-					payoutAddress: withdrawal.payout,
-					relayFeeMicroUsd: withdrawal.relayFee.toString(),
-					deadline: chainTimestamp(withdrawal.deadline),
-					signature,
-				},
+				withdrawal,
+				signature,
 				await settlementClaims(manager, items)
 			),
 			items.length

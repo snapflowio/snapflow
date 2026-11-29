@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { feeOf } from '@snapflow/contracts';
+import { platformFeeBetween } from '@snapflow/contracts';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
 import { maxBigInt } from '../escrow/escrow-amount.util';
@@ -20,14 +20,29 @@ export interface PayoutCandidate {
 	signerCapped: boolean;
 }
 
+const SIGNER_LIMITS: ReadonlySet<VoucherLimit> = new Set([
+	VoucherLimit.SIGNER_CAP,
+	VoucherLimit.SIGNER_BUDGET,
+]);
+
 export function isSignerCapped(
 	channel: Pick<PaymentChannel, 'voucherError'>
 ): boolean {
-	return channel.voucherError === VoucherLimit.SIGNER_CAP;
+	return (
+		channel.voucherError !== null && SIGNER_LIMITS.has(channel.voucherError)
+	);
 }
 
-export function hostShare(amountMicroUsd: bigint, feeBps: number): bigint {
-	return amountMicroUsd - feeOf(amountMicroUsd, feeBps);
+export function hostShareBetween(
+	claimedBefore: bigint,
+	claimedAfter: bigint,
+	markupBps: number
+): bigint {
+	return (
+		claimedAfter -
+		claimedBefore -
+		platformFeeBetween(claimedBefore, claimedAfter, markupBps)
+	);
 }
 
 export function netPayout(

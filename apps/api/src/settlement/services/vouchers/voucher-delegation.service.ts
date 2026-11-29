@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable } from '@nestjs/common';
-import { feeBpsForMarkup } from '@snapflow/contracts';
+import { signerBudgetCapacity } from '@snapflow/contracts';
 import { zeroAddress } from 'viem';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
 import { addDays, addSeconds } from '../../../common/utils/time.util';
@@ -26,15 +26,22 @@ import {
 	type SignerScopeDto,
 	type VoucherDelegationDto,
 } from '../../dto/voucher-delegation.dto';
+import { EscrowAccount } from '../../entities/escrow-account.entity';
 import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { committedHourlySpend } from '../../queries/committed-hourly-spend.query';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
-import { chainSeconds, maxBigInt } from '../../utils/escrow/escrow-amount.util';
+import {
+	chainSeconds,
+	maxBigInt,
+	microUsd,
+} from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { DelegatedSignerService } from '../delegated-signer/delegated-signer.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
-import { EscrowPolicyService } from '../escrow/escrow-policy.service';
+
+const ZERO = '0';
 
 @Injectable()
 export class VoucherDelegationService {
@@ -42,7 +49,7 @@ export class VoucherDelegationService {
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
 		private readonly settings: SettingsService,
-		private readonly escrowPolicy: EscrowPolicyService,
+		private readonly escrowTerms: EscrowTermsService,
 		private readonly delegatedSigners: DelegatedSignerService,
 		private readonly chainClock: ChainClockService
 	) {}
@@ -63,7 +70,7 @@ export class VoucherDelegationService {
 			chainId: escrow.chainId,
 			escrowAddress: escrow.contractAddress,
 			fundingWalletAddress: wallet?.address ?? null,
-			windows: EscrowWindowsDto.from(await this.escrowPolicy.policy()),
+			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
 			delegatedSignerAddress: signer?.signerAddress ?? null,
 			delegatedSigner: grant
 				? EscrowSignerGrantDto.from(
@@ -73,7 +80,12 @@ export class VoucherDelegationService {
 					)
 				: null,
 			hourlySpendMicroUsd: hourly.toString(),
-			suggestedSignerScope: await this.suggestedScope(hourly, chainNow),
+			suggestedSignerScope: await this.suggestedScope(
+				manager,
+				wallet,
+				hourly,
+				chainNow
+			),
 			chainNowSeconds: chainSeconds(chainNow).toString(),
 		};
 	}
@@ -118,6 +130,8 @@ export class VoucherDelegationService {
 				proofDeadline: proofDeadline.toString(),
 				proof,
 				suggestedScope: await this.suggestedScope(
+					transaction,
+					wallet,
 					await committedHourlySpend(transaction, organizationId),
 					chainNow
 				),
@@ -136,22 +150,32 @@ export class VoucherDelegationService {
 	}
 
 	private async suggestedScope(
+		manager: EntityManager,
+		wallet: PaymentWallet | null,
 		hourly: bigint,
 		chainNow: Date
 	): Promise<SignerScopeDto> {
-		const { markupBasisPoints, delegatedSignerMinimumHourlyCapCents } =
-			await this.settings.get();
+		const { delegatedSignerMinimumHourlyCapCents } = await this.settings.get();
 		const hourlyCap = maxBigInt(
 			MicroUsd.fromCents(delegatedSignerMinimumHourlyCapCents).toBigInt(),
 			(hourly * DELEGATION_SUGGESTION.hourlyCapHeadroomBasisPoints) /
 				BASIS_POINTS_DENOMINATOR
 		);
+		const account = wallet
+			? await manager.findOne(EscrowAccount, {
+					...configuredEscrow(this.config),
+					address: wallet.address,
+				})
+			: null;
 		return {
 			hourlyCap: hourlyCap.toString(),
+			spendCap: maxBigInt(
+				signerBudgetCapacity(hourlyCap),
+				microUsd(account?.freeMicroUsd ?? ZERO)
+			).toString(),
 			expiry: chainSeconds(
 				addDays(chainNow, DELEGATION_SUGGESTION.expiryDays)
 			).toString(),
-			maxFeeBps: feeBpsForMarkup(markupBasisPoints),
 			host: zeroAddress,
 		};
 	}

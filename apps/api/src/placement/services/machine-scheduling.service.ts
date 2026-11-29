@@ -33,14 +33,10 @@ import {
 	offerCard,
 	offerFits,
 } from '../../marketplace/utils/listings/machine-browse.util';
-import {
-	type MarkupSettings,
-	marketMarkupBasisPoints,
-} from '../../marketplace/utils/pricing/markup.util';
 import { runningHourlyPrice } from '../../marketplace/utils/pricing/pricing.util';
 import { PlacementLocality } from '../../sandbox/enums/placement-locality.enum';
 import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { NoAvailableMachineError } from '../exceptions/no-available-machine.exception';
 import {
 	type MachineCandidateRow,
@@ -92,7 +88,7 @@ function rowLocality(row: MachineCandidateRow): PlacementLocality {
 function placementCandidate(
 	row: MachineCandidateRow,
 	params: GetMachineParams,
-	settings: MarkupSettings
+	markupBasisPoints: number
 ): PlacementCandidate | null {
 	const selfUse = row.host_organization_id === params.customerOrganizationId;
 	const shape = requestedShape(params);
@@ -108,7 +104,7 @@ function placementCandidate(
 	const terms = placementPriceTerms(
 		selfUse ? null : card,
 		shape,
-		marketMarkupBasisPoints(settings),
+		markupBasisPoints,
 		{ wholeMachine, interruptible: isInterruptiblePlacement(params.placement) }
 	);
 	const hourly = runningHourlyPrice(terms, shape);
@@ -154,7 +150,7 @@ function loadBasisPoints(
 export class MachineSchedulingService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly settings: SettingsService
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	async eligibleMachines(
@@ -174,9 +170,12 @@ export class MachineSchedulingService {
 			},
 			() => manager.execute<MachineCandidateRow[]>(query.sql, query.bindings)
 		);
-		const settings = await this.settings.get();
 		return rows.flatMap((row) => {
-			const candidate = placementCandidate(row, params, settings);
+			const candidate = placementCandidate(
+				row,
+				params,
+				this.escrowTerms.platformMarkupBps
+			);
 			return candidate ? [candidate] : [];
 		});
 	}

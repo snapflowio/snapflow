@@ -32,7 +32,6 @@ import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { QUOTA_TIERS_MAXIMUM } from '../../organization/constants/organization-quota-tier.constants';
 import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
 import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-import { MAXIMUM_MARKUP_BASIS_POINTS } from '../../settlement/constants/settlement.constants';
 import {
 	AbuseEnforcementMode,
 	ARCHIVE_AFTER_STOPPED_DAYS,
@@ -88,14 +87,6 @@ function OptionalBasisPoints(description: string) {
 		description,
 		MINIMUM_QUANTITY,
 		BASIS_POINTS_SCALE
-	);
-}
-
-function OptionalMarkup(description: string) {
-	return OptionalBoundedInteger(
-		description,
-		MINIMUM_QUANTITY,
-		MAXIMUM_MARKUP_BASIS_POINTS
 	);
 }
 
@@ -167,11 +158,6 @@ export class UpdateSettingsDto {
 
 	@OptionalSwitch('Allow public (unauthenticated) exposures')
 	publicIngressEnabled?: boolean;
-
-	@OptionalMarkup(
-		"Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; its fee share of each payment, m / (1 + m), may not exceed the escrow's maximum fee"
-	)
-	markupBasisPoints?: number;
 
 	@OptionalPositiveQuantity(
 		'Days before a price increase reaches a running sandbox that does not start again'

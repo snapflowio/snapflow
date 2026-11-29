@@ -8,7 +8,10 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	snapflowDepositRouterAbi,
+	snapflowEscrowAbi,
+} from '@snapflow/contracts';
 import {
 	type Address,
 	encodeFunctionData,
@@ -48,22 +51,8 @@ export class EscrowWriterService {
 		return { call: { ...this.operatorCall(data), gas }, paid };
 	}
 
-	async withdrawHost(host: Address): Promise<OperatorCall> {
-		const call = {
-			...this.contract(),
-			functionName: 'withdrawHost',
-			args: [host],
-		} as const;
-		await this.client.simulateContract(call);
-		return this.operatorCall(encodeFunctionData(call));
-	}
-
-	async sweepFees(feeReceiver: Address): Promise<OperatorCall> {
-		const call = {
-			...this.contract(),
-			functionName: 'sweepFees',
-			args: [feeReceiver],
-		} as const;
+	async sweepFees(): Promise<OperatorCall> {
+		const call = { ...this.contract(), functionName: 'sweepFees' } as const;
 		await this.client.simulateContract(call);
 		return this.operatorCall(encodeFunctionData(call));
 	}
@@ -73,13 +62,15 @@ export class EscrowWriterService {
 		relayFee: bigint
 	): Promise<Required<OperatorCall>> {
 		const call = {
-			...this.contract(),
+			account: this.config.get('settlement.relayerAddress'),
+			address: this.config.get('settlement.depositRouterAddress'),
+			abi: snapflowDepositRouterAbi,
 			functionName: 'autoTopUp',
 			args: [customer, relayFee],
 		} as const;
 		await this.client.simulateContract(call);
 		const gas = await this.client.estimateContractGas(call);
-		return { ...this.operatorCall(encodeFunctionData(call)), gas };
+		return { to: call.address, data: encodeFunctionData(call), gas };
 	}
 
 	private operatorCall(data: Hex): OperatorCall {

@@ -22,7 +22,7 @@ import {
 import type { MicroUsd } from '../../common/values/micro-usd.value';
 import { ResourceShape } from '../../common/values/resource-shape.value';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { SettingsService } from '../../settings/services/settings.service';
+import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { PaymentChannelService } from '../../settlement/services/channels/payment-channel.service';
 import { SandboxPriceDto } from '../dto/sandbox-price.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
@@ -38,7 +38,6 @@ import {
 	type PriceTermsResult,
 	repricedPriceTerms,
 } from '../utils/placement-price.util';
-import { marketMarkupBasisPoints } from '../utils/pricing/markup.util';
 import {
 	runningHourlyPrice,
 	stoppedHourlyPrice,
@@ -70,7 +69,7 @@ type TermsPolicy = (
 @Injectable()
 export class PlacementPriceService {
 	constructor(
-		private readonly settings: SettingsService,
+		private readonly escrowTerms: EscrowTermsService,
 		private readonly paymentChannels: PaymentChannelService
 	) {}
 
@@ -178,7 +177,7 @@ export class PlacementPriceService {
 		const card = await manager.findOneOrFail(MachinePriceCard, {
 			id: placementPrice.priceIncreaseCardId,
 		});
-		return repricedHourlyGross(placementPrice, card, await this.settings.get());
+		return repricedHourlyGross(placementPrice, card);
 	}
 
 	private async start(
@@ -191,14 +190,13 @@ export class PlacementPriceService {
 			{ machineId: template.machineId },
 			{ lockMode: LockMode.PESSIMISTIC_READ }
 		);
-		const settings = await this.settings.get();
 		const result = policy(
 			{
 				customerOrganizationId: template.customerOrganizationId,
 				hostOrganizationId: template.hostOrganizationId,
 			},
 			listing,
-			marketMarkupBasisPoints(settings)
+			this.escrowTerms.platformMarkupBps
 		);
 		if (result.terms === null) {
 			throw new PriceTermsUnavailableError(

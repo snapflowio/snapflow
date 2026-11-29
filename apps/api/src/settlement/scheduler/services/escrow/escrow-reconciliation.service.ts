@@ -10,8 +10,13 @@
 import { IsolationLevel } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { snapflowEscrowAbi } from '@snapflow/contracts';
-import type { Address, PublicClient } from 'viem';
+import { type PayoutPin, snapflowEscrowAbi } from '@snapflow/contracts';
+import {
+	type Address,
+	isAddressEqual,
+	type PublicClient,
+	zeroAddress,
+} from 'viem';
 import { chunks } from '../../../../common/utils/array-chunks.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { MicroUsd } from '../../../../common/values/micro-usd.value';
@@ -22,22 +27,34 @@ import { SETTLEMENT_PUBLIC_CLIENT } from '../../../constants/settlement.constant
 import { SettlementAlertKind } from '../../../constants/settlement-alert.constants';
 import { EscrowAccount } from '../../../entities/escrow-account.entity';
 import { SettlementChainCursor } from '../../../entities/settlement-chain-cursor.entity';
+import { hostKeyOwners } from '../../../queries/host-keys.query';
+import { readyPayoutWallet } from '../../../queries/payout-wallet.query';
 import { SettlementAlertService } from '../../../services/alerts/settlement-alert.service';
+import { microUsd } from '../../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import {
 	balanceDrifts,
 	describeDrift,
+	describePayoutPinDrift,
 	type EscrowBalances,
 	type EscrowDrift,
 	escrowDrift,
 	escrowHeldTotals,
+	FEES_ACCRUED,
+	hasPayoutPin,
 	heldBalance,
 	largestDrifts,
 	type ProjectedEscrowAccount,
+	payoutPinMatches,
 	projectedBalances,
 	RECONCILED_BALANCES,
 	TOTAL_HELD,
 } from '../../../utils/escrow/escrow-reconciliation.util';
+
+interface ChainAccountState {
+	balances: EscrowBalances;
+	payoutPin: PayoutPin;
+}
 
 @Injectable()
 export class EscrowReconciliationService {
@@ -74,29 +91,56 @@ export class EscrowReconciliationService {
 		if (!snapshot) return;
 		const { blockNumber, accounts } = snapshot;
 		const drifts: EscrowDrift[] = [];
+		const pinDrifts: string[] = [];
 		let projectedHeld = 0n;
+		let projectedFees = 0n;
 		for (const batch of chunks(
 			accounts,
 			ESCROW_RECONCILIATION.ACCOUNTS_PER_MULTICALL
 		)) {
-			const onChain = await this.onChainBalances(
+			const onChain = await this.onChainAccounts(
 				batch.map((account) => account.address),
 				blockNumber
 			);
 			batch.forEach((account, index) => {
 				const projected = projectedBalances(account);
+				const chain = onChain[index];
 				projectedHeld += heldBalance(projected);
+				projectedFees += microUsd(account.feesAccruedMicroUsd);
 				drifts.push(
-					...balanceDrifts(account.address, projected, onChain[index])
+					...balanceDrifts(account.address, projected, chain.balances)
 				);
+				if (
+					(hasPayoutPin(account) ||
+						!isAddressEqual(chain.payoutPin.current, zeroAddress)) &&
+					!payoutPinMatches(account, chain.payoutPin)
+				) {
+					pinDrifts.push(
+						describePayoutPinDrift(account.address, account, chain.payoutPin)
+					);
+				}
 			});
 		}
-		const { totalHeld, tokenBalance } = await escrowHeldTotals(
-			this.client,
-			this.config.get('settlement.escrowAddress'),
-			this.config.get('settlement.usdcAddress'),
-			blockNumber
-		);
+		projectedHeld += projectedFees;
+		const [{ totalHeld, tokenBalance }, feesAccrued] = await Promise.all([
+			escrowHeldTotals(
+				this.client,
+				this.config.get('settlement.escrowAddress'),
+				this.config.get('settlement.usdcAddress'),
+				blockNumber
+			),
+			this.client.readContract({
+				address: this.config.get('settlement.escrowAddress'),
+				abi: snapflowEscrowAbi,
+				functionName: 'feesAccrued',
+				blockNumber,
+			}),
+		]);
+		if (feesAccrued !== projectedFees) {
+			drifts.push(
+				escrowDrift(FEES_ACCRUED, FEES_ACCRUED, projectedFees, feesAccrued)
+			);
+		}
 		if (totalHeld !== projectedHeld) {
 			drifts.push(
 				escrowDrift(TOTAL_HELD, TOTAL_HELD, projectedHeld, totalHeld)
@@ -113,16 +157,56 @@ export class EscrowReconciliationService {
 			);
 		}
 		this.logger.log(
-			`Reconciled ${accounts.length} escrow accounts at block ${blockNumber}: ${drifts.length} differences, ${MicroUsd.of(totalHeld).toUsd()} USDC held`
+			`Reconciled ${accounts.length} escrow accounts at block ${blockNumber}: ${drifts.length + pinDrifts.length} differences, ${MicroUsd.of(totalHeld).toUsd()} USDC held`
 		);
-		if (drifts.length === 0) return;
+		await this.alertUnapprovedPayoutChanges(accounts);
+		if (drifts.length === 0 && pinDrifts.length === 0) return;
 		await this.alerts.raise(
 			SettlementAlertKind.ESCROW_RECONCILIATION_DRIFT,
 			[
-				`The escrow projection differs from the chain at block ${blockNumber} in ${drifts.length} balances. Nothing was corrected; the largest are:`,
+				`The escrow projection differs from the chain at block ${blockNumber} in ${drifts.length} balances and ${pinDrifts.length} payout pins. Nothing was corrected; the largest are:`,
 				...largestDrifts(drifts, ESCROW_RECONCILIATION.REPORTED_DRIFTS).map(
 					describeDrift
 				),
+				...pinDrifts.slice(0, ESCROW_RECONCILIATION.REPORTED_DRIFTS),
+			].join('\n')
+		);
+	}
+
+	private async alertUnapprovedPayoutChanges(
+		accounts: readonly ProjectedEscrowAccount[]
+	): Promise<void> {
+		const pending = accounts.filter(
+			(account) => account.pendingPayoutAddress !== null
+		);
+		if (pending.length === 0) return;
+		const manager = this.entityManager.fork();
+		const owners = await hostKeyOwners(
+			manager,
+			pending.map(({ address }) => address)
+		);
+		const unapproved: string[] = [];
+		for (const account of pending) {
+			const organizationId = owners.get(account.address);
+			const wallet = organizationId
+				? await readyPayoutWallet(manager, organizationId)
+				: null;
+			if (
+				account.pendingPayoutAddress !== null &&
+				(wallet === null ||
+					!isAddressEqual(wallet, account.pendingPayoutAddress))
+			) {
+				unapproved.push(
+					`${account.address} -> ${account.pendingPayoutAddress} at ${account.payoutEffectiveAt?.toISOString()}`
+				);
+			}
+		}
+		if (unapproved.length === 0) return;
+		await this.alerts.raise(
+			SettlementAlertKind.PAYOUT_CHANGE_UNAPPROVED,
+			[
+				`${unapproved.length} host keys scheduled a payout address change to an address that is not their organization's payout wallet; the current payout address can cancel it before it takes effect:`,
+				...unapproved.slice(0, ESCROW_RECONCILIATION.REPORTED_DRIFTS),
 			].join('\n')
 		);
 	}
@@ -137,7 +221,14 @@ export class EscrowReconciliationService {
 				const cursor = await manager.findOne(SettlementChainCursor, escrow);
 				if (!cursor) return null;
 				const accounts = await manager.find(EscrowAccount, escrow, {
-					fields: ['address', ...RECONCILED_BALANCES],
+					fields: [
+						'address',
+						...RECONCILED_BALANCES,
+						'feesAccruedMicroUsd',
+						'payoutAddress',
+						'pendingPayoutAddress',
+						'payoutEffectiveAt',
+					],
 					orderBy: { address: 'ASC' },
 				});
 				return { blockNumber: BigInt(cursor.lastIndexedBlock), accounts };
@@ -146,10 +237,10 @@ export class EscrowReconciliationService {
 		);
 	}
 
-	private async onChainBalances(
+	private async onChainAccounts(
 		addresses: readonly Address[],
 		blockNumber: bigint
-	): Promise<EscrowBalances[]> {
+	): Promise<ChainAccountState[]> {
 		const escrow = {
 			address: this.config.get('settlement.escrowAddress'),
 			abi: snapflowEscrowAbi,
@@ -159,7 +250,7 @@ export class EscrowReconciliationService {
 			blockNumber,
 			deployless: this.client.chain?.contracts?.multicall3 === undefined,
 		} as const;
-		const [accounts, hostBalances, feesAccrued, frozen] = await Promise.all([
+		const [accounts, hostBalances, payoutPins, frozen] = await Promise.all([
 			this.client.multicall({
 				...options,
 				contracts: addresses.map(
@@ -184,7 +275,7 @@ export class EscrowReconciliationService {
 					(account) =>
 						({
 							...escrow,
-							functionName: 'feesAccruedOf',
+							functionName: 'payoutOf',
 							args: [account],
 						}) as const
 				),
@@ -202,11 +293,13 @@ export class EscrowReconciliationService {
 			}),
 		]);
 		return accounts.map((account, index) => ({
-			freeMicroUsd: account.free,
-			pendingMicroUsd: account.pending,
-			hostBalanceMicroUsd: hostBalances[index],
-			feesAccruedMicroUsd: feesAccrued[index],
-			frozenMicroUsd: frozen[index],
+			balances: {
+				freeMicroUsd: account.free,
+				pendingMicroUsd: account.pending,
+				hostBalanceMicroUsd: hostBalances[index],
+				frozenMicroUsd: frozen[index],
+			},
+			payoutPin: payoutPins[index],
 		}));
 	}
 }

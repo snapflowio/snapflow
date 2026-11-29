@@ -33,6 +33,7 @@ import { SanctionsAlertDeliveryService } from './services/sanctions/sanctions-al
 import { SanctionsListStoreService } from './services/sanctions/sanctions-list-store.service';
 import { SanctionsListSyncService } from './services/sanctions/sanctions-list-sync.service';
 import { DeadlineClaimService } from './services/settlements/deadline-claim.service';
+import { HostPayoutRegistrationRelayerService } from './services/settlements/host-payout-registration-relayer.service';
 import { HostSettlementRelayerService } from './services/settlements/host-settlement-relayer.service';
 import { PlatformSettlementService } from './services/settlements/platform-settlement.service';
 import { VoucherIssuerService } from './services/vouchers/voucher-issuer.service';
@@ -55,6 +56,7 @@ import { WalletRelayerService } from './services/wallets/wallet-relayer.service'
 		EscrowReconciliationJob,
 		EscrowReconciliationService,
 		EscrowWriterService,
+		HostPayoutRegistrationRelayerService,
 		HostSettlementRelayerService,
 		OperatorTransactionService,
 		PlatformServiceBillerJob,
