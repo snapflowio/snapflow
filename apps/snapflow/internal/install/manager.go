@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const (
@@ -37,7 +37,7 @@ type Manager struct {
 
 type InstallationRequest struct {
 	BundlePath string
-	Channel    tuf.Channel
+	Channel    updates.Channel
 	Digest     string
 	Version    string
 }
@@ -170,7 +170,7 @@ func admitRelease(journal Journal, verified release.VerifiedRelease, request Ins
 	if journal.HighestVersion == "" {
 		return nil
 	}
-	switch comparison := tuf.CompareVersions(verified.Manifest.Version, journal.HighestVersion); {
+	switch comparison := updates.CompareVersions(verified.Manifest.Version, journal.HighestVersion); {
 	case comparison < 0:
 		return fmt.Errorf(
 			"the Snapflow release %s is older than trusted release %s",
@@ -192,7 +192,7 @@ func (manager *Manager) Verify() (release.VerifiedRelease, error) {
 	return release.LoadActive(manager.cfg.InstallationRoot, manager.cfg.RequireRoot)
 }
 
-func releaseRecord(verified release.VerifiedRelease, channel tuf.Channel, bundleDigest string) ReleaseRecord {
+func releaseRecord(verified release.VerifiedRelease, channel updates.Channel, bundleDigest string) ReleaseRecord {
 	return ReleaseRecord{
 		Digest: bundleDigest, Channel: channel, Version: verified.Manifest.Version, InstalledAt: time.Now().UTC(),
 	}

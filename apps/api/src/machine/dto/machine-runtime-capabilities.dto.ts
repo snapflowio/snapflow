@@ -111,7 +111,7 @@ export class MachineRuntimeCapabilitiesDto
 	machineReleaseVersion: string;
 
 	@ApiProperty({
-		description: 'SHA-256 identity of the TUF-authorized Snapflow release',
+		description: 'SHA-256 identity of the signed Snapflow release',
 	})
 	@IsString()
 	machineReleaseDigest: string;

@@ -19,7 +19,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/snapflow/internal/install"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const (
@@ -30,10 +30,10 @@ const (
 )
 
 type installedRelease struct {
-	Channel  tuf.Channel `json:"channel"`
-	Version  string      `json:"version"`
-	Identity string      `json:"identity"`
-	Previous string      `json:"previous,omitempty"`
+	Channel  updates.Channel `json:"channel"`
+	Version  string          `json:"version"`
+	Identity string          `json:"identity"`
+	Previous string          `json:"previous,omitempty"`
 }
 
 func statePath() string {
@@ -60,7 +60,7 @@ func writeState(state installedRelease) error {
 	return atomicfile.WriteFile(statePath(), append(content, '\n'), unitMode)
 }
 
-func stage(ctx context.Context, client *tuf.Client, selected tuf.ChannelRelease) (identity string, resultErr error) {
+func stage(ctx context.Context, client *updates.Client, selected updates.ChannelRelease) (identity string, resultErr error) {
 	identity = strings.TrimPrefix(selected.SHA256, digestPrefix)
 	directory := releaseDirectory(identity)
 	if info, err := os.Stat(directory); err == nil && info.IsDir() {
@@ -99,11 +99,11 @@ func extract(bundlePath, directory string) (resultErr error) {
 		return fmt.Errorf("open the edge bundle: %w", err)
 	}
 	defer func() { resultErr = errors.Join(resultErr, bundle.Close()) }()
-	binary, err := os.OpenFile(path.Join(partial, tuf.EdgeBinaryName), os.O_CREATE|os.O_EXCL|os.O_WRONLY, binaryMode)
+	binary, err := os.OpenFile(path.Join(partial, updates.EdgeBinaryName), os.O_CREATE|os.O_EXCL|os.O_WRONLY, binaryMode)
 	if err != nil {
 		return fmt.Errorf("create the edge binary: %w", err)
 	}
-	if err := errors.Join(tuf.ExtractEdgeBinary(bundle, binary), binary.Sync(), binary.Close()); err != nil {
+	if err := errors.Join(updates.ExtractEdgeBinary(bundle, binary), binary.Sync(), binary.Close()); err != nil {
 		return err
 	}
 	if err := os.Rename(partial, directory); err != nil {

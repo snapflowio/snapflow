@@ -16,22 +16,22 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/install"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/console/update"
 )
 
 var ErrDevelopmentMaintenance = errors.New("the development profile is updated with Moon tasks")
 
 type UpdateCheck struct {
-	Channel          tuf.Channel `json:"channel"`
-	AvailableVersion string      `json:"availableVersion"`
-	InstalledVersion string      `json:"installedVersion,omitempty"`
-	UpdateAvailable  bool        `json:"updateAvailable"`
+	Channel          updates.Channel `json:"channel"`
+	AvailableVersion string          `json:"availableVersion"`
+	InstalledVersion string          `json:"installedVersion,omitempty"`
+	UpdateAvailable  bool            `json:"updateAvailable"`
 }
 
 type MaintenanceConfig struct {
 	Profile           config.ProfileName
-	Channel           tuf.Channel
+	Channel           updates.Channel
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
 	Log               io.Writer
@@ -49,7 +49,7 @@ func MaintenanceWindowOpen(profileName config.ProfileName, at time.Time) (bool, 
 	return window.Contains(at), window, nil
 }
 
-func CheckUpdate(profileName config.ProfileName, requested tuf.Channel) (UpdateCheck, error) {
+func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested updates.Channel) (UpdateCheck, error) {
 	profile, err := maintenanceProfile(profileName)
 	if err != nil {
 		return UpdateCheck{}, err
@@ -58,15 +58,15 @@ func CheckUpdate(profileName config.ProfileName, requested tuf.Channel) (UpdateC
 	if err != nil {
 		return UpdateCheck{}, err
 	}
-	repository, err := profile.RepositoryConfig(nil)
+	source, err := profile.UpdateConfig(nil)
 	if err != nil {
 		return UpdateCheck{}, err
 	}
-	client, err := tuf.NewClient(repository)
+	client, err := updates.NewClient(source)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("open the signed release channel: %w", err)
 	}
-	selected, err := client.Resolve(tuf.ProductRuntime, channel)
+	selected, err := client.Resolve(ctx, updates.ProductRuntime, channel)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
 	}
@@ -77,7 +77,7 @@ func CheckUpdate(profileName config.ProfileName, requested tuf.Channel) (UpdateC
 	}
 	if journal.Active != nil {
 		check.InstalledVersion = journal.Active.Version
-		check.UpdateAvailable = tuf.CompareVersions(check.AvailableVersion, check.InstalledVersion) > 0
+		check.UpdateAvailable = updates.CompareVersions(check.AvailableVersion, check.InstalledVersion) > 0
 	}
 	return check, nil
 }

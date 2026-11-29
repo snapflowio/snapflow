@@ -5183,7 +5183,7 @@ export type MachineRuntimeCapabilities = {
     cloudHypervisorVersion?: string;
     machineReleaseVersion: string;
     /**
-     * SHA-256 identity of the TUF-authorized Snapflow release
+     * SHA-256 identity of the signed Snapflow release
      */
     machineReleaseDigest: string;
     controlProtocolVersion: number;

@@ -18,7 +18,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 type Installer struct {
@@ -27,7 +27,7 @@ type Installer struct {
 }
 
 type Status struct {
-	Channel tuf.Channel
+	Channel updates.Channel
 	Version string
 	Service systemd.UnitState
 }
@@ -47,7 +47,7 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 	if err != nil {
 		return err
 	}
-	selected, err := client.Resolve(tuf.ProductEdge, settings.Channel)
+	selected, err := client.Resolve(ctx, updates.ProductEdge, settings.Channel)
 	if err != nil {
 		return err
 	}
@@ -91,11 +91,11 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	selected, err := client.Resolve(tuf.ProductEdge, state.Channel)
+	selected, err := client.Resolve(ctx, updates.ProductEdge, state.Channel)
 	if err != nil {
 		return false, err
 	}
-	if tuf.CompareVersions(selected.Version, state.Version) <= 0 {
+	if updates.CompareVersions(selected.Version, state.Version) <= 0 {
 		return false, nil
 	}
 	identity, err := stage(ctx, client, selected)
@@ -131,13 +131,13 @@ func (installer *Installer) Status(ctx context.Context) (Status, error) {
 	return Status{Channel: state.Channel, Version: state.Version, Service: service}, nil
 }
 
-func (installer *Installer) client() (*tuf.Client, error) {
-	repository, err := installer.profile.RepositoryConfig(nil)
+func (installer *Installer) client() (*updates.Client, error) {
+	source, err := installer.profile.UpdateConfig(nil)
 	if err != nil {
 		return nil, err
 	}
-	repository.StateRoot = releaseStateRoot
-	return tuf.NewClient(repository)
+	source.StateRoot = releaseStateRoot
+	return updates.NewClient(source)
 }
 
 func (installer *Installer) restart(ctx context.Context) error {

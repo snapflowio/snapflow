@@ -63,19 +63,18 @@ linters:
             - "**/apps/snapflow/internal/agent/inventory/**"
             - "**/apps/snapflow/internal/workloads/runtime/*.go"
             - "**/apps/snapflow/internal/network/tunnel/plan/**"
-            - "**/apps/snapflow/internal/install/installscript/**"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
               desc: "self-contained packages import nothing internal"
-        snapflow-tuf:
+        snapflow-updates:
           list-mode: lax
           files:
-            - "**/apps/snapflow/internal/supplychain/tuf/**"
+            - "**/apps/snapflow/internal/supplychain/updates/**"
           allow:
             - "github.com/snapflowio/snapflow/internal/supplychain/release$"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
-              desc: "the TUF repository depends only on the release bundle format"
+              desc: "the release update client depends only on the release bundle format"
         snapflow-readiness-contract:
           list-mode: lax
           files:

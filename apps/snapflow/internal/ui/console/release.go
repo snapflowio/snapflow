@@ -8,8 +8,10 @@
 package console
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -21,10 +23,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const (
-	repositoryOriginFlag = "repository-origin"
-	bootstrapRootFlag    = "bootstrap-root"
-)
+const bundleFlag = "bundle"
 
 type releaseCommand struct {
 	help            text.Help
@@ -97,16 +96,17 @@ func requireDevelopmentReset(console *cli.Console, selection cli.ProfileFlags, y
 }
 
 func newReleaseInstallCommand(application *App) *cobra.Command {
-	flags := releaseFlags{}
+	selection := cli.ProfileFlags{}
+	bundlePath := ""
 	help := text.HelpReleaseInstall()
 	jsonOutput := false
 	command := &cobra.Command{Use: help.Use, Short: help.Short, Args: cobra.NoArgs}
 	command.RunE = application.action(command, func(console *cli.Console) error {
-		profile, err := flags.releaseProfile()
+		profile, err := selection.Runtime()
 		if err != nil {
 			return err
 		}
-		record, err := install.Install(command.Context(), profile, profile.Channel)
+		record, err := installRelease(command.Context(), profile, bundlePath)
 		if err != nil {
 			return fmt.Errorf("%s: %w", text.ReleaseInstallFailed, err)
 		}
@@ -117,11 +117,24 @@ func newReleaseInstallCommand(application *App) *cobra.Command {
 		fmt.Fprintln(console.Out, view.Row(text.LabelRelease, record.Version))
 		return nil
 	})
-	flags.profile.Register(command)
-	command.Flags().StringVar(&flags.repositoryRoot, repositoryOriginFlag, "", text.FlagRepositoryOrigin)
-	command.Flags().StringVar(&flags.bootstrapRoot, bootstrapRootFlag, "", text.FlagBootstrapRoot)
+	selection.Register(command)
+	command.Flags().StringVar(&bundlePath, bundleFlag, "", text.FlagBundle)
 	command.Flags().BoolVar(&jsonOutput, jsonFlag, false, text.FlagJSON)
 	return command
+}
+
+func installRelease(ctx context.Context, profile config.Profile, bundlePath string) (install.ReleaseRecord, error) {
+	bundlePath = strings.TrimSpace(bundlePath)
+	if profile.Name == config.Development {
+		if bundlePath == "" {
+			return install.ReleaseRecord{}, cli.ConfigurationFailure(errors.New(text.ReleaseBundleRequired))
+		}
+		return install.InstallLocal(ctx, profile, bundlePath)
+	}
+	if bundlePath != "" {
+		return install.ReleaseRecord{}, cli.ConfigurationFailure(errors.New(text.ReleaseBundleProductionOnly))
+	}
+	return install.Install(ctx, profile, profile.Channel)
 }
 
 func newSystemFilesCommand(application *App) *cobra.Command {
@@ -139,22 +152,6 @@ func newSystemFilesCommand(application *App) *cobra.Command {
 	})
 	selection.Register(command)
 	return command
-}
-
-type releaseFlags struct {
-	profile        cli.ProfileFlags
-	repositoryRoot string
-	bootstrapRoot  string
-}
-
-func (flags releaseFlags) releaseProfile() (config.Profile, error) {
-	name, err := flags.profile.Name()
-	if err != nil {
-		return config.Profile{}, err
-	}
-	return config.ReleaseProfile(name, config.RepositorySource{
-		Origin: flags.repositoryRoot, BootstrapRoot: flags.bootstrapRoot,
-	})
 }
 
 func releaseManager(selection cli.ProfileFlags) (*install.Manager, error) {

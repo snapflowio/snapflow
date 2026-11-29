@@ -24,7 +24,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"golang.org/x/sys/unix"
 )
@@ -39,7 +38,6 @@ const (
 	erofsUtilsDockerfile           = "images/erofs-utils/Dockerfile"
 	mkfsErofsFileName              = "mkfs.erofs"
 	workRootPattern                = ".prepare-"
-	assetsDirectoryName            = "assets"
 	developmentVersionPrefix       = "0.0.0-dev."
 )
 
@@ -58,13 +56,11 @@ type Config struct {
 }
 
 type Result struct {
-	Profile        config.ProfileName `json:"profile"`
-	Version        string             `json:"version"`
-	GuestRelease   string             `json:"guestRelease"`
-	BundleDigest   string             `json:"bundleDigest"`
-	RepositoryRoot string             `json:"repositoryRoot"`
-	BootstrapRoot  string             `json:"bootstrapRoot"`
-	NextCommands   []string           `json:"nextCommands"`
+	Profile      config.ProfileName `json:"profile"`
+	Version      string             `json:"version"`
+	GuestRelease string             `json:"guestRelease"`
+	BundleDigest string             `json:"bundleDigest"`
+	NextCommands []string           `json:"nextCommands"`
 }
 
 func Prepare(ctx context.Context, cfg Config) (result Result, resultErr error) {
@@ -94,9 +90,6 @@ func Prepare(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	}()
 	built, err := buildRelease(ctx, executor, paths.workspace, workRoot, identity)
 	if err != nil {
-		return Result{}, err
-	}
-	if err := publishRelease(paths, identity, built.bundle); err != nil {
 		return Result{}, err
 	}
 	return installRelease(ctx, executor, paths, identity, built)
@@ -171,41 +164,15 @@ func buildRelease(
 	return builtRelease{bundle: bundle, lifecycleCLI: lifecycleCLI, guestRelease: guestRelease.Reference}, nil
 }
 
-func publishRelease(paths releasePaths, identity releaseIdentity, bundle string) error {
-	if err := initializeRepository(paths, identity.builtAt); err != nil {
-		return err
-	}
-	keys := tuf.LocalKeys(paths.keys)
-	if err := tuf.Publish(tuf.PublishConfig{
-		RepositoryRoot: paths.repository, Product: tuf.ProductRuntime, Channel: tuf.BetaChannel, Bundles: []string{bundle},
-		AssetsRoot: filepath.Join(paths.repository, assetsDirectoryName),
-		RoleKeys:   []string{keys.Role}, SnapshotKey: keys.Snapshot, TimestampKey: keys.Timestamp, Now: identity.builtAt,
-	}); err != nil {
-		return fmt.Errorf("publish signed development release: %w", err)
-	}
-	return nil
-}
-
 func installRelease(
 	ctx context.Context,
 	executor commandExecutor,
 	paths releasePaths,
 	identity releaseIdentity,
 	built builtRelease,
-) (result Result, resultErr error) {
-	server, err := startRepositoryServer(ctx, paths.repository)
-	if err != nil {
-		return Result{}, err
-	}
-	defer func() {
-		if closeErr := server.Close(ctx); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("stop local release repository: %w", closeErr))
-		}
-	}()
-	bootstrapRoot := tuf.BootstrapRootPath(paths.repository)
+) (Result, error) {
 	if err := runLifecycleCLI(ctx, executor, paths.workspace, built.lifecycleCLI,
-		"release", "install", "--profile", string(config.Development),
-		"--repository-origin", server.Origin(), "--bootstrap-root", bootstrapRoot); err != nil {
+		"release", "install", "--profile", string(config.Development), "--bundle", built.bundle); err != nil {
 		return Result{}, fmt.Errorf("install development Snapflow release: %w", err)
 	}
 	if err := runLifecycleCLI(ctx, executor, paths.workspace, built.lifecycleCLI,
@@ -222,7 +189,6 @@ func installRelease(
 	return Result{
 		Profile: config.Development, Version: identity.version,
 		GuestRelease: built.guestRelease, BundleDigest: installed.BundleDigest,
-		RepositoryRoot: paths.repository, BootstrapRoot: bootstrapRoot,
 		NextCommands: []string{text.DevelopmentServeTask, text.DevelopmentDoctorTask},
 	}, nil
 }
@@ -292,29 +258,6 @@ func checkRegistry(ctx context.Context) error {
 		return fmt.Errorf("local OCI registry returned HTTP %d", response.StatusCode)
 	}
 	return nil
-}
-
-func initializeRepository(paths releasePaths, now time.Time) error {
-	keys := tuf.LocalKeys(paths.keys)
-	if _, err := os.Stat(tuf.TimestampPath(paths.repository)); err == nil {
-		for _, required := range []string{tuf.BootstrapRootPath(paths.repository), keys.Role, keys.Snapshot, keys.Timestamp} {
-			if info, inspectErr := os.Stat(required); inspectErr != nil || !info.Mode().IsRegular() {
-				return errors.New("development TUF state is incomplete; inspect it or run the explicit development reset")
-			}
-		}
-		return nil
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect development TUF repository: %w", err)
-	}
-	if _, err := os.Stat(paths.repository); err == nil {
-		return errors.New("development TUF repository is incomplete; inspect it or run the explicit development reset")
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect development TUF repository: %w", err)
-	}
-	return tuf.Initialize(tuf.InitializeConfig{
-		RepositoryRoot: paths.repository, PrivateKeyRoot: paths.keys,
-		Policy: tuf.LocalPolicy, Now: now,
-	})
 }
 
 func buildRuntimeBundle(

@@ -53,7 +53,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: release
-        name: Resolve the release commit and check the production trust root
+        name: Resolve the release commit
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -68,10 +68,6 @@ jobs:
           fi
           if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::${RELEASE_TAG} is not on main"
-            exit 1
-          fi
-          if ! jq --exit-status '.signed._type == "root"' apps/snapflow/internal/supplychain/tuf/trust/root.json >/dev/null; then
-            echo "::error::apps/snapflow/internal/supplychain/tuf/trust/root.json must hold the production TUF root (see apps/snapflow/internal/supplychain/tuf/trust/README.md)"
             exit 1
           fi
           epoch="$(git show -s --format=%ct HEAD)"
@@ -425,92 +421,3 @@ jobs:
               --source-ref refs/heads/main
             gh release verify-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY"
           done
-
-  tuf-beta:
-    name: Publish the beta channel
-    needs:
-      - prepare
-      - verify
-    runs-on: ubuntu-24.04
-    environment: beta
-    concurrency:
-      group: snapflow-tuf
-      cancel-in-progress: false
-    permissions:
-      contents: read
-    env:
-      RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prepare.outputs.revision }}
-          persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: go.work
-          cache: false
-      - name: Build the release tool
-        run: go build -trimpath -o "${RUNNER_TEMP}/snapflow-release" ./apps/snapflow/cmd/snapflow-release
-      - name: Download the published runtime bundles
-        run: |
-          directory="${RUNNER_TEMP}/bundles"
-          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
-          mkdir -p "$directory"
-          cd "$directory"
-          curl -fsSL --retry 5 --retry-all-errors -o SHA256SUMS "${base}/SHA256SUMS"
-          for arch in amd64 arm64; do
-            for bundle in "snapflow-runtime-${RELEASE_VERSION}-linux-${arch}.tar.zst" "snapflow-edge-${RELEASE_VERSION}-linux-${arch}.tar.gz"; do
-              curl -fsSL --retry 5 --retry-all-errors -o "$bundle" "${base}/${bundle}"
-            done
-          done
-          sha256sum --check --strict --ignore-missing SHA256SUMS
-      - uses: ./.github/actions/tuf-repository
-        with:
-          mode: download
-          directory: ${{ runner.temp }}/tuf-repository
-          account-id: ${{ secrets.SNAPFLOW_RELEASE_R2_ACCOUNT_ID }}
-          access-key-id: ${{ secrets.SNAPFLOW_RELEASE_R2_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.SNAPFLOW_RELEASE_R2_SECRET_ACCESS_KEY }}
-          bucket: ${{ secrets.SNAPFLOW_RELEASE_R2_BUCKET }}
-      - name: Sign the beta channel
-        env:
-          BETA_KEY: ${{ secrets.SNAPFLOW_TUF_BETA_KEY }}
-          SNAPSHOT_KEY: ${{ secrets.SNAPFLOW_TUF_SNAPSHOT_KEY }}
-          TIMESTAMP_KEY: ${{ secrets.SNAPFLOW_TUF_TIMESTAMP_KEY }}
-        run: |
-          keys="${RUNNER_TEMP}/tuf-keys"
-          install -d -m 0700 "$keys"
-          (
-            umask 077
-            printf '%s\n' "$BETA_KEY" >"$keys/beta.pem"
-            printf '%s\n' "$SNAPSHOT_KEY" >"$keys/snapshot.pem"
-            printf '%s\n' "$TIMESTAMP_KEY" >"$keys/timestamp.pem"
-          )
-          "${RUNNER_TEMP}/snapflow-release" tuf publish \
-            --repository "${RUNNER_TEMP}/tuf-repository" \
-            --channel beta \
-            --bundle "${RUNNER_TEMP}/bundles/snapflow-runtime-${RELEASE_VERSION}-linux-amd64.tar.zst" \
-            --bundle "${RUNNER_TEMP}/bundles/snapflow-runtime-${RELEASE_VERSION}-linux-arm64.tar.zst" \
-            --role-key "$keys/beta.pem" \
-            --snapshot-key "$keys/snapshot.pem" \
-            --timestamp-key "$keys/timestamp.pem"
-          "${RUNNER_TEMP}/snapflow-release" tuf publish \
-            --repository "${RUNNER_TEMP}/tuf-repository" \
-            --product edge \
-            --channel beta \
-            --bundle "${RUNNER_TEMP}/bundles/snapflow-edge-${RELEASE_VERSION}-linux-amd64.tar.gz" \
-            --bundle "${RUNNER_TEMP}/bundles/snapflow-edge-${RELEASE_VERSION}-linux-arm64.tar.gz" \
-            --role-key "$keys/beta.pem" \
-            --snapshot-key "$keys/snapshot.pem" \
-            --timestamp-key "$keys/timestamp.pem"
-      - name: Remove the signing keys
-        if: always()
-        run: rm -rf -- "${RUNNER_TEMP}/tuf-keys"
-      - uses: ./.github/actions/tuf-repository
-        with:
-          mode: upload
-          directory: ${{ runner.temp }}/tuf-repository
-          account-id: ${{ secrets.SNAPFLOW_RELEASE_R2_ACCOUNT_ID }}
-          access-key-id: ${{ secrets.SNAPFLOW_RELEASE_R2_ACCESS_KEY_ID }}
-          secret-access-key: ${{ secrets.SNAPFLOW_RELEASE_R2_SECRET_ACCESS_KEY }}
-          bucket: ${{ secrets.SNAPFLOW_RELEASE_R2_BUCKET }}

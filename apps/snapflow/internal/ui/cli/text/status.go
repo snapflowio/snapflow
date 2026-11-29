@@ -81,6 +81,8 @@ const (
 
 const (
 	ReleaseResetDevelopmentOnly = "release reset is restricted to the development profile"
+	ReleaseBundleRequired       = "the development profile installs the bundle given with --bundle"
+	ReleaseBundleProductionOnly = "--bundle is accepted only by the development profile; production installs the newest signed release"
 	SystemFilesProductionOnly   = "system files are installed only for the production profile"
 	SystemFilesShort            = "Install the active release's systemd units and system configuration"
 	ReleaseVerifiedTitle        = "The active release is verified"

@@ -7,7 +7,7 @@
 
 //go:build linux || darwin
 
-package tuf
+package updates
 
 import (
 	"fmt"

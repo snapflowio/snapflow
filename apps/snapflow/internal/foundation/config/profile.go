@@ -10,17 +10,14 @@ package config
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 type ProfileName = deployment.Profile
@@ -53,14 +50,7 @@ const (
 
 	productionDashboardRoot = ProductionAPIOrigin + "/dashboard"
 	productionCommandLink   = "/usr/local/bin/snapflow"
-	developmentAssetsPath   = "/assets/"
-	maximumBootstrapBytes   = 512 * 1024
 )
-
-type RepositorySource struct {
-	Origin        string
-	BootstrapRoot string
-}
 
 func (profile Profile) ValidateGuestRegistry(policyURL, immutableReference string) error {
 	registry, err := url.Parse(strings.TrimSpace(policyURL))
@@ -126,15 +116,11 @@ func loopbackHost(host string) bool {
 
 type Profile struct {
 	Name                        ProfileName
-	Channel                     tuf.Channel
+	Channel                     updates.Channel
 	InstallationRoot            string
 	ReleaseStateRoot            string
 	RuntimeRoot                 string
-	RepositoryOrigin            string
-	AssetOrigin                 string
-	BootstrapRoot               string
 	CommandLink                 string
-	RepositoryTransport         tuf.TransportPolicy
 	GuestRegistryOrigin         string
 	DashboardRoot               string
 	DashboardURL                string
@@ -156,11 +142,10 @@ func RuntimeProfile(name ProfileName) (Profile, error) {
 	switch name {
 	case Development:
 		return Profile{
-			Name: Development, Channel: tuf.BetaChannel,
+			Name: Development, Channel: updates.BetaChannel,
 			InstallationRoot:     DevelopmentInstallationRoot,
 			ReleaseStateRoot:     DevelopmentReleaseStateRoot,
 			RuntimeRoot:          DevelopmentRuntimeRoot,
-			RepositoryTransport:  tuf.LoopbackHTTPTransport,
 			GuestRegistryOrigin:  developmentGuestRegistryOrigin,
 			DashboardRoot:        developmentDashboardRoot,
 			DashboardURL:         developmentDashboardRoot + dashboardMachinesPath,
@@ -169,14 +154,11 @@ func RuntimeProfile(name ProfileName) (Profile, error) {
 		}, nil
 	case Production:
 		return Profile{
-			Name: Production, Channel: tuf.StableChannel,
+			Name: Production, Channel: updates.StableChannel,
 			InstallationRoot:    productionInstallationRoot,
 			ReleaseStateRoot:    productionReleaseStateRoot,
 			RuntimeRoot:         productionRuntimeRoot,
-			RepositoryOrigin:    tuf.DefaultRepositoryOrigin,
-			AssetOrigin:         tuf.DefaultAssetOrigin,
 			CommandLink:         productionCommandLink,
-			RepositoryTransport: tuf.HTTPSOnlyTransport,
 			GuestRegistryOrigin: productionGuestRegistryOrigin,
 			DashboardRoot:       productionDashboardRoot,
 			DashboardURL:        productionDashboardRoot + dashboardMachinesPath,
@@ -188,57 +170,9 @@ func RuntimeProfile(name ProfileName) (Profile, error) {
 	}
 }
 
-func ReleaseProfile(name ProfileName, source RepositorySource) (Profile, error) {
-	profile, err := RuntimeProfile(name)
-	if err != nil {
-		return Profile{}, err
+func (profile Profile) UpdateConfig(client *http.Client) (updates.ClientConfig, error) {
+	if profile.Name != Production {
+		return updates.ClientConfig{}, errors.New("only production machines install published Snapflow releases; development releases come from the development release tooling")
 	}
-	providedOrigin := strings.TrimSpace(source.Origin)
-	providedRoot := strings.TrimSpace(source.BootstrapRoot)
-	if name != Development {
-		if providedOrigin != "" || providedRoot != "" {
-			return Profile{}, errors.New("repository overrides are accepted only by the development profile")
-		}
-		return profile, nil
-	}
-	if providedOrigin == "" || providedRoot == "" {
-		return Profile{}, errors.New("development repository origin and bootstrap root are required")
-	}
-	if !filepath.IsAbs(providedRoot) {
-		return Profile{}, errors.New("development bootstrap root must be absolute")
-	}
-	profile.RepositoryOrigin = strings.TrimRight(providedOrigin, "/")
-	profile.AssetOrigin = profile.RepositoryOrigin + developmentAssetsPath
-	profile.BootstrapRoot = filepath.Clean(providedRoot)
-	return profile, nil
-}
-
-func (profile Profile) RepositoryConfig(client *http.Client) (tuf.ClientConfig, error) {
-	root, err := profile.bootstrapRoot()
-	if err != nil {
-		return tuf.ClientConfig{}, err
-	}
-	return tuf.ClientConfig{
-		Origin: profile.RepositoryOrigin, AssetOrigin: profile.AssetOrigin, BootstrapRoot: root,
-		StateRoot: profile.ReleaseStateRoot, HTTPClient: client,
-		Transport: profile.RepositoryTransport,
-	}, nil
-}
-
-func (profile Profile) bootstrapRoot() ([]byte, error) {
-	if profile.BootstrapRoot == "" {
-		return tuf.EmbeddedRoot()
-	}
-	file, err := os.Open(profile.BootstrapRoot)
-	if err != nil {
-		return nil, fmt.Errorf("open bootstrap TUF root: %w", err)
-	}
-	root, err := io.ReadAll(io.LimitReader(file, maximumBootstrapBytes+1))
-	if err = errors.Join(err, file.Close()); err != nil {
-		return nil, fmt.Errorf("read bootstrap TUF root: %w", err)
-	}
-	if len(root) > maximumBootstrapBytes {
-		return nil, errors.New("bootstrap TUF root exceeds its size limit")
-	}
-	return root, nil
+	return updates.ClientConfig{StateRoot: profile.ReleaseStateRoot, HTTPClient: client}, nil
 }

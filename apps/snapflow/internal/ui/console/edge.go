@@ -14,7 +14,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install/edge"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/spf13/cobra"
@@ -50,7 +50,7 @@ func newEdgeCommand(application *App) *cobra.Command {
 }
 
 func newEdgeInstallCommand(application *App) *cobra.Command {
-	options := edgeInstallOptions{channel: string(tuf.StableChannel)}
+	options := edgeInstallOptions{channel: string(updates.StableChannel)}
 	help := text.HelpEdgeInstall()
 	command := &cobra.Command{Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.NoArgs}
 	command.RunE = application.action(command, func(console *cli.Console) error {
@@ -58,7 +58,7 @@ func newEdgeInstallCommand(application *App) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		channel, err := tuf.ParseChannel(options.channel)
+		channel, err := updates.ParseChannel(options.channel)
 		if err != nil {
 			return cli.ConfigurationFailure(err)
 		}
