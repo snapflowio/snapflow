@@ -9,7 +9,9 @@ package settlement
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -19,21 +21,30 @@ import (
 )
 
 const (
-	fetchChannelsOperation = "fetch machine settlement channels"
-	settleOperation        = "settle machine channels"
-	inspectDrainOperation  = "inspect whether the machine is draining"
-	entityTagQuote         = `"`
-	documentWait           = control.LongPollWait
+	fetchChannelsOperation  = "fetch machine settlement channels"
+	settleOperation         = "settle machine channels"
+	registerPayoutOperation = "register the machine's payout address"
+	inspectDrainOperation   = "inspect whether the machine is draining"
+	claimLimitReachedCode   = "claim_limit_reached"
+	entityTagQuote          = `"`
+	documentWait            = control.LongPollWait
 )
+
+var errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
 
 type ControlSource interface {
 	FetchChannels(ctx context.Context, digest string) (document *apiclient.MachineSettlementDocument, changed bool, err error)
 	Settle(ctx context.Context, request apiclient.SettleMachineChannels) (*apiclient.HostSettlement, error)
+	RegisterPayout(ctx context.Context, request apiclient.RegisterPayoutAddress) (*apiclient.HostPayoutRegistration, error)
 	Draining(ctx context.Context) (bool, error)
 }
 
 type ControlPlane struct {
 	client *control.Client
+}
+
+type errorBody struct {
+	Code string `json:"code"`
 }
 
 func NewControlPlane(client *control.Client) (*ControlPlane, error) {
@@ -72,10 +83,27 @@ func (api *ControlPlane) Settle(
 ) (*apiclient.HostSettlement, error) {
 	response, err := api.client.SettleMachineChannelsWithResponse(ctx, request)
 	settlement, err := apierror.Decode(settleOperation, response, err, (*apiclient.SettleMachineChannelsResult).GetJSON202)
+	if err == nil {
+		return settlement, nil
+	}
+	if response != nil && errorCode(response.Body) == claimLimitReachedCode {
+		return nil, fmt.Errorf("%w: %w", errClaimLimitReached, err)
+	}
+	return nil, control.CheckRemoved(err)
+}
+
+func (api *ControlPlane) RegisterPayout(
+	ctx context.Context,
+	request apiclient.RegisterPayoutAddress,
+) (*apiclient.HostPayoutRegistration, error) {
+	response, err := api.client.RegisterMachinePayoutAddressWithResponse(ctx, request)
+	registration, err := apierror.Decode(
+		registerPayoutOperation, response, err, (*apiclient.RegisterMachinePayoutAddressResult).GetJSON202,
+	)
 	if err != nil {
 		return nil, control.CheckRemoved(err)
 	}
-	return settlement, nil
+	return registration, nil
 }
 
 func (api *ControlPlane) Draining(ctx context.Context) (bool, error) {
@@ -87,4 +115,12 @@ func (api *ControlPlane) Draining(ctx context.Context) (bool, error) {
 		return false, control.CheckRemoved(err)
 	}
 	return machine.Draining || machine.State == apiclient.MachineStateDraining, nil
+}
+
+func errorCode(body []byte) string {
+	var failure errorBody
+	if json.Unmarshal(body, &failure) != nil {
+		return ""
+	}
+	return failure.Code
 }

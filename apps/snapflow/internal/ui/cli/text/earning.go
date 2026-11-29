@@ -74,6 +74,12 @@ const (
 	PayoutsFix      = "add a payout wallet"
 	PayoutsReview   = "review the payout wallet"
 
+	PayoutsUnregistered  = "the payout wallet is not registered on-chain yet; the machine registers it on its next settlement check"
+	PayoutsRegistering   = "Snapflow's relayer is registering the payout wallet on-chain"
+	PayoutsChangePending = "an approved payout wallet change waits out the escrow's payout change delay; earnings stay in escrow until it takes effect"
+	PayoutsAlarm         = "ALARM: a payout change to an address that is not the organization's payout wallet is scheduled on-chain"
+	PayoutsCancelFix     = "cancel it from the current payout wallet before it takes effect, then re-enroll this machine to rotate its host key"
+
 	ReleaseUpdateFailed = "the last update failed: "
 	ReleaseReinstallFix = "rerun `sudo snapflow enroll`; it reinstalls the verified release and keeps the enrollment"
 	ReleaseUpdateFix    = "the Software page shows the update history; the update timer retries in the next maintenance window"
@@ -128,21 +134,32 @@ func ListingSummary(visibility, tier string) string {
 	return fmt.Sprintf("listed, %s, %s tier", visibility, tier)
 }
 
-func PayoutsReady(hostAddress string) string {
-	return "payout wallet ready; payment channels pay host key " + hostAddress + "; the first payout pins its wallet on this machine"
+func PayoutsRegistered(hostAddress string) string {
+	return "the payout wallet is registered on-chain; payment channels pay host key " + hostAddress
 }
 
 func PayoutsPinned(payout, hostAddress string) string {
-	return "payouts go to " + payout + ", pinned on this machine; payment channels pay host key " + hostAddress
+	return "payouts go to " + payout + ", pinned on this machine and registered on-chain; payment channels pay host key " +
+		hostAddress
 }
 
 func PayoutsUnapproved(pinned, offered string) string {
-	return fmt.Sprintf("payouts are paused: Snapflow asked to pay %s, but this machine pins %s", offered, pinned)
+	return fmt.Sprintf("payouts are paused: the organization's payout wallet is now %s, but this machine pins %s", offered, pinned)
 }
 
 func PayoutsAcceptFix(offered string) string {
-	return "if you changed the payout wallet yourself, confirm it in the dashboard, then run `sudo snapflow payout accept " +
-		offered + "`; otherwise leave it, and contact Snapflow, because earnings stay in escrow"
+	return "if you changed the payout wallet yourself, run `sudo snapflow payout accept " + offered +
+		"`; otherwise leave it, and contact Snapflow, because earnings stay in escrow"
+}
+
+func EscrowUnapproved(pinnedChain int64, pinned string, offeredChain int64, offered string) string {
+	return fmt.Sprintf("settlement is paused: Snapflow names escrow %s on chain %d, but this machine pins %s on chain %d",
+		offered, offeredChain, pinned, pinnedChain)
+}
+
+func EscrowAcceptFix(chainID int64, contract string) string {
+	return fmt.Sprintf("if Snapflow announced this escrow, run `sudo snapflow escrow accept %d %s`; otherwise leave it, "+
+		"and contact Snapflow", chainID, contract)
 }
 
 func ReleaseSummary(version string) string {

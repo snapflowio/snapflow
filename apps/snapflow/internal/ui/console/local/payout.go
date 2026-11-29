@@ -8,12 +8,17 @@
 package local
 
 import (
+	"context"
+	"errors"
 	"fmt"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/snapflowio/snapflow/internal/billing/settlement"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 )
+
+var errNoSettlement = errors.New("this machine has not received a settlement document yet, so it holds no vouchers to export")
 
 type PayoutAcceptResult struct {
 	Pinned   string `json:"pinned"`
@@ -44,4 +49,22 @@ func AcceptPayoutAddress(cfg *config.Config, address common.Address) (PayoutAcce
 		return PayoutAcceptResult{}, fmt.Errorf("pin the payout wallet: %w", err)
 	}
 	return result, nil
+}
+
+func ExportPayout(ctx context.Context, cfg *config.Config) (settlement.ExitCalls, error) {
+	inspection, err := state.Inspect(ctx, cfg.Machine.StateDirectory)
+	if err != nil {
+		return settlement.ExitCalls{}, err
+	}
+	escrow, channels, err := state.InspectSettlement(ctx, cfg.Machine.StateDirectory)
+	if err != nil {
+		return settlement.ExitCalls{}, err
+	}
+	if escrow == nil {
+		return settlement.ExitCalls{}, errNoSettlement
+	}
+	if !common.IsHexAddress(inspection.HostAddress) {
+		return settlement.ExitCalls{}, fmt.Errorf("the enrolled host key address %q is invalid", inspection.HostAddress)
+	}
+	return settlement.ExportExit(*escrow, channels, common.HexToAddress(inspection.HostAddress))
 }

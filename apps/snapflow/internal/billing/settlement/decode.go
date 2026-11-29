@@ -8,8 +8,8 @@
 package settlement
 
 import (
+	"errors"
 	"fmt"
-	"math"
 	"math/big"
 	"strconv"
 
@@ -46,6 +46,13 @@ func decodeDomain(domain apiclient.EscrowDomain) (escrowhash.Domain, error) {
 	return escrowhash.Domain{ChainID: big.NewInt(int64(domain.ChainId)), VerifyingContract: contract}, nil
 }
 
+func decodeMarkup(value int) (uint16, error) {
+	if value <= 0 || value > int(escrowhash.MaxMarkupBps) {
+		return 0, fmt.Errorf("invalid platform markup %d bps; the escrow allows 1 to %d", value, escrowhash.MaxMarkupBps)
+	}
+	return uint16(value), nil
+}
+
 func decodeTerms(channel apiclient.MachineSettlementChannel) (escrowhash.Voucher, error) {
 	var (
 		terms escrowhash.Voucher
@@ -55,12 +62,6 @@ func decodeTerms(channel apiclient.MachineSettlementChannel) (escrowhash.Voucher
 		return escrowhash.Voucher{}, err
 	}
 	if terms.Host, err = decodeAddress("host", channel.HostAddress); err != nil {
-		return escrowhash.Voucher{}, err
-	}
-	if terms.FeeReceiver, err = decodeAddress("fee receiver", channel.FeeReceiverAddress); err != nil {
-		return escrowhash.Voucher{}, err
-	}
-	if terms.FeeBps, err = decodeFeeBps(channel.FeeBps); err != nil {
 		return escrowhash.Voucher{}, err
 	}
 	if terms.Salt, err = decodeHash("salt", channel.Salt); err != nil {
@@ -79,12 +80,6 @@ func decodeSigned(signed apiclient.MachineSignedVoucher) (signedVoucher, error) 
 		return signedVoucher{}, err
 	}
 	if voucher.Host, err = decodeAddress("voucher host", signed.Host); err != nil {
-		return signedVoucher{}, err
-	}
-	if voucher.FeeReceiver, err = decodeAddress("voucher fee receiver", signed.FeeReceiver); err != nil {
-		return signedVoucher{}, err
-	}
-	if voucher.FeeBps, err = decodeFeeBps(signed.FeeBps); err != nil {
 		return signedVoucher{}, err
 	}
 	if voucher.Salt, err = decodeHash("voucher salt", signed.Salt); err != nil {
@@ -108,11 +103,42 @@ func decodeSigned(signed apiclient.MachineSignedVoucher) (signedVoucher, error) 
 	return decoded, nil
 }
 
-func decodeFeeBps(value int) (uint16, error) {
-	if value < 0 || value > math.MaxUint16 {
-		return 0, fmt.Errorf("invalid fee %d bps", value)
+func decodePayoutPin(listed apiclient.MachinePayoutPin) (escrowhash.PayoutPin, error) {
+	var (
+		pin escrowhash.PayoutPin
+		err error
+	)
+	if pin.Current, err = decodeOptionalAddress("current payout", listed.Current); err != nil {
+		return escrowhash.PayoutPin{}, err
 	}
-	return uint16(value), nil
+	if pin.Pending, err = decodeOptionalAddress("pending payout", listed.Pending); err != nil {
+		return escrowhash.PayoutPin{}, err
+	}
+	if listed.EffectiveAt != nil {
+		pin.EffectiveAt = uint64(listed.EffectiveAt.Unix())
+	}
+	if (pin.Pending == common.Address{}) != (pin.EffectiveAt == 0) {
+		return escrowhash.PayoutPin{}, errors.New("the payout pin lists a pending change without its effective time")
+	}
+	return pin, nil
+}
+
+func decodePayout(value string) (common.Address, error) {
+	payout, err := decodeAddress("payout", value)
+	if err != nil {
+		return common.Address{}, err
+	}
+	if payout == (common.Address{}) {
+		return common.Address{}, errors.New("the payout wallet is the zero address")
+	}
+	return payout, nil
+}
+
+func decodeOptionalAddress(name string, value *string) (common.Address, error) {
+	if value == nil {
+		return common.Address{}, nil
+	}
+	return decodeAddress(name, *value)
 }
 
 func decodeHash(name, value string) (common.Hash, error) {

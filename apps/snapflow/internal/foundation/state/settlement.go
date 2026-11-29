@@ -228,6 +228,22 @@ func InspectPaymentHolds(ctx context.Context, stateDirectory string) (holds []Sa
 	return database.LoadPaymentHolds(ctx)
 }
 
+func InspectSettlement(
+	ctx context.Context,
+	stateDirectory string,
+) (escrow *SettlementEscrow, channels []SettlementChannel, resultErr error) {
+	database, err := openDatabaseReadOnly(ctx, stateDirectory)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open Snapflow state: %w", err)
+	}
+	defer func() {
+		if closeErr := database.Close(ctx); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
+		}
+	}()
+	return database.LoadSettlement(ctx)
+}
+
 func scanSettlementChannel(rows *sql.Rows) (SettlementChannel, error) {
 	var (
 		channel    SettlementChannel

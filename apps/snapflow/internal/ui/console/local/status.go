@@ -54,6 +54,7 @@ type StatusResult struct {
 	RecentErrors      []string                         `json:"recentErrors"`
 	PaymentHolds      []state.SandboxPaymentHold       `json:"paymentHolds"`
 	PayoutAddress     *state.PayoutAddress             `json:"payoutAddress,omitempty"`
+	EscrowDomain      *state.EscrowDomainPin           `json:"escrowDomain,omitempty"`
 	DashboardURL      string                           `json:"dashboardUrl"`
 	Errors            []string                         `json:"errors"`
 }
@@ -72,6 +73,7 @@ func Status(ctx context.Context, cfg StatusConfig) StatusResult {
 	result.inspectRegistration(ctx, configuration)
 	result.inspectPaymentHolds(ctx, configuration)
 	result.inspectPayoutAddress(configuration)
+	result.inspectEscrowDomain(configuration)
 	result.inspectControlPlane(ctx, configuration)
 	result.inspectDaemon(ctx, configuration)
 	result.inspectRelease(configuration)

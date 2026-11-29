@@ -13,14 +13,13 @@ import (
 	"path/filepath"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/gofrs/flock"
 )
 
 const (
 	payoutAddressSchema   = "snapflow.payout-address.v1"
 	payoutAddressFilename = "payout-address.json"
 	payoutLockFilename    = "payout-address.lock"
-	payoutAddressFileMode = 0o600
+	payoutSubject         = "payout address"
 	maximumPayoutBytes    = 1024
 )
 
@@ -63,25 +62,18 @@ func LoadPayoutAddress(stateDirectory string) (*PayoutAddress, error) {
 	return &stored.Payouts, nil
 }
 
-func UpdatePayoutAddress(stateDirectory string, update func(current *PayoutAddress) (*PayoutAddress, error)) (err error) {
-	lock := flock.New(filepath.Join(stateDirectory, payoutLockFilename))
-	if err := lock.Lock(); err != nil {
-		return fmt.Errorf("lock the pinned payout address: %w", err)
-	}
-	defer func() {
-		if unlockErr := lock.Unlock(); unlockErr != nil && err == nil {
-			err = fmt.Errorf("unlock the pinned payout address: %w", unlockErr)
+func UpdatePayoutAddress(stateDirectory string, update func(current *PayoutAddress) (*PayoutAddress, error)) error {
+	return withPinLock(stateDirectory, payoutLockFilename, payoutSubject, func() error {
+		current, err := LoadPayoutAddress(stateDirectory)
+		if err != nil {
+			return err
 		}
-	}()
-	current, err := LoadPayoutAddress(stateDirectory)
-	if err != nil {
-		return err
-	}
-	next, err := update(current)
-	if err != nil || next == nil {
-		return err
-	}
-	return savePayoutAddress(stateDirectory, *next)
+		next, err := update(current)
+		if err != nil || next == nil {
+			return err
+		}
+		return savePayoutAddress(stateDirectory, *next)
+	})
 }
 
 func savePayoutAddress(stateDirectory string, payouts PayoutAddress) error {
@@ -91,7 +83,7 @@ func savePayoutAddress(stateDirectory string, payouts PayoutAddress) error {
 	err := WriteJSONFile(
 		filepath.Join(stateDirectory, payoutAddressFilename),
 		payoutAddressFile{Schema: payoutAddressSchema, Payouts: payouts},
-		directoryMode, payoutAddressFileMode,
+		directoryMode, pinFileMode,
 	)
 	if err != nil {
 		return fmt.Errorf("save the pinned payout address: %w", err)

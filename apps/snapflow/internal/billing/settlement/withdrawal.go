@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"time"
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
@@ -20,13 +19,7 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-const (
-	minimumSignatureLifetime = 2 * time.Minute
-	maximumSignatureLifetime = 24 * time.Hour
-)
-
 var (
-	errNoPayoutWallet  = errors.New("the organization has no payout wallet to settle to")
 	errNoRelayFeeQuote = errors.New("the API has no relay fee quote while its chain is unreachable")
 	errUneconomic      = errors.New("the payout after its relay fee is below the payout minimum; the earnings carry over")
 )
@@ -35,11 +28,10 @@ func relayRequest(
 	document *apiclient.MachineSettlementDocument,
 	domain escrowhash.Domain,
 	host *state.HostKey,
-	payout common.Address,
 	plan settlePlan,
 	payoutMinimum *big.Int,
 ) (apiclient.SettleMachineChannels, error) {
-	relayer, terms, err := relayTerms(document.Relayer)
+	relayer, terms, err := relayTerms(document)
 	if err != nil {
 		return apiclient.SettleMachineChannels{}, err
 	}
@@ -51,7 +43,7 @@ func relayRequest(
 			errUneconomic, batch.withdrawable(), fee, net, payoutMinimum)
 	}
 	withdrawal := escrowhash.HostWithdrawal{
-		Host: host.Address(), Payout: payout, Relayer: relayer, RelayFee: fee, Nonce: terms.nonce, Deadline: terms.deadline,
+		Host: host.Address(), Relayer: relayer, RelayFee: fee, Nonce: terms.nonce, Deadline: terms.deadline,
 	}
 	signature, err := signHostWithdrawal(domain, host, withdrawal)
 	if err != nil {
@@ -62,8 +54,8 @@ func relayRequest(
 		channelIDs = append(channelIDs, candidate.channelID.Hex())
 	}
 	return apiclient.SettleMachineChannels{
-		ChannelIds: channelIDs, PayoutAddress: payout.Hex(), RelayFee: fee.String(),
-		Nonce: terms.nonce.String(), Deadline: terms.deadline.String(), Signature: hexutil.Encode(signature),
+		ChannelIds: channelIDs, RelayFee: fee.String(), Nonce: terms.nonce.String(), Deadline: terms.deadline.String(),
+		Signature: hexutil.Encode(signature),
 	}, nil
 }
 
@@ -76,7 +68,8 @@ type relayQuote struct {
 	deadline  *big.Int
 }
 
-func relayTerms(relayer apiclient.MachineSettlementRelayer) (common.Address, relayQuote, error) {
+func relayTerms(document *apiclient.MachineSettlementDocument) (common.Address, relayQuote, error) {
+	relayer := document.Relayer
 	address, err := decodeAddress("relayer", relayer.Address)
 	if err != nil {
 		return common.Address{}, relayQuote{}, err
@@ -84,22 +77,17 @@ func relayTerms(relayer apiclient.MachineSettlementRelayer) (common.Address, rel
 	if address == (common.Address{}) {
 		return common.Address{}, relayQuote{}, errors.New("the document names no relayer")
 	}
-	if relayer.Quote == nil {
+	quote := relayer.Quote
+	if quote == nil {
 		return common.Address{}, relayQuote{}, errNoRelayFeeQuote
 	}
-	lifetime := time.Duration(relayer.SignatureLifetimeSeconds) * time.Second
-	if lifetime <= minimumSignatureLifetime || lifetime > maximumSignatureLifetime {
-		return common.Address{}, relayQuote{}, fmt.Errorf("invalid signature lifetime %ds; it must exceed %s and be at most %s",
-			relayer.SignatureLifetimeSeconds, minimumSignatureLifetime, maximumSignatureLifetime)
-	}
-	terms := relayQuote{
-		batchSize: min(relayer.MaxBatchSize, escrowhash.MaxBatchSize),
-		deadline:  big.NewInt(relayer.Quote.QuotedAt.Add(lifetime).Unix()),
-	}
+	terms := relayQuote{batchSize: min(relayer.MaxBatchSize, escrowhash.MaxBatchSize)}
 	if terms.batchSize < 1 {
 		return common.Address{}, relayQuote{}, fmt.Errorf("invalid relayer batch size %d", relayer.MaxBatchSize)
 	}
-	quote := relayer.Quote
+	if terms.deadline, err = documentSignatureDeadline(document, quote.QuotedAt); err != nil {
+		return common.Address{}, relayQuote{}, err
+	}
 	if terms.base, err = decodeAmount("base relay fee", quote.BaseMicroUsd); err != nil {
 		return common.Address{}, relayQuote{}, err
 	}
@@ -126,12 +114,4 @@ func (quote relayQuote) fee(claims int) *big.Int {
 		return new(big.Int).Set(ceiling)
 	}
 	return fee
-}
-
-func signHostWithdrawal(domain escrowhash.Domain, host *state.HostKey, withdrawal escrowhash.HostWithdrawal) ([]byte, error) {
-	digest, err := escrowhash.HostWithdrawalDigest(domain, withdrawal)
-	if err != nil {
-		return nil, fmt.Errorf("digest the host withdrawal: %w", err)
-	}
-	return host.SignDigest(digest)
 }

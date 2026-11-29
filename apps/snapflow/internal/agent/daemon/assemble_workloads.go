@@ -109,6 +109,7 @@ func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, 
 		settlement.Config{
 			MaxUnclaimedFloat: big.NewInt(daemon.cfg.Settlement.MaxUnclaimedFloat),
 			StateDirectory:    daemon.cfg.Machine.StateDirectory,
+			ChainRPCURL:       daemon.cfg.Settlement.ChainRPCURL,
 		},
 		settlement.Dependencies{
 			Control: controlPlane, Store: ready.database, Runtime: prepared.runtime, Holds: prepared.paymentHolds,

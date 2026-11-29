@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/ethereum/go-ethereum/common"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -25,9 +26,15 @@ const (
 )
 
 type settleState struct {
-	nextAt           time.Time
-	signerCapReadyAt time.Time
-	credited         *big.Int
+	nextAt             time.Time
+	signerLimitReadyAt time.Time
+	claimLimitReadyAt  time.Time
+	registerAt         time.Time
+	selfSettleAt       time.Time
+	credited           *big.Int
+	markupBps          uint16
+	document           *apiclient.MachineSettlementDocument
+	alarmed            common.Address
 }
 
 func (service *Service) settleWhenDue(ctx context.Context) {
@@ -36,39 +43,53 @@ func (service *Service) settleWhenDue(ctx context.Context) {
 		return
 	}
 	service.settling.nextAt = now.Add(settleInterval)
+	service.maintainPayout(ctx)
+	service.settleDue(ctx, now)
+	service.selfSettleWhenDue(ctx)
+}
+
+func (service *Service) settleDue(ctx context.Context, now time.Time) {
 	escrow, candidates := service.loadCandidates(ctx)
 	if escrow == nil {
 		return
 	}
 	everything := service.drainReason(ctx)
-	plan, due := service.plan(ctx, *escrow, candidates, everything)
+	plan, due := service.plan(ctx, candidates, everything)
 	if !due {
 		return
 	}
 	err := service.settleThroughAPI(ctx, everything)
-	switch {
-	case err == nil:
+	if err == nil {
 		return
+	}
+	if !errors.Is(err, errUneconomic) && !errors.Is(err, errClaimLimitReached) {
+		service.settling.nextAt = now.Add(settleRetryInterval)
+	}
+	service.reportSettleFailure(ctx, plan, err)
+}
+
+func (service *Service) reportSettleFailure(ctx context.Context, plan settlePlan, err error) {
+	switch {
 	case errors.Is(err, errUneconomic) && plan.urgent:
 		service.log.InfoContext(ctx, "Carrying the earnings over; Snapflow claims the vouchers near their deadline into this host's escrow balance",
 			"reason", plan.reason, "detail", err)
-		return
 	case errors.Is(err, errUneconomic):
 		service.log.DebugContext(ctx, "Carrying the earnings over to a later payout", "reason", plan.reason, "detail", err)
-		return
-	case errors.Is(err, errPayoutUnapproved):
-		service.settling.nextAt = now.Add(settleRetryInterval)
-		service.log.ErrorContext(ctx, "Refused to sign a payout to an unapproved wallet; earnings stay in escrow until the host approves it",
+	case errors.Is(err, errClaimLimitReached):
+		service.log.InfoContext(ctx, "The escrow's hourly claim limit is used up; settling again in the next hour",
+			"reason", plan.reason, "ready_at", service.settling.claimLimitReadyAt)
+	case errors.Is(err, errPayoutNotPinned):
+		service.log.InfoContext(ctx, "Waiting for the pinned payout wallet to take effect on-chain before settling",
+			"reason", plan.reason, "detail", err)
+	case errors.Is(err, errPayoutUnapproved), errors.Is(err, errPayoutOffered):
+		service.log.ErrorContext(ctx, "Refused to sign a withdrawal while the payout is not the approved wallet; earnings stay in escrow",
 			"reason", plan.reason, "error", err)
-		return
-	}
-	service.settling.nextAt = now.Add(settleRetryInterval)
-	if plan.urgent {
-		service.log.ErrorContext(ctx, "Failed to hand vouchers near their claim deadline to Snapflow's relayer; Snapflow claims them into this host's escrow balance before the deadline",
+	case plan.urgent:
+		service.log.ErrorContext(ctx, "Failed to hand vouchers near their claim deadline to Snapflow's relayer; this machine settles them on-chain itself if they stay unclaimed",
 			"reason", plan.reason, "error", err)
-		return
+	default:
+		service.log.WarnContext(ctx, "Failed to settle through Snapflow's relayer; retrying later", "reason", plan.reason, "error", err)
 	}
-	service.log.WarnContext(ctx, "Failed to settle through Snapflow's relayer; retrying later", "reason", plan.reason, "error", err)
 }
 
 func (service *Service) reportUnsettledOnRemoval(ctx context.Context) {
@@ -76,7 +97,7 @@ func (service *Service) reportUnsettledOnRemoval(ctx context.Context) {
 	if len(candidates) == 0 {
 		return
 	}
-	service.log.WarnContext(ctx, "This machine was removed with unsettled vouchers; Snapflow claims them into the host's escrow balance before their deadlines",
+	service.log.WarnContext(ctx, "This machine was removed with unsettled vouchers; run `sudo snapflow payout export` to claim them from any wallet",
 		"channels", len(candidates))
 }
 
@@ -94,39 +115,46 @@ func (service *Service) settleThroughAPI(ctx context.Context, everything settleR
 		service.log.DebugContext(ctx, "A settlement is still in flight", "settlement_id", latest.Id, "status", latest.Status)
 		return nil
 	}
-	escrow, candidates := service.loadCandidates(ctx)
-	if escrow == nil {
-		return nil
-	}
-	plan, due := service.plan(ctx, *escrow, candidates, everything)
+	_, candidates := service.loadCandidates(ctx)
+	plan, due := service.plan(ctx, candidates, everything)
 	if !due {
 		return nil
 	}
-	domain, err := decodeDomain(escrow.Domain)
+	if err := service.approvedPayout(ctx, document); err != nil {
+		return err
+	}
+	return service.submitSettlement(requestContext, document, plan)
+}
+
+func (service *Service) submitSettlement(
+	ctx context.Context,
+	document *apiclient.MachineSettlementDocument,
+	plan settlePlan,
+) error {
+	domain, err := decodeDomain(document.Domain)
 	if err != nil {
 		return err
 	}
-	minimum, err := decodeAmount("payout minimum", escrow.PayoutMinimum)
+	minimum, err := decodeAmount("payout minimum", document.PayoutMinimumMicroUsd)
 	if err != nil {
 		return err
 	}
-	payout, err := service.approvedPayout(ctx, document)
-	if err != nil {
-		return fmt.Errorf("approve the payout wallet: %w", err)
-	}
-	request, err := relayRequest(document, domain, service.host, payout, plan, minimum)
+	request, err := relayRequest(document, domain, service.host, plan, minimum)
 	if err != nil {
 		return fmt.Errorf("prepare the settlement: %w", err)
 	}
-	settlement, err := service.control.Settle(requestContext, request)
+	settlement, err := service.control.Settle(ctx, request)
+	if errors.Is(err, errClaimLimitReached) {
+		service.settling.claimLimitReadyAt = nextClaimEpoch(service.chainNow())
+	}
 	if err != nil {
 		return err
 	}
-	if plan.reason == reasonSignerCap {
-		service.settling.signerCapReadyAt = service.chainNow().Add(signerCapCooldown)
+	if plan.reason == reasonSignerLimit {
+		service.settling.signerLimitReadyAt = service.chainNow().Add(signerLimitCooldown)
 	}
 	service.log.InfoContext(ctx, "Handed a settlement to Snapflow's relayer", "settlement_id", settlement.Id,
-		"reason", plan.reason, "channels", len(request.ChannelIds), "relay_fee", request.RelayFee, "payout", request.PayoutAddress)
+		"reason", plan.reason, "channels", len(request.ChannelIds), "relay_fee", request.RelayFee, "payout", settlement.PayoutAddress)
 	return nil
 }
 
@@ -134,7 +162,19 @@ func inFlight(status apiclient.HostSettlementStatus) bool {
 	return status == apiclient.HostSettlementStatusQueued || status == apiclient.HostSettlementStatusSent
 }
 
+func (service *Service) observeClaimLimit(latest *apiclient.HostSettlement) {
+	if latest == nil || latest.Status != apiclient.HostSettlementStatusPartial || latest.SettledAt == nil {
+		return
+	}
+	if readyAt := nextClaimEpoch(*latest.SettledAt); readyAt.After(service.settling.claimLimitReadyAt) {
+		service.settling.claimLimitReadyAt = readyAt
+	}
+}
+
 func (service *Service) loadCandidates(ctx context.Context) (*state.SettlementEscrow, []claimable) {
+	if service.settling.document == nil {
+		return nil, nil
+	}
 	escrow, channels, err := service.store.LoadSettlement(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -145,32 +185,27 @@ func (service *Service) loadCandidates(ctx context.Context) (*state.SettlementEs
 	if escrow == nil {
 		return nil, nil
 	}
-	claimWindow := time.Duration(escrow.Windows.ClaimWindowSeconds) * time.Second
-	candidates, err := claimableChannels(channels, claimWindow)
+	candidates, err := claimableChannels(channels, service.settling.markupBps)
 	if err != nil {
 		service.log.WarnContext(ctx, "Some payment channels cannot be settled", "error", err)
 	}
 	return escrow, candidates
 }
 
-func (service *Service) plan(
-	ctx context.Context,
-	escrow state.SettlementEscrow,
-	candidates []claimable,
-	everything settleReason,
-) (settlePlan, bool) {
-	minimum, err := decodeAmount("payout minimum", escrow.PayoutMinimum)
+func (service *Service) plan(ctx context.Context, candidates []claimable, everything settleReason) (settlePlan, bool) {
+	document := service.settling.document
+	minimum, err := decodeAmount("payout minimum", document.PayoutMinimumMicroUsd)
 	if err != nil {
-		service.log.WarnContext(ctx, "Cannot plan a settlement: the stored payout minimum is invalid", "error", err)
+		service.log.WarnContext(ctx, "Cannot plan a settlement: the payout minimum is invalid", "error", err)
 		return settlePlan{}, false
 	}
-	credited := new(big.Int)
-	if service.settling.credited != nil {
-		credited.Set(service.settling.credited)
-	}
 	terms := settleTerms{
-		payoutMinimum: minimum, credited: credited, maxFloat: service.maxFloat,
-		signerCapReadyAt: service.settling.signerCapReadyAt, everything: everything,
+		payoutMinimum: minimum, credited: new(big.Int).Set(service.settling.credited), maxFloat: service.maxFloat,
+		signerLimitReadyAt: service.settling.signerLimitReadyAt, claimLimitReadyAt: service.settling.claimLimitReadyAt,
+		everything: everything,
+	}
+	if deadline := document.ClaimDeadline; deadline != nil {
+		terms.claimDeadline = *deadline
 	}
 	return planSettlement(candidates, terms, service.chainNow())
 }

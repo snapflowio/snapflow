@@ -8,6 +8,7 @@
 package console
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -27,7 +28,7 @@ type payoutAcceptOptions struct {
 func newPayoutCommand(application *App) *cobra.Command {
 	help := text.HelpPayout()
 	command := &cobra.Command{Use: help.Use, Short: help.Short, Long: help.Long, Args: cobra.NoArgs}
-	command.AddCommand(newPayoutAcceptCommand(application))
+	command.AddCommand(newPayoutAcceptCommand(application), newPayoutExportCommand(application))
 	return command
 }
 
@@ -74,4 +75,29 @@ func runPayoutAccept(console *cli.Console, options payoutAcceptOptions, value st
 		return fmt.Errorf("pinned payout wallet %s, but could not print the confirmation: %w", result.Pinned, err)
 	}
 	return nil
+}
+
+func newPayoutExportCommand(application *App) *cobra.Command {
+	profile := cli.ProfileFlags{}
+	help := text.HelpPayoutExport()
+	command := &cobra.Command{
+		Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.NoArgs,
+	}
+	command.RunE = application.action(command, func(console *cli.Console) error {
+		return runPayoutExport(command.Context(), console, profile)
+	})
+	profile.Register(command)
+	return command
+}
+
+func runPayoutExport(ctx context.Context, console *cli.Console, profile cli.ProfileFlags) error {
+	configuration, err := profile.Config()
+	if err != nil {
+		return err
+	}
+	calls, err := local.ExportPayout(ctx, configuration)
+	if err != nil {
+		return err
+	}
+	return writeJSON(console.Out, calls)
 }
