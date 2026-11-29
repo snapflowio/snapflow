@@ -87,7 +87,26 @@ func ListenVSock() (net.Listener, error) {
 	if err != nil {
 		return nil, fmt.Errorf("listen on vsock port %d: %w", Port, err)
 	}
-	return listener, nil
+	return hostOnlyListener{Listener: listener}, nil
+}
+
+type hostOnlyListener struct {
+	net.Listener
+}
+
+func (listener hostOnlyListener) Accept() (net.Conn, error) {
+	for {
+		conn, err := listener.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		if peer, ok := conn.RemoteAddr().(*vsock.Addr); ok && peer.ContextID == vsock.Host {
+			return conn, nil
+		}
+		if err := conn.Close(); err != nil {
+			return nil, fmt.Errorf("reject a sandbox control connection that is not from the host: %w", err)
+		}
+	}
 }
 
 func (service *Service) Errors() <-chan error {
