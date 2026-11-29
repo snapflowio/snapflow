@@ -40,5 +40,19 @@ export const databaseEnvironment = defineEnvironment(
 			description:
 				'Milliseconds to wait for a new database connection before failing.',
 		}),
+		DATABASE_MIGRATION_LOCK_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText(),
+			{
+				description:
+					'Milliseconds a migration statement waits for a table lock before the migration fails.',
+			}
+		),
+		DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText(),
+			{
+				description:
+					'Milliseconds a single migration statement may run before the migration fails.',
+			}
+		),
 	}
 );

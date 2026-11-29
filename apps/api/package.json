@@ -109,8 +109,8 @@
 		"build": "NODE_ENV=development nest build",
 		"build:production": "NODE_ENV=production nest build",
 		"dev": "nest start --watch --no-shell --env-file .env",
-		"migration:generate:init": "pnpm build:production && node --env-file-if-exists=.env ../../node_modules/@mikro-orm/cli/cli.js migration:create --path src/migrations --config ../../dist/apps/api/migrations/data-source.mjs",
-		"migration:run:init": "node --env-file-if-exists=.env ../../node_modules/@mikro-orm/cli/cli.js migration:up --config ../../dist/apps/api/migrations/data-source.mjs",
+		"migration:create": "pnpm build:production && node --env-file-if-exists=.env ../../node_modules/@mikro-orm/cli/cli.js migration:create --path src/migrations --config ../../dist/apps/api/migrations/data-source.mjs",
+		"migration:up": "node --env-file-if-exists=.env ../../node_modules/@mikro-orm/cli/cli.js migration:up --config ../../dist/apps/api/migrations/data-source.mjs",
 		"migration:revert": "node --env-file-if-exists=.env ../../node_modules/@mikro-orm/cli/cli.js migration:down --config ../../dist/apps/api/migrations/data-source.mjs"
 	}
 }

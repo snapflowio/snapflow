@@ -99,6 +99,7 @@ catalog:
   '@shikijs/langs': 4.6.0
   '@shikijs/themes': 4.6.0
   'smol-toml': 1.9.1
+  'squawk-cli': 2.74.0
   'svelte': 5.57.3
   'svelte-check': 4.7.8
   'unified': 11.0.5

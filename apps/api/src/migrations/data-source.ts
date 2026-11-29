@@ -30,16 +30,18 @@ const entities = Object.values(entityModules).flatMap((entityModule) =>
 			MetadataStorage.isKnownEntity(exportedValue.name)
 	)
 );
-const database = createDatabaseConfig(
-	readEnvironment(process.env, [databaseEnvironment]),
-	ONE_OFF_DATABASE_POOL_MAX
-);
+const environment = readEnvironment(process.env, [databaseEnvironment]);
+const database = createDatabaseConfig(environment, ONE_OFF_DATABASE_POOL_MAX);
+const sessionOptions = [
+	`-c lock_timeout=${environment.values.DATABASE_MIGRATION_LOCK_TIMEOUT_MS}`,
+	`-c statement_timeout=${environment.values.DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS}`,
+].join(' ');
 
 export default defineConfig({
 	clientUrl: database.url,
 	debug: database.logging,
 	discovery: { warnWhenNoEntities: false },
-	driverOptions: database.driverOptions,
+	driverOptions: { ...database.driverOptions, options: sessionOptions },
 	entities,
 	extensions: [Migrator],
 	metadataProvider: ReflectMetadataProvider,
@@ -51,6 +53,7 @@ export default defineConfig({
 	},
 	multipleStatements: false,
 	migrations: {
+		allOrNothing: false,
 		fileName: (timestamp: string) => `${timestamp}-migration`,
 		migrationsList: MIGRATIONS,
 		path: import.meta.dirname,

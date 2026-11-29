@@ -12,6 +12,10 @@
   value: {{ .Values.database.poolIdleTimeoutMs | quote }}
 - name: DATABASE_CONNECTION_TIMEOUT_MS
   value: {{ .Values.database.connectionTimeoutMs | quote }}
+- name: DATABASE_MIGRATION_LOCK_TIMEOUT_MS
+  value: {{ .Values.database.migrationLockTimeoutMs | quote }}
+- name: DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS
+  value: {{ .Values.database.migrationStatementTimeoutMs | quote }}
 - name: LOG_LEVEL
   value: {{ .Values.api.logLevel | quote }}
 - name: SQL_LOG_LEVEL

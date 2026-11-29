@@ -88,6 +88,8 @@ database:
   poolMax: 10
   poolIdleTimeoutMs: 30000
   connectionTimeoutMs: 30000
+  migrationLockTimeoutMs: 5000
+  migrationStatementTimeoutMs: 300000
 
 redis:
   service: snapflow-redis

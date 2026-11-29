@@ -11,8 +11,14 @@ import { Module } from '@nestjs/common';
 import { CreateAdminCommand } from './commands/create-admin.command';
 import { CreateEdgeCommand } from './commands/create-edge.command';
 import { ResetLocalDatabaseCommand } from './commands/reset-database.command';
+import { VerifyMigrationsCommand } from './commands/verify-migrations.command';
 
 @Module({
-	providers: [ResetLocalDatabaseCommand, CreateAdminCommand, CreateEdgeCommand],
+	providers: [
+		ResetLocalDatabaseCommand,
+		CreateAdminCommand,
+		CreateEdgeCommand,
+		VerifyMigrationsCommand,
+	],
 })
 export class CliModule {}
