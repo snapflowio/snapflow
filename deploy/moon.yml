@@ -118,6 +118,21 @@ tasks:
       interactive: true
       runInCI: false
 
+  database:
+    description: "Opens production Postgres at 127.0.0.1:15432 for a database client; sign in as snapflow_readonly with the password from deploy:database-password"
+    script: "while true; do kubectl --namespace snapflow port-forward service/snapflow-postgres-rw 15432:5432; echo 'Database tunnel dropped; reopening' >&2; sleep 1; done"
+    options:
+      cache: false
+      interactive: true
+      runInCI: false
+
+  database-password:
+    description: "Prints the read-only production database password for snapflow_readonly"
+    script: "kubectl --namespace snapflow get secret snapflow-postgres-readonly --output jsonpath='{.data.password}' | base64 --decode"
+    options:
+      cache: false
+      runInCI: false
+
   openbao-token:
     description: "Prints a one-hour OpenBao token that manages the operator secrets under secret/snapflow/"
     script: "kubectl --namespace openbao exec statefulset/openbao --container openbao -- bao write -address=http://127.0.0.1:8200 -field=token auth/kubernetes/login role=snapflow-operator jwt=\"$(kubectl --namespace openbao create token snapflow-openbao-operator --audience openbao --duration 10m)\""
