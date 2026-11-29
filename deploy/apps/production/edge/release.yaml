@@ -17,5 +17,5 @@ spec:
       site: ${ORIGIN_SITE}
       hosts: ${ORIGIN_HOSTS}
     image:
-      tag: "build-d37f670f18bb9240295c6ef8109c7cf113d77ab9-1795828836" # {"$imagepolicy": "flux-system:snapflow-edge:tag"}
-      digest: "sha256:b13256e6e55b90e78a1a8b0e2ce4977366b20fe6e3cb5107a86f0237d2b88ed6" # {"$imagepolicy": "flux-system:snapflow-edge:digest"}
+      tag: "build-48cda2ac0468e516b35a9ee804c92c657247bba9-1795910867" # {"$imagepolicy": "flux-system:snapflow-edge:tag"}
+      digest: "sha256:5b791cb9f87db67f716139f0c469ec3ab8ea17d26c363b33f18650c7e17d5e93" # {"$imagepolicy": "flux-system:snapflow-edge:digest"}
