@@ -70,6 +70,8 @@ func runPayoutAccept(console *cli.Console, options payoutAcceptOptions, value st
 	if options.json {
 		return writeJSON(console.Out, result)
 	}
-	fmt.Fprintln(console.Out, view.Success(text.PayoutAccepted(result.Pinned)))
+	if _, err := fmt.Fprintln(console.Out, view.Success(text.PayoutAccepted(result.Pinned))); err != nil {
+		return fmt.Errorf("pinned payout wallet %s, but could not print the confirmation: %w", result.Pinned, err)
+	}
 	return nil
 }
