@@ -9523,7 +9523,7 @@ type MachineRuntimeCapabilities struct {
 	// MachineIdentity Verified SHA-256 identity of snapflowd
 	MachineIdentity string `json:"machineIdentity"`
 
-	// MachineReleaseDigest SHA-256 identity of the TUF-authorized Snapflow release
+	// MachineReleaseDigest SHA-256 identity of the signed Snapflow release
 	MachineReleaseDigest  string                    `json:"machineReleaseDigest"`
 	MachineReleaseVersion string                    `json:"machineReleaseVersion"`
 	PlatformArtifacts     []MachinePlatformArtifact `json:"platformArtifacts"`

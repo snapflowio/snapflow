@@ -101,7 +101,7 @@ reviews:
       instructions: |
         Host daemon that runs untrusted guest workloads on volunteers' machines. Treat guest input, network data and files as hostile.
         Layout: cmd/ plus internal/{agent,workloads,network,billing,supplychain,install,ui,foundation}. Flag new top-level internal packages or a pkg/ directory.
-        Prioritise sandbox escape, privilege, path traversal, symlink, resource exhaustion and update or supply-chain verification (TUF, signatures) issues.
+        Prioritise sandbox escape, privilege, path traversal, symlink, resource exhaustion and update or supply-chain verification (Sigstore signatures, pinned signer identity, version rollback) issues.
     - path: "apps/{guest,edge,snapshot-manager}/**"
       instructions: |
         Security-critical sandbox components. Treat all requests and guest data as untrusted; check authentication on every route, input bounds, path handling and resource limits.

@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const (
@@ -30,10 +30,10 @@ const (
 )
 
 type ReleaseRecord struct {
-	Digest      string      `json:"digest"`
-	Channel     tuf.Channel `json:"channel"`
-	Version     string      `json:"version"`
-	InstalledAt time.Time   `json:"installedAt"`
+	Digest      string          `json:"digest"`
+	Channel     updates.Channel `json:"channel"`
+	Version     string          `json:"version"`
+	InstalledAt time.Time       `json:"installedAt"`
 }
 
 type Journal struct {
@@ -140,11 +140,11 @@ func validateReleaseRecord(name string, record *ReleaseRecord, highestVersion st
 	if err != nil || filepath.Base(parsed) == "." {
 		return fmt.Errorf("release journal %s record has an invalid digest", name)
 	}
-	if _, err := tuf.ParseChannel(string(record.Channel)); err != nil || strings.TrimSpace(record.Version) == "" ||
+	if _, err := updates.ParseChannel(string(record.Channel)); err != nil || strings.TrimSpace(record.Version) == "" ||
 		record.InstalledAt.IsZero() {
 		return fmt.Errorf("release journal %s record is incomplete", name)
 	}
-	if highestVersion == "" || tuf.CompareVersions(record.Version, highestVersion) > 0 {
+	if highestVersion == "" || updates.CompareVersions(record.Version, highestVersion) > 0 {
 		return fmt.Errorf("release journal %s version exceeds the trusted high-water mark", name)
 	}
 	return nil

@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const (
@@ -55,7 +55,7 @@ func units() []string {
 }
 
 type Settings struct {
-	Channel          tuf.Channel
+	Channel          updates.Channel
 	APIURL           string
 	EdgeID           string
 	EnrollmentSecret string

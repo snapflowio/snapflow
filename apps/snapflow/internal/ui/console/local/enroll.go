@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const enrollmentUnconfirmed = "could not confirm this machine's enrollment with the control plane:"
@@ -79,7 +79,7 @@ type EnrollService interface {
 
 type EnrollConfig struct {
 	Profile config.ProfileName
-	Channel tuf.Channel
+	Channel updates.Channel
 	APIURL  string
 	Name    string
 	Token   string

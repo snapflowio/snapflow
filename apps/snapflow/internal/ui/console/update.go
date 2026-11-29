@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -65,7 +65,7 @@ func runUpdate(
 			return err
 		}
 	}
-	check, err := local.CheckUpdate(profile, channel)
+	check, err := local.CheckUpdate(ctx, profile, channel)
 	if err != nil {
 		return maintenanceError(err)
 	}
@@ -109,11 +109,11 @@ func skipOutsideWindow(console *cli.Console, profile config.ProfileName, asJSON 
 	return true, nil
 }
 
-func optionalChannel(value string) (tuf.Channel, error) {
+func optionalChannel(value string) (updates.Channel, error) {
 	if value == "" {
 		return "", nil
 	}
-	channel, err := tuf.ParseChannel(value)
+	channel, err := updates.ParseChannel(value)
 	if err != nil {
 		return "", cli.Fail(cli.ExitConfigurationError, err, "")
 	}

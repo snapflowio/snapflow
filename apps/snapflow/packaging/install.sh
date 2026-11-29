@@ -12,6 +12,8 @@ set -eu
 init_settings() {
 	DEFAULT_BASE_URL="https://github.com/snapflowio/snapflow/releases"
 	BASE_URL="${SNAPFLOW_INSTALL_BASE_URL:-$DEFAULT_BASE_URL}"
+	DEFAULT_RELEASES_API_URL="https://api.github.com/repos/snapflowio/snapflow/releases?per_page=30"
+	RELEASES_API_URL="${SNAPFLOW_INSTALL_RELEASES_API_URL:-$DEFAULT_RELEASES_API_URL}"
 	BIN_DIRECTORY="/usr/local/bin"
 	INSTALL_PATH="$BIN_DIRECTORY/snapflow"
 	STAGING_PATH="$BIN_DIRECTORY/.snapflow.install"
@@ -46,7 +48,7 @@ init_settings() {
 	positional_token=
 	sudo_command=""
 	work_directory=""
-	if [ "$BASE_URL" = "$DEFAULT_BASE_URL" ]; then
+	if [ "$BASE_URL" = "$DEFAULT_BASE_URL" ] && [ "$RELEASES_API_URL" = "$DEFAULT_RELEASES_API_URL" ]; then
 		curl_protocols="=https"
 	else
 		curl_protocols="=http,https"
@@ -325,6 +327,10 @@ resolve_version() {
 	if [ -n "$version" ]; then
 		return
 	fi
+	if [ "$channel" = beta ]; then
+		resolve_beta_version
+		return
+	fi
 	latest=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' "$BASE_URL/latest") ||
 		fail "$EXIT_DOWNLOAD" "cannot find the latest Snapflow release at $BASE_URL/latest" \
 			"check the network connection, or pass --version X.Y.Z"
@@ -352,6 +358,17 @@ download_release() {
 	fetch "$release_url/SHA256SUMS" "$work_directory/SHA256SUMS" ||
 		fail "$EXIT_DOWNLOAD" "cannot download $release_url/SHA256SUMS"
 	step "Downloaded Snapflow $version for $architecture"
+}
+
+resolve_beta_version() {
+	releases=$(curl --proto "$curl_protocols" --tlsv1.2 -fsSL --retry 3 \
+		-H "Accept: application/vnd.github+json" "$RELEASES_API_URL") ||
+		fail "$EXIT_DOWNLOAD" "cannot list the Snapflow releases at $RELEASES_API_URL" \
+			"check the network connection, or pass --version X.Y.Z"
+	version=$(printf '%s\n' "$releases" | tr ',' '\n' |
+		sed -n 's/.*"tag_name": *"v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' |
+		sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+	is_version "$version" || fail "$EXIT_DOWNLOAD" "no Snapflow release is published yet"
 }
 
 verify_release() {

@@ -18,10 +18,8 @@ import (
 const releaseStateMode = 0o700
 
 type releasePaths struct {
-	workspace  string
-	state      string
-	repository string
-	keys       string
+	workspace string
+	state     string
 }
 
 func resolvePaths(workspaceRoot, releaseStateHome string) (releasePaths, error) {
@@ -43,12 +41,7 @@ func resolvePaths(workspaceRoot, releaseStateHome string) (releasePaths, error) 
 	if err := os.Chmod(releaseState, releaseStateMode); err != nil {
 		return releasePaths{}, fmt.Errorf("secure development release state: %w", err)
 	}
-	return releasePaths{
-		workspace:  workspace,
-		state:      releaseState,
-		repository: filepath.Join(releaseState, "repository"),
-		keys:       filepath.Join(releaseState, "private-keys"),
-	}, nil
+	return releasePaths{workspace: workspace, state: releaseState}, nil
 }
 
 func pathContains(parent, candidate string) bool {

@@ -33,7 +33,6 @@ func newRootCommand(tool *Tool) *cobra.Command {
 		newFetchAssetsCommand(stdout),
 		newBundleCommand(stdout),
 		newVerifyBundleCommand(),
-		newTUFCommand(stdout),
 		newNoticesCommand(stdout),
 	)
 	return command

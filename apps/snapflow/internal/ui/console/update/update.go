@@ -17,7 +17,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/install"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const releaseCollectionFailed = "could not remove inactive Snapflow releases:"
@@ -37,7 +37,7 @@ type ReleaseFilesInUse func(workloadDataDirectory string) ([]string, error)
 
 type Config struct {
 	Profile               config.Profile
-	Channel               tuf.Channel
+	Channel               updates.Channel
 	StateDirectory        string
 	WorkloadDataDirectory string
 	ReleaseFilesInUse     ReleaseFilesInUse

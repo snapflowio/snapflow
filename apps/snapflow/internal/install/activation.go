@@ -18,18 +18,18 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 func (manager *Manager) activate(ctx context.Context, journal Journal, record ReleaseRecord) (ReleaseRecord, error) {
 	if err := ctx.Err(); err != nil {
 		return ReleaseRecord{}, err
 	}
-	if journal.HighestVersion != "" && tuf.CompareVersions(record.Version, journal.HighestVersion) < 0 {
+	if journal.HighestVersion != "" && updates.CompareVersions(record.Version, journal.HighestVersion) < 0 {
 		return ReleaseRecord{}, errors.New("release activation would lower the trusted version")
 	}
 	journal.Staged = &record
-	if journal.HighestVersion == "" || tuf.CompareVersions(record.Version, journal.HighestVersion) > 0 {
+	if journal.HighestVersion == "" || updates.CompareVersions(record.Version, journal.HighestVersion) > 0 {
 		journal.HighestVersion = record.Version
 	}
 	if err := saveJournal(manager.cfg.StateRoot, journal); err != nil {

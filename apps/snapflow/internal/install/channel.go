@@ -9,10 +9,10 @@ package install
 
 import (
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/supplychain/tuf"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
-func SelectChannel(profile config.Profile, requested tuf.Channel) (tuf.Channel, error) {
+func SelectChannel(profile config.Profile, requested updates.Channel) (updates.Channel, error) {
 	if requested != "" {
 		return requested, nil
 	}
