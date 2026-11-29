@@ -23,5 +23,5 @@ export const DELEGATED_SIGNER_TRANSIT = {
 export const DELEGATION_SUGGESTION = {
 	proofLifetimeSeconds: HOURS_PER_DAY * SECONDS_PER_HOUR,
 	hourlyCapHeadroomBasisPoints: 20_000n,
-	expiryDays: 90,
+	expiryDays: 30,
 } as const;

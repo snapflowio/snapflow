@@ -106,7 +106,10 @@ func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, 
 		return err
 	}
 	prepared.settlement, err = settlement.New(
-		settlement.Config{MaxUnclaimedFloat: big.NewInt(daemon.cfg.Settlement.MaxUnclaimedFloat)},
+		settlement.Config{
+			MaxUnclaimedFloat: big.NewInt(daemon.cfg.Settlement.MaxUnclaimedFloat),
+			StateDirectory:    daemon.cfg.Machine.StateDirectory,
+		},
 		settlement.Dependencies{
 			Control: controlPlane, Store: ready.database, Runtime: prepared.runtime, Holds: prepared.paymentHolds,
 			HostKey: ready.identity.HostKey,

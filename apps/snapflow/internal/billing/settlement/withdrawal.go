@@ -35,16 +35,10 @@ func relayRequest(
 	document *apiclient.MachineSettlementDocument,
 	domain escrowhash.Domain,
 	host *state.HostKey,
+	payout common.Address,
 	plan settlePlan,
 	payoutMinimum *big.Int,
 ) (apiclient.SettleMachineChannels, error) {
-	if document.PayoutAddress == nil {
-		return apiclient.SettleMachineChannels{}, errNoPayoutWallet
-	}
-	payout, err := decodePayout(*document.PayoutAddress)
-	if err != nil {
-		return apiclient.SettleMachineChannels{}, err
-	}
 	relayer, terms, err := relayTerms(document.Relayer)
 	if err != nil {
 		return apiclient.SettleMachineChannels{}, err

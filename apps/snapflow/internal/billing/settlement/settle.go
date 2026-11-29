@@ -56,6 +56,11 @@ func (service *Service) settleWhenDue(ctx context.Context) {
 	case errors.Is(err, errUneconomic):
 		service.log.DebugContext(ctx, "Carrying the earnings over to a later payout", "reason", plan.reason, "detail", err)
 		return
+	case errors.Is(err, errPayoutUnapproved):
+		service.settling.nextAt = now.Add(settleRetryInterval)
+		service.log.ErrorContext(ctx, "Refused to sign a payout to an unapproved wallet; earnings stay in escrow until the host approves it",
+			"reason", plan.reason, "error", err)
+		return
 	}
 	service.settling.nextAt = now.Add(settleRetryInterval)
 	if plan.urgent {
@@ -105,7 +110,11 @@ func (service *Service) settleThroughAPI(ctx context.Context, everything settleR
 	if err != nil {
 		return err
 	}
-	request, err := relayRequest(document, domain, service.host, plan, minimum)
+	payout, err := service.approvedPayout(ctx, document)
+	if err != nil {
+		return fmt.Errorf("approve the payout wallet: %w", err)
+	}
+	request, err := relayRequest(document, domain, service.host, payout, plan, minimum)
 	if err != nil {
 		return fmt.Errorf("prepare the settlement: %w", err)
 	}

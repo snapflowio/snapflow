@@ -51,6 +51,7 @@ import { PaymentChannelReadService } from './services/channels/payment-channel-r
 import { PaymentChannelRefundService } from './services/channels/payment-channel-refund.service';
 import { DelegatedSignerService } from './services/delegated-signer/delegated-signer.service';
 import { DelegatedSignerKeyService } from './services/delegated-signer/delegated-signer-key.service';
+import { FeeReceiverGuardService } from './services/delegated-signer/fee-receiver-guard.service';
 import { EscrowAccountService } from './services/escrow/escrow-account.service';
 import { EscrowAttributionService } from './services/escrow/escrow-attribution.service';
 import { EscrowIngestionService } from './services/escrow/escrow-ingestion.service';
@@ -130,6 +131,7 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		ChainRpcProxyService,
 		DelegatedSignerKeyService,
 		DelegatedSignerService,
+		FeeReceiverGuardService,
 		EscrowAccountService,
 		EscrowAttributionService,
 		EscrowIngestionService,

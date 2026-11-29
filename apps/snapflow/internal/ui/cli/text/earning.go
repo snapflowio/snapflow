@@ -129,7 +129,20 @@ func ListingSummary(visibility, tier string) string {
 }
 
 func PayoutsReady(hostAddress string) string {
-	return "payout wallet ready; payment channels pay host key " + hostAddress
+	return "payout wallet ready; payment channels pay host key " + hostAddress + "; the first payout pins its wallet on this machine"
+}
+
+func PayoutsPinned(payout, hostAddress string) string {
+	return "payouts go to " + payout + ", pinned on this machine; payment channels pay host key " + hostAddress
+}
+
+func PayoutsUnapproved(pinned, offered string) string {
+	return fmt.Sprintf("payouts are paused: Snapflow asked to pay %s, but this machine pins %s", offered, pinned)
+}
+
+func PayoutsAcceptFix(offered string) string {
+	return "if you changed the payout wallet yourself, confirm it in the dashboard, then run `sudo snapflow payout accept " +
+		offered + "`; otherwise leave it, and contact Snapflow, because earnings stay in escrow"
 }
 
 func ReleaseSummary(version string) string {

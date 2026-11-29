@@ -28,10 +28,14 @@ import type { PrivateKeyAccount } from 'viem/accounts';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { Machine } from '../../../machine/entities/machine.entity';
+import { MachineHostKey } from '../../../machine/entities/machine-host-key.entity';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import { DelegatedSigner } from '../../entities/delegated-signer.entity';
 import { EscrowSigner } from '../../entities/escrow-signer.entity';
+import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import { SignatureAudit } from '../../entities/signature-audit.entity';
+import { PaymentChannelKind } from '../../enums/payment-channel-kind.enum';
 import { SignatureAuditKind } from '../../enums/signature-audit-kind.enum';
 import { activeDelegatedSigner } from '../../queries/delegated-signer.query';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
@@ -197,9 +201,11 @@ export class DelegatedSignerService {
 	async signVoucher(
 		manager: EntityManager,
 		signer: DelegatedSigner,
+		channel: PaymentChannel,
 		record: SignedVoucherRecord,
 		signedAt: Date
 	): Promise<Hex> {
+		await this.assertPayee(manager, signer, channel, record.message);
 		const signature = await this.sign(signer, (account) =>
 			account.signTypedData(voucherTypedData(this.domain(), record.message))
 		);
@@ -212,6 +218,58 @@ export class DelegatedSignerService {
 			signedAt,
 		});
 		return signature;
+	}
+
+	private async assertPayee(
+		manager: EntityManager,
+		signer: DelegatedSigner,
+		channel: PaymentChannel,
+		voucher: Voucher
+	): Promise<void> {
+		if (!isAddressEqual(voucher.customer, signer.customerAddress)) {
+			throw new Error(
+				`Delegated signer ${signer.signerAddress} refused a voucher for customer ${voucher.customer}`
+			);
+		}
+		const feeReceiver = this.config.get('settlement.feeReceiverAddress');
+		if (!isAddressEqual(voucher.feeReceiver, feeReceiver)) {
+			throw new Error(
+				`Delegated signer ${signer.signerAddress} refused a voucher paying fees to ${voucher.feeReceiver} instead of ${feeReceiver}`
+			);
+		}
+		if (!(await this.payeeAllowed(manager, channel, voucher.host))) {
+			throw new Error(
+				`Delegated signer ${signer.signerAddress} refused a voucher paying ${voucher.host}, which is not the host of channel ${channel.id}`
+			);
+		}
+	}
+
+	private async payeeAllowed(
+		manager: EntityManager,
+		channel: PaymentChannel,
+		host: Address
+	): Promise<boolean> {
+		if (channel.kind === PaymentChannelKind.PLATFORM) {
+			return isAddressEqual(
+				host,
+				this.config.get('settlement.feeReceiverAddress')
+			);
+		}
+		if (channel.machineId === null || channel.hostOrganizationId === null) {
+			return false;
+		}
+		const machine = await manager.findOne(
+			Machine,
+			{ id: channel.machineId, organizationId: channel.hostOrganizationId },
+			{ fields: ['id'] }
+		);
+		if (!machine) return false;
+		const keys = await manager.find(
+			MachineHostKey,
+			{ machineId: machine.id },
+			{ fields: ['address'] }
+		);
+		return keys.some((key) => isAddressEqual(key.address, host));
 	}
 
 	private sign(

@@ -274,6 +274,7 @@ export class VoucherIssuanceService {
 			const signature = await this.delegatedSigners.signVoucher(
 				manager,
 				signer,
+				channel,
 				{ voucherId: voucher.id, digest, message, evidence },
 				now
 			);
