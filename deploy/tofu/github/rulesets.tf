@@ -17,12 +17,6 @@ resource "github_repository_ruleset" "main" {
     bypass_mode = "pull_request"
   }
 
-  bypass_actors {
-    actor_type  = "Integration"
-    actor_id    = local.automation_app_id
-    bypass_mode = "always"
-  }
-
   rules {
     deletion         = true
     non_fast_forward = true
