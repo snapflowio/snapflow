@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       tag:
-        description: Release tag (vX.Y.Z) of the draft release created by release-please
+        description: Release tag (vX.Y.Z) of the draft release created by Start release
         required: true
         type: string
       version:

@@ -1,0 +1,63 @@
+name: Roll back
+
+on:
+  workflow_dispatch:
+    inputs:
+      application:
+        description: Application to roll back
+        required: true
+        type: choice
+        options:
+          - marketing
+          - docs
+          - dashboard
+          - api
+          - snapshot-manager
+          - edge
+          - origin
+      tag:
+        description: Earlier build to deploy (build-<commit>-<timestamp>)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Roll ${{ inputs.application }} back to ${{ inputs.tag }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: images-${{ inputs.application }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/snapflowio/snapflow/${{ inputs.application }}
+      BUILD_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point the main tag at the earlier build
+        run: |
+          if [[ ! "$BUILD_TAG" =~ ^build-[0-9a-f]{40}-[0-9]+$ ]]; then
+            echo "::error::tag must look like build-<commit>-<timestamp>, got ${BUILD_TAG}"
+            exit 1
+          fi
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${BUILD_TAG}" --format '{{json .Manifest}}' | jq --exit-status --raw-output .digest)"
+          docker buildx imagetools create --tag "${IMAGE}:main" "${IMAGE}@${digest}"
+          {
+            echo "### ${IMAGE} rolled back"
+            echo "- Build: \`${BUILD_TAG}\`"
+            echo "- Digest: \`${digest}\`"
+            echo "- Flux deploys it within a few minutes. The next build from main replaces it."
+          } >>"$GITHUB_STEP_SUMMARY"

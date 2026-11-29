@@ -1,16 +1,30 @@
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImageRepository
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
 metadata:
-  name: snapflow-dashboard
-  namespace: flux-system
+  name: dashboard-image
+  namespace: snapflow
 spec:
-  image: ghcr.io/snapflowio/snapflow/dashboard
+  url: oci://ghcr.io/snapflowio/snapflow/dashboard
 ---
-apiVersion: image.toolkit.fluxcd.io/v1
-kind: ImagePolicy
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
 metadata:
-  name: snapflow-dashboard
-  namespace: flux-system
+  name: dashboard-image
+  namespace: snapflow
 spec:
-  imageRepositoryRef:
-    name: snapflow-dashboard
+  inputsFrom:
+    - kind: ResourceSetInputProvider
+      name: dashboard-image
+  resources:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: dashboard-image
+        namespace: snapflow
+        labels:
+          reconcile.fluxcd.io/watch: Enabled
+      data:
+        values.yaml: |
+          image:
+            tag: "<< inputs.tag >>"
+            digest: "<< inputs.digest >>"

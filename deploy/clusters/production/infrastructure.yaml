@@ -52,15 +52,3 @@ spec:
     substituteFrom:
       - kind: ConfigMap
         name: cluster-settings
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: images
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: infrastructure-configs
-  interval: 1h
-  timeout: 5m
-  path: ./deploy/images

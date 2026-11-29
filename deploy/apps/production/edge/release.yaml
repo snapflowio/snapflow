@@ -4,6 +4,10 @@ metadata:
   name: edge
   namespace: snapflow
 spec:
+  valuesFrom:
+    - kind: ConfigMap
+      name: edge-image
+      valuesKey: values.yaml
   values:
     component: edge
     domains:
@@ -16,6 +20,3 @@ spec:
     origin:
       site: ${ORIGIN_SITE}
       hosts: ${ORIGIN_HOSTS}
-    image:
-      tag: "build-48cda2ac0468e516b35a9ee804c92c657247bba9-1795910867" # {"$imagepolicy": "flux-system:snapflow-edge:tag"}
-      digest: "sha256:5b791cb9f87db67f716139f0c469ec3ab8ea17d26c363b33f18650c7e17d5e93" # {"$imagepolicy": "flux-system:snapflow-edge:digest"}

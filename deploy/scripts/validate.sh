@@ -21,7 +21,6 @@ readonly kustomizations=(
 	infrastructure/openbao-configure
 	monitoring
 	monitoring/releases
-	images
 )
 readonly substituted_kustomizations=(
 	infrastructure/configs

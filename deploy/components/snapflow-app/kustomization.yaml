@@ -23,31 +23,19 @@ patches:
         values:
           imageNamespace: snapflowio/snapflow
   - target:
-      group: image.toolkit.fluxcd.io
-      kind: ImageRepository
+      group: fluxcd.controlplane.io
+      kind: ResourceSetInputProvider
     patch: |-
-      apiVersion: image.toolkit.fluxcd.io/v1
-      kind: ImageRepository
+      apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
       metadata:
         name: _
         labels:
           app.kubernetes.io/part-of: snapflow
+        annotations:
+          fluxcd.controlplane.io/reconcileEvery: 2m
       spec:
-        interval: 5m
-  - target:
-      group: image.toolkit.fluxcd.io
-      kind: ImagePolicy
-    patch: |-
-      apiVersion: image.toolkit.fluxcd.io/v1
-      kind: ImagePolicy
-      metadata:
-        name: _
-      spec:
-        interval: 5m
-        digestReflectionPolicy: Always
-        filterTags:
-          pattern: '^build-[a-f0-9]{40}-(?P<timestamp>[0-9]+)$'
-          extract: '$timestamp'
-        policy:
-          numerical:
-            order: asc
+        type: OCIArtifactTag
+        filter:
+          includeTag: ^main$
+          limit: 1

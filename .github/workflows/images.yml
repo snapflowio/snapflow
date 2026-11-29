@@ -132,6 +132,12 @@ jobs:
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
 
+      - name: Deploy the image by moving the main tag to it
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: docker buildx imagetools create --tag "${IMAGE}:main" "${IMAGE}@${DIGEST}"
+
       - name: Summarize the published image
         env:
           IMAGE: ${{ steps.image.outputs.name }}
@@ -143,5 +149,5 @@ jobs:
             echo "- Image: \`${IMAGE}\`"
             echo "- Tag: \`${IMAGE_TAG}\`"
             echo "- Digest: \`${DIGEST}\`"
-            echo "- Flux pins this digest on main and deploys it."
+            echo "- The \`main\` tag now points at this digest, and Flux deploys it within a few minutes."
           } >>"$GITHUB_STEP_SUMMARY"

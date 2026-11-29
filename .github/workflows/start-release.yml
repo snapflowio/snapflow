@@ -1,0 +1,91 @@
+name: Start release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Part of the version to raise
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions: {}
+
+concurrency:
+  group: start-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the next ${{ inputs.bump }} release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: automation
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - id: version
+        name: Work out the next version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          latest="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          IFS=. read -r major minor patch <<<"${latest#v}"
+          major="${major:-0}" minor="${minor:-0}" patch="${patch:-0}"
+          case "$BUMP" in
+            major) major=$((major + 1)) minor=0 patch=0 ;;
+            minor) minor=$((minor + 1)) patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          if [ -z "$latest" ] && [ "$BUMP" = patch ]; then
+            minor=1 patch=0
+          fi
+          version="${major}.${minor}.${patch}"
+          {
+            echo "version=${version}"
+            echo "tag=v${version}"
+          } >>"$GITHUB_OUTPUT"
+
+      - id: token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.SNAPFLOW_AUTOMATION_CLIENT_ID }}
+          private-key: ${{ secrets.SNAPFLOW_AUTOMATION_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Create the tag and its draft release
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f "ref=refs/tags/${RELEASE_TAG}" -f "sha=${GITHUB_SHA}" >/dev/null
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$RELEASE_TAG" --generate-notes
+
+  release:
+    name: Release
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+      version: ${{ needs.tag.outputs.version }}
