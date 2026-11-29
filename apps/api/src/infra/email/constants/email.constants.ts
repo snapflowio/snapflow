@@ -61,6 +61,7 @@ export const EMAIL_CATEGORY = {
 	ABUSE_NOTICE: 'abuse-notice',
 	SANDBOX_NOTICE: 'sandbox-notice',
 	ABUSE_REPORT: 'abuse-report',
+	ACCESS_NOTICE: 'access-notice',
 } as const;
 
 export type EmailCategory =
@@ -72,7 +73,8 @@ export type NoticeEmailCategory =
 	| typeof EMAIL_CATEGORY.WEBHOOK_NOTICE
 	| typeof EMAIL_CATEGORY.LIMITS_NOTICE
 	| typeof EMAIL_CATEGORY.ABUSE_NOTICE
-	| typeof EMAIL_CATEGORY.SANDBOX_NOTICE;
+	| typeof EMAIL_CATEGORY.SANDBOX_NOTICE
+	| typeof EMAIL_CATEGORY.ACCESS_NOTICE;
 
 export const EMAIL_TAG_NAME = {
 	CATEGORY: 'category',
@@ -137,6 +139,9 @@ export const ONE_TIME_CODE_COPY: Record<
 
 export const ORGANIZATION_NOTICE_FOOTER =
 	'You received this email because you own or manage this organization.';
+
+export const ACCESS_NOTICE_FOOTER =
+	'You received this email because this address signed up for Snapflow.';
 
 export const ABUSE_REPORT_FOOTER =
 	'You received this email because you reported content to Snapflow.';

@@ -17,6 +17,7 @@ import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
 import { AvailableInMaintenance } from '../../settings/guards/maintenance.guard';
+import { SettingsService } from '../../settings/services/settings.service';
 import { PublicConfigDto } from '../dto/public-config.dto';
 
 @Controller('public-config')
@@ -24,7 +25,10 @@ import { PublicConfigDto } from '../dto/public-config.dto';
 @PublicEndpoint()
 @AvailableInMaintenance()
 export class PublicConfigController {
-	constructor(private readonly config: TypedConfigService) {}
+	constructor(
+		private readonly config: TypedConfigService,
+		private readonly settings: SettingsService
+	) {}
 
 	@Get()
 	@ApiOperation({
@@ -32,8 +36,10 @@ export class PublicConfigController {
 		operationId: 'getPublicConfig',
 	})
 	@ApiResponse({ status: HttpStatus.OK, type: PublicConfigDto })
-	get(): PublicConfigDto {
+	async get(): Promise<PublicConfigDto> {
+		const { signupMode } = await this.settings.get();
 		return {
+			signupMode,
 			analytics: this.config.get('analytics'),
 			humanVerification: {
 				siteKey: this.config.get('humanVerification.siteKey'),

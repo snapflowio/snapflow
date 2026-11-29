@@ -8,7 +8,8 @@
  */
 
 import { Module } from '@nestjs/common';
+import { SettingsModule } from '../settings/settings.module';
 import { PublicConfigController } from './controllers/public-config.controller';
 
-@Module({ controllers: [PublicConfigController] })
+@Module({ imports: [SettingsModule], controllers: [PublicConfigController] })
 export class PublicConfigModule {}

@@ -40,6 +40,9 @@ import {
 	AdminUserListQueryDto,
 	AdminUserPageDto,
 	SetRestrictedEvidenceAccessDto,
+	SetUserAccessDto,
+	UserAccessResultDto,
+	WaitlistDto,
 } from '../dto/admin-user.dto';
 import { SystemRole } from '../enums/system-role.enum';
 import { AdminUserService } from '../services/admin-user.service';
@@ -60,6 +63,38 @@ export class AdminUserController {
 	@ApiResponse({ status: HttpStatus.OK, type: AdminUserPageDto })
 	list(@Query() query: AdminUserListQueryDto): Promise<AdminUserPageDto> {
 		return this.users.list(query);
+	}
+
+	@Get('waitlist')
+	@ApiOperation({
+		summary: 'Get the sign-up mode and how many accounts wait for approval',
+		operationId: 'adminGetWaitlist',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: WaitlistDto })
+	waitlist(): Promise<WaitlistDto> {
+		return this.users.waitlist();
+	}
+
+	@Put('access')
+	@ApiOperation({
+		summary:
+			'Approve or reject waitlisted users; approved users are emailed that they can sign in',
+		operationId: 'adminSetUserAccess',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: UserAccessResultDto })
+	@Audit({
+		action: AuditAction.SET_USER_ACCESS,
+		targetType: AuditTarget.USER,
+		requestMetadata: {
+			userIds: (request) => request.body?.userIds,
+			status: (request) => request.body?.status,
+		},
+		resultMetadata: {
+			changed: (result: UserAccessResultDto) => result.changed,
+		},
+	})
+	setAccess(@Body() access: SetUserAccessDto): Promise<UserAccessResultDto> {
+		return this.users.setAccess(access.userIds, access.status);
 	}
 
 	@Get(':userId')

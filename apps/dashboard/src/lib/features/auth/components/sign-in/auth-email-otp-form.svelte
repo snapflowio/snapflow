@@ -20,7 +20,7 @@ const NAME_CHARACTERS_PATTERN = /^[\p{L}\s\-']+$/u;
 const CONSECUTIVE_SPACES_PATTERN = /\s\s/;
 const emailSchema = z.email();
 
-export type EmailOtpStage = 'email' | 'code' | 'verified';
+export type EmailOtpStage = 'email' | 'code' | 'verified' | 'waitlisted';
 
 interface AuthEmailOtpFormProps {
 	collectName: boolean;
@@ -68,6 +68,7 @@ import { sendSignInOtp, signInWithEmailOtp } from '#lib/api/auth/sign-in.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import AuthFormMessage from '#lib/features/auth/components/layout/auth-form-message.svelte';
 import AuthNavPrompt from '#lib/features/auth/components/layout/auth-nav-prompt.svelte';
+import { isAwaitingApprovalError } from '#lib/features/auth/lib/account-access.ts';
 import { AUTH_CODE_LENGTH } from '#lib/features/auth/lib/auth-security.ts';
 import { LOGIN_METHOD } from '#lib/features/auth/lib/sign-in/login-method.ts';
 import AuthField from './auth-field.svelte';
@@ -168,8 +169,12 @@ async function verifyCode() {
 		stage = 'verified';
 		await onSignedIn();
 	} catch (verifyError) {
-		errorMessage = userErrorMessage(verifyError);
 		code = '';
+		if (isAwaitingApprovalError(verifyError)) {
+			stage = 'waitlisted';
+			return;
+		}
+		errorMessage = userErrorMessage(verifyError);
 		stage = 'code';
 	} finally {
 		pending = false;

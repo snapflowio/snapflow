@@ -17,6 +17,7 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { JsonTextType } from '../../common/types/json-text.types';
 import { SystemRole } from '../enums/system-role.enum';
+import { UserAccessStatus } from '../enums/user-access-status.enum';
 
 export interface UserSSHKeyPair {
 	privateKey: string;
@@ -32,6 +33,10 @@ export interface UserPublicKey {
 @Unique({ name: 'user_email_unique', properties: ['email'] })
 @Index({ name: 'IDX_user_created', properties: ['createdAt', 'id'] })
 @Index({ name: 'IDX_user_name', properties: ['name', 'id'] })
+@Index({
+	name: 'IDX_user_access_created',
+	properties: ['accessStatus', 'createdAt', 'id'],
+})
 export class User {
 	@PrimaryKey({ type: 'uuid', columnType: 'uuid' })
 	id: string;
@@ -87,6 +92,22 @@ export class User {
 		default: SystemRole.USER,
 	})
 	role: SystemRole;
+
+	@Enum({
+		items: () => UserAccessStatus,
+		nativeEnumName: 'user_access_status_enum',
+		fieldName: 'accessStatus',
+		default: UserAccessStatus.APPROVED,
+	})
+	accessStatus: UserAccessStatus = UserAccessStatus.APPROVED;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'accessDecidedAt',
+		nullable: true,
+	})
+	accessDecidedAt: Date | null = null;
 
 	@Property({
 		type: 'boolean',

@@ -8,11 +8,14 @@
  */
 
 import {
+	type AdminUser,
 	AdminUserSortField,
 	AdminUserStatus,
 	SystemRole,
+	UserAccessStatus,
 } from '@snapflow/api-client';
 import * as z from 'zod';
+import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
 import {
 	adminSearchField,
 	adminSortFields,
@@ -43,7 +46,13 @@ export const USER_STATUS_LABELS = {
 	[AdminUserStatus.Banned]: 'Banned',
 } as const satisfies Record<AdminUserStatus, string>;
 
-export const USER_FILTER_KEYS = ['role', 'status'] as const;
+export const USER_ACCESS_LABELS = {
+	[UserAccessStatus.Pending]: 'Waitlisted',
+	[UserAccessStatus.Approved]: 'Approved',
+	[UserAccessStatus.Rejected]: 'Rejected',
+} as const satisfies Record<UserAccessStatus, string>;
+
+export const USER_FILTER_KEYS = ['role', 'status', 'access'] as const;
 
 export const USER_PANEL_PARAM = 'user';
 
@@ -52,5 +61,22 @@ export const usersSearchSchema = z.object({
 	...adminSortFields(['name', 'created']),
 	role: searchParamArray(z.enum(SystemRole)).catch([]),
 	status: searchParamArray(z.enum(AdminUserStatus)).catch([]),
+	access: searchParamArray(z.enum(UserAccessStatus)).catch([]),
 	user: z.string().optional().catch(undefined),
 });
+
+interface UserStatusBadge {
+	label: string;
+	variant: BadgeVariant;
+}
+
+export function userStatusBadge(user: AdminUser): UserStatusBadge {
+	if (user.banned) return { label: 'Banned', variant: 'error' };
+	if (user.accessStatus === UserAccessStatus.Pending) {
+		return { label: USER_ACCESS_LABELS.pending, variant: 'warning' };
+	}
+	if (user.accessStatus === UserAccessStatus.Rejected) {
+		return { label: USER_ACCESS_LABELS.rejected, variant: 'neutral' };
+	}
+	return { label: 'Active', variant: 'success' };
+}

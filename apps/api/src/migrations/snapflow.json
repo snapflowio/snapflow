@@ -34371,6 +34371,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "signupMode": {
+          "name": "signupMode",
+          "type": "varchar",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "spotCheckIntervalHoursCommunity": {
           "name": "spotCheckIntervalHoursCommunity",
           "type": "int",
@@ -34701,6 +34718,11 @@
           "name": "CHK_settings_sandbox_traffic",
           "expression": "\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxHostLinkShareBasisPoints\" between 1000 and 10000",
           "definition": "check (\"sandboxUploadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxDownloadBandwidthLimitMbps\" between 1 and 32000 and \"sandboxBurstMib\" between 0 and 1024 and \"sandboxPacketsPerSecondLimit\" between 1000 and 1000000 and \"sandboxNewConnectionsPerSecond\" between 1 and 10000 and \"sandboxMaxConnections\" between 64 and 262144 and \"sandboxHostLinkShareBasisPoints\" between 1000 and 10000)"
+        },
+        {
+          "name": "CHK_settings_signup_mode",
+          "expression": "\"signupMode\" in ('open', 'waitlist', 'closed')",
+          "definition": "check (\"signupMode\" in ('open', 'waitlist', 'closed'))"
         },
         {
           "name": "CHK_settings_singleton",
@@ -36829,6 +36851,45 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "accessDecidedAt": {
+          "name": "accessDecidedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "accessStatus": {
+          "name": "accessStatus",
+          "type": "user_access_status_enum",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "mappedType": "enum",
+          "nativeEnumName": "user_access_status_enum"
+        },
         "banExpires": {
           "name": "banExpires",
           "type": "timestamptz(3)",
@@ -37141,6 +37202,18 @@
         }
       },
       "indexes": [
+        {
+          "columnNames": [
+            "accessStatus",
+            "createdAt",
+            "id"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_user_access_created",
+          "primary": false,
+          "unique": false
+        },
         {
           "columnNames": [
             "createdAt",
@@ -40405,6 +40478,15 @@
         "error",
         "build_failed",
         "removing"
+      ]
+    },
+    "user_access_status_enum": {
+      "name": "user_access_status_enum",
+      "schema": "public",
+      "items": [
+        "pending",
+        "approved",
+        "rejected"
       ]
     },
     "user_role_enum": {

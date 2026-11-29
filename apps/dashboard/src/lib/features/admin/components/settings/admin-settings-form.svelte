@@ -24,6 +24,7 @@ import {
 	QUOTA_SECTION,
 	RELAY_FEE_SECTION,
 	SETTLEMENT_SECTION,
+	SIGNUP_SECTION,
 	TRAFFIC_SECTION,
 	VERIFICATION_SECTION,
 } from '#lib/features/admin/lib/settings/settings-sections.ts';
@@ -72,6 +73,7 @@ const DEFAULTS_SECTION: SettingsSection = {
 
 const TAB_SECTIONS: Record<AdminSettingsTab, readonly SettingsSection[]> = {
 	[AdminSettingsTab.General]: [
+		SIGNUP_SECTION,
 		DEFAULTS_SECTION,
 		QUOTA_SECTION,
 		PRICING_SECTION,

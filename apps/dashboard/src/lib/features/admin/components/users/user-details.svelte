@@ -8,6 +8,7 @@
 -->
 
 <script lang="ts" module>
+import { UserAccessStatus } from '@snapflow/api-client';
 import { AUTH_ROLE } from '#lib/api/auth/role.ts';
 
 const ROLE_OPTIONS = [
@@ -19,6 +20,13 @@ const BAN_INFO = 'Blocks sign-in and ends every active session.';
 const UNTIL_UNBANNED = 'Until unbanned';
 const YES = 'Yes';
 const NO = 'No';
+const ACCESS_INFO = {
+	[UserAccessStatus.Pending]:
+		'On the waitlist. Approving lets them sign in and emails them.',
+	[UserAccessStatus.Approved]: 'Can sign in.',
+	[UserAccessStatus.Rejected]:
+		'Rejected from the waitlist. They cannot sign in until approved.',
+} as const satisfies Record<UserAccessStatus, string>;
 </script>
 
 <script lang="ts">
@@ -31,8 +39,11 @@ import Badge from '#lib/components/ui/badge.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import { ADMIN_PANEL_GROUP_CLASS } from '#lib/features/admin/lib/admin-layout.ts';
+import { userStatusBadge } from '#lib/features/admin/lib/users-list.ts';
 import {
 	type AdminUserActions,
+	canApproveAccess,
+	canRejectAccess,
 	isAdminUser,
 	secondFactorLabel,
 } from '#lib/features/admin/state/admin-user-actions.svelte.ts';
@@ -57,15 +68,19 @@ const banInfo = $derived.by(() => {
 		: UNTIL_UNBANNED;
 	return user.banReason ? `${user.banReason} · ${ends}` : ends;
 });
+const status = $derived(userStatusBadge(user));
+const accessInfo = $derived(
+	user.accessDecidedAt
+		? `${ACCESS_INFO[user.accessStatus]} Decided ${formatDateTime(user.accessDecidedAt)}.`
+		: ACCESS_INFO[user.accessStatus]
+);
 </script>
 
 <div class="flex flex-col">
 	<PanelSection title="Profile">
 		<KeyValueList framed={false}>
 			<KeyValueRow label="Status">
-				<Badge size="sm" variant={user.banned ? 'error' : 'success'}>
-					{user.banned ? 'Banned' : 'Active'}
-				</Badge>
+				<Badge size="sm" variant={status.variant}>{status.label}</Badge>
 			</KeyValueRow>
 			<KeyValueRow label="Name" value={user.name} />
 			<KeyValueRow label="Email" value={user.email} copy={user.email} />
@@ -79,6 +94,32 @@ const banInfo = $derived.by(() => {
 	</PanelSection>
 	<PanelSection title="Access">
 		<div class={ADMIN_PANEL_GROUP_CLASS}>
+			<SettingsRow layout="stacked" label="Waitlist" description={accessInfo}>
+				{#if canApproveAccess(user) || canRejectAccess(user)}
+					<div class="flex gap-2">
+						{#if canApproveAccess(user)}
+							<Chip
+								variant="primary"
+								size="compact"
+								loading={actions.access.isPending}
+								onclick={() => actions.approve(user)}
+							>
+								Approve
+							</Chip>
+						{/if}
+						{#if canRejectAccess(user)}
+							<Chip
+								variant="secondary"
+								size="compact"
+								disabled={actions.access.isPending}
+								onclick={() => actions.reject(user)}
+							>
+								Reject
+							</Chip>
+						{/if}
+					</div>
+				{/if}
+			</SettingsRow>
 			<SettingsRow
 				layout="stacked"
 				label="Platform role"

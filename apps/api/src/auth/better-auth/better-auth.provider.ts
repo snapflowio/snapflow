@@ -24,6 +24,7 @@ import { PersonalOrganizationService } from '../../organization/services/persona
 import { HeldFundsService } from '../../settlement/services/funds/held-funds.service';
 import { SafeWalletChainService } from '../../settlement/services/wallets/safe-wallet-chain.service';
 import { UserService } from '../../user/services/user.service';
+import { UserAccessService } from '../../user/services/user-access.service';
 import { DisposableEmailService } from '../services/disposable-email.service';
 import { type Auth, createAuthConfig } from './better-auth.config';
 
@@ -41,6 +42,7 @@ export const betterAuthProvider: FactoryProvider<Auth> = {
 		EmailService,
 		AuditService,
 		UserService,
+		UserAccessService,
 		OrganizationService,
 		PersonalOrganizationService,
 		OrganizationOwnershipService,
@@ -59,6 +61,7 @@ export const betterAuthProvider: FactoryProvider<Auth> = {
 		emailService: EmailService,
 		auditService: AuditService,
 		userService: UserService,
+		userAccess: UserAccessService,
 		organizations: OrganizationService,
 		personalOrganizations: PersonalOrganizationService,
 		ownership: OrganizationOwnershipService,
@@ -84,6 +87,7 @@ export const betterAuthProvider: FactoryProvider<Auth> = {
 			quotaTiers,
 			redis,
 			suspensions,
+			userAccess,
 			userService,
 			walletChain,
 		}),

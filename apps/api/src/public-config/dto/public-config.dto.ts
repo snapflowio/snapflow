@@ -14,6 +14,7 @@ import {
 	SETTLEMENT_CHAIN_IDS,
 	type SettlementChainId,
 } from '../../config/constants/settlement-chain.constants';
+import { SignupMode } from '../../settings/constants/settings.constants';
 
 @ApiSchema({ name: 'PublicSettlementConfig' })
 class PublicSettlementConfigDto {
@@ -94,6 +95,14 @@ class PublicLegalConfigDto {
 
 @ApiSchema({ name: 'PublicConfig' })
 export class PublicConfigDto {
+	@ApiProperty({
+		enum: SignupMode,
+		enumName: 'SignupMode',
+		description:
+			'How new accounts get in: open, through the waitlist, or not at all (closed)',
+	})
+	signupMode: SignupMode;
+
 	@ApiProperty({
 		type: PublicAnalyticsConfigDto,
 		required: false,

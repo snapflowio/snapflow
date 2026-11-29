@@ -10,12 +10,21 @@
 import {
 	type AdminListUsersData,
 	type AdminUser,
+	AdminUserSortField,
+	adminListUsers,
 	adminSetRestrictedEvidenceAccess,
+	adminSetUserAccess,
 	type SetRestrictedEvidenceAccess,
+	SortDirection,
+	UserAccessDecision,
+	type UserAccessResult,
+	UserAccessStatus,
 } from '@snapflow/api-client';
 import {
 	adminGetUserOptions,
 	adminGetUserQueryKey,
+	adminGetWaitlistOptions,
+	adminGetWaitlistQueryKey,
 	adminListUsersInfiniteOptions,
 	adminListUsersQueryKey,
 } from '@snapflow/api-client/svelte-query';
@@ -39,7 +48,84 @@ export interface AdminRoleChange {
 	user: AdminUser;
 }
 
+export interface AdminUserAccessChange {
+	users: readonly AdminUser[];
+	status: UserAccessDecision;
+}
+
 const invalidates = [adminListUsersQueryKey()];
+const accessInvalidates = [
+	adminListUsersQueryKey(),
+	adminGetWaitlistQueryKey(),
+];
+
+export const WAITLIST_APPROVAL_MAXIMUM = 100;
+
+export function adminWaitlistQueryOptions() {
+	return adminGetWaitlistOptions();
+}
+
+const DECISION_VERB = {
+	[UserAccessDecision.Approved]: 'approved',
+	[UserAccessDecision.Rejected]: 'rejected',
+} as const satisfies Record<UserAccessDecision, string>;
+
+function accessChangeMessage(
+	result: UserAccessResult,
+	status: UserAccessDecision
+): string {
+	if (result.changed === 0) return 'Nobody was waiting';
+	const people = result.changed === 1 ? '1 person' : `${result.changed} people`;
+	return `${people} ${DECISION_VERB[status]}`;
+}
+
+export function setUserAccessMutationOptions() {
+	return appMutationOptions({
+		mutationFn: async ({ users, status }: AdminUserAccessChange) => {
+			const { data } = await adminSetUserAccess({
+				body: { userIds: users.map((user) => user.id), status },
+			});
+			return data;
+		},
+		onSuccess: async (_result, { users }, _mutateResult, context) => {
+			await Promise.all(users.map((user) => invalidateUser(user, context)));
+		},
+		meta: {
+			success: (result, { status }) => accessChangeMessage(result, status),
+			failure: 'Failed to change waitlist access',
+			invalidates: accessInvalidates,
+		},
+	});
+}
+
+export function approveWaitlistMutationOptions() {
+	return appMutationOptions({
+		mutationFn: async (count: number): Promise<UserAccessResult> => {
+			const { data: page } = await adminListUsers({
+				query: {
+					accessStatuses: [UserAccessStatus.Pending],
+					sort: AdminUserSortField.CreatedAt,
+					order: SortDirection.Asc,
+					limit: count,
+				},
+			});
+			if (page.items.length === 0) return { users: [], changed: 0 };
+			const { data } = await adminSetUserAccess({
+				body: {
+					userIds: page.items.map((user) => user.id),
+					status: UserAccessDecision.Approved,
+				},
+			});
+			return data;
+		},
+		meta: {
+			success: (result) =>
+				accessChangeMessage(result, UserAccessDecision.Approved),
+			failure: 'Failed to approve the waitlist',
+			invalidates: accessInvalidates,
+		},
+	});
+}
 
 export function adminUsersInfiniteQueryOptions(
 	query: AdminListUsersData['query']

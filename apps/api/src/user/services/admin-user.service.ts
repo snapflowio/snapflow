@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { FilterQuery } from '@mikro-orm/core';
+import { type FilterQuery, LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
@@ -20,21 +20,29 @@ import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { allConditions } from '../../common/utils/pagination/filter-conditions.util';
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
+import { SettingsService } from '../../settings/services/settings.service';
 import {
 	AdminUserDto,
 	type AdminUserListQueryDto,
 	type AdminUserPageDto,
+	type UserAccessResultDto,
+	type WaitlistDto,
 } from '../dto/admin-user.dto';
 import { User } from '../entities/user.entity';
 import { AdminUserSortField } from '../enums/admin-user-sort-field.enum';
 import { AdminUserStatus } from '../enums/admin-user-status.enum';
 import { SystemRole } from '../enums/system-role.enum';
+import {
+	UserAccessDecision,
+	UserAccessStatus,
+} from '../enums/user-access-status.enum';
 import { UserErrorCode } from '../enums/user-error-code.enum';
 import {
 	LAST_RESTRICTED_EVIDENCE_HOLDER,
 	releaseRestrictedEvidenceAccess,
 } from '../utils/restricted-evidence-holder.util';
 import { userNotFound } from '../utils/user-error.util';
+import { UserAccessService } from './user-access.service';
 
 const USERS_WITH_PASSKEYS_SQL =
 	'SELECT DISTINCT "userId" FROM "passkey" WHERE "userId" IN (?)';
@@ -48,6 +56,19 @@ const BANNED_BY_STATUS = {
 	[AdminUserStatus.ACTIVE]: false,
 	[AdminUserStatus.BANNED]: true,
 } as const satisfies Record<AdminUserStatus, boolean>;
+
+const DECIDABLE_STATUSES = {
+	[UserAccessDecision.APPROVED]: [
+		UserAccessStatus.PENDING,
+		UserAccessStatus.REJECTED,
+	],
+	[UserAccessDecision.REJECTED]: [UserAccessStatus.PENDING],
+} as const satisfies Record<UserAccessDecision, readonly UserAccessStatus[]>;
+
+const STATUS_BY_DECISION = {
+	[UserAccessDecision.APPROVED]: UserAccessStatus.APPROVED,
+	[UserAccessDecision.REJECTED]: UserAccessStatus.REJECTED,
+} as const satisfies Record<UserAccessDecision, UserAccessStatus>;
 
 function userFilter(query: AdminUserListQueryDto): FilterQuery<User> {
 	const conditions: FilterQuery<User>[] = [];
@@ -66,12 +87,68 @@ function userFilter(query: AdminUserListQueryDto): FilterQuery<User> {
 			banned: { $in: query.statuses.map((status) => BANNED_BY_STATUS[status]) },
 		});
 	}
+	if (query.accessStatuses?.length) {
+		conditions.push({ accessStatus: { $in: query.accessStatuses } });
+	}
 	return allConditions(conditions);
 }
 
 @Injectable()
 export class AdminUserService {
-	constructor(private readonly entityManager: EntityManager) {}
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly settings: SettingsService,
+		private readonly access: UserAccessService
+	) {}
+
+	async waitlist(): Promise<WaitlistDto> {
+		const [{ signupMode }, pending] = await Promise.all([
+			this.settings.get(),
+			this.entityManager.count(User, {
+				accessStatus: UserAccessStatus.PENDING,
+			}),
+		]);
+		return { signupMode, pending };
+	}
+
+	async setAccess(
+		userIds: readonly string[],
+		decision: UserAccessDecision
+	): Promise<UserAccessResultDto> {
+		const { users, changed } = await this.entityManager
+			.fork()
+			.transactional(async (manager) => {
+				const found = await manager.find(
+					User,
+					{ id: { $in: [...userIds] } },
+					{
+						orderBy: { createdAt: 'ASC', id: 'ASC' },
+						lockMode: LockMode.PESSIMISTIC_WRITE,
+					}
+				);
+				const foundIds = new Set(found.map((user) => user.id.toLowerCase()));
+				const missing = userIds.find((id) => !foundIds.has(id.toLowerCase()));
+				if (missing) {
+					throw new NotFoundException(userNotFound(missing));
+				}
+				const decidable: readonly UserAccessStatus[] =
+					DECIDABLE_STATUSES[decision];
+				const decidedAt = new Date();
+				const updated = found.filter((user) =>
+					decidable.includes(user.accessStatus)
+				);
+				for (const user of updated) {
+					user.accessStatus = STATUS_BY_DECISION[decision];
+					user.accessDecidedAt = decidedAt;
+				}
+				await manager.flush();
+				return { users: found, changed: updated };
+			});
+		if (decision === UserAccessDecision.APPROVED) {
+			await this.access.notifyApproved(changed);
+		}
+		return { users: await this.toDtos(users), changed: changed.length };
+	}
 
 	async list(query: AdminUserListQueryDto): Promise<AdminUserPageDto> {
 		const order = QUERY_ORDERS[query.order];

@@ -496,6 +496,14 @@ export type AdminUser = {
      * Can read restricted abuse evidence, such as material from CSAM reports
      */
     restrictedEvidenceAccess: boolean;
+    /**
+     * Pending accounts are on the waitlist and cannot sign in until approved
+     */
+    accessStatus: UserAccessStatus;
+    /**
+     * When an administrator last approved or rejected the account
+     */
+    accessDecidedAt: string | null;
     banned: boolean;
     banReason: string | null;
     banExpires: string | null;
@@ -760,6 +768,9 @@ export const ApiErrorCode = {
     SessionNotFresh: 'SESSION_NOT_FRESH',
     DisposableEmail: 'DISPOSABLE_EMAIL',
     SanctionedRegion: 'SANCTIONED_REGION',
+    SignupClosed: 'SIGNUP_CLOSED',
+    AccountPendingApproval: 'ACCOUNT_PENDING_APPROVAL',
+    AccountNotApproved: 'ACCOUNT_NOT_APPROVED',
     MachineRemoved: 'machine_removed',
     AdminMfaRequired: 'ADMIN_MFA_REQUIRED',
     AccountHasLiveResources: 'ACCOUNT_HAS_LIVE_RESOURCES',
@@ -6437,6 +6448,10 @@ export type PublicAnalyticsConfig = {
 
 export type PublicConfig = {
     /**
+     * How new accounts get in: open, through the waitlist, or not at all (closed)
+     */
+    signupMode: SignupMode;
+    /**
      * Product analytics loaded after the visitor consents; absent when analytics is disabled
      */
     analytics?: PublicAnalyticsConfig;
@@ -7461,7 +7476,22 @@ export type SetSnapshotGeneralStatusDto = {
     general: boolean;
 };
 
+export type SetUserAccess = {
+    /**
+     * Users to approve or reject
+     */
+    userIds: Array<string>;
+    /**
+     * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
+     */
+    status: UserAccessDecision;
+};
+
 export type Settings = {
+    /**
+     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+     */
+    signupMode: SignupMode;
     /**
      * Image every installation imports as its default snapshot
      */
@@ -7741,6 +7771,20 @@ export type SignerScope = {
      */
     host: string;
 };
+
+/**
+ * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+ */
+export const SignupMode = {
+    Open: 'open',
+    Waitlist: 'waitlist',
+    Closed: 'closed'
+} as const;
+
+/**
+ * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+ */
+export type SignupMode = typeof SignupMode[keyof typeof SignupMode];
 
 export type SiweNonce = {
     /**
@@ -8322,6 +8366,10 @@ export type UpdateSecretDto = {
 
 export type UpdateSettings = {
     /**
+     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
+     */
+    signupMode?: SignupMode;
+    /**
      * Image imported as the default snapshot
      */
     defaultSnapshot?: string | null;
@@ -8580,6 +8628,32 @@ export type User = {
      */
     createdAt: string;
 };
+
+/**
+ * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
+ */
+export const UserAccessDecision = { Approved: 'approved', Rejected: 'rejected' } as const;
+
+/**
+ * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
+ */
+export type UserAccessDecision = typeof UserAccessDecision[keyof typeof UserAccessDecision];
+
+export type UserAccessResult = {
+    users: Array<AdminUser>;
+    /**
+     * Users whose access changed; the others already had it
+     */
+    changed: number;
+};
+
+export const UserAccessStatus = {
+    Pending: 'pending',
+    Approved: 'approved',
+    Rejected: 'rejected'
+} as const;
+
+export type UserAccessStatus = typeof UserAccessStatus[keyof typeof UserAccessStatus];
 
 export type UserPublicKey = {
     /**
@@ -8867,6 +8941,14 @@ export type VoucherMessage = {
 export const VoucherSigningMode = { Delegated: 'delegated', Client: 'client' } as const;
 
 export type VoucherSigningMode = typeof VoucherSigningMode[keyof typeof VoucherSigningMode];
+
+export type Waitlist = {
+    signupMode: SignupMode;
+    /**
+     * Accounts waiting for approval
+     */
+    pending: number;
+};
 
 export type WalletCall = {
     /**
@@ -10202,6 +10284,10 @@ export type AdminListUsersData = {
          */
         statuses?: Array<AdminUserStatus>;
         /**
+         * Waitlist access statuses to include
+         */
+        accessStatuses?: Array<UserAccessStatus>;
+        /**
          * Field to sort by
          */
         sort?: AdminUserSortField;
@@ -10218,6 +10304,32 @@ export type AdminListUsersResponses = {
 };
 
 export type AdminListUsersResponse = AdminListUsersResponses[keyof AdminListUsersResponses];
+
+export type AdminSetUserAccessData = {
+    body: SetUserAccess;
+    path?: never;
+    query?: never;
+    url: '/admin/users/access';
+};
+
+export type AdminSetUserAccessResponses = {
+    200: UserAccessResult;
+};
+
+export type AdminSetUserAccessResponse = AdminSetUserAccessResponses[keyof AdminSetUserAccessResponses];
+
+export type AdminGetWaitlistData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/users/waitlist';
+};
+
+export type AdminGetWaitlistResponses = {
+    200: Waitlist;
+};
+
+export type AdminGetWaitlistResponse = AdminGetWaitlistResponses[keyof AdminGetWaitlistResponses];
 
 export type AdminGetUserData = {
     body?: never;
