@@ -63,6 +63,8 @@
   value: {{ required "settlement.chainId is required" $root.Values.settlement.chainId | int64 | quote }}
 - name: SETTLEMENT_ESCROW_ADDRESS
   value: {{ required "settlement.escrowAddress is required" $root.Values.settlement.escrowAddress | quote }}
+- name: SETTLEMENT_DEPOSIT_ROUTER_ADDRESS
+  value: {{ required "settlement.depositRouterAddress is required" $root.Values.settlement.depositRouterAddress | quote }}
 - name: SETTLEMENT_ESCROW_DEPLOYMENT_BLOCK
   value: {{ required "settlement.escrowDeploymentBlock is required" $root.Values.settlement.escrowDeploymentBlock | int64 | quote }}
 {{- with $root.Values.settlement.logBlockRange }}
@@ -77,8 +79,6 @@
   value: {{ required "settlement.usdcAddress is required" $root.Values.settlement.usdcAddress | quote }}
 - name: SETTLEMENT_RELAYER_ADDRESS
   value: {{ required "settlement.relayerAddress is required" $root.Values.settlement.relayerAddress | quote }}
-- name: SETTLEMENT_FEE_RECEIVER_ADDRESS
-  value: {{ required "settlement.feeReceiverAddress is required" $root.Values.settlement.feeReceiverAddress | quote }}
 {{- with $root.Values.settlement.ethUsdFeedAddress }}
 - name: SETTLEMENT_ETH_USD_FEED_ADDRESS
   value: {{ . | quote }}
