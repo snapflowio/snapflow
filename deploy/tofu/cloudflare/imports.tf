@@ -10,6 +10,11 @@ import {
 }
 
 import {
+  to = cloudflare_r2_bucket.releases
+  id = "${local.account_id}/${local.release_bucket}/${local.jurisdiction}"
+}
+
+import {
   for_each = local.zone_setting_entries
   to       = cloudflare_zone_setting.zone[each.key]
   id       = "${data.cloudflare_zone.zone[each.value.zone].zone_id}/${each.value.setting}"

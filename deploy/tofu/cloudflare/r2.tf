@@ -83,3 +83,28 @@ resource "cloudflare_r2_bucket_lock" "backups" {
     condition = { type = "Age", max_age_seconds = lock.days * local.seconds_per_day }
   }]
 }
+
+resource "cloudflare_r2_bucket" "releases" {
+  account_id   = local.account_id
+  name         = local.release_bucket
+  jurisdiction = local.jurisdiction
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [location]
+  }
+}
+
+resource "cloudflare_r2_bucket_lifecycle" "releases" {
+  account_id   = local.account_id
+  bucket_name  = cloudflare_r2_bucket.releases.name
+  jurisdiction = local.jurisdiction
+  rules = [{
+    id         = "abort-incomplete-multipart-uploads"
+    enabled    = true
+    conditions = { prefix = "" }
+    abort_multipart_uploads_transition = {
+      condition = { type = "Age", max_age = local.release_multipart_abort_days * local.seconds_per_day }
+    }
+  }]
+}
