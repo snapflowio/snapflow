@@ -90,7 +90,7 @@ usePageBanner(() =>
 	notice
 		? {
 				kind: PageBannerKind.BillingBlocked,
-				variant: notice.tone === 'error' ? 'destructive' : 'default',
+				tone: notice.tone,
 				message: notice.title,
 				description: notice.description,
 				action,

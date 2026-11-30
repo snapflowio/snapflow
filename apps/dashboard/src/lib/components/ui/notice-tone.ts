@@ -22,3 +22,9 @@ export function setNoticeTone(read: NoticeToneReader): void {
 export function getNoticeTone(): NoticeToneReader | undefined {
 	return getContext<NoticeToneReader | undefined>(NOTICE_TONE_KEY);
 }
+
+export type NoticeRole = 'alert' | 'status';
+
+export function noticeRole(tone: NoticeTone): NoticeRole {
+	return tone === 'error' ? 'alert' : 'status';
+}

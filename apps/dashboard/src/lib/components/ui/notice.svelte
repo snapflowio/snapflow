@@ -21,6 +21,8 @@ export type { NoticeTone } from './notice-tone.ts';
 
 export interface NoticeProps {
 	action?: Snippet;
+	announce?: boolean;
+	description?: string | Snippet;
 	info?: string | Snippet;
 	infoHref?: string;
 	title: string | Snippet;
@@ -33,39 +35,41 @@ const NOTICE_TONES = {
 		icon: Info,
 		iconColor: 'text-(--text-primary)',
 		surface: 'border-border bg-surface-1',
-		title: 'text-(--text-primary)',
+		text: 'text-(--text-primary)',
 	},
 	success: {
 		icon: CircleCheck,
 		iconColor: 'text-(--success)',
 		surface: 'border-border bg-surface-1',
-		title: 'text-(--text-primary)',
+		text: 'text-(--text-primary)',
 	},
 	warning: {
 		icon: TriangleAlert,
 		iconColor: 'text-(--warning)',
 		surface: 'border-warning-border bg-warning-surface',
-		title: 'text-warning-text',
+		text: 'text-warning-text',
 	},
 	error: {
 		icon: CircleAlert,
 		iconColor: 'text-(--error)',
 		surface: 'border-error-border bg-error-surface',
-		title: 'text-error-text',
+		text: 'text-error-text',
 	},
 } as const satisfies Record<
 	NoticeTone,
-	{ icon: IconComponent; iconColor: string; surface: string; title: string }
+	{ icon: IconComponent; iconColor: string; surface: string; text: string }
 >;
 </script>
 
 <script lang="ts">
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
-import { setNoticeTone } from './notice-tone.ts';
+import { noticeRole, setNoticeTone } from './notice-tone.ts';
 
 let {
 	action,
+	announce = true,
+	description,
 	info,
 	infoHref,
 	title,
@@ -78,21 +82,28 @@ setNoticeTone(() => tone);
 </script>
 
 <div
-	role={tone === 'error' ? 'alert' : 'status'}
+	role={announce ? noticeRole(tone) : undefined}
 	class={cn(
-		'grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border px-6 py-4',
+		'flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border py-1.5 pr-2 pl-3.5 text-sm leading-5',
 		toneStyle.surface,
-		action && 'sm:grid-cols-[auto_1fr_auto]',
+		toneStyle.text,
 		className
 	)}
 >
 	<toneStyle.icon class={cn('size-4 shrink-0', toneStyle.iconColor)} />
-	<div class="flex min-w-0 items-center gap-1.5">
-		<p class={cn('min-w-0 text-pretty font-medium text-sm', toneStyle.title)}>
-			{#if typeof title === 'string'}
-				{title}
-			{:else}
-				{@render title()}
+	<div class="flex min-w-0 flex-1 basis-48 items-center gap-1.5 py-1">
+		<p class="min-w-0 text-pretty">
+			<span class="font-medium">
+				{#if typeof title === 'string'}
+					{title}
+				{:else}
+					{@render title()}
+				{/if}
+			</span>
+			{#if typeof description === 'string'}
+				<span class="ml-1.5">{description}</span>
+			{:else if description}
+				<span class="ml-1.5">{@render description()}</span>
 			{/if}
 		</p>
 		{#if info}
@@ -100,9 +111,7 @@ setNoticeTone(() => tone);
 		{/if}
 	</div>
 	{#if action}
-		<div
-			class="col-start-2 mt-3 flex flex-wrap items-center gap-2 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:justify-self-end"
-		>
+		<div class="flex shrink-0 flex-wrap items-center gap-1">
 			{@render action()}
 		</div>
 	{/if}

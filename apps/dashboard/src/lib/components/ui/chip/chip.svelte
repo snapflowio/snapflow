@@ -116,20 +116,13 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 	'destructive',
 ]);
 const NO_PROPS: Record<string, unknown> = {};
-const NOTICE_TONED_CHIPS: Partial<
-	Record<NoticeTone, Partial<Record<ChipVariant, string>>>
-> = {
-	warning: {
-		secondary:
-			'border border-warning-border bg-warning-soft text-warning-text hover-hover:bg-warning-soft-hover data-[state=open]:bg-warning-soft-hover',
-		primary: 'bg-warning text-on-warning hover-hover:bg-warning-hover',
-	},
-	error: {
-		secondary:
-			'border border-error-border bg-error-soft text-error-text hover-hover:bg-error-soft-hover data-[state=open]:bg-error-soft-hover',
-		primary: 'bg-destructive text-white hover-hover:bg-(--destructive-hover)',
-	},
-};
+const NOTICE_ACTION_GEOMETRY = 'h-7 px-3 text-xs border-0';
+const NOTICE_ACTION_CLASS = {
+	info: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
+	success: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
+	warning: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-warning-text hover-hover:bg-warning-soft`,
+	error: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-error-text hover-hover:bg-error-soft`,
+} as const satisfies Record<NoticeTone, string>;
 </script>
 
 <script lang="ts">
@@ -169,7 +162,7 @@ let {
 const readNoticeTone = getNoticeTone();
 const noticeToneClass = $derived.by(() => {
 	const tone = readNoticeTone?.();
-	return tone && variant ? NOTICE_TONED_CHIPS[tone]?.[variant] : undefined;
+	return tone ? NOTICE_ACTION_CLASS[tone] : undefined;
 });
 
 const isInverse = $derived(
