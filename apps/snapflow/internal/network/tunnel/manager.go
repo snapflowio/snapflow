@@ -25,13 +25,11 @@ import (
 )
 
 const (
-	tunnelsPerSlot                = 2
-	tunnelControlTimeout          = 10 * time.Second
-	tunnelPlanWait                = control.LongPollWait
-	tunnelPlanReadTimeout         = tunnelPlanWait + tunnelControlTimeout
-	minimumTunnelPlanReadInterval = 250 * time.Millisecond
-	tunnelPlanExpiryCheck         = time.Second
-	maximumMachineTunnelStreams   = 100_000
+	tunnelsPerSlot               = 2
+	tunnelControlTimeout         = 10 * time.Second
+	acknowledgementRetryInterval = control.LongPollWait
+	tunnelPlanExpiryCheck        = time.Second
+	maximumMachineTunnelStreams  = 100_000
 )
 
 type RuntimeTargetDialer interface {
@@ -53,10 +51,11 @@ type ManagerConfig struct {
 }
 
 type ManagerDependencies struct {
-	Runtime    RuntimeTargetDialer
-	BuildLogs  BuildLogDialer
-	SSHGateway SSHGatewayDialer
-	Control    *ControlPlane
+	Runtime      RuntimeTargetDialer
+	BuildLogs    BuildLogDialer
+	SSHGateway   SSHGatewayDialer
+	Control      *ControlPlane
+	DesiredState *control.DesiredState
 }
 
 type tunnelSlot struct {
@@ -70,6 +69,7 @@ type Manager struct {
 	buildLogs              BuildLogDialer
 	sshGateway             SSHGatewayDialer
 	control                tunnelControl
+	desired                *control.DesiredState
 	credentials            control.SessionCredentials
 	machineID              uuid.UUID
 	issuer                 *certificateIssuer
@@ -77,7 +77,6 @@ type Manager struct {
 	current                atomic.Pointer[plan.Plan]
 	planMu                 sync.Mutex
 	acknowledgementPending bool
-	observedDigest         string
 	mu                     sync.Mutex
 	tunnels                map[uuid.UUID]*tunnelSlot
 	prepared               bool
@@ -85,7 +84,7 @@ type Manager struct {
 }
 
 func NewManager(cfg ManagerConfig, deps ManagerDependencies, opts ...Option) (*Manager, error) {
-	if deps.Runtime == nil || deps.BuildLogs == nil || deps.Control == nil || cfg.MachineID == uuid.Nil {
+	if deps.Runtime == nil || deps.BuildLogs == nil || deps.Control == nil || deps.DesiredState == nil || cfg.MachineID == uuid.Nil {
 		return nil, errors.New("machine tunnel manager dependencies are incomplete")
 	}
 	if err := cfg.Session.Validate(); err != nil {
@@ -109,6 +108,7 @@ func NewManager(cfg ManagerConfig, deps ManagerDependencies, opts ...Option) (*M
 		buildLogs:   deps.BuildLogs,
 		sshGateway:  deps.SSHGateway,
 		control:     deps.Control,
+		desired:     deps.DesiredState,
 		credentials: cfg.Session, machineID: cfg.MachineID,
 		issuer: issuer, streams: streams,
 		tunnels:      make(map[uuid.UUID]*tunnelSlot),
@@ -127,7 +127,7 @@ func (manager *Manager) Prepare(
 	}
 	manager.mu.Unlock()
 
-	if err := manager.refreshUntilAccepted(preparationContext, lifecycleContext); err != nil {
+	if err := manager.acceptFirstPlan(preparationContext, lifecycleContext); err != nil {
 		manager.closeTunnels()
 		return fmt.Errorf("prepare machine tunnel plan: %w", err)
 	}
@@ -155,26 +155,17 @@ func (manager *Manager) Run(ctx context.Context) error {
 	}
 	expiryTicker := time.NewTicker(tunnelPlanExpiryCheck)
 	defer expiryTicker.Stop()
+	acknowledgementTicker := time.NewTicker(acknowledgementRetryInterval)
+	defer acknowledgementTicker.Stop()
 	defer manager.closeTunnels()
-	watchContext, stopWatching := context.WithCancel(ctx)
-	watchFailure := make(chan error, 1)
-	watchDone := make(chan struct{})
-	go func() {
-		defer close(watchDone)
-		if err := manager.watchPlans(watchContext); err != nil {
-			watchFailure <- err
-		}
-	}()
-	defer func() {
-		stopWatching()
-		<-watchDone
-	}()
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case err := <-watchFailure:
-			return err
+		case <-manager.desired.TunnelPlan.Changed():
+			manager.follow(ctx)
+		case <-acknowledgementTicker.C:
+			manager.retryAcknowledgement(ctx)
 		case now := <-expiryTicker.C:
 			manager.expirePlan(now)
 		}

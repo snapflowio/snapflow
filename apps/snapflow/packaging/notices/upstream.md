@@ -306,7 +306,7 @@ DAMAGE.
 
 ## Go modules
 
-The `snapflow` CLI, the `snapflowd` daemon, and the
+The `snapflow` program and the
 `guest-init` program (packaged in the `initrd`) statically link the Go
 modules below. Each entry reproduces the license shipped with that module
 version; modules under the Apache License 2.0 refer to the text in

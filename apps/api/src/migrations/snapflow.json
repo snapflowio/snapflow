@@ -13028,6 +13028,23 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
+        "updateSlotGrantedAt": {
+          "name": "updateSlotGrantedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "updateStatus": {
           "name": "updateStatus",
           "type": "jsonb",

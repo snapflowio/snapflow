@@ -64,7 +64,7 @@ func (daemon *Daemon) prepareSnapshots(ready *foundation, prepared *services) er
 }
 
 func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) error {
-	runtimeIdentity := ready.release.Manifest.FileIdentity(release.RoleSnapflowd)
+	runtimeIdentity := ready.release.Manifest.FileIdentity(release.RoleSnapflow)
 	if runtimeIdentity == "" {
 		return errors.New("verified Snapflow release has no Snapflow binary identity")
 	}
@@ -91,7 +91,8 @@ func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) 
 	prepared.convergence, err = sandbox.NewManager(
 		sandbox.ManagerConfig{ReportInterval: daemon.cfg.Health.Interval, RequestTimeout: daemon.cfg.Health.Timeout},
 		sandbox.ManagerDependencies{
-			Control: controlPlane, Converger: prepared.converger, Runtime: prepared.runtime, Records: ready.database,
+			Control: controlPlane, DesiredState: prepared.desiredState.Sandboxes, Converger: prepared.converger,
+			Runtime: prepared.runtime, Records: ready.database,
 			LocalRuntimes: prepared.localRuntimes, Snapshots: prepared.snapshots, Meter: prepared.usage,
 			PaymentHolds: prepared.paymentHolds,
 		},
@@ -112,7 +113,8 @@ func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, 
 			ChainRPCURL:       daemon.cfg.Settlement.ChainRPCURL,
 		},
 		settlement.Dependencies{
-			Control: controlPlane, Store: ready.database, Runtime: prepared.runtime, Holds: prepared.paymentHolds,
+			Control: controlPlane, DesiredState: prepared.desiredState, Store: ready.database, Runtime: prepared.runtime,
+			Holds:   prepared.paymentHolds,
 			HostKey: ready.identity.HostKey,
 		},
 		settlement.WithLogger(daemon.logger),

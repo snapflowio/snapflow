@@ -43,5 +43,6 @@ func newRootCommand(application *App) *cobra.Command {
 		newPayoutCommand(application),
 		newEscrowCommand(application),
 	)
+	root.AddCommand(application.options.commands...)
 	return root
 }

@@ -12,9 +12,8 @@ import "log/slog"
 const defaultVersion = "v0.0.0-dev"
 
 type options struct {
-	logger   *slog.Logger
-	version  string
-	platform platform
+	logger  *slog.Logger
+	version string
 }
 
 type Option func(*options)
@@ -32,7 +31,7 @@ func WithVersion(version string) Option {
 }
 
 func newOptions(opts []Option) options {
-	configured := options{logger: slog.Default(), version: defaultVersion, platform: hostPlatform()}
+	configured := options{logger: slog.Default(), version: defaultVersion}
 	for _, apply := range opts {
 		apply(&configured)
 	}

@@ -9,10 +9,11 @@ package localapi
 
 import (
 	"context"
+	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 
-	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -21,6 +22,8 @@ import (
 const (
 	healthStatusOK       = "ok"
 	serviceHealthTimeout = 2 * time.Second
+	contentTypeHeader    = "Content-Type"
+	contentTypeJSON      = "application/json"
 )
 
 type metricsCollector interface {
@@ -31,38 +34,29 @@ type runtimeHealth interface {
 	Health(context.Context) []sandboxruntime.ServiceHealth
 }
 
-type controllers struct {
+type handlers struct {
+	logger  *slog.Logger
 	metrics metricsCollector
 	runtime runtimeHealth
 	version string
 }
 
-// @Summary		Health check
-// @Description	Health check
-// @Produce		json
-// @Success		200	{object}	contract.HealthResponse
-// @Router			/ [get]
-// @id				HealthCheck
-func (controllers *controllers) healthCheck(ctx *echo.Context) error {
-	return ctx.JSON(http.StatusOK, contract.HealthResponse{Status: healthStatusOK, Version: controllers.version})
+func (handlers *handlers) health(writer http.ResponseWriter, request *http.Request) {
+	handlers.writeJSON(writer, request, contract.HealthResponse{Status: healthStatusOK, Version: handlers.version})
 }
 
-// @Summary		Machine info
-// @Description	Machine info with system metrics
-// @Produce		json
-// @Success		200	{object}	MachineInfoResponseDTO
-// @Router			/info [get]
-// @id				MachineInfo
-func (controllers *controllers) machineInfo(ctx *echo.Context) error {
-	requestContext := ctx.Request().Context()
-	metrics, err := controllers.metrics.Collect(requestContext)
+func (handlers *handlers) machineInfo(writer http.ResponseWriter, request *http.Request) {
+	requestContext := request.Context()
+	metrics, err := handlers.metrics.Collect(requestContext)
 	if err != nil {
-		return err
+		handlers.logger.WarnContext(requestContext, "Failed to collect machine metrics", "error", err)
+		http.Error(writer, err.Error(), http.StatusInternalServerError)
+		return
 	}
 	healthContext, cancel := context.WithTimeout(requestContext, serviceHealthTimeout)
 	defer cancel()
-	return ctx.JSON(http.StatusOK, MachineInfoResponseDTO{
-		ServiceHealth: toServiceInfo(controllers.runtime.Health(healthContext)),
+	handlers.writeJSON(writer, request, MachineInfoResponse{
+		ServiceHealth: toServiceInfo(handlers.runtime.Health(healthContext)),
 		Metrics: &MachineMetrics{
 			CurrentCpuLoadAverage:        float64(metrics.CPULoadAverage),
 			CurrentCpuUsagePercentage:    float64(metrics.CPUUsagePercentage),
@@ -74,8 +68,16 @@ func (controllers *controllers) machineInfo(ctx *echo.Context) error {
 			CurrentSnapshotCount:         int(metrics.SnapshotCount),
 			CurrentStartedSandboxes:      int64(metrics.StartedSandboxCount),
 		},
-		AppVersion: controllers.version,
+		AppVersion: handlers.version,
 	})
+}
+
+func (handlers *handlers) writeJSON(writer http.ResponseWriter, request *http.Request, body any) {
+	writer.Header().Set(contentTypeHeader, contentTypeJSON)
+	if err := json.NewEncoder(writer).Encode(body); err != nil {
+		handlers.logger.WarnContext(request.Context(), "Failed to write the Snapflow API response",
+			"path", request.URL.Path, "error", err)
+	}
 }
 
 func toServiceInfo(services []sandboxruntime.ServiceHealth) []*MachineServiceInfo {

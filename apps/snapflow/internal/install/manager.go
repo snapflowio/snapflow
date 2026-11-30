@@ -12,23 +12,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/opencontainers/go-digest"
-	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
-)
-
-const (
-	executableProbeTimeout = 10 * time.Second
-	releaseDirectoryMode   = 0o755
-	stagingPrefix          = ".staging-"
-	stagingPattern         = stagingPrefix + "*"
 )
 
 type Manager struct {
@@ -53,135 +43,75 @@ func New(cfg Config) (*Manager, error) {
 	return &Manager{cfg: validated}, nil
 }
 
-func (manager *Manager) InstallBundle(
-	ctx context.Context,
-	request InstallationRequest,
-) (record ReleaseRecord, resultErr error) {
-	lock, err := manager.acquire()
+func (manager *Manager) StageBundle(request InstallationRequest) (ReleaseRecord, error) {
+	var record ReleaseRecord
+	err := manager.locked(func() error {
+		staged, err := manager.stageBundle(request)
+		record = staged
+		return err
+	})
+	return record, err
+}
+
+func (manager *Manager) stageBundle(request InstallationRequest) (ReleaseRecord, error) {
+	current, err := manager.load()
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	defer func() {
-		if closeErr := lock.Close(); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("release management lock: %w", closeErr))
-		}
-	}()
-	if err := manager.requireMachineStopped(); err != nil {
-		return ReleaseRecord{}, err
-	}
-	journal, err := manager.reconcile()
-	if err != nil {
-		return ReleaseRecord{}, err
-	}
-	parsedDigest, err := digest.Parse(strings.TrimSpace(request.Digest))
-	if err != nil || parsedDigest.Algorithm() != digest.SHA256 {
+	bundleDigest, err := digest.Parse(strings.TrimSpace(request.Digest))
+	if err != nil || bundleDigest.Algorithm() != digest.SHA256 {
 		return ReleaseRecord{}, errors.New("bundle digest must be a valid SHA-256 identity")
 	}
-	if journal.Active != nil && journal.Active.Digest == parsedDigest.String() {
-		return *journal.Active, nil
+	if recorded(current.Active, bundleDigest.String()) {
+		return *current.Active, nil
 	}
-	releasesRoot := filepath.Join(manager.cfg.InstallationRoot, release.ReleasesDirectoryName)
-	if err := os.MkdirAll(releasesRoot, releaseDirectoryMode); err != nil {
-		return ReleaseRecord{}, fmt.Errorf("create Snapflow release directory: %w", err)
-	}
-	finalPath := filepath.Join(releasesRoot, parsedDigest.Encoded())
-	verified, err := release.LoadVerified(finalPath, manager.verifyConfig())
-	if err != nil {
-		verified, err = manager.stage(ctx, journal, request, releasesRoot, finalPath)
-	} else {
-		err = admitRelease(journal, verified, request, parsedDigest.String())
-	}
+	manifest, err := manager.place(current, request, bundleDigest)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	return manager.activate(ctx, journal, releaseRecord(verified, request.Channel, parsedDigest.String()))
+	return ReleaseRecord{
+		Digest: bundleDigest.String(), Channel: request.Channel, Version: manifest.Version, InstalledAt: time.Now().UTC(),
+	}, nil
 }
 
-func (manager *Manager) stage(
-	ctx context.Context,
-	journal Journal,
-	request InstallationRequest,
-	releasesRoot, finalPath string,
-) (verified release.VerifiedRelease, resultErr error) {
-	stagingPath, err := os.MkdirTemp(releasesRoot, stagingPattern)
-	if err != nil {
-		return release.VerifiedRelease{}, fmt.Errorf("create release staging directory: %w", err)
-	}
-	committed := false
-	defer func() {
-		if committed {
-			return
+func (manager *Manager) ActivateStaged(ctx context.Context, record ReleaseRecord) error {
+	return manager.exclusive(func() error {
+		current, err := manager.load()
+		if err != nil {
+			return err
 		}
-		if cleanupErr := os.RemoveAll(stagingPath); cleanupErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove release staging directory: %w", cleanupErr))
+		if recorded(current.Active, record.Digest) {
+			return nil
 		}
-	}()
-	verified, err = manager.extract(ctx, journal, request, stagingPath)
-	if err != nil {
-		return release.VerifiedRelease{}, err
-	}
-	if err := os.Rename(stagingPath, finalPath); err != nil {
-		return release.VerifiedRelease{}, fmt.Errorf("commit Snapflow release directory: %w", err)
-	}
-	committed = true
-	if err := atomicfile.SyncDirectory(releasesRoot); err != nil {
-		return release.VerifiedRelease{}, err
-	}
-	return verified, nil
+		if err := current.admit(record.Version, InstallationRequest{Version: record.Version}, record.Digest); err != nil {
+			return err
+		}
+		return manager.activate(ctx, current, record)
+	})
 }
 
-func (manager *Manager) extract(
-	ctx context.Context,
-	journal Journal,
+func (manager *Manager) place(
+	current ReleaseState,
 	request InstallationRequest,
-	stagingPath string,
-) (release.VerifiedRelease, error) {
-	bundle, err := os.Open(filepath.Clean(request.BundlePath))
+	bundleDigest digest.Digest,
+) (release.Manifest, error) {
+	tree := manager.tree()
+	present, err := tree.Present(bundleDigest.String())
 	if err != nil {
-		return release.VerifiedRelease{}, fmt.Errorf("open authorized Snapflow bundle: %w", err)
+		return release.Manifest{}, err
 	}
-	extracted, extractErr := release.ExtractBundle(bundle, stagingPath)
-	if err := errors.Join(extractErr, bundle.Close()); err != nil {
-		return release.VerifiedRelease{}, fmt.Errorf("extract authorized Snapflow bundle: %w", err)
+	if !present {
+		return manager.stage(current, request, bundleDigest.String())
 	}
-	if err := admitRelease(journal, extracted, request, digest.Digest(request.Digest).String()); err != nil {
-		return release.VerifiedRelease{}, err
-	}
-	if err := manager.secureRelease(stagingPath); err != nil {
-		return release.VerifiedRelease{}, err
-	}
-	verified, err := release.LoadVerified(stagingPath, manager.verifyConfig())
+	directory, err := tree.Directory(bundleDigest.String())
 	if err != nil {
-		return release.VerifiedRelease{}, err
+		return release.Manifest{}, err
 	}
-	if err := probeExecutables(ctx, verified); err != nil {
-		return release.VerifiedRelease{}, err
+	verified, err := release.LoadVerified(directory, manager.verifyConfig())
+	if err != nil {
+		return release.Manifest{}, fmt.Errorf("verify retained Snapflow release: %w", err)
 	}
-	if err := syncTree(stagingPath); err != nil {
-		return release.VerifiedRelease{}, err
-	}
-	return verified, nil
-}
-
-func admitRelease(journal Journal, verified release.VerifiedRelease, request InstallationRequest, bundleDigest string) error {
-	if verified.Manifest.Version != strings.TrimSpace(request.Version) {
-		return errors.New("the Snapflow release manifest does not match the signed channel version")
-	}
-	if journal.HighestVersion == "" {
-		return nil
-	}
-	switch comparison := updates.CompareVersions(verified.Manifest.Version, journal.HighestVersion); {
-	case comparison < 0:
-		return fmt.Errorf(
-			"the Snapflow release %s is older than trusted release %s",
-			verified.Manifest.Version,
-			journal.HighestVersion,
-		)
-	case comparison == 0 && !journal.knows(verified.Manifest.Version, bundleDigest):
-		return fmt.Errorf("a different Snapflow release %s was already trusted", verified.Manifest.Version)
-	default:
-		return nil
-	}
+	return verified.Manifest, current.admit(verified.Manifest.Version, request, bundleDigest.String())
 }
 
 func (manager *Manager) verifyConfig() release.VerifyConfig {
@@ -192,18 +122,30 @@ func (manager *Manager) Verify() (release.VerifiedRelease, error) {
 	return release.LoadActive(manager.cfg.InstallationRoot, manager.cfg.RequireRoot)
 }
 
-func releaseRecord(verified release.VerifiedRelease, channel updates.Channel, bundleDigest string) ReleaseRecord {
-	return ReleaseRecord{
-		Digest: bundleDigest, Channel: channel, Version: verified.Manifest.Version, InstalledAt: time.Now().UTC(),
+func (manager *Manager) locked(action func() error) (resultErr error) {
+	lock, err := processlock.Acquire(manager.cfg.RuntimeRoot, managementLockName)
+	if err != nil {
+		return err
 	}
+	defer func() {
+		if closeErr := lock.Close(); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("release management lock: %w", closeErr))
+		}
+	}()
+	return action()
 }
 
-func (manager *Manager) acquire() (*processlock.Lock, error) {
-	return processlock.Acquire(manager.cfg.RuntimeRoot, ManagementLockName)
+func (manager *Manager) exclusive(action func() error) error {
+	return manager.locked(func() error {
+		if err := manager.requireMachineStopped(); err != nil {
+			return err
+		}
+		return action()
+	})
 }
 
 func (manager *Manager) requireMachineStopped() error {
-	lease, err := processlock.Acquire(manager.cfg.RuntimeRoot, DaemonLockName)
+	lease, err := processlock.Acquire(manager.cfg.RuntimeRoot, daemonLockName)
 	if errors.Is(err, processlock.ErrHeld) {
 		return errors.New("machine is active; drain and stop it before changing releases")
 	}
@@ -211,49 +153,4 @@ func (manager *Manager) requireMachineStopped() error {
 		return fmt.Errorf("inspect machine activity: %w", err)
 	}
 	return lease.Close()
-}
-
-func (manager *Manager) secureRelease(root string) error {
-	return filepath.Walk(root, func(path string, info os.FileInfo, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if manager.cfg.RequireRoot {
-			if err := os.Chown(path, 0, 0); err != nil {
-				return fmt.Errorf("set release ownership for %q: %w", path, err)
-			}
-		}
-		if info.IsDir() {
-			if err := os.Chmod(path, releaseDirectoryMode); err != nil {
-				return fmt.Errorf("set release directory mode for %q: %w", path, err)
-			}
-		}
-		return nil
-	})
-}
-
-func probeExecutables(ctx context.Context, verified release.VerifiedRelease) error {
-	probes := []struct {
-		name    string
-		path    string
-		version string
-	}{
-		{name: "Snapflow CLI", path: verified.Assets.Snapflow, version: verified.Manifest.FileVersion(release.RoleSnapflow)},
-		{name: "Snapflow daemon", path: verified.Assets.Snapflowd, version: verified.Manifest.FileVersion(release.RoleSnapflowd)},
-		{name: "Firecracker", path: verified.Assets.Firecracker, version: verified.Manifest.FileVersion(release.RoleFirecracker)},
-		{name: "Cloud Hypervisor", path: verified.Assets.CloudHypervisor, version: verified.Manifest.FileVersion(release.RoleCloudHypervisor)},
-		{name: "mkfs.erofs", path: verified.Assets.MkfsErofs, version: verified.Manifest.FileVersion(release.RoleMkfsErofs)},
-	}
-	for _, probe := range probes {
-		probeContext, cancel := context.WithTimeout(ctx, executableProbeTimeout)
-		output, err := exec.CommandContext(probeContext, probe.path, "--version").CombinedOutput()
-		cancel()
-		if err != nil {
-			return fmt.Errorf("probe %s executable: %w", probe.name, err)
-		}
-		if !strings.Contains(string(output), strings.TrimPrefix(probe.version, "v")) {
-			return fmt.Errorf("%s executable did not report manifest version %q", probe.name, probe.version)
-		}
-	}
-	return nil
 }

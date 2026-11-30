@@ -27,32 +27,25 @@ type hostNetworkApplier interface {
 	SetPublicAddresses(context.Context, []netip.Addr) error
 }
 
-func (daemon *Daemon) setHostNetwork(settings state.HostSettings) {
-	daemon.trafficMu.Lock()
-	defer daemon.trafficMu.Unlock()
-	daemon.traffic = settings.Traffic
-	daemon.publicAddresses = settings.PublicAddresses
-}
-
 func (daemon *Daemon) bindHostNetwork(ctx context.Context, target hostNetworkApplier) error {
-	daemon.trafficMu.Lock()
+	daemon.settingsMu.Lock()
 	daemon.trafficTarget = target
-	daemon.trafficMu.Unlock()
+	daemon.settingsMu.Unlock()
 	return daemon.applyHostNetwork(ctx)
 }
 
 func (daemon *Daemon) applyHostNetwork(ctx context.Context) error {
-	daemon.trafficMu.Lock()
-	target, settings, addresses := daemon.trafficTarget, daemon.traffic, daemon.publicAddresses
-	daemon.trafficMu.Unlock()
+	daemon.settingsMu.Lock()
+	target, settings := daemon.trafficTarget, daemon.hostSettings
+	daemon.settingsMu.Unlock()
 	if target == nil {
 		return nil
 	}
 	var failures []error
-	if err := target.SetPublicAddresses(ctx, addresses); err != nil {
+	if err := target.SetPublicAddresses(ctx, settings.PublicAddresses); err != nil {
 		failures = append(failures, fmt.Errorf("protect the host's public addresses from sandboxes: %w", err))
 	}
-	if err := target.SetTrafficPolicy(ctx, trafficPolicy(settings)); err != nil {
+	if err := target.SetTrafficPolicy(ctx, trafficPolicy(settings.Traffic)); err != nil {
 		failures = append(failures, fmt.Errorf("apply the sandbox traffic policy: %w", err))
 	}
 	return errors.Join(failures...)

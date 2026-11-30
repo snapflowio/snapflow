@@ -12,8 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net/http"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
@@ -25,16 +23,12 @@ import (
 )
 
 const (
-	fetchDesiredStateOperation = "fetch machine desired state"
-	fetchSecretsOperation      = "fetch sandbox secrets"
-	reportStatusOperation      = "report sandbox observed status"
-	entityTagQuote             = `"`
-	desiredStateWait           = control.LongPollWait
+	fetchSecretsOperation = "fetch sandbox secrets"
+	reportStatusOperation = "report sandbox observed status"
 )
 
 type ConvergenceAPI interface {
 	SecretSource
-	FetchDesiredState(ctx context.Context, digest string) (document *apiclient.MachineDesiredStateDocumentDto, changed bool, err error)
 	ReportStatus(context.Context, *machinev1alpha1.SandboxObservedStatusReport) (*machinev1alpha1.SandboxObservedStatusReportResult, error)
 }
 
@@ -51,29 +45,6 @@ func NewControlPlane(client *control.Client) (*ControlPlane, error) {
 		return nil, errors.New("desired-state control-plane client is required")
 	}
 	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) FetchDesiredState(
-	ctx context.Context,
-	digest string,
-) (*apiclient.MachineDesiredStateDocumentDto, bool, error) {
-	waitSeconds := int(desiredStateWait / time.Second)
-	params := &apiclient.GetMachineDesiredStateParams{WaitSeconds: &waitSeconds}
-	if digest != "" {
-		entityTag := entityTagQuote + digest + entityTagQuote
-		params.IfNoneMatch = &entityTag
-	}
-	response, err := api.client.GetMachineDesiredStateWithResponse(ctx, params)
-	if err == nil && response.StatusCode() == http.StatusNotModified {
-		return nil, false, nil
-	}
-	document, err := apierror.Decode(
-		fetchDesiredStateOperation, response, err, (*apiclient.GetMachineDesiredStateResult).GetJSON200,
-	)
-	if err != nil {
-		return nil, false, control.CheckRemoved(err)
-	}
-	return document, true, nil
 }
 
 func (api *ControlPlane) Secrets(

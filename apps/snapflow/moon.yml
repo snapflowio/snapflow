@@ -33,16 +33,16 @@ tasks:
       - "/.golangci.yml"
 
   build:
-    script: 'mkdir -p ../../dist/apps && go build -ldflags "-X main.version=${VERSION:-dev}" -o ../../dist/apps/snapflowd ./cmd/snapflowd'
+    script: 'mkdir -p ../../dist/apps && go build -ldflags "-X main.version=${VERSION:-dev}" -o ../../dist/apps/snapflow ./cmd/snapflow'
     inputs:
       - "@group(production)"
     outputs:
-      - "/dist/apps/snapflowd"
+      - "/dist/apps/snapflow"
 
   serve:
-    description: "Runs snapflowd on the development stack as a transient systemd service with the production unit's settings; installs the development release first when it is missing and enrolls the machine itself"
+    description: "Runs the Snapflow daemon on the development stack as a transient systemd service with the production unit's settings; installs the development release first when it is missing and enrolls the machine itself"
     script: >-
-      if [ ! -x /opt/snapflow-development/current/bin/snapflowd ]; then
+      if [ ! -x /opt/snapflow-development/current/bin/snapflow ]; then
       moon run snapflow:dev-bootstrap;
       fi;
       exec bash scripts/serve-development.sh
@@ -108,16 +108,6 @@ tasks:
     preset: "utility"
     options:
       cache: false
-
-  openapi:
-    script: |
-      set -eo pipefail
-      cd internal/agent/localapi
-      go tool swag fmt
-      go tool swag init --parseDependency --parseInternal --parseDepth 1 -o docs -g server.go
-      pnpm exec biome format docs --write --no-errors-on-unmatched
-    outputs:
-      - "internal/agent/localapi/docs/**/*"
 
   third-party-notices:
     script: >-

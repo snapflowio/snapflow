@@ -41,5 +41,6 @@ import { SettlementModule } from './settlement.module';
 	],
 	controllers: [MachineSettlementController],
 	providers: [MachineSettlementService],
+	exports: [MachineSettlementService],
 })
 export class SettlementMachineModule {}

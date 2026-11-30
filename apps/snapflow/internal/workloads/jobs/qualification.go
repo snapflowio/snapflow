@@ -19,8 +19,8 @@ func (e *Executor) qualifyMachine(ctx context.Context, job *apiclient.Job) (any,
 	evidence, err := qualification.Run(ctx, qualification.Config{
 		Runtime: e.runtime, LocalRuntimes: e.localRuntimes, Converger: e.converger, Identity: e.identity,
 		SessionID: e.session.ID, SessionGeneration: int(e.session.Generation),
-		ReleaseDigest: e.releaseIdentity, WorkDirectory: e.qualificationDirectory,
-	}, jobPayload(job), qualification.WithLogger(e.log))
+		ReleaseDigest: e.releaseIdentity, WorkDirectory: e.qualificationDirectory, Logger: e.log,
+	}, jobPayload(job))
 	if err != nil {
 		return nil, fmt.Errorf("execute machine qualification: %w", err)
 	}

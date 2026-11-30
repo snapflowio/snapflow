@@ -121,7 +121,7 @@ func updates(status install.UpdateStatus) string {
 	if status.Phase == "" {
 		return text.UpdatesUnknown
 	}
-	return text.UpdateSummary(string(status.Phase), status.Channel, status.MaintenanceWindow)
+	return text.UpdateSummary(string(status.Phase), status.Channel)
 }
 
 func machineState(machine *apiclient.MachineIdentityStatus) string {

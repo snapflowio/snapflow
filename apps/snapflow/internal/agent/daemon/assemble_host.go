@@ -8,10 +8,7 @@
 package daemon
 
 import (
-	"context"
-
 	"github.com/snapflowio/snapflow/internal/agent/abuse"
-	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/agent/hostreport"
 )
 
@@ -20,15 +17,8 @@ func (daemon *Daemon) prepareHostSettings(ready *foundation, prepared *services)
 	if err != nil {
 		return err
 	}
-	cfg := daemon.cfg
 	prepared.hostReports, err = hostreport.New(hostreport.Dependencies{
-		Control: controlPlane,
-		Store:   ready.database,
-		Diagnose: func(ctx context.Context) doctor.Diagnosis {
-			return doctor.Diagnose(ctx, doctor.DiagnoseConfig{Config: cfg})
-		},
-		LoadBenchmark: func() (*doctor.BenchmarkReport, error) { return doctor.LoadBenchmark(cfg) },
-		Logger:        daemon.logger,
+		Control: controlPlane, Store: ready.database, Config: daemon.cfg, Logger: daemon.logger,
 	})
 	if err != nil {
 		return err
@@ -37,6 +27,6 @@ func (daemon *Daemon) prepareHostSettings(ready *foundation, prepared *services)
 	if err != nil {
 		return err
 	}
-	prepared.hostSettings = &hostSettingsWatcher{daemon: daemon}
+	prepared.hostSettings = &hostSettingsWatcher{daemon: daemon, settings: prepared.desiredState.HostSettings}
 	return nil
 }

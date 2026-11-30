@@ -121,7 +121,9 @@ export class MachineRuntimeCapabilitiesDto
 	@Min(1)
 	controlProtocolVersion: number;
 
-	@ApiProperty({ description: 'Verified SHA-256 identity of snapflowd' })
+	@ApiProperty({
+		description: 'Verified SHA-256 identity of the snapflow binary',
+	})
 	@IsString()
 	machineIdentity: string;
 

@@ -163,6 +163,7 @@ const NETWORKING_ENTITIES = [
 		},
 	],
 	exports: [
+		MachineTunnelPlanService,
 		NetworkControlVersionService,
 		EdgeService,
 		EdgeSessionService,

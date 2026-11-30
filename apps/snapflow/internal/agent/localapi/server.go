@@ -5,19 +5,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-//	@title			Snapflow local API
-//	@version		v0.0.0-dev
-//	@description	Snapflow local API
-//	@license.name	Apache-2.0
-//	@license.url	https://www.apache.org/licenses/LICENSE-2.0
-
-//	@securityDefinitions.apikey	Bearer
-//	@in							header
-//	@name						Authorization
-//	@description				Type "Bearer" followed by a space and a session-scoped connection token.
-
-//	@Security	Bearer
-
 package localapi
 
 import (
@@ -27,37 +14,25 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
-	echootel "github.com/labstack/echo-otel/v5"
-	"github.com/labstack/echo/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
-	"github.com/snapflowio/snapflow/internal/agent/localapi/docs"
-	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 const (
-	apiBasePath          = "/"
-	telemetryService     = "snapflowd"
-	listenNetwork        = "tcp"
-	shutdownTimeout      = 5 * time.Second
-	documentationRoute   = "/api/*"
-	documentRoute        = "/api/doc.json"
-	metricsRoute         = "/metrics"
-	machineInfoRoute     = "/info"
-	protectedGroupPrefix = ""
-	serverComponentName  = "server"
+	listenNetwork       = "tcp"
+	shutdownTimeout     = 5 * time.Second
+	serverComponentName = "server"
 )
 
 type Config struct {
-	Port        int
-	Development bool
-	Version     string
+	Port    int
+	Version string
 }
 
 type Dependencies struct {
@@ -72,22 +47,23 @@ type Server struct {
 	cfg             Config
 	connectionToken string
 	registry        prometheus.Gatherer
-	controllers     *controllers
+	handlers        *handlers
 	httpServer      *http.Server
 	mu              sync.Mutex
 	listener        net.Listener
 }
 
 func New(cfg Config, deps Dependencies, opts ...Option) (*Server, error) {
-	if deps.ConnectionToken == "" || deps.Metrics == nil || deps.Runtime == nil || cfg.Version == "" {
-		return nil, errors.New("the Snapflow API connection token, metrics, runtime, and version are required")
+	if deps.ConnectionToken == "" || deps.Metrics == nil || deps.Runtime == nil || deps.Registry == nil || cfg.Version == "" {
+		return nil, errors.New("the Snapflow API connection token, metrics, registry, runtime, and version are required")
 	}
+	logger := newOptions(opts).logger.With(slog.String("component", serverComponentName))
 	return &Server{
-		logger:          newOptions(opts).logger.With(slog.String("component", serverComponentName)),
+		logger:          logger,
 		cfg:             cfg,
 		connectionToken: deps.ConnectionToken,
 		registry:        deps.Registry,
-		controllers:     &controllers{metrics: deps.Metrics, runtime: deps.Runtime, version: cfg.Version},
+		handlers:        &handlers{logger: logger, metrics: deps.Metrics, runtime: deps.Runtime, version: cfg.Version},
 	}, nil
 }
 
@@ -98,8 +74,8 @@ func (server *Server) Prepare(ctx context.Context) error {
 		return errors.New("the Snapflow API server is already prepared")
 	}
 	httpServer := &http.Server{
-		Addr:    net.JoinHostPort(contract.Host, fmt.Sprint(server.cfg.Port)),
-		Handler: server.router(),
+		Addr:    net.JoinHostPort(contract.Host, strconv.Itoa(server.cfg.Port)),
+		Handler: server.routes(),
 	}
 	httpserver.ApplyTimeouts(httpServer)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, listenNetwork, httpServer.Addr)
@@ -111,24 +87,14 @@ func (server *Server) Prepare(ctx context.Context) error {
 	return nil
 }
 
-func (server *Server) router() *echo.Echo {
-	router := echo.NewWithConfig(echo.Config{
-		Logger:           server.logger,
-		HTTPErrorHandler: common_errors.NewHTTPErrorHandler(handleRuntimeError),
-	})
-	router.Use(common_errors.Recovery())
-	router.Use(echootel.NewMiddleware(telemetryService))
-	router.Use(recoverableErrorsMiddleware())
-
-	router.GET(contract.HealthRoute, server.controllers.healthCheck)
-	if server.cfg.Development {
-		server.documentation(router)
-	}
-
-	protected := router.Group(protectedGroupPrefix, authMiddleware(server.connectionToken))
-	protected.GET(metricsRoute, echo.WrapHandler(promhttp.HandlerFor(server.registry, promhttp.HandlerOpts{})))
-	protected.GET(machineInfoRoute, server.controllers.machineInfo)
-	return router
+func (server *Server) routes() *http.ServeMux {
+	mux := http.NewServeMux()
+	mux.HandleFunc(http.MethodGet+" "+contract.HealthRoute, server.handlers.health)
+	mux.Handle(http.MethodGet+" "+contract.MetricsRoute,
+		requireToken(server.connectionToken, promhttp.HandlerFor(server.registry, promhttp.HandlerOpts{})))
+	mux.Handle(http.MethodGet+" "+contract.MachineInfoRoute,
+		requireToken(server.connectionToken, http.HandlerFunc(server.handlers.machineInfo)))
+	return mux
 }
 
 func (server *Server) Run(ctx context.Context) error {
@@ -141,7 +107,7 @@ func (server *Server) Run(ctx context.Context) error {
 	}
 	httpServer.BaseContext = func(net.Listener) context.Context { return ctx }
 	served := make(chan error, 1)
-	go func() { served <- server.serve(httpServer, listener) }()
+	go func() { served <- serve(httpServer, listener) }()
 	select {
 	case err := <-served:
 		return err
@@ -152,7 +118,7 @@ func (server *Server) Run(ctx context.Context) error {
 	return errors.Join(httpServer.Shutdown(shutdownContext), <-served)
 }
 
-func (server *Server) serve(httpServer *http.Server, listener net.Listener) error {
+func serve(httpServer *http.Server, listener net.Listener) error {
 	if err := httpServer.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -171,15 +137,4 @@ func (server *Server) Close() error {
 		return fmt.Errorf("close Snapflow API listener: %w", err)
 	}
 	return nil
-}
-
-func (server *Server) documentation(router *echo.Echo) {
-	spec := *docs.SwaggerInfo
-	spec.BasePath = apiBasePath
-	spec.Version = server.cfg.Version
-	document := []byte(spec.ReadDoc())
-	router.GET(documentRoute, func(ctx *echo.Context) error {
-		return ctx.Blob(http.StatusOK, echo.MIMEApplicationJSON, document)
-	})
-	router.GET(documentationRoute, echo.WrapHandler(httpSwagger.Handler(httpSwagger.URL(documentRoute))))
 }

@@ -31,7 +31,6 @@ func targetArchitectures() []string {
 func shippedPackages() []string {
 	return []string{
 		"./apps/snapflow/cmd/snapflow",
-		"./apps/snapflow/cmd/snapflowd",
 		"./libs/microvm-go/cmd/guest-init",
 	}
 }

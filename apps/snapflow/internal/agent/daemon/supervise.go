@@ -11,68 +11,41 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
+
+	"golang.org/x/sync/errgroup"
 )
 
-var errUnexpectedExit = errors.New("actor exited while its group was running")
-
-type componentExitError struct {
-	Component string
-	Err       error
-}
-
-func (err *componentExitError) Error() string {
-	return fmt.Sprintf("%s: %v", err.Component, err.Err)
-}
-
-func (err *componentExitError) Unwrap() error { return err.Err }
+var errUnexpectedExit = errors.New("component exited while its stage was running")
 
 type stage struct {
-	ctx     context.Context
-	cancel  context.CancelFunc
-	workers sync.WaitGroup
-	mu      sync.Mutex
-	exit    *componentExitError
+	ctx    context.Context
+	cancel context.CancelFunc
+	group  *errgroup.Group
 }
 
-func newStage(ctx context.Context, cancel context.CancelFunc) *stage {
-	return &stage{ctx: ctx, cancel: cancel}
-}
-
-func (group *stage) Go(name string, run func(context.Context) error) {
-	group.workers.Go(func() {
-		group.record(name, run(group.ctx))
-	})
-}
-
-func (group *stage) start(components componentSet) {
+func startStage(parent context.Context, components componentSet) *stage {
+	ctx, cancel := context.WithCancel(parent)
+	group, groupContext := errgroup.WithContext(ctx)
 	for _, registered := range components {
-		group.Go(registered.name, registered.component.Run)
+		group.Go(func() error { return runComponent(groupContext, registered) })
 	}
+	return &stage{ctx: groupContext, cancel: cancel, group: group}
+}
+
+func runComponent(ctx context.Context, registered registration) error {
+	err := registered.component.Run(ctx)
+	if ctx.Err() != nil {
+		return nil
+	}
+	if err == nil {
+		err = errUnexpectedExit
+	}
+	return fmt.Errorf("%s: %w", registered.name, err)
 }
 
 func (group *stage) Done() <-chan struct{} { return group.ctx.Done() }
 
-func (group *stage) Stop() { group.cancel() }
-
-func (group *stage) Wait() error {
-	group.workers.Wait()
-	group.mu.Lock()
-	defer group.mu.Unlock()
-	if group.exit == nil {
-		return nil
-	}
-	return group.exit
-}
-
-func (group *stage) record(name string, err error) {
-	group.mu.Lock()
-	if group.exit == nil && group.ctx.Err() == nil {
-		if err == nil {
-			err = errUnexpectedExit
-		}
-		group.exit = &componentExitError{Component: name, Err: err}
-	}
-	group.mu.Unlock()
+func (group *stage) stop() error {
 	group.cancel()
+	return group.group.Wait()
 }

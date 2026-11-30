@@ -16,13 +16,14 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
+	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 )
 
 const (
-	CheckInterval       = 30 * time.Second
-	DiagnosticsInterval = 15 * time.Minute
-	RefreshInterval     = time.Hour
+	checkInterval       = 30 * time.Second
+	diagnosticsInterval = 15 * time.Minute
+	refreshInterval     = time.Hour
 	diagnosticsTimeout  = 2 * time.Minute
 )
 
@@ -32,12 +33,10 @@ type Store interface {
 }
 
 type Dependencies struct {
-	Control       Control
-	Store         Store
-	Diagnose      func(context.Context) doctor.Diagnosis
-	LoadBenchmark func() (*doctor.BenchmarkReport, error)
-	Logger        *slog.Logger
-	Now           func() time.Time
+	Control Control
+	Store   Store
+	Config  *config.Config
+	Logger  *slog.Logger
 }
 
 type sent struct {
@@ -46,7 +45,7 @@ type sent struct {
 }
 
 func (last sent) due(fingerprint string, now time.Time, refresh bool) bool {
-	return fingerprint != last.fingerprint || (refresh && now.Sub(last.at) >= RefreshInterval)
+	return fingerprint != last.fingerprint || (refresh && now.Sub(last.at) >= refreshInterval)
 }
 
 type Reporter struct {
@@ -59,23 +58,20 @@ type Reporter struct {
 }
 
 func New(deps Dependencies) (*Reporter, error) {
-	if deps.Control == nil || deps.Store == nil || deps.Diagnose == nil || deps.LoadBenchmark == nil {
-		return nil, errors.New("the host reporter needs its control plane, store, doctor and benchmark")
+	if deps.Control == nil || deps.Store == nil || deps.Config == nil {
+		return nil, errors.New("the host reporter needs its control plane, store and configuration")
 	}
 	if deps.Logger == nil {
 		deps.Logger = slog.Default()
-	}
-	if deps.Now == nil {
-		deps.Now = time.Now
 	}
 	return &Reporter{deps: deps}, nil
 }
 
 func (reporter *Reporter) Run(ctx context.Context) error {
-	ticker := time.NewTicker(CheckInterval)
+	ticker := time.NewTicker(checkInterval)
 	defer ticker.Stop()
 	for {
-		reporter.Report(ctx)
+		reporter.report(ctx)
 		select {
 		case <-ctx.Done():
 			return nil
@@ -84,12 +80,12 @@ func (reporter *Reporter) Run(ctx context.Context) error {
 	}
 }
 
-func (reporter *Reporter) Report(ctx context.Context) {
-	now := reporter.deps.Now()
+func (reporter *Reporter) report(ctx context.Context) {
+	now := time.Now()
 	reporter.warn(ctx, "payment holds", reporter.reportHolds(ctx, now))
 	reporter.warn(ctx, "benchmark", reporter.reportBenchmark(ctx, now))
 	reporter.warn(ctx, "traffic", reporter.reportTraffic(ctx, now))
-	if reporter.diagnosedAt.IsZero() || now.Sub(reporter.diagnosedAt) >= DiagnosticsInterval {
+	if reporter.diagnosedAt.IsZero() || now.Sub(reporter.diagnosedAt) >= diagnosticsInterval {
 		err := reporter.reportDiagnostics(ctx, now)
 		if err == nil {
 			reporter.diagnosedAt = now
@@ -107,7 +103,7 @@ func (reporter *Reporter) reportHolds(ctx context.Context, now time.Time) error 
 	if err != nil || !reporter.holds.due(fingerprint, now, true) {
 		return err
 	}
-	payload, err := PaymentHoldsReport(holds, now)
+	payload, err := paymentHoldsReport(holds, now)
 	if err != nil {
 		return err
 	}
@@ -119,7 +115,7 @@ func (reporter *Reporter) reportHolds(ctx context.Context, now time.Time) error 
 }
 
 func (reporter *Reporter) reportBenchmark(ctx context.Context, now time.Time) error {
-	report, err := reporter.deps.LoadBenchmark()
+	report, err := doctor.LoadBenchmark(reporter.deps.Config)
 	if err != nil || report == nil {
 		return err
 	}
@@ -127,7 +123,7 @@ func (reporter *Reporter) reportBenchmark(ctx context.Context, now time.Time) er
 	if err != nil || !reporter.benchmark.due(fingerprint, now, false) {
 		return err
 	}
-	if err := reporter.deps.Control.ReportLocalBenchmark(ctx, BenchmarkReport(*report)); err != nil {
+	if err := reporter.deps.Control.ReportLocalBenchmark(ctx, benchmarkReport(*report)); err != nil {
 		return err
 	}
 	reporter.benchmark = sent{fingerprint: fingerprint, at: now}
@@ -136,13 +132,13 @@ func (reporter *Reporter) reportBenchmark(ctx context.Context, now time.Time) er
 
 func (reporter *Reporter) reportDiagnostics(ctx context.Context, now time.Time) error {
 	diagnoseContext, cancel := context.WithTimeout(ctx, diagnosticsTimeout)
-	diagnosis := reporter.deps.Diagnose(diagnoseContext)
+	diagnosis := doctor.CheckMachine(diagnoseContext, doctor.DiagnoseConfig{Config: reporter.deps.Config})
 	cancel()
 	fingerprint, err := fingerprintOf(diagnosis)
 	if err != nil || !reporter.diagnostics.due(fingerprint, now, true) {
 		return err
 	}
-	payload, err := DiagnosticsReport(diagnosis, now)
+	payload, err := diagnosticsReport(diagnosis, now)
 	if err != nil {
 		return err
 	}

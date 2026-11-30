@@ -19,15 +19,10 @@ import (
 const startupFailureReason = "Snapflow startup did not complete phase: "
 
 func (daemon *Daemon) drain(ctx context.Context, dataplane, intake *stage) error {
-	intakeFailure := stop(intake)
+	intakeFailure := intake.stop()
 	daemon.publishFinalReadiness(ctx, apiclient.MachineReadinessStateDraining, "")
-	dataplaneFailure := stop(dataplane)
+	dataplaneFailure := dataplane.stop()
 	return errors.Join(dataplaneFailure, intakeFailure)
-}
-
-func stop(group *stage) error {
-	group.Stop()
-	return group.Wait()
 }
 
 func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
@@ -50,7 +45,7 @@ func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
 
 func (daemon *Daemon) abortStartup(ctx context.Context, dataplane *stage, err error) error {
 	result := daemon.startupFailed(ctx, err)
-	if failure := stop(dataplane); failure != nil {
+	if failure := dataplane.stop(); failure != nil {
 		daemon.logger.Warn("Snapflow service ended during startup", "error", failure)
 	}
 	return result

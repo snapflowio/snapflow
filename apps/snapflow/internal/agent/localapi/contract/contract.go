@@ -8,11 +8,13 @@
 package contract
 
 const (
-	Host        = "127.0.0.1"
-	HealthRoute = "/"
+	Host             = "127.0.0.1"
+	HealthRoute      = "/health"
+	MetricsRoute     = "/metrics"
+	MachineInfoRoute = "/machine-info"
 )
 
 type HealthResponse struct {
-	Status  string `json:"status" validate:"required"`
-	Version string `json:"version" validate:"required"`
-} //	@name	MachineHealth
+	Status  string `json:"status"`
+	Version string `json:"version"`
+}

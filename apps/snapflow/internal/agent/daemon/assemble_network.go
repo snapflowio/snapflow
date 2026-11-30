@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/snapflow/internal/agent/localapi"
-	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/network/sshgateway"
 	"github.com/snapflowio/snapflow/internal/network/tunnel"
 )
@@ -57,7 +57,13 @@ func (daemon *Daemon) prepareTunnels(
 	if err != nil {
 		return fmt.Errorf("initialize machine tunnel control: %w", err)
 	}
-	deps := tunnel.ManagerDependencies{Runtime: prepared.runtime, Control: tunnelControl, BuildLogs: prepared.buildLogs}
+	prepared.desiredState, err = control.NewDesiredState(daemon.client, control.WithLogger(daemon.logger))
+	if err != nil {
+		return err
+	}
+	deps := tunnel.ManagerDependencies{
+		Runtime: prepared.runtime, Control: tunnelControl, DesiredState: prepared.desiredState, BuildLogs: prepared.buildLogs,
+	}
 	if prepared.sshGateway != nil {
 		deps.SSHGateway = prepared.sshGateway
 	}
@@ -83,9 +89,8 @@ func (daemon *Daemon) prepareTunnels(
 func (daemon *Daemon) prepareAPI(ctx context.Context, ready *foundation, prepared *services) error {
 	server, err := localapi.New(
 		localapi.Config{
-			Port:        daemon.cfg.API.Port,
-			Development: daemon.cfg.Profile.Name == config.Development,
-			Version:     daemon.options.version,
+			Port:    daemon.cfg.API.Port,
+			Version: daemon.options.version,
 		},
 		localapi.Dependencies{
 			ConnectionToken: ready.policy.ConnectionToken,

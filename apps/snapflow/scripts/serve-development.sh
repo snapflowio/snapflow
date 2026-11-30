@@ -16,12 +16,12 @@ workspace_root="$(cd -- "${app_root}/../.." && pwd -P)"
 readonly workspace_root
 readonly unit_file="${app_root}/internal/foundation/system/files/snapflow.service"
 readonly unit_name="snapflow-development.service"
-readonly daemon="/opt/snapflow-development/current/bin/snapflowd"
+readonly snapflow="/opt/snapflow-development/current/bin/snapflow"
 readonly edge_ca="${workspace_root}/.tmp/edge/tls/edge-server-ca.pem"
 readonly offered_vcpus=8
 readonly offered_memory_gib=6
 readonly offered_disk_gib=56
-readonly skipped_settings='^(Environment|ExecStart|WorkingDirectory|StateDirectory|StateDirectoryMode|RuntimeDirectory|RuntimeDirectoryMode|RuntimeDirectoryPreserve|Restart|RestartSec|RestartSteps|RestartMaxDelaySec|StandardOutput|StandardError)='
+readonly skipped_settings='^(ExecStart|WorkingDirectory|StateDirectory|StateDirectoryMode|RuntimeDirectory|RuntimeDirectoryMode|RuntimeDirectoryPreserve|Restart|RestartSec|RestartForceExitStatus)='
 
 properties=()
 while IFS= read -r setting; do
@@ -48,5 +48,5 @@ sudo systemd-run --unit="${unit_name}" --description="Snapflow Service (developm
 	--setenv=SNAPFLOW_OFFERED_DISK_GIB="${offered_disk_gib}" \
 	--setenv=SNAPFLOW_LOG_LEVEL="${SNAPFLOW_LOG_LEVEL:-info}" \
 	"${optional_environment[@]}" \
-	"${daemon}" --profile development &
+	"${snapflow}" daemon --profile development &
 wait "$!"

@@ -9,6 +9,8 @@
 
 export const MACHINE_DESIRED_STATE_WAKE_TOPIC = 'machine-desired-state';
 
+export const MACHINE_DESIRED_STATE_REVISION_SEPARATOR = '.';
+
 export const MACHINE_OBSERVED_STATUS_LIMITS = {
 	maximumStatusesPerReport: 100,
 	maximumErrorReasonLength: 2_048,
@@ -27,3 +29,5 @@ export const CONVERGENCE_TIMEOUT_MINUTES = {
 	starting: 5,
 	resuming: 5,
 } as const;
+
+export const MACHINE_DESIRED_STATE_PENDING_DIGEST = 'pending';

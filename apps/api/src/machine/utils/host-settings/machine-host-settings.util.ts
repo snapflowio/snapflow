@@ -63,9 +63,11 @@ export function machineHostSettingsDocument(
 	traffic: MachineTrafficPolicyDto,
 	publicAddresses: string[]
 ): MachineHostSettingsDocumentDto {
+	const { offer, maxUnclaimedFloat } = machineHostSettings(columns);
 	const document = {
 		schemaVersion: MACHINE_HOST_SETTINGS_SCHEMA_VERSION,
-		...machineHostSettings(columns),
+		offer,
+		maxUnclaimedFloat,
 		traffic,
 		publicAddresses,
 	};

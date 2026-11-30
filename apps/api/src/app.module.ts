@@ -21,6 +21,7 @@ import { DockerRegistryModule } from './docker-registry/docker-registry.module';
 import { AppHttpModule } from './http/http.module';
 import { IdempotencyModule } from './idempotency/idempotency.module';
 import { InfraModule } from './infra/infra.module';
+import { MachineControlModule } from './machine/machine-control.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { MarketplaceBrowseModule } from './marketplace/marketplace-browse.module';
 import { NetworkUsageModule } from './network-usage/network-usage.module';
@@ -49,6 +50,7 @@ const FEATURE_MODULES = [
 	BillingUsageModule,
 	DockerRegistryModule,
 	IdempotencyModule,
+	MachineControlModule,
 	MarketplaceModule,
 	MarketplaceBrowseModule,
 	CustomDomainModule,

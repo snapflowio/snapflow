@@ -14,6 +14,8 @@ import (
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 )
 
+const exitRestartRequested = 75
+
 func ExitCode(err error) int {
 	var failed *PhaseError
 	switch {
@@ -21,6 +23,8 @@ func ExitCode(err error) int {
 		return cli.ExitSuccess
 	case errors.Is(err, control.ErrMachineRemoved):
 		return cli.ExitSuccess
+	case errors.Is(err, control.ErrRestartRequired):
+		return exitRestartRequested
 	case errors.As(err, &failed):
 		return cli.ExitConfigurationError
 	default:

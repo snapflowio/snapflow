@@ -13,12 +13,12 @@ import (
 	"strings"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
 const (
-	JournalFileName    = "release-journal.json"
-	ManagementLockName = "release.lock"
-	DaemonLockName     = "snapflowd-active.lock"
+	managementLockName = "release.lock"
+	daemonLockName     = "snapflow-daemon-active.lock"
 )
 
 type Config struct {
@@ -26,6 +26,7 @@ type Config struct {
 	StateRoot        string
 	RuntimeRoot      string
 	CommandLink      string
+	Channel          updates.Channel
 	RequireRoot      bool
 	AllowReset       bool
 }
@@ -36,6 +37,7 @@ func ProfileConfig(selected config.Profile) Config {
 		StateRoot:        selected.ReleaseStateRoot,
 		RuntimeRoot:      selected.RuntimeRoot,
 		CommandLink:      selected.CommandLink,
+		Channel:          selected.Channel,
 		RequireRoot:      true,
 		AllowReset:       selected.Name == config.Development,
 	}

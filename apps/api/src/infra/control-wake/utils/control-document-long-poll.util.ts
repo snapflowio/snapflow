@@ -16,6 +16,7 @@ const ETAG_HEADER = 'ETag';
 const ETAG_WILDCARD = '*';
 const WEAK_ETAG_PREFIX = 'W/';
 const ETAG_SEPARATOR = ',';
+const ETAG_QUOTE = '"';
 
 export const CONTROL_DOCUMENT_WAIT_QUERY = {
 	name: 'waitSeconds',
@@ -47,15 +48,16 @@ export async function sendControlDocument<Document extends ControlDocument>(
 	read: ControlDocumentRead<Document>
 ): Promise<void> {
 	if (read.wakes.isStopping()) {
-		sendUnavailable(response, read.unavailableMessage);
+		sendControlUnavailable(response, read.unavailableMessage);
 		return;
 	}
 	const wakeVersion = read.wakes.capture(read.topic, read.subjectId);
 	let document = await read.build();
-	const waitMilliseconds =
-		waitSeconds(read.requestedWaitSeconds) *
-		CONTROL_DOCUMENT_READ.millisecondsPerSecond;
-	if (matchesEtag(read.ifNoneMatch, etag(document)) && waitMilliseconds > 0) {
+	const waitMilliseconds = controlWaitMilliseconds(read.requestedWaitSeconds);
+	if (
+		matchesEntityTag(read.ifNoneMatch, entityTag(document.digest)) &&
+		waitMilliseconds > 0
+	) {
 		await read.wakes.waitForChange(
 			read.topic,
 			read.subjectId,
@@ -63,29 +65,61 @@ export async function sendControlDocument<Document extends ControlDocument>(
 			waitMilliseconds
 		);
 		if (read.wakes.isStopping()) {
-			sendUnavailable(response, read.unavailableMessage);
+			sendControlUnavailable(response, read.unavailableMessage);
 			return;
 		}
 		document = await read.build();
 	}
-	const currentEtag = etag(document);
+	sendControlBody(response, document.digest, read.ifNoneMatch, document);
+}
+
+export function sendControlBody(
+	response: Response,
+	version: string,
+	ifNoneMatch: string | undefined,
+	body: unknown
+): void {
+	const currentEtag = entityTag(version);
 	response.setHeader(ETAG_HEADER, currentEtag);
 	response.setHeader('Cache-Control', 'private, no-cache');
-	if (matchesEtag(read.ifNoneMatch, currentEtag)) {
+	if (matchesEntityTag(ifNoneMatch, currentEtag)) {
 		response.status(HttpStatus.NOT_MODIFIED).end();
 		return;
 	}
-	response.status(HttpStatus.OK).json(document);
+	response.status(HttpStatus.OK).json(body);
 }
 
-function sendUnavailable(response: Response, message: string): void {
+export function sendControlUnavailable(
+	response: Response,
+	message: string
+): void {
 	response.setHeader('Connection', 'close');
 	response.setHeader('Retry-After', CONTROL_DOCUMENT_READ.retryAfterSeconds);
 	response.status(HttpStatus.SERVICE_UNAVAILABLE).json({ message });
 }
 
-function etag(document: ControlDocument): string {
-	return `"${document.digest}"`;
+export function controlWaitMilliseconds(value: string | undefined): number {
+	return waitSeconds(value) * CONTROL_DOCUMENT_READ.millisecondsPerSecond;
+}
+
+export function entityTagValue(value: string | undefined): string | undefined {
+	const candidate = value?.trim();
+	if (!candidate) return undefined;
+	const strong = candidate.startsWith(WEAK_ETAG_PREFIX)
+		? candidate.slice(WEAK_ETAG_PREFIX.length)
+		: candidate;
+	if (
+		strong.length < ETAG_QUOTE.length * 2 ||
+		!strong.startsWith(ETAG_QUOTE) ||
+		!strong.endsWith(ETAG_QUOTE)
+	) {
+		return undefined;
+	}
+	return strong.slice(ETAG_QUOTE.length, -ETAG_QUOTE.length);
+}
+
+function entityTag(version: string): string {
+	return `${ETAG_QUOTE}${version}${ETAG_QUOTE}`;
 }
 
 function waitSeconds(value: string | undefined): number {
@@ -100,7 +134,7 @@ function waitSeconds(value: string | undefined): number {
 	);
 }
 
-function matchesEtag(value: string | undefined, current: string): boolean {
+function matchesEntityTag(value: string | undefined, current: string): boolean {
 	if (!value) return false;
 	return value
 		.split(ETAG_SEPARATOR)

@@ -13,6 +13,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/snapflowio/microvm-go/devices"
+	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/console"
 	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
@@ -21,6 +23,8 @@ import (
 var version = "v0.0.0-dev"
 
 func main() {
+	jail.Init()
+	devices.Init()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	application := console.New(
 		console.Config{
@@ -28,6 +32,7 @@ func main() {
 			ReleaseFilesInUse: microvm.ReferencedHostAssets,
 		},
 		console.WithVersion(version),
+		console.WithCommands(newDaemonCommand()),
 	)
 	err := application.Run(ctx, os.Args[1:])
 	stop()

@@ -17,7 +17,7 @@ import { observeOperation } from '../../../infra/logging/utils/operation-observa
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import { MachineSandboxSecretDeliveryService } from '../../../secrets/services/machine-sandbox-secret-delivery.service';
-import type { MachineDesiredStateDocumentDto } from '../../dto/machine-sandbox-control.dto';
+import type { MachineSandboxDesiredStateDto } from '../../dto/machine-sandbox-control.dto';
 import type { MachineSession } from '../../entities/machine-session.entity';
 import {
 	type DesiredSandboxRecord,
@@ -38,7 +38,7 @@ export class MachineDesiredStateService {
 	build(
 		machineId: string,
 		session: MachineSession
-	): Promise<MachineDesiredStateDocumentDto> {
+	): Promise<MachineSandboxDesiredStateDto> {
 		return observeOperation(
 			'machine.desired_state.build',
 			{},
@@ -50,7 +50,7 @@ export class MachineDesiredStateService {
 	private buildDocument(
 		machineId: string,
 		session: MachineSession
-	): Promise<MachineDesiredStateDocumentDto> {
+	): Promise<MachineSandboxDesiredStateDto> {
 		return runSerializableTransaction(this.entityManager, async (manager) => {
 			const observedAt = await databaseNow(manager);
 			const machine = await this.machineSessions.assertCurrent(

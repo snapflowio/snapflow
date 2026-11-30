@@ -26,7 +26,6 @@ type bundleFlags struct {
 	guestRelease    string
 	outputRoot      string
 	snapflow        string
-	snapflowd       string
 	firecracker     string
 	cloudHypervisor string
 	mkfsErofs       string
@@ -56,8 +55,7 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 	command.Flags().StringVar(&values.architecture, "architecture", "", "target Go architecture")
 	command.Flags().StringVar(&values.guestRelease, "guest-release", "", "digest-pinned guest release")
 	command.Flags().StringVar(&values.outputRoot, "output-directory", "", "directory that receives the bundle")
-	command.Flags().StringVar(&values.snapflow, "snapflow", "", "Snapflow CLI executable")
-	command.Flags().StringVar(&values.snapflowd, "snapflowd", "", "Snapflow daemon executable")
+	command.Flags().StringVar(&values.snapflow, "snapflow", "", "Snapflow executable")
 	command.Flags().StringVar(&values.firecracker, "firecracker", "", "Firecracker executable")
 	command.Flags().StringVar(&values.cloudHypervisor, "cloud-hypervisor", "", "Cloud Hypervisor executable")
 	command.Flags().StringVar(&values.mkfsErofs, "mkfs-erofs", "", "statically linked mkfs.erofs")
@@ -73,7 +71,6 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 		"guest-release",
 		"output-directory",
 		"snapflow",
-		"snapflowd",
 		"firecracker",
 		"cloud-hypervisor",
 		"mkfs-erofs",
@@ -92,7 +89,7 @@ func buildBundle(values bundleFlags) (string, error) {
 		Version: values.version, Revision: values.revision,
 		BuiltAt: builtAt, Architecture: values.architecture, GuestRelease: values.guestRelease,
 		Inputs: release.BundleInputs{
-			Snapflow: values.snapflow, Snapflowd: values.snapflowd, Firecracker: values.firecracker,
+			Snapflow: values.snapflow, Firecracker: values.firecracker,
 			CloudHypervisor: values.cloudHypervisor, MkfsErofs: values.mkfsErofs, Kernel: values.kernel, Initrd: values.initrd,
 			Notices: values.notices,
 		},

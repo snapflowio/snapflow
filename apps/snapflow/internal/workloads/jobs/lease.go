@@ -43,7 +43,7 @@ func (e *Executor) executeWithLeaseRenewal(ctx context.Context, running *executi
 }
 
 func (e *Executor) maintainLease(ctx context.Context, job *apiclient.Job, cancel context.CancelCauseFunc) {
-	timer := time.NewTimer(e.lease.renewal)
+	timer := time.NewTimer(jobLeaseRenewalInterval)
 	defer timer.Stop()
 	for {
 		select {
@@ -54,7 +54,7 @@ func (e *Executor) maintainLease(ctx context.Context, job *apiclient.Job, cancel
 		err := e.renewJobLease(ctx, job)
 		switch {
 		case err == nil:
-			timer.Reset(e.lease.renewal)
+			timer.Reset(jobLeaseRenewalInterval)
 		case ctx.Err() != nil:
 			return
 		case leaseLost(err):
@@ -63,7 +63,7 @@ func (e *Executor) maintainLease(ctx context.Context, job *apiclient.Job, cancel
 			return
 		default:
 			e.log.WarnContext(ctx, "Job lease renewal failed; retrying", "job_id", job.Id, "error", err)
-			timer.Reset(e.lease.retry)
+			timer.Reset(jobLeaseRetryInterval)
 		}
 	}
 }
@@ -80,13 +80,4 @@ func (e *Executor) renewJobLease(ctx context.Context, job *apiclient.Job) error 
 		Attempt:    job.Attempt,
 	})
 	return apierror.CheckResponse(fmt.Sprintf("renew lease for job %s", job.Id), result, err)
-}
-
-type leaseTiming struct {
-	renewal time.Duration
-	retry   time.Duration
-}
-
-func defaultLeaseTiming() leaseTiming {
-	return leaseTiming{renewal: jobLeaseRenewalInterval, retry: jobLeaseRetryInterval}
 }

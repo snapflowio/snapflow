@@ -233,7 +233,6 @@ jobs:
           mkdir -p "$stage/assets" "$output"
           install -m 0755 "${RUNNER_TEMP}/erofs-utils/mkfs.erofs" "$stage/mkfs.erofs"
           CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION}" -o "$stage/snapflow" ./apps/snapflow/cmd/snapflow
-          CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION}" -o "$stage/snapflowd" ./apps/snapflow/cmd/snapflowd
           CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid=" -o "$stage/guest-init" ./libs/microvm-go/cmd/guest-init
           go run ./libs/microvm-go/cmd/build-initrd --init "$stage/guest-init" --output "$stage/initrd"
           go run ./apps/snapflow/cmd/snapflow-release fetch-assets --architecture "$TARGET_ARCH" --output "$stage/assets"
@@ -244,7 +243,6 @@ jobs:
             --architecture "$TARGET_ARCH" \
             --guest-release "$GUEST_RELEASE" \
             --snapflow "$stage/snapflow" \
-            --snapflowd "$stage/snapflowd" \
             --firecracker "$stage/assets/firecracker" \
             --cloud-hypervisor "$stage/assets/cloud-hypervisor" \
             --mkfs-erofs "$stage/mkfs.erofs" \

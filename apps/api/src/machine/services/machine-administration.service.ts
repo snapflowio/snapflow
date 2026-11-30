@@ -44,6 +44,7 @@ import { MachineState } from '../enums/machine-state.enum';
 import { MachineDeletedEvent } from '../events/machine-deleted.event';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
+import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
 import { MachineService } from './machine.service';
 
 function assertValidMachineName(name: string): void {
@@ -258,6 +259,7 @@ export class MachineAdministrationService {
 	): Promise<Machine> {
 		const machine = await this.machines.findOneOrFail(id);
 		machine.updateStatus = status;
+		if (releasesUpdateSlot(status.phase)) machine.updateSlotGrantedAt = null;
 		await this.entityManager.flush();
 		return machine;
 	}

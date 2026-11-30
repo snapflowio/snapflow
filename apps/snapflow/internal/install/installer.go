@@ -9,17 +9,14 @@ package install
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
@@ -27,7 +24,7 @@ type Candidate struct {
 	InstallationRequest
 }
 
-func Stage(ctx context.Context, profile config.Profile, channel updates.Channel) (Candidate, error) {
+func Download(ctx context.Context, profile config.Profile, channel updates.Channel) (Candidate, error) {
 	source, err := profile.UpdateConfig(nil)
 	if err != nil {
 		return Candidate{}, err
@@ -44,41 +41,9 @@ func Stage(ctx context.Context, profile config.Profile, channel updates.Channel)
 	if err != nil {
 		return Candidate{}, err
 	}
-	candidate := Candidate{InstallationRequest{
-		BundlePath: bundlePath,
-		Channel:    channel,
-		Digest:     selected.SHA256,
-		Version:    selected.Version,
-	}}
-	if err := verifyCandidate(candidate); err != nil {
-		return Candidate{}, errors.Join(err, candidate.Cleanup())
-	}
-	return candidate, nil
-}
-
-func verifyCandidate(candidate Candidate) (resultErr error) {
-	verificationRoot, err := os.MkdirTemp(filepath.Dir(candidate.BundlePath), ".verify-")
-	if err != nil {
-		return fmt.Errorf("create Snapflow release verification directory: %w", err)
-	}
-	defer func() {
-		if removeErr := os.RemoveAll(verificationRoot); removeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove Snapflow release verification directory: %w", removeErr))
-		}
-	}()
-	bundle, err := os.Open(candidate.BundlePath)
-	if err != nil {
-		return fmt.Errorf("open staged Snapflow release: %w", err)
-	}
-	verified, extractErr := release.ExtractBundle(bundle, verificationRoot)
-	closeErr := bundle.Close()
-	if err := errors.Join(extractErr, closeErr); err != nil {
-		return fmt.Errorf("verify staged Snapflow release: %w", err)
-	}
-	if verified.Manifest.Version != candidate.Version {
-		return errors.New("staged Snapflow release does not match its signed release version")
-	}
-	return nil
+	return Candidate{InstallationRequest{
+		BundlePath: bundlePath, Channel: channel, Digest: selected.SHA256, Version: selected.Version,
+	}}, nil
 }
 
 func (candidate Candidate) Cleanup() error {
@@ -92,23 +57,42 @@ func (candidate Candidate) Cleanup() error {
 	return nil
 }
 
-func Activate(ctx context.Context, profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
+func Stage(profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
 	manager, err := New(ProfileConfig(profile))
 	if err != nil {
 		return ReleaseRecord{}, fmt.Errorf("initialize Snapflow release manager: %w", err)
 	}
-	return manager.InstallBundle(ctx, candidate.InstallationRequest)
+	return manager.StageBundle(candidate.InstallationRequest)
+}
+
+func Activate(ctx context.Context, profile config.Profile, record ReleaseRecord) error {
+	manager, err := New(ProfileConfig(profile))
+	if err != nil {
+		return fmt.Errorf("initialize Snapflow release manager: %w", err)
+	}
+	return manager.ActivateStaged(ctx, record)
 }
 
 func Install(ctx context.Context, profile config.Profile, channel updates.Channel) (record ReleaseRecord, resultErr error) {
-	candidate, err := Stage(ctx, profile, channel)
+	candidate, err := Download(ctx, profile, channel)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
 	defer func() {
 		resultErr = errors.Join(resultErr, candidate.Cleanup())
 	}()
-	return Activate(ctx, profile, candidate)
+	return installCandidate(ctx, profile, candidate)
+}
+
+func installCandidate(ctx context.Context, profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
+	record, err := Stage(profile, candidate)
+	if err != nil {
+		return ReleaseRecord{}, err
+	}
+	if err := Activate(ctx, profile, record); err != nil {
+		return ReleaseRecord{}, err
+	}
+	return record, RecordUpdate(profile, UpdatePhaseReady, nil, "")
 }
 
 func InstallLocal(ctx context.Context, profile config.Profile, bundlePath string) (ReleaseRecord, error) {
@@ -116,49 +100,24 @@ func InstallLocal(ctx context.Context, profile config.Profile, bundlePath string
 		return ReleaseRecord{}, errors.New("only the development profile installs a local Snapflow bundle")
 	}
 	bundlePath = filepath.Clean(strings.TrimSpace(bundlePath))
-	digest, err := fileDigest(bundlePath)
+	bundleDigest, err := fileDigest(bundlePath)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	version, err := bundleVersion(bundlePath)
-	if err != nil {
-		return ReleaseRecord{}, err
-	}
-	return Activate(ctx, profile, Candidate{InstallationRequest{
-		BundlePath: bundlePath, Channel: profile.Channel, Digest: digest, Version: version,
+	return installCandidate(ctx, profile, Candidate{InstallationRequest{
+		BundlePath: bundlePath, Channel: profile.Channel, Digest: bundleDigest,
 	}})
 }
 
-func fileDigest(path string) (digest string, resultErr error) {
+func fileDigest(path string) (bundleDigest string, resultErr error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return "", fmt.Errorf("open the local Snapflow bundle: %w", err)
 	}
 	defer func() { resultErr = errors.Join(resultErr, file.Close()) }()
-	hash := sha256.New()
-	if _, err := io.Copy(hash, file); err != nil {
+	computed, err := digest.SHA256.FromReader(file)
+	if err != nil {
 		return "", fmt.Errorf("hash the local Snapflow bundle: %w", err)
 	}
-	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
-}
-
-func bundleVersion(bundlePath string) (version string, resultErr error) {
-	inspectionRoot, err := os.MkdirTemp(filepath.Dir(bundlePath), ".inspect-")
-	if err != nil {
-		return "", fmt.Errorf("create Snapflow release inspection directory: %w", err)
-	}
-	defer func() {
-		if removeErr := os.RemoveAll(inspectionRoot); removeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove Snapflow release inspection directory: %w", removeErr))
-		}
-	}()
-	bundle, err := os.Open(bundlePath)
-	if err != nil {
-		return "", fmt.Errorf("open the local Snapflow bundle: %w", err)
-	}
-	verified, extractErr := release.ExtractBundle(bundle, inspectionRoot)
-	if err := errors.Join(extractErr, bundle.Close()); err != nil {
-		return "", fmt.Errorf("verify the local Snapflow bundle: %w", err)
-	}
-	return verified.Manifest.Version, nil
+	return computed.String(), nil
 }

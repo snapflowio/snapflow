@@ -10,6 +10,7 @@ package text
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 const (
@@ -70,13 +71,15 @@ const (
 )
 
 const (
-	DevelopmentService  = "the development daemon does not run as a system service"
-	DevelopmentHint     = "use the Moon task " + DevelopmentServeTask + "; it installs the release and enrolls the machine when needed"
-	UninstallDoneTitle  = "Snapflow services stopped and disabled"
-	UninstallPurged     = "Snapflow state erased"
-	UpdateCurrent       = "This machine is up to date"
-	UpdateOutsideWindow = "Outside the maintenance window"
-	UpdateAppliedTitle  = "Update applied and the machine is ready"
+	DevelopmentService = "the development daemon does not run as a system service"
+	DevelopmentHint    = "use the Moon task " + DevelopmentServeTask + "; it installs the release and enrolls the machine when needed"
+	UninstallDoneTitle = "Snapflow services stopped and disabled"
+	UninstallPurged    = "Snapflow state erased"
+	UpdateCurrent      = "This machine is up to date"
+	UpdateDeferred     = "Update deferred by the control plane"
+	UpdateRolloutBusy  = "other machines are updating; the update timer retries shortly"
+	UpdateAppliedTitle = "Update applied and the machine is ready"
+	windowClockLayout  = "15:04"
 )
 
 const (
@@ -108,8 +111,15 @@ func Usage(percent, allocated, total float32, unit string) string {
 	return fmt.Sprintf("%.0f%% used, %g of %g %s allocated", percent, allocated, total, unit)
 }
 
-func UpdateSummary(phase, channel, window string) string {
-	return fmt.Sprintf("%s, %s channel, maintenance window %s", phase, channel, window)
+func UpdateSummary(phase, channel string) string {
+	return fmt.Sprintf("%s, %s channel", phase, channel)
+}
+
+func UpdateOutsideWindow(startMinuteUTC, durationMinutes int) string {
+	opens := time.Time{}.Add(time.Duration(startMinuteUTC) * time.Minute)
+	closes := opens.Add(time.Duration(durationMinutes) * time.Minute)
+	return fmt.Sprintf("outside the maintenance window %s-%s UTC",
+		opens.Format(windowClockLayout), closes.Format(windowClockLayout))
 }
 
 func DaemonVersion(version string) string {

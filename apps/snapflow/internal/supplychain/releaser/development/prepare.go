@@ -33,7 +33,6 @@ const (
 	registryTimeout                = 5 * time.Second
 	kvmDevicePath                  = "/dev/kvm"
 	minimumPreparationStorageBytes = 10 * 1024 * 1024 * 1024
-	daemonPackage                  = "./apps/snapflow/cmd/snapflowd"
 	lifecyclePackage               = "./apps/snapflow/cmd/snapflow"
 	erofsUtilsDockerfile           = "images/erofs-utils/Dockerfile"
 	mkfsErofsFileName              = "mkfs.erofs"
@@ -267,14 +266,10 @@ func buildRuntimeBundle(
 	identity releaseIdentity,
 	guestRelease, mkfsErofs string,
 ) (string, string, error) {
-	snapflowdBinary := filepath.Join(workRoot, text.Daemon)
 	lifecycleCLI := filepath.Join(workRoot, text.Binary)
 	guestInit := filepath.Join(workRoot, "guest-init")
 	initrd := filepath.Join(workRoot, "initrd")
 	buildEnvironment := []string{"CGO_ENABLED=0", "GOOS=linux", "GOARCH=" + runtime.GOARCH}
-	if err := executor.run(ctx, workspace, buildEnvironment, "go", "build", "-trimpath", "-ldflags=-s -w -X main.version="+identity.version, "-o", snapflowdBinary, daemonPackage); err != nil {
-		return "", "", err
-	}
 	if err := executor.run(ctx, workspace, buildEnvironment, "go", "build", "-trimpath", "-ldflags=-s -w -X main.version="+identity.version, "-o", lifecycleCLI, lifecyclePackage); err != nil {
 		return "", "", err
 	}
@@ -292,7 +287,7 @@ func buildRuntimeBundle(
 		Version: identity.version, Revision: identity.revision, BuiltAt: identity.builtAt,
 		Architecture: runtime.GOARCH, GuestRelease: guestRelease,
 		Inputs: release.BundleInputs{
-			Snapflow: lifecycleCLI, Snapflowd: snapflowdBinary,
+			Snapflow:        lifecycleCLI,
 			Firecracker:     downloadedAssets.Firecracker,
 			CloudHypervisor: downloadedAssets.CloudHypervisor, MkfsErofs: mkfsErofs, Kernel: downloadedAssets.Kernel, Initrd: initrd,
 			Notices: filepath.Join(workspace, "apps", "snapflow", "packaging", "THIRD_PARTY_NOTICES.md"),

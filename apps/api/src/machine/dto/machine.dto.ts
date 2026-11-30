@@ -235,7 +235,7 @@ export class MachineDto {
 
 	@ApiProperty({
 		description:
-			'The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect',
+			'The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window',
 		type: MachineHostSettingsDto,
 	})
 	hostSettings: MachineHostSettingsDto;

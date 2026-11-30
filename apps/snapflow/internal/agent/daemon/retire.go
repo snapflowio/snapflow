@@ -18,23 +18,22 @@ import (
 
 func (daemon *Daemon) retire(ctx context.Context) {
 	daemon.logger.WarnContext(ctx, "This machine was removed in the dashboard; disabling the Snapflow service")
-	if err := daemon.options.platform.retire(ctx, daemon.cfg.Profile.Name); err != nil {
+	if err := daemon.disableServices(ctx); err != nil {
 		daemon.logger.ErrorContext(ctx, "Failed to disable the Snapflow service; run `sudo snapflow uninstall`", "error", err)
 	}
 }
 
-func disableServices(manager systemd.Manager) ServiceRetirer {
-	return func(ctx context.Context, profile config.ProfileName) error {
-		if profile == config.Development {
-			return nil
-		}
-		units := []string{system.UpdateTimerUnit, system.ServiceUnit}
-		if err := manager.Disable(ctx, units...); err != nil {
-			return fmt.Errorf("disable the Snapflow services: %w", err)
-		}
-		if err := manager.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
-			return fmt.Errorf("stop the Snapflow services: %w", err)
-		}
+func (daemon *Daemon) disableServices(ctx context.Context) error {
+	if daemon.cfg.Profile.Name == config.Development {
 		return nil
 	}
+	manager := systemd.Bus{}
+	units := []string{system.UpdateTimerUnit, system.ServiceUnit}
+	if err := manager.Disable(ctx, units...); err != nil {
+		return fmt.Errorf("disable the Snapflow services: %w", err)
+	}
+	if err := manager.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
+		return fmt.Errorf("stop the Snapflow services: %w", err)
+	}
+	return nil
 }

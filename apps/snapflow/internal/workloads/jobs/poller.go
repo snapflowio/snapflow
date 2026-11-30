@@ -28,10 +28,6 @@ const (
 	pollOperation        = "poll jobs"
 )
 
-type jobExecutor interface {
-	Execute(context.Context, *apiclient.Job)
-}
-
 type PollerConfig struct {
 	Timeout time.Duration
 	Limit   int
@@ -39,14 +35,14 @@ type PollerConfig struct {
 
 type PollerDependencies struct {
 	Client   *control.Client
-	Executor jobExecutor
+	Executor *Executor
 }
 
 type Poller struct {
 	log         *slog.Logger
 	pollTimeout time.Duration
 	pollLimit   int
-	executor    jobExecutor
+	executor    *Executor
 	client      *control.Client
 }
 

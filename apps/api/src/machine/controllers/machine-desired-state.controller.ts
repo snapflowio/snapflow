@@ -29,64 +29,60 @@ import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
-import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
-import {
-	CONTROL_DOCUMENT_WAIT_QUERY,
-	sendControlDocument,
-} from '../../infra/control-wake/utils/control-document-long-poll.util';
-import { MACHINE_HOST_SETTINGS_WAKE_TOPIC } from '../constants/machine-host-settings.constants';
-import { MachineHostSettingsDocumentDto } from '../dto/machine-host-settings.dto';
+import { CONTROL_DOCUMENT_WAIT_QUERY } from '../../infra/control-wake/utils/control-document-long-poll.util';
+import { ActiveMachineSession } from '../decorators/machine-session.decorator';
+import { MachineDesiredStateDto } from '../dto/machine-desired-state.dto';
+import type { MachineSession } from '../entities/machine-session.entity';
 import { MachineSessionGuard } from '../guards/machine-session.guard';
-import { MachineHostSettingsService } from '../services/host-settings/machine-host-settings.service';
+import { MachineDesiredStateLongPollService } from '../services/desired-state/machine-desired-state-long-poll.service';
 
 const IF_NONE_MATCH_HEADER = 'if-none-match';
 
-@Controller('machines/settings/v1')
+@Controller('machines/desired-state')
 @ApiTags(OpenApiTag.MACHINES)
 @PublicEndpoint()
 @SessionGuarded(MachineSessionGuard)
-export class MachineHostSettingsController {
+export class MachineDesiredStateController {
 	constructor(
-		private readonly settings: MachineHostSettingsService,
-		private readonly wakes: ControlWakeService
+		private readonly desiredState: MachineDesiredStateLongPollService
 	) {}
 
 	@Get()
 	@ApiHeader({
 		name: 'If-None-Match',
-		description: 'Digest of the settings document the machine holds',
+		description: 'Revision of the desired state the machine holds',
 		required: false,
 	})
 	@ApiOperation({
-		summary: 'Read the settings the host set for this machine in the dashboard',
-		operationId: 'getMachineHostSettings',
+		summary:
+			'Read the desired state of the machine: its sandboxes, settlement document, tunnel plan and host settings, with only the sections changed since the held revision',
+		operationId: 'getMachineDesiredState',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineHostSettingsDocumentDto })
+	@ApiResponse({ status: HttpStatus.OK, type: MachineDesiredStateDto })
 	@ApiResponse({
 		status: HttpStatus.NOT_MODIFIED,
-		description: 'Nothing changed',
+		description: 'The desired state is unchanged',
 	})
 	@ApiResponse({
 		status: HttpStatus.SERVICE_UNAVAILABLE,
 		description: 'The API is shutting down; retry after the advertised delay',
 	})
 	@ApiQuery(CONTROL_DOCUMENT_WAIT_QUERY)
-	getSettings(
+	getDesiredState(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
+		@ActiveMachineSession() session: MachineSession,
 		@Headers(IF_NONE_MATCH_HEADER) ifNoneMatch: string | undefined,
 		@Query(CONTROL_DOCUMENT_WAIT_QUERY.name)
 		requestedWaitSeconds: string | undefined,
 		@Req() request: Request,
 		@Res() response: Response
 	): Promise<void> {
-		return sendControlDocument(response, {
-			wakes: this.wakes,
-			topic: MACHINE_HOST_SETTINGS_WAKE_TOPIC,
-			subjectId: machineContext.machineId,
+		return this.desiredState.send(response, {
+			machine: machineContext.machine,
+			session,
+			clientIp: request.ip,
 			ifNoneMatch,
 			requestedWaitSeconds,
-			unavailableMessage: 'Machine settings polling is temporarily unavailable',
-			build: () => this.settings.document(machineContext.machineId, request.ip),
 		});
 	}
 }

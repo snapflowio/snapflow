@@ -44,13 +44,12 @@ func UpdateStatusReport(status install.UpdateStatus) (apiclient.MachineUpdateSta
 		return apiclient.MachineUpdateStatusDto{}, fmt.Errorf("unsupported Snapflow update phase %q", status.Phase)
 	}
 	payload := apiclient.MachineUpdateStatusDto{
-		Channel:           status.Channel,
-		MaintenanceWindow: status.MaintenanceWindow,
-		Phase:             apiPhase,
-		UpdatedAt:         status.UpdatedAt,
-		Candidate:         releaseSummary(status.Candidate),
-		Active:            releaseSummary(status.Active),
-		Previous:          releaseSummary(status.Previous),
+		Channel:   status.Channel,
+		Phase:     apiPhase,
+		UpdatedAt: status.UpdatedAt,
+		Candidate: releaseSummary(status.Candidate),
+		Active:    releaseSummary(status.Active),
+		Previous:  releaseSummary(status.Previous),
 	}
 	if status.LastFailure != "" {
 		lastFailure := status.LastFailure

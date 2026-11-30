@@ -36,7 +36,7 @@ const failureLines = $derived(updateFailureLines(machine.updateStatus));
 			<DetailItem
 				label="Snapflow"
 				info={machine.updateStatus
-					? releaseDetails(machine.updateStatus)
+					? releaseDetails(machine, machine.updateStatus)
 					: undefined}
 				value={releaseSummary(machine)}
 			/>

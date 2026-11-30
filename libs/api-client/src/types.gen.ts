@@ -4002,7 +4002,7 @@ export type Machine = {
      */
     localBenchmark: MachineLocalBenchmark | null;
     /**
-     * The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+     * The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
      */
     hostSettings: MachineHostSettings;
     /**
@@ -4183,15 +4183,27 @@ export type MachineControlPolicyDto = {
     connectionToken: string;
 };
 
-export type MachineDesiredStateDocumentDto = {
+export type MachineDesiredState = {
     /**
-     * Lowercase hexadecimal SHA-256 of the document
+     * Revision of the whole desired state, also sent as the ETag; send it back in If-None-Match to wait for the next change
      */
-    digest: string;
+    revision: string;
     /**
-     * Proto3 JSON of machine.v1alpha1.MachineDesiredState
+     * The sandboxes and snapshots the machine runs; omitted when unchanged since the revision sent in If-None-Match
      */
-    document: string;
+    sandboxes?: MachineSandboxDesiredStateDto;
+    /**
+     * The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote; omitted when unchanged since the revision sent in If-None-Match
+     */
+    settlement?: MachineSettlementDocument;
+    /**
+     * The immutable machine tunnel plan; omitted when unchanged since the revision sent in If-None-Match
+     */
+    tunnelPlan?: MachineTunnelPlanDto;
+    /**
+     * The settings the host set for the machine in the dashboard; omitted when unchanged since the revision sent in If-None-Match
+     */
+    hostSettings?: MachineHostSettingsDocument;
 };
 
 export type MachineDetail = {
@@ -4550,7 +4562,7 @@ export type MachineFull = {
      */
     localBenchmark: MachineLocalBenchmark | null;
     /**
-     * The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+     * The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
      */
     hostSettings: MachineHostSettings;
     /**
@@ -4689,7 +4701,7 @@ export type MachineHealthcheck = {
 
 export type MachineHostSettings = {
     /**
-     * The daily UTC window the machine applies release updates in; null keeps its default, 04:00 to 06:00 UTC
+     * The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC
      */
     maintenanceWindow: MachineMaintenanceWindow | null;
     /**
@@ -4703,10 +4715,6 @@ export type MachineHostSettings = {
 };
 
 export type MachineHostSettingsDocument = {
-    /**
-     * The daily UTC window the machine applies release updates in; null keeps its default, 04:00 to 06:00 UTC
-     */
-    maintenanceWindow: MachineMaintenanceWindow | null;
     /**
      * The capacity the machine offers to sandboxes
      */
@@ -4853,7 +4861,7 @@ export type MachineIdentityStatus = {
      */
     localBenchmark: MachineLocalBenchmark | null;
     /**
-     * The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+     * The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
      */
     hostSettings: MachineHostSettings;
     /**
@@ -5298,7 +5306,7 @@ export type MachineRuntimeCapabilities = {
     machineReleaseDigest: string;
     controlProtocolVersion: number;
     /**
-     * Verified SHA-256 identity of snapflowd
+     * Verified SHA-256 identity of the snapflow binary
      */
     machineIdentity: string;
     /**
@@ -5350,6 +5358,17 @@ export type MachineSandboxConnections = {
      */
     overflowed: boolean;
     sandboxId: string;
+};
+
+export type MachineSandboxDesiredStateDto = {
+    /**
+     * Lowercase hexadecimal SHA-256 of the document
+     */
+    digest: string;
+    /**
+     * Proto3 JSON of machine.v1alpha1.MachineDesiredState
+     */
+    document: string;
 };
 
 export type MachineSandboxSecretsDto = {
@@ -5804,6 +5823,36 @@ export const MachineUnavailableReason = {
 
 export type MachineUnavailableReason = typeof MachineUnavailableReason[keyof typeof MachineUnavailableReason];
 
+export type MachineUpdateDecision = {
+    /**
+     * Whether the machine may start a release update now
+     */
+    updateNow: boolean;
+    /**
+     * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+     */
+    reason: MachineUpdateDecisionReason;
+    /**
+     * The maintenance window in effect for the machine
+     */
+    maintenanceWindow: MachineMaintenanceWindow;
+};
+
+/**
+ * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+ */
+export const MachineUpdateDecisionReason = {
+    Required: 'required',
+    WindowOpen: 'window_open',
+    OutsideWindow: 'outside_window',
+    RolloutBusy: 'rollout_busy'
+} as const;
+
+/**
+ * required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+ */
+export type MachineUpdateDecisionReason = typeof MachineUpdateDecisionReason[keyof typeof MachineUpdateDecisionReason];
+
 export const MachineUpdatePhase = {
     Idle: 'idle',
     Staged: 'staged',
@@ -5817,7 +5866,6 @@ export type MachineUpdatePhase = typeof MachineUpdatePhase[keyof typeof MachineU
 
 export type MachineUpdateStatusDto = {
     channel: string;
-    maintenanceWindow: string;
     phase: MachineUpdatePhase;
     candidate?: MachineReleaseSummaryDto;
     active?: MachineReleaseSummaryDto;
@@ -11837,6 +11885,34 @@ export type GetMachineControlPolicyResponses = {
 
 export type GetMachineControlPolicyResponse = GetMachineControlPolicyResponses[keyof GetMachineControlPolicyResponses];
 
+export type GetMachineDesiredStateData = {
+    body?: never;
+    headers?: {
+        /**
+         * Revision of the desired state the machine holds
+         */
+        'If-None-Match'?: string;
+    };
+    path?: never;
+    query?: {
+        waitSeconds?: number;
+    };
+    url: '/machines/desired-state';
+};
+
+export type GetMachineDesiredStateErrors = {
+    /**
+     * The API is shutting down; retry after the advertised delay
+     */
+    503: unknown;
+};
+
+export type GetMachineDesiredStateResponses = {
+    200: MachineDesiredState;
+};
+
+export type GetMachineDesiredStateResponse = GetMachineDesiredStateResponses[keyof GetMachineDesiredStateResponses];
+
 export type ListMachineEnrollmentKeysData = {
     body?: never;
     path?: never;
@@ -12046,34 +12122,6 @@ export type ReportMachineTrafficResponses = {
 
 export type ReportMachineTrafficResponse = ReportMachineTrafficResponses[keyof ReportMachineTrafficResponses];
 
-export type GetMachineDesiredStateData = {
-    body?: never;
-    headers?: {
-        /**
-         * Digest of the desired-state document the machine holds
-         */
-        'If-None-Match'?: string;
-    };
-    path?: never;
-    query?: {
-        waitSeconds?: number;
-    };
-    url: '/machines/sandboxes/desired-state';
-};
-
-export type GetMachineDesiredStateErrors = {
-    /**
-     * The API is shutting down; retry after the advertised delay
-     */
-    503: unknown;
-};
-
-export type GetMachineDesiredStateResponses = {
-    200: MachineDesiredStateDocumentDto;
-};
-
-export type GetMachineDesiredStateResponse = GetMachineDesiredStateResponses[keyof GetMachineDesiredStateResponses];
-
 export type ReportMachineObservedStatusData = {
     body: MachineObservedStatusReportDto;
     path?: never;
@@ -12162,62 +12210,6 @@ export type RenewMachineSessionResponses = {
 };
 
 export type RenewMachineSessionResponse = RenewMachineSessionResponses[keyof RenewMachineSessionResponses];
-
-export type GetMachineHostSettingsData = {
-    body?: never;
-    headers?: {
-        /**
-         * Digest of the settings document the machine holds
-         */
-        'If-None-Match'?: string;
-    };
-    path?: never;
-    query?: {
-        waitSeconds?: number;
-    };
-    url: '/machines/settings/v1';
-};
-
-export type GetMachineHostSettingsErrors = {
-    /**
-     * The API is shutting down; retry after the advertised delay
-     */
-    503: unknown;
-};
-
-export type GetMachineHostSettingsResponses = {
-    200: MachineHostSettingsDocument;
-};
-
-export type GetMachineHostSettingsResponse = GetMachineHostSettingsResponses[keyof GetMachineHostSettingsResponses];
-
-export type GetMachineSettlementChannelsData = {
-    body?: never;
-    headers?: {
-        /**
-         * Digest of the settlement document the machine holds
-         */
-        'If-None-Match'?: string;
-    };
-    path?: never;
-    query?: {
-        waitSeconds?: number;
-    };
-    url: '/machines/settlement/v1/channels';
-};
-
-export type GetMachineSettlementChannelsErrors = {
-    /**
-     * The API is shutting down; retry after the advertised delay
-     */
-    503: unknown;
-};
-
-export type GetMachineSettlementChannelsResponses = {
-    200: MachineSettlementDocument;
-};
-
-export type GetMachineSettlementChannelsResponse = GetMachineSettlementChannelsResponses[keyof GetMachineSettlementChannelsResponses];
 
 export type RegisterMachinePayoutAddressData = {
     body: RegisterPayoutAddress;
@@ -12347,34 +12339,6 @@ export type IssueMachineTunnelCertificateResponses = {
 
 export type IssueMachineTunnelCertificateResponse = IssueMachineTunnelCertificateResponses[keyof IssueMachineTunnelCertificateResponses];
 
-export type GetMachineTunnelPlanData = {
-    body?: never;
-    headers?: {
-        /**
-         * Previously installed tunnel-plan digest
-         */
-        'If-None-Match'?: string;
-    };
-    path?: never;
-    query?: {
-        waitSeconds?: number;
-    };
-    url: '/machines/tunnels/plan';
-};
-
-export type GetMachineTunnelPlanErrors = {
-    /**
-     * The API is shutting down; retry after the advertised delay
-     */
-    503: unknown;
-};
-
-export type GetMachineTunnelPlanResponses = {
-    200: MachineTunnelPlanDto;
-};
-
-export type GetMachineTunnelPlanResponse = GetMachineTunnelPlanResponses[keyof GetMachineTunnelPlanResponses];
-
 export type AcknowledgeMachineTunnelTargetPlanData = {
     body: MachineTunnelTargetPlanAcknowledgementDto;
     path?: never;
@@ -12387,6 +12351,21 @@ export type AcknowledgeMachineTunnelTargetPlanResponses = {
 };
 
 export type AcknowledgeMachineTunnelTargetPlanResponse = AcknowledgeMachineTunnelTargetPlanResponses[keyof AcknowledgeMachineTunnelTargetPlanResponses];
+
+export type GetMachineUpdateDecisionData = {
+    body?: never;
+    path?: never;
+    query: {
+        machineId: string;
+    };
+    url: '/machines/updates/v1/decision';
+};
+
+export type GetMachineUpdateDecisionResponses = {
+    200: MachineUpdateDecision;
+};
+
+export type GetMachineUpdateDecisionResponse = GetMachineUpdateDecisionResponses[keyof GetMachineUpdateDecisionResponses];
 
 export type ListMachineUsagePlacementsData = {
     body?: never;

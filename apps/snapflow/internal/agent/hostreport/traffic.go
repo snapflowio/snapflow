@@ -19,11 +19,11 @@ import (
 
 const (
 	reportTrafficOperation = "report the machine's traffic"
-	TrafficInterval        = 15 * time.Minute
+	trafficInterval        = 15 * time.Minute
 	decimalBase            = 10
 )
 
-func TrafficReport(stored state.TrafficMonth, found bool, now time.Time) apiclient.MachineTrafficReport {
+func trafficReport(stored state.TrafficMonth, found bool, now time.Time) apiclient.MachineTrafficReport {
 	month := now.UTC().Format(state.TrafficMonthLayout)
 	if !found || stored.Month < month {
 		return apiclient.MachineTrafficReport{Month: month, Bytes: "0", ObservedAt: now.UTC()}
@@ -38,8 +38,8 @@ func (reporter *Reporter) reportTraffic(ctx context.Context, now time.Time) erro
 	if err != nil {
 		return err
 	}
-	payload := TrafficReport(stored, found, now)
-	if payload.Month == reporter.traffic.fingerprint && now.Sub(reporter.traffic.at) < TrafficInterval {
+	payload := trafficReport(stored, found, now)
+	if payload.Month == reporter.traffic.fingerprint && now.Sub(reporter.traffic.at) < trafficInterval {
 		return nil
 	}
 	if err := reporter.deps.Control.ReportTraffic(ctx, payload); err != nil {

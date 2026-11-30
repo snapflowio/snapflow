@@ -370,6 +370,12 @@ export class Machine {
 	withdrawnAt: Date | null = null;
 
 	@Property({
+		...MACHINE_OPTIONAL_TIMESTAMP_COLUMN,
+		fieldName: 'updateSlotGrantedAt',
+	})
+	updateSlotGrantedAt: Date | null = null;
+
+	@Property({
 		type: 'json',
 		columnType: 'jsonb',
 		fieldName: 'serviceHealth',
