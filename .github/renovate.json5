@@ -95,11 +95,10 @@
     },
     {
       customType: "regex",
-      description: "BuildKit version pinned in the release workflow",
+      description: "BuildKit image the release workflow builds the guest platform with",
       managerFilePatterns: ["/^\\.github/workflows/release\\.yml$/"],
-      matchStrings: ["BUILDKIT_VERSION: (?<currentValue>v\\S+)"],
-      depNameTemplate: "github.com/moby/buildkit",
-      datasourceTemplate: "go",
+      matchStrings: ["BUILDKIT_IMAGE: (?<depName>moby/buildkit):(?<currentValue>v[^@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"],
+      datasourceTemplate: "docker",
     },
     {
       customType: "regex",

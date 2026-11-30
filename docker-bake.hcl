@@ -122,3 +122,41 @@ target "origin" {
     "service" = "snapflow-origin"
   }
 }
+
+variable "GUEST_REPOSITORY" {
+  default = "ghcr.io/snapflowio/platform"
+}
+
+variable "GUEST_VERSION" {
+  default = "0.0.0-dev"
+}
+
+variable "GUEST_ARCH" {
+  default = "amd64"
+}
+
+variable "GUEST_SBOM_SCANNER" {
+  default = "docker.io/docker/buildkit-syft-scanner@sha256:ae4f3b554449e7e25548e7d8ccc029d17357348e30c6e3df01b92bc93654d6a9"
+}
+
+group "guest-platform" {
+  targets = ["guest-core", "guest-desktop-extension", "guest-benchmark"]
+}
+
+target "guest" {
+  name = "guest-${component}"
+  matrix = {
+    component = ["core", "desktop-extension", "benchmark"]
+  }
+  context    = "."
+  dockerfile = "images/platform/${component}/Dockerfile"
+  platforms  = ["linux/${GUEST_ARCH}"]
+  args = {
+    VERSION = GUEST_VERSION
+  }
+  attest = [
+    "type=provenance,mode=max",
+    "type=sbom,generator=${GUEST_SBOM_SCANNER}",
+  ]
+  output = ["type=image,name=${GUEST_REPOSITORY}:${component}-${GUEST_VERSION}-${GUEST_ARCH},push=true,oci-mediatypes=true,compression=zstd"]
+}
