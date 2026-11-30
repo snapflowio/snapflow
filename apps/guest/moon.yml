@@ -22,13 +22,11 @@ tasks:
     inputs:
       - "tools/terminal_assets.go"
       - "/apps/dashboard/src/lib/assets/fonts/ChivoMono-latin.woff2"
-    outputs:
-      - "internal/terminal/static/**/*"
+    options:
+      cache: false
 
   build:
     script: "mkdir -p ../../dist/apps && go build -o ../../dist/apps/snapflow-guest ./cmd/snapflow-guest"
-    deps:
-      - "prepare"
     inputs:
       - "@group(production)"
     outputs:

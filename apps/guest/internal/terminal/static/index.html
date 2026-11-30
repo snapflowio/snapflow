@@ -1,0 +1,254 @@
+<!--
+  ~ Copyright (c) 2026 Snapflow. All rights reserved.
+  ~
+  ~ Snapflow is licensed under the GNU Affero General Public License v3.0.
+  ~ You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+  ~
+  ~ SPDX-License-Identifier: AGPL-3.0
+-->
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Terminal</title>
+		<link
+			rel="preload"
+			href="/ChivoMono-latin.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		>
+		<link rel="stylesheet" href="/wterm.css">
+		<style>
+		@font-face {
+			font-family: "Chivo Mono";
+			src: url("/ChivoMono-latin.woff2") format("woff2");
+			font-display: block;
+			font-style: normal;
+			font-weight: 400 800;
+		}
+
+		:root {
+			--bg: #151413;
+			--surface: #1d1c1b;
+			--surface-hover: #232221;
+			--border: rgb(240 237 230 / 15%);
+			--text: rgb(240 237 230 / 84%);
+			--text-muted: rgb(240 237 230 / 41%);
+			--accent: #8b5cf6;
+			--font-mono:
+				"Chivo Mono", SFMono-Regular, Menlo, Monaco, Consolas,
+				"Liberation Mono", monospace;
+			color-scheme: dark;
+		}
+
+		html,
+		body {
+			margin: 0;
+			height: 100%;
+			overflow: hidden;
+			background: var(--bg);
+		}
+
+		#terminal.wterm {
+			position: absolute;
+			inset: 0;
+			box-sizing: border-box;
+			padding: 12px 16px;
+			border-radius: 0;
+			box-shadow: none;
+
+			--term-bg: #151413;
+			--term-fg: #cdcac4;
+			--term-cursor: #8b5cf6;
+			--term-selection-bg: rgb(139 92 246 / 38%);
+			--term-font-family: var(--font-mono);
+			--term-font-size: 13px;
+			--term-line-height: 1.25;
+			--term-row-height: 16px;
+
+			--term-color-0: #1d1c1b;
+			--term-color-1: #ff998d;
+			--term-color-2: #8be7aa;
+			--term-color-3: #ffe08a;
+			--term-color-4: #aeb9ff;
+			--term-color-5: #c4b5fd;
+			--term-color-6: #8fd8e6;
+			--term-color-7: #cdcac4;
+			--term-color-8: #6f6d69;
+			--term-color-9: #ffaaa4;
+			--term-color-10: #a6f0bf;
+			--term-color-11: #fff0b3;
+			--term-color-12: #c9d0ff;
+			--term-color-13: #ddd3fe;
+			--term-color-14: #b4e8f2;
+			--term-color-15: #f0ede6;
+		}
+
+		#status {
+			position: absolute;
+			right: 16px;
+			bottom: 16px;
+			z-index: 10;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			padding: 6px 6px 6px 12px;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background: var(--surface);
+			color: var(--text);
+			font: 12px / 1.4 var(--font-mono);
+			opacity: 0;
+			transform: translateY(4px);
+			pointer-events: none;
+			transition:
+				opacity 160ms ease-out,
+				transform 160ms ease-out;
+		}
+
+		#status[data-visible="true"] {
+			opacity: 1;
+			transform: none;
+			pointer-events: auto;
+		}
+
+		#status-dot {
+			width: 6px;
+			height: 6px;
+			border-radius: 999px;
+			background: var(--text-muted);
+		}
+
+		#status[data-state="connecting"] #status-dot {
+			background: var(--accent);
+			animation: pulse 1s ease-in-out infinite;
+		}
+
+		#reconnect {
+			display: none;
+			padding: 4px 10px;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			background: transparent;
+			color: var(--text);
+			font: inherit;
+			cursor: pointer;
+		}
+
+		#reconnect:hover,
+		#reconnect:focus-visible {
+			background: var(--surface-hover);
+			outline: none;
+		}
+
+		#status[data-state="closed"] #reconnect {
+			display: inline-flex;
+		}
+
+		@keyframes pulse {
+			50% {
+				opacity: 0.35;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			#status {
+				transition: none;
+			}
+
+			#status[data-state="connecting"] #status-dot {
+				animation: none;
+			}
+		}
+		</style>
+	</head>
+	<body>
+		<section id="terminal" aria-label="Sandbox terminal"></section>
+		<div id="status" role="status" data-visible="false">
+			<span id="status-dot" aria-hidden="true"></span>
+			<span id="status-text"></span>
+			<button id="reconnect" type="button">Reconnect</button>
+		</div>
+		<script type="module">
+		import { WTerm } from '/wterm-dom.js';
+
+		const FONT = "13px 'Chivo Mono'";
+		const SOCKET_PATH = '/ws';
+		const STATUS_CONNECTING = 'connecting';
+		const STATUS_OPEN = 'open';
+		const STATUS_CLOSED = 'closed';
+		const STATUS_TEXT = {
+			[STATUS_CONNECTING]: 'Connecting...',
+			[STATUS_CLOSED]: 'Session ended',
+		};
+
+		const status = document.getElementById('status');
+		const statusText = document.getElementById('status-text');
+		const socketProtocol =
+			window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+		const socketUrl = `${socketProtocol}//${window.location.host}${SOCKET_PATH}`;
+
+		function setStatus(state) {
+			status.dataset.state = state;
+			status.dataset.visible = String(state !== STATUS_OPEN);
+			statusText.textContent = STATUS_TEXT[state] ?? '';
+		}
+
+		let socket = null;
+
+		function send(message) {
+			if (socket?.readyState === WebSocket.OPEN) socket.send(message);
+		}
+
+		// Resize messages must be text frames: the guest reads JSON text frames
+		// as window sizes and forwards everything else to the shell.
+		function sendSize(cols, rows) {
+			send(JSON.stringify({ rows, cols }));
+		}
+
+		const term = new WTerm(document.getElementById('terminal'), {
+			onData: send,
+			onResize: sendSize,
+		});
+
+		function connect() {
+			setStatus(STATUS_CONNECTING);
+			const current = new WebSocket(socketUrl);
+			current.binaryType = 'arraybuffer';
+			current.onopen = () => {
+				setStatus(STATUS_OPEN);
+				sendSize(term.cols, term.rows);
+				term.focus();
+			};
+			current.onmessage = (event) => {
+				term.write(
+					typeof event.data === 'string'
+						? event.data
+						: new Uint8Array(event.data)
+				);
+			};
+			current.onclose = () => {
+				if (socket === current) setStatus(STATUS_CLOSED);
+			};
+			socket = current;
+		}
+
+		document.getElementById('reconnect').addEventListener('click', () => {
+			term.write('\x1bc');
+			connect();
+		});
+
+		try {
+			await document.fonts.load(FONT);
+		} catch (error) {
+			// biome-ignore lint/suspicious/noConsole: the browser console is where a sandbox terminal font failure can be diagnosed
+			console.warn('Terminal font failed to load', error);
+		}
+		await term.init();
+		connect();
+		</script>
+	</body>
+</html>
