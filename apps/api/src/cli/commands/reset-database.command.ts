@@ -7,18 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { Redis } from 'ioredis';
 import { Command, CommandRunner } from 'nest-commander';
 import { Client } from 'pg';
 import { databaseEnvironment } from '../../config/environment/namespaces/database.environment';
+import { redisEnvironment } from '../../config/environment/namespaces/redis.environment';
 import { readEnvironment } from '../../config/environment/utils/read-environment.util';
+import { THROTTLER_REDIS_DATABASE } from '../../infra/redis/constants/redis.constants';
 import { writeLine } from '../cli-output.util';
 
-const LOCAL_DATABASE_HOSTS: ReadonlySet<string> = new Set([
+const LOCAL_HOSTS: ReadonlySet<string> = new Set([
 	'postgres',
+	'redis',
 	'localhost',
 	'127.0.0.1',
 	'host.docker.internal',
 ]);
+const DEFAULT_REDIS_DATABASE = 0;
+const REDIS_DATABASES = [
+	DEFAULT_REDIS_DATABASE,
+	THROTTLER_REDIS_DATABASE,
+] as const;
 const RESET_STATEMENTS = [
 	'DROP SCHEMA IF EXISTS public CASCADE',
 	'CREATE SCHEMA public AUTHORIZATION CURRENT_USER',
@@ -26,29 +35,56 @@ const RESET_STATEMENTS = [
 	'CREATE EXTENSION IF NOT EXISTS "pgcrypto"',
 ] as const;
 
+function requireLocalHost(kind: string, url: URL): void {
+	if (!LOCAL_HOSTS.has(url.hostname)) {
+		throw new Error(`Refusing to reset a ${kind} on ${url.hostname}`);
+	}
+}
+
+async function resetDatabase(url: URL): Promise<void> {
+	const client = new Client({ connectionString: url.href });
+	await client.connect();
+	try {
+		for (const statement of RESET_STATEMENTS) await client.query(statement);
+	} finally {
+		await client.end();
+	}
+}
+
+async function flushRedis(url: URL): Promise<void> {
+	for (const db of REDIS_DATABASES) {
+		const redis = new Redis(url.href, { db, lazyConnect: true });
+		try {
+			await redis.connect();
+			await redis.flushdb();
+		} finally {
+			redis.disconnect();
+		}
+	}
+}
+
 @Command({
 	name: 'reset-local-database',
-	description: 'Drop and recreate the development database schema',
+	description:
+		'Drop and recreate the development database schema and flush its Redis state',
 })
 export class ResetLocalDatabaseCommand extends CommandRunner {
 	public async run(): Promise<void> {
 		const { profile, values } = readEnvironment(process.env, [
 			databaseEnvironment,
+			redisEnvironment,
 		]);
 		if (profile.hosted) {
 			throw new Error(`Refusing to reset the ${profile.name} database`);
 		}
-		const url = new URL(values.DATABASE_URL);
-		if (!LOCAL_DATABASE_HOSTS.has(url.hostname)) {
-			throw new Error(`Refusing to reset a database on ${url.hostname}`);
-		}
-		const client = new Client({ connectionString: values.DATABASE_URL });
-		await client.connect();
-		try {
-			for (const statement of RESET_STATEMENTS) await client.query(statement);
-		} finally {
-			await client.end();
-		}
-		writeLine(`Reset database ${url.pathname.slice(1)} on ${url.hostname}`);
+		const databaseUrl = new URL(values.DATABASE_URL);
+		const redisUrl = new URL(values.REDIS_URL);
+		requireLocalHost('database', databaseUrl);
+		requireLocalHost('Redis', redisUrl);
+		await resetDatabase(databaseUrl);
+		await flushRedis(redisUrl);
+		writeLine(
+			`Reset database ${databaseUrl.pathname.slice(1)} on ${databaseUrl.hostname} and flushed Redis on ${redisUrl.hostname}`
+		);
 	}
 }

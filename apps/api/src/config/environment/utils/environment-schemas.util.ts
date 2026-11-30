@@ -26,6 +26,8 @@ const POSTGRES_PROTOCOLS: ReadonlySet<string> = new Set([
 	'postgresql:',
 ]);
 const REDIS_PROTOCOLS: ReadonlySet<string> = new Set(['redis:', 'rediss:']);
+const REDIS_DATABASE_PARAMETER = 'db';
+const ROOT_PATHS: ReadonlySet<string> = new Set(['', '/']);
 const RESEND_API_KEY_PREFIX = 're_';
 const MAILBOX_PATTERN = /^(?:[^<>]+<(?<address>[^<>\s]+)>|(?<bare>[^<>\s]+))$/;
 const LIST_SEPARATOR = ',';
@@ -156,7 +158,10 @@ export const httpsUrlText = () =>
 		parseUrl(value, HTTPS_PROTOCOLS).toString().replace(/\/+$/, '')
 	);
 
-function connectionUrlText(protocols: ReadonlySet<string>) {
+function connectionUrlText(
+	protocols: ReadonlySet<string>,
+	assertUrl: (url: URL) => void = () => undefined
+) {
 	return parsed((value) => {
 		let url: URL;
 		try {
@@ -167,13 +172,24 @@ function connectionUrlText(protocols: ReadonlySet<string>) {
 		if (!protocols.has(url.protocol)) {
 			throw new Error(`must use ${[...protocols].join(' or ')}`);
 		}
+		assertUrl(url);
 		return value;
 	});
 }
 
+function assertNoRedisDatabase(url: URL): void {
+	if (
+		!ROOT_PATHS.has(url.pathname) ||
+		url.searchParams.has(REDIS_DATABASE_PARAMETER)
+	) {
+		throw new Error('must not select a database; the API picks its own');
+	}
+}
+
 export const postgresUrlText = () => connectionUrlText(POSTGRES_PROTOCOLS);
 
-export const redisUrlText = () => connectionUrlText(REDIS_PROTOCOLS);
+export const redisUrlText = () =>
+	connectionUrlText(REDIS_PROTOCOLS, assertNoRedisDatabase);
 
 export const resendApiKeyText = () =>
 	z

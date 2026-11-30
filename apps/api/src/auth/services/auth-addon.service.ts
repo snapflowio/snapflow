@@ -134,6 +134,11 @@ export class AuthAddonService {
 		const authSession = await this.getAuthSession(headers);
 		if (!authSession) return null;
 		const { activeOrganizationId, token } = authSession.session;
+		const account = await this.userService.findOne(authSession.user.id);
+		if (!account) {
+			await this.revokeSession(token);
+			return null;
+		}
 		const membership = await this.organizations.resolveMembership(
 			authSession.user.id,
 			activeOrganizationId
@@ -144,15 +149,11 @@ export class AuthAddonService {
 				activeOrganizationId: membership.organizationId,
 			});
 		}
-		const user = await this.createOrganizationAuthContext(
-			authSession.user.id,
-			membership,
-			{
-				type: AUTH_CREDENTIAL_TYPES.SESSION,
-				id: authSession.session.id,
-				impersonatedBy: authSession.session.impersonatedBy ?? null,
-			}
-		);
+		const user = this.createOrganizationAuthContext(account, membership, {
+			type: AUTH_CREDENTIAL_TYPES.SESSION,
+			id: authSession.session.id,
+			impersonatedBy: authSession.session.impersonatedBy ?? null,
+		});
 		return user
 			? {
 					method: 'session',
@@ -187,8 +188,8 @@ export class AuthAddonService {
 			: null;
 		if (!membership) return null;
 
-		const user = await this.createOrganizationAuthContext(
-			membership.userId,
+		const user = this.createOrganizationAuthContext(
+			await this.userService.findOne(membership.userId),
 			membership,
 			{
 				type: AUTH_CREDENTIAL_TYPES.API_KEY,
@@ -200,12 +201,16 @@ export class AuthAddonService {
 		return user ? { method: 'api-key', user } : null;
 	}
 
-	private async createOrganizationAuthContext(
-		userId: string,
+	private async revokeSession(token: string): Promise<void> {
+		const { internalAdapter } = await this.auth.$context;
+		await internalAdapter.deleteSession(token);
+	}
+
+	private createOrganizationAuthContext(
+		user: User | null,
 		membership: Pick<Member, 'id' | 'organizationId' | 'role'>,
 		credential: AuthCredential
-	): Promise<OrganizationAuthContext | null> {
-		const user = await this.userService.findOne(userId);
+	): OrganizationAuthContext | null {
 		if (!user || isBanActive(user)) return null;
 		if (!isSystemRole(user)) {
 			this.logger.error(
