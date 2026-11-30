@@ -20,6 +20,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	guestconfig "github.com/snapflowio/microvm-go/guest/config"
@@ -27,13 +29,36 @@ import (
 )
 
 const (
-	configDevice            = "/dev/vdc"
+	kernelCommandLinePath   = "/proc/cmdline"
 	configDeviceWaitTimeout = 2 * time.Second
 )
 
 type Config = configdrive.Config
 
+func configDevicePath() (string, error) {
+	commandLine, err := os.ReadFile(kernelCommandLinePath)
+	if err != nil {
+		return "", fmt.Errorf("read the kernel command line: %w", err)
+	}
+	for _, field := range strings.Fields(string(commandLine)) {
+		device, found := strings.CutPrefix(field, configdrive.KernelParameter+"=")
+		if !found {
+			continue
+		}
+		device = filepath.Clean(device)
+		if !strings.HasPrefix(device, virtioBlockDevicePrefix) {
+			return "", fmt.Errorf("config disk %q is not a virtio block device", device)
+		}
+		return device, nil
+	}
+	return "", fmt.Errorf("the kernel command line does not name the config disk with %s", configdrive.KernelParameter)
+}
+
 func readConfig() (*Config, []byte, error) {
+	configDevice, err := configDevicePath()
+	if err != nil {
+		return nil, nil, err
+	}
 	if err := waitForPath(configDevice, configDeviceWaitTimeout); err != nil {
 		return nil, nil, fmt.Errorf("wait for config disk: %w", err)
 	}

@@ -31,7 +31,6 @@ import (
 const (
 	FirecrackerVersion     = "v1.16.2"
 	CloudHypervisorVersion = "v54.1"
-	ErofsUtilsVersion      = "1.9.4"
 	KernelVersion          = "ch-6.12.8-kernel-3.0-202605291"
 	maximumDownloadBytes   = 64 * 1024 * 1024
 	downloadTimeout        = 10 * time.Minute

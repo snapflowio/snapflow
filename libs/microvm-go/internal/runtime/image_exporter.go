@@ -19,186 +19,95 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
-	"net"
 	"os"
-	"time"
 
-	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/diskusage"
-	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
 	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
-	imageExporterVCPUs      = 1
-	imageExporterMemoryGiB  = 1
-	imageExportDiskMargin   = bytesPerGiB
-	imageExportMinimumLimit = bytesPerGiB
+	imageExportDiskPrefix           = "image-export-disk:"
+	imageExportCompressionSlackBits = 10
+	imageExportArchiveSlack         = 16 << 20
 )
+
+type imageExportDisk struct {
+	reservation *resourceReservation
+}
+
+func (disk *imageExportDisk) Finish() {
+	if disk.reservation != nil {
+		disk.reservation.Finish()
+	}
+}
 
 func isImageExporter(metadata state.InstanceMetadata) bool {
 	return metadata.ImageExportSource != ""
 }
 
-func isInternalVM(metadata state.InstanceMetadata) bool {
-	return isInternalBuilder(metadata) || isImageExporter(metadata)
+func (b *Backend) archiveRootfsInVM(
+	ctx context.Context,
+	source state.InstanceMetadata,
+	destination io.Writer,
+	disk *imageExportDisk,
+) (rootfsexport.Archive, error) {
+	overlay, err := os.Stat(source.OverlayDisk)
+	if err != nil {
+		return rootfsexport.Archive{}, fmt.Errorf("inspect the overlay disk to export: %w", err)
+	}
+	overlayGiB := bytesToGiBCeil(overlay.Size())
+	var archive rootfsexport.Archive
+	err = b.runUtilityVM(ctx, utilityVMSpec{
+		diskGiB: overlayGiB,
+		prepare: func(id string) (state.InstanceMetadata, error) {
+			return b.prepareImageExporter(ctx, id, source, overlayGiB)
+		},
+		use: func(metadata state.InstanceMetadata) error {
+			conn, err := b.dialUtilityVM(ctx, metadata, rootfsexport.Port)
+			if err != nil {
+				return err
+			}
+			received, receiveErr := rootfsexport.Receive(ctx, conn, destination, func(contentBytes int64) (int64, error) {
+				return b.reserveImageExportDisk(ctx, metadata.ID, contentBytes, disk)
+			})
+			if err := errors.Join(receiveErr, conn.Close()); err != nil {
+				return fmt.Errorf("receive root filesystem from the image exporter: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+			}
+			archive = received
+			return nil
+		},
+	})
+	return archive, err
 }
 
-func (b *Backend) archiveRootfsInVM(ctx context.Context, source state.InstanceMetadata, destination io.Writer) (returnErr error) {
-	id := uuid.NewString()
-	guard, err := b.lifecycle.Lock(ctx, id)
+func (b *Backend) reserveImageExportDisk(ctx context.Context, exporterID string, contentBytes int64, disk *imageExportDisk) (int64, error) {
+	limit := contentBytes + contentBytes>>imageExportCompressionSlackBits + imageExportArchiveSlack
+	reservation, err := b.reserveResources(ctx, imageExportDiskPrefix+exporterID, requestedResources(0, 0, bytesToGiBCeil(limit), 0))
 	if err != nil {
-		return fmt.Errorf("acquire image exporter lifecycle lock: %w", err)
+		return 0, fmt.Errorf("reserve disk for the %d-byte root filesystem export: %w", contentBytes, err)
 	}
-	defer guard.Release()
-	reservation, err := b.reserveResources(ctx, id, requestedResources(imageExporterVCPUs, imageExporterMemoryGiB, 0, 0))
-	if err != nil {
-		return err
-	}
-	defer reservation.Finish()
-	defer func() {
-		returnErr = errors.Join(returnErr, b.discardImageExporter(context.WithoutCancel(ctx), id))
-	}()
-	metadata, err := b.launchImageExporter(ctx, id, source)
-	reservation.Finish()
-	if err != nil {
-		return err
-	}
-	conn, err := b.dialImageExporter(ctx, metadata)
-	if err != nil {
-		return err
-	}
-	limit, err := b.imageExportLimit()
-	if err != nil {
-		return errors.Join(err, conn.Close())
-	}
-	receiveErr := rootfsexport.Receive(ctx, conn, destination, limit)
-	if err := errors.Join(receiveErr, conn.Close()); err != nil {
-		return fmt.Errorf("receive root filesystem from the image exporter: %w%s", err, b.guestConsoleExcerpt(id))
-	}
-	return nil
+	disk.reservation = reservation
+	return limit, nil
 }
 
-func (b *Backend) imageExportLimit() (int64, error) {
-	available, err := diskusage.Available(b.paths.SystemBuildsDir())
+func (b *Backend) prepareImageExporter(ctx context.Context, id string, source state.InstanceMetadata, overlayGiB int64) (state.InstanceMetadata, error) {
+	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{Image: source.Image, Platform: source.Platform}, source.Hypervisor)
 	if err != nil {
-		return 0, fmt.Errorf("measure free disk for the image export: %w", err)
-	}
-	free := int64(min(available, uint64(math.MaxInt64)))
-	return max(free-imageExportDiskMargin, imageExportMinimumLimit), nil
-}
-
-func (b *Backend) launchImageExporter(ctx context.Context, id string, source state.InstanceMetadata) (state.InstanceMetadata, error) {
-	metadata, err := b.prepareImageExporter(ctx, id, source)
-	if err != nil {
-		return state.InstanceMetadata{}, err
-	}
-	process, err := b.startVMWithAssets(ctx, metadata, bootAssets{})
-	if err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("start image exporter: %w%s", err, b.guestConsoleExcerpt(id))
-	}
-	metadata.PID = process.PID
-	now := time.Now().UTC()
-	metadata.StartedAt = &now
-	if err := hypervisor.WritePID(b.paths.InstancePID(id), process); err != nil {
-		return state.InstanceMetadata{}, errors.Join(
-			fmt.Errorf("persist image exporter VMM PID: %w", err),
-			b.terminateVMM(metadata, process),
-		)
-	}
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("persist image exporter runtime metadata: %w", err)
-	}
-	return metadata, nil
-}
-
-func (b *Backend) prepareImageExporter(ctx context.Context, id string, source state.InstanceMetadata) (state.InstanceMetadata, error) {
-	platform, err := imagecache.ParsePlatform(source.Platform)
-	if err != nil {
-		return state.InstanceMetadata{}, err
-	}
-	metadata := state.NewInstanceMetadata(types.CreateRequest{
-		ID:          id,
-		Image:       source.Image,
-		CPUQuota:    imageExporterVCPUs,
-		MemoryQuota: imageExporterMemoryGiB,
-	}, source.Hypervisor, platform)
-	if err := initializeInstanceIdentity(&metadata); err != nil {
 		return state.InstanceMetadata{}, err
 	}
 	metadata.ImageExportSource = source.ID
 	metadata.ResolvedImage = source.ResolvedImage
 	metadata.RootfsDisk = source.RootfsDisk
 	metadata.OverlayDisk = b.paths.InstanceOverlay(id)
-	metadata.ConfigDisk = b.paths.InstanceConfigDisk(id)
-	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(id, metadata.Hypervisor)
-	metadata.VsockCID = vsock.GuestCID
-	metadata.HypervisorBin, err = b.hypervisorBinary(ctx, metadata.Hypervisor)
-	if err != nil {
-		return state.InstanceMetadata{}, err
-	}
-	if err := os.MkdirAll(b.paths.InstanceLogsDir(id), filemode.SharedDirectory); err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("create image exporter logs directory: %w", err)
-	}
+	metadata.AdditionalDiskQuota = overlayGiB
 	if err := forkvm.CopyFile(source.OverlayDisk, metadata.OverlayDisk); err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("clone overlay disk for the image exporter: %w", err)
 	}
-	if err := configdrive.Write(metadata.ConfigDisk, configdrive.Config{
-		InitMode:  configdrive.InitModeImageExport,
-		Hostname:  instanceHostname(id),
-		MachineID: instanceMachineID(id),
-	}); err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("create image exporter config drive: %w", err)
-	}
-	if err := b.writeInstance(metadata); err != nil {
+	if err := b.writeUtilityConfig(metadata, configdrive.InitModeImageExport); err != nil {
 		return state.InstanceMetadata{}, err
 	}
 	return metadata, nil
-}
-
-func (b *Backend) dialImageExporter(ctx context.Context, metadata state.InstanceMetadata) (net.Conn, error) {
-	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
-	defer cancel()
-	var conn net.Conn
-	err := retryGuestOperation(
-		readinessCtx,
-		func() error {
-			var dialErr error
-			conn, dialErr = vsock.DialContext(readinessCtx, metadata.VsockSocket, rootfsexport.Port)
-			return dialErr
-		},
-		func(error) bool { return b.processRunning(readinessCtx, metadata) },
-	)
-	if err != nil {
-		return nil, fmt.Errorf("wait for the image exporter: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
-	}
-	return conn, nil
-}
-
-func (b *Backend) discardImageExporter(ctx context.Context, id string) error {
-	metadata, err := state.ReadInstanceMetadata(b.paths, id)
-	if errors.Is(err, os.ErrNotExist) {
-		return b.removeInstanceStateDirectories(id)
-	}
-	if err != nil {
-		return err
-	}
-	if process := b.runningProcess(ctx, metadata); process.Running() {
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
-			return fmt.Errorf("terminate image exporter VMM: %w", err)
-		}
-	}
-	b.removeProcessArtifacts(ctx, metadata)
-	if err := b.removeInstanceStateDirectories(id); err != nil {
-		return fmt.Errorf("remove image exporter state: %w", err)
-	}
-	return nil
 }

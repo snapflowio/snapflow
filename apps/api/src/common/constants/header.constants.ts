@@ -9,6 +9,8 @@
 
 import type { ApiHeaderOptions } from '@nestjs/swagger';
 
+export const RETRY_AFTER_HEADER = 'Retry-After';
+
 export const CustomHeaders = {
 	SOURCE: {
 		name: 'X-Snapflow-Source',

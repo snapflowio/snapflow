@@ -16,8 +16,6 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { AbuseHostnameKind } from '../../abuse/constants/abuse-report.constants';
-import { recordAbuseHostnames } from '../../abuse/queries/abuse-hostname.query';
 import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-code.enum';
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -35,14 +33,17 @@ import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constant
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
 import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
-import { CUSTOM_DOMAIN_VERIFICATION_DAYS } from '../constants/custom-domain.constants';
+import { CUSTOM_DOMAIN_OWNERSHIP_DAYS } from '../constants/custom-domain.constants';
 import type {
 	CreateCustomDomainDto,
 	CustomDomainDto,
 	CustomDomainPageDto,
 } from '../dto/custom-domain.dto';
 import { CustomDomainErrorCode } from '../enums/custom-domain-error-code.enum';
-import { normalizeCustomDomain } from '../utils/custom-domain.util';
+import {
+	normalizeCustomDomain,
+	ownershipRecord,
+} from '../utils/custom-domain.util';
 
 @Injectable()
 export class CustomDomainService {
@@ -113,6 +114,8 @@ export class CustomDomainService {
 					exposureId: exposure.id,
 					hostname,
 					state: CUSTOM_DOMAIN_STATE.PENDING,
+					ownershipToken: randomUUID(),
+					ownershipVerifiedAt: null,
 					desiredGeneration: 1,
 					observedGeneration: 0,
 					providerId: null,
@@ -121,7 +124,7 @@ export class CustomDomainService {
 					originHostname: exposure.originHostname,
 					verificationRecords: [],
 					activatedAt: null,
-					verificationExpiresAt: addDays(now, CUSTOM_DOMAIN_VERIFICATION_DAYS),
+					verificationExpiresAt: addDays(now, CUSTOM_DOMAIN_OWNERSHIP_DAYS),
 					lastSynchronizedAt: null,
 					deletionRequestedAt: null,
 					lastError: null,
@@ -130,15 +133,6 @@ export class CustomDomainService {
 				});
 				entityManager.persist(domain);
 				await entityManager.flush();
-				await recordAbuseHostnames(entityManager, [
-					{
-						hostname,
-						kind: AbuseHostnameKind.CUSTOM_DOMAIN,
-						sandboxId: sandbox.id,
-						organizationId,
-						exposureId: exposure.id,
-					},
-				]);
 				return domain;
 			};
 			const domain = await (manager
@@ -152,7 +146,7 @@ export class CustomDomainService {
 				throw new ConflictException(
 					apiError(
 						CustomDomainErrorCode.ALREADY_RESERVED,
-						'This custom domain is already in use. Remove it from the other sandbox first or choose another hostname.'
+						'This organization already added this custom domain. Remove it from the other sandbox first or choose another hostname.'
 					)
 				);
 			}
@@ -246,7 +240,10 @@ export class CustomDomainService {
 			observedGeneration: domain.observedGeneration,
 			providerHostnameStatus: domain.providerHostnameStatus,
 			certificateStatus: domain.certificateStatus,
-			verificationRecords: domain.verificationRecords,
+			verificationRecords:
+				domain.ownershipVerifiedAt === null
+					? [ownershipRecord(domain), ...domain.verificationRecords]
+					: domain.verificationRecords,
 			activatedAt: domain.activatedAt?.toISOString() ?? null,
 			verificationExpiresAt:
 				domain.verificationExpiresAt?.toISOString() ?? null,

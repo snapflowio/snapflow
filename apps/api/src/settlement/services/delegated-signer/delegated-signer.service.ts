@@ -259,7 +259,7 @@ export class DelegatedSignerService {
 		if (!machine) return false;
 		const keys = await manager.find(
 			MachineHostKey,
-			{ machineId: machine.id },
+			{ machineId: machine.id, retiredAt: null },
 			{ fields: ['address'] }
 		);
 		return keys.some((key) => isAddressEqual(key.address, host));

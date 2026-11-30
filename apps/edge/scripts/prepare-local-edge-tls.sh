@@ -8,10 +8,11 @@
 
 set -euo pipefail
 
-: "${BAO_ADDR:?BAO_ADDR must point at the development OpenBao proxy}"
+: "${BAO_ADDR:?BAO_ADDR must point at the development OpenBao server}"
 
 workspace_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 readonly workspace_root
+readonly approle_dir="${workspace_root}/.tmp/openbao/edge-approle"
 readonly tls_dir="${workspace_root}/.tmp/edge/tls"
 readonly server_ca="${tls_dir}/edge-server-ca.pem"
 readonly server_key="${tls_dir}/edge-server-key.pem"
@@ -45,9 +46,18 @@ fetch_root() {
 	bao read -field=certificate "${pki_mount}/issuer/$1/json" | write_file "$2" 644
 }
 
+authenticate() {
+	[[ -n "${BAO_TOKEN:-}" ]] && return 0
+	BAO_TOKEN="$(bao write -field=token auth/approle/login \
+		role_id=@"${approle_dir}/role-id" secret_id=@"${approle_dir}/secret-id")"
+	export BAO_TOKEN
+	trap 'bao token revoke -self >/dev/null' EXIT
+}
+
 issue() {
 	local role="$1" key="$2" certificate="$3" response
 	shift 3
+	authenticate
 	response="$(bao write -format=json "${pki_mount}/issue/${role}" \
 		private_key_format="$private_key_format" "$@")"
 	jq -r .data.private_key <<<"$response" | write_file "$key" 600

@@ -19,7 +19,7 @@ const (
 )
 
 const (
-	CommandEnroll      = "sudo snapflow enroll <key>"
+	CommandEnroll      = "sudo snapflow enroll --token-file -"
 	CommandEnrollAgain = "sudo snapflow enroll"
 	ReinstallNote      = "; it reinstalls the verified release and keeps an existing enrollment " +
 		"(a machine that is not enrolled yet also needs the key from the Add machine page)"

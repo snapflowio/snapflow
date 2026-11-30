@@ -66,24 +66,11 @@ func ensureOverlayTemplate(ctx context.Context, template string, sizeBytes int64
 	return nil
 }
 
-func growOverlayDisk(ctx context.Context, path string, targetGiB int64) error {
+func (b *Backend) growOverlayDisk(ctx context.Context, path string, targetGiB int64) error {
 	if path == "" {
 		return errors.New("overlay disk path is required")
 	}
-	targetBytes := ext4.AlignToBlock(gibibytes(targetGiB))
-	info, err := os.Stat(path)
-	if err != nil {
-		return fmt.Errorf("stat overlay disk: %w", err)
-	}
-	if targetBytes < info.Size() {
-		return fmt.Errorf("target size %d bytes is smaller than current disk size %d bytes", targetBytes, info.Size())
-	}
-	if targetBytes > info.Size() {
-		if err := os.Truncate(path, targetBytes); err != nil {
-			return fmt.Errorf("grow overlay disk file: %w", err)
-		}
-	}
-	if err := ext4.Grow(ctx, path); err != nil {
+	if err := b.filesystems.Grow(ctx, path, ext4.AlignToBlock(gibibytes(targetGiB)), nil); err != nil {
 		return fmt.Errorf("grow overlay disk: %w", err)
 	}
 	return nil

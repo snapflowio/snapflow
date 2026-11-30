@@ -121,7 +121,6 @@ func engineConfig(cfg EngineConfig, guestRelease *guestrelease.Release) microvmg
 		HostAssets: microvmgo.HostAssets{
 			FirecrackerPath:     cfg.Release.Assets.Firecracker,
 			CloudHypervisorPath: cfg.Release.Assets.CloudHypervisor,
-			MkfsErofsPath:       cfg.Release.Assets.MkfsErofs,
 			KernelPath:          cfg.Release.Assets.Kernel,
 			InitrdPath:          cfg.Release.Assets.Initrd,
 		},
@@ -235,9 +234,8 @@ func ReferencedHostAssets(dataDir string) ([]string, error) {
 	return microvmgo.ReferencedHostAssets(dataDir)
 }
 
-func HostPreflight(ctx context.Context, dataDir, mkfsErofsPath string) (host.PreflightReport, error) {
+func HostPreflight(ctx context.Context, dataDir string) (host.PreflightReport, error) {
 	return host.Preflight(ctx, host.PreflightConfig{
-		DataDir:             dataDir,
-		CheckImageFormatter: microvmgo.ImageFormatterCheck(mkfsErofsPath),
+		DataDir: dataDir,
 	})
 }

@@ -10,7 +10,7 @@ build_root=$(mktemp -d)
 trap 'rm -rf "$build_root"' EXIT
 
 apk add --no-cache \
-  autoconf automake build-base curl libtool pkgconf \
+  autoconf automake build-base curl libtool linux-headers pkgconf \
   lz4-dev lz4-static util-linux-dev util-linux-static \
   zlib-dev zlib-static zstd-dev zstd-static
 

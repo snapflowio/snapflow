@@ -11854,6 +11854,13 @@ export type ReportMachineDiagnosticsData = {
     url: '/machines/reports/v1/diagnostics';
 };
 
+export type ReportMachineDiagnosticsErrors = {
+    /**
+     * The checks ran in the future, or ready disagrees with the required checks
+     */
+    422: unknown;
+};
+
 export type ReportMachineDiagnosticsResponses = {
     204: void;
 };
@@ -11878,6 +11885,13 @@ export type ReportMachineTrafficData = {
     path?: never;
     query?: never;
     url: '/machines/reports/v1/traffic';
+};
+
+export type ReportMachineTrafficErrors = {
+    /**
+     * The counters were read in the future or outside the reported month
+     */
+    422: unknown;
 };
 
 export type ReportMachineTrafficResponses = {

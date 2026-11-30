@@ -74,7 +74,7 @@ func (b *Backend) resizeLocked(ctx context.Context, instanceID string, request t
 		}
 	}
 	if target.storage > metadata.StorageQuota {
-		if err := growOverlayDisk(ctx, metadata.OverlayDisk, target.storage); err != nil {
+		if err := b.growOverlayDisk(ctx, metadata.OverlayDisk, target.storage); err != nil {
 			return fmt.Errorf("expand root overlay disk: %w", err)
 		}
 	}

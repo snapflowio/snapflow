@@ -41,8 +41,13 @@ import { Exposure } from './exposure.entity';
 	expression: NETWORKING_DATABASE_CHECK.customDomainState,
 })
 @Unique({
-	name: 'UQ_sandbox_custom_domain_hostname',
-	properties: ['hostname'],
+	name: 'UQ_sandbox_custom_domain_organization_hostname',
+	properties: ['organizationId', 'hostname'],
+})
+@Index({
+	name: 'UQ_sandbox_custom_domain_owned_hostname',
+	expression:
+		'create unique index "UQ_sandbox_custom_domain_owned_hostname" on "sandbox_custom_domain" ("hostname") where "ownershipVerifiedAt" is not null',
 })
 @Index({
 	name: 'IDX_sandbox_custom_domain_exposure_state',
@@ -109,6 +114,22 @@ export class CustomDomain {
 		default: CUSTOM_DOMAIN_STATE.PENDING,
 	})
 	state: CustomDomainState = CUSTOM_DOMAIN_STATE.PENDING;
+
+	@Property({
+		type: 'uuid',
+		columnType: 'uuid',
+		fieldName: 'ownershipToken',
+		defaultRaw: 'gen_random_uuid()',
+	})
+	ownershipToken: string;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'ownershipVerifiedAt',
+		nullable: true,
+	})
+	ownershipVerifiedAt: Date | null;
 
 	@Property({
 		type: 'integer',

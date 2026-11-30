@@ -62,7 +62,7 @@ const (
 	kvmDetail           = "/dev/kvm is readable and writable"
 	networkPolicyDetail = "nftables is available for sandbox network isolation"
 	ipv4Detail          = "net.ipv4.ip_forward=1 lets sandbox traffic reach the uplink"
-	hostToolsDetail     = "mkfs.ext4, e2fsck, and resize2fs are installed"
+	hostToolsDetail     = "mkfs.ext4 is installed"
 	cgroupDetail        = "cgroup v2 can limit every microVM's CPU, memory and processes"
 	systemdDetail       = "systemd places every microVM in its own resource-limited scope"
 	reflinkDetail       = "copy-on-write clones are available for prepared sandbox templates"

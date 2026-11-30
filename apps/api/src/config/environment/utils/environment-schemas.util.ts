@@ -30,6 +30,7 @@ const ROOT_PATHS: ReadonlySet<string> = new Set(['', '/']);
 const RESEND_API_KEY_PREFIX = 're_';
 const MAILBOX_PATTERN = /^(?:[^<>]+<(?<address>[^<>\s]+)>|(?<bare>[^<>\s]+))$/;
 const LIST_SEPARATOR = ',';
+const PROXY_HOP_SEPARATOR = ';';
 const MAXIMUM_PORT = 65_535;
 const PRIVATE_KEY_BYTES = 32;
 const MINIMUM_SECRET_LENGTH = 32;
@@ -221,6 +222,23 @@ export const cidrListText = () =>
 		}
 		return entries;
 	});
+
+export const proxyHopsText = () =>
+	parsed((value) =>
+		value
+			.split(PROXY_HOP_SEPARATOR)
+			.map((hop) => hop.trim())
+			.filter(Boolean)
+			.map((hop) => {
+				const entries = listEntries(hop);
+				if (entries.length === 0 || !entries.every(isCidrEntry)) {
+					throw new Error(
+						'must list proxy hops nearest first, separated by ";", each a comma-separated list of IP addresses or CIDR ranges'
+					);
+				}
+				return entries;
+			})
+	);
 
 const IP_OR_CIDR = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
 

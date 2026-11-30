@@ -21,7 +21,7 @@ tasks:
     args:
       - "scripts/prepare-local-edge-tls.sh"
     env:
-      BAO_ADDR: "http://openbao-proxy:8201"
+      BAO_ADDR: "http://openbao:8200"
     options:
       cache: false
 

@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"time"
 )
@@ -62,8 +63,15 @@ func (handler *exportHandler) ServeHTTP(writer http.ResponseWriter, _ *http.Requ
 		http.Error(writer, exportAlreadyClaimed, http.StatusConflict)
 		return
 	}
+	contentBytes, err := MeasureArchive(handler.root)
+	if err != nil {
+		http.Error(writer, err.Error(), http.StatusInternalServerError)
+		handler.result <- err
+		return
+	}
 	writer.Header().Set(trailerHeader, StatusTrailer)
 	writer.Header().Set(contentTypeHeader, ContentType)
+	writer.Header().Set(ContentBytesHeader, strconv.FormatInt(contentBytes, 10))
 	writer.WriteHeader(http.StatusOK)
 	exportErr := WriteArchive(handler.root, writer)
 	status := StatusComplete

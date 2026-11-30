@@ -11,6 +11,8 @@ export const MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH = 256;
 
 export const MACHINE_INSTALL_SCRIPT_PATH = '/install.sh';
 
+export const MACHINE_ENROLLMENT_TOKEN_ENVIRONMENT = 'SNAPFLOW_ENROLLMENT_TOKEN';
+
 export const MACHINE_ENROLLMENT_KEY_NAME_MIN_LENGTH = 1;
 
 export const MachineEnrollmentErrorCode = {

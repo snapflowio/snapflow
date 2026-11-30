@@ -19,6 +19,7 @@ import {
 import type { Address } from 'viem';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
+import { User } from '../../user/entities/user.entity';
 import { PaymentWalletPurpose } from '../enums/payment-wallet-purpose.enum';
 import { SanctionsStatus } from '../enums/sanctions-status.enum';
 import {
@@ -63,6 +64,18 @@ export class PaymentWallet {
 		foreignKeyName: 'FK_payment_wallet_organization',
 	})
 	organizationId: string;
+
+	@ManyToOne({
+		entity: () => User,
+		mapToPk: true,
+		joinColumn: 'linkedByUserId',
+		columnType: 'uuid',
+		nullable: true,
+		deleteRule: 'cascade',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_payment_wallet_linked_by_user',
+	})
+	linkedByUserId: string | null;
 
 	@Property({ type: 'string', columnType: 'varchar', fieldName: 'purpose' })
 	purpose: PaymentWalletPurpose;

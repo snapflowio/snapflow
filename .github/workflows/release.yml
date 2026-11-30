@@ -95,16 +95,16 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.revision }}
           persist-credentials: false
-      - name: Build mkfs.erofs
+      - name: Build mkfs.erofs and the guest filesystem tools
         env:
           TARGET_ARCH: ${{ matrix.arch }}
         run: |
           docker buildx build --file images/erofs-utils/Dockerfile --platform "linux/${TARGET_ARCH}" --output "type=local,dest=${RUNNER_TEMP}/erofs-utils" .
-          test -x "${RUNNER_TEMP}/erofs-utils/mkfs.erofs"
+          for tool in mkfs.erofs e2fsck resize2fs tune2fs; do test -x "${RUNNER_TEMP}/erofs-utils/${tool}"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mkfs-erofs-${{ matrix.arch }}
-          path: ${{ runner.temp }}/erofs-utils/mkfs.erofs
+          path: ${{ runner.temp }}/erofs-utils/
           if-no-files-found: error
           retention-days: 7
 
@@ -231,10 +231,10 @@ jobs:
           stage="${RUNNER_TEMP}/stage"
           output="${RUNNER_TEMP}/release"
           mkdir -p "$stage/assets" "$output"
-          install -m 0755 "${RUNNER_TEMP}/erofs-utils/mkfs.erofs" "$stage/mkfs.erofs"
           CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid= -X main.version=${RELEASE_VERSION}" -o "$stage/snapflow" ./apps/snapflow/cmd/snapflow
           CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" go build -trimpath -ldflags "-s -w -buildid=" -o "$stage/guest-init" ./libs/microvm-go/cmd/guest-init
-          go run ./libs/microvm-go/cmd/build-initrd --init "$stage/guest-init" --output "$stage/initrd"
+          chmod 0755 "${RUNNER_TEMP}"/erofs-utils/*
+          go run ./libs/microvm-go/cmd/build-initrd --init "$stage/guest-init" --tools "${RUNNER_TEMP}/erofs-utils" --output "$stage/initrd"
           go run ./apps/snapflow/cmd/snapflow-release fetch-assets --architecture "$TARGET_ARCH" --output "$stage/assets"
           go run ./apps/snapflow/cmd/snapflow-release bundle \
             --version "$RELEASE_VERSION" \
@@ -245,7 +245,6 @@ jobs:
             --snapflow "$stage/snapflow" \
             --firecracker "$stage/assets/firecracker" \
             --cloud-hypervisor "$stage/assets/cloud-hypervisor" \
-            --mkfs-erofs "$stage/mkfs.erofs" \
             --kernel "$stage/assets/kernel" \
             --initrd "$stage/initrd" \
             --notices apps/snapflow/packaging/THIRD_PARTY_NOTICES.md \

@@ -9,6 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type {
 	MachineDiagnosticsDto,
 	MachineLocalBenchmarkDto,
@@ -16,16 +17,21 @@ import type {
 } from '../../dto/machine-host-report.dto';
 import { Machine } from '../../entities/machine.entity';
 import type { MachineHostReport } from '../../entities/machine-host-report.embeddable';
+import { assertDiagnosticsPlausible } from '../../utils/reports/machine-host-report.util';
 
 @Injectable()
 export class MachineHostReportService {
 	constructor(private readonly entityManager: EntityManager) {}
 
-	recordDiagnostics(
+	async recordDiagnostics(
 		machineId: string,
 		diagnostics: MachineDiagnosticsDto
 	): Promise<void> {
-		return this.record(machineId, { diagnostics });
+		assertDiagnosticsPlausible(
+			diagnostics,
+			await databaseNow(this.entityManager.fork())
+		);
+		await this.record(machineId, { diagnostics });
 	}
 
 	recordPaymentHolds(

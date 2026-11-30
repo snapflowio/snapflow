@@ -17,6 +17,7 @@ package rootfsexport
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -24,9 +25,19 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
+	"github.com/klauspost/compress/zstd"
+	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/stallwatch"
+)
+
+const (
+	decoderConcurrency = 1
+	decoderMaxMemory   = 64 << 20
+	contentSlackBytes  = 1 << 20
+	statusTrailerBytes = 4 << 10
 )
 
 var (
@@ -34,7 +45,15 @@ var (
 	ErrExportFailed    = errors.New("root filesystem export failed in the guest")
 )
 
-func Receive(ctx context.Context, conn net.Conn, destination io.Writer, limit int64) error {
+type Archive struct {
+	CompressedSHA256   [sha256.Size]byte
+	UncompressedSHA256 [sha256.Size]byte
+	CompressedBytes    int64
+}
+
+type DiskBudget func(contentBytes int64) (compressedLimit int64, err error)
+
+func Receive(ctx context.Context, conn net.Conn, destination io.Writer, budget DiskBudget) (Archive, error) {
 	ctx, watchdog := stallwatch.Watch(ctx, stallwatch.Window)
 	defer watchdog.Stop()
 	stop := context.AfterFunc(ctx, func() {
@@ -45,37 +64,64 @@ func Receive(ctx context.Context, conn net.Conn, destination io.Writer, limit in
 	defer stop()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, (&url.URL{Scheme: "http", Host: requestHost, Path: Path}).String(), nil)
 	if err != nil {
-		return fmt.Errorf("create root filesystem export request: %w", err)
+		return Archive{}, fmt.Errorf("create root filesystem export request: %w", err)
 	}
 	if err := request.Write(conn); err != nil {
-		return exportError(ctx, fmt.Errorf("send root filesystem export request: %w", err))
+		return Archive{}, exportError(ctx, fmt.Errorf("send root filesystem export request: %w", err))
 	}
 	response, err := http.ReadResponse(bufio.NewReader(watchdog.Reader(conn)), request)
 	if err != nil {
-		return exportError(ctx, fmt.Errorf("read root filesystem export response: %w", err))
+		return Archive{}, exportError(ctx, fmt.Errorf("read root filesystem export response: %w", err))
 	}
-	copyErr := receiveBody(response, destination, limit)
+	archive, copyErr := receiveBody(response, destination, budget)
 	if err := errors.Join(copyErr, response.Body.Close()); err != nil {
-		return exportError(ctx, err)
+		return Archive{}, exportError(ctx, err)
 	}
-	return nil
+	return archive, nil
 }
 
-func receiveBody(response *http.Response, destination io.Writer, limit int64) error {
+func receiveBody(response *http.Response, destination io.Writer, budget DiskBudget) (Archive, error) {
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: guest answered %s", ErrExportFailed, response.Status)
+		return Archive{}, fmt.Errorf("%w: guest answered %s", ErrExportFailed, response.Status)
 	}
-	written, err := io.Copy(destination, io.LimitReader(response.Body, limit+1))
+	contentBytes, err := strconv.ParseInt(response.Header.Get(ContentBytesHeader), 10, 64)
+	if err != nil || contentBytes <= 0 {
+		return Archive{}, fmt.Errorf("%w: the guest did not report the archive size", ErrExportFailed)
+	}
+	limit, err := budget(contentBytes)
 	if err != nil {
-		return fmt.Errorf("receive root filesystem export: %w", err)
+		return Archive{}, err
 	}
-	if written > limit {
-		return fmt.Errorf("%w of %d bytes", ErrArchiveTooLarge, limit)
+	compressedHash, uncompressedHash := sha256.New(), sha256.New()
+	compressed := &io.LimitedReader{R: response.Body, N: limit + 1}
+	stream := io.TeeReader(compressed, io.MultiWriter(destination, compressedHash))
+	decoder, err := zstd.NewReader(stream, zstd.WithDecoderConcurrency(decoderConcurrency), zstd.WithDecoderMaxMemory(decoderMaxMemory))
+	if err != nil {
+		return Archive{}, fmt.Errorf("open the root filesystem export stream: %w", err)
+	}
+	defer decoder.Close()
+	contentLimit := contentBytes + contentSlackBytes
+	uncompressed, err := io.Copy(uncompressedHash, io.LimitReader(decoder, contentLimit+1))
+	if err != nil {
+		return Archive{}, fmt.Errorf("receive root filesystem export: %w", err)
+	}
+	if uncompressed > contentLimit {
+		return Archive{}, fmt.Errorf("%w: the archive expands beyond the %d bytes the guest reported", ErrArchiveTooLarge, contentBytes)
+	}
+	if _, err := io.Copy(io.Discard, stream); err != nil {
+		return Archive{}, fmt.Errorf("receive root filesystem export: %w", err)
+	}
+	received := limit + 1 - compressed.N
+	if received > limit {
+		return Archive{}, fmt.Errorf("%w of %d bytes", ErrArchiveTooLarge, limit)
 	}
 	if status := response.Trailer.Get(StatusTrailer); status != StatusComplete {
-		return fmt.Errorf("%w: %s", ErrExportFailed, status)
+		return Archive{}, fmt.Errorf("%w: %s", ErrExportFailed, guestoutput.Line(status, statusTrailerBytes))
 	}
-	return nil
+	archive := Archive{CompressedBytes: received}
+	compressedHash.Sum(archive.CompressedSHA256[:0])
+	uncompressedHash.Sum(archive.UncompressedSHA256[:0])
+	return archive, nil
 }
 
 func exportError(ctx context.Context, err error) error {

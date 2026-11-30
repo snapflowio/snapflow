@@ -9,6 +9,7 @@
 
 import { Global, Module } from '@nestjs/common';
 import { MachineModule } from '../machine/machine.module';
+import { SettlementChainModule } from '../settlement/settlement-chain.module';
 import { UsagePeriodFinalizer } from '../usage/services/usage-period-finalizer.service';
 import { BillingModule } from './billing.module';
 import { EarlySessionFailureService } from './services/usage/early-session-failure.service';
@@ -17,7 +18,7 @@ import { UsageReconciliationService } from './services/usage/usage-reconciliatio
 
 @Global()
 @Module({
-	imports: [BillingModule, MachineModule],
+	imports: [BillingModule, MachineModule, SettlementChainModule],
 	providers: [
 		EarlySessionFailureService,
 		UsageBillingService,

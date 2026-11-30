@@ -10,7 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts';
-import { type Address, isAddressEqual } from 'viem';
+import type { Address } from 'viem';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
@@ -101,12 +101,7 @@ export class DeadlineClaimService {
 		const claimable: HostSettlementItem[] = [];
 		let limited = 0;
 		for (const [index, claim] of due.entries()) {
-			const item = items[index];
-			if (isAddressEqual(item.signer, item.voucher.customer)) {
-				claimable.push(claim);
-				continue;
-			}
-			const host = item.voucher.host;
+			const host = items[index].voucher.host;
 			const room = rooms.get(host) ?? (await this.chain.claimRoom(host));
 			rooms.set(host, room);
 			if (room.room === 0n) {
@@ -132,7 +127,7 @@ export class DeadlineClaimService {
 		if ([...rooms.values()].some(({ globalRoom }) => globalRoom === 0n)) {
 			await this.alerts.raise(
 				SettlementAlertKind.CLAIM_LIMIT_SATURATED,
-				"The escrow's global hourly claim limit is used up; delegated claims to every host wait for the next hour. Look for a customer filling it and block them, or raise the limit from the admin Safe"
+				"The escrow's global hourly claim limit is used up; claims to every host wait for the next hour. Look for a customer filling it and block them, or raise the limit from the admin Safe"
 			);
 		}
 	}

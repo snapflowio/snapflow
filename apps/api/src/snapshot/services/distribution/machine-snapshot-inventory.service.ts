@@ -11,11 +11,15 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import type { Machine } from '../../../machine/entities/machine.entity';
 import type { MachineSession } from '../../../machine/entities/machine-session.entity';
 import { MachineSessionService } from '../../../machine/services/connection/machine-session.service';
+import { DesiredSnapshotSetService } from '../../../machine/services/desired-state/desired-snapshot-set.service';
 import { decodeSnapshotInventory } from '../../../machine/utils/desired-state/machine-snapshot-inventory.util';
+import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotMachine } from '../../entities/snapshot-machine.entity';
 import { SnapshotMachineState } from '../../enums/snapshot-machine-state.enum';
+import { SnapshotState } from '../../enums/snapshot-state.enum';
 import {
 	publishSnapshotBuildSettled,
 	SnapshotBuildSettledEvent,
@@ -30,6 +34,7 @@ export class MachineSnapshotInventoryService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machineSessions: MachineSessionService,
+		private readonly desiredSnapshots: DesiredSnapshotSetService,
 		private readonly activation: SnapshotActivationService,
 		private readonly prewarm: SnapshotPrewarmService,
 		private readonly eventEmitter: EventEmitter2
@@ -40,10 +45,7 @@ export class MachineSnapshotInventoryService {
 		session: MachineSession,
 		encodedInventory: string
 	): Promise<void> {
-		const snapshots = decodeSnapshotInventory(encodedInventory);
-		const heldRefs = snapshots
-			.filter(({ state }) => state === SnapshotMachineState.PRESENT)
-			.map(({ snapshotRef }) => snapshotRef);
+		const reported = decodeSnapshotInventory(encodedInventory);
 		const stored = await this.entityManager.transactional(async (manager) => {
 			const observedAt = await databaseNow(manager);
 			const machine = await this.machineSessions.assertCurrent(
@@ -52,6 +54,13 @@ export class MachineSnapshotInventoryService {
 				session.id,
 				observedAt
 			);
+			const assigned = await this.assignedRefs(manager, machine);
+			const snapshots = reported.filter(({ snapshotRef }) =>
+				assigned.has(snapshotRef)
+			);
+			const heldRefs = snapshots
+				.filter(({ state }) => state === SnapshotMachineState.PRESENT)
+				.map(({ snapshotRef }) => snapshotRef);
 			const previouslyHeld = await manager.find(
 				SnapshotMachine,
 				{ machineId, state: SnapshotMachineState.PRESENT },
@@ -78,10 +87,11 @@ export class MachineSnapshotInventoryService {
 			return {
 				machine,
 				observedAt,
+				heldRefs,
 				newlyHeldRefs: heldRefs.filter((ref) => !held.has(ref)),
 			};
 		});
-		await this.activation.activateHeldBy(stored.machine, heldRefs);
+		await this.activation.activateHeldBy(stored.machine, stored.heldRefs);
 		if (stored.newlyHeldRefs.length === 0) return;
 		await this.prewarm.recordHeld(
 			machineId,
@@ -93,5 +103,28 @@ export class MachineSnapshotInventoryService {
 			this.logger,
 			new SnapshotBuildSettledEvent(machineId, stored.newlyHeldRefs)
 		);
+	}
+
+	private async assignedRefs(
+		manager: EntityManager,
+		machine: Machine
+	): Promise<Set<string>> {
+		const assigned = await this.desiredSnapshots.refsForMachine(
+			manager,
+			machine
+		);
+		const initial = await manager.find(
+			Snapshot,
+			{
+				initialMachineId: machine.id,
+				state: { $ne: SnapshotState.REMOVING },
+			},
+			{ fields: ['ref', 'buildInfo'] }
+		);
+		for (const snapshot of initial) {
+			if (snapshot.ref) assigned.add(snapshot.ref);
+			if (snapshot.buildInfo) assigned.add(snapshot.buildInfo.snapshotRef);
+		}
+		return assigned;
 	}
 }

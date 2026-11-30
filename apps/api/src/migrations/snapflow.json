@@ -23255,6 +23255,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "linkedByUserId": {
+          "name": "linkedByUserId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
         "organizationId": {
           "name": "organizationId",
           "type": "uuid",
@@ -23406,6 +23423,18 @@
       ],
       "triggers": [],
       "foreignKeys": {
+        "FK_payment_wallet_linked_by_user": {
+          "columnNames": [
+            "linkedByUserId"
+          ],
+          "constraintName": "FK_payment_wallet_linked_by_user",
+          "localTableName": "public.payment_wallet",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.user",
+          "deleteRule": "cascade"
+        },
         "FK_payment_wallet_organization": {
           "columnNames": [
             "organizationId"
@@ -26771,6 +26800,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "evidenceHeldAt": {
+          "name": "evidenceHeldAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "evidenceStatus": {
           "name": "evidenceStatus",
           "type": "varchar",
@@ -27790,7 +27836,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "length": 253,
           "precision": null,
           "scale": null,
@@ -27875,7 +27921,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
+          "unique": true,
           "length": null,
           "precision": null,
           "scale": null,
@@ -27901,6 +27947,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "ownershipToken": {
+          "name": "ownershipToken",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "ownershipVerifiedAt": {
+          "name": "ownershipVerifiedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         },
         "providerHostnameStatus": {
           "name": "providerHostnameStatus",
@@ -28057,13 +28137,23 @@
         },
         {
           "columnNames": [
+            "organizationId",
             "hostname"
           ],
-          "composite": false,
+          "composite": true,
           "constraint": true,
-          "keyName": "UQ_sandbox_custom_domain_hostname",
+          "keyName": "UQ_sandbox_custom_domain_organization_hostname",
           "primary": false,
           "unique": true
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "UQ_sandbox_custom_domain_owned_hostname",
+          "primary": false,
+          "unique": false,
+          "expression": "create unique index \"UQ_sandbox_custom_domain_owned_hostname\" on \"sandbox_custom_domain\" (\"hostname\") where \"ownershipVerifiedAt\" is not null"
         },
         {
           "columnNames": [

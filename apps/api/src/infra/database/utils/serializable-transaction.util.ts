@@ -10,43 +10,69 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { IsolationLevel } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import {
+	RETRYABLE_TRANSACTION_SQLSTATES,
+	TRANSACTION_RETRY_POLICY,
+	TRANSIENT_DATABASE_SQLSTATES,
+} from '../constants/transaction-retry.constants';
 
-const SERIALIZATION_FAILURE_CODE = '40001';
-const DEADLOCK_DETECTED_CODE = '40P01';
-const MAXIMUM_TRANSACTION_ATTEMPTS = 5;
-const BASE_RETRY_DELAY_MILLISECONDS = 10;
+type RetriedIsolationLevel =
+	| IsolationLevel.REPEATABLE_READ
+	| IsolationLevel.SERIALIZABLE;
 
-export async function runSerializableTransaction<Result>(
+export function runSerializableTransaction<Result>(
 	entityManager: EntityManager,
 	operation: (manager: EntityManager) => Promise<Result>
 ): Promise<Result> {
-	for (let attempt = 1; attempt <= MAXIMUM_TRANSACTION_ATTEMPTS; attempt += 1) {
+	return runRetriedTransaction(
+		entityManager,
+		IsolationLevel.SERIALIZABLE,
+		operation
+	);
+}
+
+export async function runRetriedTransaction<Result>(
+	entityManager: EntityManager,
+	isolationLevel: RetriedIsolationLevel,
+	operation: (manager: EntityManager) => Promise<Result>
+): Promise<Result> {
+	for (
+		let attempt = 1;
+		attempt <= TRANSACTION_RETRY_POLICY.maximumAttempts;
+		attempt += 1
+	) {
 		try {
-			return await entityManager.transactional(operation, {
-				isolationLevel: IsolationLevel.SERIALIZABLE,
-			});
+			return await entityManager.transactional(operation, { isolationLevel });
 		} catch (error) {
 			if (
-				!isRetryableTransactionError(error) ||
-				attempt === MAXIMUM_TRANSACTION_ATTEMPTS
+				!hasSqlState(error, RETRYABLE_TRANSACTION_SQLSTATES) ||
+				attempt === TRANSACTION_RETRY_POLICY.maximumAttempts
 			) {
 				throw error;
 			}
 			const exponentialDelay =
-				BASE_RETRY_DELAY_MILLISECONDS * 2 ** (attempt - 1);
-			const jitter = Math.floor(Math.random() * BASE_RETRY_DELAY_MILLISECONDS);
+				TRANSACTION_RETRY_POLICY.baseDelayMilliseconds * 2 ** (attempt - 1);
+			const jitter = Math.floor(
+				Math.random() * TRANSACTION_RETRY_POLICY.baseDelayMilliseconds
+			);
 			await sleep(exponentialDelay + jitter);
 		}
 	}
-	throw new Error('Serializable transaction retry loop was exhausted');
+	throw new Error('Transaction retry loop was exhausted');
 }
 
-function isRetryableTransactionError(error: unknown): boolean {
-	if (typeof error !== 'object' || error === null || !('code' in error)) {
-		return false;
-	}
+export function isTransientDatabaseError(error: unknown): boolean {
+	return hasSqlState(error, TRANSIENT_DATABASE_SQLSTATES);
+}
+
+function hasSqlState(
+	error: unknown,
+	sqlStates: ReadonlySet<unknown>
+): error is { code: string } {
 	return (
-		error.code === SERIALIZATION_FAILURE_CODE ||
-		error.code === DEADLOCK_DETECTED_CODE
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		sqlStates.has(error.code)
 	);
 }

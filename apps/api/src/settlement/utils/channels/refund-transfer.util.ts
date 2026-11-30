@@ -19,10 +19,10 @@ const TRANSFER_EVENT = 'Transfer';
 
 const SUCCESSFUL_RECEIPT_STATUS = 'success';
 
-export function usdcTransferredTo(
+export function usdcTransferred(
 	receipt: Pick<TransactionReceipt, 'logs' | 'status'>,
 	usdc: Address,
-	recipient: Address
+	transfer: Readonly<{ sender: Address; recipient: Address }>
 ): bigint {
 	if (receipt.status !== SUCCESSFUL_RECEIPT_STATUS) return 0n;
 	return parseEventLogs({
@@ -33,7 +33,8 @@ export function usdcTransferredTo(
 		.filter(
 			(log) =>
 				isAddressEqual(log.address, usdc) &&
-				isAddressEqual(log.args.to, recipient)
+				isAddressEqual(log.args.from, transfer.sender) &&
+				isAddressEqual(log.args.to, transfer.recipient)
 		)
 		.reduce((total, log) => total + log.args.value, 0n);
 }

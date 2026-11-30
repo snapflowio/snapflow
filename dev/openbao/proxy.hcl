@@ -7,18 +7,11 @@ vault {
 }
 
 auto_auth {
-  method {
-    type = "token_file"
-
+  method "approle" {
     config = {
-      token_file_path = "/run/snapflow-openbao/api-token"
-    }
-  }
-
-  sink "file" {
-    config = {
-      path = "/tmp/snapflow-openbao-proxy-token"
-      mode = 0600
+      role_id_file_path                   = "/run/snapflow-openbao/role-id"
+      secret_id_file_path                 = "/run/snapflow-openbao/secret-id"
+      remove_secret_id_file_after_reading = false
     }
   }
 }
@@ -28,7 +21,7 @@ api_proxy {
 }
 
 listener "tcp" {
-  address                = "0.0.0.0:8201"
+  address                = "127.0.0.1:8100"
   tls_disable            = true
   require_request_header = true
 }

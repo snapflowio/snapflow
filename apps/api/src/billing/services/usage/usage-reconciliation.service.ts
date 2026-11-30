@@ -19,6 +19,8 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS } from '../../../machine/constants/machine-usage.constants';
 import { MachineUsageReceipt } from '../../../machine/entities/machine-usage-receipt.entity';
 import { MachineUsageEvidenceError } from '../../../machine/exceptions/machine-usage-evidence.exception';
+import { SettlementAlertKind } from '../../../settlement/constants/settlement-alert.constants';
+import { SettlementAlertService } from '../../../settlement/services/alerts/settlement-alert.service';
 import { USAGE_RECONCILIATION } from '../../../usage/constants/usage-accounting.constants';
 import { SandboxBillableUsage } from '../../../usage/entities/sandbox-billable-usage.entity';
 import { verifyMachineUsageReceipt } from '../../../usage/utils/evidence/machine-usage-evidence.util';
@@ -43,7 +45,8 @@ export class UsageReconciliationService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly billing: UsageBillingService,
-		private readonly evidenceBundles: BillingEvidenceBundleService
+		private readonly evidenceBundles: BillingEvidenceBundleService,
+		private readonly alerts: SettlementAlertService
 	) {}
 
 	async reconcilePending(): Promise<void> {
@@ -53,6 +56,7 @@ export class UsageReconciliationService {
 				SandboxBillableUsage,
 				{
 					evidenceStatus: BillingEvidenceStatus.PENDING,
+					evidenceHeldAt: null,
 					nextReconcileAt: { $lte: observedAt },
 				},
 				{
@@ -76,7 +80,8 @@ export class UsageReconciliationService {
 	}
 
 	async reconcile(billableId: string): Promise<SandboxBillableUsage> {
-		return this.entityManager.transactional(
+		let held = 0;
+		const reconciled = await this.entityManager.transactional(
 			async (manager) => {
 				const billable = await manager.findOne(
 					SandboxBillableUsage,
@@ -107,6 +112,14 @@ export class UsageReconciliationService {
 					scheduleNextReconciliation(billable, observedAt);
 					return billable;
 				}
+				if (
+					attestation.creditMicroUsd.isPositive() &&
+					attestation.mismatchedReceiptCount > 0
+				) {
+					billable.evidenceHeldAt = observedAt;
+					held = attestation.mismatchedReceiptCount;
+					return billable;
+				}
 				const bundle = await this.evidenceBundles.record(
 					manager,
 					computeEvidenceBundle(
@@ -130,6 +143,13 @@ export class UsageReconciliationService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+		if (held > 0) {
+			await this.alerts.raise(
+				SettlementAlertKind.BILLING_EVIDENCE_HELD,
+				`Billable usage ${reconciled.id} of machine ${reconciled.machineId} is held for review: ${held} signed usage receipts do not meter the allocated resources, so the charge stands instead of being credited`
+			);
+		}
+		return reconciled;
 	}
 
 	private async verifiedReceipts(

@@ -42,6 +42,9 @@ import {
 } from '../../utils/state/observed-status-report.util';
 import { SandboxObservedStatusProjector } from './sandbox-observed-status.projector';
 
+const INACTIVE_ASSIGNMENT_REASON =
+	'The assignment is not active on this machine';
+
 interface AcceptedStatus {
 	acknowledgement: SandboxObservedStatusAcknowledgement;
 	attributed: boolean;
@@ -136,27 +139,20 @@ export class SandboxObservedStatusService {
 				session.id,
 				receivedAt
 			);
-			const sandbox = await manager.findOne(Sandbox, {
-				id: status.sandboxId,
-			});
-			if (!sandbox) {
-				return unattributed(
-					status.sandboxId,
-					SandboxObservedStatusVerdict.UNKNOWN
-				);
-			}
 			const placement = await manager.findOne(SandboxPlacement, {
-				sandboxId: sandbox.id,
+				sandboxId: status.sandboxId,
+				machineId,
 				releasedAt: null,
 			});
-			if (
-				placement?.machineId !== machineId ||
-				placement.assignmentGeneration !== status.assignmentGeneration
-			) {
+			const sandbox =
+				placement?.assignmentGeneration === status.assignmentGeneration
+					? await manager.findOne(Sandbox, { id: status.sandboxId })
+					: null;
+			if (!placement || !sandbox) {
 				return unattributed(
-					sandbox.id,
+					status.sandboxId,
 					SandboxObservedStatusVerdict.STALE,
-					'The assignment is not active on this machine'
+					INACTIVE_ASSIGNMENT_REASON
 				);
 			}
 			if (status.observedSpecGeneration > sandbox.specGeneration) {

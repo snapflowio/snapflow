@@ -29,6 +29,7 @@ import { configureBodyParsers } from './http/body-parsers.config';
 import { resolveClientIpHeader } from './http/client-ip.config';
 import { corsOptions } from './http/cors-options.config';
 import { createOpenApiDocument } from './http/openapi.config';
+import { trustedProxyChain } from './http/trusted-proxy.config';
 import { assertDatabaseSchemaReady } from './infra/database/utils/database-schema-readiness.util';
 import { startTelemetry, stopTelemetry } from './telemetry';
 
@@ -65,7 +66,10 @@ export async function bootstrap() {
 	const configService = app.get(TypedConfigService);
 	app.enableCors(corsOptions(configService.get('trustedWebOrigins')));
 	const server: Express = app.getHttpAdapter().getInstance();
-	app.set('trust proxy', configService.get('trustedProxyCidrs'));
+	app.set(
+		'trust proxy',
+		trustedProxyChain(configService.get('trustedProxyHops'))
+	);
 	server.use(resolveClientIpHeader);
 	server.all(AUTH_HANDLER_ROUTE, toNodeHandler(app.get<Auth>(BETTER_AUTH)));
 	configureBodyParsers(app);

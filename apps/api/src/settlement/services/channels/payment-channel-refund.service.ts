@@ -37,10 +37,11 @@ import { refundTransferRecorded } from '../../queries/refund-transfer-recorded.q
 import { refundsDue } from '../../queries/refunds-due.query';
 import { refundDue } from '../../utils/channels/channel-charge.util';
 import { channelRefundPosting } from '../../utils/channels/channel-refund-posting.util';
-import { usdcTransferredTo } from '../../utils/channels/refund-transfer.util';
+import { usdcTransferred } from '../../utils/channels/refund-transfer.util';
 import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { normalizedTransactionHash } from '../../utils/escrow/settlement-transaction-hash.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 
 function refundNotDue(): ConflictException {
 	return new ConflictException({
@@ -70,6 +71,7 @@ export class PaymentChannelRefundService {
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
 		private readonly ledger: BillingLedgerService,
+		private readonly escrowTerms: EscrowTermsService,
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient
 	) {}
 
@@ -158,10 +160,11 @@ export class PaymentChannelRefundService {
 			receipt.transactionHash,
 			PAYMENT_CHANNEL_REFUND_TRANSFER_LOCK_NAMESPACE
 		);
-		const transferred = usdcTransferredTo(
+		const { feeReceiver } = await this.escrowTerms.governed();
+		const transferred = usdcTransferred(
 			receipt,
 			this.config.get('settlement.usdcAddress'),
-			recipient
+			{ sender: feeReceiver, recipient }
 		);
 		const recorded = await refundTransferRecorded(
 			manager,
@@ -170,7 +173,7 @@ export class PaymentChannelRefundService {
 		);
 		if (transferred - recorded < amount) {
 			throw refundTransferUnverified(
-				`Transaction ${receipt.transactionHash} moved ${transferred - recorded} unrecorded micro-USD of USDC to ${recipient}, less than the ${amount} due`
+				`Transaction ${receipt.transactionHash} moved ${transferred - recorded} unrecorded micro-USD of USDC from the fee receiver ${feeReceiver} to ${recipient}, less than the ${amount} due; refunds are paid from the fee receiver`
 			);
 		}
 	}

@@ -16,6 +16,11 @@ export const AUTH_ERROR = {
 		message:
 			'API key metadata is set by Snapflow and cannot be changed. Update only the name or enabled state.',
 	},
+	API_KEY_DELETE_BUSY: {
+		code: 'API_KEY_DELETE_BUSY',
+		message:
+			'The API key is in use by a request that is still running. Wait a moment and delete it again.',
+	},
 	FRESH_SESSION_REQUIRED: {
 		code: BASE_ERROR_CODES.SESSION_NOT_FRESH.code,
 		message: 'Recent authentication is required. Sign in again and retry.',

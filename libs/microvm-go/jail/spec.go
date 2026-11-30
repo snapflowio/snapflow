@@ -50,7 +50,7 @@ type Limits struct {
 	MemoryBytes             uint64
 	MemoryThrottleBytes     uint64
 	Tasks                   uint64
-	DiskPath                string
+	DiskPaths               []string
 	DiskBytesPerSecond      uint64
 	DiskOperationsPerSecond uint64
 }

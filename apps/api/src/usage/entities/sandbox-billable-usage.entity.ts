@@ -357,6 +357,14 @@ export class SandboxBillableUsage {
 	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
+		fieldName: 'evidenceHeldAt',
+		nullable: true,
+	})
+	evidenceHeldAt: Date | null = null;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
 		fieldName: 'createdAt',
 		defaultRaw: 'now()',
 		onCreate: () => new Date(),

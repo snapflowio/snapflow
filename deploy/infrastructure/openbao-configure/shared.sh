@@ -32,7 +32,15 @@ readonly keyring_names="encryption-keyring hmac-keyring"
 readonly keyring_field="keyring"
 readonly keyring_schema="snapflow.keyring.v1"
 readonly keyring_key_bytes=32
-readonly api_policy="snapflow-api"
+# shellcheck disable=SC2034
+readonly api_role="snapflow-api"
+readonly tunnel_signer_policy="snapflow-api-tunnel-signer"
+readonly origin_pull_policy="snapflow-api-origin-pull"
+readonly keyring_reader_policy="snapflow-api-keyrings"
+readonly registry_signer_policy="snapflow-api-registry-signer"
+readonly voucher_signer_policy="snapflow-api-voucher-signer"
+# shellcheck disable=SC2034
+readonly api_policies="${tunnel_signer_policy},${origin_pull_policy},${keyring_reader_policy},${registry_signer_policy},${voucher_signer_policy}"
 readonly origin_policy="snapflow-origin"
 
 mount_exists() {
@@ -122,22 +130,30 @@ configure_secret_engines() {
 }
 
 write_service_policies() {
-	write_policy "${api_policy}" <<POLICY
+	write_policy "${tunnel_signer_policy}" <<POLICY
 path "${pki_mount}/sign/${pki_role}" {
   capabilities = ["update"]
 }
+POLICY
+	write_policy "${origin_pull_policy}" <<POLICY
 path "${origin_pull_pki_mount}/issue/${origin_pull_role}" {
   capabilities = ["update"]
 }
+POLICY
+	write_policy "${keyring_reader_policy}" <<POLICY
 path "${kv_mount}/data/${keyring_prefix}/*" {
   capabilities = ["read"]
 }
+POLICY
+	write_policy "${registry_signer_policy}" <<POLICY
 path "${transit_mount}/sign/${registry_token_key}" {
   capabilities = ["update"]
 }
 path "${transit_mount}/keys/${registry_token_key}" {
   capabilities = ["read"]
 }
+POLICY
+	write_policy "${voucher_signer_policy}" <<POLICY
 path "${transit_mount}/encrypt/${voucher_signer_key}" {
   capabilities = ["update"]
 }

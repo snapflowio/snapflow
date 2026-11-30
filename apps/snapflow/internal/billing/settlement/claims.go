@@ -70,10 +70,6 @@ func (claim acceptedClaim) item() escrow.ClaimItem {
 	}
 }
 
-func (claim acceptedClaim) delegated() bool {
-	return claim.voucher.signer != claim.voucher.voucher.Customer
-}
-
 func claimItems[T interface{ item() escrow.ClaimItem }](claims []T) []escrow.ClaimItem {
 	items := make([]escrow.ClaimItem, 0, len(claims))
 	for _, claim := range claims {

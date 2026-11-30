@@ -33,7 +33,6 @@ import (
 const (
 	BlockSize              int64  = 4096
 	blockSizeArgument             = "4096"
-	fsckMaxCorrectedExit          = 1
 	stagingSuffix                 = ".staging"
 	superblockOffset              = 1024
 	superblockMagicOffset         = 0x38
@@ -42,7 +41,6 @@ const (
 	superblockReadBytes           = superblockCompatOffset + superblockCompatBytes
 	superblockMagic        uint16 = 0xEF53
 	compatHasJournal       uint32 = 0x4
-	hasJournalFeature             = "has_journal"
 )
 
 func AlignToBlock(size int64) int64 {
@@ -110,47 +108,13 @@ func Create(ctx context.Context, path string, sizeBytes int64, prepare func(stri
 	return nil
 }
 
-func Grow(ctx context.Context, path string) error {
-	detached := context.WithoutCancel(ctx)
-	fsckPath, err := FsckPath()
-	if err != nil {
-		return err
-	}
-	fsckOutput, fsckErr := exec.CommandContext(detached, fsckPath, "-f", "-p", path).CombinedOutput()
-	if fsckErr != nil {
-		var exitError *exec.ExitError
-		if !errors.As(fsckErr, &exitError) || exitError.ExitCode() > fsckMaxCorrectedExit {
-			return fmt.Errorf("check ext4 filesystem before growth: %w", hosttool.Failure(fsckErr, string(fsckOutput)))
-		}
-	}
-	resizePath, err := ResizePath()
-	if err != nil {
-		return err
-	}
-	resizeOutput, err := exec.CommandContext(detached, resizePath, path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("grow ext4 filesystem: %w", hosttool.Failure(err, string(resizeOutput)))
-	}
-	return nil
+type Maintainer interface {
+	Grow(ctx context.Context, path string, targetBytes int64, prepare func(staging string) error) error
+	EnsureJournal(ctx context.Context, path string) error
+	Repair(ctx context.Context, path string) error
 }
 
-func EnsureJournal(ctx context.Context, path string) error {
-	journaled, err := hasJournal(path)
-	if err != nil || journaled {
-		return err
-	}
-	tunePath, err := TunePath()
-	if err != nil {
-		return err
-	}
-	output, err := exec.CommandContext(context.WithoutCancel(ctx), tunePath, "-O", hasJournalFeature, path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("add a journal to ext4 filesystem: %w", hosttool.Failure(err, string(output)))
-	}
-	return nil
-}
-
-func hasJournal(path string) (journaled bool, returnErr error) {
+func HasJournal(path string) (journaled bool, returnErr error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return false, fmt.Errorf("open ext4 disk: %w", err)

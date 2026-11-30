@@ -17,6 +17,10 @@ export const MACHINE_SNAPSHOT_INVENTORY_LIMITS = {
 	maximumErrorReasonLength: 2_048,
 } as const;
 
+export const TRUSTED_SNAPSHOT_BUILDER_IMAGES: ReadonlySet<string> = new Set([
+	'moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb',
+]);
+
 export const MACHINE_SNAPSHOT_TARGETS = {
 	propagationFactor: 1 / 3,
 	scaleDownExcessFactor: 1.15,

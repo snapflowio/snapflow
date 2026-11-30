@@ -130,7 +130,7 @@ is reproduced in [GNU General Public License version 2](#gnu-general-public-lice
   `7d135aa2550326a5acf20f53c518aea5a8900015ce50700044e40f818c31dd80`)
 - License: MIT; the bundled liberofs is GPL-2.0-or-later OR MIT, used here
   under MIT
-- File: `mkfs.erofs`
+- File: `mkfs.erofs`, embedded in `initrd`
 
 `mkfs.erofs` is built statically from the source archive above by
 `images/erofs-utils/Dockerfile` on Alpine Linux 3.22 and links musl libc
@@ -303,6 +303,25 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 USE OF THIS SOFTWARE, EVEN IF NOT ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 ```
+
+It runs only inside short-lived utility microVMs, where it builds root
+filesystems.
+
+## e2fsprogs 1.47.4 (e2fsck, resize2fs, tune2fs)
+
+- Upstream: https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.4/
+  (source archive `e2fsprogs-1.47.4.tar.gz`, SHA-256
+  `da274408bebbfd13a5a2fc3cfc66e3ffff17c48534673aa67f88d49b99123b96`)
+- License: GPL-2.0 for the programs; libext2fs, libe2p and libblkid are
+  LGPL-2.0; libuuid is BSD-3-Clause; libcom_err is MIT-style
+- Files: `e2fsck`, `resize2fs` and `tune2fs`, embedded in `initrd`
+
+The programs are built statically from the source archive above by
+`images/erofs-utils/Dockerfile` on Alpine Linux 3.24 and link musl libc
+(MIT). They run only inside short-lived utility microVMs that check, grow and
+journal guest filesystems. The source archive above is the corresponding
+source. The GPL-2.0 text is reproduced in
+[GNU General Public License version 2](#gnu-general-public-license-version-2).
 
 ## Go modules
 

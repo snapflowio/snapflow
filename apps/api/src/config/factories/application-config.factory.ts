@@ -145,7 +145,7 @@ export function createApplicationConfig({
 			secretKey: values.TURNSTILE_SECRET_KEY,
 		},
 		passkeyRpId: websiteUrl ? passkeyRpId(websiteUrl) : undefined,
-		trustedProxyCidrs: values.SNAPFLOW_TRUSTED_PROXY_CIDRS,
+		trustedProxyHops: values.SNAPFLOW_TRUSTED_PROXY_HOPS,
 		development: {
 			edgeEnrollmentSecret: values.SNAPFLOW_DEVELOPMENT_EDGE_ENROLLMENT_SECRET,
 			machineEnrollmentSecret:

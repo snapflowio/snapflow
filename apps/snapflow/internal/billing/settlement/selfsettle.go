@@ -36,7 +36,7 @@ const (
 
 var (
 	errHostKeyUnfunded = errors.New("the host key holds no ETH to pay gas")
-	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limit leaves no room for this host's delegated claims")
+	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limit leaves no room for this host's claims")
 )
 
 type exitClaim struct {
@@ -151,7 +151,7 @@ func (service *Service) submitExit(
 	head uint64,
 ) error {
 	host := service.host.Address()
-	if err := checkClaimRoom(ctx, chain, host, due); err != nil {
+	if err := checkClaimRoom(ctx, chain, host); err != nil {
 		return err
 	}
 	balance, err := chain.balanceOf(ctx, host)
@@ -199,10 +199,7 @@ func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, tra
 	return nil
 }
 
-func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address, due []exitClaim) error {
-	if slices.ContainsFunc(due, func(claim exitClaim) bool { return !claim.delegated() }) {
-		return nil
-	}
+func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address) error {
 	room, err := chain.claimRoomOf(ctx, host)
 	if err != nil {
 		return err

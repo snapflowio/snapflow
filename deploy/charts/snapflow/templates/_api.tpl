@@ -51,14 +51,16 @@
   value: {{ include "snapflow.https" (dict "root" $root "key" "public") }}
 - name: SNAPFLOW_PLATFORM_DOMAIN
   value: {{ required "domains.platform is required" $root.Values.domains.platform | quote }}
-- name: SNAPFLOW_TRUSTED_PROXY_CIDRS
-  value: {{ prepend $root.Values.cloudflareProxyCidrs $root.Values.clusterPodCidr | join "," | quote }}
+- name: SNAPFLOW_TRUSTED_PROXY_HOPS
+  value: {{ printf "%s;%s" $root.Values.clusterPodCidr (join "," $root.Values.cloudflareProxyCidrs) | quote }}
 - name: EMAIL_FROM
   value: {{ required "email.from is required" $root.Values.email.from | quote }}
 - name: EMAIL_REPLY_TO
   value: {{ required "email.replyTo is required" $root.Values.email.replyTo | quote }}
 - name: EMAIL_REQUEST_TIMEOUT_MS
   value: {{ $root.Values.email.requestTimeoutMs | quote }}
+- name: CUSTOM_DOMAIN_DNS_TIMEOUT_MS
+  value: {{ $root.Values.customDomains.dnsTimeoutMs | quote }}
 {{- with $root.Values.analytics.posthog }}
 {{- if or .projectKey .host }}
 - name: POSTHOG_PROJECT_KEY

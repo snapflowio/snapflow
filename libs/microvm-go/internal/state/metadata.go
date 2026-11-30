@@ -106,6 +106,7 @@ type InstanceMetadata struct {
 	TemplateKey              string                        `json:"templateKey,omitempty"`
 	BuildTenant              string                        `json:"buildTenant,omitempty"`
 	ImageExportSource        string                        `json:"imageExportSource,omitempty"`
+	FilesystemMaintenance    string                        `json:"filesystemMaintenance,omitempty"`
 	WorkloadInitialized      bool                          `json:"workloadInitialized,omitempty"`
 	RestartPolicy            *restartpolicy.Policy         `json:"restartPolicy,omitempty"`
 	RestartStatus            restartpolicy.Status          `json:"restartStatus,omitempty"`

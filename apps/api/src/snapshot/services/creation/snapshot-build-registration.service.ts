@@ -42,6 +42,7 @@ export class SnapshotBuildRegistrationService {
 	): Promise<void> {
 		const contextHashes = buildInfo.contextHashes ?? [];
 		const snapshotRef = generateBuildSnapshotRef(
+			snapshot.organizationId ?? null,
 			buildInfo.dockerfileContent,
 			contextHashes
 		);

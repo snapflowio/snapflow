@@ -17,6 +17,7 @@ import { CloudflareWebhookController } from './controllers/cloudflare-webhook.co
 import { CustomDomainController } from './controllers/custom-domain.controller';
 import { CloudflareWebhookService } from './services/cloudflare-webhook.service';
 import { CustomDomainService } from './services/custom-domain.service';
+import { CustomDomainOwnershipService } from './services/custom-domain-ownership.service';
 import { CustomDomainReconcilerService } from './services/custom-domain-reconciler.service';
 
 @Module({
@@ -30,6 +31,7 @@ import { CustomDomainReconcilerService } from './services/custom-domain-reconcil
 	controllers: [CloudflareWebhookController, CustomDomainController],
 	providers: [
 		CloudflareWebhookService,
+		CustomDomainOwnershipService,
 		CustomDomainService,
 		CustomDomainReconcilerService,
 	],

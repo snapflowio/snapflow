@@ -21,7 +21,10 @@ import {
 } from '@nestjs/common';
 import { isAPIError } from 'better-auth/api';
 import { Request, Response } from 'express';
+import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../infra/database/constants/transaction-retry.constants';
+import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
 import { COMMON_ERROR_MESSAGES } from '../constants/api-error-code.constants';
+import { RETRY_AFTER_HEADER } from '../constants/header.constants';
 import { CommonErrorCode } from '../enums/common-error-code.enum';
 import {
 	apiErrorBody,
@@ -71,6 +74,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
 			this.logger.warn(exception);
 			statusCode = HttpStatus.CONFLICT;
 			normalized = commonError(CommonErrorCode.CONFLICT);
+		} else if (isTransientDatabaseError(exception)) {
+			this.logger.warn(exception);
+			statusCode = HttpStatus.SERVICE_UNAVAILABLE;
+			normalized = commonError(CommonErrorCode.SERVICE_UNAVAILABLE);
+			response.setHeader(
+				RETRY_AFTER_HEADER,
+				TRANSIENT_DATABASE_RETRY_AFTER_SECONDS
+			);
 		} else {
 			this.logger.error(exception);
 			statusCode = HttpStatus.INTERNAL_SERVER_ERROR;

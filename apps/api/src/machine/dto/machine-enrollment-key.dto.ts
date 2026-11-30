@@ -138,7 +138,7 @@ export class CreatedMachineEnrollmentKeyDto extends MachineEnrollmentKeyDto {
 		description:
 			'The command that installs the host agent on a machine and enrolls it with this key',
 		example:
-			'curl -fsSL https://snapflow.io/install.sh | sh -s snapflow_enroll_...',
+			'curl -fsSL https://snapflow.io/install.sh | SNAPFLOW_ENROLLMENT_TOKEN=snapflow_enroll_... sh',
 	})
 	installCommand: string;
 }

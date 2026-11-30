@@ -18,6 +18,7 @@ package snapshot
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -25,19 +26,22 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/google/go-containerregistry/pkg/compression"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
-	"github.com/google/go-containerregistry/pkg/v1/tarball"
+	"github.com/google/go-containerregistry/pkg/v1/partial"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-const rootfsLayerFile = "rootfs.tar.zst"
+const (
+	rootfsLayerFile = "rootfs.tar.zst"
+	sha256Algorithm = "sha256"
+)
 
 type fileLayer struct {
 	v1.Layer
@@ -48,7 +52,36 @@ func (layer fileLayer) CompressedPath() string {
 	return layer.path
 }
 
-type RootfsArchiver func(ctx context.Context, metadata state.InstanceMetadata, destination io.Writer) error
+type compressedFileLayer struct {
+	path    string
+	archive rootfsexport.Archive
+}
+
+func (layer compressedFileLayer) Digest() (v1.Hash, error) {
+	return sha256Hash(layer.archive.CompressedSHA256[:]), nil
+}
+
+func (layer compressedFileLayer) DiffID() (v1.Hash, error) {
+	return sha256Hash(layer.archive.UncompressedSHA256[:]), nil
+}
+
+func (layer compressedFileLayer) Compressed() (io.ReadCloser, error) {
+	return os.Open(layer.path)
+}
+
+func (layer compressedFileLayer) Size() (int64, error) {
+	return layer.archive.CompressedBytes, nil
+}
+
+func (layer compressedFileLayer) MediaType() (types.MediaType, error) {
+	return types.OCILayerZStd, nil
+}
+
+func sha256Hash(sum []byte) v1.Hash {
+	return v1.Hash{Algorithm: sha256Algorithm, Hex: hex.EncodeToString(sum)}
+}
+
+type RootfsArchiver func(ctx context.Context, metadata state.InstanceMetadata, destination io.Writer) (rootfsexport.Archive, error)
 
 func ExportStoppedImage(
 	ctx context.Context,
@@ -61,31 +94,32 @@ func ExportStoppedImage(
 		return nil, errors.New("instance disks are not available for backup export")
 	}
 	layerPath := filepath.Join(workDir, rootfsLayerFile)
-	if err := writeRootfsLayer(ctx, metadata, layerPath, archive); err != nil {
+	archived, err := writeRootfsLayer(ctx, metadata, layerPath, archive)
+	if err != nil {
 		return nil, err
 	}
-	return backupImage(layerPath, metadata, record)
+	return backupImage(compressedFileLayer{path: layerPath, archive: archived}, metadata, record)
 }
 
-func writeRootfsLayer(ctx context.Context, metadata state.InstanceMetadata, layerPath string, archive RootfsArchiver) error {
+func writeRootfsLayer(ctx context.Context, metadata state.InstanceMetadata, layerPath string, archive RootfsArchiver) (rootfsexport.Archive, error) {
 	file, err := os.OpenFile(layerPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
 	if err != nil {
-		return fmt.Errorf("create backup layer: %w", err)
+		return rootfsexport.Archive{}, fmt.Errorf("create backup layer: %w", err)
 	}
-	archiveErr := archive(ctx, metadata, file)
+	archived, archiveErr := archive(ctx, metadata, file)
 	if err := errors.Join(archiveErr, resourcecleanup.Close(file, "backup layer file")); err != nil {
-		return fmt.Errorf("write backup layer: %w", err)
+		return rootfsexport.Archive{}, fmt.Errorf("write backup layer: %w", err)
 	}
-	return nil
+	return archived, nil
 }
 
-func backupImage(layerPath string, metadata state.InstanceMetadata, record imagecache.ImageRecord) (imagecache.Image, error) {
-	layer, err := tarball.LayerFromFile(layerPath, tarball.WithCompression(compression.ZStd), tarball.WithMediaType(types.OCILayerZStd))
+func backupImage(compressed compressedFileLayer, metadata state.InstanceMetadata, record imagecache.ImageRecord) (imagecache.Image, error) {
+	layer, err := partial.CompressedToLayer(compressed)
 	if err != nil {
 		return nil, fmt.Errorf("create backup layer: %w", err)
 	}
 	base := mutate.ConfigMediaType(mutate.MediaType(empty.Image, types.OCIManifestSchema1), types.OCIConfigJSON)
-	img, err := mutate.AppendLayers(base, fileLayer{Layer: layer, path: layerPath})
+	img, err := mutate.AppendLayers(base, fileLayer{Layer: layer, path: compressed.path})
 	if err != nil {
 		return nil, fmt.Errorf("create backup image: %w", err)
 	}

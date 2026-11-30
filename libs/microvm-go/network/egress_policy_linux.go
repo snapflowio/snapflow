@@ -141,6 +141,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 	m.mu.Lock()
 	traffic := m.traffic.forSandbox(binding.Policy)
 	pool := slices.Clone(m.pool)
+	resolvers := slices.Clone(m.resolvers)
 	resolverPort := m.resolverPort()
 	m.mu.Unlock()
 	return netrules.Sandbox{
@@ -151,6 +152,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 			MaxConnections:          traffic.maxConnections,
 		},
 		PoolAddresses: pool,
+		Resolvers:     resolvers,
 		ResolverPort:  resolverPort,
 		StratumQueue:  m.stratumQueue(binding.InstanceID),
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,

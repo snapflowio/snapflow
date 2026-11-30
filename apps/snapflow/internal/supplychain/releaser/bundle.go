@@ -28,7 +28,6 @@ type bundleFlags struct {
 	snapflow        string
 	firecracker     string
 	cloudHypervisor string
-	mkfsErofs       string
 	kernel          string
 	initrd          string
 	notices         string
@@ -58,7 +57,6 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 	command.Flags().StringVar(&values.snapflow, "snapflow", "", "Snapflow executable")
 	command.Flags().StringVar(&values.firecracker, "firecracker", "", "Firecracker executable")
 	command.Flags().StringVar(&values.cloudHypervisor, "cloud-hypervisor", "", "Cloud Hypervisor executable")
-	command.Flags().StringVar(&values.mkfsErofs, "mkfs-erofs", "", "statically linked mkfs.erofs")
 	command.Flags().StringVar(&values.kernel, "kernel", "", "guest kernel")
 	command.Flags().StringVar(&values.initrd, "initrd", "", "guest initrd")
 	command.Flags().StringVar(&values.notices, "notices", "", "optional third-party notices")
@@ -73,7 +71,6 @@ func newBundleCommand(stdout io.Writer) *cobra.Command {
 		"snapflow",
 		"firecracker",
 		"cloud-hypervisor",
-		"mkfs-erofs",
 		"kernel",
 		"initrd",
 	)
@@ -90,7 +87,7 @@ func buildBundle(values bundleFlags) (string, error) {
 		BuiltAt: builtAt, Architecture: values.architecture, GuestRelease: values.guestRelease,
 		Inputs: release.BundleInputs{
 			Snapflow: values.snapflow, Firecracker: values.firecracker,
-			CloudHypervisor: values.cloudHypervisor, MkfsErofs: values.mkfsErofs, Kernel: values.kernel, Initrd: values.initrd,
+			CloudHypervisor: values.cloudHypervisor, Kernel: values.kernel, Initrd: values.initrd,
 			Notices: values.notices,
 		},
 		OutputRoot: values.outputRoot,

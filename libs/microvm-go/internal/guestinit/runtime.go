@@ -39,8 +39,11 @@ func Run() error {
 	if err != nil {
 		return err
 	}
-	if cfg.InitMode == configdrive.InitModeImageExport {
+	switch cfg.InitMode {
+	case configdrive.InitModeImageExport:
 		return runImageExport(bootStarted)
+	case configdrive.InitModeFilesystemMaintenance:
+		return runFilesystemMaintenance(bootStarted)
 	}
 	if err := prepareRoot(bootStarted, cfg, injectedFile); err != nil {
 		return err

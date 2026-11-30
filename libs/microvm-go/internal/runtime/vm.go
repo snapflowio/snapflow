@@ -129,7 +129,14 @@ func (b *Backend) instanceJailPaths(instanceID string) (hypervisor.JailPaths, er
 			return hypervisor.JailPaths{}, fmt.Errorf("create VMM directory %s: %w", directory, err)
 		}
 	}
-	return hypervisor.JailPaths{Root: b.paths.InstanceJailRoot(instanceID), Writable: writable}, nil
+	identity, err := b.jailIdentities.Assign(instanceID)
+	if err != nil {
+		return hypervisor.JailPaths{}, fmt.Errorf("resolve VMM identity: %w", err)
+	}
+	return hypervisor.JailPaths{
+		UID: identity.UID, GID: identity.GID,
+		Root: b.paths.InstanceJailRoot(instanceID), Writable: writable,
+	}, nil
 }
 
 func instanceNamespacePath(metadata state.InstanceMetadata) string {
@@ -166,6 +173,19 @@ func (b *Backend) resolveVMMBinary(ctx context.Context, metadata state.InstanceM
 }
 
 func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
+	disks := workloadDisks(metadata)
+	if isFilesystemMaintainer(metadata) {
+		disks = maintenanceDisks(metadata)
+	}
+	for _, disk := range disks {
+		if _, err := os.Stat(disk.Path); err != nil {
+			return nil, fmt.Errorf("microvm disk %s is not readable: %w", disk.Path, err)
+		}
+	}
+	return disks, nil
+}
+
+func workloadDisks(metadata state.InstanceMetadata) []hypervisor.Disk {
 	disks := []hypervisor.Disk{
 		{Path: metadata.RootfsDisk, Readonly: true},
 		{Path: metadata.OverlayDisk, Private: true, Direct: metadata.RawRequest.DirectIO},
@@ -178,12 +198,7 @@ func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
 			disks[firstVolumeDisk+index].Persistent = true
 		}
 	}
-	for _, disk := range disks {
-		if _, err := os.Stat(disk.Path); err != nil {
-			return nil, fmt.Errorf("microvm disk %s is not readable: %w", disk.Path, err)
-		}
-	}
-	return disks, nil
+	return disks
 }
 
 func (b *Backend) instanceNetworks(metadata state.InstanceMetadata) []hypervisor.Network {

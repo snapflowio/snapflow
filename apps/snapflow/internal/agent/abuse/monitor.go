@@ -19,6 +19,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/snapflow/internal/network/control"
+	runtimeworkload "github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
@@ -184,6 +185,9 @@ func (monitor *Monitor) sampleObservation(
 
 func (monitor *Monitor) findings(ctx context.Context, sandboxID uuid.UUID) ([]apiclient.MachineAbuseFinding, error) {
 	sample, err := monitor.sample(ctx, sandboxID.String())
+	if runtimeworkload.IsRuntimeNotFound(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("sample sandbox %s: %w", sandboxID, err)
 	}
@@ -208,6 +212,9 @@ func (monitor *Monitor) sampleBuilder(ctx context.Context, observation types.Run
 	}
 	present[builder.id] = struct{}{}
 	sample, err := monitor.sample(ctx, observation.ID)
+	if runtimeworkload.IsRuntimeNotFound(err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("sample builder %s: %w", builder.id, err)
 	}

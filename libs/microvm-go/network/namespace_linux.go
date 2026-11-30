@@ -26,7 +26,6 @@ import (
 	"runtime"
 	"strconv"
 
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
@@ -175,7 +174,7 @@ func deleteNamespace(name string) error {
 	return resourcecleanup.Remove(path, "network namespace pin "+name)
 }
 
-func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) error {
+func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) error {
 	hostAddress, err := pointToPoint(allocation.TransitHost, transitPairBits)
 	if err != nil {
 		return err
@@ -218,7 +217,7 @@ func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) 
 		return fmt.Errorf("route sandbox traffic to the host: %w", err)
 	}
 	return inNamespace(ns, func() error {
-		if err := createTAP(instanceID); err != nil {
+		if err := createTAP(owner); err != nil {
 			return err
 		}
 		if err := configureLink(nil, TAPName, gatewayAddress); err != nil {
@@ -228,19 +227,31 @@ func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) 
 	})
 }
 
-func createTAP(instanceID string) error {
+type tapOwner struct {
+	uid uint32
+	gid uint32
+}
+
+func (m *Manager) tapOwner(instanceID string) (tapOwner, error) {
+	if m.config.TAPOwner == nil {
+		return tapOwner{}, nil
+	}
+	uid, gid, err := m.config.TAPOwner(instanceID)
+	if err != nil {
+		return tapOwner{}, fmt.Errorf("resolve TAP owner: %w", err)
+	}
+	return tapOwner{uid: uid, gid: gid}, nil
+}
+
+func createTAP(owner tapOwner) error {
 	if _, err := netlink.LinkByName(TAPName); err == nil {
 		return nil
-	}
-	owner, group, err := jailidentity.ForInstance(instanceID)
-	if err != nil {
-		return fmt.Errorf("resolve TAP owner: %w", err)
 	}
 	tap := &netlink.Tuntap{
 		LinkAttrs: netlink.LinkAttrs{Name: TAPName},
 		Mode:      netlink.TUNTAP_MODE_TAP,
-		Owner:     owner,
-		Group:     group,
+		Owner:     owner.uid,
+		Group:     owner.gid,
 	}
 	if err := netlink.LinkAdd(tap); err != nil {
 		return fmt.Errorf("create guest TAP: %w", err)

@@ -74,6 +74,7 @@ type Sandbox struct {
 	PoolAddresses []netip.Addr
 	ResolverPort  uint16
 	StratumQueue  *uint16
+	Resolvers     []netip.Addr
 }
 
 func (sandbox Sandbox) validate() error {
@@ -131,7 +132,7 @@ func addFilterRules(batch *rulesetBatch, sandbox Sandbox) {
 	for _, name := range SandboxCounters() {
 		batch.addObject(&nftables.CounterObj{Table: table, Name: name})
 	}
-	addGuardSets(batch, table, addressElements(sandbox.PoolAddresses))
+	addGuardSets(batch, table, addressElements(sandbox.PoolAddresses), addressElements(sandbox.Resolvers))
 	dropPolicy := nftables.ChainPolicyDrop
 	acceptPolicy := nftables.ChainPolicyAccept
 	filter := func(name string, hook *nftables.ChainHook, policy *nftables.ChainPolicy) *nftables.Chain {

@@ -47,14 +47,6 @@ func GrantTree(root string, uid, gid uint32) error {
 	})
 }
 
-func GrantInstanceTree(instanceID, root string) error {
-	uid, gid, err := ForInstance(instanceID)
-	if err != nil {
-		return fmt.Errorf("resolve VMM identity: %w", err)
-	}
-	return GrantTree(root, uid, gid)
-}
-
 func hostSealed(entry fs.DirEntry) (bool, error) {
 	if !entry.Type().IsRegular() {
 		return false, nil

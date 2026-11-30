@@ -36,8 +36,7 @@ const (
 )
 
 type PreflightConfig struct {
-	DataDir             string
-	CheckImageFormatter func(context.Context) error
+	DataDir string
 }
 
 type PreflightReport struct {
@@ -56,9 +55,6 @@ type PreflightReport struct {
 
 func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, error) {
 	report := PreflightReport{DataDir: strings.TrimSpace(config.DataDir)}
-	if config.CheckImageFormatter == nil {
-		return report, errors.New("image formatter check is required")
-	}
 	if report.DataDir == "" {
 		return report, errors.New("microvm data dir is required")
 	}
@@ -69,7 +65,7 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 		return report, fmt.Errorf("create microvm data dir %s: %w", report.DataDir, err)
 	}
 	report.checkHost(ctx)
-	report.HostToolsAvailable = report.passes(errors.Join(CheckExt4Tools(), config.CheckImageFormatter(ctx)))
+	report.HostToolsAvailable = report.passes(CheckExt4Tools())
 	return report, nil
 }
 

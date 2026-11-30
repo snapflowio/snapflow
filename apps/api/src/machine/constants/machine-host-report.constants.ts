@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+
 export const MACHINE_HOST_REPORT_LIMITS = {
+	maximumClockSkewMilliseconds: 5 * MILLISECONDS_PER_MINUTE,
 	maximumChecks: 64,
 	maximumCheckNameLength: 64,
 	maximumTextLength: 2_048,

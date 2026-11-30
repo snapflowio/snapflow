@@ -14,9 +14,12 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { AbuseHostnameKind } from '../../abuse/constants/abuse-report.constants';
+import { recordAbuseHostnames } from '../../abuse/queries/abuse-hostname.query';
 import { CloudflareDomainProvider } from '../../cloudflare/services/cloudflare-domain-provider.service';
+import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';
-import { addMilliseconds } from '../../common/utils/time.util';
+import { addDays, addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import {
@@ -30,9 +33,15 @@ import { Exposure } from '../../networking/entities/exposure.entity';
 import { ExposureBackend } from '../../networking/entities/exposure-backend.entity';
 import { ExposureReconciliationQueueService } from '../../networking/services/exposure/exposure-reconciliation-queue.service';
 import type { ManagedCustomHostname } from '../../networking/types/networking.types';
-import { CUSTOM_DOMAIN_RECONCILER } from '../constants/custom-domain.constants';
+import {
+	CUSTOM_DOMAIN_OWNED_ELSEWHERE,
+	CUSTOM_DOMAIN_OWNERSHIP_PENDING,
+	CUSTOM_DOMAIN_RECONCILER,
+	CUSTOM_DOMAIN_VERIFICATION_DAYS,
+} from '../constants/custom-domain.constants';
 import { dueCustomDomains } from '../queries/due-custom-domain.query';
 import { releaseUnverifiedCustomDomains } from '../queries/expired-custom-domain.query';
+import { CustomDomainOwnershipService } from './custom-domain-ownership.service';
 
 const PROVIDER_ERROR_SEPARATOR = '; ';
 const ACTIVE_PROVIDER_STATUS = 'active';
@@ -95,7 +104,8 @@ export class CustomDomainReconcilerService {
 		private readonly entityManager: EntityManager,
 		private readonly provider: CloudflareDomainProvider,
 		private readonly exposureQueue: ExposureReconciliationQueueService,
-		private readonly locks: RedisLockProvider
+		private readonly locks: RedisLockProvider,
+		private readonly ownership: CustomDomainOwnershipService
 	) {}
 
 	async reconcileDue(): Promise<void> {
@@ -136,13 +146,19 @@ export class CustomDomainReconcilerService {
 			id: domain.exposureId,
 		});
 		if (domain.state === CUSTOM_DOMAIN_STATE.DELETING) {
-			await this.provider.remove(
-				domain.providerId,
-				domain.hostname,
-				domain.id,
-				domain.exposureId
-			);
+			if (domain.ownershipVerifiedAt !== null || domain.providerId !== null) {
+				await this.provider.remove(
+					domain.providerId,
+					domain.hostname,
+					domain.id,
+					domain.exposureId
+				);
+			}
 			await this.completeDeletion(domain.id, generation, exposure);
+			return;
+		}
+		if (domain.ownershipVerifiedAt === null) {
+			await this.verifyOwnership(domain, generation);
 			return;
 		}
 		const originHostname = exposure?.originHostname;
@@ -225,15 +241,79 @@ export class CustomDomainReconcilerService {
 		);
 	}
 
+	private async verifyOwnership(
+		domain: CustomDomain,
+		generation: number
+	): Promise<void> {
+		if (!(await this.ownership.published(domain))) {
+			await this.deferDomain(
+				domain.id,
+				generation,
+				CUSTOM_DOMAIN_OWNERSHIP_PENDING
+			);
+			return;
+		}
+		try {
+			await this.entityManager.transactional(
+				async (manager) => {
+					const current = await manager.findOne(
+						CustomDomain,
+						{ id: domain.id },
+						{ lockMode: LockMode.PESSIMISTIC_WRITE }
+					);
+					if (
+						!current ||
+						current.desiredGeneration !== generation ||
+						current.ownershipVerifiedAt !== null
+					)
+						return;
+					const verifiedAt = await databaseNow(manager);
+					manager.assign(current, {
+						ownershipVerifiedAt: verifiedAt,
+						verificationExpiresAt: addDays(
+							verifiedAt,
+							CUSTOM_DOMAIN_VERIFICATION_DAYS
+						),
+						lastError: null,
+						lastSynchronizedAt: null,
+					});
+					await manager.flush();
+					await recordAbuseHostnames(manager, [
+						{
+							hostname: current.hostname,
+							kind: AbuseHostnameKind.CUSTOM_DOMAIN,
+							sandboxId: current.sandboxId,
+							organizationId: current.organizationId,
+							exposureId: current.exposureId,
+						},
+					]);
+				},
+				{ propagation: TransactionPropagation.REQUIRED }
+			);
+		} catch (error) {
+			if (!isUniqueViolation(error)) throw error;
+			await this.deferDomain(
+				domain.id,
+				generation,
+				CUSTOM_DOMAIN_OWNED_ELSEWHERE
+			);
+		}
+	}
+
 	private async deferDomain(
 		domainId: string,
-		generation: number
+		generation: number,
+		reason?: string
 	): Promise<void> {
 		const deferredAt = await databaseNow(this.entityManager);
 		await this.entityManager.nativeUpdate(
 			CustomDomain,
 			{ id: domainId, desiredGeneration: generation },
-			{ updatedAt: deferredAt, lastSynchronizedAt: deferredAt }
+			{
+				updatedAt: deferredAt,
+				lastSynchronizedAt: deferredAt,
+				...(reason === undefined ? {} : { lastError: reason }),
+			}
 		);
 	}
 

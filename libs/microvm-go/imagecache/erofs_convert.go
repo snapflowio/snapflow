@@ -21,21 +21,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 	"time"
 
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/hosttool"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
-	erofsCompression           = "-zlz4"
-	erofsBuildTimestamp        = "-T0"
 	formatterStreamBufferBytes = 1 << 20
-	formatterOutputLimit       = 64 << 10
 	rootfsLayersType           = "layers"
 )
 
@@ -66,61 +61,68 @@ func (f *ErofsFormatter) Convert(ctx context.Context, request ConvertRequest) (C
 	if err != nil {
 		return ConversionReport{}, err
 	}
+	attempts, err := conversionAttempts(layers, f.builder.ContentCapacity())
+	if err != nil {
+		return ConversionReport{}, err
+	}
 	filesystemUUID, err := filesystemUUID(request.Identity)
 	if err != nil {
 		return ConversionReport{}, err
 	}
-	commandContext, cancel := context.WithCancel(ctx)
-	defer cancel()
-	command := exec.CommandContext(commandContext, f.path, f.arguments(filesystemUUID, request.DiskPath)...)
-	command.Env = []string{"TMPDIR=" + request.WorkDir}
-	diagnostics := &boundedBuffer{limit: formatterOutputLimit}
-	command.Stdout, command.Stderr = diagnostics, diagnostics
-	stdin, err := command.StdinPipe()
-	if err != nil {
-		return ConversionReport{}, fmt.Errorf("open mkfs.erofs input: %w", err)
-	}
-	if err := command.Start(); err != nil {
-		return ConversionReport{}, fmt.Errorf("start mkfs.erofs: %w", err)
-	}
-	startedAt := time.Now()
-	report := ConversionReport{}
-	report.Layers, err = streamLayers(stdin, layers, diffIDs)
-	err = errors.Join(err, resourcecleanup.Wrap("close mkfs.erofs input", stdin.Close()))
-	report.StreamDuration = time.Since(startedAt)
-	if err != nil {
-		cancel()
-	}
-	if waitErr := command.Wait(); waitErr != nil {
-		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", hosttool.Failure(waitErr, diagnostics.String())))
+	var report ConversionReport
+	for index, bounds := range attempts {
+		report, err = f.convertWithin(ctx, request, layers, diffIDs, filesystemUUID, bounds)
+		if err == nil || !contentOverflow(err) || index == len(attempts)-1 {
+			break
+		}
+		if removeErr := resourcecleanup.Remove(request.DiskPath, "oversized EROFS attempt"); removeErr != nil {
+			return ConversionReport{}, errors.Join(err, removeErr)
+		}
 	}
 	if err != nil {
 		return ConversionReport{}, err
 	}
-	report.MergeDuration = time.Since(startedAt) - report.StreamDuration
 	if report.DiskBytes, err = alignDiskFile(request.DiskPath); err != nil {
 		return ConversionReport{}, err
 	}
 	return report, nil
 }
 
-func (f *ErofsFormatter) arguments(filesystemUUID, diskPath string) []string {
-	return []string{
-		"--tar=f", "--aufs", "--ovlfs-strip=1", "--quiet",
-		erofsCompression, erofsBuildTimestamp, "--mkfs-time", "-U", filesystemUUID,
-		diskPath,
+func (f *ErofsFormatter) convertWithin(
+	ctx context.Context,
+	request ConvertRequest,
+	layers []gcr.Layer,
+	diffIDs []gcr.Hash,
+	filesystemUUID string,
+	bounds contentBounds,
+) (ConversionReport, error) {
+	startedAt := time.Now()
+	report := ConversionReport{}
+	if _, err := f.builder.BuildErofs(ctx, ErofsBuild{
+		DiskPath: request.DiskPath, WorkDir: request.WorkDir, FilesystemUUID: filesystemUUID,
+		ContentLimit: bounds.stream,
+		Stream: func(output io.Writer) error {
+			var streamErr error
+			report.Layers, streamErr = streamLayers(output, layers, diffIDs, bounds)
+			report.StreamDuration = time.Since(startedAt)
+			return streamErr
+		},
+	}); err != nil {
+		return ConversionReport{}, err
 	}
+	report.MergeDuration = time.Since(startedAt) - report.StreamDuration
+	return report, nil
 }
 
-func streamLayers(output io.Writer, layers []gcr.Layer, diffIDs []gcr.Hash) ([]LayerConversion, error) {
-	buffered := bufio.NewWriterSize(output, formatterStreamBufferBytes)
+func streamLayers(output io.Writer, layers []gcr.Layer, diffIDs []gcr.Hash, bounds contentBounds) ([]LayerConversion, error) {
+	buffered := bufio.NewWriterSize(&boundedWriter{output: output, remaining: bounds.stream}, formatterStreamBufferBytes)
 	flattener := newLayerFlattener(buffered)
 	if err := flattener.writeRoot(); err != nil {
 		return nil, fmt.Errorf("write image root: %w", err)
 	}
 	reports := make([]LayerConversion, 0, len(layers))
 	for index, layer := range layers {
-		report, err := streamLayer(flattener, layer, diffIDs[index])
+		report, err := streamLayer(flattener, layer, diffIDs[index], bounds.layers[index])
 		if err != nil {
 			return nil, fmt.Errorf("layer %d: %w", index, err)
 		}
@@ -135,7 +137,7 @@ func streamLayers(output io.Writer, layers []gcr.Layer, diffIDs []gcr.Hash) ([]L
 	return reports, nil
 }
 
-func streamLayer(flattener *layerFlattener, layer gcr.Layer, diffID gcr.Hash) (report LayerConversion, resultErr error) {
+func streamLayer(flattener *layerFlattener, layer gcr.Layer, diffID gcr.Hash, limit int64) (report LayerConversion, resultErr error) {
 	startedAt := time.Now()
 	digest, err := layer.Digest()
 	if err != nil {
@@ -149,7 +151,7 @@ func streamLayer(flattener *layerFlattener, layer gcr.Layer, diffID gcr.Hash) (r
 	if err != nil {
 		return LayerConversion{}, fmt.Errorf("read layer size: %w", err)
 	}
-	stream, err := openLayer(layer)
+	stream, err := openLayer(layer, limit)
 	if err != nil {
 		return LayerConversion{}, err
 	}
@@ -208,20 +210,4 @@ func filesystemUUID(identity string) (string, error) {
 		return "", fmt.Errorf("derive filesystem UUID: %w", err)
 	}
 	return value.String(), nil
-}
-
-type boundedBuffer struct {
-	limit int
-	data  []byte
-}
-
-func (b *boundedBuffer) Write(content []byte) (int, error) {
-	if remaining := b.limit - len(b.data); remaining > 0 {
-		b.data = append(b.data, content[:min(len(content), remaining)]...)
-	}
-	return len(content), nil
-}
-
-func (b *boundedBuffer) String() string {
-	return string(b.data)
 }

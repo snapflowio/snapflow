@@ -162,6 +162,7 @@ export class SandboxBuildCreateService {
 			);
 
 			const buildInfoSnapshotRef = generateBuildSnapshotRef(
+				organizationId,
 				buildInfo.dockerfileContent,
 				buildInfo.contextHashes
 			);

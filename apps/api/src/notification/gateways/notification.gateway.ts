@@ -40,6 +40,10 @@ import {
 	isOrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
 import { TypedConfigService } from '../../config/services/typed-config.service';
+import {
+	type TrustedProxy,
+	trustedProxyChain,
+} from '../../http/trusted-proxy.config';
 import { FailedAuthenticationLimiter } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
@@ -91,7 +95,7 @@ export class NotificationGateway
 	implements OnGatewayInit, OnModuleInit
 {
 	private readonly logger = new Logger(NotificationGateway.name);
-	private readonly trustedProxy: ReturnType<typeof proxyAddr.compile>;
+	private readonly trustedProxy: TrustedProxy;
 
 	@WebSocketServer()
 	server: Server;
@@ -105,8 +109,8 @@ export class NotificationGateway
 		private readonly failedAuthentication: FailedAuthenticationLimiter
 	) {
 		super();
-		this.trustedProxy = proxyAddr.compile(
-			configService.get('trustedProxyCidrs')
+		this.trustedProxy = trustedProxyChain(
+			configService.get('trustedProxyHops')
 		);
 	}
 

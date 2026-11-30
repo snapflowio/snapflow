@@ -48,6 +48,7 @@ export interface UsageAttestation extends AttestedCharge {
 	computeMillis: bigint;
 	storageMillis: bigint;
 	receiptCount: number;
+	mismatchedReceiptCount: number;
 	attestedQuantities: UsageQuantities;
 }
 
@@ -61,8 +62,12 @@ export function attestUsageWindow(
 	let computeMillis = 0n;
 	let storageMillis = 0n;
 	let receiptCount = 0;
+	let mismatchedReceiptCount = 0;
 	for (const receipt of receipts) {
-		if (!metersWindowAllocation(allocation, receipt)) continue;
+		if (!metersWindowAllocation(allocation, receipt)) {
+			mismatchedReceiptCount += 1;
+			continue;
+		}
 		const overlap = receiptWindowOverlap(receipt, window);
 		computeMillis += overlap.computeMillis;
 		storageMillis += overlap.storageMillis;
@@ -86,6 +91,7 @@ export function attestUsageWindow(
 		computeMillis,
 		storageMillis,
 		receiptCount,
+		mismatchedReceiptCount,
 		attestedQuantities: attested,
 		...attestedCharge(terms, parseQuantityColumns(window), attested),
 	};

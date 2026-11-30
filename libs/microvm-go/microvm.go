@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
@@ -47,7 +46,6 @@ type HostAssets struct {
 	CloudHypervisorPath string
 	KernelPath          string
 	InitrdPath          string
-	MkfsErofsPath       string
 }
 
 type Config struct {
@@ -114,7 +112,6 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 		HostGPU:       config.HostGPU,
 		KernelPath:    filepath.Clean(config.HostAssets.KernelPath),
 		InitrdPath:    filepath.Clean(config.HostAssets.InitrdPath),
-		MkfsErofsPath: filepath.Clean(config.HostAssets.MkfsErofsPath),
 		VMMAssets: vmm.HostAssets{
 			Firecracker:     filepath.Clean(config.HostAssets.FirecrackerPath),
 			CloudHypervisor: filepath.Clean(config.HostAssets.CloudHypervisorPath),
@@ -144,7 +141,6 @@ func validateHostAssets(assets HostAssets) error {
 		{name: "Cloud Hypervisor", value: assets.CloudHypervisorPath},
 		{name: "kernel", value: assets.KernelPath},
 		{name: "initrd", value: assets.InitrdPath},
-		{name: "mkfs.erofs", value: assets.MkfsErofsPath},
 	} {
 		if !filepath.IsAbs(filepath.Clean(strings.TrimSpace(candidate.value))) {
 			return fmt.Errorf("%s path must be absolute", candidate.name)
@@ -165,11 +161,4 @@ func guestBundleRegistry(value string) (*types.Registry, error) {
 		return nil, errors.New("guest bundle registry URL must not include credentials, path, query, or fragment")
 	}
 	return &types.Registry{URL: endpoint.String()}, nil
-}
-
-func ImageFormatterCheck(mkfsErofsPath string) func(context.Context) error {
-	return func(ctx context.Context) error {
-		_, err := imagecache.NewErofsFormatter(ctx, imagecache.ErofsFormatterConfig{Path: mkfsErofsPath})
-		return err
-	}
 }

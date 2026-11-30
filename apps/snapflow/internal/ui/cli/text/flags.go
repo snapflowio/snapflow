@@ -11,7 +11,7 @@ const (
 	FlagProfile        = "deployment profile: production or development"
 	FlagJSON           = "print stable JSON instead of plain text"
 	FlagYes            = "confirm without a prompt"
-	FlagToken          = "enrollment key from the dashboard's Add machine page (also SNAPFLOW_ENROLLMENT_TOKEN)"
+	FlagTokenFile      = "file holding the enrollment key from the dashboard's Add machine page, readable only by its owner; - reads it from standard input"
 	FlagAPIURL         = "control-plane API URL; defaults to the selected profile's API"
 	FlagName           = "machine name shown in the dashboard; defaults to the hostname"
 	FlagChannel        = "release channel to install: stable or beta; defaults to stable"

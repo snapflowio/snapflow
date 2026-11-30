@@ -148,6 +148,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineUsageService,
 	],
 	exports: [
+		DesiredSnapshotSetService,
 		MachineAdministrationService,
 		MachineAssessmentService,
 		MachineControlPolicyService,

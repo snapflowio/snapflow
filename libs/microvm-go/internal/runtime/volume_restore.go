@@ -19,19 +19,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 )
-
-const fsckCorrectedExitCodes = 1 | 2
 
 func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) error {
 	return b.restoreVolumeBackupArtifact(ctx, volumeID, request, true)
@@ -116,34 +111,8 @@ func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir stri
 	}); err != nil {
 		return "", fmt.Errorf("recover volume backup %s: %w", request.Manifest.ArtifactID, err)
 	}
-	if err := validateRecoveredExt4(ctx, rawPath); err != nil {
+	if err := b.filesystems.Repair(ctx, rawPath); err != nil {
 		return "", fmt.Errorf("validate recovered volume filesystem: %w", err)
 	}
 	return rawPath, nil
-}
-
-func validateRecoveredExt4(ctx context.Context, imagePath string) error {
-	fsck, err := ext4.FsckPath()
-	if err != nil {
-		return err
-	}
-
-	if output, runErr := exec.CommandContext(ctx, fsck, "-f", "-y", imagePath).CombinedOutput(); runErr != nil {
-		var exitErr *exec.ExitError
-		if !errors.As(runErr, &exitErr) || exitErr.ExitCode()&^fsckCorrectedExitCodes != 0 {
-			return fsckError(runErr, output)
-		}
-	}
-	if output, runErr := exec.CommandContext(ctx, fsck, "-f", "-n", imagePath).CombinedOutput(); runErr != nil {
-		return fsckError(runErr, output)
-	}
-	return nil
-}
-
-func fsckError(err error, output []byte) error {
-	detail := strings.TrimSpace(string(output))
-	if detail == "" {
-		return err
-	}
-	return fmt.Errorf("%w: %s", err, detail)
 }

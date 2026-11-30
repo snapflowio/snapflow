@@ -111,15 +111,27 @@ func (m *Manager) refreshPool(ctx context.Context) bool {
 	}
 	resolveContext, cancel := context.WithTimeout(ctx, poolResolveTimeout)
 	defer cancel()
-	addresses := resolver.resolvePools(resolveContext)
+	pool := resolver.resolveHosts(resolveContext, miningPoolHosts())
+	resolvers := mergeAddresses(publicResolverAddresses(), resolver.resolveHosts(resolveContext, encryptedDNSHosts()))
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.poolCheckedAt = time.Now()
-	if len(addresses) == 0 || slices.Equal(addresses, m.pool) {
-		return false
+	changed := false
+	if len(pool) > 0 && !slices.Equal(pool, m.pool) {
+		m.pool = pool
+		changed = true
 	}
-	m.pool = addresses
-	return true
+	if !slices.Equal(resolvers, m.resolvers) {
+		m.resolvers = resolvers
+		changed = true
+	}
+	return changed
+}
+
+func mergeAddresses(groups ...[]netip.Addr) []netip.Addr {
+	merged := slices.Concat(groups...)
+	slices.SortFunc(merged, netip.Addr.Compare)
+	return slices.Compact(merged)
 }
 
 func (m *Manager) ensureInspector(ctx context.Context, id, namespace string) error {

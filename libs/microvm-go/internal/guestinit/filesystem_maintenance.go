@@ -1,0 +1,196 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+//go:build linux
+
+package guestinit
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"syscall"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
+	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+)
+
+const (
+	maintenanceScratchMount  = "/scratch"
+	maintenanceScratchFlags  = syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
+	maintenanceFilesystem    = "ext4"
+	temporaryDirectoryEnv    = "TMPDIR="
+	fsckPreenMaximumExit     = 1
+	fsckRepairCorrectedExits = 1 | 2
+	hasJournalFeature        = "has_journal"
+
+	erofsSuperblockOffset = 1024
+	erofsSuperblockBytes  = 40
+	erofsMagic            = 0xE0F5E1E2
+	erofsBlockBitsOffset  = 12
+	erofsBlocksOffset     = 36
+	erofsMinimumBlockBits = 9
+	erofsMaximumBlockBits = 16
+)
+
+func runFilesystemMaintenance(bootStarted time.Time) error {
+	listener, err := control.ListenHostVSock(fsmaintenance.Port)
+	if err != nil {
+		return err
+	}
+	if err := runBootPhase(bootStarted, bootPhaseMaintenance, func() error {
+		return fsmaintenance.Serve(listener, maintainFilesystem)
+	}); err != nil {
+		Log("filesystem maintenance: %v", err)
+	}
+	awaitHostTeardown()
+	return nil
+}
+
+func maintainFilesystem(operation fsmaintenance.Operation, request *http.Request) fsmaintenance.Result {
+	ctx := request.Context()
+	if err := waitForPathContext(ctx, fsmaintenance.TargetDevice, blockDeviceWaitTimeout); err != nil {
+		return fsmaintenance.Result{Error: err.Error()}
+	}
+	var result fsmaintenance.Result
+	switch operation {
+	case fsmaintenance.OperationRepair:
+		result = repairFilesystem(ctx)
+	case fsmaintenance.OperationGrow:
+		result = checkedTool(ctx, fsmaintenance.Resize2fs, fsmaintenance.TargetDevice)
+	case fsmaintenance.OperationAddJournal:
+		result = checkedTool(ctx, fsmaintenance.Tune2fs, "-O", hasJournalFeature, fsmaintenance.TargetDevice)
+	case fsmaintenance.OperationBuildErofs:
+		result = buildErofs(request)
+	}
+	syscall.Sync()
+	return result
+}
+
+func repairFilesystem(ctx context.Context) fsmaintenance.Result {
+	exit, output, err := runTool(ctx, nil, nil, fsmaintenance.E2fsck, "-f", "-y", fsmaintenance.TargetDevice)
+	if err != nil || exit&^fsckRepairCorrectedExits != 0 {
+		return toolFailure("repair the filesystem", exit, output, err)
+	}
+	exit, output, err = runTool(ctx, nil, nil, fsmaintenance.E2fsck, "-f", "-n", fsmaintenance.TargetDevice)
+	if err != nil || exit != 0 {
+		return toolFailure("verify the repaired filesystem", exit, output, err)
+	}
+	return fsmaintenance.Result{}
+}
+
+func checkedTool(ctx context.Context, name string, arguments ...string) fsmaintenance.Result {
+	exit, output, err := runTool(ctx, nil, nil, fsmaintenance.E2fsck, "-f", "-p", fsmaintenance.TargetDevice)
+	if err != nil || exit > fsckPreenMaximumExit {
+		return toolFailure("check the filesystem", exit, output, err)
+	}
+	exit, output, err = runTool(ctx, nil, nil, name, arguments...)
+	if err != nil || exit != 0 {
+		return toolFailure("run "+name, exit, output, err)
+	}
+	return fsmaintenance.Result{}
+}
+
+func buildErofs(request *http.Request) fsmaintenance.Result {
+	filesystemUUID, err := uuid.Parse(request.Header.Get(fsmaintenance.FilesystemUUIDHeader))
+	if err != nil {
+		return fsmaintenance.Result{Error: fmt.Sprintf("invalid filesystem UUID: %v", err)}
+	}
+	if err := mountMaintenanceScratch(request.Context()); err != nil {
+		return fsmaintenance.Result{Error: err.Error()}
+	}
+	exit, output, err := runTool(
+		request.Context(),
+		request.Body,
+		[]string{temporaryDirectoryEnv + maintenanceScratchMount},
+		fsmaintenance.MkfsErofs,
+		fsmaintenance.MkfsErofsTarArguments(filesystemUUID.String(), fsmaintenance.TargetDevice)...,
+	)
+	if err != nil || exit != 0 {
+		return toolFailure("build the EROFS filesystem", exit, output, err)
+	}
+	if _, err := io.Copy(io.Discard, request.Body); err != nil {
+		return fsmaintenance.Result{Error: fmt.Sprintf("drain the root filesystem stream: %v", err)}
+	}
+	imageBytes, err := erofsImageBytes(fsmaintenance.TargetDevice)
+	if err != nil {
+		return fsmaintenance.Result{Error: err.Error()}
+	}
+	return fsmaintenance.Result{ImageBytes: imageBytes}
+}
+
+func mountMaintenanceScratch(ctx context.Context) error {
+	if err := waitForPathContext(ctx, fsmaintenance.ScratchDevice, blockDeviceWaitTimeout); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(maintenanceScratchMount, filemode.PrivateDirectory); err != nil {
+		return fmt.Errorf("create %s: %w", maintenanceScratchMount, err)
+	}
+	return mount(fsmaintenance.ScratchDevice, maintenanceScratchMount, maintenanceFilesystem, maintenanceScratchFlags, "")
+}
+
+func runTool(ctx context.Context, stdin io.Reader, environment []string, name string, arguments ...string) (int, string, error) {
+	command := exec.CommandContext(ctx, fsmaintenance.ToolPath(name), arguments...)
+	command.Stdin = stdin
+	command.Env = environment
+	output := fsmaintenance.NewBoundedOutput()
+	command.Stdout, command.Stderr = output, output
+	err := command.Run()
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode(), output.String(), nil
+	}
+	if err != nil {
+		return 0, output.String(), fmt.Errorf("run %s: %w", name, err)
+	}
+	return 0, output.String(), nil
+}
+
+func toolFailure(action string, exit int, output string, err error) fsmaintenance.Result {
+	if err != nil {
+		return fsmaintenance.Result{Error: fmt.Sprintf("%s: %v", action, err), Output: output}
+	}
+	return fsmaintenance.Result{Error: fmt.Sprintf("%s: exit status %d", action, exit), Output: output}
+}
+
+func erofsImageBytes(device string) (imageBytes int64, returnErr error) {
+	file, err := os.Open(device)
+	if err != nil {
+		return 0, fmt.Errorf("open the EROFS filesystem: %w", err)
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, resourcecleanup.Close(file, "EROFS filesystem"))
+	}()
+	superblock := make([]byte, erofsSuperblockBytes)
+	if _, err := file.ReadAt(superblock, erofsSuperblockOffset); err != nil {
+		return 0, fmt.Errorf("read the EROFS superblock: %w", err)
+	}
+	if binary.LittleEndian.Uint32(superblock) != erofsMagic {
+		return 0, errors.New("mkfs.erofs did not write an EROFS superblock")
+	}
+	blockBits := superblock[erofsBlockBitsOffset]
+	if blockBits < erofsMinimumBlockBits || blockBits > erofsMaximumBlockBits {
+		return 0, fmt.Errorf("EROFS block size bits %d are out of range", blockBits)
+	}
+	return int64(binary.LittleEndian.Uint32(superblock[erofsBlocksOffset:])) << blockBits, nil
+}

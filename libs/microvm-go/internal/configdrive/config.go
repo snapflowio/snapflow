@@ -25,8 +25,13 @@ const (
 	NetworkModeStatic = NetworkMode("static")
 	NetworkModeDHCP   = NetworkMode("dhcp")
 
-	InitModeExec        = "exec"
-	InitModeImageExport = "image-export"
+	InitModeExec                  = "exec"
+	InitModeImageExport           = "image-export"
+	InitModeFilesystemMaintenance = "filesystem-maintenance"
+
+	KernelParameter   = "snapflow.config"
+	InstanceDevice    = "/dev/vdc"
+	MaintenanceDevice = "/dev/vda"
 )
 
 type NetworkMode string

@@ -16,6 +16,7 @@ package network
 
 type Config struct {
 	HostServicePorts []uint16
+	TAPOwner         func(instanceID string) (uid, gid uint32, err error) `json:"-"`
 }
 
 type Allocation struct {

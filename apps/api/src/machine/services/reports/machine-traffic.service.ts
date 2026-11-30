@@ -12,10 +12,15 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { BYTES_PER_GIGABYTE } from '../../../billing/constants/billing.constants';
 import { formatStatementMonth } from '../../../billing/utils/reporting/billing-statement.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineListing } from '../../../marketplace/entities/machine-listing.entity';
 import type { MachineTrafficReportDto } from '../../dto/machine-host-report.dto';
-import { clearPreviousMonthTrafficCaps } from '../../queries/machine-traffic.query';
+import {
+	clearPreviousMonthTrafficCaps,
+	platformObservedTrafficBytes,
+} from '../../queries/machine-traffic.query';
+import { assertTrafficReportPlausible } from '../../utils/reports/machine-host-report.util';
 
 @Injectable()
 export class MachineTrafficService {
@@ -33,6 +38,7 @@ export class MachineTrafficService {
 			);
 			if (!listing) return;
 			const now = await databaseNow(manager);
+			assertTrafficReportPlausible(report, now);
 			const currentMonth = formatStatementMonth(now);
 			if (report.month > currentMonth) return;
 			if (
@@ -42,17 +48,38 @@ export class MachineTrafficService {
 			) {
 				return;
 			}
+			const bytes = await this.monthBytes(manager, listing, report);
 			listing.trafficMonth = report.month;
-			listing.trafficBytes = report.bytes;
+			listing.trafficBytes = bytes.toString();
 			if (report.month !== currentMonth) return;
 			const capReached =
 				listing.monthlyTrafficCapGb !== null &&
-				BigInt(report.bytes) >=
+				bytes >=
 					BigInt(listing.monthlyTrafficCapGb) * BigInt(BYTES_PER_GIGABYTE);
 			listing.trafficCapReachedAt = capReached
 				? (listing.trafficCapReachedAt ?? now)
 				: null;
 		});
+	}
+
+	private async monthBytes(
+		manager: EntityManager,
+		listing: MachineListing,
+		report: MachineTrafficReportDto
+	): Promise<bigint> {
+		const recorded =
+			listing.trafficMonth === report.month && listing.trafficBytes !== null
+				? [BigInt(listing.trafficBytes)]
+				: [];
+		return maxBigInt(
+			BigInt(report.bytes),
+			...recorded,
+			...(await platformObservedTrafficBytes(
+				manager,
+				listing.machineId,
+				report.month
+			))
+		);
 	}
 
 	async resetMonthly(): Promise<void> {

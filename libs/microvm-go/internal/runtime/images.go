@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -28,6 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -79,6 +81,8 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 	if err != nil {
 		return types.ImageInfo{}, fmt.Errorf("read source image metadata: %w", err)
 	}
+	exportDisk := &imageExportDisk{}
+	defer exportDisk.Finish()
 	workDir, err := b.createImageExportWorkspace(instanceID)
 	if err != nil {
 		return types.ImageInfo{}, err
@@ -89,7 +93,13 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 		}
 	}()
 
-	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir, b.archiveRootfsInVM)
+	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir, func(
+		ctx context.Context,
+		source state.InstanceMetadata,
+		destination io.Writer,
+	) (rootfsexport.Archive, error) {
+		return b.archiveRootfsInVM(ctx, source, destination, exportDisk)
+	})
 	if err != nil {
 		return types.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
 	}

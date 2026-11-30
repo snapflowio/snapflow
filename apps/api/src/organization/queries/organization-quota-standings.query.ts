@@ -13,10 +13,17 @@ import {
 	ORGANIZATION_ROLE_SEPARATOR,
 } from '@snapflow/organization-access';
 import { MicroUsd } from '../../common/values/micro-usd.value';
-import { DEPOSITED_EVENT } from '../../settlement/constants/escrow.constants';
+import {
+	DEPOSITED_EVENT,
+	WITHDRAWN_EVENT,
+} from '../../settlement/constants/escrow.constants';
 import type { EscrowIdentity } from '../../settlement/types/escrow.types';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import type { QuotaTierStanding } from '../types/quota-tier.types';
+
+const SIGNED_AMOUNT_SQL = `CASE WHEN event.kind = '${DEPOSITED_EVENT}'
+		     THEN (event.args->>'amount')::numeric
+		     ELSE -(event.args->>'amount')::numeric END`;
 
 interface StandingRow {
 	organizationId: string;
@@ -42,13 +49,13 @@ export async function organizationQuotaStandings(
 		       AND string_to_array(member.role, ?) && ARRAY[?]::text[]
 		       AND (member_user."emailVerified" OR member_user.role = ?)
 		   ) AS "verifiedEmail",
-		   COALESCE(SUM((event.args->>'amount')::numeric), 0)::text AS "lifetimeDeposits",
-		   COALESCE(SUM((event.args->>'amount')::numeric)
-		     FILTER (WHERE event."blockTimestamp" >= ?), 0)::text AS "trailingDeposits"
+		   GREATEST(COALESCE(SUM(${SIGNED_AMOUNT_SQL}), 0), 0)::text AS "lifetimeDeposits",
+		   GREATEST(COALESCE(SUM(${SIGNED_AMOUNT_SQL})
+		     FILTER (WHERE event."blockTimestamp" >= ?), 0), 0)::text AS "trailingDeposits"
 		 FROM organization
 		 LEFT JOIN escrow_event event
 		   ON event."customerOrganizationId" = organization.id
-		  AND event.kind = ?
+		  AND event.kind IN (?, ?)
 		  AND event."processedAt" IS NOT NULL
 		  AND event."chainId" = ?
 		  AND event."contractAddress" = ?
@@ -60,6 +67,7 @@ export async function organizationQuotaStandings(
 			SystemRole.ADMIN,
 			trailingSince,
 			DEPOSITED_EVENT,
+			WITHDRAWN_EVENT,
 			escrow.chainId,
 			escrow.contractAddress,
 			[...organizationIds],

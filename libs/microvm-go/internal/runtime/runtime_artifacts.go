@@ -26,6 +26,9 @@ import (
 
 func (b *Backend) removeInstanceStateDirectories(instanceID string) error {
 	err := os.RemoveAll(b.paths.InstanceDir(instanceID))
+	if err == nil {
+		err = b.jailIdentities.Release(instanceID)
+	}
 	b.refreshInstanceAllocation(instanceID)
 	b.requestSupportDiskSample()
 	return err
@@ -51,4 +54,9 @@ func (b *Backend) cleanupExitedRuntimeArtifacts(ctx context.Context, metadata st
 		return fmt.Errorf("clean exited runtime artifacts for %s: %w", metadata.ID, err)
 	}
 	return nil
+}
+
+func (b *Backend) instanceStateExists(instanceID string) bool {
+	_, err := os.Stat(b.paths.InstanceDir(instanceID))
+	return !errors.Is(err, os.ErrNotExist)
 }

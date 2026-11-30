@@ -64,17 +64,19 @@ func (t *flattenedTree) ensureDirectory(name string, layer int) {
 	}
 	parent, base := splitTreePath(name)
 	t.ensureDirectory(parent, layer)
-	t.nodes[name] = &flattenedNode{directory: true, created: layer, touched: layer}
+	t.nodes[name] = &flattenedNode{directory: true, created: layer}
 	t.childSet(parent)[base] = struct{}{}
 }
 
 func (t *flattenedTree) touch(name string, layer int) {
-	for current := name; ; {
-		t.nodes[current].touched = layer
-		if current == rootPath {
+	t.nodes[name].touched = layer
+	for current := name; current != rootPath; {
+		current, _ = splitTreePath(current)
+		node := t.nodes[current]
+		if node.touched == layer {
 			return
 		}
-		current, _ = splitTreePath(current)
+		node.touched = layer
 	}
 }
 

@@ -1833,7 +1833,7 @@ type CreatedMachineEnrollmentKey struct {
 
 	// InstallCommand The command that installs the host agent on a machine and enrolls it with this key
 	//
-	// Example: curl -fsSL https://snapflow.io/install.sh | sh -s snapflow_enroll_...
+	// Example: curl -fsSL https://snapflow.io/install.sh | SNAPFLOW_ENROLLMENT_TOKEN=snapflow_enroll_... sh
 	InstallCommand string `json:"installCommand"`
 
 	// Key The secret key; it is shown only in this response

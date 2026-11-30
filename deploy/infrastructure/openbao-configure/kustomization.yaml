@@ -4,6 +4,7 @@ namespace: openbao
 resources:
   - job.yaml
   - operator.yaml
+  - network-policy.yaml
 configMapGenerator:
   - name: snapflow-openbao-configure
     files:

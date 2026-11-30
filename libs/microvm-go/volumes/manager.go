@@ -38,14 +38,18 @@ const (
 )
 
 type Manager struct {
-	paths   layout.Paths
-	store   *LocalBlockStore
-	locksMu sync.Mutex
-	locks   map[string]*sync.RWMutex
+	paths       layout.Paths
+	store       *LocalBlockStore
+	filesystems ext4.Maintainer
+	locksMu     sync.Mutex
+	locks       map[string]*sync.RWMutex
 }
 
-func NewManager(paths layout.Paths) *Manager {
-	return &Manager{paths: paths, store: NewLocalBlockStore(paths), locks: make(map[string]*sync.RWMutex)}
+func NewManager(paths layout.Paths, filesystems ext4.Maintainer) *Manager {
+	return &Manager{
+		paths: paths, store: NewLocalBlockStore(paths, filesystems), filesystems: filesystems,
+		locks: make(map[string]*sync.RWMutex),
+	}
 }
 
 func (m *Manager) Ensure(ctx context.Context, request EnsureRequest) (result Volume, returnErr error) {
@@ -161,7 +165,7 @@ func (m *Manager) Attach(ctx context.Context, volumeID string, request AttachReq
 	if err != nil {
 		return MountedVolume{}, fmt.Errorf("attach %s volume device: %w", m.store.Kind(), err)
 	}
-	if err := ext4.EnsureJournal(ctx, diskPath); err != nil {
+	if err := m.filesystems.EnsureJournal(ctx, diskPath); err != nil {
 		slog.WarnContext(ctx, "could not add a journal to the detached volume filesystem", "volume_id", volumeID, "error", err)
 	}
 	volume.Generation = request.Generation
@@ -328,13 +332,13 @@ func (m *Manager) Restore(ctx context.Context, volumeID string, request RestoreR
 	if info.Size() > volumeSize {
 		return fmt.Errorf("restored volume has size %d, larger than the volume size %d", info.Size(), volumeSize)
 	}
-	if err := m.store.Restore(ctx, volumeID, request.Source, info.Size()); err != nil {
-		return fmt.Errorf("restore %s volume data: %w", m.store.Kind(), err)
-	}
 	if info.Size() < volumeSize {
-		if err := m.store.Resize(ctx, volumeID, volumeSize); err != nil {
-			return fmt.Errorf("grow restored %s volume to %d bytes: %w", m.store.Kind(), volumeSize, err)
+		if err := m.filesystems.Grow(ctx, request.Source, volumeSize, nil); err != nil {
+			return fmt.Errorf("grow restored volume image to %d bytes: %w", volumeSize, err)
 		}
+	}
+	if err := m.store.Restore(ctx, volumeID, request.Source, volumeSize); err != nil {
+		return fmt.Errorf("restore %s volume data: %w", m.store.Kind(), err)
 	}
 	volume.UpdatedAt = time.Now().UTC()
 	if err := save(m.paths, volume); err != nil {

@@ -27,6 +27,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/devices"
+	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/host"
@@ -36,6 +37,7 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
+	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/template"
@@ -56,7 +58,6 @@ type Config struct {
 	HostGPU              host.HostGPUInfo
 	KernelPath           string
 	InitrdPath           string
-	MkfsErofsPath        string
 	VMMAssets            vmm.HostAssets
 	Builds               builds.Config
 	Transfers            transferpolicy.Policy
@@ -86,9 +87,11 @@ type Backend struct {
 	vmmBinaries         vmm.Manager
 	networks            *network.Manager
 	networkConfig       network.Config
+	jailIdentities      *jailidentity.Registry
 	gpuDevices          devices.GPUManager
 	snapshots           snapshot.Store
 	volumes             *volumes.Manager
+	filesystems         ext4.Maintainer
 	builds              *builds.Manager
 	transfers           transferpolicy.Policy
 	memory              guestmemory.Policy
@@ -127,21 +130,24 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		hypervisor.HypervisorCloudHypervisor: cloudhypervisor.NewBackend(),
 	}
 	memoryPolicy := guestmemory.DefaultPolicy().Normalize()
-	images, err := newImageStore(ctx, config)
+	networkConfig := network.DefaultConfig()
+	networkConfig.HostServicePorts = config.HostServicePorts
+	jailIdentities, err := jailidentity.OpenRegistry(config.Paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
 	}
-	networkConfig := network.DefaultConfig()
-	networkConfig.HostServicePorts = config.HostServicePorts
+	networkConfig.TAPOwner = func(instanceID string) (uint32, uint32, error) {
+		identity, err := jailIdentities.Assign(instanceID)
+		return identity.UID, identity.GID, err
+	}
 	networkManager := network.NewManager(networkConfig)
 	vmmBinaries, err := vmm.NewManager(config.VMMAssets)
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable host assets: %w", err)
 	}
 	backend := &Backend{
-		prepareSnapshot:     prepareSnapshotDirectory,
+		jailIdentities:      jailIdentities,
 		paths:               config.Paths,
-		images:              images,
 		hypervisors:         hypervisorBackends,
 		hostGPU:             config.HostGPU,
 		kernelPath:          strings.TrimSpace(config.KernelPath),
@@ -151,7 +157,6 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		networkConfig:       networkConfig,
 		gpuDevices:          defaultGPUManager(config.HostGPU, gpuQuarantine(config)),
 		snapshots:           snapshot.NewStore(config.Paths),
-		volumes:             volumes.NewManager(config.Paths),
 		memory:              memoryPolicy,
 		lifecycle:           lifecycle.NewCoordinator(),
 		pendingGPU:          make(map[string][]string),
@@ -166,6 +171,12 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		transfers:           config.Transfers,
 		capacity:            config.Capacity,
 	}
+	backend.prepareSnapshot = backend.prepareSnapshotDirectory
+	backend.filesystems = filesystemMaintainer{backend: backend}
+	backend.volumes = volumes.NewManager(config.Paths, backend.filesystems)
+	if backend.images, err = newImageStore(config, erofsBuilder{backend: backend}); err != nil {
+		return nil, err
+	}
 	backend.templates = template.New(template.Config{
 		Paths:          config.Paths,
 		CacheEntries:   config.TemplateCacheLimit,
@@ -176,7 +187,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	}, templateSeeds{backend: backend})
 	buildConfig := config.Builds
 	buildConfig.HostGateway = network.GatewayIP
-	buildManager, err := builds.NewManager(config.Paths, images, backend, buildConfig, config.Transfers)
+	buildManager, err := builds.NewManager(config.Paths, backend.images, backend, buildConfig, config.Transfers)
 	if err != nil {
 		return nil, fmt.Errorf("initialize isolated builder: %w", err)
 	}
@@ -224,11 +235,8 @@ func limitVMMemory(ctx context.Context) error {
 	return nil
 }
 
-func newImageStore(ctx context.Context, config Config) (*imagecache.ImageStore, error) {
-	formatter, err := imagecache.NewErofsFormatter(ctx, imagecache.ErofsFormatterConfig{Path: config.MkfsErofsPath})
-	if err != nil {
-		return nil, fmt.Errorf("configure EROFS formatter: %w", err)
-	}
+func newImageStore(config Config, builder imagecache.ErofsBuilder) (*imagecache.ImageStore, error) {
+	formatter := imagecache.NewIsolatedErofsFormatter(builder)
 	trustedRegistry, err := registryHost(config.GuestBundleRegistry)
 	if err != nil {
 		return nil, err

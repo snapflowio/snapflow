@@ -24,6 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"golang.org/x/sync/errgroup"
@@ -115,7 +116,7 @@ func (b *Backend) kernelArgsWithPolicy(metadata state.InstanceMetadata, bootPoli
 		"root=/dev/vda",
 		"rootfstype=" + string(guest.FilesystemEROFS),
 		"rootflags=ro",
-		"snapflow.config=/dev/vdc",
+		configdrive.KernelParameter + "=" + configDevicePath(metadata),
 	}
 	capabilities := b.capabilities(metadata.Hypervisor)
 	if bootPolicy.serialConsole {

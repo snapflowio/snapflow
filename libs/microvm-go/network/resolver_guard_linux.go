@@ -113,6 +113,9 @@ func (guard *resolverGuard) answer(writer dns.ResponseWriter, request *dns.Msg) 
 			return failure(request, dns.RcodeNameError)
 		}
 		guard.record(instanceID, question.Name, false)
+		if isEncryptedDNSDomain(question.Name) {
+			return failure(request, dns.RcodeNameError)
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), resolverExchangeTimeout)
 	defer cancel()
@@ -174,14 +177,14 @@ func (guard *resolverGuard) forget(instanceID string) {
 	delete(guard.stats, instanceID)
 }
 
-func (guard *resolverGuard) resolvePools(ctx context.Context) []netip.Addr {
+func (guard *resolverGuard) resolveHosts(ctx context.Context, hosts []string) []netip.Addr {
 	var (
 		mu        sync.Mutex
 		group     sync.WaitGroup
 		failures  []error
 		addresses = make(map[netip.Addr]struct{})
 	)
-	for _, host := range miningPoolHosts() {
+	for _, host := range hosts {
 		group.Go(func() {
 			response, err := exchangeDNS(ctx, guard.upstream, host)
 			mu.Lock()
@@ -195,7 +198,7 @@ func (guard *resolverGuard) resolvePools(ctx context.Context) []netip.Addr {
 	}
 	group.Wait()
 	if len(failures) > 0 {
-		slog.DebugContext(ctx, "some mining pool hosts did not resolve", "error", errors.Join(failures...))
+		slog.DebugContext(ctx, "some blocked hosts did not resolve", "error", errors.Join(failures...))
 	}
 	sorted := make([]netip.Addr, 0, len(addresses))
 	for address := range addresses {

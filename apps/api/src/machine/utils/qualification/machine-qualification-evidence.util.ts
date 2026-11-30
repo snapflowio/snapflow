@@ -9,10 +9,12 @@
 
 import { createPublicKey, verify } from 'node:crypto';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
+import { millisecondsBetween } from '../../../common/utils/time.util';
 import type { Job } from '../../../machine-job/entities/job.entity';
 import {
 	MACHINE_QUALIFICATION_POLICY,
 	MACHINE_QUALIFICATION_REASON,
+	MACHINE_QUALIFICATION_WORK_METRICS,
 } from '../../constants/machine-qualification.constants';
 import type { Machine } from '../../entities/machine.entity';
 import type { MachineQualificationChallenge } from '../../entities/machine-qualification-challenge.entity';
@@ -67,6 +69,9 @@ export function validateQualificationEvidence(
 	) {
 		return MACHINE_QUALIFICATION_REASON.CHECK_FAILED;
 	}
+	if (!workConsistent(context, payload)) {
+		return MACHINE_QUALIFICATION_REASON.WORK_INCONSISTENT;
+	}
 	if (!machine?.identityPublicKey)
 		return MACHINE_QUALIFICATION_REASON.WRONG_KEY;
 	let publicKey: ReturnType<typeof createPublicKey>;
@@ -103,6 +108,27 @@ export function qualificationFailures(
 		(checkId) => !passed.has(checkId)
 	);
 	return failed.length > 0 ? failed : [reason];
+}
+
+function workConsistent(
+	{ challenge, observedAt }: QualificationEvidenceContext,
+	payload: MachineQualificationEvidenceEnvelope['payload']
+): boolean {
+	const metricsMatch = challenge.requestedCheckIds.every((checkId) => {
+		const metric = MACHINE_QUALIFICATION_WORK_METRICS.get(checkId);
+		return (
+			metric === undefined ||
+			payload.metrics[metric] === challenge.workLimits[metric]
+		);
+	});
+	const spentMilliseconds = payload.checkResults.reduce(
+		(total, { durationMs }) => total + durationMs,
+		0
+	);
+	return (
+		metricsMatch &&
+		spentMilliseconds <= millisecondsBetween(challenge.issuedAt, observedAt)
+	);
 }
 
 function bindingReason(

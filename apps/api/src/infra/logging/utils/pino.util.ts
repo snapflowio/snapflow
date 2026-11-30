@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import pino, { TransportSingleOptions } from 'pino';
+import pino, { type SerializedRequest, TransportSingleOptions } from 'pino';
 import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
 import { CustomHeaders } from '../../../common/constants/header.constants';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -34,6 +34,14 @@ const SENSITIVE_HTTP_LOG_PATHS = [
 	'res.body',
 	'res.headers["set-cookie"]',
 ];
+const SENSITIVE_KEY =
+	/token|secret|signature|password|credential|key|code|otp|session|auth|^sig$/i;
+const IDENTIFIER_KEY = /ids?$/i;
+const SENSITIVE_PATH_PARENTS: ReadonlySet<string> = new Set(['access-grants']);
+const QUERY_SEPARATOR = '?';
+const PATH_SEPARATOR = '/';
+const QUERY_PAIR_SEPARATOR = '&';
+const QUERY_VALUE_SEPARATOR = '=';
 const STACK_FRAME_MARKER = 'at ';
 const LINE_BREAK = '\n';
 const CONTEXT_MESSAGE_DETAIL_ARGUMENTS = 3;
@@ -51,6 +59,65 @@ export function getPinoRedaction() {
 		censor: REDACTED_LOG_VALUE,
 		paths: [...SENSITIVE_HTTP_LOG_PATHS],
 	};
+}
+
+export function redactRequestSecrets(request: SerializedRequest): LogContext {
+	return {
+		...request,
+		url: redactedUrl(request.url),
+		query: redactedValue(request.query),
+		params: redactedValue(request.params),
+	};
+}
+
+function redactedSegments(segments: readonly unknown[]): unknown[] {
+	return segments.map((segment, index) => {
+		const parent = segments[index - 1];
+		return typeof parent === 'string' && SENSITIVE_PATH_PARENTS.has(parent)
+			? REDACTED_LOG_VALUE
+			: redactedValue(segment);
+	});
+}
+
+function redactedUrl(url: string): string {
+	const queryStart = url.indexOf(QUERY_SEPARATOR);
+	const path = queryStart < 0 ? url : url.slice(0, queryStart);
+	const redactedPath = redactedSegments(path.split(PATH_SEPARATOR)).join(
+		PATH_SEPARATOR
+	);
+	if (queryStart < 0) return redactedPath;
+	const pairs = url
+		.slice(queryStart + 1)
+		.split(QUERY_PAIR_SEPARATOR)
+		.map((pair) => {
+			const valueStart = pair.indexOf(QUERY_VALUE_SEPARATOR);
+			const key = valueStart < 0 ? pair : pair.slice(0, valueStart);
+			return isSensitiveKey(key)
+				? [key, REDACTED_LOG_VALUE].join(QUERY_VALUE_SEPARATOR)
+				: pair;
+		});
+	return [redactedPath, pairs.join(QUERY_PAIR_SEPARATOR)].join(QUERY_SEPARATOR);
+}
+
+function redactedValue(value: unknown): unknown {
+	if (Array.isArray(value)) return redactedSegments(value);
+	if (!isPlainObject(value)) return value;
+	return Object.fromEntries(
+		Object.entries(value).map(([key, entry]) => [
+			key,
+			isSensitiveKey(key) ? REDACTED_LOG_VALUE : redactedValue(entry),
+		])
+	);
+}
+
+function isSensitiveKey(key: string): boolean {
+	try {
+		const name = decodeURIComponent(key);
+		return SENSITIVE_KEY.test(name) && !IDENTIFIER_KEY.test(name);
+	} catch (error) {
+		if (!(error instanceof URIError)) throw error;
+		return true;
+	}
 }
 
 export function swapMessageAndObject(

@@ -35,6 +35,8 @@ const (
 	paxXattrPrefix   = "SCHILY.xattr."
 	singleLinkCount  = 1
 	xattrNameDivider = "\x00"
+	tarBlockBytes    = 512
+	ustarMaximumSize = 1<<33 - 1
 )
 
 type inodeKey struct {
@@ -43,9 +45,20 @@ type inodeKey struct {
 }
 
 type rootfsArchive struct {
-	root   string
-	writer *tar.Writer
-	links  map[inodeKey]string
+	root      string
+	writer    *tar.Writer
+	links     map[inodeKey]string
+	measuring bool
+	dataBytes int64
+}
+
+type byteCounter struct {
+	written int64
+}
+
+func (counter *byteCounter) Write(content []byte) (int, error) {
+	counter.written += int64(len(content))
+	return len(content), nil
 }
 
 func WriteArchive(root string, destination io.Writer) error {
@@ -53,7 +66,7 @@ func WriteArchive(root string, destination io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("create root filesystem archive compressor: %w", err)
 	}
-	archive := rootfsArchive{root: root, writer: tar.NewWriter(encoder), links: make(map[inodeKey]string)}
+	archive := &rootfsArchive{root: root, writer: tar.NewWriter(encoder), links: make(map[inodeKey]string)}
 	walkErr := filepath.Walk(root, archive.add)
 	if err := errors.Join(walkErr, archive.writer.Close(), encoder.Close()); err != nil {
 		return fmt.Errorf("write root filesystem archive: %w", err)
@@ -61,7 +74,17 @@ func WriteArchive(root string, destination io.Writer) error {
 	return nil
 }
 
-func (archive rootfsArchive) add(path string, info os.FileInfo, walkErr error) error {
+func MeasureArchive(root string) (int64, error) {
+	counter := &byteCounter{}
+	archive := &rootfsArchive{root: root, writer: tar.NewWriter(counter), links: make(map[inodeKey]string), measuring: true}
+	walkErr := filepath.Walk(root, archive.add)
+	if err := errors.Join(walkErr, archive.writer.Close()); err != nil {
+		return 0, fmt.Errorf("measure root filesystem archive: %w", err)
+	}
+	return counter.written + archive.dataBytes, nil
+}
+
+func (archive *rootfsArchive) add(path string, info os.FileInfo, walkErr error) error {
 	if walkErr != nil {
 		return walkErr
 	}
@@ -77,6 +100,9 @@ func (archive rootfsArchive) add(path string, info os.FileInfo, walkErr error) e
 		return err
 	}
 	linked := archive.hardLink(header, info)
+	if archive.measuring {
+		return archive.measure(header)
+	}
 	if err := archive.writer.WriteHeader(header); err != nil {
 		return fmt.Errorf("write tar header %s: %w", path, err)
 	}
@@ -86,7 +112,19 @@ func (archive rootfsArchive) add(path string, info os.FileInfo, walkErr error) e
 	return archive.copyFile(path)
 }
 
-func (archive rootfsArchive) hardLink(header *tar.Header, info os.FileInfo) bool {
+func (archive *rootfsArchive) measure(header *tar.Header) error {
+	if header.Size > ustarMaximumSize {
+		archive.dataBytes += tarBlockBytes
+	}
+	archive.dataBytes += (header.Size + tarBlockBytes - 1) / tarBlockBytes * tarBlockBytes
+	header.Size = 0
+	if err := archive.writer.WriteHeader(header); err != nil {
+		return fmt.Errorf("measure tar header %s: %w", header.Name, err)
+	}
+	return nil
+}
+
+func (archive *rootfsArchive) hardLink(header *tar.Header, info os.FileInfo) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok || !info.Mode().IsRegular() || stat.Nlink <= singleLinkCount {
 		return false
@@ -102,7 +140,7 @@ func (archive rootfsArchive) hardLink(header *tar.Header, info os.FileInfo) bool
 	return false
 }
 
-func (archive rootfsArchive) copyFile(path string) error {
+func (archive *rootfsArchive) copyFile(path string) error {
 	source, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("open archive file %s: %w", path, err)

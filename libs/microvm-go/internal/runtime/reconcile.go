@@ -111,6 +111,7 @@ func (b *Backend) reconcileHostResources(ctx context.Context, recovered *reconci
 	return errors.Join(
 		resourcecleanup.Wrap("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
 		resourcecleanup.Wrap("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),
+		resourcecleanup.Wrap("reconcile VMM identities", b.jailIdentities.Retain(b.instanceStateExists)),
 		resourcecleanup.Wrap(
 			"reconcile instance volumes",
 			b.reconcileVolumeAttachments(ctx, recovered.instances, recovered.quarantined),
@@ -133,9 +134,9 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		}
 		return nil
 	}
-	if isImageExporter(metadata) {
-		if err := b.discardImageExporter(ctx, metadata.ID); err != nil {
-			return fmt.Errorf("reconcile interrupted image exporter: %w", err)
+	if isUtilityVM(metadata) {
+		if err := b.discardUtilityVM(ctx, metadata.ID); err != nil {
+			return fmt.Errorf("reconcile interrupted utility VM: %w", err)
 		}
 		return nil
 	}

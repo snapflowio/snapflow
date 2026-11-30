@@ -156,7 +156,7 @@ func buildRelease(
 	if err != nil {
 		return builtRelease{}, fmt.Errorf("publish development guest release: %w", err)
 	}
-	bundle, lifecycleCLI, err := buildRuntimeBundle(ctx, executor, workspace, workRoot, identity, guestRelease.Reference, mkfsErofs)
+	bundle, lifecycleCLI, err := buildRuntimeBundle(ctx, executor, workspace, workRoot, identity, guestRelease.Reference, filepath.Dir(mkfsErofs))
 	if err != nil {
 		return builtRelease{}, err
 	}
@@ -264,7 +264,7 @@ func buildRuntimeBundle(
 	executor commandExecutor,
 	workspace, workRoot string,
 	identity releaseIdentity,
-	guestRelease, mkfsErofs string,
+	guestRelease, guestTools string,
 ) (string, string, error) {
 	lifecycleCLI := filepath.Join(workRoot, text.Binary)
 	guestInit := filepath.Join(workRoot, "guest-init")
@@ -276,7 +276,7 @@ func buildRuntimeBundle(
 	if err := executor.run(ctx, workspace, buildEnvironment, "go", "build", "-trimpath", "-ldflags=-s -w", "-o", guestInit, "./libs/microvm-go/cmd/guest-init"); err != nil {
 		return "", "", err
 	}
-	if err := executor.run(ctx, workspace, nil, "go", "run", "./libs/microvm-go/cmd/build-initrd", "--init", guestInit, "--output", initrd); err != nil {
+	if err := executor.run(ctx, workspace, nil, "go", "run", "./libs/microvm-go/cmd/build-initrd", "--init", guestInit, "--tools", guestTools, "--output", initrd); err != nil {
 		return "", "", err
 	}
 	downloadedAssets, err := release.FetchAssets(ctx, runtime.GOARCH, filepath.Join(workRoot, "assets"))
@@ -289,7 +289,7 @@ func buildRuntimeBundle(
 		Inputs: release.BundleInputs{
 			Snapflow:        lifecycleCLI,
 			Firecracker:     downloadedAssets.Firecracker,
-			CloudHypervisor: downloadedAssets.CloudHypervisor, MkfsErofs: mkfsErofs, Kernel: downloadedAssets.Kernel, Initrd: initrd,
+			CloudHypervisor: downloadedAssets.CloudHypervisor, Kernel: downloadedAssets.Kernel, Initrd: initrd,
 			Notices: filepath.Join(workspace, "apps", "snapflow", "packaging", "THIRD_PARTY_NOTICES.md"),
 		},
 		OutputRoot: workRoot,

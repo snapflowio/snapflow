@@ -313,7 +313,11 @@ func bindMount(source, target string) error {
 }
 
 func waitForPath(path string, timeout time.Duration) error {
-	waitContext, cancel := context.WithTimeout(context.Background(), timeout)
+	return waitForPathContext(context.Background(), path, timeout)
+}
+
+func waitForPathContext(ctx context.Context, path string, timeout time.Duration) error {
+	waitContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	if err := filewait.Exists(waitContext, path); err != nil {
 		return fmt.Errorf("wait for %s: %w", path, err)

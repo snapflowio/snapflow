@@ -158,6 +158,7 @@ export function createInfrastructureConfig(input: ConfigurationInput) {
 		cloudflareIngress: {
 			apiToken: values.SNAPFLOW_CLOUDFLARE_API_TOKEN,
 			webhookSecret: values.SNAPFLOW_CLOUDFLARE_WEBHOOK_SECRET,
+			dnsTimeoutMilliseconds: values.CUSTOM_DOMAIN_DNS_TIMEOUT_MS,
 		},
 	};
 }

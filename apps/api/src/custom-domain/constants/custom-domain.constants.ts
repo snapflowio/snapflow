@@ -15,9 +15,25 @@ import {
 
 export const CLOUDFLARE_WEBHOOK_AUTH_HEADER = 'cf-webhook-auth';
 
+export const CUSTOM_DOMAIN_OWNERSHIP_DAYS = 2;
+
 export const CUSTOM_DOMAIN_VERIFICATION_DAYS = 7;
 
-export const CUSTOM_DOMAIN_VERIFICATION_EXPIRED = `The domain was not verified within ${CUSTOM_DOMAIN_VERIFICATION_DAYS} days and was released; add it again once its DNS records are in place`;
+export const CUSTOM_DOMAIN_VERIFICATION_EXPIRED =
+	'The domain was not verified in time and was released; add it again once its DNS records are in place';
+
+export const CUSTOM_DOMAIN_OWNERSHIP_RECORD = {
+	namePrefix: '_snapflow-challenge.',
+	valuePrefix: 'snapflow-domain-verification=',
+} as const;
+
+export const CUSTOM_DOMAIN_OWNERSHIP_PENDING =
+	'Waiting for the ownership TXT record; publish it so Snapflow can verify that you control this domain';
+
+export const CUSTOM_DOMAIN_OWNED_ELSEWHERE =
+	'This domain is attached to another Snapflow organization. Remove it there first, then this claim is verified on the next check';
+
+export const CUSTOM_DOMAIN_DNS_TRIES = 2;
 
 export const CUSTOM_DOMAIN_RECONCILER = {
 	expression: CronExpression.EVERY_30_SECONDS,

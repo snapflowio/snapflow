@@ -29,7 +29,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
+	"github.com/snapflowio/microvm-go/internal/exitinfo"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -47,6 +49,7 @@ const (
 	builderStateMountMode     = "rw"
 	builderEnvironmentEntries = 2
 	buildDiskAllocationPrefix = "__build__:"
+	builderLogTailBytes       = 1 << 20
 )
 
 func isInternalBuilder(metadata state.InstanceMetadata) bool {
@@ -269,6 +272,14 @@ func (b *Backend) BuilderLogs(id string) builds.BuilderLogs {
 	}
 }
 
+func (b *Backend) MarkBuilderIdle(id string, reclaim func()) {
+	b.admission.BeginPreemptible(id, reclaim)
+}
+
+func (b *Backend) ClearBuilderIdle(id string) {
+	b.admission.EndPreemptible(id)
+}
+
 func (b *Backend) readBuilder(id string) (state.InstanceMetadata, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, id)
 	if err != nil {
@@ -365,9 +376,9 @@ func applyBuilderNetwork(metadata *state.InstanceMetadata, allocation *network.A
 }
 
 func readLogFile(path string) string {
-	data, err := os.ReadFile(path)
+	data, err := exitinfo.ReadTail(path, builderLogTailBytes)
 	if err != nil {
 		return ""
 	}
-	return string(data)
+	return guestoutput.Text(string(data), builderLogTailBytes)
 }

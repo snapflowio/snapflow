@@ -14,6 +14,7 @@ import { TypedConfigModule } from '../../config/typed-config.module';
 import {
 	getPinoRedaction,
 	getPinoTransport,
+	redactRequestSecrets,
 	swapMessageAndObject,
 } from './utils/pino.util';
 
@@ -30,6 +31,7 @@ import {
 						autoLogging: logConfig.requests.enabled,
 						level: logConfig.level,
 						redact: getPinoRedaction(),
+						serializers: { req: redactRequestSecrets },
 						hooks: {
 							logMethod: swapMessageAndObject,
 						},

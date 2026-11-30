@@ -28,6 +28,7 @@ import (
 
 	systemd "github.com/coreos/go-systemd/v22/dbus"
 	godbus "github.com/godbus/dbus/v5"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -87,7 +88,11 @@ func Place(ctx context.Context, id string, pid int, limits Limits) error {
 	if limits.Tasks > 0 {
 		properties = append(properties, property("TasksMax", limits.Tasks))
 	}
-	properties = append(properties, diskLimits(limits)...)
+	disks, err := diskLimits(limits)
+	if err != nil {
+		return fmt.Errorf("limit the disk IO of microVM %s: %w", id, err)
+	}
+	properties = append(properties, disks...)
 	result := make(chan string, 1)
 	if _, err := connection.StartTransientUnitContext(ctx, ScopeName(id), scopeJobMode, properties, result); err != nil {
 		return fmt.Errorf("create scope for microVM %s: %w", id, err)
@@ -194,17 +199,15 @@ func LimitSliceMemory(ctx context.Context, memoryMaxBytes uint64) error {
 }
 
 func SetDiskWriteLimits(ctx context.Context, id string, limits Limits) error {
+	bandwidth, operations, err := deviceLimits(limits)
+	if err != nil {
+		return err
+	}
 	connection, err := systemd.NewSystemConnectionContext(ctx)
 	if err != nil {
 		return fmt.Errorf("connect to systemd: %w", err)
 	}
 	defer connection.Close()
-	bandwidth := []deviceLimit{}
-	operations := []deviceLimit{}
-	if limits.DiskPath != "" {
-		bandwidth = append(bandwidth, deviceLimit{Path: limits.DiskPath, Limit: limits.DiskBytesPerSecond})
-		operations = append(operations, deviceLimit{Path: limits.DiskPath, Limit: limits.DiskOperationsPerSecond})
-	}
 	if err := connection.SetUnitPropertiesContext(ctx, ScopeName(id), true,
 		property("IOWriteBandwidthMax", bandwidth),
 		property("IOWriteIOPSMax", operations),
@@ -214,16 +217,49 @@ func SetDiskWriteLimits(ctx context.Context, id string, limits Limits) error {
 	return nil
 }
 
-func diskLimits(limits Limits) []systemd.Property {
-	if limits.DiskPath == "" {
-		return nil
+func diskLimits(limits Limits) ([]systemd.Property, error) {
+	bandwidth, operations, err := deviceLimits(limits)
+	if err != nil || len(bandwidth) == 0 {
+		return nil, err
 	}
-	bandwidth := []deviceLimit{{Path: limits.DiskPath, Limit: limits.DiskBytesPerSecond}}
-	operations := []deviceLimit{{Path: limits.DiskPath, Limit: limits.DiskOperationsPerSecond}}
 	return []systemd.Property{
 		property("IOReadBandwidthMax", bandwidth),
 		property("IOWriteBandwidthMax", bandwidth),
 		property("IOReadIOPSMax", operations),
 		property("IOWriteIOPSMax", operations),
+	}, nil
+}
+
+func deviceLimits(limits Limits) ([]deviceLimit, []deviceLimit, error) {
+	paths, err := devicePaths(limits.DiskPaths)
+	if err != nil {
+		return nil, nil, err
 	}
+	bandwidth := make([]deviceLimit, 0, len(paths))
+	operations := make([]deviceLimit, 0, len(paths))
+	for _, path := range paths {
+		bandwidth = append(bandwidth, deviceLimit{Path: path, Limit: limits.DiskBytesPerSecond})
+		operations = append(operations, deviceLimit{Path: path, Limit: limits.DiskOperationsPerSecond})
+	}
+	return bandwidth, operations, nil
+}
+
+func devicePaths(paths []string) ([]string, error) {
+	seen := make(map[uint64]struct{}, len(paths))
+	distinct := make([]string, 0, len(paths))
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		var stat unix.Stat_t
+		if err := unix.Stat(path, &stat); err != nil {
+			return nil, fmt.Errorf("find the device behind %s for its IO limits: %w", path, err)
+		}
+		if _, duplicate := seen[stat.Dev]; duplicate {
+			continue
+		}
+		seen[stat.Dev] = struct{}{}
+		distinct = append(distinct, path)
+	}
+	return distinct, nil
 }

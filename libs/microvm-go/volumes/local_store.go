@@ -35,11 +35,12 @@ const (
 )
 
 type LocalBlockStore struct {
-	paths layout.Paths
+	paths       layout.Paths
+	filesystems ext4.Maintainer
 }
 
-func NewLocalBlockStore(paths layout.Paths) *LocalBlockStore {
-	return &LocalBlockStore{paths: paths}
+func NewLocalBlockStore(paths layout.Paths, filesystems ext4.Maintainer) *LocalBlockStore {
+	return &LocalBlockStore{paths: paths, filesystems: filesystems}
 }
 
 func (store *LocalBlockStore) Kind() string { return LocalBlockStoreKind }
@@ -158,15 +159,9 @@ func (store *LocalBlockStore) Resize(ctx context.Context, volumeID string, targe
 	if targetBytes < info.Size() {
 		return fmt.Errorf("local volume cannot shrink from %d to %d bytes", info.Size(), targetBytes)
 	}
-	if targetBytes > info.Size() {
-		if err := os.Truncate(path, targetBytes); err != nil {
-			return fmt.Errorf("grow local volume image: %w", err)
-		}
-		if err := preallocate(path, targetBytes); err != nil {
-			return err
-		}
-	}
-	if err := ext4.Grow(ctx, path); err != nil {
+	if err := store.filesystems.Grow(ctx, path, targetBytes, func(staging string) error {
+		return preallocate(staging, targetBytes)
+	}); err != nil {
 		return fmt.Errorf("grow volume filesystem: %w", err)
 	}
 	return nil

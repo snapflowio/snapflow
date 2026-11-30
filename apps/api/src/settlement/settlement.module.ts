@@ -72,6 +72,7 @@ import { HostSettlementOutcomeService } from './services/settlements/host-settle
 import { VoucherDelegationService } from './services/vouchers/voucher-delegation.service';
 import { VoucherIssuanceService } from './services/vouchers/voucher-issuance.service';
 import { VoucherSubmissionService } from './services/vouchers/voucher-submission.service';
+import { MemberWalletRevocationService } from './services/wallets/member-wallet-revocation.service';
 import { PaymentWalletService } from './services/wallets/payment-wallet.service';
 import { SanctionsScreeningService } from './services/wallets/sanctions-screening.service';
 import { SiweLinkService } from './services/wallets/siwe-link.service';
@@ -146,6 +147,7 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		HostSettlementOutcomeService,
 		HostSettlementService,
 		MachinePayoutStateService,
+		MemberWalletRevocationService,
 		PaymentChannelReadService,
 		PaymentChannelRefundService,
 		PaymentChannelService,

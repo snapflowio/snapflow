@@ -35,6 +35,9 @@ email:
   replyTo: ""
   requestTimeoutMs: 10000
 
+customDomains:
+  dnsTimeoutMs: 5000
+
 settlement:
   chainId: ""
   escrowAddress: ""

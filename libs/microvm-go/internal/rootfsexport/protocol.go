@@ -15,12 +15,13 @@
 package rootfsexport
 
 const (
-	Port           = 2224
-	Path           = "/v1/export/rootfs"
-	StatusTrailer  = "X-Snapflow-Export-Status"
-	StatusComplete = "complete"
-	ContentType    = "application/zstd"
-	requestHost    = "guest"
+	Port               = 2224
+	Path               = "/v1/export/rootfs"
+	StatusTrailer      = "X-Snapflow-Export-Status"
+	ContentBytesHeader = "X-Snapflow-Export-Content-Bytes"
+	StatusComplete     = "complete"
+	ContentType        = "application/zstd"
+	requestHost        = "guest"
 
 	trailerHeader     = "Trailer"
 	contentTypeHeader = "Content-Type"

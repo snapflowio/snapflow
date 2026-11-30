@@ -36,7 +36,7 @@ const (
 	firstProbeInstance        = probeInstancePrefix + "00000000000a"
 	secondProbeInstance       = probeInstancePrefix + "00000000000b"
 	probeGuestNamespacePrefix = "sfprobe-"
-	probeInternetTarget       = "1.1.1.1:443"
+	probeInternetTarget       = "1.1.1.1:80"
 	probeDialTimeout          = 3 * time.Second
 )
 

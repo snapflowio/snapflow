@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { HttpStatus, Logger } from '@nestjs/common';
 import type { BetterAuthOptions } from 'better-auth';
 import {
 	APIError,
@@ -14,6 +15,8 @@ import {
 	freshSessionMiddleware,
 	getSessionFromCtx,
 } from 'better-auth/api';
+import { RETRY_AFTER_HEADER } from '../../../common/constants/header.constants';
+import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../../infra/database/constants/transaction-retry.constants';
 import {
 	guardOrganizationRequest,
 	handleOrganizationResponse,
@@ -50,6 +53,8 @@ import {
 } from './request-session';
 
 const PASSKEY_MODEL = 'passkey';
+
+const authRequestLogger = new Logger('AuthRequest');
 
 export interface AuthHookDependencies
 	extends OrganizationAuthHookDependencies,
@@ -89,7 +94,24 @@ export function createAuthHooks(
 			}
 		}),
 		after: createAuthMiddleware(async (context) => {
-			if (context.context.returned instanceof APIError) return;
+			const returned = context.context.returned;
+			if (returned instanceof APIError) {
+				logServerError(context.path, returned);
+				if (
+					context.path === AUTH_PATH.API_KEY_DELETE &&
+					returned.statusCode === HttpStatus.INTERNAL_SERVER_ERROR
+				) {
+					return Response.json(AUTH_ERROR.API_KEY_DELETE_BUSY, {
+						status: HttpStatus.SERVICE_UNAVAILABLE,
+						headers: {
+							[RETRY_AFTER_HEADER]: String(
+								TRANSIENT_DATABASE_RETRY_AFTER_SECONDS
+							),
+						},
+					});
+				}
+				return;
+			}
 			if (SECOND_FACTOR_STEP_UP_PATHS.has(context.path)) {
 				await markSecondFactorVerified(context);
 			}
@@ -163,6 +185,14 @@ async function markSecondFactorVerified(
 	await context.context.internalAdapter.updateSession(verified.session.token, {
 		[SECOND_FACTOR_VERIFIED_AT_FIELD]: new Date(),
 	});
+}
+
+function logServerError(path: string, error: APIError): void {
+	if (error.statusCode < HttpStatus.INTERNAL_SERVER_ERROR) return;
+	authRequestLogger.error(
+		`Auth endpoint ${path} failed with ${error.statusCode}: ${error.message}`,
+		error.stack
+	);
 }
 
 function revokedApiKeyId(context: AuthMiddlewareContext): string | null {

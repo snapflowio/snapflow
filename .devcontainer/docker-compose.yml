@@ -70,8 +70,8 @@ services:
         condition: service_healthy
       buildkit:
         condition: service_healthy
-      openbao-proxy:
-        condition: service_healthy
+      openbao-init:
+        condition: service_completed_successfully
       resend:
         condition: service_healthy
       anvil:

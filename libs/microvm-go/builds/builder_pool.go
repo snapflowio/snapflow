@@ -116,7 +116,11 @@ func (pool *builderPool) acquire(ctx context.Context, tenant string, daemonConfi
 			return pool.acquire(ctx, tenant, daemonConfig)
 		}
 		existing.active++
+		wasIdle := existing.active == 1
 		pool.mu.Unlock()
+		if wasIdle {
+			pool.machine.ClearBuilderIdle(existing.id)
+		}
 		return pool.awaitReady(ctx, existing)
 	}
 	evicted := pool.evictLeastRecentlyUsedLocked()
@@ -240,7 +244,7 @@ func (pool *builderPool) ensureStateDisk(ctx context.Context, key string) (strin
 	now := pool.now()
 	err := os.Chtimes(path, now, now)
 	if err == nil {
-		if journalErr := ext4.EnsureJournal(ctx, path); journalErr != nil {
+		if journalErr := pool.machine.EnsureFilesystemJournal(ctx, path); journalErr != nil {
 			slog.WarnContext(ctx, "could not add a journal to the organization builder state disk", "builder", key, "error", journalErr)
 		}
 		return path, nil
@@ -258,14 +262,35 @@ func (pool *builderPool) release(ctx context.Context, builder *warmBuilder, heal
 	pool.mu.Lock()
 	builder.active--
 	builder.lastUsed = pool.now()
-	discard := !healthy && pool.builders[builder.key] == builder
+	pooled := pool.builders[builder.key] == builder
+	discard := !healthy && pooled
 	if discard {
 		delete(pool.builders, builder.key)
 	}
+	idle := pooled && !discard && builder.active == 0 && builder.startErr == nil
 	pool.mu.Unlock()
 	if discard {
 		pool.stop(ctx, builder)
 	}
+	if idle {
+		reclaimContext := context.WithoutCancel(ctx)
+		pool.machine.MarkBuilderIdle(builder.id, func() { go pool.reclaim(reclaimContext, builder) })
+	}
+}
+
+func (pool *builderPool) reclaim(ctx context.Context, builder *warmBuilder) {
+	pool.mu.Lock()
+	idle := pool.builders[builder.key] == builder && builder.active == 0
+	if idle {
+		delete(pool.builders, builder.key)
+	}
+	pool.mu.Unlock()
+	if !idle {
+		pool.machine.ClearBuilderIdle(builder.id)
+		return
+	}
+	slog.InfoContext(ctx, "stopping an idle organization builder to free capacity for a waiting workload", "builder_id", builder.id)
+	pool.stop(ctx, builder)
 }
 
 func (pool *builderPool) stop(ctx context.Context, builder *warmBuilder) {
@@ -276,6 +301,7 @@ func (pool *builderPool) stop(ctx context.Context, builder *warmBuilder) {
 		stopErrors = append(stopErrors, builder.client.Close())
 	}
 	stopErrors = append(stopErrors, pool.machine.StopBuilder(stopContext, builder.id))
+	pool.machine.ClearBuilderIdle(builder.id)
 	if err := errors.Join(stopErrors...); err != nil {
 		slog.Warn("could not stop organization builder", "builder_id", builder.id, "error", err)
 	}

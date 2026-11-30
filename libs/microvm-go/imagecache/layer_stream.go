@@ -33,6 +33,7 @@ import (
 const (
 	sha256Algorithm      = "sha256"
 	layerReadBufferBytes = 1 << 20
+	zstdMaximumWindow    = 128 << 20
 )
 
 type layerCompression uint8
@@ -62,9 +63,10 @@ type layerStream struct {
 	compressed   io.Closer
 	hash         hash.Hash
 	read         int64
+	limit        int64
 }
 
-func openLayer(layer gcr.Layer) (*layerStream, error) {
+func openLayer(layer gcr.Layer, limit int64) (*layerStream, error) {
 	mediaType, err := layer.MediaType()
 	if err != nil {
 		return nil, fmt.Errorf("read layer media type: %w", err)
@@ -78,7 +80,7 @@ func openLayer(layer gcr.Layer) (*layerStream, error) {
 		return nil, fmt.Errorf("open layer blob: %w", err)
 	}
 	buffered := bufio.NewReaderSize(compressed, layerReadBufferBytes)
-	stream := &layerStream{compressed: compressed, hash: sha256.New()}
+	stream := &layerStream{compressed: compressed, hash: sha256.New(), limit: limit}
 	var decompressed io.Reader
 	switch compression {
 	case layerGzip:
@@ -88,7 +90,7 @@ func openLayer(layer gcr.Layer) (*layerStream, error) {
 		}
 		decompressed, stream.decompressor = reader, reader
 	case layerZstd:
-		reader, err := zstd.NewReader(buffered)
+		reader, err := zstd.NewReader(buffered, zstd.WithDecoderMaxWindow(zstdMaximumWindow))
 		if err != nil {
 			return nil, errors.Join(fmt.Errorf("open zstd layer: %w", err), compressed.Close())
 		}
@@ -104,6 +106,9 @@ func openLayer(layer gcr.Layer) (*layerStream, error) {
 func (s *layerStream) Read(buffer []byte) (int, error) {
 	count, err := s.reader.Read(buffer)
 	s.read += int64(count)
+	if s.read > s.limit {
+		return count, fmt.Errorf("%w: more than %d bytes", ErrLayerTooLarge, s.limit)
+	}
 	return count, err
 }
 

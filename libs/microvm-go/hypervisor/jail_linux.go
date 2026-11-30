@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/jail"
 )
 
@@ -74,8 +73,12 @@ func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output *os.File) 
 }
 
 func vmmDiskLimits(cfg VM) jail.Limits {
+	paths := []string{cfg.Jail.Root}
+	for _, disk := range cfg.Disks {
+		paths = append(paths, disk.Path)
+	}
 	return jail.Limits{
-		DiskPath:                cfg.Jail.Root,
+		DiskPaths:               paths,
 		DiskBytesPerSecond:      uint64(cfg.VCPUs) * vmmDiskBytesPerVCPU,
 		DiskOperationsPerSecond: uint64(cfg.VCPUs) * vmmDiskOperationsPerVCPU,
 	}
@@ -91,10 +94,6 @@ func LiftSnapshotWriteLimits(ctx context.Context, cfg VM) (func(context.Context)
 }
 
 func jailSpec(cfg VM, spec LaunchSpec) (jail.Spec, error) {
-	uid, gid, err := jailidentity.ForInstance(cfg.ID)
-	if err != nil {
-		return jail.Spec{}, fmt.Errorf("resolve VMM identity: %w", err)
-	}
 	if err := ensureFiles(cfg.SerialLogPath); err != nil {
 		return jail.Spec{}, err
 	}
@@ -116,7 +115,7 @@ func jailSpec(cfg VM, spec LaunchSpec) (jail.Spec, error) {
 		lockedMemory = uint64(cfg.MemoryBytes) + lockedMemoryMargin
 	}
 	return jail.Spec{
-		ID: cfg.ID, Root: cfg.Jail.Root, UID: uid, GID: gid,
+		ID: cfg.ID, Root: cfg.Jail.Root, UID: cfg.Jail.UID, GID: cfg.Jail.GID,
 		Executable: cfg.HypervisorBin, Arguments: spec.Arguments,
 		ReadOnly: cleanPaths(readOnly), Writable: cleanPaths(writable),
 		Devices: append(baseDevices(), devices...), Sysfs: spec.Sysfs,

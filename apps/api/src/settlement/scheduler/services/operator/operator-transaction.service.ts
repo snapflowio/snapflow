@@ -23,8 +23,10 @@ import {
 	TransactionReceiptNotFoundError,
 } from 'viem';
 import { RELAYER_NONCE_LOCK_NAMESPACE } from '../../../../common/constants/advisory-lock.constants';
+import { SECONDS_PER_HOUR } from '../../../../common/constants/time.constants';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
+import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { lockAdvisoryKey } from '../../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
@@ -32,6 +34,8 @@ import { SettingsService } from '../../../../settings/services/settings.service'
 import { SAFE_BLOCK_TAG } from '../../../constants/escrow.constants';
 import {
 	RELAYER_PREPARED_PARAMETERS,
+	RELAYER_REVERT_LIMIT,
+	RELAYER_SIMULATION_BLOCK_TAG,
 	SETTLEMENT_PUBLIC_CLIENT,
 	SETTLEMENT_RELAYER_WALLET,
 } from '../../../constants/settlement.constants';
@@ -39,7 +43,12 @@ import { ClaimAttempt } from '../../../entities/claim-attempt.entity';
 import { SettlementTransaction } from '../../../entities/settlement-transaction.entity';
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
 import { SettlementTransactionStatus } from '../../../enums/settlement-transaction-status.enum';
+import { RelayRefusedException } from '../../../exceptions/relay-refused.exception';
 import type { RelayerWallet } from '../../../providers/relayer-wallet.provider';
+import {
+	recentHostReverts,
+	recentWalletReverts,
+} from '../../../queries/relayer-reverts.query';
 import { HostPayoutRegistrationService } from '../../../services/payouts/host-payout-registration.service';
 import { HostSettlementOutcomeService } from '../../../services/settlements/host-settlement-outcome.service';
 import { WalletTransactionOutcomeService } from '../../../services/wallets/wallet-transaction-outcome.service';
@@ -111,6 +120,14 @@ export class OperatorTransactionService {
 				'The settlement chain did not price the relayer transaction with EIP-1559 fees'
 			);
 		}
+		await this.assertNotThrottled(subject);
+		await this.client.call({
+			account: this.wallet.account.address,
+			to: call.to,
+			data: call.data,
+			gas: request.gas,
+			blockTag: RELAYER_SIMULATION_BLOCK_TAG,
+		});
 		const { transactionHash, signedTransaction } = await this.entityManager
 			.fork()
 			.transactional(async (manager) => {
@@ -141,6 +158,35 @@ export class OperatorTransactionService {
 			});
 		await this.broadcast(transactionHash, signedTransaction);
 		return transactionHash;
+	}
+
+	private async assertNotThrottled(
+		subject: OperatorTransactionSubject
+	): Promise<void> {
+		const manager = this.entityManager.fork();
+		const escrow = configuredEscrow(this.config);
+		const since = addSeconds(
+			await databaseNow(manager),
+			-RELAYER_REVERT_LIMIT.WINDOW_SECONDS
+		);
+		const reverts = Math.max(
+			subject.hostAddress
+				? await recentHostReverts(manager, escrow, subject.hostAddress, since)
+				: 0,
+			subject.walletTransactionId
+				? await recentWalletReverts(
+						manager,
+						escrow,
+						subject.walletTransactionId,
+						since
+					)
+				: 0
+		);
+		if (reverts >= RELAYER_REVERT_LIMIT.MAXIMUM_REVERTS) {
+			throw new RelayRefusedException(
+				`${reverts} relayed transactions for this account reverted on chain in the last ${RELAYER_REVERT_LIMIT.WINDOW_SECONDS / SECONDS_PER_HOUR} hours; relaying resumes once they age out`
+			);
+		}
 	}
 
 	private async nextNonce(manager: EntityManager): Promise<number> {

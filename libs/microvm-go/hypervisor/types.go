@@ -96,6 +96,8 @@ type VM struct {
 }
 
 type JailPaths struct {
+	UID      uint32
+	GID      uint32
 	Root     string
 	Writable []string
 	ReadOnly []string

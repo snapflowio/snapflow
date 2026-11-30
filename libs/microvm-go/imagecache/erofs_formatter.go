@@ -18,29 +18,52 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
+	"github.com/snapflowio/microvm-go/internal/hosttool"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
 	MinimumErofsUtilsVersion = "1.9.4"
 	erofsVersionTimeout      = 10 * time.Second
 	erofsVersionComponents   = 3
+	temporaryDirectoryEnv    = "TMPDIR="
 )
 
 var erofsVersionPattern = regexp.MustCompile(`\(erofs-utils\)\s+(\d+)\.(\d+)(?:\.(\d+))?`)
+
+type ErofsBuild struct {
+	DiskPath       string
+	WorkDir        string
+	FilesystemUUID string
+	ContentLimit   int64
+	Stream         func(io.Writer) error
+}
+
+type ErofsBuilder interface {
+	BuildErofs(ctx context.Context, build ErofsBuild) (int64, error)
+	ContentCapacity() int64
+}
 
 type ErofsFormatterConfig struct {
 	Path string
 }
 
 type ErofsFormatter struct {
-	path    string
-	version string
+	builder ErofsBuilder
+}
+
+type hostErofsBuilder struct {
+	path string
 }
 
 func NewErofsFormatter(ctx context.Context, cfg ErofsFormatterConfig) (*ErofsFormatter, error) {
@@ -60,15 +83,46 @@ func NewErofsFormatter(ctx context.Context, cfg ErofsFormatterConfig) (*ErofsFor
 	if !supported {
 		return nil, fmt.Errorf("mkfs.erofs %s is erofs-utils %s; at least %s is required", path, version, MinimumErofsUtilsVersion)
 	}
-	return &ErofsFormatter{path: path, version: version}, nil
+	return &ErofsFormatter{builder: hostErofsBuilder{path: path}}, nil
 }
 
-func (f *ErofsFormatter) Path() string {
-	return f.path
+func NewIsolatedErofsFormatter(builder ErofsBuilder) *ErofsFormatter {
+	return &ErofsFormatter{builder: builder}
 }
 
-func (f *ErofsFormatter) Version() string {
-	return f.version
+func (hostErofsBuilder) ContentCapacity() int64 {
+	return streamLimit(maximumImageContentBytes)
+}
+
+func (builder hostErofsBuilder) BuildErofs(ctx context.Context, build ErofsBuild) (int64, error) {
+	commandContext, cancel := context.WithCancel(ctx)
+	defer cancel()
+	command := exec.CommandContext(commandContext, builder.path, fsmaintenance.MkfsErofsTarArguments(build.FilesystemUUID, build.DiskPath)...)
+	command.Env = []string{temporaryDirectoryEnv + build.WorkDir}
+	diagnostics := fsmaintenance.NewBoundedOutput()
+	command.Stdout, command.Stderr = diagnostics, diagnostics
+	stdin, err := command.StdinPipe()
+	if err != nil {
+		return 0, fmt.Errorf("open mkfs.erofs input: %w", err)
+	}
+	if err := command.Start(); err != nil {
+		return 0, fmt.Errorf("start mkfs.erofs: %w", err)
+	}
+	err = errors.Join(build.Stream(stdin), resourcecleanup.Wrap("close mkfs.erofs input", stdin.Close()))
+	if err != nil {
+		cancel()
+	}
+	if waitErr := command.Wait(); waitErr != nil {
+		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", hosttool.Failure(waitErr, diagnostics.String())))
+	}
+	if err != nil {
+		return 0, err
+	}
+	info, err := os.Stat(build.DiskPath)
+	if err != nil {
+		return 0, fmt.Errorf("stat the EROFS image: %w", err)
+	}
+	return info.Size(), nil
 }
 
 func probeErofsUtilsVersion(ctx context.Context, path string) (string, error) {

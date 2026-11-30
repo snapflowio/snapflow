@@ -30,7 +30,7 @@ func LoadActive(installationRoot string, requireRootOwnership bool) (VerifiedRel
 	info, err := os.Lstat(current)
 	if errors.Is(err, os.ErrNotExist) {
 		return VerifiedRelease{}, errors.New(
-			"no active Snapflow release is installed; enroll the machine with `sudo snapflow enroll <key>`",
+			"no active Snapflow release is installed; enroll the machine with `sudo snapflow enroll --token-file -`",
 		)
 	}
 	if err != nil {

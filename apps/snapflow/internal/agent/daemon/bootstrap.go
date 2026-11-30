@@ -81,7 +81,7 @@ func (daemon *Daemon) acquireLease() error {
 }
 
 func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (host.PreflightReport, error) {
-	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory, verified.Assets.MkfsErofs)
+	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory)
 	if err != nil {
 		return host.PreflightReport{}, err
 	}
