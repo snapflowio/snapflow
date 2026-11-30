@@ -27,9 +27,7 @@ concurrency:
 
 env:
   RELEASE_TAG: ${{ inputs.tag }}
-  BUILDKIT_VERSION: v0.31.1
-  BUILDKIT_ADDRESS: unix:///run/snapflow-buildkit/buildkitd.sock
-  BUILDKIT_SBOM_SCANNER: docker.io/docker/buildkit-syft-scanner@sha256:ae4f3b554449e7e25548e7d8ccc029d17357348e30c6e3df01b92bc93654d6a9
+  BUILDKIT_IMAGE: moby/buildkit:v0.31.1@sha256:2caaaf9bc673a82d5b0a87824f8375e6b2b36b55001dad611230516c724e9fba
   GUEST_REPOSITORY: ghcr.io/snapflowio/platform
   SIGNER_IDENTITY: ^https://github\.com/snapflowio/snapflow/\.github/workflows/release\.yml@refs/heads/main$
   SIGNER_ISSUER: https://token.actions.githubusercontent.com
@@ -119,10 +117,8 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-24.04
-            buildkit-sha256: 1fc78750d0c96bdc18799a3c0b551d6807bd4939e8cd79e357823e467451e16e
           - arch: arm64
             runner: ubuntu-24.04-arm
-            buildkit-sha256: a4c9bef205f61c1e4253bdfd196e1db303aca25e8756105d75c6fddfbab7903f
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -132,50 +128,23 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.revision }}
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          go-version-file: go.work
-          cache: false
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build guest platform children with SBOM and provenance
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
-          TARGET_ARCH: ${{ matrix.arch }}
-          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
-          BUILDKIT_SHA256: ${{ matrix.buildkit-sha256 }}
-        run: |
-          archive="${RUNNER_TEMP}/buildkit.tar.gz"
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://github.com/moby/buildkit/releases/download/${BUILDKIT_VERSION}/buildkit-${BUILDKIT_VERSION}.linux-${TARGET_ARCH}.tar.gz"
-          echo "${BUILDKIT_SHA256}  ${archive}" | sha256sum --check --strict
-          mkdir -p "${RUNNER_TEMP}/buildkit"
-          tar --extract --gzip --file "$archive" --directory "${RUNNER_TEMP}/buildkit"
-          buildkit_bin="${RUNNER_TEMP}/buildkit/bin"
-          sudo mkdir -p /run/snapflow-buildkit /var/lib/snapflow-buildkit
-          sudo env "PATH=${buildkit_bin}:${PATH}" "${buildkit_bin}/buildkitd" --addr "$BUILDKIT_ADDRESS" --root /var/lib/snapflow-buildkit &
-          for attempt in $(seq 1 30); do
-            if "${buildkit_bin}/buildctl" --addr "$BUILDKIT_ADDRESS" debug workers; then
-              break
-            fi
-            test "$attempt" -lt 30
-            sleep 1
-          done
-          for component in core desktop-extension benchmark; do
-            "${buildkit_bin}/buildctl" --addr "$BUILDKIT_ADDRESS" build \
-              --frontend dockerfile.v0 \
-              --local context=. \
-              --local dockerfile=. \
-              --opt "filename=images/platform/${component}/Dockerfile" \
-              --opt "platform=linux/${TARGET_ARCH}" \
-              --opt "build-arg:TARGETARCH=${TARGET_ARCH}" \
-              --opt "build-arg:VERSION=${RELEASE_VERSION}" \
-              --opt "attest:provenance=mode=max" \
-              --opt "attest:sbom=generator=${BUILDKIT_SBOM_SCANNER}" \
-              --output "type=image,name=${GUEST_REPOSITORY}:${component}-${RELEASE_VERSION}-${TARGET_ARCH},push=true,oci-mediatypes=true,compression=zstd"
-          done
+          GUEST_VERSION: ${{ needs.prepare.outputs.version }}
+          GUEST_ARCH: ${{ matrix.arch }}
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: guest-platform
 
   guest-release:
     name: Guest release index
