@@ -202,8 +202,4 @@ function startOver() {
 			{/if}
 		</div>
 	{/if}
-	<div
-		class={humanVerification.interactive ? 'mt-6' : undefined}
-		{@attach humanVerification.widget}
-	></div>
 </div>

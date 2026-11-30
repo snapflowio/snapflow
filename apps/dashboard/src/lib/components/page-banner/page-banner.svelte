@@ -11,6 +11,7 @@
 import CircleInfo from '@lucide/svelte/icons/info';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
 import type {
 	PageBannerItem,
 	PageBannerVariant,
@@ -27,6 +28,26 @@ const VARIANT_ICON_CLASS = {
 	default: 'text-(--accent)',
 	destructive: 'text-(--text-error)',
 } as const satisfies Record<PageBannerVariant, string>;
+
+const VARIANT_SURFACE_CLASS = {
+	default: 'border-(--border-subtle) bg-surface-1',
+	destructive: 'border-error-border bg-error-surface',
+} as const satisfies Record<PageBannerVariant, string>;
+
+const VARIANT_MESSAGE_CLASS = {
+	default: 'text-(--text-primary)',
+	destructive: 'text-error-text',
+} as const satisfies Record<PageBannerVariant, string>;
+
+const VARIANT_DESCRIPTION_CLASS = {
+	default: 'text-(--text-subtle)',
+	destructive: 'text-error-text/75',
+} as const satisfies Record<PageBannerVariant, string>;
+
+const VARIANT_TONE = {
+	default: 'info',
+	destructive: 'error',
+} as const satisfies Record<PageBannerVariant, NoticeTone>;
 
 const LIVE_REGIONS = [
 	{ role: 'status', variant: 'default' },
@@ -53,12 +74,14 @@ import {
 	MotionToken,
 	motionDuration,
 } from '#lib/components/ui/motion.ts';
+import { setNoticeTone } from '#lib/components/ui/notice-tone.ts';
 import PageBannerCountdown from './page-banner-countdown.svelte';
 import { pageBanner } from './page-banner-state.svelte.ts';
 
 let { placement = 'page' }: PageBannerProps = $props();
 
 const banner = $derived(pageBanner.current);
+setNoticeTone(() => VARIANT_TONE[banner?.variant ?? 'default']);
 
 $effect(() => {
 	if (placement !== 'page') return undefined;
@@ -76,7 +99,10 @@ function reveal(node: Element) {
 {#snippet card(item: PageBannerItem)}
 	{const Icon = $derived(VARIANT_ICON[item.variant])}
 	<div
-		class="@container flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-(--border-subtle) bg-surface-1 px-6 py-4 text-sm"
+		class={[
+			'@container flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border px-6 py-4 text-sm',
+			VARIANT_SURFACE_CLASS[item.variant],
+		]}
 	>
 		<div class="flex min-w-0 flex-1 items-start gap-3">
 			<Icon
@@ -84,7 +110,7 @@ function reveal(node: Element) {
 				class={['mt-0.5 size-4 shrink-0', VARIANT_ICON_CLASS[item.variant]]}
 			/>
 			<p class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 leading-5">
-				<span class="text-(--text-primary)">{item.message}</span>
+				<span class={VARIANT_MESSAGE_CLASS[item.variant]}>{item.message}</span>
 				{#if item.countdown}
 					<span aria-hidden="true" class="text-(--text-subtle)">
 						{MESSAGE_SEPARATOR}
@@ -92,7 +118,9 @@ function reveal(node: Element) {
 					<PageBannerCountdown countdown={item.countdown} />
 				{/if}
 				{#if item.description}
-					<span class="text-(--text-subtle)">{item.description}</span>
+					<span class={VARIANT_DESCRIPTION_CLASS[item.variant]}>
+						{item.description}
+					</span>
 				{/if}
 			</p>
 		</div>

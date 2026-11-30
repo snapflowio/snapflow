@@ -15,8 +15,9 @@ import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
+import type { NoticeTone } from './notice-tone.ts';
 
-export type NoticeTone = 'info' | 'warning' | 'error' | 'success';
+export type { NoticeTone } from './notice-tone.ts';
 
 export interface NoticeProps {
 	action?: Snippet;
@@ -28,16 +29,40 @@ export interface NoticeProps {
 }
 
 const NOTICE_TONES = {
-	info: { icon: Info, color: 'text-(--text-primary)' },
-	success: { icon: CircleCheck, color: 'text-(--success)' },
-	warning: { icon: TriangleAlert, color: 'text-(--warning)' },
-	error: { icon: CircleAlert, color: 'text-(--destructive)' },
-} as const satisfies Record<NoticeTone, { icon: IconComponent; color: string }>;
+	info: {
+		icon: Info,
+		iconColor: 'text-(--text-primary)',
+		surface: 'border-border bg-surface-1',
+		title: 'text-(--text-primary)',
+	},
+	success: {
+		icon: CircleCheck,
+		iconColor: 'text-(--success)',
+		surface: 'border-border bg-surface-1',
+		title: 'text-(--text-primary)',
+	},
+	warning: {
+		icon: TriangleAlert,
+		iconColor: 'text-(--warning)',
+		surface: 'border-warning-border bg-warning-surface',
+		title: 'text-warning-text',
+	},
+	error: {
+		icon: CircleAlert,
+		iconColor: 'text-(--error)',
+		surface: 'border-error-border bg-error-surface',
+		title: 'text-error-text',
+	},
+} as const satisfies Record<
+	NoticeTone,
+	{ icon: IconComponent; iconColor: string; surface: string; title: string }
+>;
 </script>
 
 <script lang="ts">
 import InfoTooltip from '#lib/components/page/info-tooltip.svelte';
 import { cn } from '#lib/utils/utils.ts';
+import { setNoticeTone } from './notice-tone.ts';
 
 let {
 	action,
@@ -49,19 +74,21 @@ let {
 }: NoticeProps = $props();
 
 const toneStyle = $derived(NOTICE_TONES[tone]);
+setNoticeTone(() => tone);
 </script>
 
 <div
 	role={tone === 'error' ? 'alert' : 'status'}
 	class={cn(
-		'grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-surface-1 px-6 py-4',
+		'grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-2xl border px-6 py-4',
+		toneStyle.surface,
 		action && 'sm:grid-cols-[auto_1fr_auto]',
 		className
 	)}
 >
-	<toneStyle.icon class={cn('size-4 shrink-0', toneStyle.color)} />
+	<toneStyle.icon class={cn('size-4 shrink-0', toneStyle.iconColor)} />
 	<div class="flex min-w-0 items-center gap-1.5">
-		<p class="min-w-0 text-pretty font-medium text-(--text-primary) text-sm">
+		<p class={cn('min-w-0 text-pretty font-medium text-sm', toneStyle.title)}>
 			{#if typeof title === 'string'}
 				{title}
 			{:else}
