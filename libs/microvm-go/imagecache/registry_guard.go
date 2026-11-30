@@ -29,6 +29,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/stallwatch"
 )
 
 const (
@@ -113,5 +114,5 @@ func (g *RegistryGuard) transport() http.RoundTripper {
 		}
 		return guarded.DialContext(ctx, network, address)
 	}
-	return transport
+	return stallwatch.Transport(transport)
 }

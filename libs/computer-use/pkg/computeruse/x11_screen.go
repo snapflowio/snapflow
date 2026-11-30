@@ -18,6 +18,8 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/randr"
@@ -86,14 +88,20 @@ func captureScreen(region *image.Rectangle) (*image.RGBA, error) {
 		return nil, err
 	}
 	defer screen.close()
-	visible := screen.bounds
+	requested := screen.bounds
 	if region != nil {
-		visible = region.Intersect(screen.bounds)
+		requested = *region
 	}
+	img := image.NewRGBA(requested)
+	draw.Draw(img, requested, image.NewUniform(color.RGBA{A: opaqueAlpha}), image.Point{}, draw.Src)
+	visible := requested.Intersect(screen.bounds)
 	if visible.Empty() {
-		return nil, errOffscreenRegion
+		return img, nil
 	}
-	return screen.capture(visible)
+	if err := screen.capture(img, visible); err != nil {
+		return nil, err
+	}
+	return img, nil
 }
 
 func (s *x11Screen) monitors() ([]image.Rectangle, error) {
@@ -132,23 +140,22 @@ func (s *x11Screen) supportsMonitors() (bool, error) {
 		(version.MajorVersion == randrMonitorsMajor && version.MinorVersion >= randrMonitorsMinor), nil
 }
 
-func (s *x11Screen) capture(visible image.Rectangle) (*image.RGBA, error) {
+func (s *x11Screen) capture(img *image.RGBA, visible image.Rectangle) error {
 	reply, err := xproto.GetImage(
 		s.connection, xproto.ImageFormatZPixmap, xproto.Drawable(s.screen.Root),
 		int16(visible.Min.X), int16(visible.Min.Y), uint16(visible.Dx()), uint16(visible.Dy()), x11AllPlanes,
 	).Reply()
 	if err != nil {
-		return nil, fmt.Errorf("read X screen image %v: %w", visible, err)
+		return fmt.Errorf("read X screen image %v: %w", visible, err)
 	}
 	if err := s.requireCapturePixelFormat(reply); err != nil {
-		return nil, err
+		return err
 	}
 	if want := visible.Dx() * visible.Dy() * x11BytesPerPixel; len(reply.Data) < want {
-		return nil, fmt.Errorf("the X screen image holds %d bytes, want %d", len(reply.Data), want)
+		return fmt.Errorf("the X screen image holds %d bytes, want %d", len(reply.Data), want)
 	}
-	img := image.NewRGBA(visible)
 	copyX11Pixels(img, reply.Data, visible)
-	return img, nil
+	return nil
 }
 
 func copyX11Pixels(img *image.RGBA, data []byte, target image.Rectangle) {

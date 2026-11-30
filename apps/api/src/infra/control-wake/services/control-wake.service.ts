@@ -20,6 +20,7 @@ import { Redis } from 'ioredis';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { TransactionCommitHooks } from '../../database/subscribers/transaction-commit-hooks.subscriber';
 import { observeOperation } from '../../logging/utils/operation-observability.util';
+import { REDIS_SUBSCRIBER_OPTIONS } from '../../redis/constants/redis.constants';
 import { CONTROL_WAKE } from '../constants/control-wake.constants';
 
 const CONTROL_WAKE_CHANNEL_PATTERN = `${CONTROL_WAKE.channelPrefix}*`;
@@ -41,7 +42,7 @@ export class ControlWakeService
 		@InjectRedis() private readonly redis: Redis,
 		private readonly commitHooks: TransactionCommitHooks
 	) {
-		this.subscriber = redis.duplicate({ enableReadyCheck: false });
+		this.subscriber = redis.duplicate(REDIS_SUBSCRIBER_OPTIONS);
 		this.subscriber.on('error', (error: Error) => {
 			this.logger.warn(`Redis wake subscriber error: ${error.message}`);
 		});

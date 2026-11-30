@@ -30,22 +30,24 @@ const (
 	sshAccessTimeout             = 10 * time.Second
 	sshHandshakeTimeout          = 30 * time.Second
 	maximumConcurrentConnections = 256
+	maximumChannelsPerConnection = 64
+	grantRecheckInterval         = time.Minute
 	sshLoopbackHost              = "127.0.0.1"
 	loopbackNetwork              = "tcp"
 	gatewayPort                  = 2220
 )
 
 type Service struct {
-	log          *slog.Logger
-	runtime      sandboxruntime.GuestServices
-	client       *control.Client
-	port         int
-	serverConfig *ssh.ServerConfig
-	hostKey      string
-	slots        chan struct{}
-	resolutions  singleflight.Group
-	mu           sync.Mutex
-	listener     net.Listener
+	log         *slog.Logger
+	runtime     sandboxruntime.GuestServices
+	client      *control.Client
+	port        int
+	hostSigner  ssh.Signer
+	hostKey     string
+	slots       chan struct{}
+	resolutions singleflight.Group
+	mu          sync.Mutex
+	listener    net.Listener
 }
 
 func (s *Service) Prepare(ctx context.Context) error {
@@ -82,10 +84,7 @@ func New(hostKeyFile string, runtime sandboxruntime.GuestServices, client *contr
 		port:    gatewayPort,
 		slots:   make(chan struct{}, maximumConcurrentConnections),
 	}
-	service.serverConfig = &ssh.ServerConfig{
-		NoClientAuth: true,
-	}
-	service.serverConfig.AddHostKey(hostKey)
+	service.hostSigner = hostKey
 	service.hostKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostKey.PublicKey())))
 
 	return service, nil

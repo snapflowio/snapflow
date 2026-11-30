@@ -16,11 +16,11 @@ import (
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/computer-use/plugin"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/fs"
 	"github.com/snapflowio/guest/internal/toolbox/git"
 	"github.com/snapflowio/guest/internal/toolbox/lsp"
+	"github.com/snapflowio/guest/internal/toolbox/port"
 	"github.com/snapflowio/guest/internal/toolbox/process"
 	"github.com/snapflowio/guest/internal/toolbox/process/coderun"
 	"github.com/snapflowio/guest/internal/toolbox/process/interpreter"
@@ -59,16 +59,20 @@ func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 	registerSwagger(r)
 
 	r.GET(toolboxapi.VersionPath, s.GetVersion)
-	r.POST(toolboxapi.ExecutePath, process.ExecuteCommand(s.reaper))
+	r.POST(toolboxapi.ExecutePath, process.ExecuteCommand)
 	r.GET("/user-home-dir", s.GetUserHomeDir)
 	r.GET("/work-dir", s.GetWorkDir)
 
 	registerFileRoutes(r.Group("/files"))
 	s.registerProcessRoutes(r.Group("/process"), deps.Interpreter)
-	registerGitRoutes(r.Group("/git"), s.reaper)
-	registerLSPRoutes(r.Group("/lsp"), lsp.NewController(s.logger, s.reaper))
+	registerGitRoutes(r.Group("/git"))
+	registerLSPRoutes(r.Group("/lsp"), lsp.NewController(s.logger))
 	computerUseGroup := r.Group("/computeruse")
 	registerComputerUseRoutes(computerUseGroup, deps.ComputerUse)
+
+	portGroup := r.Group("/port")
+	portGroup.GET("", port.GetPorts)
+	portGroup.GET("/:"+port.PortParameter+"/in-use", port.IsPortInUse)
 
 	r.Group("/proxy").Any("/:"+proxy.PortParameter+"/*", proxy.New(s.logger).Serve)
 	return r
@@ -95,7 +99,7 @@ func registerFileRoutes(group *echo.Group) {
 }
 
 func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController *interpreter.Controller) {
-	group.POST("/code-run", coderun.CodeRun(s.reaper))
+	group.POST("/code-run", coderun.CodeRun)
 
 	sessionController := session.NewSessionController(s.logger, s.sessions)
 	sessionGroup := group.Group("/session")
@@ -110,7 +114,7 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 	sessionGroup.POST("/:sessionId/command/:commandId/input", sessionController.SendInput)
 	sessionGroup.GET("/:sessionId/command/:commandId/logs", sessionController.GetSessionCommandLogs)
 
-	ptyController := pty.NewPTYController(s.logger, s.reaper, s.cfg.WorkDir)
+	ptyController := pty.NewPTYController(s.logger, s.cfg.WorkDir)
 	ptyGroup := group.Group("/pty")
 	ptyGroup.GET("", ptyController.ListPTYSessions)
 	ptyGroup.POST("", ptyController.CreatePTYSession)
@@ -126,9 +130,10 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 	interpreterGroup.GET("/execute", interpreterController.Execute)
 }
 
-func registerGitRoutes(group *echo.Group, reaper *childreap.Reaper) {
+func registerGitRoutes(group *echo.Group) {
 	group.GET("/branches", git.ListBranches)
-	group.GET("/status", git.GetStatus(reaper))
+	group.GET("/history", git.GetCommitHistory)
+	group.GET("/status", git.GetStatus)
 
 	group.POST("/add", git.AddFiles)
 	group.POST("/branches", git.CreateBranch)
@@ -154,6 +159,7 @@ func registerLSPRoutes(group *echo.Group, controller *lsp.Controller) {
 
 func registerComputerUseRoutes(group *echo.Group, lazy *computeruse.LazyComputerUse) {
 	handler := computeruse.Handler{ComputerUse: lazy}
+	group.GET("/status", computeruse.WrapStatusHandler(lazy.GetStatus))
 	routes := group.Group("", computeruse.AvailabilityMiddleware(lazy))
 
 	routes.POST("/start", handler.StartComputerUse)

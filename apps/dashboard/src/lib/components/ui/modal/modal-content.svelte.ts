@@ -8,50 +8,17 @@
  */
 
 import { createContext } from 'svelte';
-import { requestNativeSurfaceOcclusionPreparation } from './modal-native-surface.ts';
-
-interface ModalContentOptions {
-	dismissDisabled: () => boolean;
-	onNativeSurfaceReady: () => void;
-}
 
 export class ModalContentState {
-	nativeSurfaceReady = $state(true);
-	#barrierClaimed = false;
-	readonly #options: ModalContentOptions;
+	readonly #dismissDisabled: () => boolean;
 
-	constructor(options: ModalContentOptions) {
-		this.#options = options;
+	constructor(dismissDisabled: () => boolean) {
+		this.#dismissDisabled = dismissDisabled;
 	}
 
 	get dismissDisabled(): boolean {
-		return this.#options.dismissDisabled();
+		return this.#dismissDisabled();
 	}
-
-	get awaitingNativeSurface(): boolean {
-		return this.#barrierClaimed && !this.nativeSurfaceReady;
-	}
-
-	prepareNativeSurface = (): (() => void) => {
-		let active = true;
-		this.nativeSurfaceReady = false;
-		const preparation = requestNativeSurfaceOcclusionPreparation('modal');
-		this.#barrierClaimed = preparation !== null;
-		if (!preparation) {
-			this.nativeSurfaceReady = true;
-		} else {
-			void preparation.completion.finally(() => {
-				if (!active) return;
-				this.nativeSurfaceReady = true;
-				this.#options.onNativeSurfaceReady();
-			});
-		}
-		return () => {
-			active = false;
-			this.#barrierClaimed = false;
-			preparation?.cancel();
-		};
-	};
 }
 
 const [getModalContent, setModalContent, hasModalContent] =

@@ -15,8 +15,10 @@
 package computeruse
 
 import (
+	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/godbus/dbus/v5"
@@ -28,7 +30,7 @@ const (
 	findCeilingLimit = 5000
 )
 
-func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, filter *plugin.FindAccessibilityNodesRequest) ([]plugin.AccessibilityNode, bool, error) {
+func (c *ComputerUse) findAccessibilityNodes(ctx context.Context, scope A11yScope, filter *plugin.FindAccessibilityNodesRequest) ([]plugin.AccessibilityNode, bool, error) {
 	limit := filter.Limit
 	if limit <= 0 {
 		limit = findDefaultLimit
@@ -42,16 +44,16 @@ func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, filter *plugin.Fin
 		return nil, false, err
 	}
 
-	conn, err := c.connectA11y()
+	conn, err := c.connectA11yContext(ctx)
 	if err != nil {
 		return nil, false, err
 	}
-	root, err := c.resolveScopeRoot(conn, scope, filter.PID)
+	root, err := c.resolveScopeRoot(ctx, conn, scope, filter.PID)
 	if err != nil {
 		return nil, false, err
 	}
 
-	search := &nodeSearch{conn: conn, match: matcher, limit: limit, budget: walkBudget, matches: []plugin.AccessibilityNode{}}
+	search := &nodeSearch{ctx: ctx, conn: conn, match: matcher, limit: limit, budget: walkBudget, matches: []plugin.AccessibilityNode{}}
 	truncated, err := search.walk(root.Sender, root.Path, false)
 	if err != nil {
 		return nil, false, err
@@ -60,6 +62,7 @@ func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, filter *plugin.Fin
 }
 
 type nodeSearch struct {
+	ctx     context.Context
 	conn    *dbus.Conn
 	match   nodePredicate
 	limit   int
@@ -68,18 +71,24 @@ type nodeSearch struct {
 }
 
 func (s *nodeSearch) walk(sender string, path dbus.ObjectPath, ignoreMissing bool) (bool, error) {
-	if s.budget <= 0 {
+	if s.budget <= 0 || s.ctx.Err() != nil {
 		return true, nil
 	}
 	s.budget--
-	node, err := fetchNodeMeta(s.conn, sender, path)
+	node, err := fetchNodeMeta(s.ctx, s.conn, sender, path)
+	if err != nil && s.ctx.Err() != nil {
+		return true, nil
+	}
 	if err != nil {
 		return false, missingNodeError(err, ignoreMissing)
 	}
 	if s.match(node) && s.record(node) {
 		return true, nil
 	}
-	refs, err := getChildren(s.conn, sender, path)
+	refs, err := getChildren(s.ctx, s.conn, sender, path)
+	if err != nil && s.ctx.Err() != nil {
+		return true, nil
+	}
 	if err != nil {
 		return false, missingNodeError(err, ignoreMissing)
 	}
@@ -132,7 +141,7 @@ func buildFilterMatcher(filter *plugin.FindAccessibilityNodesRequest) (nodePredi
 		predicates = append(predicates, nameMatches)
 	}
 	for _, want := range filter.States {
-		predicates = append(predicates, func(node *plugin.AccessibilityNode) bool { return containsStr(node.States, want) })
+		predicates = append(predicates, func(node *plugin.AccessibilityNode) bool { return slices.Contains(node.States, want) })
 	}
 	return func(node *plugin.AccessibilityNode) bool {
 		for _, predicate := range predicates {

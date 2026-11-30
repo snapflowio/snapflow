@@ -7,8 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, toJsonString } from '@bufbuild/protobuf';
+import { create } from '@bufbuild/protobuf';
 import { SandboxSecretsSchema } from '@snapflow/machine-proto';
+import { encodeMachineMessage } from './machine-message.util';
 
 interface SandboxSecretsInput {
 	sandboxId: string;
@@ -18,7 +19,7 @@ interface SandboxSecretsInput {
 }
 
 export function encodeSandboxSecrets(input: SandboxSecretsInput): string {
-	return toJsonString(
+	return encodeMachineMessage(
 		SandboxSecretsSchema,
 		create(SandboxSecretsSchema, {
 			sandboxId: input.sandboxId,

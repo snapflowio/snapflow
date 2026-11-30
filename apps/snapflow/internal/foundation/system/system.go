@@ -69,16 +69,10 @@ func Run(ctx context.Context, stdout, stderr io.Writer, name string, arguments .
 }
 
 func Install(ctx context.Context, stdout, stderr io.Writer) error {
-	changed := false
 	for _, file := range installedFiles() {
-		updated, err := installFile(file)
-		if err != nil {
+		if err := installFile(file); err != nil {
 			return err
 		}
-		changed = changed || updated
-	}
-	if !changed {
-		return nil
 	}
 	if err := systemd.Reload(ctx); err != nil {
 		return fmt.Errorf("apply Snapflow system files: %w", err)
@@ -114,24 +108,24 @@ func Remove(ctx context.Context) ([]string, error) {
 	return removed, nil
 }
 
-func installFile(file installedFile) (bool, error) {
+func installFile(file installedFile) error {
 	contents, err := files.ReadFile(path.Join("files", file.source))
 	if err != nil {
-		return false, fmt.Errorf("read embedded %s: %w", file.source, err)
+		return fmt.Errorf("read embedded %s: %w", file.source, err)
 	}
 	destination := file.destination
 	current, err := os.ReadFile(destination)
 	if err == nil && bytes.Equal(current, contents) {
-		return false, nil
+		return nil
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return false, fmt.Errorf("read %s: %w", destination, err)
+		return fmt.Errorf("read %s: %w", destination, err)
 	}
 	if err := os.MkdirAll(filepath.Dir(destination), directoryMode); err != nil {
-		return false, fmt.Errorf("create %s: %w", filepath.Dir(destination), err)
+		return fmt.Errorf("create %s: %w", filepath.Dir(destination), err)
 	}
 	if err := atomicfile.WriteFile(destination, contents, fileMode); err != nil {
-		return false, fmt.Errorf("write %s: %w", destination, err)
+		return fmt.Errorf("write %s: %w", destination, err)
 	}
-	return true, nil
+	return nil
 }

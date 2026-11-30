@@ -57,7 +57,7 @@ import {
 	type QueryKey,
 	queryOptions,
 } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import type { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { collectCursorPages } from '#lib/api/client/cursor-pagination.ts';
 
 const SANDBOX_REFRESH_INTERVAL_MILLISECONDS = 15_000;
@@ -221,27 +221,32 @@ export function sandboxNetworkPolicyMutationOptions(sandboxId: string) {
 	);
 }
 
-export function forkSandboxMutationOptions(sandboxId: string) {
+export function forkSandboxMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
 	return sandboxActionOptions(
 		sandboxId,
-		(body: ForkSandbox) =>
-			forkSandbox({
-				path: { sandboxIdOrName: sandboxId },
-				body,
-				headers: idempotencyHeaders(),
-			}),
+		(body: ForkSandbox) => {
+			const request = { path: { sandboxIdOrName: sandboxId }, body };
+			return submission.send(request, (headers) =>
+				forkSandbox({ ...request, headers })
+			);
+		},
 		'Sandbox fork created'
 	);
 }
 
-export function sandboxSnapshotMutationOptions(sandboxId: string) {
-	return sandboxActionOptions(sandboxId, (body: CreateSandboxSnapshot) =>
-		createSandboxSnapshot({
-			path: { sandboxIdOrName: sandboxId },
-			body,
-			headers: idempotencyHeaders(),
-		})
-	);
+export function sandboxSnapshotMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
+	return sandboxActionOptions(sandboxId, (body: CreateSandboxSnapshot) => {
+		const request = { path: { sandboxIdOrName: sandboxId }, body };
+		return submission.send(request, (headers) =>
+			createSandboxSnapshot({ ...request, headers })
+		);
+	});
 }
 
 export function collectSandboxForks(
@@ -268,14 +273,18 @@ export async function fetchSandboxAncestors(
 		.data;
 }
 
-export function sandboxBackupMutationOptions(sandboxId: string) {
+export function sandboxBackupMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
 	return sandboxActionOptions(
 		sandboxId,
-		() =>
-			createBackup({
-				path: { sandboxIdOrName: sandboxId },
-				headers: idempotencyHeaders(),
-			}),
+		() => {
+			const path = { sandboxIdOrName: sandboxId };
+			return submission.send(path, (headers) =>
+				createBackup({ path, headers })
+			);
+		},
 		'Backup creation started'
 	);
 }

@@ -30,13 +30,23 @@ const (
 	maximumEphemeralPortBindAttempts = 16
 )
 
-var errUnverifiedAddress = errors.New("tunnel client address is not verified")
+var (
+	errUnverifiedAddress  = errors.New("tunnel client address is not verified")
+	errQUICListenerClosed = errors.New("QUIC tunnel listener closed")
+)
+
+type quicAccept struct {
+	connection *quic.Conn
+	err        error
+}
 
 type Listener struct {
 	listener   *quic.Listener
 	transport  *quic.Transport
 	packetConn *net.UDPConn
 	http2      *http2Listener
+	accepted   chan quicAccept
+	done       chan struct{}
 	closeOnce  sync.Once
 	closeErr   error
 }
@@ -66,12 +76,31 @@ func Listen(
 			packetConn.Close(),
 		)
 	}
-	return &Listener{
+	result := &Listener{
 		listener:   listener,
 		transport:  quicTransport,
 		packetConn: packetConn,
 		http2:      serveHTTP2(tcpListener, secured, config, handshakes),
-	}, nil
+		accepted:   make(chan quicAccept),
+		done:       make(chan struct{}),
+	}
+	go result.acceptQUIC(context.WithoutCancel(ctx))
+	return result, nil
+}
+
+func (listener *Listener) acceptQUIC(ctx context.Context) {
+	defer close(listener.accepted)
+	for {
+		connection, err := listener.listener.Accept(ctx)
+		select {
+		case listener.accepted <- quicAccept{connection: connection, err: err}:
+		case <-listener.done:
+			return
+		}
+		if err != nil {
+			return
+		}
+	}
 }
 
 func newQUICTransport(
@@ -154,17 +183,6 @@ func listenTransportSockets(
 }
 
 func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
-	type quicResult struct {
-		connection *quic.Conn
-		err        error
-	}
-	acceptContext, cancel := context.WithCancel(ctx)
-	defer cancel()
-	quicResults := make(chan quicResult, 1)
-	go func() {
-		connection, err := listener.listener.Accept(acceptContext)
-		quicResults <- quicResult{connection: connection, err: err}
-	}()
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -178,7 +196,10 @@ func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
 			return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
 		}
 		return nil, errors.New("HTTP/2 tunnel listener stopped")
-	case result := <-quicResults:
+	case result, open := <-listener.accepted:
+		if !open {
+			return nil, errQUICListenerClosed
+		}
 		if result.err != nil {
 			return nil, fmt.Errorf("accept QUIC session: %w", result.err)
 		}
@@ -188,6 +209,7 @@ func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
 
 func (listener *Listener) Close() error {
 	listener.closeOnce.Do(func() {
+		close(listener.done)
 		listener.closeErr = errors.Join(
 			listener.listener.Close(),
 			listener.http2.close(),

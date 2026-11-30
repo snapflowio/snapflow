@@ -20,13 +20,19 @@ import {
 	idempotencyHeaders,
 } from '#lib/api/client/api-client.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
-import { SECONDS_PER_MINUTE } from '#lib/utils/format.ts';
+import {
+	MILLISECONDS_PER_MINUTE,
+	SECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
 
 const SANDBOX_ACCESS_SESSION_DURATION_MINUTES = 60;
 const REDEEMED_GRANT_RESPONSE_TYPE: ResponseType = 'opaqueredirect';
 
 const SANDBOX_ACCESS_SESSION_DURATION_SECONDS =
 	SANDBOX_ACCESS_SESSION_DURATION_MINUTES * SECONDS_PER_MINUTE;
+
+export const SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS =
+	SANDBOX_ACCESS_SESSION_DURATION_MINUTES * MILLISECONDS_PER_MINUTE;
 
 type SandboxAccessTarget = Pick<Sandbox, 'id'>;
 

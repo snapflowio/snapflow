@@ -40,6 +40,27 @@ export const databaseEnvironment = defineEnvironment(
 			description:
 				'Milliseconds to wait for a new database connection before failing.',
 		}),
+		DATABASE_STATEMENT_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('30000'),
+			{
+				description:
+					'Milliseconds a single application statement may run before Postgres cancels it.',
+			}
+		),
+		DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('60000'),
+			{
+				description:
+					'Milliseconds an application transaction may sit idle before Postgres ends its session and releases its locks.',
+			}
+		),
+		DATABASE_LOCK_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('10000'),
+			{
+				description:
+					'Milliseconds an application statement waits for a row, table or advisory lock before it fails.',
+			}
+		),
 		DATABASE_MIGRATION_LOCK_TIMEOUT_MS: environmentVariable(
 			positiveIntegerText(),
 			{

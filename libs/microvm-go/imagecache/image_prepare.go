@@ -33,15 +33,11 @@ func preparationKey(repository, digest string) string {
 
 func (s *ImageStore) prepareOnce(ctx context.Context, key string, prepare func(context.Context) (ImageRecord, error)) (ImageRecord, error) {
 	results := s.flights.DoChan(key, func() (any, error) {
-		select {
-		case s.slots <- struct{}{}:
-		case <-ctx.Done():
-			return ImageRecord{}, fmt.Errorf("wait to prepare image: %w", ctx.Err())
-		}
+		s.slots <- struct{}{}
 		defer func() { <-s.slots }()
 		s.releases.RLock()
 		defer s.releases.RUnlock()
-		return prepare(ctx)
+		return prepare(context.WithoutCancel(ctx))
 	})
 	select {
 	case <-ctx.Done():

@@ -105,6 +105,7 @@ type InstanceMetadata struct {
 	TemplateSeed             bool                          `json:"templateSeed,omitempty"`
 	TemplateKey              string                        `json:"templateKey,omitempty"`
 	BuildTenant              string                        `json:"buildTenant,omitempty"`
+	ImageExportSource        string                        `json:"imageExportSource,omitempty"`
 	WorkloadInitialized      bool                          `json:"workloadInitialized,omitempty"`
 	RestartPolicy            *restartpolicy.Policy         `json:"restartPolicy,omitempty"`
 	RestartStatus            restartpolicy.Status          `json:"restartStatus,omitempty"`
@@ -175,6 +176,9 @@ func ReadInstanceMetadata(paths layout.Paths, id string) (InstanceMetadata, erro
 	var metadata InstanceMetadata
 	if err := json.Unmarshal(data, &metadata); err != nil {
 		return InstanceMetadata{}, fmt.Errorf("decode instance metadata %s: %w", id, err)
+	}
+	if err := upgradeLegacyRestartPolicy(data, &metadata); err != nil {
+		return InstanceMetadata{}, fmt.Errorf("upgrade instance metadata %s: %w", id, err)
 	}
 	return metadata, nil
 }

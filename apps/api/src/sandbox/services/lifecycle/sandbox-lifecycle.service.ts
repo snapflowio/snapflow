@@ -155,20 +155,21 @@ export class SandboxLifecycleService {
 			throw new StateChangeInProgressException();
 		}
 
-		if (await hasActiveForkChild(this.entityManager, sandbox.id)) {
-			throw new BadRequestException(
-				apiError(
-					SandboxErrorCode.HAS_FORKS,
-					'The sandbox has active forks. Delete its forks first, then delete the sandbox.'
-				)
-			);
-		}
-
 		const updatedSandbox = await this.sandboxRepository.updateWhere(
 			sandbox.id,
 			{
 				updateData: Sandbox.getSoftDeleteUpdate(sandbox),
 				whereCondition: { pending: sandbox.pending, state: sandbox.state },
+				assertLocked: async (manager) => {
+					if (await hasActiveForkChild(manager, sandbox.id)) {
+						throw new BadRequestException(
+							apiError(
+								SandboxErrorCode.HAS_FORKS,
+								'The sandbox has active forks. Delete its forks first, then delete the sandbox.'
+							)
+						);
+					}
+				},
 			}
 		);
 

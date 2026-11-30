@@ -22,6 +22,7 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 	microvmtypes "github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
@@ -96,18 +97,13 @@ func (c *Collector) Collect(ctx context.Context) (*readiness.HostMetrics, error)
 	defer cancel()
 
 	for {
-		select {
-		case <-timeoutCtx.Done():
-			return nil, errors.New("timeout collecting metrics")
-		default:
-			metrics, err := c.collect(timeoutCtx)
-			if err != nil {
-				c.log.DebugContext(ctx, "Failed to collect metrics", "error", err)
-				time.Sleep(metricsRetryInterval)
-				continue
-			}
-
+		metrics, err := c.collect(timeoutCtx)
+		if err == nil {
 			return metrics, nil
+		}
+		c.log.DebugContext(ctx, "Failed to collect metrics", "error", err)
+		if !reconnect.Wait(timeoutCtx, metricsRetryInterval) {
+			return nil, fmt.Errorf("collect host metrics: %w", errors.Join(timeoutCtx.Err(), err))
 		}
 	}
 }
@@ -178,6 +174,7 @@ func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error)
 }
 
 func (c *Collector) snapshotCPUUsage(ctx context.Context) {
+	c.recordCPUUsage(ctx)
 	ticker := time.NewTicker(sampleInterval)
 	defer ticker.Stop()
 
@@ -187,21 +184,25 @@ func (c *Collector) snapshotCPUUsage(ctx context.Context) {
 			c.log.InfoContext(ctx, "CPU usage snapshotting stopped")
 			return
 		case <-ticker.C:
-			cpuPercent, err := cpu.PercentWithContext(ctx, 0, false)
-			if err != nil {
-				c.log.WarnContext(ctx, "Failed to collect next CPU usage ring", "error", err)
-				continue
-			}
-
-			c.cpuMutex.Lock()
-			c.cpuRing.Value = CPUSnapshot{
-				timestamp:  time.Now(),
-				cpuPercent: cpuPercent[0],
-			}
-			c.cpuRing = c.cpuRing.Next()
-			c.cpuMutex.Unlock()
+			c.recordCPUUsage(ctx)
 		}
 	}
+}
+
+func (c *Collector) recordCPUUsage(ctx context.Context) {
+	cpuPercent, err := cpu.PercentWithContext(ctx, 0, false)
+	if err != nil {
+		c.log.WarnContext(ctx, "Failed to collect next CPU usage ring", "error", err)
+		return
+	}
+	if len(cpuPercent) == 0 {
+		c.log.WarnContext(ctx, "CPU usage sample is empty")
+		return
+	}
+	c.cpuMutex.Lock()
+	c.cpuRing.Value = CPUSnapshot{timestamp: time.Now(), cpuPercent: cpuPercent[0]}
+	c.cpuRing = c.cpuRing.Next()
+	c.cpuMutex.Unlock()
 }
 
 func (c *Collector) collectCPUUsageAverage() (float64, error) {
@@ -211,7 +212,7 @@ func (c *Collector) collectCPUUsageAverage() (float64, error) {
 	c.cpuMutex.RLock()
 	defer c.cpuMutex.RUnlock()
 
-	c.cpuRing.Do(func(x interface{}) {
+	c.cpuRing.Do(func(x any) {
 		if x != nil {
 			snapshot, ok := x.(CPUSnapshot)
 			if !ok {
@@ -224,13 +225,14 @@ func (c *Collector) collectCPUUsageAverage() (float64, error) {
 	})
 
 	if count == 0 {
-		return -1.0, errors.New("host CPU metrics are not yet available")
+		return 0, errors.New("host CPU metrics are not yet available")
 	}
 
 	return total / float64(count), nil
 }
 
 func (c *Collector) snapshotAllocatedResources(ctx context.Context) {
+	c.recordAllocatedResources(ctx)
 	ticker := time.NewTicker(sampleInterval)
 	defer ticker.Stop()
 

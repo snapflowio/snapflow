@@ -16,8 +16,13 @@ import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { allConditions } from '../../common/utils/pagination/filter-conditions.util';
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
+import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { organizationNotFound } from '../../organization/utils/organization-error.util';
+import {
+	activeSuspensionFilter,
+	inactiveSuspensionFilter,
+} from '../../organization/utils/organization-suspension.util';
 import {
 	AdminOrganizationDto,
 	type AdminOrganizationListQueryDto,
@@ -40,14 +45,25 @@ const PERSONAL_BY_TYPE = {
 	[AdminOrganizationType.TEAM]: false,
 } as const satisfies Record<AdminOrganizationType, boolean>;
 
-const STATUS_FILTERS = {
-	[AdminOrganizationStatus.ACTIVE]: { deletedAt: null, suspended: false },
-	[AdminOrganizationStatus.SUSPENDED]: { deletedAt: null, suspended: true },
-	[AdminOrganizationStatus.DELETED]: { deletedAt: { $ne: null } },
-} as const satisfies Record<AdminOrganizationStatus, FilterQuery<Organization>>;
+function statusFilters(
+	now: Date
+): Record<AdminOrganizationStatus, FilterQuery<Organization>> {
+	return {
+		[AdminOrganizationStatus.ACTIVE]: {
+			deletedAt: null,
+			...inactiveSuspensionFilter(now),
+		},
+		[AdminOrganizationStatus.SUSPENDED]: {
+			deletedAt: null,
+			...activeSuspensionFilter(now),
+		},
+		[AdminOrganizationStatus.DELETED]: { deletedAt: { $ne: null } },
+	};
+}
 
 function organizationFilter(
-	query: AdminOrganizationListQueryDto
+	query: AdminOrganizationListQueryDto,
+	now: Date
 ): FilterQuery<Organization> {
 	const conditions: FilterQuery<Organization>[] = [];
 	const search = query.query?.trim();
@@ -63,8 +79,9 @@ function organizationFilter(
 		});
 	}
 	if (query.statuses?.length) {
+		const filters = statusFilters(now);
 		conditions.push({
-			$or: query.statuses.map((status) => STATUS_FILTERS[status]),
+			$or: query.statuses.map((status) => filters[status]),
 		});
 	}
 	return allConditions(conditions);
@@ -82,7 +99,7 @@ export class AdminOrganizationService {
 	): Promise<AdminOrganizationPageDto> {
 		const order = QUERY_ORDERS[query.order];
 		const page = await findCursorPage(this.entityManager, Organization, {
-			where: organizationFilter(query),
+			where: organizationFilter(query, await databaseNow(this.entityManager)),
 			orderBy: { [SORT_PROPERTIES[query.sort]]: order, id: order },
 			limit: query.limit,
 			cursor: query.cursor,

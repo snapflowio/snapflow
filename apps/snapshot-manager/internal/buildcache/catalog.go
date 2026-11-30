@@ -21,8 +21,6 @@ import (
 	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
-type blobSet map[digest.Digest]struct{}
-
 type cacheEntry struct {
 	organization string
 	repository   string
@@ -67,15 +65,31 @@ func listCaches(ctx context.Context, opened registrystore.Store) ([]cacheEntry, 
 }
 
 func cacheLastUsed(ctx context.Context, driver storagedriver.StorageDriver, repository string) (time.Time, error) {
-	info, err := driver.Stat(ctx, registrystore.TagLinkPath(repository, cacheTag))
-	var missing storagedriver.PathNotFoundError
-	if errors.As(err, &missing) {
-		return time.Time{}, nil
-	}
+	modified, _, err := registrystore.ModifiedAt(ctx, driver, registrystore.TagLinkPath(repository, cacheTag))
 	if err != nil {
 		return time.Time{}, fmt.Errorf("inspect build cache %s: %w", repository, err)
 	}
-	return info.ModTime(), nil
+	return modified, nil
+}
+
+func currentReferences(ctx context.Context, repository distribution.Repository) (registrystore.DigestSet, error) {
+	referenced := make(registrystore.DigestSet)
+	current, err := repository.Tags(ctx).Get(ctx, cacheTag)
+	var unknownTag distribution.ErrTagUnknown
+	if errors.As(err, &unknownTag) {
+		return referenced, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("resolve the %s tag: %w", cacheTag, err)
+	}
+	manifests, err := repository.Manifests(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open manifests: %w", err)
+	}
+	if err := registrystore.MarkManifest(ctx, manifests, current.Digest, referenced); err != nil {
+		return nil, err
+	}
+	return referenced, nil
 }
 
 func cacheBlobs(ctx context.Context, opened registrystore.Store, name string) (map[digest.Digest]int64, error) {
@@ -83,24 +97,20 @@ func cacheBlobs(ctx context.Context, opened registrystore.Store, name string) (m
 	if err != nil {
 		return nil, err
 	}
-	links, ok := repository.Blobs(ctx).(distribution.BlobEnumerator)
-	if !ok {
-		return nil, fmt.Errorf("repository %s cannot enumerate its blobs", name)
-	}
-	sizes := make(map[digest.Digest]int64)
-	err = links.Enumerate(ctx, func(linked digest.Digest) error {
-		descriptor, statErr := opened.Namespace.BlobStatter().Stat(ctx, linked)
-		if errors.Is(statErr, distribution.ErrBlobUnknown) {
-			return nil
-		}
-		if statErr != nil {
-			return statErr
-		}
-		sizes[linked] = descriptor.Size
-		return nil
-	})
-	if err := registrystore.IgnoreMissing(err); err != nil {
+	referenced, err := currentReferences(ctx, repository)
+	if err != nil {
 		return nil, fmt.Errorf("measure build cache %s: %w", name, err)
+	}
+	sizes := make(map[digest.Digest]int64, len(referenced))
+	for blob := range referenced {
+		descriptor, err := opened.Namespace.BlobStatter().Stat(ctx, blob)
+		if errors.Is(err, distribution.ErrBlobUnknown) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("measure build cache %s: %w", name, err)
+		}
+		sizes[blob] = descriptor.Size
 	}
 	return sizes, nil
 }
@@ -121,7 +131,7 @@ func organizationCandidates(caches []cacheEntry, now time.Time) []cacheEntry {
 	sort.Slice(caches, func(left, right int) bool {
 		return caches[left].lastUsed.After(caches[right].lastUsed)
 	})
-	retained := make(blobSet)
+	retained := make(registrystore.DigestSet)
 	retainedBytes := int64(0)
 	var candidates []cacheEntry
 	for index, cache := range caches {
@@ -142,7 +152,7 @@ func organizationCandidates(caches []cacheEntry, now time.Time) []cacheEntry {
 	return candidates
 }
 
-func unretainedBytes(blobs map[digest.Digest]int64, retained blobSet) int64 {
+func unretainedBytes(blobs map[digest.Digest]int64, retained registrystore.DigestSet) int64 {
 	added := int64(0)
 	for blob, size := range blobs {
 		if _, counted := retained[blob]; !counted {

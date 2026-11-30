@@ -32,16 +32,19 @@ export class MachineTrafficService {
 				{ lockMode: LockMode.PESSIMISTIC_WRITE }
 			);
 			if (!listing) return;
+			const now = await databaseNow(manager);
+			const currentMonth = formatStatementMonth(now);
+			if (report.month > currentMonth) return;
 			if (
 				listing.trafficMonth !== null &&
+				listing.trafficMonth <= currentMonth &&
 				report.month < listing.trafficMonth
 			) {
 				return;
 			}
-			const now = await databaseNow(manager);
 			listing.trafficMonth = report.month;
 			listing.trafficBytes = report.bytes;
-			if (report.month !== formatStatementMonth(now)) return;
+			if (report.month !== currentMonth) return;
 			const capReached =
 				listing.monthlyTrafficCapGb !== null &&
 				BigInt(report.bytes) >=

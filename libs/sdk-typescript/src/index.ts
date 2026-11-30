@@ -90,12 +90,20 @@ export type {
 export { channelIdOf } from '@snapflow/contracts';
 export type {
 	FileInfo,
+	GitCommitInfo,
 	GitStatus,
 	ListBranchResponse,
 	Match,
 	ReplaceResult,
 	SearchFilesResponse,
 } from '@snapflow/toolbox-api-client';
+export type {
+	BillingLineItem,
+	BillingReceipt,
+	BillingReceiptSummary,
+	SandboxBillingSummary,
+} from './billing.js';
+export { BillingService } from './billing.js';
 export { BudgetService } from './budget.js';
 export { CodeInterpreter } from './code-interpreter.js';
 export type {
@@ -127,9 +135,12 @@ export {
 } from './errors/settlement-error.js';
 export type {
 	ResponseHeaders,
+	SnapflowAbortError,
 	SnapflowErrorOptions,
+	SnapflowRequestError,
 } from './errors/snapflow-error.js';
 export {
+	isAbortError,
 	SnapflowAuthenticationError,
 	SnapflowAuthorizationError,
 	SnapflowConflictError,
@@ -159,8 +170,10 @@ export type {
 	UploadSource,
 	UploadStreamOptions,
 } from './file-system.types.js';
-export type { GitCommitResponse } from './git.js';
+export type { GitCommitResponse, GitHistoryPage } from './git.js';
 export { Git } from './git.js';
+export type { HostMachine } from './host-machine.js';
+export { HostMachineService } from './host-machine.js';
 export { Image } from './image.js';
 export type {
 	Context as ImageContext,
@@ -169,9 +182,12 @@ export type {
 } from './image.types.js';
 export type { Position as LspPosition } from './lsp-server.js';
 export { LspLanguageId, LspServer } from './lsp-server.js';
+export { Ports } from './ports.js';
 export { Process } from './process.js';
 export * from './process.types.js';
 export * from './pty-handle.js';
+export type { DockerRegistry } from './registry.js';
+export { RegistryService } from './registry.js';
 export type {
 	CreateExposureParams,
 	ExposurePolicy,
@@ -348,3 +364,5 @@ export {
 	DEFAULT_WALLET_TRANSACTION_TIMEOUT_SECONDS,
 	WalletService,
 } from './wallet/wallet-service.js';
+export type { WebhookEndpoint } from './webhook.js';
+export { WebhookService } from './webhook.js';

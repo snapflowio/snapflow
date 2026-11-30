@@ -33,7 +33,7 @@ interface EditSecretModalProps {
 let { secret, onClose }: EditSecretModalProps = $props();
 
 const id = $props.id();
-const update = createMutation(() => updateSecretMutationOptions(secret.id));
+const update = createMutation(() => updateSecretMutationOptions(secret));
 let nameDraft = $state<string | null>(null);
 let descriptionDraft = $state<string | null>(null);
 

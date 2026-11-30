@@ -847,6 +847,7 @@ export const ApiErrorCode = {
     BillingLineChargePosted: 'billing_line_charge_posted',
     BillingCreditInvalid: 'billing_credit_invalid',
     BillingUsageNotFound: 'billing_usage_not_found',
+    BillingLineItemNotFound: 'billing_line_item_not_found',
     MachineNameInvalid: 'machine_name_invalid',
     MachineNameTaken: 'machine_name_taken',
     MachineDeleteBlocked: 'machine_delete_blocked',
@@ -1381,6 +1382,8 @@ export type BillingLineItemPageDto = {
 export type BillingMoneyBreakdownDto = {
     actualMicroUsd: string;
     forecastMicroUsd: string;
+    forecastConfidence: 'limited' | 'developing' | 'mature';
+    forecastObservationDays: number;
     limitMicroUsd?: string;
     utilizationBasisPoints?: number;
     /**
@@ -1499,6 +1502,25 @@ export type BillingReceiptSandboxUsage = {
      */
     sandboxName?: string;
     amountMicroUsd: string;
+};
+
+export type BillingReceiptSummary = {
+    id: string;
+    /**
+     * Receipt number, unique and sequential across Snapflow
+     */
+    number: string;
+    /**
+     * Statement month as YYYY-MM
+     */
+    month: string;
+    periodStart: string;
+    periodEnd: string;
+    issuedAt: string;
+    /**
+     * Everything charged in the month
+     */
+    totalMicroUsd: string;
 };
 
 export type BillingRestrictedError = {
@@ -2124,6 +2146,7 @@ export type CreateSandboxSnapshot = {
 export type CreateSecretDto = {
     name: string;
     description?: string;
+    value: string;
 };
 
 export type CreateSecretVersionDto = {
@@ -4995,6 +5018,10 @@ export type MachineMarket = {
      */
     comparableListings: number;
     /**
+     * Share of the class's capacity rented right now, basis points
+     */
+    fillBasisPoints: number;
+    /**
      * Snapflow's markup on the host's rates that customers pay, basis points
      */
     markupBasisPoints: number;
@@ -5153,6 +5180,13 @@ export type MachinePlatformArtifact = {
     protocolVersion: number;
 };
 
+export type MachineQualificationCheckDto = {
+    checkId: string;
+    passed: boolean;
+    durationMs: number;
+    reasonCode: string;
+};
+
 export type MachineReadiness = {
     state: MachineReadinessState;
     /**
@@ -5199,6 +5233,49 @@ export type MachineReleaseSummaryDto = {
     version: string;
     installedAt: string;
 };
+
+export type MachineReliabilityEventDto = {
+    id: string;
+    machineId: string;
+    jobId?: string | null;
+    jobAttempt?: number | null;
+    sandboxId?: string | null;
+    specGeneration?: number | null;
+    faultDomain: 'machine' | 'workload' | 'customer_configuration' | 'control_plane' | 'external' | 'unknown';
+    phase: 'admission' | 'image' | 'storage' | 'hypervisor' | 'guest_readiness' | 'guest_service' | 'network' | 'workload' | 'cleanup' | 'unknown';
+    outcome: 'success' | 'failure' | 'unattributed' | 'neutral';
+    severity: 'info' | 'warning' | 'error';
+    reasonCode: string;
+    evidenceDigest: string;
+    evidence: {
+        [key: string]: unknown;
+    };
+    /**
+     * Who observed the event: the platform outranks what the machine reports
+     */
+    source: MachineReliabilitySource;
+    /**
+     * Whether the sandbox belongs to the machine's own host, so the event never counts
+     */
+    selfDealt: boolean;
+    eventKind: string;
+    observedAt: string;
+};
+
+export type MachineReliabilityEventPageDto = {
+    items: Array<MachineReliabilityEventDto>;
+    nextCursor: string | null;
+};
+
+/**
+ * Who observed the event: the platform outranks what the machine reports
+ */
+export const MachineReliabilitySource = { Machine: 'machine', Platform: 'platform' } as const;
+
+/**
+ * Who observed the event: the platform outranks what the machine reports
+ */
+export type MachineReliabilitySource = typeof MachineReliabilitySource[keyof typeof MachineReliabilitySource];
 
 export type MachineReportablePlacementDto = {
     placementId: string;
@@ -5516,6 +5593,7 @@ export type MachineSnapshotRegistryCredentialsDto = {
 
 export type MachineSshAccessDto = {
     sandboxId: string;
+    expiresAt: string;
 };
 
 /**
@@ -5626,10 +5704,12 @@ export type MachineTrustDto = {
     successfulSamples: number;
     machineAttributableFailures: number;
     unattributedFailureCount: number;
+    neutralEventCount: number;
     /**
      * Billing lines quarantined from billing because evidence the machine signed failed audit
      */
     quarantinedLineCount: number;
+    reconciledWindowCount: number;
     /**
      * Workloads the machine is kept off after failing them
      */
@@ -5640,6 +5720,11 @@ export type MachineTrustDto = {
     relapseCount: number;
     qualificationReasons: Array<string>;
     qualificationExpiresAt?: string | null;
+    observationWindowStartedAt?: string | null;
+    observationWindowEndedAt?: string | null;
+    qualificationState?: 'pending' | 'accepted' | 'rejected' | 'expired';
+    qualificationReason?: string | null;
+    qualificationChecks: Array<MachineQualificationCheckDto>;
 };
 
 export const MachineTrustStage = {
@@ -7097,6 +7182,14 @@ export type Sandbox = {
     linkedSandboxId?: string;
 };
 
+export type SandboxBillingSummaryDto = {
+    state: 'pending' | 'active';
+    placementId?: string;
+    assignmentGeneration?: number;
+    estimatedHourlyMicroUsd?: string;
+    liveAccrualMicroUsd?: string;
+};
+
 /**
  * Guest capabilities supplied by the bundle
  */
@@ -7563,6 +7656,13 @@ export type SetRestrictedEvidenceAccess = {
     granted: boolean;
 };
 
+export type SetSnapshotGeneralStatusDto = {
+    /**
+     * Whether the snapshot is general
+     */
+    general: boolean;
+};
+
 export type SetUserAccess = {
     /**
      * Users to approve or reject
@@ -7641,9 +7741,49 @@ export type Settings = {
      */
     exposureCeilingHostCents: number;
     /**
+     * Minimum downlink to list a machine, Mbps
+     */
+    listingMinimumDownlinkMbps: number;
+    /**
+     * Minimum uplink to list a machine, Mbps
+     */
+    listingMinimumUplinkMbps: number;
+    /**
+     * Minimum 4 KiB random read IOPS to list a machine
+     */
+    listingMinimumDiskRandomReadIops: number;
+    /**
+     * Minimum sequential disk throughput to list a machine, MiB/s
+     */
+    listingMinimumDiskSequentialMibps: number;
+    /**
+     * Days listed before a machine can be Verified
+     */
+    verifiedMinimumListedDays: number;
+    /**
+     * 30-day uptime a Verified machine needs, in basis points
+     */
+    verifiedMinimumUptimeBasisPoints: number;
+    /**
+     * Passed spot checks in 30 days a Verified machine needs
+     */
+    verifiedMinimumSpotChecks: number;
+    /**
+     * Mean hours between Community spot checks
+     */
+    spotCheckIntervalHoursCommunity: number;
+    /**
+     * Mean hours between Verified spot checks
+     */
+    spotCheckIntervalHoursVerified: number;
+    /**
      * Monthly spot-check spend limit, cents
      */
     spotCheckMonthlyBudgetCents: number;
+    /**
+     * Allowed spot-check deviation from the benchmark, in basis points
+     */
+    spotCheckToleranceBasisPoints: number;
     /**
      * Organization that runs and pays for spot checks
      */
@@ -8493,9 +8633,49 @@ export type UpdateSettings = {
      */
     exposureCeilingHostCents?: number;
     /**
+     * Minimum downlink to list a machine, Mbps
+     */
+    listingMinimumDownlinkMbps?: number;
+    /**
+     * Minimum uplink to list a machine, Mbps
+     */
+    listingMinimumUplinkMbps?: number;
+    /**
+     * Minimum 4 KiB random read IOPS to list a machine
+     */
+    listingMinimumDiskRandomReadIops?: number;
+    /**
+     * Minimum sequential disk throughput to list a machine, MiB/s
+     */
+    listingMinimumDiskSequentialMibps?: number;
+    /**
+     * Days listed before a machine can be Verified
+     */
+    verifiedMinimumListedDays?: number;
+    /**
+     * 30-day uptime a Verified machine needs, in basis points
+     */
+    verifiedMinimumUptimeBasisPoints?: number;
+    /**
+     * Passed spot checks in 30 days a Verified machine needs
+     */
+    verifiedMinimumSpotChecks?: number;
+    /**
+     * Mean hours between Community spot checks
+     */
+    spotCheckIntervalHoursCommunity?: number;
+    /**
+     * Mean hours between Verified spot checks
+     */
+    spotCheckIntervalHoursVerified?: number;
+    /**
      * Monthly spot-check spend limit, cents
      */
     spotCheckMonthlyBudgetCents?: number;
+    /**
+     * Allowed spot-check deviation from the benchmark, in basis points
+     */
+    spotCheckToleranceBasisPoints?: number;
     /**
      * Organization that runs and pays for spot checks
      */
@@ -9167,12 +9347,6 @@ export const WhenMachineUnavailable = {
  */
 export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof WhenMachineUnavailable];
 
-export type CreateSecretDtoWritable = {
-    name: string;
-    description?: string;
-    value: string;
-};
-
 export type GetAbuseAppealData = {
     body?: never;
     path: {
@@ -9705,6 +9879,30 @@ export type AdminUpdateMachineDrainingResponses = {
 
 export type AdminUpdateMachineDrainingResponse = AdminUpdateMachineDrainingResponses[keyof AdminUpdateMachineDrainingResponses];
 
+export type AdminListMachineReliabilityEventsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor returned by the previous page
+         */
+        cursor?: string;
+        /**
+         * Number of results per page
+         */
+        limit?: number;
+    };
+    url: '/admin/machines/{id}/reliability-events';
+};
+
+export type AdminListMachineReliabilityEventsResponses = {
+    200: MachineReliabilityEventPageDto;
+};
+
+export type AdminListMachineReliabilityEventsResponse = AdminListMachineReliabilityEventsResponses[keyof AdminListMachineReliabilityEventsResponses];
+
 export type AdminUpdateMachineSchedulingData = {
     body: UpdateMachineSchedulingDto;
     path: {
@@ -10030,6 +10228,27 @@ export type AdminRecordPaymentChannelRefundResponses = {
 
 export type AdminRecordPaymentChannelRefundResponse = AdminRecordPaymentChannelRefundResponses[keyof AdminRecordPaymentChannelRefundResponses];
 
+export type AdminRecoverSandboxData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the sandbox
+         */
+        sandboxId: string;
+    };
+    query?: never;
+    url: '/admin/sandbox/{sandboxId}/recover';
+};
+
+export type AdminRecoverSandboxResponses = {
+    /**
+     * Recovery initiated
+     */
+    200: Sandbox;
+};
+
+export type AdminRecoverSandboxResponse = AdminRecoverSandboxResponses[keyof AdminRecoverSandboxResponses];
+
 export type AdminGetSettingsData = {
     body?: never;
     path?: never;
@@ -10049,7 +10268,7 @@ export type AdminUpdateSettingsData = {
         /**
          * The resourceVersion the change is based on
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path?: never;
     query?: never;
@@ -10087,6 +10306,27 @@ export type AdminSetMaintenanceModeResponses = {
 };
 
 export type AdminSetMaintenanceModeResponse = AdminSetMaintenanceModeResponses[keyof AdminSetMaintenanceModeResponses];
+
+export type AdminSetSnapshotGeneralStatusData = {
+    body: SetSnapshotGeneralStatusDto;
+    path: {
+        /**
+         * Snapshot ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/admin/snapshots/{id}/general';
+};
+
+export type AdminSetSnapshotGeneralStatusResponses = {
+    /**
+     * Snapshot general status has been set
+     */
+    200: SnapshotDto;
+};
+
+export type AdminSetSnapshotGeneralStatusResponse = AdminSetSnapshotGeneralStatusResponses[keyof AdminSetSnapshotGeneralStatusResponses];
 
 export type AdminListUsersData = {
     body?: never;
@@ -10337,7 +10577,7 @@ export type UpdateBillingBudgetData = {
         /**
          * The budget resourceVersion the change is based on; send "0" to create the first budget
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path?: never;
     query?: never;
@@ -10409,6 +10649,19 @@ export type UpdateBillingProfileResponses = {
 
 export type UpdateBillingProfileResponse = UpdateBillingProfileResponses[keyof UpdateBillingProfileResponses];
 
+export type ListBillingReceiptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/billing/receipts';
+};
+
+export type ListBillingReceiptsResponses = {
+    200: Array<BillingReceiptSummary>;
+};
+
+export type ListBillingReceiptsResponse = ListBillingReceiptsResponses[keyof ListBillingReceiptsResponses];
+
 export type IssueBillingReceiptData = {
     body: IssueBillingReceipt;
     path?: never;
@@ -10429,6 +10682,21 @@ export type IssueBillingReceiptResponses = {
 
 export type IssueBillingReceiptResponse = IssueBillingReceiptResponses[keyof IssueBillingReceiptResponses];
 
+export type GetBillingReceiptData = {
+    body?: never;
+    path: {
+        receiptId: string;
+    };
+    query?: never;
+    url: '/billing/receipts/{receiptId}';
+};
+
+export type GetBillingReceiptResponses = {
+    200: BillingReceipt;
+};
+
+export type GetBillingReceiptResponse = GetBillingReceiptResponses[keyof GetBillingReceiptResponses];
+
 export type DownloadBillingReceiptData = {
     body?: never;
     path: {
@@ -10444,6 +10712,21 @@ export type DownloadBillingReceiptResponses = {
 };
 
 export type DownloadBillingReceiptResponse = DownloadBillingReceiptResponses[keyof DownloadBillingReceiptResponses];
+
+export type GetSandboxBillingSummaryData = {
+    body?: never;
+    path: {
+        sandboxId: string;
+    };
+    query?: never;
+    url: '/billing/sandboxes/{sandboxId}';
+};
+
+export type GetSandboxBillingSummaryResponses = {
+    200: SandboxBillingSummaryDto;
+};
+
+export type GetSandboxBillingSummaryResponse = GetSandboxBillingSummaryResponses[keyof GetSandboxBillingSummaryResponses];
 
 export type ListBillingStatementsData = {
     body?: never;
@@ -10581,6 +10864,21 @@ export type GetBillingSandboxUsageResponses = {
 
 export type GetBillingSandboxUsageResponse = GetBillingSandboxUsageResponses[keyof GetBillingSandboxUsageResponses];
 
+export type GetBillingLineItemData = {
+    body?: never;
+    path: {
+        lineItemId: string;
+    };
+    query?: never;
+    url: '/billing/usage/{lineItemId}';
+};
+
+export type GetBillingLineItemResponses = {
+    200: BillingLineItemDto;
+};
+
+export type GetBillingLineItemResponse = GetBillingLineItemResponses[keyof GetBillingLineItemResponses];
+
 export type EnrollDevelopmentMachineData = {
     body: MachineEnrollmentProof;
     headers: {
@@ -10667,6 +10965,27 @@ export type DeleteRegistryResponses = {
 };
 
 export type DeleteRegistryResponse = DeleteRegistryResponses[keyof DeleteRegistryResponses];
+
+export type GetRegistryData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the docker registry
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/docker-registry/{id}';
+};
+
+export type GetRegistryResponses = {
+    /**
+     * The docker registry
+     */
+    200: DockerRegistry;
+};
+
+export type GetRegistryResponse = GetRegistryResponses[keyof GetRegistryResponses];
 
 export type UpdateRegistryData = {
     body: UpdateDockerRegistry;
@@ -10941,6 +11260,21 @@ export type ListHostMachinesResponses = {
 
 export type ListHostMachinesResponse = ListHostMachinesResponses[keyof ListHostMachinesResponses];
 
+export type GetHostMachineData = {
+    body?: never;
+    path: {
+        machineId: string;
+    };
+    query?: never;
+    url: '/host/machines/{machineId}';
+};
+
+export type GetHostMachineResponses = {
+    200: HostMachine;
+};
+
+export type GetHostMachineResponse = GetHostMachineResponses[keyof GetHostMachineResponses];
+
 export type RequestMachineBenchmarkData = {
     body?: never;
     path: {
@@ -10962,7 +11296,7 @@ export type UpdateMachineListingData = {
         /**
          * The listing version the change is based on
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path: {
         machineId: string;
@@ -13436,7 +13770,7 @@ export type ListSecretsResponses = {
 export type ListSecretsResponse = ListSecretsResponses[keyof ListSecretsResponses];
 
 export type CreateSecretData = {
-    body: CreateSecretDtoWritable;
+    body: CreateSecretDto;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14435,6 +14769,36 @@ export type DeleteVolumeResponses = {
     200: unknown;
 };
 
+export type GetVolumeData = {
+    body?: never;
+    path: {
+        /**
+         * ID of the volume
+         */
+        volumeId: string;
+    };
+    query?: never;
+    url: '/volumes/{volumeId}';
+};
+
+export type GetVolumeErrors = {
+    /**
+     * Error with a stable code and a message that says what to do next
+     */
+    default: ApiError;
+};
+
+export type GetVolumeError = GetVolumeErrors[keyof GetVolumeErrors];
+
+export type GetVolumeResponses = {
+    /**
+     * Volume details
+     */
+    200: VolumeDto;
+};
+
+export type GetVolumeResponse = GetVolumeResponses[keyof GetVolumeResponses];
+
 export type ResizeVolumeData = {
     body: ResizeVolumeDto;
     path: {
@@ -14623,6 +14987,21 @@ export type DeleteWebhookEndpointResponses = {
 };
 
 export type DeleteWebhookEndpointResponse = DeleteWebhookEndpointResponses[keyof DeleteWebhookEndpointResponses];
+
+export type GetWebhookEndpointData = {
+    body?: never;
+    path: {
+        endpointId: string;
+    };
+    query?: never;
+    url: '/webhooks/endpoints/{endpointId}';
+};
+
+export type GetWebhookEndpointResponses = {
+    200: WebhookEndpoint;
+};
+
+export type GetWebhookEndpointResponse = GetWebhookEndpointResponses[keyof GetWebhookEndpointResponses];
 
 export type UpdateWebhookEndpointData = {
     body: UpdateWebhookEndpoint;

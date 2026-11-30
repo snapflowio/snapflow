@@ -14,6 +14,7 @@ import {
 	HttpCode,
 	HttpStatus,
 	Param,
+	ParseUUIDPipe,
 	Post,
 	StreamableFile,
 } from '@nestjs/common';
@@ -38,6 +39,7 @@ import {
 import {
 	BillingReceiptDocumentParamsDto,
 	BillingReceiptDto,
+	BillingReceiptSummaryDto,
 	IssueBillingReceiptDto,
 } from '../dto/billing-receipt.dto';
 import { BillingReceiptService } from '../services/billing-receipt.service';
@@ -47,6 +49,23 @@ import { BillingReceiptService } from '../services/billing-receipt.service';
 @ApiBearerAuth()
 export class BillingReceiptController {
 	constructor(private readonly receipts: BillingReceiptService) {}
+
+	@Get()
+	@ApiOperation({
+		summary: 'List the receipts issued to the active organization',
+		operationId: 'listBillingReceipts',
+	})
+	@ApiResponse({
+		status: HttpStatus.OK,
+		type: BillingReceiptSummaryDto,
+		isArray: true,
+	})
+	@RequiredOrganizationPermissions({ billing: ['read'] })
+	listBillingReceipts(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
+	): Promise<BillingReceiptSummaryDto[]> {
+		return this.receipts.list(authContext.organizationId);
+	}
 
 	@Post()
 	@HttpCode(HttpStatus.OK)
@@ -67,6 +86,21 @@ export class BillingReceiptController {
 		@Body() input: IssueBillingReceiptDto
 	): Promise<BillingReceiptDto> {
 		return this.receipts.issue(authContext.organizationId, input.month);
+	}
+
+	@Get(':receiptId')
+	@ApiOperation({
+		summary: 'Get an issued receipt',
+		operationId: 'getBillingReceipt',
+	})
+	@ApiParam({ name: 'receiptId', format: 'uuid' })
+	@ApiResponse({ status: HttpStatus.OK, type: BillingReceiptDto })
+	@RequiredOrganizationPermissions({ billing: ['read'] })
+	getBillingReceipt(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Param('receiptId', ParseUUIDPipe) receiptId: string
+	): Promise<BillingReceiptDto> {
+		return this.receipts.get(authContext.organizationId, receiptId);
 	}
 
 	@Get(':receiptId/:format')

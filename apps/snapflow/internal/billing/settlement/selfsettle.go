@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
@@ -27,6 +28,10 @@ const (
 	selfSettleTimeout           = 2 * time.Minute
 	selfSettleSignatureLifetime = time.Hour
 	hostExitSeconds             = uint64(escrowhash.HostExitWindow / time.Second)
+	replacementTipMultiplier    = 2
+	replacementBumpPercent      = 25
+	baseFeeHeadroomMultiplier   = 2
+	percentScale                = 100
 )
 
 var (
@@ -163,12 +168,34 @@ func (service *Service) submitExit(
 	}
 	opts := service.host.Transactor(chain.domain.ChainID)
 	opts.Context = ctx
+	if err := chain.replacePending(ctx, opts, host, service.settling.selfSettlement); err != nil {
+		return err
+	}
 	transaction, err := chain.submit(opts, calldata)
 	if err != nil {
 		return err
 	}
+	service.settling.selfSettlement = transaction
 	service.log.InfoContext(ctx, "Submitted the vouchers near their claim deadline on-chain from the host key",
-		"transaction", transaction.Hash().Hex(), "claims", len(due), "withdraws", withdraws)
+		"transaction", transaction.Hash().Hex(), "claims", len(due), "withdraws", withdraws, "replaces_pending", opts.Nonce != nil)
+	return service.confirmExit(ctx, chain, transaction)
+}
+
+func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, transaction *types.Transaction) error {
+	receipt, err := chain.awaitReceipt(ctx, transaction)
+	if err != nil && ctx.Err() != nil {
+		service.log.WarnContext(ctx, "The self-settlement transaction is still pending; the next pass replaces it with a higher fee",
+			"transaction", transaction.Hash().Hex(), "error", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	service.settling.selfSettlement = nil
+	if receipt.Status != types.ReceiptStatusSuccessful {
+		return fmt.Errorf("the self-settlement transaction %s reverted", transaction.Hash().Hex())
+	}
+	service.log.InfoContext(ctx, "The self-settlement transaction was mined", "transaction", transaction.Hash().Hex(), "block", receipt.BlockNumber)
 	return nil
 }
 

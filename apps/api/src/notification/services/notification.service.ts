@@ -14,6 +14,7 @@ import { AuthEvents } from '../../auth/constants/auth-events.constants';
 import type { ApiKeyRevokedEvent } from '../../auth/events/api-key-revoked.event';
 import type { SessionRevokedEvent } from '../../auth/events/session-revoked.event';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
+import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { AUTH_CREDENTIAL_TYPES } from '../../common/types/organization-auth-context.types';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
@@ -259,7 +260,7 @@ export class NotificationService {
 		this.notificationEmitter.emitMachineCreated(event.machine);
 	}
 
-	@OnEvent(MachineEvents.STATE_UPDATED)
+	@OnAsyncEvent({ event: MachineEvents.STATE_UPDATED })
 	@IsolatedEntityManagerContext()
 	async handleMachineStateUpdated(event: MachineStateUpdatedEvent) {
 		this.notificationEmitter.emitMachineStateUpdated(

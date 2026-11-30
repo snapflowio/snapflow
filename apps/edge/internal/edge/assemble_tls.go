@@ -17,10 +17,11 @@ import (
 )
 
 func (server *Server) ensureTLSBundle(ctx context.Context) error {
-	if tlsbundle.Present(server.config.TLS) {
+	cached := tlsbundle.Usable(server.config.TLS)
+	if cached == nil {
 		return nil
 	}
-	server.logger.Info("no cached TLS bundle; fetching it from the control plane before serving")
+	server.logger.Info("fetching the TLS bundle from the control plane before serving", "reason", cached)
 	edgeIdentity, err := identity.LoadOrCreate(server.config.StateDir, server.config.EdgeID)
 	if err != nil {
 		return err

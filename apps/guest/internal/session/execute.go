@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/util"
 )
@@ -83,9 +84,11 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 		return nil, common_errors.NewConflictError(errors.New("command with the given ID already exists"))
 	}
 	if err := prepareCommand(created, found.user); err != nil {
+		found.commands.Pop(commandID)
 		return nil, common_errors.NewBadRequestError(err)
 	}
 	if err := found.write(wrapCommand(created, async)); err != nil {
+		found.commands.Pop(commandID)
 		return nil, common_errors.NewBadRequestError(fmt.Errorf("write command: %w", err))
 	}
 	if async {
@@ -162,7 +165,7 @@ func (s *Service) awaitExecution(ctx context.Context, found *session, created *c
 }
 
 func collectExecution(created *command, exitCode int) (*Execution, error) {
-	output, err := os.ReadFile(created.outputPath())
+	output, truncated, err := common.ReadTail(created.outputPath(), common.MaxCapturedOutputBytes)
 	if err != nil {
 		return nil, common_errors.NewBadRequestError(fmt.Errorf("read command log: %w", err))
 	}
@@ -173,6 +176,7 @@ func collectExecution(created *command, exitCode int) (*Execution, error) {
 		Stdout:    string(stdout),
 		Stderr:    string(stderr),
 		ExitCode:  exitCode,
+		Truncated: truncated,
 	}, nil
 }
 

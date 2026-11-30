@@ -142,3 +142,68 @@ func (chain *escrowChain) submit(opts *bind.TransactOpts, calldata []byte) (*typ
 	}
 	return transaction, nil
 }
+
+func (chain *escrowChain) replacePending(
+	ctx context.Context,
+	opts *bind.TransactOpts,
+	account common.Address,
+	previous *types.Transaction,
+) error {
+	pending, err := chain.client.PendingNonceAt(ctx, account)
+	if err != nil {
+		return fmt.Errorf("read the pending nonce of %s: %w", account.Hex(), err)
+	}
+	confirmed, err := chain.client.NonceAt(ctx, account, nil)
+	if err != nil {
+		return fmt.Errorf("read the confirmed nonce of %s: %w", account.Hex(), err)
+	}
+	if pending <= confirmed {
+		return nil
+	}
+	suggested, err := chain.client.SuggestGasTipCap(ctx)
+	if err != nil {
+		return fmt.Errorf("suggest a replacement gas tip: %w", err)
+	}
+	head, err := chain.client.HeaderByNumber(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("read the settlement chain head: %w", err)
+	}
+	tip := new(big.Int).Mul(suggested, big.NewInt(replacementTipMultiplier))
+	feeCap := new(big.Int).Add(tip, baseFeeAllowance(head.BaseFee))
+	if previous != nil && previous.Nonce() == confirmed {
+		tip = maxBig(tip, bumpedFee(previous.GasTipCap()))
+		feeCap = maxBig(new(big.Int).Add(tip, baseFeeAllowance(head.BaseFee)), bumpedFee(previous.GasFeeCap()))
+	}
+	opts.Nonce = new(big.Int).SetUint64(confirmed)
+	opts.GasTipCap = tip
+	opts.GasFeeCap = feeCap
+	return nil
+}
+
+func baseFeeAllowance(baseFee *big.Int) *big.Int {
+	if baseFee == nil {
+		return new(big.Int)
+	}
+	return new(big.Int).Mul(baseFee, big.NewInt(baseFeeHeadroomMultiplier))
+}
+
+func bumpedFee(fee *big.Int) *big.Int {
+	bumped := new(big.Int).Mul(fee, big.NewInt(percentScale+replacementBumpPercent))
+	bumped.Quo(bumped, big.NewInt(percentScale))
+	return bumped.Add(bumped, big.NewInt(1))
+}
+
+func maxBig(left, right *big.Int) *big.Int {
+	if left.Cmp(right) >= 0 {
+		return left
+	}
+	return right
+}
+
+func (chain *escrowChain) awaitReceipt(ctx context.Context, transaction *types.Transaction) (*types.Receipt, error) {
+	receipt, err := bind.WaitMined(ctx, chain.client, transaction.Hash())
+	if err != nil {
+		return nil, fmt.Errorf("await the escrow transaction %s: %w", transaction.Hash().Hex(), err)
+	}
+	return receipt, nil
+}

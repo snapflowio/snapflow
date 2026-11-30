@@ -23,10 +23,4 @@ export const VARIANT_ICON: Record<ToastVariant, IconComponent> = {
 	error: CircleAlert,
 };
 
-export const VARIANT_ALERT_ROLE: Record<ToastVariant, 'alert' | undefined> = {
-	default: undefined,
-	info: undefined,
-	success: undefined,
-	warning: undefined,
-	error: 'alert',
-};
+export const IMPORTANT_VARIANTS: ReadonlySet<ToastVariant> = new Set(['error']);

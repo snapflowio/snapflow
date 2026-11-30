@@ -53,8 +53,8 @@ export interface AdminUserAccessChange {
 	status: UserAccessDecision;
 }
 
-const invalidates = [adminListUsersQueryKey()];
-const accessInvalidates = [
+const userListInvalidates = () => [adminListUsersQueryKey()];
+const accessInvalidates = () => [
 	adminListUsersQueryKey(),
 	adminGetWaitlistQueryKey(),
 ];
@@ -93,7 +93,7 @@ export function setUserAccessMutationOptions() {
 		meta: {
 			success: (result, { status }) => accessChangeMessage(result, status),
 			failure: 'Failed to change waitlist access',
-			invalidates: accessInvalidates,
+			invalidates: accessInvalidates(),
 		},
 	});
 }
@@ -122,7 +122,7 @@ export function approveWaitlistMutationOptions() {
 			success: (result) =>
 				accessChangeMessage(result, UserAccessDecision.Approved),
 			failure: 'Failed to approve the waitlist',
-			invalidates: accessInvalidates,
+			invalidates: accessInvalidates(),
 		},
 	});
 }
@@ -162,7 +162,7 @@ export function setUserRoleMutationOptions() {
 					? 'Administrator added'
 					: 'Administrator removed',
 			failure: 'Failed to change the user role',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }
@@ -182,7 +182,7 @@ export function banUserMutationOptions() {
 		meta: {
 			success: 'User banned',
 			failure: 'Failed to ban user',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }
@@ -196,7 +196,7 @@ export function unbanUserMutationOptions() {
 		meta: {
 			success: 'User unbanned',
 			failure: 'Failed to unban user',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }
@@ -210,7 +210,7 @@ export function revokeUserSessionsMutationOptions() {
 		meta: {
 			success: 'User signed out everywhere',
 			failure: 'Failed to revoke user sessions',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }
@@ -222,7 +222,7 @@ export function removeUserMutationOptions() {
 		meta: {
 			success: 'User deleted',
 			failure: 'Failed to delete user',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }
@@ -260,7 +260,7 @@ export function setRestrictedEvidenceAccessMutationOptions() {
 		meta: {
 			success: 'Restricted evidence access updated',
 			failure: 'Failed to change restricted evidence access',
-			invalidates,
+			invalidates: userListInvalidates(),
 		},
 	});
 }

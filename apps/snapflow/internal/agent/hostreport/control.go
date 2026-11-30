@@ -22,21 +22,29 @@ const (
 )
 
 func reportDiagnostics(ctx context.Context, client *control.Client, diagnostics apiclient.MachineDiagnostics) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachineDiagnosticsWithResponse(ctx, diagnostics)
 	return apierror.CheckResponse(reportDiagnosticsOperation, response, err)
 }
 
 func reportPaymentHolds(ctx context.Context, client *control.Client, holds apiclient.MachinePaymentHolds) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachinePaymentHoldsWithResponse(ctx, holds)
 	return apierror.CheckResponse(reportPaymentHoldsOperation, response, err)
 }
 
 func reportLocalBenchmark(ctx context.Context, client *control.Client, benchmark apiclient.MachineLocalBenchmark) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachineLocalBenchmarkWithResponse(ctx, benchmark)
 	return apierror.CheckResponse(reportBenchmarkOperation, response, err)
 }
 
 func reportTraffic(ctx context.Context, client *control.Client, traffic apiclient.MachineTrafficReport) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachineTrafficWithResponse(ctx, traffic)
 	return apierror.CheckResponse(reportTrafficOperation, response, err)
 }

@@ -19,10 +19,12 @@ import (
 func SignalProcessTree(ctx context.Context, logger *slog.Logger, pid int, signal syscall.Signal) {
 	parent, err := process.NewProcessWithContext(ctx, int32(pid))
 	if err != nil {
+		logProcessTreeError(ctx, logger, pid, err)
 		return
 	}
 	descendants, err := parent.ChildrenWithContext(ctx)
 	if err != nil {
+		logProcessTreeError(ctx, logger, pid, err)
 		return
 	}
 	for _, child := range descendants {
@@ -33,4 +35,11 @@ func SignalProcessTree(ctx context.Context, logger *slog.Logger, pid int, signal
 			logger.DebugContext(ctx, "Failed to signal descendant process", "pid", child.Pid, "signal", signal, "error", err)
 		}
 	}
+}
+
+func logProcessTreeError(ctx context.Context, logger *slog.Logger, pid int, err error) {
+	if errors.Is(err, process.ErrorProcessNotRunning) {
+		return
+	}
+	logger.DebugContext(ctx, "Failed to walk the process tree", "pid", pid, "error", err)
 }

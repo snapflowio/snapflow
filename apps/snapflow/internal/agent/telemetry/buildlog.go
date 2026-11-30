@@ -8,15 +8,12 @@
 package telemetry
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -26,22 +23,20 @@ import (
 
 const (
 	maximumReferenceBytes = 512
-	maximumRequestBytes   = 64 << 10
-	connectionTimeout     = 30 * time.Second
 	directoryMode         = 0o700
 	buildLogRetention     = 7 * 24 * time.Hour
 	buildLogPruneInterval = time.Hour
 	buildLogDirectoryName = "build-logs"
 	buildLogExtension     = ".log"
 
-	httpProtocolMajor         = 1
-	httpProtocolMinor         = 1
 	cacheControlHeader        = "Cache-Control"
 	cacheControlNoStore       = "no-store"
 	contentTypeHeader         = "Content-Type"
 	plainTextContentType      = "text/plain; charset=utf-8"
 	contentTypeOptionsHeader  = "X-Content-Type-Options"
 	contentTypeOptionsNoSniff = "nosniff"
+	connectionHeader          = "Connection"
+	connectionClose           = "close"
 )
 
 type BuildLogStore struct {
@@ -108,13 +103,7 @@ func (store *BuildLogStore) prune(now time.Time) error {
 	return errors.Join(failures...)
 }
 
-func (store *BuildLogStore) DialBuildLog(
-	ctx context.Context,
-	reference string,
-) (net.Conn, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
+func (store *BuildLogStore) BuildLogHandler(reference string) (http.Handler, error) {
 	path, err := store.Path(reference)
 	if err != nil {
 		return nil, err
@@ -126,88 +115,41 @@ func (store *BuildLogStore) DialBuildLog(
 	if !info.Mode().IsRegular() {
 		return nil, errors.New("build log is not a regular file")
 	}
-	client, server := net.Pipe()
-	go serveConnection(server, path, info.Size())
-	return client, nil
+	return buildLogHandler{path: path}, nil
 }
 
-func serveConnection(connection net.Conn, path string, size int64) {
-	if err := errors.Join(serveBuildLog(connection, path, size), closeConnection(connection)); err != nil {
-		slog.Debug("Build log connection ended with an error", "error", err)
-	}
+type buildLogHandler struct {
+	path string
 }
 
-func serveBuildLog(connection net.Conn, path string, size int64) (resultErr error) {
-	if err := connection.SetDeadline(time.Now().Add(connectionTimeout)); err != nil {
-		return fmt.Errorf("set build log connection deadline: %w", err)
-	}
-	method, status := readBuildLogRequest(connection)
-	if status != http.StatusOK {
-		return writeErrorResponse(connection, status)
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return errors.Join(fmt.Errorf("open build log: %w", err), writeErrorResponse(connection, http.StatusNotFound))
-	}
-	defer func() {
-		if err := file.Close(); err != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close build log: %w", err))
-		}
-	}()
-	body := io.NopCloser(io.LimitReader(file, size))
-	if method == http.MethodHead {
-		body = http.NoBody
-	}
-	return writeResponse(connection, http.StatusOK, body, size)
-}
-
-func readBuildLogRequest(connection net.Conn) (string, int) {
-	request, err := http.ReadRequest(
-		bufio.NewReader(io.LimitReader(connection, maximumRequestBytes)),
-	)
-	if err != nil {
-		return "", http.StatusBadRequest
-	}
-	if request.Body != nil {
-		if err := request.Body.Close(); err != nil {
-			return "", http.StatusBadRequest
-		}
-	}
+func (handler buildLogHandler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	header := writer.Header()
+	header.Set(cacheControlHeader, cacheControlNoStore)
+	header.Set(contentTypeHeader, plainTextContentType)
+	header.Set(contentTypeOptionsHeader, contentTypeOptionsNoSniff)
+	header.Set(connectionHeader, connectionClose)
 	if request.Method != http.MethodGet && request.Method != http.MethodHead {
-		return "", http.StatusMethodNotAllowed
+		http.Error(writer, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
 	}
-	return request.Method, http.StatusOK
+	file, err := os.Open(handler.path)
+	if err != nil {
+		slog.DebugContext(request.Context(), "Could not open build log", "error", err)
+		http.Error(writer, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		return
+	}
+	defer closeBuildLog(request.Context(), file)
+	info, err := file.Stat()
+	if err != nil {
+		slog.DebugContext(request.Context(), "Could not inspect build log", "error", err)
+		http.Error(writer, http.StatusText(http.StatusNotFound), http.StatusNotFound)
+		return
+	}
+	http.ServeContent(writer, request, "", info.ModTime(), file)
 }
 
-func closeConnection(connection net.Conn) error {
-	if err := connection.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-		return fmt.Errorf("close build log connection: %w", err)
+func closeBuildLog(ctx context.Context, file *os.File) {
+	if err := file.Close(); err != nil {
+		slog.DebugContext(ctx, "Could not close build log", "error", err)
 	}
-	return nil
-}
-
-func writeErrorResponse(connection net.Conn, status int) error {
-	body := http.StatusText(status) + "\n"
-	return writeResponse(connection, status, io.NopCloser(strings.NewReader(body)), int64(len(body)))
-}
-
-func writeResponse(connection net.Conn, status int, body io.ReadCloser, size int64) error {
-	response := http.Response{
-		StatusCode:    status,
-		Status:        http.StatusText(status),
-		ProtoMajor:    httpProtocolMajor,
-		ProtoMinor:    httpProtocolMinor,
-		ContentLength: size,
-		Body:          body,
-		Close:         true,
-		Header: http.Header{
-			cacheControlHeader:       {cacheControlNoStore},
-			contentTypeHeader:        {plainTextContentType},
-			contentTypeOptionsHeader: {contentTypeOptionsNoSniff},
-		},
-	}
-	if err := response.Write(connection); err != nil {
-		return fmt.Errorf("write build log response: %w", err)
-	}
-	return nil
 }

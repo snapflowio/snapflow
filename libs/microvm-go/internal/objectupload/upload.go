@@ -27,11 +27,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 )
 
 const (
-	requestTimeout     = 30 * time.Minute
 	maxRequestAttempts = 8
 )
 
@@ -44,7 +44,7 @@ func New(policy transferpolicy.Policy) Uploader {
 	return Uploader{
 		policy: policy,
 		client: &http.Client{
-			Timeout: requestTimeout,
+			Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},

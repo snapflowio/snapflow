@@ -15,10 +15,9 @@ import {
 	Injectable,
 	Logger,
 } from '@nestjs/common';
-import { VOLUME_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
-import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { OrganizationService } from '../../organization/services/organization.service';
+import { lockOrganizationAdmission } from '../../placement/utils/organization-admission.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { VOLUME_LIMITS } from '../constants/volume.constants';
@@ -46,10 +45,10 @@ export class VolumeProvisioningService {
 		createVolumeDto: CreateVolumeDto,
 		manager: EntityManager
 	): Promise<Volume> {
-		await lockAdvisoryKey(
+		await lockOrganizationAdmission(
 			manager,
-			organizationId,
-			VOLUME_CREATION_LOCK_NAMESPACE
+			this.organizations,
+			organizationId
 		);
 		await this.organizations.assertActive(organizationId);
 		const volumeCount = await manager.count(Volume, {

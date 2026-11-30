@@ -11,6 +11,7 @@ import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
 import {
 	getAllSnapshotsQueryKey,
 	getMachineByIdQueryKey,
+	getSandboxPriceQueryKey,
 	getSandboxQueryKey,
 	getSnapshotQueryKey,
 	listMachinesQueryKey,
@@ -18,12 +19,17 @@ import {
 	listVolumesQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import type { QueryKey } from '@tanstack/svelte-query';
+import { escrowQueryKeys } from '#lib/api/settlement/escrow.ts';
 
 export const notificationQueryKeys = {
 	sandbox: (sandbox: Sandbox): readonly QueryKey[] => [
 		listSandboxesQueryKey(),
 		getSandboxQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
 	],
+	sandboxPrice: (sandbox: Sandbox): readonly QueryKey[] => [
+		getSandboxPriceQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
+	],
+	funding: (): readonly QueryKey[] => escrowQueryKeys(),
 	snapshot: (snapshot: SnapshotDto): readonly QueryKey[] => [
 		getAllSnapshotsQueryKey(),
 		getSnapshotQueryKey({ path: { id: snapshot.id } }),

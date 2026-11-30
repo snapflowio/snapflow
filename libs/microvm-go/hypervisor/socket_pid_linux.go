@@ -17,105 +17,58 @@
 package hypervisor
 
 import (
-	"bufio"
+	"context"
+	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"strconv"
-	"strings"
+	"net"
+
+	"golang.org/x/sys/unix"
+
+	"github.com/snapflowio/microvm-go/jail"
 )
 
-func socketOwnerPID(socketPath string) (int, error) {
-	if socketRef, err := socketRefForPath(socketPath); err == nil {
-		if pid, err := pidBySocketRef(socketRef); err == nil {
-			return pid, nil
-		}
+func socketOwnerPID(ctx context.Context, socketPath, instanceID string) (int, error) {
+	pid, err := socketPeerPID(ctx, socketPath)
+	if err != nil {
+		return 0, err
 	}
-
-	if pid, err := pidByCmdline(socketPath); err == nil {
-		return pid, nil
+	inScope, err := jail.ProcessInScope(pid, instanceID)
+	if err != nil {
+		return 0, fmt.Errorf("verify the owner of socket %s: %w", socketPath, err)
 	}
-
-	return 0, fmt.Errorf("resolve process pid for socket %s: no owning process found", socketPath)
+	if !inScope {
+		return 0, fmt.Errorf("socket %s is owned by process %d outside the scope of instance %s", socketPath, pid, instanceID)
+	}
+	return pid, nil
 }
 
-func pidBySocketRef(socketRef string) (int, error) {
-	procEntries, err := os.ReadDir("/proc")
+func socketPeerPID(ctx context.Context, socketPath string) (returnPID int, returnErr error) {
+	probeCtx, cancel := context.WithTimeout(ctx, socketProbeTimeout)
+	defer cancel()
+	connection, err := (&net.Dialer{}).DialContext(probeCtx, "unix", socketPath)
 	if err != nil {
-		return 0, fmt.Errorf("read /proc: %w", err)
+		return 0, fmt.Errorf("connect to socket %s: %w", socketPath, err)
 	}
-	for _, entry := range procEntries {
-		if !entry.IsDir() {
-			continue
-		}
-		pid, err := strconv.Atoi(entry.Name())
-		if err != nil {
-			continue
-		}
-		fdEntries, err := os.ReadDir(filepath.Join("/proc", entry.Name(), "fd"))
-		if err != nil {
-			continue
-		}
-		for _, fdEntry := range fdEntries {
-			target, err := os.Readlink(filepath.Join("/proc", entry.Name(), "fd", fdEntry.Name()))
-			if err == nil && strings.TrimSpace(target) == socketRef {
-				return pid, nil
-			}
-		}
+	defer func() {
+		returnErr = errors.Join(returnErr, connection.Close())
+	}()
+	unixConnection, ok := connection.(*net.UnixConn)
+	if !ok {
+		return 0, fmt.Errorf("socket %s is not a unix socket", socketPath)
 	}
-	return 0, fmt.Errorf("resolve process pid for %s: no owning process found", socketRef)
-}
-
-func pidByCmdline(socketPath string) (int, error) {
-	procEntries, err := os.ReadDir("/proc")
+	raw, err := unixConnection.SyscallConn()
 	if err != nil {
-		return 0, fmt.Errorf("read /proc: %w", err)
+		return 0, fmt.Errorf("access socket %s: %w", socketPath, err)
 	}
-	for _, entry := range procEntries {
-		if !entry.IsDir() {
-			continue
-		}
-		pid, err := strconv.Atoi(entry.Name())
-		if err != nil {
-			continue
-		}
-		cmdline, err := os.ReadFile(filepath.Join("/proc", entry.Name(), "cmdline"))
-		if err != nil || len(cmdline) == 0 {
-			continue
-		}
-		for _, arg := range strings.Split(string(cmdline), "\x00") {
-			if arg == socketPath {
-				return pid, nil
-			}
-		}
+	var credentials *unix.Ucred
+	var credentialsErr error
+	if err := raw.Control(func(fd uintptr) {
+		credentials, credentialsErr = unix.GetsockoptUcred(int(fd), unix.SOL_SOCKET, unix.SO_PEERCRED)
+	}); err != nil {
+		return 0, fmt.Errorf("access socket %s: %w", socketPath, err)
 	}
-	return 0, fmt.Errorf("resolve process pid for socket %s: no matching command line found", socketPath)
-}
-
-func socketRefForPath(socketPath string) (string, error) {
-	file, err := os.Open("/proc/net/unix")
-	if err != nil {
-		return "", fmt.Errorf("open /proc/net/unix: %w", err)
+	if credentialsErr != nil {
+		return 0, fmt.Errorf("read the peer credentials of socket %s: %w", socketPath, credentialsErr)
 	}
-	defer file.Close()
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 7 || fields[0] == "Num" {
-			continue
-		}
-		if fields[len(fields)-1] != socketPath {
-			continue
-		}
-		inode := fields[6]
-		if inode == "" {
-			break
-		}
-		return fmt.Sprintf("socket:[%s]", inode), nil
-	}
-	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("scan /proc/net/unix: %w", err)
-	}
-	return "", fmt.Errorf("resolve process pid for socket %s: socket inode not found", socketPath)
+	return int(credentials.Pid), nil
 }

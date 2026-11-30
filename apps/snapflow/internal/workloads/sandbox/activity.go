@@ -50,6 +50,12 @@ func (activity *activity) suppress(sandboxID string, revision uint64) {
 	activity.suppressed[sandboxID] = revision
 }
 
+func (activity *activity) forget(sandboxID string) {
+	activity.mu.Lock()
+	defer activity.mu.Unlock()
+	delete(activity.suppressed, sandboxID)
+}
+
 func (activity *activity) isSuppressed(sandboxID string, revision uint64) bool {
 	activity.mu.Lock()
 	defer activity.mu.Unlock()

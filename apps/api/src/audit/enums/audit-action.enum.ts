@@ -30,6 +30,7 @@ export enum AuditAction {
 	SNAPSHOT = 'snapshot',
 	FORK = 'fork',
 	PAUSE = 'pause',
+	SET_GENERAL_STATUS = 'set_general_status',
 	ACTIVATE = 'activate',
 	DEACTIVATE = 'deactivate',
 	UPDATE_NETWORK_SETTINGS = 'update_network_settings',

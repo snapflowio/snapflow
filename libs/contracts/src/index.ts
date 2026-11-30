@@ -15,6 +15,12 @@
  */
 
 export {
+	type CsvOptions,
+	type CsvRow,
+	csvDocument,
+	csvField,
+} from './csv.js';
+export {
 	type DepositAuthorization,
 	depositNonceOf,
 } from './deposit.js';
@@ -75,6 +81,7 @@ export {
 	effectivePayout,
 	pendingPayoutChange,
 } from './payout-pin.js';
+export { REALTIME_TOPIC, type RealtimeTopic } from './realtime.js';
 export {
 	addOwnerCall,
 	type P256PublicKey,
@@ -109,6 +116,11 @@ export {
 	hashSignerProof,
 	signerProofMessage,
 } from './signer-proof.js';
+export {
+	TURNSTILE_SCRIPT_LOAD_ERROR,
+	TURNSTILE_SCRIPT_URL,
+	TURNSTILE_UNAVAILABLE_MESSAGE,
+} from './turnstile.js';
 export {
 	type ChannelTerms,
 	channelIdOf,

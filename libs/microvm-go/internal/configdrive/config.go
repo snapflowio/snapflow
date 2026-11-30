@@ -24,6 +24,9 @@ import (
 const (
 	NetworkModeStatic = NetworkMode("static")
 	NetworkModeDHCP   = NetworkMode("dhcp")
+
+	InitModeExec        = "exec"
+	InitModeImageExport = "image-export"
 )
 
 type NetworkMode string
@@ -147,7 +150,7 @@ func Build(req BuildRequest) Config {
 		Cmd:              command,
 		Workdir:          workdir,
 		Env:              mergeEnv(req.ImageEnv, req.RuntimeEnv),
-		InitMode:         "exec",
+		InitMode:         InitModeExec,
 		Hostname:         req.Hostname,
 		MachineID:        req.MachineID,
 		GuestInit:        guestConfig,

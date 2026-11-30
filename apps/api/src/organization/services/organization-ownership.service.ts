@@ -106,9 +106,9 @@ export class OrganizationOwnershipService {
 	constructor(private readonly entityManager: EntityManager) {}
 
 	async findLiveResources(
-		organizationId: string
+		organizationId: string,
+		manager: EntityManager = this.entityManager.fork()
 	): Promise<LiveOrganizationResource[]> {
-		const manager = this.entityManager.fork();
 		const counts = await Promise.all(
 			LIVE_RESOURCE_COUNTERS.map(async ({ resource, count }) => ({
 				resource,

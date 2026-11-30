@@ -12,6 +12,7 @@ import { Injectable } from '@nestjs/common';
 import type { Machine } from '../../machine/entities/machine.entity';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { MachineMarketDto } from '../dto/machine-market.dto';
+import { priceClassFillBasisPoints } from '../queries/price-class-fill.query';
 import { priceClassRatePercentiles } from '../queries/price-class-market.query';
 import { requirePriceClass } from '../utils/pricing/price-class.util';
 
@@ -23,15 +24,15 @@ export class MachineMarketService {
 		manager: EntityManager,
 		machine: Pick<Machine, 'id' | 'category' | 'gpuType'>
 	): Promise<MachineMarketDto> {
-		const { priceClass } = requirePriceClass(machine);
-		const percentiles = await priceClassRatePercentiles(
-			manager,
-			priceClass,
-			machine.id
-		);
+		const { priceClass, category } = requirePriceClass(machine);
+		const [percentiles, fillBasisPoints] = await Promise.all([
+			priceClassRatePercentiles(manager, priceClass, machine.id),
+			priceClassFillBasisPoints(manager, category, machine.gpuType),
+		]);
 		return {
 			priceClass,
 			comparableListings: percentiles?.listings ?? 0,
+			fillBasisPoints,
 			markupBasisPoints: this.escrowTerms.platformMarkupBps,
 			rates: MachineMarketDto.ratesFrom(percentiles),
 		};

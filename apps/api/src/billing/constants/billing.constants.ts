@@ -7,6 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+export const SandboxBillingState = {
+	PENDING: 'pending',
+	ACTIVE: 'active',
+} as const;
+
+export type SandboxBillingState =
+	(typeof SandboxBillingState)[keyof typeof SandboxBillingState];
+
 export const BillingEvidenceStatus = {
 	PENDING: 'pending',
 	CORROBORATED: 'corroborated',
@@ -59,6 +67,15 @@ export type BillingBudgetMode =
 	(typeof BillingBudgetMode)[keyof typeof BillingBudgetMode];
 
 export const DEFAULT_BUDGET_MODE = BillingBudgetMode.BLOCK_NEW;
+
+export const BillingForecastConfidence = {
+	LIMITED: 'limited',
+	DEVELOPING: 'developing',
+	MATURE: 'mature',
+} as const;
+
+export type BillingForecastConfidence =
+	(typeof BillingForecastConfidence)[keyof typeof BillingForecastConfidence];
 
 export const BillingExportFormat = {
 	CSV: 'csv',
@@ -126,6 +143,7 @@ export const BYTES_PER_GIGABYTE = 1_000_000_000;
 
 export const STORAGE_FREE_GIB = 10n;
 export const STORAGE_BACKFILL_HOURS = 72;
+export const STOPPED_STORAGE_HOUR_FEE = 0n;
 
 export const BILLING_LEDGER_PLATFORM_OWNER = 'snapflow';
 export const BILLING_LEDGER_CURRENCY = 'USD' as const;

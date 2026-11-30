@@ -9,8 +9,10 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { SNAPSHOT_IMAGE_REF_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { buildContextObjectKey } from '../../../object-storage/constants/build-context.constants';
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service';
 import { CreateBuildInfoDto } from '../../dto/create-build-info.dto';
@@ -60,6 +62,11 @@ export class SnapshotBuildRegistrationService {
 			}
 		);
 		snapshot.ref = `${registryRepositoryPrefix(this.snapshotManagerRegistry.internal())}/${snapshotRef}`;
+		await lockAdvisoryKey(
+			manager,
+			snapshot.ref,
+			SNAPSHOT_IMAGE_REF_LOCK_NAMESPACE
+		);
 
 		if (
 			(await imageHeldByReadyMachine(manager, snapshot.ref)) &&

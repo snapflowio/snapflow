@@ -32,6 +32,7 @@ const DEFAULT_VALUES: z.input<typeof schema> = {
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
 import { createPlatformRegistryMutationOptions } from '#lib/api/admin/platform-settings.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import {
 	formSubmitHandler,
@@ -48,7 +49,10 @@ interface CreatePlatformRegistryModalProps {
 
 let { open = $bindable(false) }: CreatePlatformRegistryModalProps = $props();
 
-const create = createMutation(() => createPlatformRegistryMutationOptions());
+const registryCreation = new IdempotentSubmission();
+const create = createMutation(() =>
+	createPlatformRegistryMutationOptions(registryCreation)
+);
 const form = createAppForm(() => ({
 	defaultValues: DEFAULT_VALUES,
 	validationLogic: revalidateLogic(),

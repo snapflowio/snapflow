@@ -14,13 +14,6 @@ import {
 	ANIMATION_CLASSES,
 	OVERLAY_ANIMATION_DURATION_CLASS,
 } from './modal-animation.ts';
-import type { ModalContentState } from './modal-content.svelte.ts';
-
-interface ModalOverlayProps {
-	modal: ModalContentState;
-}
-
-let { modal }: ModalOverlayProps = $props();
 </script>
 
 <DialogPrimitive.Overlay
@@ -28,17 +21,6 @@ let { modal }: ModalOverlayProps = $props();
 		'fixed inset-0 z-(--z-modal) bg-black/70',
 		ANIMATION_CLASSES,
 		OVERLAY_ANIMATION_DURATION_CLASS,
-		'data-[state=closed]:pointer-events-none',
-		!modal.nativeSurfaceReady && 'data-[state=open]:paused'
+		'data-[state=closed]:pointer-events-none'
 	)}
-	data-native-surface-overlay=""
-	data-native-surface-occlusion="modal"
->
-	{#snippet child({ props })}
-		<div
-			{...props}
-			{@attach modal.prepareNativeSurface}
-			style:visibility={modal.nativeSurfaceReady ? undefined : 'hidden'}
-		></div>
-	{/snippet}
-</DialogPrimitive.Overlay>
+/>

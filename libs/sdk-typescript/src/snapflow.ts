@@ -26,7 +26,10 @@ import {
 	SandboxState,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
+import { BillingService } from './billing.js';
 import { BudgetService } from './budget.js';
+import { HostMachineService } from './host-machine.js';
+import { RegistryService } from './registry.js';
 import { Sandbox } from './sandbox.js';
 import type {
 	ListSandboxesQuery,
@@ -61,7 +64,7 @@ import type {
 	SnapflowConfig,
 } from './snapflow.types.js';
 import { SnapshotService } from './snapshot.js';
-import { requestSignal } from './utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -69,6 +72,7 @@ import {
 import { toResourceRequest } from './utils/resources.js';
 import { DEFAULT_SANDBOX_TIMEOUT_SECONDS, Deadline } from './utils/timeout.js';
 import { VolumeService } from './volume.js';
+import { WebhookService } from './webhook.js';
 
 export class Snapflow {
 	private readonly client: Client;
@@ -77,6 +81,10 @@ export class Snapflow {
 	public readonly settlement: SettlementService;
 	public readonly budgets: BudgetService;
 	public readonly secrets: SecretService;
+	public readonly billing: BillingService;
+	public readonly hostMachines: HostMachineService;
+	public readonly webhooks: WebhookService;
+	public readonly registries: RegistryService;
 
 	constructor(config?: SnapflowConfig) {
 		this.client = createApiClient(resolveClientConfig(config), SDK_VERSION);
@@ -85,6 +93,10 @@ export class Snapflow {
 		this.snapshot = new SnapshotService(this.client);
 		this.settlement = new SettlementService(this.client);
 		this.budgets = new BudgetService(this.client);
+		this.billing = new BillingService(this.client);
+		this.hostMachines = new HostMachineService(this.client);
+		this.webhooks = new WebhookService(this.client);
+		this.registries = new RegistryService(this.client);
 	}
 
 	public async quote(params: QuoteSandboxParams = {}): Promise<SandboxQuote> {
@@ -126,7 +138,7 @@ export class Snapflow {
 
 		const response = await createSandbox({
 			client: this.client,
-			headers: { 'Idempotency-Key': idempotencyKey },
+			headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
 			body: toCreateSandboxRequest(params, { labels, resources, buildInfo }),
 			signal: requestSignal(timeout, options.signal),
 		});

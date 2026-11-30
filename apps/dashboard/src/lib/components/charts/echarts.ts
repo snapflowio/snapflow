@@ -9,6 +9,8 @@
 
 import { BarChart, type BarSeriesOption } from 'echarts/charts';
 import {
+	AriaComponent,
+	type AriaComponentOption,
 	GridComponent,
 	type GridComponentOption,
 	TooltipComponent,
@@ -17,10 +19,13 @@ import {
 import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
-use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+use([AriaComponent, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 export type ChartOption = ComposeOption<
-	BarSeriesOption | GridComponentOption | TooltipComponentOption
+	| AriaComponentOption
+	| BarSeriesOption
+	| GridComponentOption
+	| TooltipComponentOption
 >;
 
 export function initChart(node: HTMLElement): ECharts {

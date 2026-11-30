@@ -17,6 +17,7 @@ import { TrackJobExecution } from '../../../common/decorators/track-job-executio
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
+import { incrementInSlidingWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
@@ -254,8 +255,11 @@ export class BackupManager extends TrackedJobs {
 		context: string
 	): Promise<void> {
 		const counterKey = `${sandboxBackupLockKey(sandbox.id)}-error-retry`;
-		const errorCount = await this.redis.incr(counterKey);
-		await this.redis.expire(counterKey, BACKUP_WORKER_ERROR_WINDOW_SECONDS);
+		const errorCount = await incrementInSlidingWindow(
+			this.redis,
+			counterKey,
+			BACKUP_WORKER_ERROR_WINDOW_SECONDS
+		);
 		if (errorCount <= BACKUP_MAX_WORKER_ERRORS) return;
 
 		this.logger.error(

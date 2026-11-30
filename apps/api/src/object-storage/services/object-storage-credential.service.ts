@@ -12,6 +12,7 @@ import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
 import {
 	Injectable,
 	Logger,
+	type OnModuleDestroy,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -43,13 +44,18 @@ const assumedRoleCredentialsSchema = z.object({
 });
 
 @Injectable()
-export class ObjectStorageCredentialService {
+export class ObjectStorageCredentialService implements OnModuleDestroy {
 	private readonly logger = new Logger(ObjectStorageCredentialService.name);
+	private stsClient: STSClient | undefined;
 
 	constructor(
 		private readonly configService: TypedConfigService,
 		private readonly objectStorage: ObjectStorageService
 	) {}
+
+	onModuleDestroy(): void {
+		this.stsClient?.destroy();
+	}
 
 	async issueUpload(
 		grant: ObjectUploadGrant
@@ -95,17 +101,7 @@ export class ObjectStorageCredentialService {
 		location: ObjectStorageLocation,
 		grant: ObjectUploadGrant
 	): Promise<ObjectStorageCredential> {
-		const parent = this.parentCredential();
-		const client = new STSClient({
-			region: location.region,
-			maxAttempts: STS_MAXIMUM_ATTEMPTS,
-			...(this.configService.get('s3.provider') ===
-			ObjectStorageProvider.S3_COMPATIBLE
-				? { endpoint: location.endpoint }
-				: {}),
-			...(parent ? { credentials: parent } : {}),
-		});
-		const response = await client.send(
+		const response = await this.sts(location).send(
 			new AssumeRoleCommand({
 				RoleArn: this.configService.get('s3.roleArn'),
 				RoleSessionName: `${STS_SESSION_NAME_PREFIX}-${randomUUID()}`,
@@ -122,6 +118,20 @@ export class ObjectStorageCredentialService {
 			sessionToken: credentials.SessionToken,
 			expiresAt: credentials.Expiration,
 		};
+	}
+
+	private sts(location: ObjectStorageLocation): STSClient {
+		const parent = this.parentCredential();
+		this.stsClient ??= new STSClient({
+			region: location.region,
+			maxAttempts: STS_MAXIMUM_ATTEMPTS,
+			...(this.configService.get('s3.provider') ===
+			ObjectStorageProvider.S3_COMPATIBLE
+				? { endpoint: location.endpoint }
+				: {}),
+			...(parent ? { credentials: parent } : {}),
+		});
+		return this.stsClient;
 	}
 
 	private parentCredential() {

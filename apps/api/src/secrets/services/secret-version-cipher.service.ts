@@ -21,7 +21,6 @@ import {
 	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 	ENCRYPTION_ENVELOPE_VERSION,
 } from '../../infra/encryption/constants/encryption.constants';
-import { encryptedEnvelopeSchema } from '../../infra/encryption/schemas/encryption.schema';
 import { EnvelopeEncryptionService } from '../../infra/encryption/services/envelope-encryption.service';
 import {
 	SECRET_LIMITS,
@@ -64,16 +63,13 @@ export class SecretVersionCipherService {
 				recordVersion: versionNumber,
 				schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 			});
-			const envelope = encryptedEnvelopeSchema.parse(
-				JSON.parse(encryptedEnvelope)
-			);
 			const version = new SecretVersion();
 			version.id = id;
 			version.organizationId = organizationId;
 			version.secretId = input.secretId;
 			version.version = versionNumber;
 			version.envelopeFormatVersion = ENCRYPTION_ENVELOPE_VERSION;
-			version.keyEncryptionKeyId = envelope.keyId;
+			version.keyEncryptionKeyId = this.encryption.currentKeyId();
 			version.encryptedEnvelope = encryptedEnvelope;
 			version.createdByPrincipalType = principal.type;
 			version.createdByPrincipalId = principal.id;

@@ -16,6 +16,12 @@
   value: {{ .Values.database.migrationLockTimeoutMs | quote }}
 - name: DATABASE_MIGRATION_STATEMENT_TIMEOUT_MS
   value: {{ .Values.database.migrationStatementTimeoutMs | quote }}
+- name: DATABASE_STATEMENT_TIMEOUT_MS
+  value: {{ .Values.database.statementTimeoutMs | quote }}
+- name: DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS
+  value: {{ .Values.database.idleInTransactionTimeoutMs | quote }}
+- name: DATABASE_LOCK_TIMEOUT_MS
+  value: {{ .Values.database.lockTimeoutMs | quote }}
 - name: LOG_LEVEL
   value: {{ .Values.api.logLevel | quote }}
 - name: SQL_LOG_LEVEL
@@ -33,6 +39,10 @@
   value: {{ $root.Values.metrics.port | quote }}
 - name: PORT
   value: "3001"
+- name: HTTP_KEEP_ALIVE_TIMEOUT_MS
+  value: {{ $root.Values.api.keepAliveTimeoutMs | quote }}
+- name: HTTP_HEADERS_TIMEOUT_MS
+  value: {{ $root.Values.api.headersTimeoutMs | quote }}
 - name: API_URL
   value: {{ include "snapflow.https" (dict "root" $root "key" "public") }}
 - name: ADMIN_URL
@@ -47,6 +57,8 @@
   value: {{ required "email.from is required" $root.Values.email.from | quote }}
 - name: EMAIL_REPLY_TO
   value: {{ required "email.replyTo is required" $root.Values.email.replyTo | quote }}
+- name: EMAIL_REQUEST_TIMEOUT_MS
+  value: {{ $root.Values.email.requestTimeoutMs | quote }}
 {{- with $root.Values.analytics.posthog }}
 {{- if or .projectKey .host }}
 - name: POSTHOG_PROJECT_KEY
@@ -120,6 +132,8 @@
       key: password
 - name: REDIS_URL
   value: {{ printf "redis://:$(REDIS_PASSWORD)@%s:6379" $root.Values.redis.service | quote }}
+- name: REDIS_COMMAND_TIMEOUT_MS
+  value: {{ $root.Values.redis.commandTimeoutMs | quote }}
 - name: S3_ENDPOINT
   value: {{ required "objectStorage.endpoint is required" $root.Values.objectStorage.endpoint | quote }}
 - name: S3_REGION

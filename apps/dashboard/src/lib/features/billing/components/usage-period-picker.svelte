@@ -93,7 +93,6 @@ function applyRange(from: string, to: string): void {
 			sideOffset={POPOVER_SIDE_OFFSET}
 			collisionPadding={POPOVER_COLLISION_PADDING}
 			trapFocus={false}
-			data-native-surface-overlay=""
 			class={[
 				POPOVER_ANIMATION_CLASS,
 				POPOVER_SURFACE_CLASS,

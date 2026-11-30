@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	ForbiddenException,
@@ -14,9 +15,14 @@ import {
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ORGANIZATION_QUOTA_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { softDeleteOrganization } from '../../organization/better-auth/organization-deletion';
-import { ORGANIZATION_HAS_LIVE_RESOURCES_CODE } from '../../organization/constants/live-organization-resource.constants';
+import {
+	type LiveOrganizationResource,
+	ORGANIZATION_HAS_LIVE_RESOURCES_CODE,
+} from '../../organization/constants/live-organization-resource.constants';
 import { ORGANIZATION_ERROR } from '../../organization/constants/organization-errors.constants';
 import { OrganizationService } from '../../organization/services/organization.service';
 import { OrganizationOwnershipService } from '../../organization/services/organization-ownership.service';
@@ -31,10 +37,21 @@ import type { Auth } from '../better-auth/better-auth.config';
 import { InjectBetterAuth } from '../better-auth/better-auth.provider';
 import type { OrganizationDeletionBlockersDto } from '../dto/deletion-blockers.dto';
 
+function assertNoLiveResources(
+	liveResources: readonly LiveOrganizationResource[]
+): void {
+	if (liveResources.length === 0) return;
+	throw new ConflictException({
+		code: ORGANIZATION_HAS_LIVE_RESOURCES_CODE,
+		message: `The organization still owns ${liveResources.join(', ')}. Delete them before deleting the organization.`,
+	});
+}
+
 @Injectable()
 export class OrganizationDeletionService {
 	constructor(
 		@InjectBetterAuth() private readonly auth: Auth,
+		private readonly entityManager: EntityManager,
 		private readonly eventEmitter: EventEmitter2,
 		private readonly organizations: OrganizationService,
 		private readonly ownership: OrganizationOwnershipService,
@@ -59,12 +76,7 @@ export class OrganizationDeletionService {
 			);
 		}
 		const { liveResources, heldFunds } = await this.blockers(organizationId);
-		if (liveResources.length > 0) {
-			throw new ConflictException({
-				code: ORGANIZATION_HAS_LIVE_RESOURCES_CODE,
-				message: `The organization still owns ${liveResources.join(', ')}. Delete them before deleting the organization.`,
-			});
-		}
+		assertNoLiveResources(liveResources);
 		if (heldFunds.length > 0) {
 			throw new ConflictException(
 				apiError(
@@ -73,11 +85,22 @@ export class OrganizationDeletionService {
 				)
 			);
 		}
-		await softDeleteOrganization(
-			await this.auth.$context,
-			this.eventEmitter,
-			organizationId
-		);
+		const authContext = await this.auth.$context;
+		await this.entityManager.transactional(async (manager) => {
+			await lockAdvisoryKey(
+				manager,
+				organizationId,
+				ORGANIZATION_QUOTA_LOCK_NAMESPACE
+			);
+			assertNoLiveResources(
+				await this.ownership.findLiveResources(organizationId, manager)
+			);
+			await softDeleteOrganization(
+				authContext,
+				this.eventEmitter,
+				organizationId
+			);
+		});
 	}
 
 	private async organizationFunds(organizationId: string): Promise<HeldFund[]> {

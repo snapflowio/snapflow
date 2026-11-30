@@ -8,13 +8,10 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import type { Machine } from '../../machine/entities/machine.entity';
 import { Continent } from '../enums/continent.enum';
 
-interface LocatedRecord {
-	country: string | null;
-	continent: Continent | null;
-	city: string | null;
-}
+type LocatedRecord = Pick<Machine, 'country' | 'continent' | 'city'>;
 
 @ApiSchema({ name: 'Location' })
 export class LocationDto {

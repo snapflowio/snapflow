@@ -21,6 +21,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -100,7 +101,7 @@ func detectPythonCommand() string {
 }
 
 func (c *Context) monitorProcess(cmd *exec.Cmd, done chan struct{}) {
-	exitCode, err := c.reaper.Reap(cmd)
+	exitCode, err := common.ExitCode(cmd.Wait())
 
 	c.mu.Lock()
 	c.info.Active = false

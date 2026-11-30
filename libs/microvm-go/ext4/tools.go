@@ -39,6 +39,10 @@ func ResizePath() (string, error) {
 	return executablePath("resize2fs", "resize2fs was not found; install e2fsprogs to expand ext4 filesystems")
 }
 
+func TunePath() (string, error) {
+	return executablePath("tune2fs", "tune2fs was not found; install e2fsprogs to add a journal to existing ext4 filesystems")
+}
+
 func executablePath(name, unavailableMessage string) (string, error) {
 	if path, err := exec.LookPath(name); err == nil {
 		return path, nil

@@ -34,4 +34,7 @@ const (
 	proxyHistoryWindows          = int(time.Hour / Window)
 	secondsPerMinute             = 60
 	percentScale                 = 100
+	unsentAbuseWindows           = 10
+	maximumReportSandboxes       = 1_024
+	abuseSampleTimeout           = 10 * time.Second
 )

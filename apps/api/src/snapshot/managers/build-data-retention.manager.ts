@@ -12,6 +12,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
+import {
+	BUILD_CONTEXT_OBJECT_KEY_PATTERN,
+	BUILD_LOG_OBJECT_KEY_PATTERN,
+	UNREFERENCED_BUILD_OBJECT_RETENTION_DAYS,
+} from '../../object-storage/constants/build-context.constants';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import { BuildInfo } from '../entities/build-info.entity';
 import {
@@ -21,21 +26,17 @@ import {
 } from '../queries/build-data.query';
 
 const BUILD_DATA_RETENTION = {
-	UNREFERENCED_OBJECT_DAYS: 7,
 	UNUSED_BUILD_INFO_DAYS: 30,
 	BATCH_SIZE: 500,
 	MAXIMUM_BATCHES: 20,
 } as const;
-
-const BUILD_CONTEXT_KEY = /^([0-9a-f-]{36})\/([a-f0-9]{64})\/context\.tar$/;
-const BUILD_LOG_KEY = /^([0-9a-f-]{36})\/build-logs\/([a-f0-9]{64})\.log$/;
 
 const UNUSED_BUILD_INFO_SQL = `target."lastUsedAt" < transaction_timestamp() - (? * interval '1 day')
 	AND NOT EXISTS (SELECT 1 FROM snapshot WHERE snapshot."buildInfoSnapshotRef" = target."snapshotRef")
 	AND NOT EXISTS (SELECT 1 FROM sandbox WHERE sandbox."buildInfoSnapshotRef" = target."snapshotRef")`;
 
 function buildObject(key: string): BuildObject | null {
-	const context = BUILD_CONTEXT_KEY.exec(key);
+	const context = BUILD_CONTEXT_OBJECT_KEY_PATTERN.exec(key);
 	if (context) {
 		return {
 			key,
@@ -44,7 +45,7 @@ function buildObject(key: string): BuildObject | null {
 			hash: context[2],
 		};
 	}
-	const log = BUILD_LOG_KEY.exec(key);
+	const log = BUILD_LOG_OBJECT_KEY_PATTERN.exec(key);
 	return log
 		? {
 				key,
@@ -83,7 +84,7 @@ export class BuildDataRetentionManager {
 	private async pruneObjects(): Promise<number> {
 		const cutoff = addMilliseconds(
 			new Date(),
-			-BUILD_DATA_RETENTION.UNREFERENCED_OBJECT_DAYS * MILLISECONDS_PER_DAY
+			-UNREFERENCED_BUILD_OBJECT_RETENTION_DAYS * MILLISECONDS_PER_DAY
 		);
 		let deleted = 0;
 		let continuationToken: string | undefined;

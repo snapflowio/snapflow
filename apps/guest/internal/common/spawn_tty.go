@@ -18,7 +18,6 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -37,7 +36,7 @@ type SpawnTTYOptions struct {
 	User   sandbox.User
 }
 
-func SpawnTTY(ctx context.Context, reaper *childreap.Reaper, opts SpawnTTYOptions) (int, error) {
+func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -68,7 +67,7 @@ func SpawnTTY(ctx context.Context, reaper *childreap.Reaper, opts SpawnTTYOption
 	if err := terminal.Close(); err != nil {
 		closeErr = fmt.Errorf("close terminal: %w", err)
 	}
-	exitCode, reapErr := reaper.Reap(cmd)
+	exitCode, reapErr := ExitCode(cmd.Wait())
 	return exitCode, errors.Join(outputErr, closeErr, reapErr)
 }
 

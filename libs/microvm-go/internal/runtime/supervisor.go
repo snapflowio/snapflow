@@ -83,7 +83,7 @@ func (b *Backend) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 }
 
 func supervisionEligible(metadata state.InstanceMetadata) bool {
-	if isInternalBuilder(metadata) {
+	if isInternalVM(metadata) {
 		return false
 	}
 	if metadata.State == types.RuntimeStateStarted || metadata.State == types.RuntimeStatePaused {

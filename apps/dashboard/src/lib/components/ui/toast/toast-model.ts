@@ -11,23 +11,14 @@ import type { ResolvedPathname } from '$app/types';
 
 export const AUTO_DISMISS_MS = 5000;
 export const STACK_LIMIT = 3;
+export const TOAST_GAP_PX = 8;
+export const VIEWPORT_INSET_PX = 24;
 
 export type ToastVariant = 'default' | 'info' | 'success' | 'warning' | 'error';
 
 export type ToastAction =
 	| { label: string; onClick: () => void }
 	| { label: string; to: ResolvedPathname };
-
-export interface ToastData {
-	id: string;
-	message: string;
-	description?: string;
-	requestId?: string;
-	variant: ToastVariant;
-	action?: ToastAction;
-	duration: number;
-	persistAcrossRoutes: boolean;
-}
 
 export type ToastInput = {
 	message: string;

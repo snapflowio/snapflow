@@ -159,7 +159,6 @@ function handleOpenChange(next: boolean): void {
 				MENU_CONTENT_CLASS,
 				'max-h-60 w-(--bits-combobox-anchor-width) min-w-40'
 			)}
-			data-native-surface-overlay=""
 		>
 			{#if props.loading}
 				<div role="status" aria-busy="true" class="flex flex-col gap-1 p-1">

@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path"
 	"time"
@@ -95,6 +96,10 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 	if updates.CompareVersions(selected.Version, active.Version) <= 0 {
 		return false, nil
 	}
+	if current.Rejected != nil && current.Rejected.Digest == selected.SHA256 {
+		slog.InfoContext(ctx, "Skipping an edge release that failed its health check", "version", selected.Version)
+		return false, nil
+	}
 	record, err := stage(ctx, client, active.Channel, selected)
 	if err != nil {
 		return false, err
@@ -107,6 +112,7 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 			fmt.Errorf("edge %s did not come up healthy; rolled back to %s", selected.Version, active.Version),
 			err,
 			installer.rollback(ctx, active.Digest),
+			writeState(installedRelease{Active: active, Previous: current.Previous, Rejected: &record}),
 		)
 	}
 	if err := writeState(installedRelease{Active: record, Previous: &active}); err != nil {

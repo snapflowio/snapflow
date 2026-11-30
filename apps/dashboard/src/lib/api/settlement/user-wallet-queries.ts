@@ -24,7 +24,7 @@ import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
 
 const WALLET_REFRESH_MILLISECONDS = 10_000;
 
-export const USER_WALLET_QUERY_KEYS = [
+export const userWalletQueryKeys = () => [
 	getUserWalletQueryKey(),
 	listWalletTransactionsQueryKey(),
 ];
@@ -63,7 +63,7 @@ export function createUserWalletMutationOptions() {
 		meta: {
 			success: 'Wallet created',
 			failure: 'Failed to create your wallet',
-			invalidates: USER_WALLET_QUERY_KEYS,
+			invalidates: userWalletQueryKeys(),
 		},
 	});
 }

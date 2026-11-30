@@ -225,9 +225,9 @@ func (run *enrollRun) enrollMachine(ctx context.Context) (EnrollNote, error) {
 	if err := run.profile.ValidateAPIURL(apiURL); err != nil {
 		return "", fmt.Errorf("validate control-plane API: %w", err)
 	}
-	keys, err := state.GenerateEnrollmentKeys()
+	keys, err := state.PendingEnrollmentKeys(ctx, run.machine.Machine.StateDirectory)
 	if err != nil {
-		return "", fmt.Errorf("generate this machine's identity and host keys: %w", err)
+		return "", fmt.Errorf("prepare this machine's identity and host keys: %w", err)
 	}
 	identity, err := control.Enroll(ctx, control.Enrollment{
 		APIURL: apiURL, Name: name, Token: run.cfg.Token, Version: run.cfg.Version,
@@ -237,6 +237,9 @@ func (run *enrollRun) enrollMachine(ctx context.Context) (EnrollNote, error) {
 	}
 	if err := state.SaveIdentity(ctx, run.machine.Machine.StateDirectory, identity); err != nil {
 		return "", fmt.Errorf("save this machine's identity: %w", err)
+	}
+	if err := state.DiscardPendingEnrollment(ctx, run.machine.Machine.StateDirectory); err != nil {
+		return "", err
 	}
 	run.recordIdentity(identity)
 	run.result.Enrolled = true

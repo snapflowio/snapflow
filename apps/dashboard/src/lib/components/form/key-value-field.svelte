@@ -178,6 +178,8 @@ const wrapperClass = fieldClass();
 				type="file"
 				accept=".env,text/plain"
 				class="sr-only"
+				tabindex="-1"
+				aria-hidden="true"
 				onchange={(event) => void importEnvFile(event.currentTarget)}
 			>
 		{:else}

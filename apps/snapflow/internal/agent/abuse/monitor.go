@@ -38,16 +38,26 @@ const (
 )
 
 func reportAbuseSignals(ctx context.Context, client *control.Client, report apiclient.MachineAbuseReport) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachineAbuseSignalsWithResponse(ctx, report)
 	return apierror.CheckResponse(reportAbuseOperation, response, err)
 }
 
 func reportConnections(ctx context.Context, client *control.Client, report apiclient.MachineConnectionReport) error {
+	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	defer cancel()
 	response, err := client.ReportMachineConnectionsWithResponse(ctx, report)
 	return apierror.CheckResponse(reportConnectionsOperation, response, err)
 }
 
+type abuseWindow struct {
+	observedAt time.Time
+	sandboxes  []apiclient.MachineSandboxAbuse
+}
+
 type Monitor struct {
+	unsent      []abuseWindow
 	runtime     Runtime
 	local       LocalWorkloads
 	client      *control.Client
@@ -114,9 +124,32 @@ func (monitor *Monitor) sampleSandboxes(ctx context.Context) error {
 	monitor.connections.retain(present)
 	monitor.primed = true
 	if len(report.Sandboxes) > 0 {
-		failures = append(failures, reportAbuseSignals(ctx, monitor.client, report))
+		monitor.unsent = appendBounded(monitor.unsent, abuseWindow{observedAt: report.ObservedAt, sandboxes: report.Sandboxes}, unsentAbuseWindows)
 	}
+	failures = append(failures, monitor.flushFindings(ctx))
 	return errors.Join(failures...)
+}
+
+func (monitor *Monitor) flushFindings(ctx context.Context) error {
+	if len(monitor.unsent) == 0 {
+		return nil
+	}
+	report := apiclient.MachineAbuseReport{ObservedAt: monitor.unsent[0].observedAt, Sandboxes: []apiclient.MachineSandboxAbuse{}}
+	for _, window := range monitor.unsent {
+		report.Sandboxes = append(report.Sandboxes, window.sandboxes...)
+	}
+	report.Sandboxes = report.Sandboxes[max(0, len(report.Sandboxes)-maximumReportSandboxes):]
+	err := reportAbuseSignals(ctx, monitor.client, report)
+	if err == nil || apierror.IsPermanent(err) {
+		monitor.unsent = nil
+	}
+	return err
+}
+
+func (monitor *Monitor) sample(ctx context.Context, id string) (types.AbuseSample, error) {
+	sampleContext, cancel := context.WithTimeout(ctx, abuseSampleTimeout)
+	defer cancel()
+	return monitor.runtime.AbuseSample(sampleContext, id)
 }
 
 func (monitor *Monitor) sampleObservation(
@@ -150,7 +183,7 @@ func (monitor *Monitor) sampleObservation(
 }
 
 func (monitor *Monitor) findings(ctx context.Context, sandboxID uuid.UUID) ([]apiclient.MachineAbuseFinding, error) {
-	sample, err := monitor.runtime.AbuseSample(ctx, sandboxID.String())
+	sample, err := monitor.sample(ctx, sandboxID.String())
 	if err != nil {
 		return nil, fmt.Errorf("sample sandbox %s: %w", sandboxID, err)
 	}
@@ -174,7 +207,7 @@ func (monitor *Monitor) sampleBuilder(ctx context.Context, observation types.Run
 		return err
 	}
 	present[builder.id] = struct{}{}
-	sample, err := monitor.runtime.AbuseSample(ctx, observation.ID)
+	sample, err := monitor.sample(ctx, observation.ID)
 	if err != nil {
 		return fmt.Errorf("sample builder %s: %w", builder.id, err)
 	}

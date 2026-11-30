@@ -14,6 +14,7 @@ import { SandboxLifecycle } from '@snapflow/machine-proto';
 import Redis from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { millisecondsBetween } from '../../../common/utils/time.util';
+import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/machine.constants';
 import { MachineService } from '../../../machine/services/machine.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
@@ -103,8 +104,11 @@ export class SandboxArchiveAction extends SandboxAction {
 
 	private async retryBackup(sandbox: Sandbox): Promise<void> {
 		const retryKey = archiveBackupRetryKey(sandbox.id);
-		const attempt = await this.redis.incr(retryKey);
-		await this.redis.expire(retryKey, ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS);
+		const attempt = await incrementInFixedWindow(
+			this.redis,
+			retryKey,
+			ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS
+		);
 		if (attempt > ARCHIVE_BACKUP_RETRY_LIMIT) {
 			if (sandbox.state !== SandboxState.ERROR) {
 				await this.updateSandboxState(sandbox, {
@@ -113,7 +117,6 @@ export class SandboxArchiveAction extends SandboxAction {
 					recoverable: sandbox.recoverable,
 				});
 			}
-			await this.redis.del(retryKey);
 			return;
 		}
 

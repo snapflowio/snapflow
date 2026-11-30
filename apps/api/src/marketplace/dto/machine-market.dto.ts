@@ -51,6 +51,10 @@ export class MachineMarketDto {
 	})
 	comparableListings: number;
 	@ApiProperty({
+		description: "Share of the class's capacity rented right now, basis points",
+	})
+	fillBasisPoints: number;
+	@ApiProperty({
 		description:
 			"Snapflow's markup on the host's rates that customers pay, basis points",
 	})

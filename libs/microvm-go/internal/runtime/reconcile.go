@@ -133,6 +133,12 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		}
 		return nil
 	}
+	if isImageExporter(metadata) {
+		if err := b.discardImageExporter(ctx, metadata.ID); err != nil {
+			return fmt.Errorf("reconcile interrupted image exporter: %w", err)
+		}
+		return nil
+	}
 	if err := b.removeDiscardedSnapshots(instanceID); err != nil {
 		return errors.Join(err, recovered.retain(metadata))
 	}

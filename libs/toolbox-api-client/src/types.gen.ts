@@ -247,6 +247,14 @@ export type GitCloneRequest = {
     username?: string;
 };
 
+export type GitCommitInfo = {
+    author: string;
+    email: string;
+    hash: string;
+    message: string;
+    timestamp: string;
+};
+
 export type GitCommitRequest = {
     allow_empty?: boolean;
     author: string;
@@ -284,6 +292,10 @@ export type InterpreterContext = {
     cwd: string;
     id: string;
     language: string;
+};
+
+export type IsPortInUseResponse = {
+    isInUse: boolean;
 };
 
 export type KeyboardHotkeyRequest = {
@@ -394,6 +406,10 @@ export type MouseScrollRequest = {
     direction?: string;
     x?: number;
     y?: number;
+};
+
+export type PortList = {
+    ports: Array<number>;
 };
 
 export type Position = {
@@ -1314,6 +1330,22 @@ export type StartComputerUseResponses = {
 
 export type StartComputerUseResponse = StartComputerUseResponses[keyof StartComputerUseResponses];
 
+export type GetComputerUseSystemStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/computeruse/status';
+};
+
+export type GetComputerUseSystemStatusResponses = {
+    /**
+     * OK
+     */
+    200: ComputerUseStatusResponse;
+};
+
+export type GetComputerUseSystemStatusResponse = GetComputerUseSystemStatusResponses[keyof GetComputerUseSystemStatusResponses];
+
 export type StopComputerUseData = {
     body?: never;
     path?: never;
@@ -1748,6 +1780,35 @@ export type CommitChangesResponses = {
 
 export type CommitChangesResponse = CommitChangesResponses[keyof CommitChangesResponses];
 
+export type GetCommitHistoryData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Repository path
+         */
+        path: string;
+        /**
+         * Commits per page (1-500, default 50)
+         */
+        limit?: number;
+        /**
+         * Commits to skip before the page (default 0)
+         */
+        offset?: number;
+    };
+    url: '/git/history';
+};
+
+export type GetCommitHistoryResponses = {
+    /**
+     * OK
+     */
+    200: Array<GitCommitInfo>;
+};
+
+export type GetCommitHistoryResponse = GetCommitHistoryResponses[keyof GetCommitHistoryResponses];
+
 export type PullChangesData = {
     /**
      * Pull request
@@ -1947,6 +2008,43 @@ export type WorkspaceSymbolsResponses = {
 };
 
 export type WorkspaceSymbolsResponse = WorkspaceSymbolsResponses[keyof WorkspaceSymbolsResponses];
+
+export type GetPortsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/port';
+};
+
+export type GetPortsResponses = {
+    /**
+     * OK
+     */
+    200: PortList;
+};
+
+export type GetPortsResponse = GetPortsResponses[keyof GetPortsResponses];
+
+export type IsPortInUseData = {
+    body?: never;
+    path: {
+        /**
+         * Port number (1-65535)
+         */
+        port: number;
+    };
+    query?: never;
+    url: '/port/{port}/in-use';
+};
+
+export type IsPortInUseResponses = {
+    /**
+     * OK
+     */
+    200: IsPortInUseResponse;
+};
+
+export type IsPortInUseResponse2 = IsPortInUseResponses[keyof IsPortInUseResponses];
 
 export type CodeRunData = {
     /**

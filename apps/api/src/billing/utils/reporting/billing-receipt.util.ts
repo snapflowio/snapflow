@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { CsvRow } from '@snapflow/contracts';
 import {
 	MICRO_USD_PER_CENT,
 	MICRO_USD_PER_USD,
 } from '../../../common/constants/money.constants';
-import type { CsvRow } from '../../../common/utils/csv.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { BillingLedgerSourceType } from '../../constants/billing.constants';
 import {

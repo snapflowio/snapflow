@@ -8,6 +8,7 @@
  */
 
 import type { Resend } from 'resend';
+import type { Configuration } from '../../../config/configuration.config';
 
 export interface EmailBrand {
 	readonly websiteUrl: string;
@@ -25,4 +26,7 @@ export interface EmailDelivery {
 	readonly from: string;
 	readonly replyTo: string | undefined;
 	readonly brand: EmailBrand;
+	readonly requestTimeoutMilliseconds: NonNullable<
+		Configuration['email']
+	>['requestTimeoutMilliseconds'];
 }

@@ -21,7 +21,11 @@ import {
 	replaceSandboxSecretBindings,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
-import { ifMatchHeaders, type ResponseBody } from '../utils/http.js';
+import {
+	IDEMPOTENCY_KEY_HEADER,
+	ifMatchHeaders,
+	type ResponseBody,
+} from '../utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -53,7 +57,7 @@ export class SandboxSecretBindings {
 			client: this.client,
 			path: { sandboxId: this.sandboxId },
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(options.idempotencyKey),
 				...ifMatchHeaders(resourceVersion),
 			},
 			body: { bindings },

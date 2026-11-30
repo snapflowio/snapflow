@@ -32,9 +32,14 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 	result.Control.APIURL = normalizedURL(deployment.EnvironmentOr(APIURLEnvironmentVariable, result.Control.APIURL))
 	result.EdgeID = deployment.EnvironmentOr(EdgeIDEnvironmentVariable, result.EdgeID)
 	result.Control.EnrollmentSecret = strings.TrimSpace(os.Getenv(EnrollmentSecretEnvironmentVariable))
+	idleTimeout, err := deployment.EnvironmentDuration(PassthroughIdleTimeoutEnvironmentVariable, passthrough.DefaultIdleTimeout)
+	if err != nil {
+		return Config{}, err
+	}
 	result.Origin = passthrough.Config{
-		Site:  strings.TrimSpace(os.Getenv(OriginSiteEnvironmentVariable)),
-		Hosts: passthrough.ParseHosts(os.Getenv(OriginHostsEnvironmentVariable)),
+		Site:        strings.TrimSpace(os.Getenv(OriginSiteEnvironmentVariable)),
+		Hosts:       passthrough.ParseHosts(os.Getenv(OriginHostsEnvironmentVariable)),
+		IdleTimeout: idleTimeout,
 	}
 	if err := result.Validate(); err != nil {
 		return Config{}, err

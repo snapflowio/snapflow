@@ -37,6 +37,7 @@ import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import {
 	REALTIME_OUTBOX,
@@ -48,12 +49,13 @@ import { CounterNoticeForwardEvent } from '../events/counter-notice-forward.even
 import { HostNoticeEvent } from '../events/host-notice.event';
 import { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
+import { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
-interface ClaimedOutboxEvent {
-	id: string;
-	attempts: number;
-}
+const ABANDONED_EVENT_ERROR =
+	'The worker stopped during the last delivery attempt';
+
+type ClaimedOutboxEvent = Pick<RealtimeOutboxEvent, 'id' | 'attempts'>;
 
 @Injectable()
 export class RealtimeOutboxDispatcherService {
@@ -66,6 +68,7 @@ export class RealtimeOutboxDispatcherService {
 
 	async dispatch(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
+			await this.failAbandoned();
 			const lockId = randomUUID();
 			const claimed = await this.claim(lockId);
 
@@ -73,6 +76,25 @@ export class RealtimeOutboxDispatcherService {
 				await this.dispatchOne(event, lockId);
 			}
 		});
+	}
+
+	private async failAbandoned(): Promise<void> {
+		const now = await databaseNow(this.entityManager);
+		await this.entityManager.nativeUpdate(
+			RealtimeOutboxEvent,
+			{
+				status: RealtimeOutboxStatus.PROCESSING,
+				attempts: { $gte: REALTIME_OUTBOX.maximumAttempts },
+				lockedUntil: { $lte: now },
+			},
+			{
+				status: RealtimeOutboxStatus.FAILED,
+				lockId: null,
+				lockedUntil: null,
+				lastError: ABANDONED_EVENT_ERROR,
+				updatedAt: now,
+			}
+		);
 	}
 
 	private claim(lockId: string): Promise<ClaimedOutboxEvent[]> {
@@ -307,6 +329,18 @@ export class RealtimeOutboxDispatcherService {
 					new CounterNoticeForwardEvent(
 						payload.organizationId,
 						payload.reportId
+					)
+				);
+				return;
+			case WebhookNoticeEvents.ENDPOINT_DISABLED:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new WebhookEndpointDisabledNoticeEvent(
+						payload.organizationId,
+						payload.noticeId,
+						payload.endpointId,
+						payload.url,
+						new Date(payload.observedAt)
 					)
 				);
 				return;

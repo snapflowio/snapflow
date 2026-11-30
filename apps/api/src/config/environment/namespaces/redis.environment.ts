@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { redisUrlText } from '../utils/environment-schemas.util';
+import {
+	positiveIntegerText,
+	redisUrlText,
+} from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
@@ -24,5 +27,12 @@ export const redisEnvironment = defineEnvironment(
 				'Redis URL redis://[user:password@]host:port (rediss:// for TLS), without a database index: the API uses databases 0 and 1.',
 			secret: true,
 		}),
+		REDIS_COMMAND_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('2000'),
+			{
+				description:
+					'Milliseconds a Redis command may take before it fails, so a Redis outage fails requests fast instead of queueing them.',
+			}
+		),
 	}
 );

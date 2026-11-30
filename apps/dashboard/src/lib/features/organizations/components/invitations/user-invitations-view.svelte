@@ -10,14 +10,14 @@
 <script lang="ts" module>
 import { parseOrganizationRoles } from '@snapflow/organization-access';
 import type { UserInvitation } from '#lib/api/organizations/invitations.ts';
-import { relativeTimeLabel } from '#lib/features/organizations/lib/relative-time.ts';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import { formatOrganizationRoles } from '#lib/utils/organization-roles.ts';
 
 const META_SEPARATOR = ' · ';
 
 function invitationMeta(invitation: UserInvitation): string {
 	return [
-		`Invited ${relativeTimeLabel(invitation.createdAt)}`,
+		`Invited ${formatRelativeTime(invitation.createdAt)}`,
 		formatOrganizationRoles(parseOrganizationRoles(invitation.role)),
 	].join(META_SEPARATOR);
 }

@@ -29,7 +29,7 @@ export function generateBuildInfoHash(
 	contextHashes: string[] = []
 ): string {
 	const sortedContextHashes = [...contextHashes].sort();
-	const combined = dockerfileContent + sortedContextHashes.join('');
+	const combined = JSON.stringify([dockerfileContent, sortedContextHashes]);
 	const hash = createHash(BUILD_INFO_HASH_ALGORITHM)
 		.update(combined)
 		.digest('hex');

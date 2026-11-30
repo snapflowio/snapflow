@@ -151,6 +151,14 @@ type pendingSpec struct {
 func (run *run) reconcile(ctx context.Context, info microvmtypes.RuntimeInfo) error {
 	current := info.State
 	if recovery := run.desired.GetDirectives().GetRecovery(); recovery != nil {
+		if run.bootsAfterRecovery() {
+			secrets, err := run.secrets(ctx)
+			if err != nil {
+				return err
+			}
+			defer discardSecrets(secrets)
+			run.prefetched = &prefetchedSecrets{secrets: secrets}
+		}
 		if err := run.step(operationRecover, func() error {
 			return run.converger.runtime.Recover(ctx, run.assignment, recovery, run.desired.GetSpec())
 		}); err != nil {
@@ -269,14 +277,29 @@ func (run *run) start(ctx context.Context, current microvmtypes.RuntimeState, pe
 	return nil
 }
 
-func (run *run) boot(ctx context.Context) (sandboxruntime.StartResult, error) {
-	secrets, err := run.secrets(ctx)
-	if err != nil {
-		return sandboxruntime.StartResult{}, err
+func (run *run) bootsAfterRecovery() bool {
+	switch run.desired.GetLifecycle() {
+	case machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_STOPPED, machinev1alpha1.SandboxLifecycle_SANDBOX_LIFECYCLE_PAUSED:
+		return false
+	default:
+		return !run.held
 	}
-	defer discardSecrets(secrets)
+}
+
+func (run *run) boot(ctx context.Context) (sandboxruntime.StartResult, error) {
+	var secrets *machinev1alpha1.SandboxSecrets
+	if run.prefetched != nil {
+		secrets = run.prefetched.secrets
+	} else {
+		fetched, err := run.secrets(ctx)
+		if err != nil {
+			return sandboxruntime.StartResult{}, err
+		}
+		defer discardSecrets(fetched)
+		secrets = fetched
+	}
 	var started sandboxruntime.StartResult
-	err = run.step(operationStart, func() error {
+	err := run.step(operationStart, func() error {
 		var startErr error
 		started, startErr = run.converger.runtime.Start(ctx, run.assignment, secrets.GetEnv())
 		return startErr

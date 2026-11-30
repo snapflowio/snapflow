@@ -26,12 +26,7 @@ const START_REQUESTED = {
 	],
 };
 
-interface SandboxUsageRow {
-	cpu: string;
-	memory: string;
-	disk: string;
-	gpu: string;
-}
+type SandboxUsageRow = Record<keyof SandboxResourceAmounts, string>;
 
 export async function organizationSandboxUsage(
 	manager: EntityManager,

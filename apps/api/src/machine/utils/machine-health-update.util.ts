@@ -48,7 +48,10 @@ function reportedState(
 }
 
 export function machineHealthUpdate(
-	machine: Pick<Machine, 'updateStatus' | 'runtimeCapabilities'>,
+	machine: Pick<
+		Machine,
+		'updateStatus' | 'runtimeCapabilities' | 'withdrawnAt'
+	>,
 	healthcheck: MachineHealthcheckDto,
 	observedAt: Date,
 	minimumReleaseVersion: string | null
@@ -82,7 +85,7 @@ export function machineHealthUpdate(
 			: { runtimeCapabilities: healthcheck.runtimeCapabilities }),
 		...healthcheck.metrics,
 		...completeMachineActivation(
-			machine.updateStatus,
+			machine,
 			readinessState,
 			hasUnhealthyService,
 			observedAt

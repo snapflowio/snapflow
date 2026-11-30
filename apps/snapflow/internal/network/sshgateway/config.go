@@ -15,10 +15,10 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -68,7 +68,7 @@ func generateHostKey(path string) error {
 	if err != nil {
 		return err
 	}
-	return writeNewHostKey(path, payload)
+	return atomicfile.Create(path, payload, hostKeyFileMode)
 }
 
 func encodeHostKey() ([]byte, error) {
@@ -85,42 +85,4 @@ func encodeHostKey() ([]byte, error) {
 		return nil, fmt.Errorf("encode SSH host key PEM: %w", err)
 	}
 	return payload.Bytes(), nil
-}
-
-func writeNewHostKey(path string, payload []byte) (resultErr error) {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, hostKeyFileMode)
-	if err != nil {
-		return err
-	}
-	published := false
-	defer func() {
-		if published {
-			return
-		}
-		if removeErr := os.Remove(path); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove incomplete SSH host key: %w", removeErr))
-		}
-	}()
-	if err := writeAndSync(file, payload); err != nil {
-		return errors.Join(err, file.Close())
-	}
-	if closeErr := file.Close(); closeErr != nil {
-		return fmt.Errorf("close SSH host key: %w", closeErr)
-	}
-	published = true
-	return nil
-}
-
-func writeAndSync(file *os.File, payload []byte) error {
-	written, err := file.Write(payload)
-	if err == nil && written != len(payload) {
-		err = io.ErrShortWrite
-	}
-	if err != nil {
-		return fmt.Errorf("write SSH host key: %w", err)
-	}
-	if err := file.Sync(); err != nil {
-		return fmt.Errorf("sync SSH host key: %w", err)
-	}
-	return nil
 }

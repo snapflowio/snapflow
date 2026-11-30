@@ -9,13 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { JsonObject } from '@bufbuild/protobuf';
-import {
-	BigIntType,
-	DecimalType,
-	type FormulaColumns,
-	type FormulaTable,
-	type Rel,
-} from '@mikro-orm/core';
+import { BigIntType, DecimalType, type Rel } from '@mikro-orm/core';
 import {
 	Check,
 	Entity,
@@ -36,6 +30,7 @@ import type { Continent } from '../../location/enums/continent.enum';
 import { Machine } from '../../machine/entities/machine.entity';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { protoEnumCheckExpression } from '../../machine/utils/proto/proto-enum.util';
+import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import { MARKETPLACE_MONEY_COLUMN_TYPE } from '../../marketplace/constants/marketplace.constants';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
@@ -66,38 +61,15 @@ import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
+import {
+	paymentHoldLimitSql,
+	placedMachineLocationSql,
+} from '../queries/sandbox-formula.query';
 import type { SandboxVolumeMount } from '../types/sandbox-storage.types';
 import { awaitsAutomaticRestart } from '../utils/state/automatic-restart.util';
 import { getSandboxInvariantChanges } from '../utils/state/sandbox-invariants.util';
 import { assertSandboxDesiredStateAcceptsState } from '../utils/state/sandbox-state-validation.util';
 import { SandboxLastActivity } from './sandbox-last-activity.entity';
-
-function paymentHoldLimitSql(
-	_columns: FormulaColumns<Sandbox>,
-	table: FormulaTable
-): string {
-	return `(CASE WHEN ${table.alias}."pausedForPayment" THEN (
-		SELECT hold_channel."voucherError"
-		FROM payment_channel_charge hold_charge
-		JOIN payment_channel hold_channel ON hold_channel.id = hold_charge."paymentChannelId"
-		WHERE hold_charge."sandboxId" = ${table.alias}.id
-		ORDER BY hold_charge."createdAt" DESC
-		LIMIT 1
-	) END)`;
-}
-
-function placedMachineLocationSql(
-	column: keyof Pick<Machine, 'country' | 'continent' | 'city'>
-): (columns: FormulaColumns<Sandbox>, table: FormulaTable) => string {
-	return (_columns, table) => `(
-		SELECT located_machine."${column}"
-		FROM sandbox_placement location_placement
-		JOIN machine located_machine ON located_machine.id = location_placement."machineId"
-		WHERE location_placement."sandboxId" = ${table.alias}.id
-		ORDER BY location_placement."placedAt" DESC
-		LIMIT 1
-	)`;
-}
 
 @Entity({ tableName: 'sandbox' })
 @Unique({
@@ -640,6 +612,13 @@ export class Sandbox {
 	})
 	backupErrorReason: string | null;
 
+	@Enum({
+		items: () => JobErrorCode,
+		fieldName: 'backupErrorCode',
+		nullable: true,
+	})
+	backupErrorCode: JobErrorCode | null = null;
+
 	@Property({
 		type: 'integer',
 		columnType: 'integer',
@@ -701,6 +680,15 @@ export class Sandbox {
 		onUpdate: () => new Date(),
 	})
 	updatedAt: Date;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'stateChangedAt',
+		defaultRaw: 'now()',
+		onCreate: () => new Date(),
+	})
+	stateChangedAt: Date;
 
 	@OneToOne({
 		entity: () => SandboxLastActivity,
@@ -847,6 +835,7 @@ export class Sandbox {
 			case BackupState.COMPLETED: {
 				update.lastBackupAt = new Date();
 				update.backupErrorReason = null;
+				update.backupErrorCode = null;
 				break;
 			}
 		}

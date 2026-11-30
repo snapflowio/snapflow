@@ -79,7 +79,7 @@ func identityRevoked(err error) bool {
 func fetchIdentityStatus(
 	ctx context.Context, identity *state.Identity, version string,
 ) (*apiclient.MachineIdentityStatus, error) {
-	client, err := control.NewForIdentity(identity, http.DefaultTransport, version)
+	client, err := control.NewForIdentity(identity, nil, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}

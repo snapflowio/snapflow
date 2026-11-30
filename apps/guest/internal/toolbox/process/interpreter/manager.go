@@ -16,20 +16,18 @@ import (
 
 	"github.com/google/uuid"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 type Manager struct {
 	logger     *slog.Logger
-	reaper     *childreap.Reaper
 	defaultCwd string
 	mu         sync.RWMutex
 	contexts   map[string]*Context
 }
 
-func NewManager(logger *slog.Logger, reaper *childreap.Reaper, defaultCwd string) *Manager {
-	return &Manager{logger: logger, reaper: reaper, defaultCwd: defaultCwd, contexts: make(map[string]*Context)}
+func NewManager(logger *slog.Logger, defaultCwd string) *Manager {
+	return &Manager{logger: logger, defaultCwd: defaultCwd, contexts: make(map[string]*Context)}
 }
 
 func (m *Manager) Create(ctx context.Context, cwd, language string) (*Context, error) {
@@ -48,7 +46,6 @@ func (m *Manager) create(ctx context.Context, id, cwd, language string) (*Contex
 	created := &Context{
 		info:   ContextInfo{ID: id, Cwd: cwd, CreatedAt: time.Now(), Language: language},
 		logger: m.logger.With(slog.String("context_id", id)),
-		reaper: m.reaper,
 	}
 	if err := created.start(ctx); err != nil {
 		return nil, fmt.Errorf("failed to start context: %w", err)

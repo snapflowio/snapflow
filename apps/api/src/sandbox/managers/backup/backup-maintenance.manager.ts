@@ -20,15 +20,16 @@ import { settleSequentially } from '../../../common/utils/concurrency/sequential
 import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
 	BACKUP_MAINTENANCE_LOCK_TTL_SECONDS,
 	BACKUP_POLICY,
 	BACKUP_RETRY_CURSOR_KEY,
-	BACKUP_RETRY_ERROR_SUBSTRINGS,
 	BACKUP_STALE_ERROR_MESSAGE,
 	BACKUP_STALE_TIMEOUT_MS,
 	BackupJobName,
+	RETRYABLE_BACKUP_ERROR_CODES,
 	SANDBOX_BACKUP_LOCK_TTL_SECONDS,
 	sandboxBackupLockKey,
 } from '../../constants/backup.constants';
@@ -118,6 +119,7 @@ export class BackupMaintenanceManager extends TrackedJobs {
 			{
 				backupState: BackupState.ERROR,
 				backupErrorReason: BACKUP_STALE_ERROR_MESSAGE,
+				backupErrorCode: JobErrorCode.DEADLINE_EXCEEDED,
 				updatedAt: new Date(),
 			}
 		);
@@ -134,7 +136,7 @@ export class BackupMaintenanceManager extends TrackedJobs {
 				BackupState.ERROR,
 				SandboxDesiredState.DESTROYED,
 				cutoff,
-				BACKUP_RETRY_ERROR_SUBSTRINGS.map((substring) => `%${substring}%`),
+				RETRYABLE_BACKUP_ERROR_CODES,
 				cursor,
 				cursor,
 				SANDBOX_WORKER_LIMITS.backupRetryBatchSize,

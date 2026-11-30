@@ -190,9 +190,6 @@ func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.Ins
 	if err != nil {
 		return false, fmt.Errorf("allocate instance network: %w", err)
 	}
-	if allocation == nil {
-		return false, errors.New("instance requires networking but the machine network is disabled")
-	}
 	applyNetworkAllocation(metadata, allocation)
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(*metadata, policy)); err != nil {
 		releaseErr := b.networks.Release(context.WithoutCancel(ctx), allocation)

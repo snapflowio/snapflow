@@ -9,7 +9,7 @@
 
 <script lang="ts" module>
 import type { QuotaIncreaseRequest } from '@snapflow/api-client';
-import { relativeTimeLabel } from '#lib/features/organizations/lib/relative-time.ts';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const META_SEPARATOR = ' · ';
@@ -31,10 +31,10 @@ function requestedResources(request: QuotaIncreaseRequest): string {
 function requestMeta(request: QuotaIncreaseRequest): string {
 	const parts = [
 		requestedResources(request),
-		`Sent ${relativeTimeLabel(request.createdAt)}`,
+		`Sent ${formatRelativeTime(request.createdAt)}`,
 	];
 	if (request.reviewedAt) {
-		parts.push(`reviewed ${relativeTimeLabel(request.reviewedAt)}`);
+		parts.push(`reviewed ${formatRelativeTime(request.reviewedAt)}`);
 	}
 	if (request.decisionReason) parts.push(request.decisionReason);
 	return parts.join(META_SEPARATOR);

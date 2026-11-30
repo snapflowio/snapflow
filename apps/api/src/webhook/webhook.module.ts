@@ -17,7 +17,6 @@ import { WebhookDeliveryAttempt } from './entities/webhook-delivery-attempt.enti
 import { WebhookEndpoint } from './entities/webhook-endpoint.entity';
 import { WebhookMessage } from './entities/webhook-message.entity';
 import { WebhookDeliveryService } from './services/webhook-delivery.service';
-import { WebhookDisabledNoticeService } from './services/webhook-disabled-notice.service';
 import { WebhookDispatcherService } from './services/webhook-dispatcher.service';
 import { WebhookEndpointService } from './services/webhook-endpoint.service';
 import { WebhookEventListenerService } from './services/webhook-event-listener.service';
@@ -45,13 +44,8 @@ import { WebhookSecretService } from './services/webhook-secret.service';
 		WebhookEndpointService,
 		WebhookDeliveryService,
 		WebhookDispatcherService,
-		WebhookDisabledNoticeService,
 		WebhookRetentionService,
 	],
-	exports: [
-		WebhookDispatcherService,
-		WebhookDisabledNoticeService,
-		WebhookRetentionService,
-	],
+	exports: [WebhookDispatcherService, WebhookRetentionService],
 })
 export class WebhookModule {}

@@ -16,7 +16,6 @@ import (
 	"time"
 
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/syncmap"
 )
@@ -37,13 +36,11 @@ type Config struct {
 
 type Dependencies struct {
 	Logger *slog.Logger
-	Reaper *childreap.Reaper
 }
 
 type Service struct {
 	cfg      Config
 	logger   *slog.Logger
-	reaper   *childreap.Reaper
 	root     string
 	sessions *syncmap.Map[string, *session]
 }
@@ -52,7 +49,6 @@ func New(cfg Config, deps Dependencies) *Service {
 	return &Service{
 		cfg:      cfg,
 		logger:   deps.Logger.With(slog.String("component", "session_service")),
-		reaper:   deps.Reaper,
 		root:     filepath.Join(cfg.ConfigDir, sessionsDirectory),
 		sessions: syncmap.New[string, *session](),
 	}
@@ -85,6 +81,9 @@ func (s *Service) directory(elements ...string) (string, error) {
 func (s *Service) lookup(sessionID string) (*session, error) {
 	if err := ValidateID(sessionID); err != nil {
 		return nil, err
+	}
+	if sessionID == EntrypointID {
+		return entrypointSession()
 	}
 	found, ok := s.sessions.Get(sessionID)
 	if !ok {

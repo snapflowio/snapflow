@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/apierror"
@@ -57,7 +56,7 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName, version
 	if err != nil {
 		return nil, err
 	}
-	client, err := control.NewForIdentity(identity, http.DefaultTransport, version)
+	client, err := control.NewForIdentity(identity, nil, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}

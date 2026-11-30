@@ -10,13 +10,13 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { OrganizationStorageCapService } from '../../organization/services/organization-storage-cap.service';
@@ -59,11 +59,14 @@ const SANDBOX_ID_ORDER = { id: 'ASC' } as const;
 
 interface LifecyclePolicyChange {
 	updateData: Partial<Sandbox>;
-	publish?: (eventEmitter: EventEmitter2, updated: Sandbox) => void;
+	publish?: (events: CommittedEventPublisher, updated: Sandbox) => void;
 }
 
-function publishStopped(eventEmitter: EventEmitter2, updated: Sandbox): void {
-	eventEmitter.emit(SandboxEvents.STOPPED, new SandboxStoppedEvent(updated));
+function publishStopped(
+	events: CommittedEventPublisher,
+	updated: Sandbox
+): void {
+	events.publish(SandboxEvents.STOPPED, new SandboxStoppedEvent(updated));
 }
 
 function stopOrDeletePolicy(sandbox: Sandbox): LifecyclePolicyChange {
@@ -96,19 +99,16 @@ function machineUnavailablePolicy(): LifecyclePolicyChange {
 function archivePolicy(): LifecyclePolicyChange {
 	return {
 		updateData: { desiredState: SandboxDesiredState.ARCHIVED },
-		publish: (eventEmitter, updated) =>
-			eventEmitter.emit(
-				SandboxEvents.ARCHIVED,
-				new SandboxArchivedEvent(updated)
-			),
+		publish: (events, updated) =>
+			events.publish(SandboxEvents.ARCHIVED, new SandboxArchivedEvent(updated)),
 	};
 }
 
 function deletePolicy(sandbox: Sandbox): LifecyclePolicyChange {
 	return {
 		updateData: Sandbox.getSoftDeleteUpdate(sandbox),
-		publish: (eventEmitter, updated) =>
-			eventEmitter.emit(
+		publish: (events, updated) =>
+			events.publish(
 				SandboxEvents.DESTROYED,
 				new SandboxDestroyedEvent(updated)
 			),
@@ -125,7 +125,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly settings: SettingsService,
 		private readonly startWaits: SandboxStartWaitService,
-		private readonly eventEmitter: EventEmitter2,
+		private readonly committedEvents: CommittedEventPublisher,
 		private readonly storageCap: OrganizationStorageCapService
 	) {
 		super();
@@ -364,7 +364,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 					})
 			);
 			if (!updated) return false;
-			policy.publish?.(this.eventEmitter, updated);
+			policy.publish?.(this.committedEvents, updated);
 			return true;
 		} catch (error) {
 			this.logger.error(

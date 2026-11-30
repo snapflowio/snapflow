@@ -42,7 +42,7 @@ export const ESCROW_WITHDRAWAL_COMPLETE_MUTATION_KEY = [
 	'complete-withdrawal',
 ] as const;
 
-export const ESCROW_QUERY_KEYS = [
+export const escrowQueryKeys = () => [
 	getEscrowAccountQueryKey(),
 	getEscrowPendingChangesQueryKey(),
 	getHostEscrowBalanceQueryKey(),

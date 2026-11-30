@@ -80,6 +80,7 @@ let hovered = $state<BarChartPoint | null>(null);
 				highlightIndex={today}
 				xFormat={(label) => formatSpendDay(label)}
 				yFormat={formatSpendTick}
+				valueFormat={formatSpendValue}
 				onHover={(point) => {
 					hovered = point;
 				}}

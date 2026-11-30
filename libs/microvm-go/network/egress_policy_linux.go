@@ -30,14 +30,7 @@ import (
 	"github.com/vishvananda/netns"
 )
 
-func (m *Manager) SupportsEgressPolicy() bool {
-	return true
-}
-
 func (m *Manager) ApplyEgressPolicy(ctx context.Context, binding PolicyBinding) error {
-	if !m.config.Enabled {
-		return disabledNetworkPolicyError([]PolicyBinding{binding})
-	}
 	if binding.Namespace == "" {
 		return errors.New("instance network namespace is required for egress policy enforcement")
 	}
@@ -56,9 +49,6 @@ func (m *Manager) RemoveEgressPolicy(ctx context.Context, instanceID string) err
 }
 
 func (m *Manager) ReconcileEgressPolicies(ctx context.Context, bindings []PolicyBinding) error {
-	if !m.config.Enabled {
-		return disabledNetworkPolicyError(bindings)
-	}
 	m.mu.Lock()
 	m.bindings = make(map[string]PolicyBinding, len(bindings))
 	for _, binding := range bindings {
@@ -75,17 +65,18 @@ func (m *Manager) ReconcileEgressPolicies(ctx context.Context, bindings []Policy
 	return errors.Join(append(failures, m.applyHost())...)
 }
 
-func disabledNetworkPolicyError(bindings []PolicyBinding) error {
-	for _, binding := range bindings {
-		if binding.Policy.Constrained() {
-			return fmt.Errorf("instance %s: %w while instance networking is disabled", binding.InstanceID, ErrEgressPolicyUnsupported)
-		}
-	}
-	return nil
-}
-
 func (m *Manager) applyBinding(ctx context.Context, binding PolicyBinding) error {
 	resolved, resolveErr := m.resolveDomains(ctx, binding)
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	current, bound := m.binding(binding.InstanceID)
+	if !bound {
+		return resolveErr
+	}
+	if current.DNS != binding.DNS || !slices.Equal(current.Policy.AllowedDomains, binding.Policy.AllowedDomains) {
+		resolved, resolveErr = m.resolveDomains(ctx, current)
+	}
+	binding = current
 	ns, err := netns.GetFromName(binding.Namespace)
 	if err != nil {
 		return errors.Join(resolveErr, fmt.Errorf("open network namespace %s: %w", binding.Namespace, err))

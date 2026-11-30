@@ -26,6 +26,7 @@ import {
 	type EdgeConnection,
 	edgeDeadline,
 	edgeFetch,
+	isProtectedAccessRequired,
 	isSuccessfulResponse,
 	retryEdgeRequest,
 } from './edge-access-session.js';
@@ -45,7 +46,7 @@ export interface ToolboxAccess {
 
 export class EdgeToolboxSession implements ToolboxAccess {
 	private readonly session: EdgeAccessSession;
-	private readonly toolboxClient = createToolboxClient();
+	private readonly toolboxClient: ToolboxClient;
 
 	constructor(sandboxId: string, client: Client, sdkVersion?: string) {
 		this.session = new EdgeAccessSession({
@@ -55,9 +56,14 @@ export class EdgeToolboxSession implements ToolboxAccess {
 			sdkVersion,
 			waitUntilReady: waitForToolboxBackend,
 		});
+		this.toolboxClient = createToolboxClient(this.session);
 	}
 
 	public connect: ToolboxConnectionProvider = () => this.session.connect();
+
+	public invalidate(): void {
+		this.session.invalidate();
+	}
 
 	public client: ToolboxClientProvider = async () => {
 		const connection = await this.connect();
@@ -69,9 +75,15 @@ export class EdgeToolboxSession implements ToolboxAccess {
 	};
 }
 
-function createToolboxClient(): ToolboxClient {
+function createToolboxClient(session: EdgeAccessSession): ToolboxClient {
 	const client = createClient({
 		throwOnError: true,
+	});
+	client.interceptors.response.use((response) => {
+		if (isProtectedAccessRequired(response)) {
+			session.invalidate();
+		}
+		return response;
 	});
 	client.interceptors.error.use(toSnapflowError);
 	return client;

@@ -26,7 +26,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/socketdial"
 )
 
-const componentHookDialTimeout = 2 * time.Second
+const (
+	componentHookDialTimeout = 2 * time.Second
+	contentTypeHeader        = "Content-Type"
+	contentTypeJSON          = "application/json"
+)
 
 func NotifyComponent(ctx context.Context, hook guest.LifecycleHook, operation guest.LifecycleOperation, payload any) error {
 	if !hook.Handles(operation) {
@@ -53,7 +57,7 @@ func callComponentHooks(ctx context.Context, hooks []guest.LifecycleHook, operat
 		if requestErr != nil {
 			return requestErr
 		}
-		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set(contentTypeHeader, contentTypeJSON)
 		response, requestErr := (&http.Client{Transport: transport, Timeout: componentHookRequestTimeout}).Do(request)
 		if requestErr != nil {
 			return fmt.Errorf("notify component %q to %s: %w", hook.Name, operation, requestErr)

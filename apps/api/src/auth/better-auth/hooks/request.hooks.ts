@@ -24,8 +24,6 @@ import {
 	ADMIN_MFA_REQUIRED_MESSAGE,
 } from '../../../user/constants/admin-access.constants';
 import { SystemRole } from '../../../user/enums/system-role.enum';
-import type { UserService } from '../../../user/services/user.service';
-import { LAST_RESTRICTED_EVIDENCE_HOLDER } from '../../../user/utils/restricted-evidence-holder.util';
 import { AUTH_ERROR } from '../../constants/auth-errors.constants';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import {
@@ -39,10 +37,7 @@ import {
 	type AccountDeletionDependencies,
 	assertAccountDeletable,
 } from '../account/account-deletion';
-import {
-	assertSignUpEmailPermanent,
-	type DisposableEmailDependencies,
-} from '../account/disposable-email';
+import { assertSignUpEmailPermanent } from '../account/disposable-email';
 import {
 	assertPasskeyRemovable,
 	type PasskeyRemovalDependencies,
@@ -56,16 +51,10 @@ import {
 
 const PASSKEY_MODEL = 'passkey';
 
-interface RestrictedEvidenceDependencies {
-	userService: UserService;
-}
-
 export interface AuthHookDependencies
 	extends OrganizationAuthHookDependencies,
 		PasskeyRemovalDependencies,
-		DisposableEmailDependencies,
-		AccountDeletionDependencies,
-		RestrictedEvidenceDependencies {}
+		AccountDeletionDependencies {}
 
 export function createAuthHooks(
 	dependencies: AuthHookDependencies
@@ -81,7 +70,7 @@ export function createAuthHooks(
 				await guardAdminRequest(context, dependencies);
 			}
 			if (context.path === AUTH_PATH.EMAIL_OTP_SEND) {
-				await assertSignUpEmailPermanent(dependencies, context);
+				await assertSignUpEmailPermanent(context);
 			}
 			if (context.path === AUTH_PATH.PASSKEY_DELETE) {
 				await guardPasskeyRemoval(context, dependencies);
@@ -129,7 +118,7 @@ async function guardPasskeyRemoval(
 
 async function guardAdminRequest(
 	context: AuthMiddlewareContext,
-	dependencies: AccountDeletionDependencies & RestrictedEvidenceDependencies
+	dependencies: AccountDeletionDependencies
 ): Promise<void> {
 	const session = await resolveRequestSession(context);
 	if (!session || Reflect.get(session.user, 'role') !== SystemRole.ADMIN) {
@@ -143,20 +132,6 @@ async function guardAdminRequest(
 	) {
 		await assertAccountDeletable(dependencies, targetUserId);
 	}
-	if (
-		context.path === AUTH_PATH.ADMIN_SET_ROLE &&
-		typeof targetUserId === 'string' &&
-		!grantsAdministrator(context.body?.role) &&
-		!(await dependencies.userService.releaseRestrictedEvidenceAccess(
-			targetUserId
-		))
-	) {
-		throw APIError.from('BAD_REQUEST', LAST_RESTRICTED_EVIDENCE_HOLDER);
-	}
-}
-
-function grantsAdministrator(role: unknown): boolean {
-	return [role].flat().includes(SystemRole.ADMIN);
 }
 
 async function assertAdminSecondFactor(

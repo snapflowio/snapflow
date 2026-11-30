@@ -20,6 +20,7 @@ import {
 	type SystemExposureService,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
+import { HttpStatus } from './errors/error-catalog.js';
 import {
 	createRequestSnapflowError,
 	SnapflowAuthenticationError,
@@ -34,6 +35,10 @@ import {
 	EDGE_ACCESS_TOKEN_HEADER,
 	EDGE_ACCESS_TOKEN_MODE,
 } from './utils/edge-access.js';
+import {
+	IDEMPOTENCY_KEY_HEADER,
+	retryDelayMilliseconds,
+} from './utils/http.js';
 import { resolveIdempotencyKey } from './utils/idempotency.js';
 
 const EDGE_SESSION_DURATION_MINUTES = 60;
@@ -44,17 +49,20 @@ const EDGE_SESSION_REFRESH_SKEW_MILLISECONDS = 5_000;
 const EDGE_SESSION_REDEMPTION_TIMEOUT_MILLISECONDS = 30_000;
 const EDGE_RETRY_FALLBACK_MILLISECONDS = 1_000;
 const EDGE_RETRY_MAXIMUM_MILLISECONDS = 2_000;
-const MILLISECONDS_PER_SECOND = 1_000;
 const MINIMUM_REQUEST_TIMEOUT_MILLISECONDS = 1;
 const HTTP_SUCCESS_LOWER_BOUND = 200;
 const HTTP_SUCCESS_UPPER_BOUND = 300;
-const HTTP_BAD_GATEWAY_STATUS = 502;
-const HTTP_SERVICE_UNAVAILABLE_STATUS = 503;
 const EDGE_ERROR_HEADER = 'x-snapflow-edge-error';
-const EDGE_NO_READY_BACKEND_ERROR = 'no_ready_backend';
-const EDGE_TARGET_UNAVAILABLE_ERROR = 'target_unavailable';
-const EDGE_UPSTREAM_UNAVAILABLE_ERROR = 'upstream_unavailable';
-const RETRY_AFTER_HEADER = 'retry-after';
+const RETRYABLE_EDGE_ERRORS: ReadonlySet<string> = new Set([
+	'no_ready_backend',
+	'target_unavailable',
+	'upstream_unavailable',
+	'edge_draining',
+	'capacity_limited',
+	'target_capacity',
+	'rate_limited',
+]);
+const EDGE_PROTECTED_ACCESS_REQUIRED_ERROR = 'protected_access_required';
 const SECURE_PROTOCOL = 'https:';
 export const EDGE_BACKEND_ACTIVATION_TIMEOUT_MILLISECONDS = 30_000;
 
@@ -91,6 +99,11 @@ export class EdgeAccessSession {
 		return this.pendingConnection;
 	};
 
+	public invalidate(): void {
+		this.connection = undefined;
+		this.expiresAtMilliseconds = 0;
+	}
+
 	private hasCurrentSession(): boolean {
 		return (
 			this.expiresAtMilliseconds - EDGE_SESSION_REFRESH_SKEW_MILLISECONDS >
@@ -104,7 +117,7 @@ export class EdgeAccessSession {
 			await requestSystemExposure({
 				client,
 				path: { sandboxId, service },
-				headers: { 'Idempotency-Key': resolveIdempotencyKey() },
+				headers: { [IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey() },
 				body: { durationSeconds: EDGE_SESSION_DURATION_SECONDS },
 			})
 		).data;
@@ -112,7 +125,7 @@ export class EdgeAccessSession {
 			await createProtectedAccessGrant({
 				client,
 				path: { sandboxId, exposureId: exposure.id },
-				headers: { 'Idempotency-Key': resolveIdempotencyKey() },
+				headers: { [IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey() },
 				body: { sessionLifetimeSeconds: EDGE_SESSION_DURATION_SECONDS },
 			})
 		).data;
@@ -247,7 +260,11 @@ export async function retryEdgeRequest(
 		await response.body?.cancel();
 		await abortableDelay(
 			Math.min(
-				retryAfterMilliseconds(response.headers.get(RETRY_AFTER_HEADER)),
+				retryDelayMilliseconds(
+					response.headers,
+					EDGE_RETRY_FALLBACK_MILLISECONDS,
+					EDGE_RETRY_MAXIMUM_MILLISECONDS
+				),
 				Math.max(options.deadline - Date.now(), 0)
 			),
 			options.signal
@@ -273,37 +290,19 @@ export function isSuccessfulResponse(response: Response): boolean {
 	);
 }
 
-function isRetryableEdgeResponse(
-	response: Pick<Response, 'headers' | 'status'>
-): boolean {
+function isRetryableEdgeResponse(response: Pick<Response, 'headers'>): boolean {
 	const edgeError = response.headers.get(EDGE_ERROR_HEADER);
-	return (
-		(response.status === HTTP_SERVICE_UNAVAILABLE_STATUS &&
-			(edgeError === EDGE_NO_READY_BACKEND_ERROR ||
-				edgeError === EDGE_TARGET_UNAVAILABLE_ERROR)) ||
-		(response.status === HTTP_BAD_GATEWAY_STATUS &&
-			edgeError === EDGE_UPSTREAM_UNAVAILABLE_ERROR)
-	);
+	return edgeError !== null && RETRYABLE_EDGE_ERRORS.has(edgeError);
 }
 
-function retryAfterMilliseconds(value: string | null): number {
-	if (value !== null) {
-		const seconds = Number(value);
-		if (Number.isFinite(seconds) && seconds >= 0) {
-			return Math.min(
-				seconds * MILLISECONDS_PER_SECOND,
-				EDGE_RETRY_MAXIMUM_MILLISECONDS
-			);
-		}
-		const date = Date.parse(value);
-		if (Number.isFinite(date)) {
-			return Math.min(
-				Math.max(date - Date.now(), 0),
-				EDGE_RETRY_MAXIMUM_MILLISECONDS
-			);
-		}
-	}
-	return EDGE_RETRY_FALLBACK_MILLISECONDS;
+export function isProtectedAccessRequired(
+	response: Pick<Response, 'headers' | 'status'>
+): boolean {
+	return (
+		response.status === HttpStatus.UNAUTHORIZED &&
+		response.headers.get(EDGE_ERROR_HEADER) ===
+			EDGE_PROTECTED_ACCESS_REQUIRED_ERROR
+	);
 }
 
 function isTokenRedemption(value: unknown): value is { token: string } {

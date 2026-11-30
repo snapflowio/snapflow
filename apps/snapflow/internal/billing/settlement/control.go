@@ -9,7 +9,6 @@ package settlement
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -21,15 +20,10 @@ import (
 const (
 	settleOperation         = "settle machine channels"
 	registerPayoutOperation = "register the machine's payout address"
-	inspectDrainOperation   = "inspect whether the machine is draining"
 	claimLimitReachedCode   = "claim_limit_reached"
 )
 
 var errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
-
-type errorBody struct {
-	Code string `json:"code"`
-}
 
 func settleChannels(
 	ctx context.Context,
@@ -41,7 +35,7 @@ func settleChannels(
 	if err == nil {
 		return settlement, nil
 	}
-	if response != nil && errorCode(response.Body) == claimLimitReachedCode {
+	if apierror.HasCode(err, claimLimitReachedCode) {
 		return nil, fmt.Errorf("%w: %w", errClaimLimitReached, err)
 	}
 	return nil, control.CheckRemoved(err)
@@ -63,20 +57,9 @@ func registerPayout(
 }
 
 func machineDraining(ctx context.Context, client *control.Client) (bool, error) {
-	response, err := client.GetInfoForAuthenticatedMachineWithResponse(ctx)
-	machine, err := apierror.Decode(
-		inspectDrainOperation, response, err, (*apiclient.GetInfoForAuthenticatedMachineResult).GetJSON200,
-	)
+	machine, err := client.AuthenticatedMachine(ctx)
 	if err != nil {
-		return false, control.CheckRemoved(err)
+		return false, err
 	}
 	return machine.Draining || machine.State == apiclient.MachineStateDraining, nil
-}
-
-func errorCode(body []byte) string {
-	var failure errorBody
-	if json.Unmarshal(body, &failure) != nil {
-		return ""
-	}
-	return failure.Code
 }

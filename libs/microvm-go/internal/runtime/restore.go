@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -241,6 +242,9 @@ func (b *Backend) releaseRestoredSnapshot(metadata *state.InstanceMetadata) erro
 	if err := b.persistRuntimeState(metadata, types.RuntimeStateRestoring); err != nil {
 		metadata.OwnSnapshot = owned
 		return fmt.Errorf("release the restored snapshot before the guest resumes: %w", err)
+	}
+	if err := atomicfile.Commit(b.paths.InstanceMetadata(metadata.ID)); err != nil {
+		return fmt.Errorf("commit the restored snapshot release before the guest resumes: %w", err)
 	}
 	return nil
 }

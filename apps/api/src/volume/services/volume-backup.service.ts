@@ -9,7 +9,6 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { create } from '@bufbuild/protobuf';
-import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import {
 	type FilterQuery,
 	LockMode,
@@ -18,22 +17,14 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import {
-	type ObjectStorageUpload,
-	ObjectStorageUploadSchema,
 	type RestoreVolumeBackup,
 	RestoreVolumeBackupSchema,
-	type VolumeBackupObject,
-	VolumeBackupObjectSchema,
 	type VolumeBackupRequest,
 	VolumeBackupRequestSchema,
 	type VolumeBackupResult,
 } from '@snapflow/machine-proto';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
-import { OBJECT_CONTENT_TYPE } from '../../object-storage/constants/object-storage.constants';
-import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from '../../object-storage/constants/object-storage-credential.constants';
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
-import { ObjectStorageCredentialService } from '../../object-storage/services/object-storage-credential.service';
 import { VOLUME_BACKUP } from '../constants/volume-backup.constants';
 import { Volume } from '../entities/volume.entity';
 import { VolumeBackup } from '../entities/volume-backup.entity';
@@ -54,10 +45,6 @@ import {
 	assertActiveBackupFence,
 	backupFenceKey,
 } from '../utils/volume-backup-fence.util';
-import {
-	type VolumeBackupObjectKeys,
-	volumeBackupObjectKeys,
-} from '../utils/volume-backup-object-key.util';
 import { VolumeBackupDataKeyService } from './volume-backup-data-key.service';
 
 type FencedVolume = Volume & { fencingToken: string };
@@ -66,8 +53,6 @@ type FencedVolume = Volume & { fencingToken: string };
 export class VolumeBackupService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly objectStorageService: ObjectStorageService,
-		private readonly uploadCredentials: ObjectStorageCredentialService,
 		private readonly dataKeys: VolumeBackupDataKeyService
 	) {}
 
@@ -141,7 +126,7 @@ export class VolumeBackupService {
 							maximumByVolumeId.get(volume.id) ?? volume.backupGeneration ?? 0,
 							link
 						);
-					requests.push(await this.backupRequest(volume, backup, link.base));
+					requests.push(this.backupReference(volume, backup, link.base));
 					volume.backupState = VolumeBackupState.PENDING;
 				}
 				return requests;
@@ -234,10 +219,8 @@ export class VolumeBackupService {
 			return pack;
 		});
 		return create(RestoreVolumeBackupSchema, {
-			manifest: await this.backupObject(backup, 'manifest'),
-			packs: await Promise.all(
-				packs.map((pack) => this.backupObject(pack, 'pack'))
-			),
+			manifest: { artifactId: backup.artifactId },
+			packs: packs.map(({ artifactId }) => ({ artifactId })),
 			expectedVolumeSizeBytes: BigInt(backup.expectedVolumeSizeBytes),
 		});
 	}
@@ -306,56 +289,18 @@ export class VolumeBackupService {
 		return { volumes, backups };
 	}
 
-	private async backupObject(
-		backup: VolumeBackup,
-		object: keyof VolumeBackupObjectKeys
-	): Promise<VolumeBackupObject> {
-		return create(VolumeBackupObjectSchema, {
-			artifactId: backup.artifactId,
-			downloadUrl: await this.objectStorageService.createVolumeBackupDownload(
-				volumeBackupObjectKeys(backup)[object]
-			),
-			dataKey: this.dataKeys.decrypt(backup),
-		});
-	}
-
-	private async packUpload(key: string): Promise<ObjectStorageUpload> {
-		const credential = await this.uploadCredentials.issueUpload({
-			keys: [key],
-			ttlSeconds: UPLOAD_CREDENTIAL_LIFETIME_SECONDS.VOLUME_BACKUP_PACK,
-		});
-		return create(ObjectStorageUploadSchema, {
-			...this.objectStorageService.location(),
-			key,
-			contentType: OBJECT_CONTENT_TYPE.VOLUME_BACKUP,
-			accessKeyId: credential.accessKeyId,
-			secretAccessKey: credential.secretAccessKey,
-			sessionToken: credential.sessionToken,
-			expiresAt: timestampFromDate(credential.expiresAt),
-		});
-	}
-
-	private async backupRequest(
+	private backupReference(
 		volume: FencedVolume,
 		backup: VolumeBackup,
 		base: VolumeBackup | null
-	): Promise<VolumeBackupRequest> {
-		const keys = volumeBackupObjectKeys(backup);
-		const [packUpload, manifestUploadUrl, baseObject] = await Promise.all([
-			this.packUpload(keys.pack),
-			this.objectStorageService.createVolumeBackupUpload(keys.manifest),
-			base ? this.backupObject(base, 'manifest') : undefined,
-		]);
+	): VolumeBackupRequest {
 		return create(VolumeBackupRequestSchema, {
 			volumeId: volume.id,
 			artifactId: backup.artifactId,
-			packUpload,
-			manifestUploadUrl,
-			dataKey: this.dataKeys.decrypt(backup),
 			attachmentGeneration: volume.attachmentGeneration,
 			fencingToken: volume.fencingToken,
 			backupGeneration: backup.backupGeneration,
-			base: baseObject,
+			base: base ? { artifactId: base.artifactId } : undefined,
 		});
 	}
 

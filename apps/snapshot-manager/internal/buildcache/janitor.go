@@ -20,13 +20,14 @@ import (
 )
 
 type Janitor struct {
-	storage configuration.Storage
-	gate    *sync.RWMutex
-	logger  *slog.Logger
+	storage     configuration.Storage
+	gate        *sync.RWMutex
+	gracePeriod time.Duration
+	logger      *slog.Logger
 }
 
-func New(storageConfiguration configuration.Storage, gate *sync.RWMutex, logger *slog.Logger) *Janitor {
-	return &Janitor{storage: storageConfiguration, gate: gate, logger: logger}
+func New(storageConfiguration configuration.Storage, gate *sync.RWMutex, gracePeriod time.Duration, logger *slog.Logger) *Janitor {
+	return &Janitor{storage: storageConfiguration, gate: gate, gracePeriod: gracePeriod, logger: logger}
 }
 
 func (janitor *Janitor) Run(ctx context.Context) error {
@@ -52,22 +53,30 @@ func (janitor *Janitor) sweepAndReport(ctx context.Context, opened registrystore
 		janitor.logger.WarnContext(ctx, "Build cache sweep failed", "error", err)
 		return
 	}
-	candidates := evictionCandidates(caches, time.Now())
+	now := time.Now()
+	candidates := evictionCandidates(caches, now)
 	if !janitor.gate.TryLock() {
 		janitor.logger.InfoContext(ctx, "Build cache sweep deferred while registry writes are in flight")
 		return
 	}
 	defer janitor.gate.Unlock()
-	removed, err := removeStaleCaches(ctx, opened, candidates)
+	sweepContext, cancel := context.WithTimeout(ctx, registrystore.MaximumLockedPhaseDuration)
+	defer cancel()
+	vacuum := storage.NewVacuum(sweepContext, opened.Driver)
+	removed, err := removeStaleCaches(sweepContext, opened, vacuum, candidates)
 	if err != nil {
 		janitor.logger.WarnContext(ctx, "Build cache sweep failed", "repositories_removed", removed, "error", err)
 		return
 	}
-	janitor.logger.InfoContext(ctx, "Build cache sweep finished", "repositories_removed", removed)
+	pruned, err := pruneSupersededManifests(sweepContext, opened, vacuum, retainedCaches(caches, candidates), now.Add(-janitor.gracePeriod))
+	if err != nil {
+		janitor.logger.WarnContext(ctx, "Build cache sweep failed", "repositories_removed", removed, "manifests_pruned", pruned, "error", err)
+		return
+	}
+	janitor.logger.InfoContext(ctx, "Build cache sweep finished", "repositories_removed", removed, "manifests_pruned", pruned)
 }
 
-func removeStaleCaches(ctx context.Context, opened registrystore.Store, candidates []cacheEntry) (int, error) {
-	vacuum := storage.NewVacuum(ctx, opened.Driver)
+func removeStaleCaches(ctx context.Context, opened registrystore.Store, vacuum storage.Vacuum, candidates []cacheEntry) (int, error) {
 	removed := 0
 	for _, candidate := range candidates {
 		lastUsed, err := cacheLastUsed(ctx, opened.Driver, candidate.repository)
@@ -83,4 +92,18 @@ func removeStaleCaches(ctx context.Context, opened registrystore.Store, candidat
 		removed++
 	}
 	return removed, nil
+}
+
+func retainedCaches(caches, candidates []cacheEntry) []cacheEntry {
+	evicted := make(map[string]struct{}, len(candidates))
+	for _, candidate := range candidates {
+		evicted[candidate.repository] = struct{}{}
+	}
+	var retained []cacheEntry
+	for _, cache := range caches {
+		if _, gone := evicted[cache.repository]; !gone {
+			retained = append(retained, cache)
+		}
+	}
+	return retained
 }

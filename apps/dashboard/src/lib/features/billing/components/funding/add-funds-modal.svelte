@@ -21,6 +21,8 @@ type FundingFrom = (typeof FundingFrom)[keyof typeof FundingFrom];
 const ADDRESS_QR_SIZE_PX = 128;
 const NO_SAFE_REASON = 'Create your Snapflow wallet first';
 const CLOSE_HINT = "You can close this. We'll keep tracking it.";
+const AUTOMATIC_PAYMENTS_FAILED =
+	'Your deposit was sent, but automatic payments are not on yet.';
 const PAYMENTS_INFO =
 	'Snapflow pays your hosts from the escrow as sandboxes run, up to a suggested hourly limit you can change later. Without it, billable sandboxes cannot start.';
 </script>
@@ -91,7 +93,7 @@ const deposit = new EscrowDeposit({
 let from = $state<FundingFrom>(FundingFrom.Exchange);
 
 const fundingAddress = $derived(source.account);
-const pending = $derived(deposit.mutation.isPending);
+const pending = $derived(deposit.pending);
 const tracking = $derived(deposit.progress !== null);
 const failure = $derived(
 	deposit.mutation.isError ? userErrorMessage(deposit.mutation.error) : null
@@ -201,6 +203,9 @@ function submit(event: SubmitEvent): void {
 				{networkName}
 				transactionHash={deposit.receipt?.transactionHash ?? null}
 			/>
+			{#if deposit.automaticPaymentsFailed}
+				<ChipModalError message={AUTOMATIC_PAYMENTS_FAILED} />
+			{/if}
 		{:else}
 			<ModalIntro
 				description={`Deposit USDC on ${networkName} into the escrow that pays your hosts.`}
@@ -309,7 +314,15 @@ function submit(event: SubmitEvent): void {
 			{/if}
 		{/if}
 	</ChipModalBody>
-	{#if tracking}
+	{#if tracking && deposit.automaticPaymentsFailed}
+		<ChipModalFooter onCancel={close} cancelLabel="Close">
+			{#snippet primaryAction()}
+				<Chip variant="primary" onclick={deposit.authorizeAutomaticPayments}>
+					Turn on automatic payments
+				</Chip>
+			{/snippet}
+		</ChipModalFooter>
+	{:else if tracking}
 		<ChipModalFooter
 			onCancel={close}
 			cancelLabel="Close"

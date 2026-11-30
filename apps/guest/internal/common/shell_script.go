@@ -17,12 +17,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 const (
-	failedExitCode       = -1
 	scriptDescriptorPath = "/proc/self/fd/3"
 )
 
@@ -35,14 +33,15 @@ type ShellScript struct {
 }
 
 type ShellResult struct {
-	Output   []byte
-	Stdout   []byte
-	Stderr   []byte
-	ExitCode int
-	TimedOut bool
+	Output    []byte
+	Stdout    []byte
+	Stderr    []byte
+	ExitCode  int
+	TimedOut  bool
+	Truncated bool
 }
 
-func RunShellScript(ctx context.Context, reaper *childreap.Reaper, script ShellScript) (ShellResult, error) {
+func RunShellScript(ctx context.Context, script ShellScript) (ShellResult, error) {
 	if script.Timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, script.Timeout)
@@ -63,7 +62,7 @@ func RunShellScript(ctx context.Context, reaper *childreap.Reaper, script ShellS
 	cmd.Stderr = output.writer(&output.stderr)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = childreap.PipeDrainTimeout
+	cmd.WaitDelay = PipeDrainTimeout
 	script.User.Configure(cmd)
 	ApplyEnvs(cmd, script.Envs)
 	startErr := cmd.Start()
@@ -73,7 +72,7 @@ func RunShellScript(ctx context.Context, reaper *childreap.Reaper, script ShellS
 	}
 	written := make(chan error, 1)
 	go func() { written <- writeScript(scriptWriter, script.Script) }()
-	exitCode, waitErr := reaper.Wait(cmd)
+	exitCode, waitErr := ExitCode(cmd.Wait())
 	if waitErr != nil {
 		exitCode = failedExitCode
 	}
@@ -81,11 +80,12 @@ func RunShellScript(ctx context.Context, reaper *childreap.Reaper, script ShellS
 		return ShellResult{}, err
 	}
 	return ShellResult{
-		Output:   output.combined.Bytes(),
-		Stdout:   output.stdout.Bytes(),
-		Stderr:   output.stderr.Bytes(),
-		ExitCode: exitCode,
-		TimedOut: errors.Is(ctx.Err(), context.DeadlineExceeded),
+		Output:    output.combined.Bytes(),
+		Stdout:    output.stdout.Bytes(),
+		Stderr:    output.stderr.Bytes(),
+		ExitCode:  exitCode,
+		TimedOut:  errors.Is(ctx.Err(), context.DeadlineExceeded),
+		Truncated: output.truncated,
 	}, nil
 }
 

@@ -172,7 +172,6 @@ const SANDBOX_DESIRED_STATE_LABELS: Record<SandboxDesiredState, string> = {
 	[SandboxDesiredState.Destroyed]: 'Destroyed',
 	[SandboxDesiredState.Started]: 'Running',
 	[SandboxDesiredState.Stopped]: 'Stopped',
-	[SandboxDesiredState.Resized]: 'Resized',
 	[SandboxDesiredState.Archived]: 'Archived',
 	[SandboxDesiredState.Paused]: 'Paused',
 };

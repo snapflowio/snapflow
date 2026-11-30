@@ -13,6 +13,7 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import type { Request } from 'express';
 import { Redis } from 'ioredis';
 import { THROTTLER_REDIS_CONNECTION } from '../../redis/constants/redis.constants';
+import { incrementInFixedWindow } from '../../redis/utils/redis-window-counter.util';
 import {
 	FAILED_AUTHENTICATION_KEY_PREFIX,
 	RATE_LIMIT_POLICY,
@@ -26,8 +27,15 @@ export class FailedAuthenticationLimiter {
 		@InjectRedis(THROTTLER_REDIS_CONNECTION) private readonly redis: Redis
 	) {}
 
-	async guard<T>(request: Request, authenticate: () => Promise<T>): Promise<T> {
-		const key = `${FAILED_AUTHENTICATION_KEY_PREFIX}${request.ip ?? ''}`;
+	guard<T>(request: Request, authenticate: () => Promise<T>): Promise<T> {
+		return this.guardAddress(request.ip, authenticate);
+	}
+
+	async guardAddress<T>(
+		address: string | undefined,
+		authenticate: () => Promise<T>
+	): Promise<T> {
+		const key = `${FAILED_AUTHENTICATION_KEY_PREFIX}${address ?? ''}`;
 		if (Number(await this.redis.get(key)) >= limit) {
 			throw new ThrottlerException();
 		}
@@ -35,7 +43,7 @@ export class FailedAuthenticationLimiter {
 			return await authenticate();
 		} catch (error) {
 			if (error instanceof UnauthorizedException) {
-				await this.redis.multi().incr(key).expire(key, ttlSeconds, 'NX').exec();
+				await incrementInFixedWindow(this.redis, key, ttlSeconds);
 			}
 			throw error;
 		}

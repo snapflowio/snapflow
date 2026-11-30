@@ -21,6 +21,7 @@ import { createDesktopLink } from '../desktop-link.js';
 import { EdgeToolboxSession } from '../edge-toolbox-session.js';
 import { FileSystem } from '../file-system.js';
 import { Git } from '../git.js';
+import { Ports } from '../ports.js';
 import { Process } from '../process.js';
 import { SDK_VERSION } from '../snapflow/client-config.js';
 import { SandboxExposures } from './sandbox-exposures.js';
@@ -35,6 +36,7 @@ export interface SandboxServicesParams {
 export interface SandboxServices {
 	fs: FileSystem;
 	git: Git;
+	ports: Ports;
 	process: Process;
 	codeInterpreter: CodeInterpreter;
 	computerUse: ComputerUse;
@@ -53,6 +55,7 @@ export function createSandboxServices({
 	return {
 		fs: new FileSystem(toolbox),
 		git: new Git(toolbox.client),
+		ports: new Ports(toolbox.client),
 		process: new Process(toolbox, language),
 		codeInterpreter: new CodeInterpreter(toolbox),
 		computerUse: new ComputerUse(toolbox.client, (options) =>

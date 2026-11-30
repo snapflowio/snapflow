@@ -22,8 +22,6 @@ import (
 const (
 	healthStatusOK       = "ok"
 	serviceHealthTimeout = 2 * time.Second
-	contentTypeHeader    = "Content-Type"
-	contentTypeJSON      = "application/json"
 )
 
 type metricsCollector interface {
@@ -38,6 +36,7 @@ type handlers struct {
 	logger  *slog.Logger
 	metrics metricsCollector
 	runtime runtimeHealth
+	updates machineUpdates
 	version string
 }
 
@@ -73,7 +72,7 @@ func (handlers *handlers) machineInfo(writer http.ResponseWriter, request *http.
 }
 
 func (handlers *handlers) writeJSON(writer http.ResponseWriter, request *http.Request, body any) {
-	writer.Header().Set(contentTypeHeader, contentTypeJSON)
+	writer.Header().Set(contract.ContentTypeHeader, contract.ContentTypeJSON)
 	if err := json.NewEncoder(writer).Encode(body); err != nil {
 		handlers.logger.WarnContext(request.Context(), "Failed to write the Snapflow API response",
 			"path", request.URL.Path, "error", err)

@@ -8,6 +8,7 @@
  */
 
 import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
+import { REALTIME_TOPIC } from '@snapflow/contracts';
 import type { QueryClient, QueryKey } from '@tanstack/svelte-query';
 import { isOrganizationContextChanged } from '#lib/api/client/organization-context.ts';
 import { notificationQueryKeys } from '#lib/api/notifications.ts';
@@ -15,7 +16,11 @@ import {
 	createNotificationSocket,
 	type NotificationSocket,
 } from './notification-client.ts';
-import { NotificationEvent } from './notification-events.ts';
+
+const INVALIDATION_WINDOW_MILLISECONDS = 250;
+const RECONNECT_BASE_DELAY_MILLISECONDS = 1_000;
+const RECONNECT_MAX_DELAY_MILLISECONDS = 30_000;
+const SERVER_DISCONNECT_REASON = 'io server disconnect';
 
 export interface NotificationHandlers {
 	onSessionRejected: () => void;
@@ -43,69 +48,137 @@ export function openNotificationSocket(
 	};
 }
 
+function reconnectDelay(attempt: number): number {
+	return (
+		Math.random() *
+		Math.min(
+			RECONNECT_MAX_DELAY_MILLISECONDS,
+			RECONNECT_BASE_DELAY_MILLISECONDS * 2 ** attempt
+		)
+	);
+}
+
+class InvalidationBatch {
+	readonly #queryClient: QueryClient;
+	readonly #pending = new Map<string, QueryKey>();
+	#timer: ReturnType<typeof setTimeout> | null = null;
+
+	constructor(queryClient: QueryClient) {
+		this.#queryClient = queryClient;
+	}
+
+	add = (queryKeys: readonly QueryKey[]): void => {
+		for (const queryKey of queryKeys) {
+			this.#pending.set(JSON.stringify(queryKey), queryKey);
+		}
+		this.#timer ??= setTimeout(this.#flush, INVALIDATION_WINDOW_MILLISECONDS);
+	};
+
+	dispose(): void {
+		if (this.#timer !== null) clearTimeout(this.#timer);
+		this.#timer = null;
+		this.#pending.clear();
+	}
+
+	#flush = (): void => {
+		this.#timer = null;
+		const queryKeys = [...this.#pending.values()];
+		this.#pending.clear();
+		for (const queryKey of queryKeys) {
+			void this.#queryClient.invalidateQueries(
+				{ queryKey },
+				{ cancelRefetch: false }
+			);
+		}
+	};
+}
+
 function connectNotificationSocket(
 	notificationSocket: NotificationSocket,
 	queryClient: QueryClient,
 	{ onSessionRejected }: NotificationHandlers
 ): () => void {
-	const invalidate = (queryKeys: readonly QueryKey[]) => {
-		for (const queryKey of queryKeys) {
-			void queryClient.invalidateQueries({ queryKey });
-		}
-	};
+	const batch = new InvalidationBatch(queryClient);
 	const invalidateSandbox = (sandbox: Sandbox) =>
-		invalidate(notificationQueryKeys.sandbox(sandbox));
+		batch.add(notificationQueryKeys.sandbox(sandbox));
 	const invalidateSnapshot = (snapshot: SnapshotDto) =>
-		invalidate(notificationQueryKeys.snapshot(snapshot));
-	const invalidateVolume = () => invalidate(notificationQueryKeys.volume());
+		batch.add(notificationQueryKeys.snapshot(snapshot));
+	const invalidateVolume = () => batch.add(notificationQueryKeys.volume());
 	const invalidateMachine = (machine: Machine) =>
-		invalidate(notificationQueryKeys.machine(machine));
+		batch.add(notificationQueryKeys.machine(machine));
 
 	let connectedBefore = false;
+	let reconnectAttempt = 0;
+	let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+	const scheduleReconnect = () => {
+		if (reconnectTimer !== null) return;
+		if (reconnectAttempt === 0) onSessionRejected();
+		reconnectTimer = setTimeout(() => {
+			reconnectTimer = null;
+			notificationSocket.connect();
+		}, reconnectDelay(reconnectAttempt));
+		reconnectAttempt += 1;
+	};
+
 	notificationSocket.on('connect', () => {
+		reconnectAttempt = 0;
 		if (connectedBefore) void queryClient.invalidateQueries();
 		connectedBefore = true;
 	});
 	notificationSocket.on('connect_error', (error) => {
 		if ('data' in error && isOrganizationContextChanged(error.data)) {
 			onSessionRejected();
+			return;
 		}
+		if (!notificationSocket.active) scheduleReconnect();
 	});
-	notificationSocket.on(NotificationEvent.SANDBOX_CREATED, invalidateSandbox);
-	notificationSocket.on(NotificationEvent.SANDBOX_STATE_UPDATED, (update) =>
+	notificationSocket.on('disconnect', (reason) => {
+		if (reason === SERVER_DISCONNECT_REASON) scheduleReconnect();
+	});
+	notificationSocket.on(REALTIME_TOPIC.SANDBOX_CREATED, invalidateSandbox);
+	notificationSocket.on(REALTIME_TOPIC.SANDBOX_STATE_UPDATED, (update) =>
 		invalidateSandbox(update.sandbox)
 	);
 	notificationSocket.on(
-		NotificationEvent.SANDBOX_DESIRED_STATE_UPDATED,
+		REALTIME_TOPIC.SANDBOX_DESIRED_STATE_UPDATED,
 		(update) => invalidateSandbox(update.sandbox)
 	);
-	notificationSocket.on(NotificationEvent.SNAPSHOT_CREATED, invalidateSnapshot);
-	notificationSocket.on(NotificationEvent.SNAPSHOT_REMOVED, invalidateSnapshot);
-	notificationSocket.on(NotificationEvent.SNAPSHOT_STATE_UPDATED, (update) =>
+	notificationSocket.on(
+		REALTIME_TOPIC.SANDBOX_PRICE_INCREASE_SCHEDULED,
+		(update) => {
+			invalidateSandbox(update.sandbox);
+			batch.add(notificationQueryKeys.sandboxPrice(update.sandbox));
+		}
+	);
+	notificationSocket.on(REALTIME_TOPIC.FUNDING_NOTICE, () =>
+		batch.add(notificationQueryKeys.funding())
+	);
+	notificationSocket.on(REALTIME_TOPIC.SNAPSHOT_CREATED, invalidateSnapshot);
+	notificationSocket.on(REALTIME_TOPIC.SNAPSHOT_REMOVED, invalidateSnapshot);
+	notificationSocket.on(REALTIME_TOPIC.SNAPSHOT_STATE_UPDATED, (update) =>
 		invalidateSnapshot(update.snapshot)
 	);
-	notificationSocket.on(NotificationEvent.VOLUME_CREATED, invalidateVolume);
+	notificationSocket.on(REALTIME_TOPIC.VOLUME_CREATED, invalidateVolume);
+	notificationSocket.on(REALTIME_TOPIC.VOLUME_STATE_UPDATED, invalidateVolume);
 	notificationSocket.on(
-		NotificationEvent.VOLUME_STATE_UPDATED,
+		REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED,
 		invalidateVolume
 	);
-	notificationSocket.on(
-		NotificationEvent.VOLUME_LAST_USED_AT_UPDATED,
-		invalidateVolume
-	);
-	notificationSocket.on(NotificationEvent.MACHINE_CREATED, invalidateMachine);
-	notificationSocket.on(NotificationEvent.MACHINE_DELETED, invalidateMachine);
-	notificationSocket.on(NotificationEvent.MACHINE_STATE_UPDATED, (update) =>
+	notificationSocket.on(REALTIME_TOPIC.MACHINE_CREATED, invalidateMachine);
+	notificationSocket.on(REALTIME_TOPIC.MACHINE_STATE_UPDATED, (update) =>
 		invalidateMachine(update.machine)
 	);
 	notificationSocket.on(
-		NotificationEvent.MACHINE_UNSCHEDULABLE_UPDATED,
+		REALTIME_TOPIC.MACHINE_UNSCHEDULABLE_UPDATED,
 		invalidateMachine
 	);
 
 	notificationSocket.connect();
 
 	return () => {
+		if (reconnectTimer !== null) clearTimeout(reconnectTimer);
+		batch.dispose();
 		notificationSocket.removeAllListeners();
 		notificationSocket.disconnect();
 	};

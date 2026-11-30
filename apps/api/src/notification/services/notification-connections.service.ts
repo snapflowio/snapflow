@@ -10,7 +10,7 @@
 import { Injectable } from '@nestjs/common';
 import { NOTIFICATION_LIMITS } from '../constants/notification.constants';
 
-class NotificationConnectionLimitError extends Error {
+export class NotificationConnectionLimitError extends Error {
 	constructor() {
 		super('Notification connection capacity has been reached');
 		this.name = NotificationConnectionLimitError.name;

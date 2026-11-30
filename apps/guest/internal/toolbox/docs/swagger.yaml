@@ -471,6 +471,25 @@ definitions:
     - path
     - url
     type: object
+  GitCommitInfo:
+    properties:
+      author:
+        type: string
+      email:
+        type: string
+      hash:
+        type: string
+      message:
+        type: string
+      timestamp:
+        type: string
+    required:
+    - author
+    - email
+    - hash
+    - message
+    - timestamp
+    type: object
   GitCommitRequest:
     properties:
       allow_empty:
@@ -553,6 +572,13 @@ definitions:
     - cwd
     - id
     - language
+    type: object
+  IsPortInUseResponse:
+    properties:
+      isInUse:
+        type: boolean
+    required:
+    - isInUse
     type: object
   KeyboardHotkeyRequest:
     properties:
@@ -638,8 +664,10 @@ definitions:
   LspPosition:
     properties:
       character:
+        minimum: 0
         type: integer
       line:
+        minimum: 0
         type: integer
     required:
     - character
@@ -756,6 +784,15 @@ definitions:
         type: integer
       "y":
         type: integer
+    type: object
+  PortList:
+    properties:
+      ports:
+        items:
+          type: integer
+        type: array
+    required:
+    - ports
     type: object
   Position:
     properties:
@@ -1785,6 +1822,21 @@ paths:
       summary: Start computer use processes
       tags:
       - Computer use
+  /computeruse/status:
+    get:
+      description: Get the status of the computer use system; while the plugin is
+        not ready it reports loading, unavailable or error instead of failing
+      operationId: GetComputerUseSystemStatus
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ComputerUseStatusResponse'
+      summary: Get computer use status
+      tags:
+      - Computer use
   /computeruse/stop:
     post:
       description: Stop all computer use processes and return their status
@@ -2240,6 +2292,37 @@ paths:
       summary: Commit changes
       tags:
       - Git
+  /git/history:
+    get:
+      description: Get one page of the commit history reachable from HEAD, newest
+        first. A page shorter than the limit is the last one.
+      operationId: GetCommitHistory
+      parameters:
+      - description: Repository path
+        in: query
+        name: path
+        required: true
+        type: string
+      - description: Commits per page (1-500, default 50)
+        in: query
+        name: limit
+        type: integer
+      - description: Commits to skip before the page (default 0)
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/GitCommitInfo'
+            type: array
+      summary: Get commit history
+      tags:
+      - Git
   /git/pull:
     post:
       consumes:
@@ -2473,6 +2556,41 @@ paths:
       summary: Get workspace symbols
       tags:
       - Language servers
+  /port:
+    get:
+      description: List the TCP ports something listens on inside the sandbox, read
+        when the request arrives
+      operationId: GetPorts
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/PortList'
+      summary: Get active ports
+      tags:
+      - Ports
+  /port/{port}/in-use:
+    get:
+      description: Check whether something listens on a TCP port inside the sandbox
+      operationId: IsPortInUse
+      parameters:
+      - description: Port number (1-65535)
+        in: path
+        name: port
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/IsPortInUseResponse'
+      summary: Check if port is in use
+      tags:
+      - Ports
   /process/code-run:
     post:
       consumes:
@@ -2492,6 +2610,11 @@ paths:
       responses:
         "200":
           description: OK
+          headers:
+            X-Snapflow-Output-Truncated:
+              description: Set to true when the captured output exceeded the limit
+                and was cut
+              type: string
           schema:
             $ref: '#/definitions/CodeRunResponse'
       summary: Execute code
@@ -2515,6 +2638,11 @@ paths:
       responses:
         "200":
           description: OK
+          headers:
+            X-Snapflow-Output-Truncated:
+              description: Set to true when the captured output exceeded the limit
+                and was cut
+              type: string
           schema:
             $ref: '#/definitions/ExecuteResponse'
       summary: Execute a command
@@ -2900,6 +3028,11 @@ paths:
       responses:
         "200":
           description: Log content
+          headers:
+            X-Snapflow-Output-Truncated:
+              description: Set to true when the returned output is the tail of a longer
+                log
+              type: string
           schema:
             $ref: '#/definitions/SessionCommandLogsResponse'
       summary: Get session command logs
@@ -2928,6 +3061,11 @@ paths:
       responses:
         "200":
           description: OK
+          headers:
+            X-Snapflow-Output-Truncated:
+              description: Set to true when the returned output is the tail of a longer
+                log
+              type: string
           schema:
             $ref: '#/definitions/SessionExecuteResponse'
         "202":
@@ -2966,6 +3104,11 @@ paths:
       responses:
         "200":
           description: Entrypoint log content
+          headers:
+            X-Snapflow-Output-Truncated:
+              description: Set to true when the returned output is the tail of a longer
+                log
+              type: string
           schema:
             $ref: '#/definitions/SessionCommandLogsResponse'
       summary: Get entrypoint logs
@@ -3037,5 +3180,7 @@ tags:
 - description: Drive the sandbox desktop with the mouse, keyboard, screenshots and
     accessibility tree.
   name: Computer use
+- description: Ports listening inside the sandbox.
+  name: Ports
 - description: The sandbox's working directory, home directory and toolbox version.
   name: Sandbox info

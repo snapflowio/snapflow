@@ -10,7 +10,6 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { apiKeyCreator } from '../../auth/utils/api-key-metadata.util';
 import { FundingEvents } from '../../billing/constants/funding.constants';
@@ -47,11 +46,13 @@ import {
 	NOTICE_KEY_LIST_SEPARATOR,
 	NOTICE_RECIPIENT_ROLES,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import type { AbuseNoticeEvent } from '../events/abuse-notice.event';
 import { HostNoticeEvent } from '../events/host-notice.event';
 import type { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import type { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
+import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import { NotificationEmitter } from '../gateways/notification-emitter.abstract';
 import {
 	type NoticeAudience,
@@ -71,6 +72,7 @@ import {
 	machineUnavailableNoticeKey,
 } from '../utils/notice-outbox.util';
 import { machineUnavailableNoticeCopy } from '../utils/sandbox-notice-copy.util';
+import { webhookEndpointDisabledNoticeCopy } from '../utils/webhook-notice-copy.util';
 
 @Injectable()
 export class NoticeEmailService {
@@ -174,7 +176,7 @@ export class NoticeEmailService {
 		);
 	}
 
-	@OnEvent(HostNoticeEvents.MACHINE_CHECK)
+	@OnAsyncEvent({ event: HostNoticeEvents.MACHINE_CHECK })
 	@IsolatedEntityManagerContext()
 	async handleMachineNoticeCheck(event: MachineNoticeCheckEvent) {
 		const machine = await this.entityManager.findOne(
@@ -226,7 +228,7 @@ export class NoticeEmailService {
 		);
 	}
 
-	@OnEvent(MachineEvents.CHECK_FAILED)
+	@OnAsyncEvent({ event: MachineEvents.CHECK_FAILED })
 	@IsolatedEntityManagerContext()
 	async handleMachineCheckFailed(event: MachineCheckFailedEvent) {
 		const failures = noticedMachineCheckFailures(event.failures);
@@ -259,6 +261,25 @@ export class NoticeEmailService {
 				},
 				event.observedAt
 			)
+		);
+	}
+
+	@OnAsyncEvent({ event: WebhookNoticeEvents.ENDPOINT_DISABLED })
+	@IsolatedEntityManagerContext()
+	async handleWebhookEndpointDisabled(
+		event: WebhookEndpointDisabledNoticeEvent
+	) {
+		const disableAfterDays = this.config.get('webhooks.disableAfterDays');
+		await this.emailNotice(
+			event,
+			EMAIL_CATEGORY.WEBHOOK_NOTICE,
+			{ roles: NOTICE_RECIPIENT_ROLES.WEBHOOK },
+			(organizationName) =>
+				webhookEndpointDisabledNoticeCopy(
+					organizationName,
+					event,
+					disableAfterDays
+				)
 		);
 	}
 

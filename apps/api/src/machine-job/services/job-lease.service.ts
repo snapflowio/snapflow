@@ -8,9 +8,10 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { LockMode, TransactionPropagation } from '@mikro-orm/core';
+import { LockMode, raw, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { recordOperationDuration } from '../../infra/logging/utils/operation-observability.util';
@@ -19,6 +20,8 @@ import { MachineSessionService } from '../../machine/services/connection/machine
 import { MachineAssessmentService } from '../../machine/services/qualification/machine-assessment.service';
 import { MachineReliabilityService } from '../../machine/services/qualification/machine-reliability.service';
 import {
+	JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS,
+	JOB_CREDENTIALS_UNAVAILABLE_MESSAGE,
 	JOB_LEASE_DURATION_MILLISECONDS,
 	JOB_LEASE_EXPIRY_BATCH_SIZE,
 	VERIFICATION_JOB_TYPES,
@@ -29,11 +32,29 @@ import { JobStatus } from '../enums/job-status.enum';
 import { abandonJobLease } from '../utils/abandoned-job-lease.util';
 import { assertActiveLease } from '../utils/active-job-lease.util';
 import { jobNotFound } from '../utils/job-error.util';
+import { JobCredentialService } from './job-credential.service';
 
 interface ExpiredLeaseResult {
 	requeued: Job[];
 	failed: Job[];
 }
+
+interface ClaimedLeases {
+	handedOver: Job[];
+	leased: Job[];
+}
+
+interface CredentialedJobs {
+	delivered: JobDto[];
+	undeliverable: Map<string, string>;
+}
+
+export interface ClaimedJobs {
+	jobs: JobDto[];
+	leased: JobDto[];
+}
+
+const NO_CLAIMED_LEASES: ClaimedLeases = { handedOver: [], leased: [] };
 
 @Injectable()
 export class JobLeaseService {
@@ -43,16 +64,17 @@ export class JobLeaseService {
 		private readonly entityManager: EntityManager,
 		private readonly machineSessionService: MachineSessionService,
 		private readonly reliability: MachineReliabilityService,
-		private readonly assessments: MachineAssessmentService
+		private readonly assessments: MachineAssessmentService,
+		private readonly credentials: JobCredentialService
 	) {}
 
 	async claimPendingJobs(
 		machineId: string,
 		machineSessionId: string,
 		limit: number
-	): Promise<JobDto[]> {
+	): Promise<ClaimedJobs> {
 		const claimed = await this.entityManager.transactional(
-			async (manager) => {
+			async (manager): Promise<ClaimedLeases> => {
 				const now = await databaseNow(manager);
 				const machine = await this.machineSessionService.assertCurrent(
 					manager,
@@ -60,7 +82,7 @@ export class JobLeaseService {
 					machineSessionId,
 					now
 				);
-				if (machine.state !== MachineState.READY) return [];
+				if (machine.state !== MachineState.READY) return NO_CLAIMED_LEASES;
 
 				const handedOver = await this.handOverSessionLeases(
 					manager,
@@ -80,25 +102,114 @@ export class JobLeaseService {
 								now
 							)
 						: [];
-				const jobs = [...handedOver, ...claimedPending];
-				if (jobs.length > 0) {
+				if (handedOver.length + claimedPending.length > 0) {
 					this.logger.debug(
 						`Leased ${claimedPending.length} pending and handed over ${handedOver.length} in-flight jobs for machine ${machineId}`
 					);
 				}
-				return jobs.map((job) => new JobDto(job));
+				return { handedOver, leased: claimedPending };
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
 		const observedAt = Date.now();
-		for (const job of claimed) {
+		for (const job of [...claimed.handedOver, ...claimed.leased]) {
 			recordOperationDuration(
 				'machine.job.claim_delay',
-				Math.max(0, observedAt - Date.parse(job.createdAt)),
+				Math.max(0, observedAt - job.createdAt.getTime()),
 				{ 'job.type': job.type }
 			);
 		}
-		return claimed;
+		const [handedOver, leased] = await Promise.all([
+			this.withCredentials(claimed.handedOver),
+			this.withCredentials(claimed.leased),
+		]);
+		if (leased.undeliverable.size > 0) {
+			await this.abandonUncredentialed(
+				claimed.leased.filter(({ id }) => leased.undeliverable.has(id)),
+				leased.undeliverable
+			);
+		}
+		return {
+			jobs: [...handedOver.delivered, ...leased.delivered],
+			leased: leased.delivered,
+		};
+	}
+
+	private async withCredentials(
+		jobs: readonly Job[]
+	): Promise<CredentialedJobs> {
+		const hydrated = await Promise.allSettled(
+			jobs.map((job) => this.credentials.hydrate(job))
+		);
+		const delivered: JobDto[] = [];
+		const undeliverable = new Map<string, string>();
+		hydrated.forEach((result, index) => {
+			const job = jobs[index];
+			if (result.status === 'fulfilled') {
+				delivered.push(new JobDto(job, result.value));
+				return;
+			}
+			const reason = errorMessage(result.reason);
+			this.logger.error(
+				`Failed to issue credentials for ${job.type} job ${job.id}: ${reason}`
+			);
+			undeliverable.set(job.id, reason);
+		});
+		return { delivered, undeliverable };
+	}
+
+	private async abandonUncredentialed(
+		jobs: readonly Job[],
+		reasons: ReadonlyMap<string, string>
+	): Promise<void> {
+		await this.entityManager.transactional(
+			async (manager) => {
+				const now = await databaseNow(manager);
+				const locked = await manager.find(
+					Job,
+					{
+						$or: jobs.map(({ id, leaseToken }) => ({ id, leaseToken })),
+						status: JobStatus.IN_PROGRESS,
+					},
+					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+				);
+				for (const job of locked) {
+					abandonJobLease(
+						job,
+						now,
+						`${JOB_CREDENTIALS_UNAVAILABLE_MESSAGE}: ${reasons.get(job.id)}`,
+						addMilliseconds(now, JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS)
+					);
+				}
+			},
+			{ propagation: TransactionPropagation.REQUIRED }
+		);
+	}
+
+	async releaseUndelivered(
+		machineSessionId: string,
+		jobs: readonly JobDto[]
+	): Promise<number> {
+		if (jobs.length === 0) return 0;
+		const released = await this.entityManager.fork().nativeUpdate(
+			Job,
+			{
+				$or: jobs.map(({ id, leaseToken }) => ({ id, leaseToken })),
+				leasedBySessionId: machineSessionId,
+				status: JobStatus.IN_PROGRESS,
+			},
+			{
+				status: JobStatus.PENDING,
+				attempt: raw('"attempt" - 1'),
+				leaseToken: null,
+				leaseExpiresAt: null,
+				leasedBySessionId: null,
+			}
+		);
+		this.logger.debug(
+			`Released ${released} undelivered jobs leased by session ${machineSessionId}`
+		);
+		return released;
 	}
 
 	private async handOverSessionLeases(

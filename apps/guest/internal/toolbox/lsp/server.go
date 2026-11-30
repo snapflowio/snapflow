@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/sourcegraph/jsonrpc2"
 )
@@ -49,7 +49,6 @@ type languageServer struct {
 	languageID string
 	spec       languageSpec
 	logger     *slog.Logger
-	reaper     *childreap.Reaper
 	mu         sync.Mutex
 	client     *Client
 	conn       *jsonrpc2.Conn
@@ -80,12 +79,11 @@ func ignoreClosed(err error) error {
 	return err
 }
 
-func newLanguageServer(languageID string, spec languageSpec, logger *slog.Logger, reaper *childreap.Reaper) *languageServer {
+func newLanguageServer(languageID string, spec languageSpec, logger *slog.Logger) *languageServer {
 	return &languageServer{
 		languageID: languageID,
 		spec:       spec,
 		logger:     logger.With(slog.String("component", languageID+"_lsp_server")),
-		reaper:     reaper,
 	}
 }
 
@@ -139,7 +137,7 @@ func (s *languageServer) Initialize(ctx context.Context, pathToProject string) e
 }
 
 func (s *languageServer) awaitExit(cmd *exec.Cmd, conn *jsonrpc2.Conn) {
-	exitCode, err := s.reaper.Reap(cmd)
+	exitCode, err := common.ExitCode(cmd.Wait())
 	s.logger.Debug("Language server exited", "exitCode", exitCode, "error", err)
 	s.mu.Lock()
 	defer s.mu.Unlock()

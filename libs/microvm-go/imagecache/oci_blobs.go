@@ -31,7 +31,10 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-const blobDirectory = "blobs"
+const (
+	blobDirectory     = "blobs"
+	ociLayersInFlight = 4
+)
 
 func (c *OCILayoutCache) writeImageBlobs(ctx context.Context, image gcr.Image) error {
 	layers, err := image.Layers()
@@ -39,6 +42,7 @@ func (c *OCILayoutCache) writeImageBlobs(ctx context.Context, image gcr.Image) e
 		return fmt.Errorf("read image layers: %w", err)
 	}
 	group, groupContext := errgroup.WithContext(ctx)
+	group.SetLimit(ociLayersInFlight)
 	for _, layer := range layers {
 		group.Go(func() error {
 			return c.writeLayerBlob(groupContext, layer)

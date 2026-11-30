@@ -88,30 +88,7 @@ export class EnvelopeEncryptionService {
 		}
 	}
 
-	rewrap(serializedEnvelope: string, context: EncryptionContext): string {
-		const envelope = encryptedEnvelopeSchema.parse(
-			JSON.parse(serializedEnvelope)
-		);
-		const dataKey = this.keyEncryptionKeys.unwrap(
-			{
-				keyId: envelope.keyId,
-				ciphertext: envelope.wrappedDataKey,
-				nonce: envelope.wrappedDataKeyNonce,
-				authTag: envelope.wrappedDataKeyAuthTag,
-			},
-			context
-		);
-		try {
-			const wrappedKey = this.keyEncryptionKeys.wrap(dataKey, context);
-			return JSON.stringify({
-				...envelope,
-				keyId: wrappedKey.keyId,
-				wrappedDataKey: wrappedKey.ciphertext,
-				wrappedDataKeyNonce: wrappedKey.nonce,
-				wrappedDataKeyAuthTag: wrappedKey.authTag,
-			} satisfies EncryptedEnvelope);
-		} finally {
-			dataKey.fill(0);
-		}
+	currentKeyId(): string {
+		return this.keyEncryptionKeys.currentKeyId();
 	}
 }

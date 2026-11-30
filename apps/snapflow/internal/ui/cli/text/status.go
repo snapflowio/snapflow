@@ -71,15 +71,16 @@ const (
 )
 
 const (
-	DevelopmentService = "the development daemon does not run as a system service"
-	DevelopmentHint    = "use the Moon task " + DevelopmentServeTask + "; it installs the release and enrolls the machine when needed"
-	UninstallDoneTitle = "Snapflow services stopped and disabled"
-	UninstallPurged    = "Snapflow state erased"
-	UpdateCurrent      = "This machine is up to date"
-	UpdateDeferred     = "Update deferred by the control plane"
-	UpdateRolloutBusy  = "other machines are updating; the update timer retries shortly"
-	UpdateAppliedTitle = "Update applied and the machine is ready"
-	windowClockLayout  = "15:04"
+	DevelopmentService    = "the development daemon does not run as a system service"
+	DevelopmentHint       = "use the Moon task " + DevelopmentServeTask + "; it installs the release and enrolls the machine when needed"
+	UninstallDoneTitle    = "Snapflow services stopped and disabled"
+	UninstallPurged       = "Snapflow state erased"
+	UnclaimedVouchersHint = "run `sudo snapflow payout export` and keep its output, then repeat with --discard-unclaimed"
+	UpdateCurrent         = "This machine is up to date"
+	UpdateDeferred        = "Update deferred by the control plane"
+	UpdateRolloutBusy     = "other machines are updating; the update timer retries shortly"
+	UpdateAppliedTitle    = "Update applied and the machine is ready"
+	windowClockLayout     = "15:04"
 )
 
 const (

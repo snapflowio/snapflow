@@ -24,6 +24,7 @@ type Config struct {
 	HTTPSecret   string
 	DrainTimeout time.Duration
 	Storage      Storage
+	DockerHub    DockerHubCredentials
 }
 
 type Auth struct {
@@ -50,4 +51,13 @@ func (storage Storage) S3Configured() bool {
 
 func (storage Storage) DirectUploads() bool {
 	return storage.Driver() == StorageDriverS3 && objectcredential.Supports(storage.S3RegionEndpoint)
+}
+
+type DockerHubCredentials struct {
+	Username string
+	Password string
+}
+
+func (credentials DockerHubCredentials) Complete() bool {
+	return (credentials.Username == "") == (credentials.Password == "")
 }

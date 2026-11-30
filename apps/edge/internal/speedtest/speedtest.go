@@ -31,7 +31,7 @@ const (
 	minimumSeconds            = 1
 	maximumSeconds            = 30
 	rampDuration              = 3 * time.Second
-	uploadReadGrace           = 5 * time.Second
+	transferDeadlineGrace     = 5 * time.Second
 	maximumUploadBytes        = 64 << 30
 	maximumTransfers          = 32
 	maximumBenchmarkTransfers = 8

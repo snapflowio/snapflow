@@ -17,6 +17,7 @@ import (
 	"sort"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/foundation/system"
 )
 
@@ -26,11 +27,14 @@ type UninstallResult struct {
 	Removed         []string `json:"removed"`
 }
 
+var ErrUnclaimedVouchers = errors.New("the machine still holds signed vouchers whose earnings may be unclaimed")
+
 type UninstallConfig struct {
-	Config  *config.Config
-	Service *ServiceManager
-	Purge   bool
-	Log     io.Writer
+	Config           *config.Config
+	Service          *ServiceManager
+	Purge            bool
+	DiscardUnclaimed bool
+	Log              io.Writer
 }
 
 func softwarePaths(cfg *config.Config) []string {
@@ -42,6 +46,11 @@ func softwarePaths(cfg *config.Config) []string {
 }
 
 func Uninstall(ctx context.Context, cfg UninstallConfig) (UninstallResult, error) {
+	if cfg.Purge && !cfg.DiscardUnclaimed {
+		if err := requireNoVouchers(ctx, cfg.Config.Machine.StateDirectory); err != nil {
+			return UninstallResult{}, err
+		}
+	}
 	if err := cfg.Service.Disable(ctx); err != nil {
 		return UninstallResult{}, fmt.Errorf("disable Snapflow services: %w", err)
 	}
@@ -90,4 +99,24 @@ func purgePaths(candidates []string) ([]string, error) {
 		return len(paths[first]) > len(paths[second])
 	})
 	return paths, nil
+}
+
+func requireNoVouchers(ctx context.Context, stateDirectory string) error {
+	_, channels, err := state.InspectSettlement(ctx, stateDirectory)
+	if errors.Is(err, state.ErrNotRegistered) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("inspect unclaimed earnings before purging: %w", err)
+	}
+	vouchers := 0
+	for _, channel := range channels {
+		if channel.Channel.Voucher != nil {
+			vouchers++
+		}
+	}
+	if vouchers > 0 {
+		return fmt.Errorf("%w: %d payment channels", ErrUnclaimedVouchers, vouchers)
+	}
+	return nil
 }

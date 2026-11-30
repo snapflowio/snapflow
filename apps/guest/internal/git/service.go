@@ -7,8 +7,6 @@
 
 package git
 
-import "github.com/snapflowio/guest/internal/childreap"
-
 type GitStatus struct {
 	CurrentBranch   string        `json:"currentBranch" validate:"required"`
 	Files           []*FileStatus `json:"fileStatus" validate:"required"`
@@ -39,5 +37,4 @@ const (
 
 type Service struct {
 	WorkDir string
-	Reaper  *childreap.Reaper
 }

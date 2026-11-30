@@ -19,7 +19,6 @@ package jail
 import (
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -43,7 +42,7 @@ func WatchOOM(pid int) (OOMWatch, error) {
 	if err != nil {
 		return OOMWatch{}, err
 	}
-	events := filepath.Join(cgroupMountRoot, path.Dir(cgroup), memoryEventsFile)
+	events := filepath.Join(cgroupMountRoot, cgroup, memoryEventsFile)
 	baseline, err := oomKills(events)
 	if err != nil {
 		return OOMWatch{}, err

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { fullJitterBackoffMilliseconds } from '../../common/utils/concurrency/full-jitter-backoff.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { JOB_PROJECTION_RETRY } from '../constants/job-execution.constants';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
@@ -15,8 +16,6 @@ type ProjectionFailureOutcome =
 	| { status: JobProjectionStatus.PENDING; retryAt: Date }
 	| { status: JobProjectionStatus.FAILED; retryAt: null };
 
-const BACKOFF_FACTOR = 2;
-
 export function projectionFailureOutcome(
 	attempts: number,
 	failedAt: Date
@@ -24,11 +23,10 @@ export function projectionFailureOutcome(
 	if (attempts >= JOB_PROJECTION_RETRY.maxAttempts) {
 		return { status: JobProjectionStatus.FAILED, retryAt: null };
 	}
-	const delay = Math.min(
-		JOB_PROJECTION_RETRY.baseDelayMilliseconds *
-			BACKOFF_FACTOR ** Math.max(0, attempts - 1),
-		JOB_PROJECTION_RETRY.maxDelayMilliseconds
-	);
+	const delay = fullJitterBackoffMilliseconds(attempts - 1, {
+		baseMilliseconds: JOB_PROJECTION_RETRY.baseDelayMilliseconds,
+		capMilliseconds: JOB_PROJECTION_RETRY.maxDelayMilliseconds,
+	});
 	return {
 		status: JobProjectionStatus.PENDING,
 		retryAt: addMilliseconds(failedAt, delay),

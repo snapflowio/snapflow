@@ -34,6 +34,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -159,12 +160,12 @@ func storeContextArchive(body io.Reader, directory string, maxArchiveBytes, maxA
 	return temp.Name(), hex.EncodeToString(hasher.Sum(nil)), nil
 }
 
-func buildContextTransport(target *url.URL, transfers transferpolicy.Policy) *http.Transport {
+func buildContextTransport(target *url.URL, transfers transferpolicy.Policy) http.RoundTripper {
 	dialContext := dialPublicContext
 	if transfers.Trusts(target) {
-		dialContext = (&net.Dialer{}).DialContext
+		dialContext = stallwatch.Dialer().DialContext
 	}
-	return &http.Transport{DialContext: dialContext, DisableKeepAlives: true}
+	return stallwatch.Transport(&http.Transport{DialContext: dialContext, DisableKeepAlives: true})
 }
 
 func buildContextSHA256(value string) (string, error) {
@@ -203,7 +204,7 @@ func dialPublicContext(ctx context.Context, network, address string) (net.Conn, 
 	if err != nil {
 		return nil, fmt.Errorf("resolve build context host: %w", err)
 	}
-	dialer := net.Dialer{}
+	dialer := stallwatch.Dialer()
 	for _, candidate := range addresses {
 		if !isPublicContextAddress(candidate) {
 			continue

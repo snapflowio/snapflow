@@ -38,6 +38,7 @@ export interface BarChartPoint {
 
 export interface BarChartOptionInput {
 	data: readonly BarChartPoint[];
+	label: string;
 	palette: BarChartPalette;
 	highlightIndex: number | null;
 	hoverIndex: number | null;
@@ -69,6 +70,7 @@ export function buildBarChartOption(input: BarChartOptionInput): ChartOption {
 	};
 	return {
 		animation: false,
+		aria: { enabled: true, label: { description: input.label } },
 		grid: {
 			left: CHART_GRID_INSET_PX,
 			right: CHART_GRID_INSET_PX,

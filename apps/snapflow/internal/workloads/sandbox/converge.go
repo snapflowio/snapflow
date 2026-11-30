@@ -120,6 +120,11 @@ type run struct {
 	assignment sandboxruntime.Assignment
 	startedAt  time.Time
 	timings    map[string]uint32
+	prefetched *prefetchedSecrets
+}
+
+type prefetchedSecrets struct {
+	secrets *machinev1alpha1.SandboxSecrets
 }
 
 func (converger *Converger) newRun(target Target) *run {

@@ -53,11 +53,15 @@ export class SpotCheckExecutorService extends TrackedJobs {
 				{ orderBy: { startedAt: 'ASC' }, limit: SPOT_CHECK.BATCH_SIZE }
 			);
 			for (const check of running) {
-				await this.locks.runExclusive(
-					`${SPOT_CHECK.LOCK_KEY_PREFIX}${check.id}`,
-					SPOT_CHECK.LOCK_TTL_SECONDS,
-					() => this.runs.progress(check.id, settings)
-				);
+				try {
+					await this.locks.runExclusive(
+						`${SPOT_CHECK.LOCK_KEY_PREFIX}${check.id}`,
+						SPOT_CHECK.LOCK_TTL_SECONDS,
+						() => this.runs.progress(check.id, settings)
+					);
+				} catch (error) {
+					this.logger.error(`Spot check ${check.id} could not progress`, error);
+				}
 			}
 		});
 	}

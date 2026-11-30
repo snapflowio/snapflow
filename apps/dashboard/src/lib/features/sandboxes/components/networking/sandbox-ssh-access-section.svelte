@@ -37,7 +37,7 @@ import Plus from '@lucide/svelte/icons/plus';
 import type { SshAccessDto } from '@snapflow/api-client';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import {
 	createSshAccessMutationOptions,
 	sshAccessGrantsQueryOptions,
@@ -86,23 +86,26 @@ const grants = $derived(grantsQuery.data ?? []);
 const create = createMutation(() =>
 	createSshAccessMutationOptions(detail.sandbox.id)
 );
+const sshAccessCreation = new IdempotentSubmission();
 const sshAccessForm = createAppForm(() => ({
 	defaultValues: { expiryMinutes: DEFAULT_SSH_ACCESS_EXPIRY_MINUTES },
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: sshAccessSchema },
 	onSubmit: async ({ value }) => {
+		const request = {
+			path: { sandboxIdOrName: detail.sandbox.id },
+			query: { expiresInMinutes: Number(value.expiryMinutes) },
+		};
 		await submitMutation(() =>
-			create.mutateAsync(
-				{
-					path: { sandboxIdOrName: detail.sandbox.id },
-					query: { expiresInMinutes: Number(value.expiryMinutes) },
-					headers: idempotencyHeaders(),
-				},
-				{
-					onSuccess: (access) => {
-						sshAccess = access;
-					},
-				}
+			sshAccessCreation.send(request, (headers) =>
+				create.mutateAsync(
+					{ ...request, headers },
+					{
+						onSuccess: (access) => {
+							sshAccess = access;
+						},
+					}
+				)
 			)
 		);
 	},

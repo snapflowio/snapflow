@@ -117,8 +117,7 @@ func Recovery() echo.MiddlewareFunc {
 				}
 
 				if recoveredError, ok := recovered.(error); ok && errors.Is(recoveredError, http.ErrAbortHandler) {
-					handlerErr = nil
-					return
+					panic(recovered)
 				}
 
 				buffer := make([]byte, maxStackTraceSize)

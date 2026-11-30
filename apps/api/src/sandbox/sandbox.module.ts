@@ -26,6 +26,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { SettlementSignerModule } from '../settlement/settlement-signer.module';
 import { SnapshotModule } from '../snapshot/snapshot.module';
 import { VolumeModule } from '../volume/volume.module';
+import { AdminSandboxController } from './controllers/admin-sandbox.controller';
 import { MachineSandboxControlController } from './controllers/machine-sandbox-control.controller';
 import { MachineSelfController } from './controllers/machine-self.controller';
 import { MachineSnapshotControlController } from './controllers/machine-snapshot-control.controller';
@@ -93,7 +94,6 @@ import { SandboxSettingsService } from './services/sandbox/sandbox-settings.serv
 import { SandboxObservedStatusProjector } from './services/state/sandbox-observed-status.projector';
 import { SandboxObservedStatusService } from './services/state/sandbox-observed-status.service';
 import { SandboxStateWaitService } from './services/state/sandbox-state-wait.service';
-import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscriber';
 
 @Module({
 	imports: [
@@ -134,6 +134,7 @@ import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscrib
 		MachineSelfController,
 		MachineSandboxControlController,
 		MachineSnapshotControlController,
+		AdminSandboxController,
 	],
 	providers: [
 		BackupMaintenanceManager,
@@ -141,7 +142,6 @@ import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscrib
 		DrainingMachineEvictionService,
 		DrainingMachineManager,
 		DrainingMachineRecoveryService,
-		RealtimeOutboxSubscriber,
 		SandboxActivityService,
 		SandboxAdmissionService,
 		SandboxArchiveAction,

@@ -65,8 +65,8 @@ func (public *portListener) forward(ctx context.Context, client net.Conn) {
 		return
 	}
 	if err := streamio.ProxyBidirectional(
-		&idleTimeoutConnection{connection: metered, timeout: route.Policy.IdleTimeout},
-		&idleTimeoutConnection{connection: stream, timeout: route.Policy.IdleTimeout},
+		streamio.IdleTimeout(metered, route.Policy.IdleTimeout),
+		streamio.IdleTimeout(stream, route.Policy.IdleTimeout),
 	); err != nil {
 		frontend.logger.Debug(
 			"edge TCP proxy closed with an error",

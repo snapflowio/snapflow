@@ -94,7 +94,9 @@ func (b *Backend) snapshotVM(
 			returnErr = errors.Join(returnErr, fmt.Errorf("restore VMM disk write limits after the snapshot: %w", restoreErr))
 		}
 	}()
-	if err := backend.Snapshot(ctx, hypervisor.SnapshotRequest{SocketPath: metadata.SocketPath, Destination: path, Kind: plan.kind}); err != nil {
+	if err := backend.Snapshot(ctx, hypervisor.SnapshotRequest{
+		SocketPath: metadata.SocketPath, Destination: path, Kind: plan.kind, MemoryBytes: instanceMemoryBytes(*metadata),
+	}); err != nil {
 		return err
 	}
 	writtenAt := time.Now()

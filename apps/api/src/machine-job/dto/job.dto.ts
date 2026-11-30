@@ -25,6 +25,7 @@ import {
 import type { TraceContext } from '../../common/types/trace-context.types';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
+	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
 	JOB_POLL_MAX_LIMIT,
 	JOB_RESULT_METADATA_MAX_LENGTH,
@@ -146,13 +147,13 @@ export class JobDto {
 	@IsOptional()
 	updatedAt?: string;
 
-	constructor(job: Job) {
+	constructor(job: Job, payload: string | null = job.payload) {
 		this.id = job.id;
 		this.type = job.type;
 		this.status = job.status;
 		this.resourceType = job.resourceType;
 		this.resourceId = job.resourceId;
-		this.payload = job.payload || undefined;
+		this.payload = payload || undefined;
 		this.traceContext = job.traceContext ?? undefined;
 		this.errorMessage = job.errorMessage || undefined;
 		this.attempt = job.attempt;
@@ -228,9 +229,11 @@ export class UpdateJobStatusDto {
 	@ApiPropertyOptional({
 		description: 'Error message if the job failed',
 		example: 'Failed to create sandbox',
+		maxLength: JOB_ERROR_MESSAGE_MAX_LENGTH,
 	})
 	@IsOptional()
 	@IsString()
+	@MaxLength(JOB_ERROR_MESSAGE_MAX_LENGTH)
 	errorMessage?: string;
 
 	@ApiPropertyOptional({

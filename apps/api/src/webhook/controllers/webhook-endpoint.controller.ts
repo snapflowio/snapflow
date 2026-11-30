@@ -84,6 +84,20 @@ export class WebhookEndpointController {
 		);
 	}
 
+	@Get(`:${ENDPOINT_ID_PARAM}`)
+	@ApiOperation({
+		operationId: 'getWebhookEndpoint',
+		summary: 'Get a webhook endpoint',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: WebhookEndpointDto })
+	@RequiredOrganizationPermissions({ webhooks: ['read'] })
+	get(
+		@IsOrganizationAuthContext() context: OrganizationAuthContext,
+		@Param(ENDPOINT_ID_PARAM, ParseUUIDPipe) endpointId: string
+	): Promise<WebhookEndpointDto> {
+		return this.endpoints.get(context.organizationId, endpointId);
+	}
+
 	@Post()
 	@HttpCode(HttpStatus.CREATED)
 	@ApiOperation({

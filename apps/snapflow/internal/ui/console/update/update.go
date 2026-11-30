@@ -22,6 +22,7 @@ import (
 
 const (
 	releaseCollectionFailed = "could not remove inactive Snapflow releases:"
+	sessionRenewalFailed    = "the update's machine session stopped renewing:"
 	drainTimeout            = 30 * time.Minute
 	readinessTimeout        = 5 * time.Minute
 	pollInterval            = 5 * time.Second
@@ -56,7 +57,7 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	if err := cfg.validate(); err != nil {
 		return Result{}, err
 	}
-	controlPlane, err := connectControlPlane(ctx, cfg.StateDirectory, cfg.Version)
+	controlPlane, err := connectControlPlane(ctx, cfg)
 	if err != nil {
 		return Result{}, err
 	}
@@ -98,6 +99,10 @@ func transact(
 	if err := cfg.Service.Stop(ctx); err != nil {
 		return Result{}, fmt.Errorf("stop drained Snapflow service: %w", err)
 	}
+	controlPlane.serviceStopped()
+	if err := controlPlane.openSession(ctx); err != nil {
+		return Result{}, restoreService(ctx, cfg, controlPlane, false, err)
+	}
 	if err := controlPlane.publishStatus(ctx, cfg.Profile, install.UpdatePhaseActivating, record, ""); err != nil {
 		return Result{}, restoreService(ctx, cfg, controlPlane, false, err)
 	}
@@ -118,7 +123,9 @@ func transact(
 }
 
 func startReady(ctx context.Context, cfg Config, controlPlane *controlPlaneConnection) error {
-	controlPlane.handoff()
+	if err := controlPlane.handoff(); err != nil {
+		fmt.Fprintln(cfg.Stderr, sessionRenewalFailed, err)
+	}
 	readinessContext, cancelReadiness := context.WithTimeout(ctx, readinessTimeout)
 	defer cancelReadiness()
 	if err := cfg.Service.Start(readinessContext); err != nil {
@@ -162,6 +169,7 @@ func restoreService(
 	recoveryContext, cancelRecovery := context.WithTimeout(context.WithoutCancel(ctx), readinessTimeout)
 	defer cancelRecovery()
 	stopErr := cfg.Service.Stop(recoveryContext)
+	controlPlane.serviceStopped()
 	var rollbackErr error
 	if rollbackRelease {
 		rollbackErr = rollback(recoveryContext, cfg)
@@ -170,7 +178,7 @@ func restoreService(
 	if controlErr == nil {
 		controlErr = controlPlane.publishStatus(recoveryContext, cfg.Profile, install.UpdatePhaseActivating, nil, cause.Error())
 	}
-	controlPlane.handoff()
+	controlErr = errors.Join(controlErr, controlPlane.handoff())
 	startErr := cfg.Service.Start(recoveryContext)
 	if recoveryErr := errors.Join(stopErr, rollbackErr, controlErr, startErr); recoveryErr != nil {
 		return errors.Join(cause, fmt.Errorf("restore previous Snapflow service: %w", recoveryErr))

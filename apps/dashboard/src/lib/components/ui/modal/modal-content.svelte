@@ -40,30 +40,18 @@ const PLACEMENT_CLASS: Record<
 	},
 };
 
-const FIRST_CONTROL_SELECTOR =
-	'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 const OPEN_FLOATING_LAYER_SELECTOR =
 	'[data-bits-floating-content-wrapper] [data-state="open"]';
 
 function hasOpenFloatingLayer(): boolean {
 	return document.querySelector(OPEN_FLOATING_LAYER_SELECTOR) !== null;
 }
-
-function focusModalContent(content: HTMLElement): void {
-	if (focusFirstTextInputIn(content)) return;
-	const firstControl = content.querySelector<HTMLElement>(
-		FIRST_CONTROL_SELECTOR
-	);
-	(firstControl ?? content).focus();
-}
 </script>
 
 <script lang="ts">
 import { type DialogContentProps, Dialog as DialogPrimitive } from 'bits-ui';
-import { tick } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
-import { focusFirstTextInput, focusFirstTextInputIn } from './auto-focus.ts';
+import { focusFirstTextInput } from './auto-focus.ts';
 import {
 	ANIMATION_CLASSES,
 	MODAL_ANIMATION_DURATION_CLASS,
@@ -97,12 +85,7 @@ let {
 	...rest
 }: ModalContentProps = $props();
 
-const modal = setModalContent(
-	new ModalContentState({
-		dismissDisabled: () => dismissDisabled,
-		onNativeSurfaceReady: () => void tick().then(focusDeferredContent),
-	})
-);
+setModalContent(new ModalContentState(() => dismissDisabled));
 
 function runOpenAutoFocus(content: HTMLElement): boolean {
 	const event = new Event('openAutoFocus', { cancelable: true });
@@ -111,23 +94,12 @@ function runOpenAutoFocus(content: HTMLElement): boolean {
 	return event.defaultPrevented;
 }
 
-function focusDeferredContent(): void {
-	if (ref && !runOpenAutoFocus(ref) && !ref.contains(document.activeElement)) {
-		focusModalContent(ref);
-	}
-}
-
 function handleOpenAutoFocus(event: Event): void {
-	if (modal.awaitingNativeSurface) {
-		event.preventDefault();
-		return;
-	}
 	if (ref && runOpenAutoFocus(ref)) event.preventDefault();
 }
 
 function handleEscapeKeydown(event: KeyboardEvent): void {
 	if (dismissDisabled) event.preventDefault();
-	event.stopPropagation();
 	onEscapeKeydown?.(event);
 }
 
@@ -138,7 +110,7 @@ function handleInteractOutside(event: PointerEvent): void {
 </script>
 
 <DialogPrimitive.Portal>
-	<ModalOverlay {modal} />
+	<ModalOverlay />
 	<DialogPrimitive.Content
 		bind:ref
 		class={cn(
@@ -149,7 +121,6 @@ function handleInteractOutside(event: PointerEvent): void {
 			PLACEMENT_CLASS[placement].motion,
 			MODAL_ANIMATION_DURATION_CLASS,
 			'data-[state=closed]:pointer-events-none',
-			!modal.nativeSurfaceReady && 'data-[state=open]:paused',
 			placement === 'center' && MODAL_SIZES[size],
 			className
 		)}
@@ -158,27 +129,17 @@ function handleInteractOutside(event: PointerEvent): void {
 		onOpenAutoFocus={handleOpenAutoFocus}
 		{...rest}
 	>
-		{#snippet child({ props, open })}
+		{#snippet child({ props })}
 			<div
 				class={cn(
-					'fixed inset-0 z-(--z-modal) flex',
-					PLACEMENT_CLASS[placement].layer,
-					modal.nativeSurfaceReady && open
-						? 'pointer-events-none'
-						: 'pointer-events-auto',
-					!open && 'pointer-events-none'
+					'pointer-events-none fixed inset-0 z-(--z-modal) flex',
+					PLACEMENT_CLASS[placement].layer
 				)}
-				data-native-surface-modal-content-layer=""
 				style:padding-left={size === 'full' || placement === 'sheet'
 					? undefined
 					: 'var(--content-offset)'}
 			>
-				<div
-					{...props}
-					aria-describedby={ariaDescribedBy}
-					data-native-surface-occlusion="modal"
-					style:visibility={modal.nativeSurfaceReady ? undefined : 'hidden'}
-				>
+				<div {...props} aria-describedby={ariaDescribedBy}>
 					{#if srTitle}
 						<DialogPrimitive.Title class="sr-only">
 							{#snippet child({ props: titleProps })}

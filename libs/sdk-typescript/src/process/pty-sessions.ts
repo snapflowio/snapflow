@@ -51,7 +51,20 @@ export abstract class PtySessions {
 			body: request,
 		});
 
-		return await this.connectPty(response.data.sessionId, options);
+		const { sessionId } = response.data;
+		try {
+			return await this.connectPty(sessionId, options);
+		} catch (connectError) {
+			try {
+				await this.killPtySession(sessionId);
+			} catch (killError) {
+				throw new AggregateError(
+					[connectError, killError],
+					`PTY session ${sessionId} failed to connect and could not be removed`
+				);
+			}
+			throw connectError;
+		}
 	}
 
 	public async connectPty(

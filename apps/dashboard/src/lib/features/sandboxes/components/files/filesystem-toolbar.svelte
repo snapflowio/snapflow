@@ -71,6 +71,7 @@ let uploadInput = $state<HTMLInputElement | null>(null);
 		multiple
 		class="sr-only"
 		tabindex="-1"
+		aria-hidden="true"
 		onchange={(event) => {
 			const files = Array.from(event.currentTarget.files ?? []);
 			event.currentTarget.value = '';

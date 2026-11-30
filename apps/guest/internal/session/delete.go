@@ -46,13 +46,11 @@ func (s *Service) terminate(ctx context.Context, found *session) error {
 	s.signalSession(ctx, found.id, pid, syscall.SIGTERM)
 	if s.waitForTermination(ctx, pid) {
 		s.logger.DebugContext(ctx, "Session terminated gracefully", "sessionId", found.id)
-		s.reap(found.id, shell)
 		return nil
 	}
 	s.logger.DebugContext(ctx, "Session timeout, sending SIGKILL to process group", "sessionId", found.id)
 	s.signalSession(ctx, found.id, pid, syscall.SIGKILL)
 	err := shell.Process.Kill()
-	s.reap(found.id, shell)
 	if errors.Is(err, os.ErrProcessDone) {
 		return nil
 	}
@@ -67,11 +65,12 @@ func (s *Service) signalSession(ctx context.Context, sessionID string, pid int, 
 }
 
 func (s *Service) reap(sessionID string, shell *exec.Cmd) {
-	go func() {
-		if _, err := s.reaper.Reap(shell); err != nil {
-			s.logger.Debug("Failed to reap session process", "sessionId", sessionID, "error", err)
-		}
-	}()
+	exitCode, err := common.ExitCode(shell.Wait())
+	if err != nil {
+		s.logger.Debug("Failed to reap session process", "sessionId", sessionID, "error", err)
+		return
+	}
+	s.logger.Debug("Session shell exited", "sessionId", sessionID, "exitCode", exitCode)
 }
 
 func (s *Service) waitForTermination(ctx context.Context, pid int) bool {

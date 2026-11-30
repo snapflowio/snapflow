@@ -227,7 +227,8 @@ export class EmailService {
 		if (!this.delivery) {
 			throw new EmailDeliveryError(email.category, 'RESEND_API_KEY is not set');
 		}
-		const { emails, from, replyTo, brand } = this.delivery;
+		const { emails, from, replyTo, brand, requestTimeoutMilliseconds } =
+			this.delivery;
 		const html = await render(email.template(brand));
 		const payload = {
 			from,
@@ -246,6 +247,7 @@ export class EmailService {
 		for (let attempt = 1; ; attempt += 1) {
 			const response = await emails.send(payload, {
 				idempotencyKey: email.idempotencyKey,
+				signal: AbortSignal.timeout(requestTimeoutMilliseconds),
 			});
 			if (response.error === null) {
 				this.logger.log(

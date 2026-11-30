@@ -13,23 +13,25 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 const (
-	writeWait           = 10 * time.Second
-	readLimit           = 64 << 10
-	readBufferSize      = 32 << 10
-	inputQueueCapacity  = 1024
-	clientSendCapacity  = 256
-	terminalEnvironment = "TERM"
-	defaultTerminal     = "xterm-256color"
-	shellInteractive    = "-i"
-	shellLogin          = "-l"
+	writeWait            = 10 * time.Second
+	readLimit            = 64 << 10
+	readBufferSize       = 32 << 10
+	inputQueueCapacity   = 1024
+	clientSendCapacity   = 256
+	terminalEnvironment  = "TERM"
+	defaultTerminal      = "xterm-256color"
+	slowConsumerReason   = "slow consumer"
+	ptyUnavailableReason = "PTY session unavailable"
+	shellInteractive     = "-i"
+	shellLogin           = "-l"
 )
 
 const (
@@ -39,7 +41,6 @@ const (
 
 type PTYController struct {
 	logger   *slog.Logger
-	reaper   *childreap.Reaper
 	workDir  string
 	sessions *PTYManager
 }
@@ -55,6 +56,7 @@ type wsClient struct {
 	send      chan []byte
 	done      chan struct{}
 	closeOnce sync.Once
+	closing   atomic.Bool
 	writeMu   sync.Mutex
 }
 
@@ -64,7 +66,6 @@ type PTYSession struct {
 	info PTYSessionInfo
 
 	registry *PTYManager
-	reaper   *childreap.Reaper
 
 	cmd     *exec.Cmd
 	ptmx    *os.File

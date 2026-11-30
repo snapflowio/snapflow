@@ -8,7 +8,6 @@
  */
 
 import { CronExpression } from '@nestjs/schedule';
-import { ORGANIZATION_ROLE } from '@snapflow/organization-access';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
@@ -67,18 +66,12 @@ export const WEBHOOK_DISPATCH = {
 	pollExpression: CronExpression.EVERY_SECOND,
 	jobName: 'dispatch-webhook-deliveries',
 	batchSize: 50,
+	perEndpointLimit: 5,
 	leaseMarginSeconds: 30,
 	failureBackoffSeconds: 60,
 } as const;
 
-export const WEBHOOK_DISABLED_NOTICE = {
-	expression: CronExpression.EVERY_MINUTE,
-	jobName: 'send-webhook-disabled-notices',
-	batchSize: 50,
-	recipientRoles: [ORGANIZATION_ROLE.OWNER, ORGANIZATION_ROLE.ADMIN],
-	dashboardPath: '/settings/webhooks',
-	noticeKeyPrefix: 'webhook-endpoint-disabled',
-} as const;
+export const WEBHOOK_DISABLED_NOTICE_KEY_PREFIX = 'webhook-endpoint-disabled';
 
 export const WEBHOOK_RETENTION = {
 	expression: CronExpression.EVERY_HOUR,

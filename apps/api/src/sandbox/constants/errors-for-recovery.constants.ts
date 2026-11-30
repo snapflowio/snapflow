@@ -10,20 +10,20 @@
 export const MISSING_RUNTIME_ERROR_REASON =
 	'Sandbox runtime is missing on its machine';
 
-const API_RECOVERABLE_SUBSTRINGS: string[] = [
-	'timeout while creating',
-	'timeout while starting',
-	'timeout while pulling',
-	'job timed out',
-	MISSING_RUNTIME_ERROR_REASON.toLowerCase(),
-];
+export const CONVERGENCE_TIMEOUT_REASON = {
+	CREATING: 'Timeout while creating sandbox',
+	STARTING: 'Timeout while starting sandbox',
+	RESUMING: 'Timeout while resuming sandbox',
+} as const;
+
+const API_RECOVERABLE_ERROR_REASONS: ReadonlySet<string> = new Set([
+	CONVERGENCE_TIMEOUT_REASON.CREATING,
+	CONVERGENCE_TIMEOUT_REASON.STARTING,
+	MISSING_RUNTIME_ERROR_REASON,
+]);
 
 export function isApiRecoverableError(
 	errorReason: string | null | undefined
 ): boolean {
-	if (!errorReason) {
-		return false;
-	}
-	const lower = errorReason.toLowerCase();
-	return API_RECOVERABLE_SUBSTRINGS.some((s) => lower.includes(s));
+	return errorReason ? API_RECOVERABLE_ERROR_REASONS.has(errorReason) : false;
 }

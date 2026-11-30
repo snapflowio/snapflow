@@ -33,6 +33,7 @@ interface BarChartProps {
 	label: string;
 	xFormat?: (label: string, index: number) => string;
 	yFormat?: (value: number) => string;
+	valueFormat?: (value: number) => string;
 	onHover?: (point: BarChartPoint | null, index: number | null) => void;
 	class?: ClassValue;
 }
@@ -44,6 +45,7 @@ let {
 	label,
 	xFormat,
 	yFormat,
+	valueFormat = yFormat ?? String,
 	onHover,
 	class: className,
 }: BarChartProps = $props();
@@ -55,6 +57,7 @@ const option = $derived(
 	palette &&
 		buildBarChartOption({
 			data,
+			label,
 			palette,
 			highlightIndex,
 			hoverIndex,
@@ -63,7 +66,7 @@ const option = $derived(
 		})
 );
 
-function resolvePalette(node: HTMLDivElement): void {
+function resolvePalette(node: HTMLElement): void {
 	palette = {
 		bar: readCssColor(node, BAR_TOKEN),
 		highlight: readCssColor(node, HIGHLIGHT_TOKEN),
@@ -78,16 +81,28 @@ function handleHover(index: number | null): void {
 }
 </script>
 
-<div
+<figure
 	{@attach resolvePalette}
-	role="img"
 	aria-label={label}
-	class={['relative w-full', className]}
+	class={['relative m-0 w-full', className]}
 	style:height={`${CHART_HEIGHT_PX}px`}
 >
 	{#if loading}
 		<ChartGhostGrid />
 	{:else if option}
 		<EChart {option} onHoverIndex={handleHover} class="h-full w-full" />
+		<table class="sr-only">
+			<caption>
+				{label}
+			</caption>
+			<tbody>
+				{#each data as point, index (point.label)}
+					<tr>
+						<th scope="row">{xFormat?.(point.label, index) ?? point.label}</th>
+						<td>{valueFormat(point.value)}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
 	{/if}
-</div>
+</figure>

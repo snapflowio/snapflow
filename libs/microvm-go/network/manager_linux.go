@@ -42,6 +42,8 @@ type Manager struct {
 	slots    *slotRegistry
 	firewall firewallIntegration
 
+	applyMu sync.Mutex
+
 	mu            sync.Mutex
 	bindings      map[string]PolicyBinding
 	domains       map[string]domainCache
@@ -55,13 +57,7 @@ type Manager struct {
 }
 
 func NewManager(config Config) *Manager {
-	config = config.Normalized()
-	transit, err := netip.ParsePrefix(config.Transit)
-	if err != nil {
-		slog.Error("invalid sandbox transit range; sandbox networking is disabled", "transit", config.Transit, "error", err)
-		config.Enabled = false
-	}
-	transit = transit.Masked()
+	transit := netip.MustParsePrefix(defaultTransit).Masked()
 	return &Manager{
 		config:     config,
 		transit:    transit,
@@ -74,21 +70,15 @@ func NewManager(config Config) *Manager {
 }
 
 func (m *Manager) Capacity() int64 {
-	if !m.config.Enabled {
-		return 0
-	}
 	return int64(slotCapacity(m.transit))
 }
 
 func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) {
-	if !m.config.Enabled {
-		return nil, nil
-	}
 	slot, err := m.slots.reserve(id)
 	if err != nil {
 		return nil, err
 	}
-	allocation, err := allocationFor(id, slot, m.transit, m.config.DNS)
+	allocation, err := allocationFor(id, slot, m.transit, defaultResolver)
 	if err != nil {
 		m.slots.release(id)
 		return nil, err
@@ -115,6 +105,8 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 	if err := m.ensureInspector(ctx, id, allocation.Namespace); err != nil {
 		slog.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "instance_id", id, "error", err)
 	}
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
 	binding, bound := m.binding(id)
 	if !bound {
 		binding = PolicyBinding{
@@ -145,13 +137,10 @@ func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
 }
 
 func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocation, owners map[string]int) error {
-	if !m.config.Enabled {
-		return nil
-	}
 	if err := m.slots.replace(allocations); err != nil {
 		return err
 	}
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHostWithFirewall(ctx); err != nil {
 		return err
 	}
 	var failures []error
@@ -210,10 +199,7 @@ func deleteLink(name string) error {
 }
 
 func (m *Manager) Maintain(ctx context.Context) error {
-	if !m.config.Enabled {
-		return nil
-	}
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHostWithFirewall(ctx); err != nil {
 		return err
 	}
 	m.mu.Lock()
@@ -244,12 +230,21 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
+func (m *Manager) ensureHostWithFirewall(ctx context.Context) error {
+	if err := m.ensureHost(ctx); err != nil {
+		return err
+	}
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	if err := m.firewall.ensure(ctx); err != nil {
+		slog.WarnContext(ctx, "could not integrate with the host firewall; sandboxes may lack internet access", "error", err)
+	}
+	return nil
+}
+
 func (m *Manager) ensureHost(ctx context.Context) error {
 	if err := m.applyHost(); err != nil {
 		return err
-	}
-	if err := m.firewall.ensure(ctx); err != nil {
-		slog.WarnContext(ctx, "could not integrate with the host firewall; sandboxes may lack internet access", "error", err)
 	}
 	if err := m.ensureResolver(ctx); err != nil {
 		return fmt.Errorf("start the sandbox DNS guard; sandbox networking stays off without it: %w", err)
@@ -258,9 +253,8 @@ func (m *Manager) ensureHost(ctx context.Context) error {
 }
 
 func (m *Manager) applyHost() error {
-	if !m.config.Enabled {
-		return nil
-	}
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
 	m.mu.Lock()
 	var peers []netrules.PeerLink
 	for _, binding := range m.bindings {
@@ -346,7 +340,7 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 }
 
 func (m *Manager) ReadMeter(ctx context.Context, allocation *Allocation) (MeterReading, error) {
-	if !m.config.Enabled || allocation == nil || allocation.Namespace == "" {
+	if allocation == nil || allocation.Namespace == "" {
 		return MeterReading{}, nil
 	}
 	if err := m.refreshDomains(ctx, strings.TrimPrefix(allocation.Namespace, namespacePrefix)); err != nil {

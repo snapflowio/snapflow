@@ -9,8 +9,10 @@
 
 import {
 	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
+import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 
 export const BACKUP_REPOSITORY = {
 	PREFIX: 'backup-',
@@ -21,21 +23,31 @@ export const BACKUP_REPOSITORY = {
 export const BACKUP_STALE_TIMEOUT_MS = 2 * MILLISECONDS_PER_HOUR;
 export const BACKUP_STALE_ERROR_MESSAGE = 'Backup timed out after 2 hours';
 
-export const BACKUP_RETRY_ERROR_SUBSTRINGS: readonly string[] = [
-	'connect ECONNREFUSED',
-	'received unexpected HTTP status',
-	'read: connection reset by peer',
-	BACKUP_STALE_ERROR_MESSAGE,
+export const RETRYABLE_BACKUP_ERROR_CODES: readonly JobErrorCode[] = [
+	JobErrorCode.HOST_IO_FAILED,
+	JobErrorCode.IMAGE_UNAVAILABLE,
+	JobErrorCode.DEADLINE_EXCEEDED,
+	JobErrorCode.MACHINE_BUSY,
+	JobErrorCode.RUNTIME_UNAVAILABLE,
 ];
+
+export const TRANSIENT_NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
+	'ECONNREFUSED',
+	'ECONNRESET',
+	'ETIMEDOUT',
+	'EAI_AGAIN',
+]);
 
 export const BACKUP_MAX_WORKER_ERRORS = 10;
 export const BACKUP_WORKER_ERROR_WINDOW_SECONDS = 5 * SECONDS_PER_MINUTE;
 
-export const BACKUP_WORKER_LOCK_TTL_SECONDS = 10;
+export const BACKUP_WORKER_LOCK_TTL_SECONDS = 5 * SECONDS_PER_MINUTE;
 export const BACKUP_MAINTENANCE_LOCK_TTL_SECONDS = 5 * SECONDS_PER_MINUTE;
 export const SANDBOX_BACKUP_LOCK_TTL_SECONDS = 60;
 export const SANDBOX_STOP_BACKUP_LOCK_TTL_SECONDS = 30;
 export const MACHINE_BACKUP_LOCK_TTL_SECONDS = 10;
+export const MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS =
+	10 * MILLISECONDS_PER_SECOND;
 
 export const BACKUP_PROGRESS_CURSOR_KEY = 'check-backup-progress-cursor';
 export const BACKUP_RETRY_CURSOR_KEY = 'retry-errored-backups-cursor';

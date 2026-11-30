@@ -21,6 +21,7 @@
 package machinev1alpha1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -522,20 +523,20 @@ var File_machine_v1alpha1_snapshot_proto protoreflect.FileDescriptor
 
 const file_machine_v1alpha1_snapshot_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmachine/v1alpha1/snapshot.proto\x12\x10machine.v1alpha1\x1a\x1amachine/v1alpha1/job.proto\"N\n" +
-	"\x16SnapshotRegistrySource\x12$\n" +
-	"\vregistry_id\x18\x01 \x01(\tH\x00R\n" +
+	"\x1fmachine/v1alpha1/snapshot.proto\x12\x10machine.v1alpha1\x1a\x1bbuf/validate/validate.proto\x1a\x1amachine/v1alpha1/job.proto\x1a\x1cmachine/v1alpha1/rules.proto\"Y\n" +
+	"\x16SnapshotRegistrySource\x12/\n" +
+	"\vregistry_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01H\x00R\n" +
 	"registryId\x88\x01\x01B\x0e\n" +
 	"\f_registry_id\"\x15\n" +
-	"\x13SnapshotLocalSource\"\xf4\x02\n" +
-	"\x0fDesiredSnapshot\x12\x10\n" +
-	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x1b\n" +
-	"\x06digest\x18\x02 \x01(\tH\x01R\x06digest\x88\x01\x01\x12F\n" +
+	"\x13SnapshotLocalSource\"\xa4\x03\n" +
+	"\x0fDesiredSnapshot\x12\x1b\n" +
+	"\x03ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03ref\x129\n" +
+	"\x06digest\x18\x02 \x01(\tB\x1c\xbaH\x19r\x172\x15^sha256:[a-f0-9]{64}$H\x01R\x06digest\x88\x01\x01\x12F\n" +
 	"\bregistry\x18\x03 \x01(\v2(.machine.v1alpha1.SnapshotRegistrySourceH\x00R\bregistry\x12=\n" +
 	"\x05local\x18\x04 \x01(\v2%.machine.v1alpha1.SnapshotLocalSourceH\x00R\x05local\x12F\n" +
 	"\btemplate\x18\x05 \x01(\v2%.machine.v1alpha1.TemplatePreparationH\x02R\btemplate\x88\x01\x01\x12A\n" +
-	"\tretention\x18\x06 \x01(\x0e2#.machine.v1alpha1.SnapshotRetentionR\tretentionB\b\n" +
-	"\x06sourceB\t\n" +
+	"\tretention\x18\x06 \x01(\x0e2#.machine.v1alpha1.SnapshotRetentionR\tretentionB\x0f\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01B\t\n" +
 	"\a_digestB\v\n" +
 	"\t_template\"\xb6\x02\n" +
 	"\x10ObservedSnapshot\x12\x10\n" +
@@ -551,11 +552,11 @@ const file_machine_v1alpha1_snapshot_proto_rawDesc = "" +
 	"\t_template\"\x92\x01\n" +
 	"\x18MachineSnapshotInventory\x124\n" +
 	"\x16desired_state_revision\x18\x01 \x01(\x04R\x14desiredStateRevision\x12@\n" +
-	"\tsnapshots\x18\x02 \x03(\v2\".machine.v1alpha1.ObservedSnapshotR\tsnapshots\"v\n" +
-	"\x1bSnapshotRegistryCredentials\x12\x1f\n" +
-	"\vregistry_id\x18\x01 \x01(\tR\n" +
-	"registryId\x126\n" +
-	"\bregistry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryR\bregistry*x\n" +
+	"\tsnapshots\x18\x02 \x03(\v2\".machine.v1alpha1.ObservedSnapshotR\tsnapshots\"\x89\x01\n" +
+	"\x1bSnapshotRegistryCredentials\x12*\n" +
+	"\vregistry_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\n" +
+	"registryId\x12>\n" +
+	"\bregistry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xc8\x01\x01R\bregistry*x\n" +
 	"\x11SnapshotRetention\x12\"\n" +
 	"\x1eSNAPSHOT_RETENTION_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bSNAPSHOT_RETENTION_REQUIRED\x10\x01\x12\x1e\n" +
@@ -615,6 +616,7 @@ func file_machine_v1alpha1_snapshot_proto_init() {
 		return
 	}
 	file_machine_v1alpha1_job_proto_init()
+	file_machine_v1alpha1_rules_proto_init()
 	file_machine_v1alpha1_snapshot_proto_msgTypes[0].OneofWrappers = []any{}
 	file_machine_v1alpha1_snapshot_proto_msgTypes[2].OneofWrappers = []any{
 		(*DesiredSnapshot_Registry)(nil),

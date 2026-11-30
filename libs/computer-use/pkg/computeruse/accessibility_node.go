@@ -17,10 +17,17 @@ package computeruse
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/snapflowio/computer-use/plugin"
+)
+
+const (
+	propertiesGetMethod = "org.freedesktop.DBus.Properties.Get"
+	propertiesSetMethod = "org.freedesktop.DBus.Properties.Set"
+	interfaceSeparator  = "."
 )
 
 func makeNodeID(sender string, path dbus.ObjectPath) string {
@@ -69,8 +76,34 @@ func stateBitSet(bits []uint32, bit int) bool {
 	return bits[word]&(1<<uint(bit%stateWordBits)) != 0
 }
 
-func getStringProp(obj dbus.BusObject, prop string) string {
-	v, err := obj.GetProperty(prop)
+func splitPropertyName(name string) (string, string, error) {
+	separator := strings.LastIndex(name, interfaceSeparator)
+	if separator < 0 {
+		return "", "", fmt.Errorf("%w: property %q has no interface", ErrInvalidRequest, name)
+	}
+	return name[:separator], name[separator+1:], nil
+}
+
+func getProperty(ctx context.Context, obj dbus.BusObject, name string) (dbus.Variant, error) {
+	iface, property, err := splitPropertyName(name)
+	if err != nil {
+		return dbus.Variant{}, err
+	}
+	var value dbus.Variant
+	err = obj.CallWithContext(ctx, propertiesGetMethod, 0, iface, property).Store(&value)
+	return value, err
+}
+
+func setProperty(ctx context.Context, obj dbus.BusObject, name string, value any) error {
+	iface, property, err := splitPropertyName(name)
+	if err != nil {
+		return err
+	}
+	return obj.CallWithContext(ctx, propertiesSetMethod, 0, iface, property, dbus.MakeVariant(value)).Store()
+}
+
+func getStringProp(ctx context.Context, obj dbus.BusObject, prop string) string {
+	v, err := getProperty(ctx, obj, prop)
 	if err != nil {
 		return ""
 	}
@@ -80,11 +113,7 @@ func getStringProp(obj dbus.BusObject, prop string) string {
 	return ""
 }
 
-func getChildren(conn *dbus.Conn, sender string, path dbus.ObjectPath) ([]accessibleRef, error) {
-	return getChildrenContext(context.Background(), conn, sender, path)
-}
-
-func getChildrenContext(ctx context.Context, conn *dbus.Conn, sender string, path dbus.ObjectPath) ([]accessibleRef, error) {
+func getChildren(ctx context.Context, conn *dbus.Conn, sender string, path dbus.ObjectPath) ([]accessibleRef, error) {
 	obj := conn.Object(sender, path)
 	var refs []accessibleRef
 	if err := obj.CallWithContext(ctx, ifaceAccessible+".GetChildren", 0).Store(&refs); err != nil {
@@ -93,43 +122,34 @@ func getChildrenContext(ctx context.Context, conn *dbus.Conn, sender string, pat
 	return refs, nil
 }
 
-func getState(obj dbus.BusObject) ([]uint32, error) {
+func getState(ctx context.Context, obj dbus.BusObject) ([]uint32, error) {
 	var bits []uint32
-	if err := obj.Call(ifaceAccessible+".GetState", 0).Store(&bits); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceAccessible+".GetState", 0).Store(&bits); err != nil {
 		return nil, classifyDbusError(err)
 	}
 	return bits, nil
 }
 
-func getInterfaces(obj dbus.BusObject) []string {
+func getInterfaces(ctx context.Context, obj dbus.BusObject) []string {
 	var ifaces []string
-	if err := obj.Call(ifaceAccessible+".GetInterfaces", 0).Store(&ifaces); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceAccessible+".GetInterfaces", 0).Store(&ifaces); err != nil {
 		return nil
 	}
 	return ifaces
 }
 
-func containsStr(haystack []string, needle string) bool {
-	for _, s := range haystack {
-		if s == needle {
-			return true
-		}
-	}
-	return false
-}
-
-func getExtents(obj dbus.BusObject) (plugin.AccessibilityBounds, bool) {
+func getExtents(ctx context.Context, obj dbus.BusObject) (plugin.AccessibilityBounds, bool) {
 	var ext struct {
 		X, Y, W, H int32
 	}
-	if err := obj.Call(ifaceComponent+".GetExtents", 0, coordTypeScreen).Store(&ext); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceComponent+".GetExtents", 0, coordTypeScreen).Store(&ext); err != nil {
 		return plugin.AccessibilityBounds{}, false
 	}
 	return plugin.AccessibilityBounds{X: int(ext.X), Y: int(ext.Y), Width: int(ext.W), Height: int(ext.H)}, true
 }
 
-func getActionNames(obj dbus.BusObject) ([]string, error) {
-	v, err := obj.GetProperty(ifaceAction + ".NActions")
+func getActionNames(ctx context.Context, obj dbus.BusObject) ([]string, error) {
+	v, err := getProperty(ctx, obj, ifaceAction+".NActions")
 	if err != nil {
 		return nil, classifyDbusError(err)
 	}
@@ -140,7 +160,7 @@ func getActionNames(obj dbus.BusObject) ([]string, error) {
 	out := make([]string, 0, count)
 	for i := int32(0); i < count; i++ {
 		var name string
-		if err := obj.Call(ifaceAction+".GetName", 0, i).Store(&name); err != nil {
+		if err := obj.CallWithContext(ctx, ifaceAction+".GetName", 0, i).Store(&name); err != nil {
 			return nil, classifyDbusError(err)
 		}
 		out = append(out, name)
@@ -148,35 +168,35 @@ func getActionNames(obj dbus.BusObject) ([]string, error) {
 	return out, nil
 }
 
-func fetchNodeMeta(conn *dbus.Conn, sender string, path dbus.ObjectPath) (*plugin.AccessibilityNode, error) {
+func fetchNodeMeta(ctx context.Context, conn *dbus.Conn, sender string, path dbus.ObjectPath) (*plugin.AccessibilityNode, error) {
 	obj := conn.Object(sender, path)
 
 	var role string
-	if err := obj.Call(ifaceAccessible+".GetRoleName", 0).Store(&role); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceAccessible+".GetRoleName", 0).Store(&role); err != nil {
 		return nil, classifyDbusError(err)
 	}
 
-	ifaces := getInterfaces(obj)
+	ifaces := getInterfaces(ctx, obj)
 
 	node := &plugin.AccessibilityNode{
 		ID:          makeNodeID(sender, path),
 		Role:        role,
-		Name:        getStringProp(obj, ifaceAccessible+".Name"),
-		Description: getStringProp(obj, ifaceAccessible+".Description"),
+		Name:        getStringProp(ctx, obj, ifaceAccessible+".Name"),
+		Description: getStringProp(ctx, obj, ifaceAccessible+".Description"),
 	}
 
-	if bits, err := getState(obj); err == nil {
+	if bits, err := getState(ctx, obj); err == nil {
 		node.States = stateBitsToNames(bits)
 	}
 
-	if containsStr(ifaces, ifaceComponent) {
-		if b, ok := getExtents(obj); ok {
+	if slices.Contains(ifaces, ifaceComponent) {
+		if b, ok := getExtents(ctx, obj); ok {
 			node.Bounds = b
 		}
 	}
 
-	if containsStr(ifaces, ifaceAction) {
-		if actions, err := getActionNames(obj); err == nil {
+	if slices.Contains(ifaces, ifaceAction) {
+		if actions, err := getActionNames(ctx, obj); err == nil {
 			node.Actions = actions
 		}
 	}

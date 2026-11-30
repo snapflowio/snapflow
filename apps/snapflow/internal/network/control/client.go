@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/common-go/pkg/useragent"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -29,6 +30,9 @@ const (
 	defaultAPIBasePath   = "/api"
 	schemeHTTP           = "http"
 	schemeHTTPS          = "https"
+
+	connectionPingInterval = 15 * time.Second
+	connectionPingTimeout  = 10 * time.Second
 )
 
 type MachineIdentity struct {
@@ -58,7 +62,9 @@ type Config struct {
 	Identity  MachineIdentity
 }
 
-func New(cfg Config, transport http.RoundTripper) (*Client, error) {
+type Instrument func(http.RoundTripper) http.RoundTripper
+
+func New(cfg Config, instrument Instrument) (*Client, error) {
 	normalizedServerURL, err := normalizeServerURL(cfg.ServerURL)
 	if err != nil {
 		return nil, err
@@ -66,8 +72,13 @@ func New(cfg Config, transport http.RoundTripper) (*Client, error) {
 	if err := cfg.Identity.validate(); err != nil {
 		return nil, err
 	}
+	var transport http.RoundTripper = newTransport()
+	if instrument != nil {
+		transport = instrument(transport)
+	}
 	proof := newProofTransport(transport, cfg.Identity.SigningKey)
-	api, err := newAPIClient(normalizedServerURL, cfg.Version, &http.Client{Transport: proof}, setSourceHeader)
+	httpClient := &http.Client{Transport: proof, Timeout: LongPollTimeout}
+	api, err := newAPIClient(normalizedServerURL, cfg.Version, httpClient, setSourceHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -99,10 +110,19 @@ func setSourceHeader(ctx context.Context, request *http.Request) error {
 	return ctx.Err()
 }
 
-func NewForIdentity(identity *state.Identity, transport http.RoundTripper, version string) (*Client, error) {
+func NewForIdentity(identity *state.Identity, instrument Instrument, version string) (*Client, error) {
 	return New(Config{ServerURL: identity.APIURL, Version: version, Identity: MachineIdentity{
 		MachineID: identity.MachineID, KeyID: identity.KeyID, SigningKey: identity.SigningKey,
-	}}, transport)
+	}}, instrument)
+}
+
+func newTransport() *http.Transport {
+	transport := &http.Transport{Proxy: http.ProxyFromEnvironment, ForceAttemptHTTP2: true}
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	}
+	transport.HTTP2 = &http.HTTP2Config{SendPingTimeout: connectionPingInterval, PingTimeout: connectionPingTimeout}
+	return transport
 }
 
 func (client *Client) ActivateSession(token string) error {

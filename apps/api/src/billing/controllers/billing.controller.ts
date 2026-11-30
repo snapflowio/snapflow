@@ -15,6 +15,7 @@ import {
 	Headers,
 	HttpStatus,
 	Param,
+	ParseUUIDPipe,
 	Put,
 	Query,
 	Res,
@@ -27,6 +28,7 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import { csvDocument } from '@snapflow/contracts';
 import type { Response } from 'express';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
@@ -35,10 +37,10 @@ import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
+import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { csvDocument } from '../../common/utils/csv.util';
 import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
@@ -50,6 +52,7 @@ import {
 import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
 import {
 	BillingBudgetDto,
+	BillingLineItemDto,
 	BillingLineItemPageDto,
 	BillingOverviewDto,
 	BillingSandboxUsageDto,
@@ -57,6 +60,7 @@ import {
 	ExportBillingQueryDto,
 	ListBillingSandboxUsageQueryDto,
 	ListBillingUsageQueryDto,
+	SandboxBillingSummaryDto,
 	UpdateBillingBudgetDto,
 } from '../dto/billing.dto';
 import { BillingConfigDto } from '../dto/billing-config.dto';
@@ -65,8 +69,6 @@ import { BillingConfigService } from '../services/billing-config.service';
 import { BillingOverviewService } from '../services/billing-overview.service';
 import { BillingLineQueryService } from '../services/line-item/billing-line-query.service';
 import { billingExportRow } from '../utils/reporting/billing-export.util';
-
-const IF_MATCH_HEADER = 'if-match';
 
 @Controller('billing')
 @ApiTags(OpenApiTag.BILLING)
@@ -151,6 +153,23 @@ export class BillingController {
 		);
 	}
 
+	@Get('sandboxes/:sandboxId')
+	@ApiOperation({
+		summary: 'Get immutable placement pricing and live sandbox accrual',
+		operationId: 'getSandboxBillingSummary',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: SandboxBillingSummaryDto })
+	@RequiredOrganizationPermissions({ billing: ['read'] })
+	sandboxSummary(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Param('sandboxId') sandboxId: string
+	): Promise<SandboxBillingSummaryDto> {
+		return this.lineQueries.sandboxSummary(
+			authContext.organizationId,
+			sandboxId
+		);
+	}
+
 	@Get('usage/export')
 	@ApiOperation({
 		summary: 'Export canonical billing lines',
@@ -180,6 +199,20 @@ export class BillingController {
 			: csvDocument(rows);
 	}
 
+	@Get('usage/:lineItemId')
+	@ApiOperation({
+		summary: 'Get a canonical billing line item',
+		operationId: 'getBillingLineItem',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: BillingLineItemDto })
+	@RequiredOrganizationPermissions({ billing: ['read'] })
+	line(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Param('lineItemId', ParseUUIDPipe) lineItemId: string
+	): Promise<BillingLineItemDto> {
+		return this.lineQueries.line(authContext.organizationId, lineItemId);
+	}
+
 	@Get('budget')
 	@ApiOperation({
 		summary: 'Get the billing budget of the active organization',
@@ -199,7 +232,7 @@ export class BillingController {
 		operationId: 'updateBillingBudget',
 	})
 	@ApiHeader({
-		name: IF_MATCH_HEADER,
+		...CustomHeaders.IF_MATCH,
 		description:
 			'The budget resourceVersion the change is based on; send "0" to create the first budget',
 		required: true,
@@ -210,7 +243,7 @@ export class BillingController {
 	@AllowAuthMethods([AuthMethod.SESSION])
 	updateBudget(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Headers(IF_MATCH_HEADER) ifMatch: string | undefined,
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Body() input: UpdateBillingBudgetDto
 	): Promise<BillingBudgetDto> {
 		return this.budgets.update(

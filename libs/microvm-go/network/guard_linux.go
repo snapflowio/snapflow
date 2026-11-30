@@ -54,9 +54,6 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) er
 		bindings = append(bindings, binding)
 	}
 	m.mu.Unlock()
-	if !m.config.Enabled {
-		return nil
-	}
 	failures := []error{m.applyHost()}
 	for _, binding := range bindings {
 		if err := m.applyBinding(ctx, binding); err != nil {
@@ -73,7 +70,7 @@ func (m *Manager) ensureResolver(ctx context.Context) error {
 	if running {
 		return nil
 	}
-	resolver, err := newResolverGuard(m.config.DNS, m.identify)
+	resolver, err := newResolverGuard(defaultResolver, m.identify)
 	if err != nil {
 		return err
 	}
@@ -164,7 +161,7 @@ func (m *Manager) stratumQueue(id string) *uint16 {
 }
 
 func (m *Manager) guardNamespace(allocation *Allocation) (netns.NsHandle, bool, error) {
-	if !m.config.Enabled || allocation == nil || allocation.Namespace == "" {
+	if allocation == nil || allocation.Namespace == "" {
 		return netns.None(), false, nil
 	}
 	ns, err := netns.GetFromName(allocation.Namespace)

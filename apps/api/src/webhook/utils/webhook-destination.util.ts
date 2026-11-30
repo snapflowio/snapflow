@@ -12,6 +12,7 @@ import { CIDR_SEPARATOR } from '../../common/constants/ip-network.constants';
 import {
 	ipFamily,
 	isPublicIpAddress,
+	parseCidr,
 } from '../../common/utils/ip-address.util';
 import { WEBHOOK_PROTOCOL } from '../constants/webhook.constants';
 
@@ -27,11 +28,14 @@ export interface WebhookDestinationPolicy {
 export function allowedNetworksOf(cidrs: readonly string[]): BlockList {
 	const list = new BlockList();
 	for (const cidr of cidrs) {
-		const [address, prefix] = cidr.split(CIDR_SEPARATOR);
-		const family = ipFamily(address);
+		if (cidr.includes(CIDR_SEPARATOR)) {
+			const network = parseCidr(cidr);
+			list.addSubnet(network.address, network.prefix, network.family);
+			continue;
+		}
+		const family = ipFamily(cidr);
 		if (!family) throw new Error(`Invalid webhook allowed network: ${cidr}`);
-		if (prefix === undefined) list.addAddress(address, family);
-		else list.addSubnet(address, Number(prefix), family);
+		list.addAddress(cidr, family);
 	}
 	return list;
 }

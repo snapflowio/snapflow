@@ -24,6 +24,7 @@ import { VolumeBackupService } from '../../../volume/services/volume-backup.serv
 import {
 	concurrentBackupLimit,
 	MACHINE_BACKUP_LOCK_TTL_SECONDS,
+	MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS,
 	machineBackupLockKey,
 } from '../../constants/backup.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
@@ -69,10 +70,12 @@ export class SandboxBackupExecutionService {
 		if (await this.volumeBackupInFlight(sandbox.id)) {
 			return;
 		}
-		const lease = await this.redisLockProvider.acquire(
+		const lease = await this.redisLockProvider.acquireWithin(
 			machineBackupLockKey(machineId),
-			MACHINE_BACKUP_LOCK_TTL_SECONDS
+			MACHINE_BACKUP_LOCK_TTL_SECONDS,
+			MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS
 		);
+		if (!lease) return;
 		try {
 			const machine = await this.machineService.findOneOrFail(machineId);
 			const backupsInProgress = await this.entityManager.count(Sandbox, {

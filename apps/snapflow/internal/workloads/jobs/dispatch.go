@@ -10,8 +10,15 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"time"
 
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+)
+
+const (
+	shortJobTimeout = 30 * time.Minute
+	quickJobTimeout = 5 * time.Minute
 )
 
 type jobHandler func(*Executor, context.Context, *apiclient.Job) (any, error)
@@ -32,10 +39,24 @@ func jobHandlers() map[apiclient.JobType]jobHandler {
 	}
 }
 
+func jobTimeouts() map[apiclient.JobType]time.Duration {
+	return map[apiclient.JobType]time.Duration{
+		apiclient.JobTypeInspectSnapshotInRegistry: quickJobTimeout,
+		apiclient.JobTypeDeleteVolume:              shortJobTimeout,
+		apiclient.JobTypeResizeVolume:              shortJobTimeout,
+	}
+}
+
 func (e *Executor) executeJob(ctx context.Context, job *apiclient.Job) (any, error) {
 	handler, found := jobHandlers()[job.Type]
 	if !found {
 		return nil, fmt.Errorf("unknown job type: %s", job.Type)
 	}
-	return handler(e, ctx, job)
+	if timeout, bounded := jobTimeouts()[job.Type]; bounded {
+		var cancel context.CancelFunc
+		ctx, cancel = workload.WithOperationDeadline(ctx, timeout)
+		defer cancel()
+	}
+	result, err := handler(e, ctx, job)
+	return result, workload.OperationResult(ctx, err)
 }

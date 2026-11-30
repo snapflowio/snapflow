@@ -20,7 +20,7 @@ import {
 } from '@snapflow/sdk';
 import { mutationOptions } from '@tanstack/svelte-query';
 import type { Address } from 'viem';
-import { USER_WALLET_QUERY_KEYS } from '#lib/api/settlement/user-wallet-queries.ts';
+import { userWalletQueryKeys } from '#lib/api/settlement/user-wallet-queries.ts';
 import { USDC_BALANCE_QUERY_KEY } from '#lib/integrations/wallet/usdc-balance.ts';
 import {
 	walletFailure,
@@ -77,7 +77,7 @@ export function sendUsdcMutationOptions() {
 		meta: {
 			success: 'USDC sent',
 			failure: walletFailure('The transfer failed'),
-			invalidates: [...USER_WALLET_QUERY_KEYS, USDC_BALANCE_QUERY_KEY],
+			invalidates: [...userWalletQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},
 	});
 }
@@ -110,7 +110,7 @@ export function addRecoveryOwnerMutationOptions() {
 		meta: {
 			success: 'Recovery is active',
 			failure: walletFailure('Recovery could not be set up'),
-			invalidates: USER_WALLET_QUERY_KEYS,
+			invalidates: userWalletQueryKeys(),
 		},
 	});
 }

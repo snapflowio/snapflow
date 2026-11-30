@@ -17,6 +17,12 @@
 export const STDOUT_PREFIX_BYTE = 0x01;
 export const STDERR_PREFIX_BYTE = 0x02;
 export const MAX_PREFIX_LEN = 3;
+export const STDOUT_PREFIX_BYTES = new Uint8Array(MAX_PREFIX_LEN).fill(
+	STDOUT_PREFIX_BYTE
+);
+export const STDERR_PREFIX_BYTES = new Uint8Array(MAX_PREFIX_LEN).fill(
+	STDERR_PREFIX_BYTE
+);
 
 export class CodeRunParams {
 	argv?: string[];

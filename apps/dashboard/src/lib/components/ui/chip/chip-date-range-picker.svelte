@@ -78,7 +78,6 @@ function changeRange(start: string, end: string): void {
 			sideOffset={POPOVER_SIDE_OFFSET}
 			collisionPadding={POPOVER_COLLISION_PADDING}
 			trapFocus={false}
-			data-native-surface-overlay=""
 			class={[
 				POPOVER_ANIMATION_CLASS,
 				'z-(--z-popover) origin-[--bits-popover-content-transform-origin] rounded-xl border border-border bg-surface-1 shadow-(--shadow-medium)',

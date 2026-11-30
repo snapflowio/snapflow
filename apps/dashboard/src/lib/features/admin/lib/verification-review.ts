@@ -17,6 +17,4 @@ export const VERIFICATION_REVIEW_KIND_LABELS: Record<
 	[VerificationReviewKind.FingerprintConflict]: 'Fingerprint conflict',
 	[VerificationReviewKind.BenchmarkRegression]: 'Benchmark regression',
 	[VerificationReviewKind.NetworkMeterInflated]: 'Network meter inflated',
-	[VerificationReviewKind.NetworkMeterMismatch]:
-		'Network meter disagrees with the Edge',
 };

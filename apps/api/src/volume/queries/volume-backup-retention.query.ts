@@ -9,12 +9,11 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { VOLUME_BACKUP_RETENTION } from '../constants/volume-backup.constants';
+import type { VolumeBackup } from '../entities/volume-backup.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { VolumeState } from '../enums/volume-state.enum';
 
-interface VolumeRow {
-	volumeId: string;
-}
+type VolumeRow = Pick<VolumeBackup, 'volumeId'>;
 
 export async function volumesWithPrunableBackups(
 	manager: EntityManager

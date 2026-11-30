@@ -8,18 +8,47 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
 import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
 import { WebhookEndpointDisabledReason } from '../enums/webhook-endpoint-disabled-reason.enum';
 
+export type DisabledWebhookEndpoint = Pick<
+	WebhookEndpoint,
+	'id' | 'organizationId' | 'url'
+>;
+
 const CLAIM_SQL = `
-	WITH candidates AS (
-		SELECT id
+	WITH due AS (
+		SELECT id,
+			"endpointId",
+			row_number() OVER (
+				PARTITION BY "endpointId"
+				ORDER BY "nextAttemptAt" ASC, id ASC
+			) AS rank
 		FROM webhook_delivery
 		WHERE status = ?
 		  AND "nextAttemptAt" <= transaction_timestamp()
 		  AND ("lockedUntil" IS NULL OR "lockedUntil" <= transaction_timestamp())
-		ORDER BY "nextAttemptAt" ASC, id ASC
-		FOR UPDATE SKIP LOCKED
+	),
+	leased AS (
+		SELECT "endpointId", count(*) AS "inFlight"
+		FROM webhook_delivery
+		WHERE status = ?
+		  AND "lockId" IS NOT NULL
+		  AND "lockedUntil" > transaction_timestamp()
+		GROUP BY "endpointId"
+	),
+	candidates AS (
+		SELECT delivery.id
+		FROM webhook_delivery AS delivery
+		JOIN due ON due.id = delivery.id
+		LEFT JOIN leased ON leased."endpointId" = due."endpointId"
+		WHERE delivery.status = ?
+		  AND delivery."nextAttemptAt" <= transaction_timestamp()
+		  AND (delivery."lockedUntil" IS NULL OR delivery."lockedUntil" <= transaction_timestamp())
+		  AND due.rank + COALESCE(leased."inFlight", 0) <= ?
+		ORDER BY delivery."nextAttemptAt" ASC, delivery.id ASC
+		FOR UPDATE OF delivery SKIP LOCKED
 		LIMIT ?
 	)
 	UPDATE webhook_delivery AS delivery
@@ -48,18 +77,26 @@ const DISABLE_FAILING_ENDPOINT_SQL = `
 	SET enabled = false,
 		"disabledReason" = ?,
 		"disabledAt" = ?,
-		"disabledNoticeSentAt" = NULL,
 		"updatedAt" = ?
 	WHERE id = ?
 	  AND enabled
-	  AND "failingSince" <= ?`;
+	  AND "failingSince" <= ?
+	RETURNING id, "organizationId", url`;
 
 export async function claimDueWebhookDeliveries(
 	manager: EntityManager,
-	params: Readonly<{ batchSize: number; lockId: string; leaseSeconds: number }>
+	params: Readonly<{
+		batchSize: number;
+		perEndpointLimit: number;
+		lockId: string;
+		leaseSeconds: number;
+	}>
 ): Promise<string[]> {
 	const rows = await manager.execute<{ id: string }[]>(CLAIM_SQL, [
 		WebhookDeliveryStatus.PENDING,
+		WebhookDeliveryStatus.PENDING,
+		WebhookDeliveryStatus.PENDING,
+		params.perEndpointLimit,
 		params.batchSize,
 		params.lockId,
 		params.leaseSeconds,
@@ -85,17 +122,21 @@ export async function releaseWebhookDeliveryAfterFailure(
 export async function recordWebhookEndpointFailure(
 	manager: EntityManager,
 	params: Readonly<{ endpointId: string; now: Date; failingSinceCutoff: Date }>
-): Promise<void> {
+): Promise<DisabledWebhookEndpoint | null> {
 	await manager.execute(MARK_ENDPOINT_FAILING_SQL, [
 		params.now,
 		params.now,
 		params.endpointId,
 	]);
-	await manager.execute(DISABLE_FAILING_ENDPOINT_SQL, [
-		WebhookEndpointDisabledReason.FAILING,
-		params.now,
-		params.now,
-		params.endpointId,
-		params.failingSinceCutoff,
-	]);
+	const [disabled] = await manager.execute<DisabledWebhookEndpoint[]>(
+		DISABLE_FAILING_ENDPOINT_SQL,
+		[
+			WebhookEndpointDisabledReason.FAILING,
+			params.now,
+			params.now,
+			params.endpointId,
+			params.failingSinceCutoff,
+		]
+	);
+	return disabled ?? null;
 }

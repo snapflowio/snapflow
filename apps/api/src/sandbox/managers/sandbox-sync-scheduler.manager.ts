@@ -24,6 +24,7 @@ import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineService } from '../../machine/services/machine.service';
+import { BackupState } from '../../volume/enums/backup-state.enum';
 import { SANDBOX_WORKER_LIMITS } from '../constants/sandbox.constants';
 import {
 	ARCHIVABLE_STATES,
@@ -142,6 +143,10 @@ export class SandboxSyncScheduler extends TrackedJobs {
 						state: { $in: ARCHIVABLE_STATES },
 						desiredState: SandboxDesiredState.ARCHIVED,
 						backupState: { $in: ARCHIVE_ACTIONABLE_BACKUP_STATES },
+						$not: {
+							state: SandboxState.ERROR,
+							backupState: BackupState.ERROR,
+						},
 					},
 					{
 						fields: ['id'],

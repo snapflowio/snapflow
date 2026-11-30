@@ -15,10 +15,10 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { CloudflareDomainProvider } from '../../cloudflare/services/cloudflare-domain-provider.service';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import {
 	CUSTOM_DOMAIN_STATE,
 	type CustomDomainState,
@@ -30,12 +30,10 @@ import { Exposure } from '../../networking/entities/exposure.entity';
 import { ExposureBackend } from '../../networking/entities/exposure-backend.entity';
 import { ExposureReconciliationQueueService } from '../../networking/services/exposure/exposure-reconciliation-queue.service';
 import type { ManagedCustomHostname } from '../../networking/types/networking.types';
+import { CUSTOM_DOMAIN_RECONCILER } from '../constants/custom-domain.constants';
+import { dueCustomDomains } from '../queries/due-custom-domain.query';
 import { releaseUnverifiedCustomDomains } from '../queries/expired-custom-domain.query';
 
-const CUSTOM_DOMAIN_BATCH_SIZE = 50;
-const ACTIVE_REFRESH_MINUTES = 5;
-const ACTIVE_REFRESH_MILLISECONDS =
-	ACTIVE_REFRESH_MINUTES * MILLISECONDS_PER_MINUTE;
 const PROVIDER_ERROR_SEPARATOR = '; ';
 const ACTIVE_PROVIDER_STATUS = 'active';
 const TERMINAL_PROVIDER_STATUSES = new Set([
@@ -96,48 +94,36 @@ export class CustomDomainReconcilerService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly provider: CloudflareDomainProvider,
-		private readonly exposureQueue: ExposureReconciliationQueueService
+		private readonly exposureQueue: ExposureReconciliationQueueService,
+		private readonly locks: RedisLockProvider
 	) {}
 
 	async reconcileDue(): Promise<void> {
 		if (!this.provider.isConfigured()) return;
-		await RequestContext.create(this.entityManager, async () => {
-			await releaseUnverifiedCustomDomains(this.entityManager);
-			const staleBefore = addMilliseconds(
+		await this.locks.runExclusive(
+			CUSTOM_DOMAIN_RECONCILER.lockKey,
+			CUSTOM_DOMAIN_RECONCILER.lockTtlSeconds,
+			() =>
+				RequestContext.create(this.entityManager, () => this.reconcileBatch())
+		);
+	}
+
+	private async reconcileBatch(): Promise<void> {
+		await releaseUnverifiedCustomDomains(this.entityManager);
+		const domains = await dueCustomDomains(this.entityManager, {
+			refreshBefore: addMilliseconds(
 				await databaseNow(this.entityManager),
-				-ACTIVE_REFRESH_MILLISECONDS
-			);
-			const domains = await this.entityManager.find(
-				CustomDomain,
-				{
-					$or: [
-						{
-							state: {
-								$in: [
-									CUSTOM_DOMAIN_STATE.PENDING,
-									CUSTOM_DOMAIN_STATE.VALIDATING,
-									CUSTOM_DOMAIN_STATE.FAILED,
-									CUSTOM_DOMAIN_STATE.DELETING,
-								],
-							},
-						},
-						{ state: CUSTOM_DOMAIN_STATE.ACTIVE, lastSynchronizedAt: null },
-						{
-							state: CUSTOM_DOMAIN_STATE.ACTIVE,
-							lastSynchronizedAt: { $lt: staleBefore },
-						},
-					],
-				},
-				{ orderBy: { updatedAt: 'ASC' }, limit: CUSTOM_DOMAIN_BATCH_SIZE }
-			);
-			for (const domain of domains) {
-				try {
-					await this.reconcile(domain.id);
-				} catch (error) {
-					await this.recordFailure(domain.id, domain.desiredGeneration, error);
-				}
-			}
+				-CUSTOM_DOMAIN_RECONCILER.refreshMilliseconds
+			),
+			limit: CUSTOM_DOMAIN_RECONCILER.batchSize,
 		});
+		for (const domain of domains) {
+			try {
+				await this.reconcile(domain.id);
+			} catch (error) {
+				await this.recordFailure(domain.id, domain.desiredGeneration, error);
+			}
+		}
 	}
 
 	private async reconcile(domainId: string): Promise<void> {
@@ -243,10 +229,11 @@ export class CustomDomainReconcilerService {
 		domainId: string,
 		generation: number
 	): Promise<void> {
+		const deferredAt = await databaseNow(this.entityManager);
 		await this.entityManager.nativeUpdate(
 			CustomDomain,
 			{ id: domainId, desiredGeneration: generation },
-			{ updatedAt: await databaseNow(this.entityManager) }
+			{ updatedAt: deferredAt, lastSynchronizedAt: deferredAt }
 		);
 	}
 

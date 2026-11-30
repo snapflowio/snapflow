@@ -16,10 +16,33 @@ type Component interface {
 type registration struct {
 	name      string
 	component Component
+	stopsLast bool
 }
 
 type registry []registration
 
 func (components *registry) register(name string, component Component) {
 	*components = append(*components, registration{name: name, component: component})
+}
+
+func (components *registry) registerStopsLast(name string, component Component) {
+	*components = append(*components, registration{name: name, component: component, stopsLast: true})
+}
+
+func (components registry) serving() []registration {
+	return components.filter(false)
+}
+
+func (components registry) finishing() []registration {
+	return components.filter(true)
+}
+
+func (components registry) filter(stopsLast bool) []registration {
+	var selected []registration
+	for _, registered := range components {
+		if registered.stopsLast == stopsLast {
+			selected = append(selected, registered)
+		}
+	}
+	return selected
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/snapshot-manager/internal/directupload"
 )
 
 const secureEndpointScheme = "https://"
@@ -27,8 +28,14 @@ func (c Config) Validate() error {
 	if c.Registry.Auth.JWKSURL == "" {
 		return ErrAuthJWKSURLRequired
 	}
+	if !c.Registry.DockerHub.Complete() {
+		return ErrDockerHubCredentialsIncomplete
+	}
 	if !c.Garbage.Valid() {
 		return ErrGarbageScheduleInvalid
+	}
+	if c.Profile == deployment.Production && c.Garbage.GracePeriod < directupload.MaximumCredentialTTL {
+		return ErrGarbageGracePeriodTooShort
 	}
 	return nil
 }

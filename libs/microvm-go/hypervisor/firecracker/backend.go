@@ -73,7 +73,7 @@ func (Backend) Info(ctx context.Context, socketPath string) (hypervisor.VMInfo, 
 }
 
 func (Backend) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest) error {
-	return newClient(request.SocketPath).Snapshot(ctx, request.Destination, request.Kind)
+	return newClient(request.SocketPath).Snapshot(ctx, request)
 }
 
 func (Backend) TracksDirtyPages(ctx context.Context, socketPath string) (bool, error) {

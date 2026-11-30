@@ -14,6 +14,7 @@ import {
 	emailAddressText,
 	mailboxText,
 	originText,
+	positiveIntegerText,
 	resendApiKeyText,
 } from '../utils/environment-schemas.util';
 import {
@@ -49,5 +50,12 @@ export const emailEnvironment = defineEnvironment(
 				'Origin of a local Resend API emulator that captures email instead of sending it; unset sends through https://api.resend.com.',
 			allowedIn: DEVELOPMENT_ONLY,
 		}),
+		EMAIL_REQUEST_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('10000'),
+			{
+				description:
+					'Milliseconds one Resend send attempt may take before it is aborted and retried.',
+			}
+		),
 	}
 );

@@ -10,11 +10,16 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
-import { lockMachinesForUpdate } from '../../machine/utils/machine-lock.util';
+import { lockRowIdsForNoKeyUpdate } from '../../infra/database/utils/row-lock.util';
+import { Machine } from '../../machine/entities/machine.entity';
 import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
 import { NETWORK_WAKE_TOPIC } from '../constants/networking.constants';
+import { Edge } from '../entities/edge.entity';
 import { ExposureBackend } from '../entities/exposure-backend.entity';
-import { lockEdges } from '../utils/network-lock.util';
+import {
+	advanceEdgeRouteTables,
+	advanceMachineTunnelPlans,
+} from '../queries/network-control-version.query';
 
 @Injectable()
 export class NetworkControlVersionService {
@@ -25,21 +30,28 @@ export class NetworkControlVersionService {
 		edgeIds: Iterable<string>,
 		generatedAt: Date
 	): Promise<void> {
-		const edges = await lockEdges(manager, edgeIds);
-		if (edges.length === 0) return;
-		for (const edge of edges) {
-			edge.routeTableVersion = this.nextVersion(edge.routeTableVersion);
-			edge.routeTableGeneratedAt = generatedAt;
+		const ids = [...new Set(edgeIds)];
+		if (ids.length === 0) return;
+		await lockRowIdsForNoKeyUpdate(manager, Edge, ids);
+		const advanced = await advanceEdgeRouteTables(manager, ids, generatedAt);
+		if (advanced.length === 0) return;
+		const unitOfWork = manager.getUnitOfWork();
+		for (const { id, routeTableVersion } of advanced) {
+			const managed = unitOfWork.getById(Edge, id);
+			if (managed) {
+				managed.routeTableVersion = routeTableVersion;
+				managed.routeTableGeneratedAt = generatedAt;
+			}
 			await manager.nativeUpdate(
 				ExposureBackend,
-				{ edgeId: edge.id, state: { $in: [...ACTIVE_BACKEND_STATES] } },
-				{ routeTableVersion: edge.routeTableVersion, updatedAt: generatedAt }
+				{ edgeId: id, state: { $in: [...ACTIVE_BACKEND_STATES] } },
+				{ routeTableVersion, updatedAt: generatedAt }
 			);
 		}
 		this.wakes.notifyAfterCommit(
 			manager,
 			NETWORK_WAKE_TOPIC.EDGE_ROUTES,
-			edges.map((edge) => edge.id)
+			advanced.map(({ id }) => id)
 		);
 	}
 
@@ -48,20 +60,23 @@ export class NetworkControlVersionService {
 		machineIds: Iterable<string>,
 		generatedAt: Date
 	): Promise<void> {
-		const machines = await lockMachinesForUpdate(manager, machineIds);
-		if (machines.length === 0) return;
-		for (const machine of machines) {
-			machine.tunnelPlanVersion = this.nextVersion(machine.tunnelPlanVersion);
-			machine.tunnelPlanGeneratedAt = generatedAt;
+		const ids = [...new Set(machineIds)];
+		if (ids.length === 0) return;
+		await lockRowIdsForNoKeyUpdate(manager, Machine, ids);
+		const advanced = await advanceMachineTunnelPlans(manager, ids, generatedAt);
+		if (advanced.length === 0) return;
+		const unitOfWork = manager.getUnitOfWork();
+		for (const { id, tunnelPlanVersion } of advanced) {
+			const managed = unitOfWork.getById(Machine, id);
+			if (managed) {
+				managed.tunnelPlanVersion = tunnelPlanVersion;
+				managed.tunnelPlanGeneratedAt = generatedAt;
+			}
 		}
 		this.wakes.notifyAfterCommit(
 			manager,
 			NETWORK_WAKE_TOPIC.MACHINE_TUNNEL_PLAN,
-			machines.map((machine) => machine.id)
+			advanced.map(({ id }) => id)
 		);
-	}
-
-	private nextVersion(current: string): string {
-		return (BigInt(current) + 1n).toString();
 	}
 }

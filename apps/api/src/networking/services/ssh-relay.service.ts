@@ -87,7 +87,10 @@ export class SshRelayService {
 		const access = await this.validate(token);
 		if (access.placement.machineId !== machineId) throw invalidSshAccess();
 		await this.requestExposure(access);
-		return { sandboxId: access.sandbox.id };
+		return {
+			sandboxId: access.sandbox.id,
+			expiresAt: access.access.expiresAt.toISOString(),
+		};
 	}
 
 	private async validate(token: string): Promise<ValidSshAccess> {

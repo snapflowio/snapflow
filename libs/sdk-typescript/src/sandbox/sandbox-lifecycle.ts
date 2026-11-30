@@ -35,7 +35,7 @@ import {
 import { SdkErrorCode } from '../errors/error-catalog.js';
 import { SnapflowError } from '../errors/snapflow-error.js';
 import type { StartSandboxOptions } from '../sandbox.types.js';
-import { requestSignal } from '../utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from '../utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -51,6 +51,8 @@ import { waitForSandboxState } from './state-wait.js';
 const DEFAULT_WHEN_MACHINE_UNAVAILABLE = WhenMachineUnavailable.Fail;
 
 export abstract class SandboxLifecycle extends SandboxBase {
+	protected abstract invalidateToolboxSession(): void;
+
 	public async start({
 		whenMachineUnavailable = DEFAULT_WHEN_MACHINE_UNAVAILABLE,
 		maxHourlyPriceMicroUsd,
@@ -67,6 +69,7 @@ export abstract class SandboxLifecycle extends SandboxBase {
 		});
 		this.processSandboxDto(response.data);
 		await this.waitUntilStarted(deadline.remainingTimeoutSeconds(), signal);
+		this.invalidateToolboxSession();
 	}
 
 	public async move(params: MoveSandbox = {}): Promise<void> {
@@ -99,6 +102,7 @@ export abstract class SandboxLifecycle extends SandboxBase {
 		});
 		this.processSandboxDto(response.data);
 		await this.waitUntilStarted(deadline.remainingTimeoutSeconds(), signal);
+		this.invalidateToolboxSession();
 	}
 
 	public async stop(
@@ -129,7 +133,7 @@ export abstract class SandboxLifecycle extends SandboxBase {
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(options.idempotencyKey),
 			},
 			body: req,
 			signal: requestSignal(timeout),

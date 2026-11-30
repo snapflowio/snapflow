@@ -16,9 +16,11 @@ syntax = "proto3";
 
 package machine.v1alpha1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
 import "machine/v1alpha1/error_code.proto";
 import "machine/v1alpha1/job.proto";
+import "machine/v1alpha1/rules.proto";
 import "machine/v1alpha1/snapshot.proto";
 
 option go_package = "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1;machinev1alpha1";
@@ -32,10 +34,10 @@ enum SandboxLifecycle {
 }
 
 message SandboxResources {
-  int32 cpu_quota     = 1;
-  int32 gpu_quota     = 2;
-  int32 memory_quota  = 3;
-  int32 storage_quota = 4;
+  int32 cpu_quota     = 1 [(buf.validate.field).int32.gte = 1];
+  int32 gpu_quota     = 2 [(buf.validate.field).int32.gte = 0];
+  int32 memory_quota  = 3 [(buf.validate.field).int32.gte = 1];
+  int32 storage_quota = 4 [(buf.validate.field).int32.gte = 1];
 }
 
 message NetworkPolicy {
@@ -48,31 +50,36 @@ message NetworkPolicy {
 }
 
 message SandboxImage {
-  string          ref        = 1;
+  string          ref        = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   repeated string entrypoint = 2;
 }
 
 message SandboxBackupSource {
-  string ref = 1;
+  string ref = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
 }
 
 message SandboxForkSource {
-  string source_sandbox_id = 1;
+  string source_sandbox_id = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
 }
 
 message SandboxSpec {
-  string                    mode              = 1;
-  repeated string           capabilities      = 2;
+  string                    mode              = 1 [(buf.validate.field).string = {
+    in: ["ephemeral", "standard"]
+  }];
+  repeated string           capabilities      = 2 [(buf.validate.field).repeated.items.string = {
+    in: ["developer_tools", "desktop", "direct_io"]
+  }];
   optional string           name              = 3;
-  string                    user_id           = 4;
-  string                    os_user           = 5;
-  SandboxResources          resources         = 6;
+  string                    user_id           = 4 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                    os_user           = 5 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  SandboxResources          resources         = 6 [(buf.validate.field).required = true];
   map<string, string>       env               = 7;
   repeated VolumeAttachment volumes           = 8;
   NetworkPolicy             network           = 9;
   map<string, string>       labels            = 10;
-  optional string           linked_sandbox_id = 11;
+  optional string           linked_sandbox_id = 11 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
   oneof source {
+    option (buf.validate.oneof).required = true;
     SandboxImage        image  = 12;
     SandboxBackupSource backup = 13;
     SandboxForkSource   fork   = 14;
@@ -90,22 +97,46 @@ message SandboxDirectives {
 }
 
 message SandboxDesiredState {
-  string            sandbox_id            = 1;
-  uint32            assignment_generation = 2;
-  uint32            spec_generation       = 3;
-  SandboxLifecycle  lifecycle             = 4;
-  SandboxSpec       spec                  = 5;
-  string            spec_digest           = 6;
+  option (buf.validate.message).cel = {
+    id: "sandbox_desired_state.restore_source"
+    message: "restoreFromBackup must be the backup source of its spec"
+    expression: "!has(this.restore_from_backup) || !has(this.spec) || this.restore_from_backup == this.spec.backup.ref"
+  };
+
+  string            sandbox_id            = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  uint32            assignment_generation = 2 [(buf.validate.field).uint32.gte = 1];
+  uint32            spec_generation       = 3 [(buf.validate.field).uint32.gte = 1];
+  SandboxLifecycle  lifecycle             = 4 [(buf.validate.field).enum = {
+    in: [1, 2, 3, 4]
+  }];
+  SandboxSpec       spec                  = 5 [(buf.validate.field).required = true];
+  string            spec_digest           = 6 [(buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true];
   SandboxDirectives directives            = 7;
   bool              has_secrets           = 8;
-  optional string   restore_from_backup   = 9;
+  optional string   restore_from_backup   = 9 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
 }
 
 message MachineDesiredState {
+  option (buf.validate.message).cel = {
+    id: "machine_desired_state.expiry_order"
+    message: "expiresAt must be after generatedAt"
+    expression: "!has(this.generated_at) || !has(this.expires_at) || this.expires_at > this.generated_at"
+  };
+  option (buf.validate.message).cel = {
+    id: "machine_desired_state.unique_sandboxes"
+    message: "sandboxes must not list a sandbox twice"
+    expression: "this.sandboxes.map(sandbox, sandbox.sandbox_id).unique()"
+  };
+  option (buf.validate.message).cel = {
+    id: "machine_desired_state.unique_snapshots"
+    message: "snapshots must not list a snapshot twice"
+    expression: "this.snapshots.map(snapshot, snapshot.ref).unique()"
+  };
+
   uint64                       revision     = 1;
-  google.protobuf.Timestamp    generated_at = 2;
-  google.protobuf.Timestamp    expires_at   = 3;
-  string                       digest       = 4;
+  google.protobuf.Timestamp    generated_at = 2 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp    expires_at   = 3 [(buf.validate.field).required = true];
+  string                       digest       = 4 [(buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true];
   repeated SandboxDesiredState sandboxes    = 5;
   repeated DesiredSnapshot     snapshots    = 6;
 }
@@ -161,8 +192,8 @@ enum SandboxObservedStatusVerdict {
 }
 
 message SandboxObservedStatusAcknowledgement {
-  string                       sandbox_id = 1;
-  SandboxObservedStatusVerdict verdict    = 2;
+  string                       sandbox_id = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  SandboxObservedStatusVerdict verdict    = 2 [(buf.validate.field).enum.not_in = 0];
   optional string              reason     = 3;
 }
 
@@ -171,8 +202,8 @@ message SandboxObservedStatusReportResult {
 }
 
 message SandboxSecrets {
-  string              sandbox_id            = 1;
-  uint32              assignment_generation = 2;
-  uint32              spec_generation       = 3;
+  string              sandbox_id            = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  uint32              assignment_generation = 2 [(buf.validate.field).uint32.gte = 1];
+  uint32              spec_generation       = 3 [(buf.validate.field).uint32.gte = 1];
   map<string, string> env                   = 4;
 }

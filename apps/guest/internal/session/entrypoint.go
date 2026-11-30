@@ -9,15 +9,36 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
+
+	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/syncmap"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
-func PrintEntrypointLogs(ctx context.Context, configDir string, stdout, stderr io.Writer) error {
-	commandDir := filepath.Join(configDir, sessionsDirectory, EntrypointID, EntrypointCommand)
-	logFile, err := os.Open(filepath.Join(commandDir, outputFileName))
+func newEntrypointCommand() *command {
+	return &command{id: EntrypointCommand, dir: guest.WorkloadLogDirectory}
+}
+
+func entrypointSession() (*session, error) {
+	entrypointCommand := newEntrypointCommand()
+	if _, err := os.Stat(entrypointCommand.outputPath()); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, common_errors.NewNotFoundError(errors.New("session not found"))
+		}
+		return nil, common_errors.NewInternalServerError(fmt.Errorf("inspect the entrypoint log: %w", err))
+	}
+	commands := syncmap.New[string, *command]()
+	commands.SetIfAbsent(EntrypointCommand, entrypointCommand)
+	return &session{id: EntrypointID, dir: guest.WorkloadLogDirectory, commands: commands}, nil
+}
+
+func PrintEntrypointLogs(ctx context.Context, stdout, stderr io.Writer) error {
+	entrypointCommand := newEntrypointCommand()
+	logFile, err := os.Open(entrypointCommand.outputPath())
 	if err != nil {
 		return fmt.Errorf("open entrypoint log: %w", err)
 	}
@@ -35,7 +56,7 @@ func PrintEntrypointLogs(ctx context.Context, configDir string, stdout, stderr i
 		}
 		return nil
 	}
-	if err := tail(ctx, logFile, true, filepath.Join(commandDir, exitCodeFileName), func(data []byte) error {
+	if err := tail(ctx, logFile, true, entrypointCommand.exitCodePath(), func(data []byte) error {
 		return write(demux.feed(data))
 	}); err != nil {
 		return err

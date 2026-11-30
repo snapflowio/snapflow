@@ -85,12 +85,12 @@ type TextDocumentIdentifier struct {
 
 type VersionedTextDocumentIdentifier struct {
 	URI     string `json:"uri" validate:"required"`
-	Version int    `json:"version" validate:"required"`
+	Version int    `json:"version" binding:"required"`
 } //	@name	VersionedTextDocumentIdentifier
 
 type CompletionParams struct {
 	TextDocument TextDocumentIdentifier `json:"textDocument" validate:"required"`
-	Position     LspPosition            `json:"position" validate:"required"`
+	Position     LspPosition            `json:"position" binding:"required"`
 	Context      *CompletionContext     `json:"context,omitempty"`
 } //	@name	CompletionParams
 
@@ -131,8 +131,8 @@ type LspRange struct {
 } //	@name	LspRange
 
 type LspPosition struct {
-	Character int `json:"character" validate:"required"`
-	Line      int `json:"line" validate:"required"`
+	Character int `json:"character" validate:"min=0" binding:"required"`
+	Line      int `json:"line" validate:"min=0" binding:"required"`
 } //	@name	LspPosition
 
 type WorkspaceSymbolParams struct {

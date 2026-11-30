@@ -32,6 +32,7 @@ export interface AnalyticsConfig {
 }
 
 let client: PostHog | undefined;
+let pendingSync: Promise<void> = Promise.resolve();
 
 async function startAnalytics(config: AnalyticsConfig): Promise<PostHog> {
 	const { posthog } = await import('posthog-js/dist/module.no-external.js');
@@ -70,16 +71,13 @@ async function clearAnalyticsStorage(): Promise<void> {
 	}
 }
 
-export async function syncAnalytics(
+async function applyAnalytics(
 	config: AnalyticsConfig,
 	consent: ConsentState | undefined
 ): Promise<void> {
 	if (consent?.analytics) {
-		if (client) {
-			client.opt_in_capturing();
-			return;
-		}
-		client = await startAnalytics(config);
+		client ??= await startAnalytics(config);
+		client.opt_in_capturing();
 		return;
 	}
 	if (client) {
@@ -87,4 +85,13 @@ export async function syncAnalytics(
 		client.reset();
 	}
 	await clearAnalyticsStorage();
+}
+
+export function syncAnalytics(
+	config: AnalyticsConfig,
+	consent: ConsentState | undefined
+): Promise<void> {
+	const apply = () => applyAnalytics(config, consent);
+	pendingSync = pendingSync.then(apply, apply);
+	return pendingSync;
 }

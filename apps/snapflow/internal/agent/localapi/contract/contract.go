@@ -13,7 +13,20 @@ const (
 	HealthRoute      = "/health"
 	MetricsRoute     = "/metrics"
 	MachineInfoRoute = "/machine-info"
+
+	UpdateSocketName   = "update.sock"
+	UpdateDrainRoute   = "/update/drain"
+	UpdateMachineRoute = "/update/machine"
+	UpdateStatusRoute  = "/update/status"
+
+	UnixNetwork       = "unix"
+	ContentTypeHeader = "Content-Type"
+	ContentTypeJSON   = "application/json"
 )
+
+type FailureResponse struct {
+	Message string `json:"message"`
+}
 
 type HealthResponse struct {
 	Status  string `json:"status"`

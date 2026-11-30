@@ -64,6 +64,8 @@ func (tunnel *edgeTunnel) waitReady(ctx context.Context) bool {
 		return false
 	case <-tunnel.ready:
 		return true
+	case <-tunnel.done:
+		return false
 	}
 }
 

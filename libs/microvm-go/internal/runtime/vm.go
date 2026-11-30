@@ -168,10 +168,16 @@ func (b *Backend) resolveVMMBinary(ctx context.Context, metadata state.InstanceM
 func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
 	disks := []hypervisor.Disk{
 		{Path: metadata.RootfsDisk, Readonly: true},
-		{Path: metadata.OverlayDisk, Readonly: false, Direct: metadata.RawRequest.DirectIO},
+		{Path: metadata.OverlayDisk, Private: true, Direct: metadata.RawRequest.DirectIO},
 		{Path: metadata.ConfigDisk, Readonly: true},
 	}
+	firstVolumeDisk := len(disks)
 	disks = append(disks, metadata.AdditionalDisks...)
+	for index := range metadata.VolumeAttachments {
+		if firstVolumeDisk+index < len(disks) {
+			disks[firstVolumeDisk+index].Persistent = true
+		}
+	}
 	for _, disk := range disks {
 		if _, err := os.Stat(disk.Path); err != nil {
 			return nil, fmt.Errorf("microvm disk %s is not readable: %w", disk.Path, err)
@@ -247,7 +253,7 @@ func (b *Backend) runningProcess(ctx context.Context, metadata state.InstanceMet
 	if metadata.SocketPath == "" || !hypervisor.IsSocketInUse(ctx, metadata.SocketPath) {
 		return hypervisor.Process{}
 	}
-	process, err := hypervisor.ResolveProcess(metadata.SocketPath)
+	process, err := hypervisor.ResolveProcess(ctx, metadata.SocketPath, metadata.ID)
 	if err != nil {
 		return hypervisor.Process{}
 	}

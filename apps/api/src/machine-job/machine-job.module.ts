@@ -14,11 +14,13 @@ import { DockerRegistryModule } from '../docker-registry/docker-registry.module'
 import { ControlWakeModule } from '../infra/control-wake/control-wake.module';
 import { MachineModule } from '../machine/machine.module';
 import { ObjectStorageModule } from '../object-storage/object-storage.module';
+import { VolumeBackupCredentialModule } from '../volume/volume-backup-credential.module';
 import { JobController } from './controllers/job.controller';
 import { Job } from './entities/job.entity';
 import { JobLeaseExpiryManager } from './managers/job-lease-expiry.manager';
 import { JobService } from './services/job.service';
 import { JobCompletionService } from './services/job-completion.service';
+import { JobCredentialService } from './services/job-credential.service';
 import { JobLeaseService } from './services/job-lease.service';
 import { JobPollService } from './services/job-poll.service';
 import { JobProjectionService } from './services/job-projection.service';
@@ -33,10 +35,12 @@ import { MachineJobDispatchService } from './services/machine-job-dispatch.servi
 		DiscoveryModule,
 		ObjectStorageModule,
 		MachineModule,
+		VolumeBackupCredentialModule,
 	],
 	controllers: [JobController],
 	providers: [
 		JobCompletionService,
+		JobCredentialService,
 		JobLeaseExpiryManager,
 		JobLeaseService,
 		JobPollService,

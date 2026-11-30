@@ -2,6 +2,9 @@
 {{- $root := . }}
 {{- $edges := compact (splitList "," (toString (default "" .Values.origin.edges))) }}
 {{- if $edges }}
+{{- if ge (int .Values.origin.drainTimeoutSeconds) (int .Values.origin.terminationGracePeriodSeconds) }}
+{{- fail "origin.drainTimeoutSeconds must be below origin.terminationGracePeriodSeconds" }}
+{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -29,6 +32,7 @@ spec:
       serviceAccountName: snapflow-origin
       automountServiceAccountToken: false
       enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ int .Values.origin.terminationGracePeriodSeconds }}
       securityContext:
         {{- include "snapflow.podSecurityContext" $root | nindent 8 }}
       containers:
@@ -47,6 +51,10 @@ spec:
               value: /var/run/secrets/openbao/token
             - name: SNAPFLOW_ORIGIN_HEALTH_ADDRESS
               value: {{ printf ":%d" (int .Values.origin.healthPort) | quote }}
+            - name: SNAPFLOW_ORIGIN_STREAM_IDLE_TIMEOUT
+              value: {{ printf "%ds" (int .Values.origin.streamIdleTimeoutSeconds) | quote }}
+            - name: SNAPFLOW_ORIGIN_DRAIN_TIMEOUT
+              value: {{ printf "%ds" (int .Values.origin.drainTimeoutSeconds) | quote }}
           ports:
             - name: health
               containerPort: {{ .Values.origin.healthPort }}

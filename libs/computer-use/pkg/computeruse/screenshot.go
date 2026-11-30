@@ -41,10 +41,7 @@ const (
 	minimumScaledDimension = 1
 )
 
-var (
-	errInvalidScreenshotRegion = errors.New("invalid screenshot region: width and height must be greater than zero")
-	errOffscreenRegion         = errors.New("the screenshot region does not overlap the screen")
-)
+var errInvalidScreenshotRegion = errors.New("invalid screenshot region: width and height must be greater than zero")
 
 type screenshotEncoding struct {
 	format  string

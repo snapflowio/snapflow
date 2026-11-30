@@ -15,6 +15,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
@@ -48,6 +49,17 @@ type Decision =
 	| { status: QuotaIncreaseRequestStatus.APPROVED; reason: string | null }
 	| { status: QuotaIncreaseRequestStatus.DENIED; reason: string };
 
+function alreadyPending(
+	sandboxClass: CreateQuotaIncreaseRequestDto['sandboxClass']
+): ConflictException {
+	return new ConflictException(
+		apiError(
+			QuotaIncreaseRequestErrorCode.ALREADY_PENDING,
+			`This organization already has a pending request for higher ${sandboxClass} limits. Wait for the review before sending another.`
+		)
+	);
+}
+
 @Injectable()
 export class OrganizationQuotaIncreaseRequestService {
 	constructor(
@@ -68,14 +80,7 @@ export class OrganizationQuotaIncreaseRequestService {
 				status: QuotaIncreaseRequestStatus.PENDING,
 			}
 		);
-		if (pending > 0) {
-			throw new ConflictException(
-				apiError(
-					QuotaIncreaseRequestErrorCode.ALREADY_PENDING,
-					`This organization already has a pending request for higher ${input.sandboxClass} limits. Wait for the review before sending another.`
-				)
-			);
-		}
+		if (pending > 0) throw alreadyPending(input.sandboxClass);
 		const request = this.entityManager.create(
 			OrganizationQuotaIncreaseRequest,
 			{
@@ -89,7 +94,12 @@ export class OrganizationQuotaIncreaseRequestService {
 				requestedBy: userId,
 			}
 		);
-		await this.entityManager.flush();
+		try {
+			await this.entityManager.flush();
+		} catch (error) {
+			if (isUniqueViolation(error)) throw alreadyPending(input.sandboxClass);
+			throw error;
+		}
 		return QuotaIncreaseRequestDto.from(request);
 	}
 

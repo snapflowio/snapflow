@@ -12,6 +12,7 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import Redis from 'ioredis';
+import { REDIS_SUBSCRIBER_OPTIONS } from '../../infra/redis/constants/redis.constants';
 
 const NOTIFICATION_REDIS_CHANNEL_PREFIX = 'snapflow:notifications';
 
@@ -26,7 +27,7 @@ export class NotificationRedisService implements OnApplicationShutdown {
 	async createSocketAdapter(): Promise<ReturnType<typeof createAdapter>> {
 		const [publisher, subscriber] = await Promise.all([
 			this.createClient('publisher'),
-			this.createClient('subscriber', { enableReadyCheck: false }),
+			this.createClient('subscriber', REDIS_SUBSCRIBER_OPTIONS),
 		]);
 		return createAdapter(publisher, subscriber, {
 			key: NOTIFICATION_REDIS_CHANNEL_PREFIX,
@@ -50,14 +51,14 @@ export class NotificationRedisService implements OnApplicationShutdown {
 		role: string,
 		overrides?: Parameters<Redis['duplicate']>[0]
 	): Promise<Redis> {
-		const client = this.redis.duplicate(overrides);
+		const client = this.redis.duplicate({ ...overrides, lazyConnect: true });
 		const handleError = (error: Error) =>
 			this.logger.warn(`Notification Redis ${role} error: ${error.message}`);
 		client.on('error', handleError);
 		this.clients.add(client);
 		this.errorHandlers.set(client, handleError);
 		try {
-			await waitUntilReady(client);
+			await client.connect();
 			return client;
 		} catch (error) {
 			await this.closeClient(client);
@@ -83,36 +84,4 @@ export class NotificationRedisService implements OnApplicationShutdown {
 			);
 		}
 	}
-}
-
-function waitUntilReady(client: Redis): Promise<void> {
-	if (client.status === 'ready') return Promise.resolve();
-	if (client.status === 'end') {
-		return Promise.reject(new Error('Redis connection is already closed'));
-	}
-
-	return new Promise((resolve, reject) => {
-		const cleanup = () => {
-			client.off('ready', handleReady);
-			client.off('error', handleError);
-			client.off('end', handleEnd);
-		};
-		const handleReady = () => {
-			cleanup();
-			resolve();
-		};
-		const handleError = (error: Error) => {
-			cleanup();
-			reject(error);
-		};
-		const handleEnd = () => {
-			cleanup();
-			reject(new Error('Redis connection closed before becoming ready'));
-		};
-
-		client.once('ready', handleReady);
-		client.once('error', handleError);
-		client.once('end', handleEnd);
-		if (client.status === 'wait') void client.connect().catch(handleError);
-	});
 }

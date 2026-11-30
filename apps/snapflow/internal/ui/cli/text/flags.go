@@ -18,6 +18,7 @@ const (
 	FlagUpdateChannel  = "release channel to follow: stable or beta; defaults to the installed release's channel"
 	FlagScheduled      = "apply only when the control plane allows it, as the update timer does"
 	FlagPurge          = "also erase the machine's identity, keys and workloads"
+	FlagDiscard        = "with --purge, erase even when signed vouchers may still hold unclaimed earnings"
 	FlagSamples        = "benchmark sample count from 5 through 100"
 	FlagBenchmark      = "also measure release verification, storage and API latency"
 	FlagBundle         = "local release bundle to install; development profile only"

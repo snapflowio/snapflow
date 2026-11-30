@@ -30,7 +30,7 @@ import (
 )
 
 func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper, bootStarted, phaseStarted time.Time) (int, bool, error) {
-	workload, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
+	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
 	if err != nil {
 		logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, err)
 		return 0, false, err
@@ -40,37 +40,40 @@ func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []strin
 		return 0, workload != nil, errors.Join(err, terminateCommand(children, workload, "workload"))
 	}
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, nil)
-	return finishConfiguredWorkload(ctx, children, workload)
+	return finishConfiguredWorkload(ctx, children, workload, output)
 }
 
-func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string) (*exec.Cmd, error) {
+func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string) (*exec.Cmd, *workloadLog, error) {
 	args := commandArgs(cfg)
 	if len(args) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 	Log("starting workload: %v", args)
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), args[0], args[1:]...)
 	cmd.Dir = cfg.Workdir
 	identity, err := resolveWorkloadIdentity(cfg.OSUser)
 	if err != nil {
-		return nil, fmt.Errorf("resolve workload user: %w", err)
+		return nil, nil, fmt.Errorf("resolve workload user: %w", err)
 	}
 	cmd.Env = environmentWithHome(workloadEnv, identity.home)
 	cmd.SysProcAttr = workloadProcessAttributes(identity)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	output := attachWorkloadLog(cmd)
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start workload: %w", err)
+		output.close()
+		return nil, nil, fmt.Errorf("start workload: %w", err)
 	}
-	return cmd, nil
+	return cmd, output, nil
 }
 
-func finishConfiguredWorkload(ctx context.Context, children *childReaper, workload *exec.Cmd) (int, bool, error) {
+func finishConfiguredWorkload(ctx context.Context, children *childReaper, workload *exec.Cmd, output *workloadLog) (int, bool, error) {
 	if workload == nil {
 		Log("no entrypoint configured; keeping guest components online")
 		return 0, false, waitForShutdown(ctx)
 	}
 	exitCode, err := waitForWorkload(ctx, children, workload)
+	output.finish(exitCode)
 	return exitCode, true, err
 }
 

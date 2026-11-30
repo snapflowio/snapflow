@@ -56,6 +56,8 @@ type Disk struct {
 	Path       string
 	Readonly   bool
 	Direct     bool
+	Persistent bool
+	Private    bool
 	IOBps      int64
 	IOBurstBps int64
 }
@@ -110,6 +112,7 @@ type SnapshotRequest struct {
 	SocketPath  string
 	Destination string
 	Kind        SnapshotKind
+	MemoryBytes int64
 }
 
 type ForkPrepareRequest struct {

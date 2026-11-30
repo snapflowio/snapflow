@@ -139,10 +139,11 @@ export class ApiIdempotentRequestService {
 		now: Date
 	): Promise<IdempotentExecutionResult<T> | { rejection: HttpException }> {
 		try {
-			const response = await manager.transactional(mutation, {
-				clear: true,
-				propagation: TransactionPropagation.NESTED,
-			});
+			const response = await manager
+				.fork({ clear: true, keepTransactionContext: true })
+				.transactional(mutation, {
+					propagation: TransactionPropagation.NESTED,
+				});
 			this.completeRecord(record, response, now);
 			manager.persist(record);
 			return { ...response, replayed: false };

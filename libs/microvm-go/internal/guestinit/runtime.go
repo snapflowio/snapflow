@@ -26,6 +26,7 @@ import (
 	"time"
 
 	guestconfig "github.com/snapflowio/microvm-go/guest/config"
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 )
 
@@ -34,8 +35,14 @@ const workdirMode = 0o755
 func Run() error {
 	bootStarted := time.Now()
 	Log("boot starting")
-	cfg, err := prepareRoot(bootStarted)
+	cfg, injectedFile, err := readBootConfiguration(bootStarted)
 	if err != nil {
+		return err
+	}
+	if cfg.InitMode == configdrive.InitModeImageExport {
+		return runImageExport(bootStarted)
+	}
+	if err := prepareRoot(bootStarted, cfg, injectedFile); err != nil {
 		return err
 	}
 	children := startChildReaper()
@@ -62,35 +69,36 @@ func Run() error {
 	return nil
 }
 
-func prepareRoot(bootStarted time.Time) (*Config, error) {
+func readBootConfiguration(bootStarted time.Time) (*Config, []byte, error) {
 	if err := runBootPhase(bootStarted, bootPhaseEssentialMounts, mountEssentials); err != nil {
-		return nil, err
-	}
-	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, setupRootfs); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	phaseStarted := time.Now()
 	cfg, injectedFile, err := readConfig()
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseConfiguration, err)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	return cfg, injectedFile, nil
+}
+
+func prepareRoot(bootStarted time.Time, cfg *Config, injectedFile []byte) error {
+	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, setupRootfs); err != nil {
+		return err
 	}
 	if err := runBootPhase(bootStarted, bootPhaseNetwork, func() error { return configureNetwork(cfg) }); err != nil {
 		Log("network setup failed: %v", err)
 	}
 	if err := mountGuestFilesystems(bootStarted, cfg); err != nil {
-		return nil, err
+		return err
 	}
 	if err := installInjectedFile(cfg, injectedFile); err != nil {
-		return nil, err
+		return err
 	}
 	if err := runBootPhase(bootStarted, bootPhaseRootBindings, bindRootFilesystems); err != nil {
-		return nil, err
+		return err
 	}
-	if err := runBootPhase(bootStarted, bootPhaseChroot, func() error { return enterRoot(cfg) }); err != nil {
-		return nil, err
-	}
-	return cfg, nil
+	return runBootPhase(bootStarted, bootPhaseChroot, func() error { return enterRoot(cfg) })
 }
 
 func mountGuestFilesystems(bootStarted time.Time, cfg *Config) error {
@@ -263,7 +271,7 @@ func runDeferredWorkload(
 	if pendingInitialization == nil {
 		return 0, false, errors.New("deferred workload initialization is required")
 	}
-	workload, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
+	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv)
 	if err != nil {
 		return 0, false, err
 	}
@@ -274,7 +282,7 @@ func runDeferredWorkload(
 		return 0, workload != nil, errors.Join(err, terminateCommand(children, workload, "workload"))
 	}
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, nil)
-	return finishConfiguredWorkload(ctx, children, workload)
+	return finishConfiguredWorkload(ctx, children, workload, output)
 }
 
 func applyDeferredWorkloadConfiguration(

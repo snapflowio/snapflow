@@ -12,6 +12,7 @@ import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { TransactionCommitHooks } from '../../../infra/database/subscribers/transaction-commit-hooks.subscriber';
@@ -122,14 +123,12 @@ export class ExposureReconciliationQueueService {
 				if (!work) return;
 				const now = await databaseNow(manager);
 				work.attempt += 1;
-				const exponent = Math.min(
-					work.attempt - 1,
-					NETWORKING_RECONCILIATION.maximumRetryExponent
-				);
-				const delay = Math.min(
-					NETWORKING_RECONCILIATION.baseRetryDelayMilliseconds * 2 ** exponent,
-					NETWORKING_RECONCILIATION.maximumRetryDelayMilliseconds
-				);
+				const delay = fullJitterBackoffMilliseconds(work.attempt - 1, {
+					baseMilliseconds:
+						NETWORKING_RECONCILIATION.baseRetryDelayMilliseconds,
+					capMilliseconds:
+						NETWORKING_RECONCILIATION.maximumRetryDelayMilliseconds,
+				});
 				work.availableAt = addMilliseconds(now, delay);
 				work.claimToken = null;
 				work.claimExpiresAt = null;

@@ -33,6 +33,7 @@ import { ResourceTypeForJobType } from '../dto/job-type-map.dto';
 import { Job } from '../entities/job.entity';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
 import { JobConflictException } from '../exceptions/job-conflict.exception';
+import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
 
 const INCOMPLETE_JOB_CONSTRAINTS: ReadonlySet<string> = new Set([
 	'IDX_UNIQUE_INCOMPLETE_JOB',
@@ -51,6 +52,7 @@ function encodeJobPayload(
 export interface CreateJobOptions {
 	assignmentGeneration?: number;
 	supersedePending?: boolean;
+	registrySources?: JobRegistrySources;
 }
 
 @Injectable()
@@ -79,6 +81,7 @@ export class JobService {
 			assignmentGeneration: options.assignmentGeneration,
 			status: JobStatus.PENDING,
 			payload: encodeJobPayload(payload),
+			registrySources: options.registrySources,
 			traceContext: this.captureTraceContext(),
 		});
 		const insert = async (entityManager: EntityManager): Promise<void> => {

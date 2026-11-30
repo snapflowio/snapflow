@@ -12,10 +12,12 @@ import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 import {
 	redeemSandboxAccess,
 	requestSandboxSystemAccess,
+	SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS,
 } from '#lib/api/sandboxes/exposure.ts';
+import { shouldRetryToolboxRequest } from '#lib/api/sandboxes/toolbox.ts';
 
 const SESSION_REFRESH_LEAD_MILLISECONDS = 5_000;
-const MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS = 1;
+const MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS = 30_000;
 const SANDBOX_SYSTEM_SESSION_QUERY_SCOPE = 'sandbox-system-session';
 
 export interface SandboxSystemSessionArgs {
@@ -35,8 +37,12 @@ interface SandboxSystemSessionData {
 }
 
 function sessionRefreshDelay({ expiresAt }: SandboxSystemSessionData): number {
+	const remaining = Math.min(
+		expiresAt - Date.now(),
+		SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS
+	);
 	return Math.max(
-		expiresAt - Date.now() - SESSION_REFRESH_LEAD_MILLISECONDS,
+		remaining - SESSION_REFRESH_LEAD_MILLISECONDS,
 		MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS
 	);
 }
@@ -69,6 +75,7 @@ export class SandboxSystemSession {
 				queryFn: () => openSandboxSystemSession(sandbox, service),
 				enabled,
 				staleTime: Number.POSITIVE_INFINITY,
+				retry: shouldRetryToolboxRequest,
 				refetchInterval: ({ state }) =>
 					state.data ? sessionRefreshDelay(state.data) : false,
 				refetchIntervalInBackground: true,

@@ -12,6 +12,7 @@ import { SandboxModule } from '../sandbox/sandbox.module';
 import { NoticeEmailService } from './services/notice-email.service';
 import { NotificationService } from './services/notification.service';
 import { RealtimeOutboxDispatcherService } from './services/realtime-outbox-dispatcher.service';
+import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscriber';
 
 @Module({
 	imports: [SandboxModule],
@@ -19,6 +20,7 @@ import { RealtimeOutboxDispatcherService } from './services/realtime-outbox-disp
 		RealtimeOutboxDispatcherService,
 		NotificationService,
 		NoticeEmailService,
+		RealtimeOutboxSubscriber,
 	],
 	exports: [RealtimeOutboxDispatcherService],
 })

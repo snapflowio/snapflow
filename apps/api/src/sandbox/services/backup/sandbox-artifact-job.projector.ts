@@ -20,6 +20,7 @@ import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { JobProjector } from '../../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../../machine-job/entities/job.entity';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import type {
@@ -171,6 +172,8 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			errorReason,
 			recoverable && (isArchiveFlow || isOnDrainingMachine)
 		);
+		updateData.backupErrorCode =
+			job.executionResult?.errorCode ?? JobErrorCode.UNKNOWN;
 		if (
 			isOnDrainingMachine &&
 			recoverable &&

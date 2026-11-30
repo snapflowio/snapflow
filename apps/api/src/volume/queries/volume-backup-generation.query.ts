@@ -8,11 +8,11 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { VolumeBackup } from '../entities/volume-backup.entity';
 
-interface MaximumGenerationRow {
-	volumeId: string;
-	maximum: number;
-}
+type MaximumGenerationRow = Pick<VolumeBackup, 'volumeId'> & {
+	maximum: VolumeBackup['backupGeneration'];
+};
 
 export async function maximumBackupGenerations(
 	manager: EntityManager,

@@ -22,7 +22,7 @@ import {
 } from '@snapflow/api-client';
 import { listSandboxExposuresQueryKey } from '@snapflow/api-client/svelte-query';
 import { mutationOptions, queryOptions } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import type { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { collectCursorPages } from '#lib/api/client/cursor-pagination.ts';
 
 const VERIFYING_REFRESH_MILLISECONDS = 10_000;
@@ -85,18 +85,23 @@ export function sandboxCustomDomainsQueryOptions(sandboxId: string) {
 	});
 }
 
-export function addCustomDomainMutationOptions(sandboxId: string) {
+export function addCustomDomainMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
 	return mutationOptions({
 		mutationFn: async ({ port, hostname }: AddCustomDomain) => {
 			const { data: exposure } = await ensurePreviewExposure({
 				path: { sandboxId, port },
 			});
+			const request = {
+				path: { sandboxId, exposureId: exposure.id },
+				body: { hostname },
+			};
 			return (
-				await createCustomDomain({
-					path: { sandboxId, exposureId: exposure.id },
-					body: { hostname },
-					headers: idempotencyHeaders(),
-				})
+				await submission.send(request, (headers) =>
+					createCustomDomain({ ...request, headers })
+				)
 			).data;
 		},
 		meta: {

@@ -16,6 +16,7 @@ import (
 	"net"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/origin/internal/config"
@@ -44,6 +45,9 @@ type Connector struct {
 	logger    *slog.Logger
 	connected atomic.Int32
 	streams   chan struct{}
+
+	streamIdleTimeout time.Duration
+	drainTimeout      time.Duration
 }
 
 func New(settings config.Config, certificates Certificates, logger *slog.Logger) (*Connector, error) {
@@ -61,6 +65,9 @@ func New(settings config.Config, certificates Certificates, logger *slog.Logger)
 		ready:   certificates.Ready(),
 		logger:  logger,
 		streams: make(chan struct{}, maxConcurrentStreams),
+
+		streamIdleTimeout: settings.StreamIdleTimeout,
+		drainTimeout:      settings.DrainTimeout,
 	}, nil
 }
 
@@ -135,20 +142,5 @@ func (connector *Connector) runSession(
 	connector.connected.Add(1)
 	defer connector.connected.Add(-1)
 	connector.logger.Info("origin tunnel connected", "edge", address, "edge_id", hello.EdgeID, "transport", session.TransportName())
-	return connector.acceptStreams(ctx, session)
-}
-
-func (connector *Connector) acceptStreams(ctx context.Context, session *transport.Session) error {
-	for {
-		stream, open, err := session.AcceptOriginStream(ctx)
-		if err != nil {
-			return err
-		}
-		select {
-		case connector.streams <- struct{}{}:
-			go connector.serveStream(ctx, stream, open)
-		default:
-			connector.reject(stream, protocol.StreamOpenStatusTargetCapacity)
-		}
-	}
+	return connector.serveSession(ctx, session, address)
 }

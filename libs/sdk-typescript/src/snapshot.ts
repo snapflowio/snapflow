@@ -36,7 +36,7 @@ import {
 import type { Image } from './image.js';
 import type { SnapshotBuildResources } from './snapflow.types.js';
 import { abortableDelay } from './utils/async.js';
-import { requestSignal } from './utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -118,7 +118,9 @@ export class SnapshotService {
 			await createSnapshot({
 				client: this.client,
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				body: request,
 				signal: requestSignal(deadline.remainingTimeoutSeconds()),

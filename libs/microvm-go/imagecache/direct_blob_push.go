@@ -37,6 +37,11 @@ const (
 	directBlobSpoolPattern   = "push-*"
 )
 
+type CompressedFileLayer interface {
+	gcr.Layer
+	CompressedPath() string
+}
+
 func (s *ImageStore) pushLayersDirect(
 	ctx context.Context,
 	image Image,
@@ -112,6 +117,9 @@ func (s *ImageStore) pushLayerDirect(ctx context.Context, client directBlobClien
 func (s *ImageStore) layerFile(layer gcr.Layer, digest gcr.Hash, spoolDir string) (_ string, returnErr error) {
 	if s.layout.hasBlob(digest) {
 		return s.layout.blobPath(digest), nil
+	}
+	if local, ok := layer.(CompressedFileLayer); ok {
+		return local.CompressedPath(), nil
 	}
 	compressed, err := layer.Compressed()
 	if err != nil {

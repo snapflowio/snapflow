@@ -1096,6 +1096,27 @@ const docTemplate = `{
                 }
             }
         },
+        "/computeruse/status": {
+            "get": {
+                "description": "Get the status of the computer use system; while the plugin is not ready it reports loading, unavailable or error instead of failing",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Computer use"
+                ],
+                "summary": "Get computer use status",
+                "operationId": "GetComputerUseSystemStatus",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ComputerUseStatusResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/computeruse/stop": {
             "post": {
                 "description": "Stop all computer use processes and return their status",
@@ -1772,6 +1793,51 @@ const docTemplate = `{
                 }
             }
         },
+        "/git/history": {
+            "get": {
+                "description": "Get one page of the commit history reachable from HEAD, newest first. A page shorter than the limit is the last one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Git"
+                ],
+                "summary": "Get commit history",
+                "operationId": "GetCommitHistory",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Repository path",
+                        "name": "path",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Commits per page (1-500, default 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Commits to skip before the page (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/GitCommitInfo"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/git/pull": {
             "post": {
                 "description": "Pull changes from the remote Git repository",
@@ -2123,6 +2189,57 @@ const docTemplate = `{
                 }
             }
         },
+        "/port": {
+            "get": {
+                "description": "List the TCP ports something listens on inside the sandbox, read when the request arrives",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ports"
+                ],
+                "summary": "Get active ports",
+                "operationId": "GetPorts",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/PortList"
+                        }
+                    }
+                }
+            }
+        },
+        "/port/{port}/in-use": {
+            "get": {
+                "description": "Check whether something listens on a TCP port inside the sandbox",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ports"
+                ],
+                "summary": "Check if port is in use",
+                "operationId": "IsPortInUse",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Port number (1-65535)",
+                        "name": "port",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/IsPortInUseResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/process/code-run": {
             "post": {
                 "description": "Execute Python, JavaScript, or TypeScript code and return output, exit code, and artifacts",
@@ -2153,6 +2270,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/CodeRunResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the captured output exceeded the limit and was cut"
+                            }
                         }
                     }
                 }
@@ -2188,6 +2311,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/ExecuteResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the captured output exceeded the limit and was cut"
+                            }
                         }
                     }
                 }
@@ -2628,6 +2757,12 @@ const docTemplate = `{
                         "description": "Entrypoint log content",
                         "schema": {
                             "$ref": "#/definitions/SessionCommandLogsResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     }
                 }
@@ -2803,6 +2938,12 @@ const docTemplate = `{
                         "description": "Log content",
                         "schema": {
                             "$ref": "#/definitions/SessionCommandLogsResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     }
                 }
@@ -2845,6 +2986,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/SessionExecuteResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     },
                     "202": {
@@ -3633,6 +3780,33 @@ const docTemplate = `{
                 }
             }
         },
+        "GitCommitInfo": {
+            "type": "object",
+            "required": [
+                "author",
+                "email",
+                "hash",
+                "message",
+                "timestamp"
+            ],
+            "properties": {
+                "author": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "hash": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "timestamp": {
+                    "type": "string"
+                }
+            }
+        },
         "GitCommitRequest": {
             "type": "object",
             "required": [
@@ -3753,6 +3927,17 @@ const docTemplate = `{
                 },
                 "language": {
                     "type": "string"
+                }
+            }
+        },
+        "IsPortInUseResponse": {
+            "type": "object",
+            "required": [
+                "isInUse"
+            ],
+            "properties": {
+                "isInUse": {
+                    "type": "boolean"
                 }
             }
         },
@@ -3886,10 +4071,12 @@ const docTemplate = `{
             ],
             "properties": {
                 "character": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                 },
                 "line": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                 }
             }
         },
@@ -4059,6 +4246,20 @@ const docTemplate = `{
                 },
                 "y": {
                     "type": "integer"
+                }
+            }
+        },
+        "PortList": {
+            "type": "object",
+            "required": [
+                "ports"
+            ],
+            "properties": {
+                "ports": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -4536,6 +4737,10 @@ const docTemplate = `{
         {
             "description": "Drive the sandbox desktop with the mouse, keyboard, screenshots and accessibility tree.",
             "name": "Computer use"
+        },
+        {
+            "description": "Ports listening inside the sandbox.",
+            "name": "Ports"
         },
         {
             "description": "The sandbox's working directory, home directory and toolbox version.",

@@ -12,13 +12,18 @@ import {
 	BASIS_POINTS_SCALE,
 } from '../../../common/constants/money.constants';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
+import { BillingForecastConfidence } from '../../constants/billing.constants';
 import type { BillingMoneyBreakdownDto } from '../../dto/billing.dto';
+
+const LIMITED_FORECAST_OBSERVATION_DAYS = 3;
+const MATURE_FORECAST_OBSERVATION_DAYS = 14;
 
 interface MoneyBreakdownInput {
 	actualMicroUsd: MicroUsd;
 	forecastMicroUsd: MicroUsd;
 	limitMicroUsd: MicroUsd | null;
 	warningThresholdBasisPoints: number | undefined;
+	observationDays: number;
 }
 
 export function moneyBreakdown(
@@ -28,6 +33,8 @@ export function moneyBreakdown(
 	return {
 		actualMicroUsd: input.actualMicroUsd.toString(),
 		forecastMicroUsd: input.forecastMicroUsd.toString(),
+		forecastConfidence: forecastConfidence(input.observationDays),
+		forecastObservationDays: input.observationDays,
 		limitMicroUsd: input.limitMicroUsd?.toString(),
 		utilizationBasisPoints: budgetUtilizationBasisPoints(
 			input.actualMicroUsd,
@@ -37,6 +44,18 @@ export function moneyBreakdown(
 			? input.warningThresholdBasisPoints
 			: undefined,
 	};
+}
+
+function forecastConfidence(
+	observationDays: number
+): BillingForecastConfidence {
+	if (observationDays < LIMITED_FORECAST_OBSERVATION_DAYS) {
+		return BillingForecastConfidence.LIMITED;
+	}
+	if (observationDays < MATURE_FORECAST_OBSERVATION_DAYS) {
+		return BillingForecastConfidence.DEVELOPING;
+	}
+	return BillingForecastConfidence.MATURE;
 }
 
 function budgetUtilizationBasisPoints(

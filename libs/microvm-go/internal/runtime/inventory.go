@@ -112,7 +112,7 @@ func (backend *Backend) PreparedImageDigests(ctx context.Context) ([]string, err
 }
 
 func controlPlaneManaged(metadata state.InstanceMetadata) bool {
-	return !metadata.TemplateSeed && !isInternalBuilder(metadata)
+	return !metadata.TemplateSeed && !isInternalVM(metadata)
 }
 
 func runtimeInfoFromMetadata(metadata state.InstanceMetadata) types.RuntimeInfo {

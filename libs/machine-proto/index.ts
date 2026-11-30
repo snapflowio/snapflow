@@ -15,4 +15,5 @@
 export * from './gen/ts/machine/v1alpha1/desired_state_pb';
 export * from './gen/ts/machine/v1alpha1/error_code_pb';
 export * from './gen/ts/machine/v1alpha1/job_pb';
+export * from './gen/ts/machine/v1alpha1/rules_pb';
 export * from './gen/ts/machine/v1alpha1/snapshot_pb';

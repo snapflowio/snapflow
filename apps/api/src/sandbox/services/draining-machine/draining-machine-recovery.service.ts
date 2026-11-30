@@ -9,8 +9,6 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectRedis } from '@nestjs-modules/ioredis';
-import Redis from 'ioredis';
 import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
@@ -28,7 +26,6 @@ import { SandboxBackupRequestService } from '../backup/sandbox-backup-request.se
 
 const RETRY_COOLDOWN_HOURS = 12;
 const RETRY_COOLDOWN_SECONDS = RETRY_COOLDOWN_HOURS * SECONDS_PER_HOUR;
-const COOLDOWN_MARKER = '1';
 
 function backupRetryKey(sandboxId: string): string {
 	return `draining:backup-retry:${sandboxId}`;
@@ -46,8 +43,7 @@ export class DrainingMachineRecoveryService {
 		private readonly entityManager: EntityManager,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly backupRequests: SandboxBackupRequestService,
-		@InjectRedis() private readonly redis: Redis
+		private readonly backupRequests: SandboxBackupRequestService
 	) {}
 
 	async retryErroredBackups(machineId: string): Promise<void> {
@@ -73,18 +69,16 @@ export class DrainingMachineRecoveryService {
 		);
 
 		await settleSequentially(sandboxes, async (sandbox) => {
-			const retryKey = backupRetryKey(sandbox.id);
-			if (await this.redis.exists(retryKey)) {
+			if (
+				!(await this.redisLockProvider.claim(
+					backupRetryKey(sandbox.id),
+					RETRY_COOLDOWN_SECONDS
+				))
+			) {
 				return;
 			}
 			try {
 				await this.backupRequests.setBackupPending(sandbox);
-				await this.redis.set(
-					retryKey,
-					COOLDOWN_MARKER,
-					'EX',
-					RETRY_COOLDOWN_SECONDS
-				);
 				this.logger.log(
 					`Retried backup for sandbox ${sandbox.id} on draining machine ${machineId}`
 				);
@@ -93,6 +87,7 @@ export class DrainingMachineRecoveryService {
 					`Failed to retry backup for sandbox ${sandbox.id} on draining machine ${machineId}`,
 					error
 				);
+				await this.redisLockProvider.releaseClaim(backupRetryKey(sandbox.id));
 			}
 		});
 	}
@@ -115,21 +110,18 @@ export class DrainingMachineRecoveryService {
 		}
 
 		await settleSequentially(sandboxes, async (sandbox) => {
-			const cooldownKey = recoverKey(sandbox.id);
-			if (await this.redis.exists(cooldownKey)) {
-				return;
-			}
 			await this.redisLockProvider.runExclusive(
 				getStateChangeLockKey(sandbox.id),
 				DRAINING_MIGRATION_LOCK_TTL_SECONDS,
 				async () => {
-					await this.recoverInPlace(sandbox, machine.id);
-					await this.redis.set(
-						cooldownKey,
-						COOLDOWN_MARKER,
-						'EX',
-						RETRY_COOLDOWN_SECONDS
-					);
+					if (
+						await this.redisLockProvider.claim(
+							recoverKey(sandbox.id),
+							RETRY_COOLDOWN_SECONDS
+						)
+					) {
+						await this.recoverInPlace(sandbox, machine.id);
+					}
 				}
 			);
 		});

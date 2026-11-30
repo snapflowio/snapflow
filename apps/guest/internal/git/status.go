@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -107,8 +108,9 @@ func (s *Service) gitOutput(ctx context.Context, args ...string) (string, bool) 
 	}
 	cmd := exec.CommandContext(ctx, gitExecutable, append([]string{"-C", s.WorkDir}, args...)...)
 	user.Configure(cmd)
-	out, exitCode, err := s.Reaper.CombinedOutput(cmd)
-	if err != nil || exitCode != 0 {
+	cmd.WaitDelay = common.PipeDrainTimeout
+	out, err := cmd.CombinedOutput()
+	if err != nil {
 		return "", false
 	}
 	return string(out), true

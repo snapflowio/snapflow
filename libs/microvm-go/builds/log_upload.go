@@ -23,11 +23,13 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 )
 
 const (
 	buildLogContentType       = "text/plain; charset=utf-8"
+	contentTypeHeader         = "Content-Type"
 	maximumUploadResponseSize = 64 << 10
 )
 
@@ -39,7 +41,10 @@ func uploadBuildLog(ctx context.Context, transfers transferpolicy.Policy, value 
 	if err != nil {
 		return fmt.Errorf("build log upload URL: %w", err)
 	}
+	transport := stallwatch.DefaultTransport()
+	transport.DisableKeepAlives = true
 	client := &http.Client{
+		Transport: stallwatch.Transport(transport),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return errors.New("build log upload redirects are not allowed")
 		},
@@ -53,7 +58,7 @@ func uploadBuildLog(ctx context.Context, transfers transferpolicy.Policy, value 
 	if err != nil {
 		return fmt.Errorf("create build log upload request: %w", err)
 	}
-	request.Header.Set("Content-Type", buildLogContentType)
+	request.Header.Set(contentTypeHeader, buildLogContentType)
 	response, err := client.Do(request)
 	if err != nil {
 		return fmt.Errorf("upload build log: %w", err)

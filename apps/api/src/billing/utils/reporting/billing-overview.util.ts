@@ -57,6 +57,7 @@ export function billingOverview(
 			warningThresholdBasisPoints:
 				inputs.budget?.warningThresholdBasisPoints ??
 				DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
+			observationDays: inputs.daily.length,
 		}),
 		admissionBlockers: blockers,
 		automaticPayments: inputs.automaticPayments

@@ -12,6 +12,7 @@ import { IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION } from '../constants/idempotency
 
 function canonicalValue(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(canonicalValue);
+	if (value instanceof Date) return value;
 	if (value !== null && typeof value === 'object') {
 		return Object.fromEntries(
 			Object.entries(value)

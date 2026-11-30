@@ -15,11 +15,11 @@ import {
 } from '@snapflow/toolbox-api-client/client';
 import {
 	fetchWithTimeout,
+	isRetryableStatus,
 	toSnapflowError,
 } from '#lib/api/client/api-client.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
-const SERVER_ERROR_STATUS = 500;
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
 
 export interface SandboxToolboxClient {
@@ -42,11 +42,7 @@ export function createToolboxClient(origin: string): Client {
 		})
 	);
 	client.interceptors.error.use((error, response) =>
-		toSnapflowError(
-			error,
-			response,
-			(status) => status === undefined || status >= SERVER_ERROR_STATUS
-		)
+		toSnapflowError(error, response, isRetryableStatus)
 	);
 	return client;
 }

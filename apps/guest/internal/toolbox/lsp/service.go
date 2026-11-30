@@ -12,8 +12,6 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
-
-	"github.com/snapflowio/guest/internal/childreap"
 )
 
 type serverKey struct {
@@ -23,13 +21,12 @@ type serverKey struct {
 
 type Service struct {
 	logger  *slog.Logger
-	reaper  *childreap.Reaper
 	mu      sync.Mutex
 	servers map[serverKey]*languageServer
 }
 
-func NewService(logger *slog.Logger, reaper *childreap.Reaper) *Service {
-	return &Service{logger: logger, reaper: reaper, servers: make(map[serverKey]*languageServer)}
+func NewService(logger *slog.Logger) *Service {
+	return &Service{logger: logger, servers: make(map[serverKey]*languageServer)}
 }
 
 func (s *Service) server(languageID, pathToProject string) (*languageServer, error) {
@@ -43,7 +40,7 @@ func (s *Service) server(languageID, pathToProject string) (*languageServer, err
 	if existing, ok := s.servers[key]; ok {
 		return existing, nil
 	}
-	created := newLanguageServer(languageID, spec, s.logger, s.reaper)
+	created := newLanguageServer(languageID, spec, s.logger)
 	s.servers[key] = created
 	return created, nil
 }

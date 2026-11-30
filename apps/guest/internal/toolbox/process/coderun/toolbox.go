@@ -26,6 +26,7 @@ const (
 	languageTypeScript      = "typescript"
 	nodeArgvPrelude         = "process.argv.splice(1, 1);\n"
 	encodedCodePlaceholder  = "{encoded_code}"
+	tsNodeIgnoredDiagnostic = 5107
 	matplotlibImportPattern = `(?m)^[^#]*(?:import\s+matplotlib|from\s+matplotlib|__import__\s*\(\s*['"]matplotlib['"]|importlib\.import_module\s*\(\s*['"]matplotlib['"]|loader\.load_module\s*\(\s*['"]matplotlib['"]|sys\.modules\[['"]matplotlib['"]\])`
 )
 
@@ -63,7 +64,7 @@ func typescriptRunCommand(code string, argv []string) string {
 	parts := []string{
 		`_f=/tmp/dtn_$$.ts`,
 		fmt.Sprintf(`printf '%%s' '%s' | base64 -d > "$_f"`, encodedCode),
-		fmt.Sprintf(`npm_config_loglevel=error npx ts-node -T --ignore-diagnostics 5107 -O '{"module":"CommonJS"}' "$_f" %s`, util.ShellQuoteJoin(argv)),
+		fmt.Sprintf(`npm_config_loglevel=error npx ts-node -T --ignore-diagnostics %d -O '{"module":"CommonJS"}' "$_f" %s`, tsNodeIgnoredDiagnostic, util.ShellQuoteJoin(argv)),
 		`_dtn_ec=$?`,
 		`rm -f "$_f"`,
 		`exit $_dtn_ec`,

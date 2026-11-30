@@ -7,14 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { RequestContext } from '@mikro-orm/core';
+import { RequestContext, raw } from '@mikro-orm/core';
 import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
-import {
-	ForbiddenException,
-	Injectable,
-	Logger,
-	NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
@@ -32,6 +27,8 @@ import { UpdateAuditLogInternalDto } from '../dto/update-audit-log-internal.dto'
 import { AuditLog } from '../entities/audit-log.entity';
 import type { AuditLogFilter } from '../types/audit-filter.types';
 
+const MERGE_AUDIT_METADATA_SQL = `coalesce("metadata", '{}'::jsonb) || ?::jsonb`;
+
 @Injectable()
 export class AuditService {
 	private readonly logger = new Logger(AuditService.name);
@@ -45,8 +42,7 @@ export class AuditService {
 
 	async createLog(createDto: CreateAuditLogInternalDto): Promise<AuditLog> {
 		const auditLog = new AuditLog(createDto);
-		this.entityManager.persist(auditLog);
-		await this.entityManager.flush();
+		await this.entityManager.fork().persist(auditLog).flush();
 		return auditLog;
 	}
 
@@ -63,41 +59,39 @@ export class AuditService {
 	async updateLog(
 		id: string,
 		updateDto: UpdateAuditLogInternalDto
-	): Promise<AuditLog> {
-		const auditLog = await this.entityManager.findOne(AuditLog, { id });
-		if (!auditLog) {
-			throw new NotFoundException(`Audit log with ID ${id} not found`);
-		}
-		if (auditLog.statusCode !== null) {
-			throw new ForbiddenException('Finalized audit logs are immutable.');
-		}
-
-		if (updateDto.statusCode) {
-			auditLog.statusCode = updateDto.statusCode;
-		}
-
-		if (updateDto.errorMessage) {
-			auditLog.errorMessage = updateDto.errorMessage;
-		}
-
-		if (updateDto.targetId) {
-			auditLog.targetId = updateDto.targetId;
-		}
-
-		if (updateDto.organizationId) {
-			auditLog.organizationId = updateDto.organizationId;
-		}
-
-		if (updateDto.metadata) {
-			auditLog.metadata = { ...auditLog.metadata, ...updateDto.metadata };
+	): Promise<void> {
+		const manager = this.entityManager.fork();
+		const updated = await manager.nativeUpdate(
+			AuditLog,
+			{ id, statusCode: null },
+			{
+				...(updateDto.statusCode ? { statusCode: updateDto.statusCode } : {}),
+				...(updateDto.errorMessage
+					? { errorMessage: updateDto.errorMessage }
+					: {}),
+				...(updateDto.targetId ? { targetId: updateDto.targetId } : {}),
+				...(updateDto.organizationId
+					? { organizationId: updateDto.organizationId }
+					: {}),
+				...(updateDto.metadata
+					? {
+							metadata: raw(MERGE_AUDIT_METADATA_SQL, [
+								JSON.stringify(updateDto.metadata),
+							]),
+						}
+					: {}),
+			}
+		);
+		if (updated === 0) {
+			throw new ForbiddenException(
+				`Audit log ${id} does not exist or is finalized and immutable.`
+			);
 		}
 
 		if (this.configService.get('audit.consoleLogEnabled')) {
+			const auditLog = await manager.findOneOrFail(AuditLog, { id });
 			this.logger.log(`AUDIT_ENTRY: ${JSON.stringify(auditLog)}`);
 		}
-
-		await this.entityManager.flush();
-		return auditLog;
 	}
 
 	getOrganizationLogs(

@@ -59,7 +59,7 @@ func mirrorConfiguration(cfg Config, verifier *access.Verifier) (*configuration.
 	builder := newConfigurationBuilder()
 	builder.withCache(blobDescriptorCache)
 	builder.withMirrorAccessControl(verifier)
-	builder.withProxy(dockerHubRemoteURL)
+	builder.withProxy(dockerHubRemoteURL, cfg.DockerHub)
 
 	switch cfg.Storage.Driver() {
 	case StorageDriverFilesystem:
@@ -140,8 +140,8 @@ func (cb *configurationBuilder) withMirrorAccessControl(verifier *access.Verifie
 	}
 }
 
-func (cb *configurationBuilder) withProxy(remoteURL string) {
-	cb.config.Proxy = configuration.Proxy{RemoteURL: remoteURL}
+func (cb *configurationBuilder) withProxy(remoteURL string, credentials DockerHubCredentials) {
+	cb.config.Proxy = configuration.Proxy{RemoteURL: remoteURL, Username: credentials.Username, Password: credentials.Password}
 }
 
 func (cb *configurationBuilder) withDeleteEnabled() {

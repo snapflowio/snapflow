@@ -39,7 +39,8 @@ const (
 
 	coordTypeScreen uint32 = 0
 
-	walkBudget = 20000
+	walkBudget      = 20000
+	a11yCallTimeout = 10 * time.Second
 
 	stateActive = 1
 
@@ -101,10 +102,6 @@ func atspiStateNames() []string {
 type accessibleRef struct {
 	Sender string
 	Path   dbus.ObjectPath
-}
-
-func (c *ComputerUse) connectA11y() (*dbus.Conn, error) {
-	return c.connectA11yContext(context.Background())
 }
 
 func (c *ComputerUse) connectA11yContext(ctx context.Context) (*dbus.Conn, error) {
@@ -179,7 +176,7 @@ func (c *ComputerUse) checkA11yAvailable(timeout time.Duration) bool {
 	if err != nil {
 		return false
 	}
-	_, err = getChildrenContext(ctx, conn, atspiRegistryBus, atspiRootPath)
+	_, err = getChildren(ctx, conn, atspiRegistryBus, atspiRootPath)
 	return err == nil
 }
 

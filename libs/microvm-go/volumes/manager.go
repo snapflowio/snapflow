@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/layout"
 )
@@ -158,6 +160,9 @@ func (m *Manager) Attach(ctx context.Context, volumeID string, request AttachReq
 	diskPath, err := m.store.Attach(ctx, volumeID)
 	if err != nil {
 		return MountedVolume{}, fmt.Errorf("attach %s volume device: %w", m.store.Kind(), err)
+	}
+	if err := ext4.EnsureJournal(ctx, diskPath); err != nil {
+		slog.WarnContext(ctx, "could not add a journal to the detached volume filesystem", "volume_id", volumeID, "error", err)
 	}
 	volume.Generation = request.Generation
 	volume.Attachment = attachment

@@ -7,21 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { FundingEvents } from '../../billing/constants/funding.constants';
+import { REALTIME_TOPIC, type RealtimeTopic } from '@snapflow/contracts';
 import type { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { MachineEvents } from '../../machine/constants/machine-events.constants';
 import { MachineDto } from '../../machine/dto/machine.dto';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
-import { SnapshotEvents } from '../../snapshot/constants/snapshot-events.constants';
 import { SnapshotDto } from '../../snapshot/dto/snapshot.dto';
 import { SnapshotState } from '../../snapshot/enums/snapshot-state.enum';
-import { VolumeEvents } from '../../volume/constants/volume-events.constants';
 import { VolumeDto } from '../../volume/dto/volume.dto';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
 import { NOTIFICATION_ROOM_PREFIXES } from '../constants/notification.constants';
@@ -69,7 +65,7 @@ export abstract class NotificationEmitter {
 	emitSandboxCreated(sandbox: SandboxDto): void {
 		this.emitToOrganization(
 			sandbox.organizationId,
-			SandboxEvents.CREATED,
+			REALTIME_TOPIC.SANDBOX_CREATED,
 			sandbox
 		);
 	}
@@ -81,7 +77,7 @@ export abstract class NotificationEmitter {
 	): void {
 		this.emitToOrganization(
 			sandbox.organizationId,
-			SandboxEvents.STATE_UPDATED,
+			REALTIME_TOPIC.SANDBOX_STATE_UPDATED,
 			{
 				sandbox,
 				oldState,
@@ -97,7 +93,7 @@ export abstract class NotificationEmitter {
 	): void {
 		this.emitToOrganization(
 			sandbox.organizationId,
-			SandboxEvents.DESIRED_STATE_UPDATED,
+			REALTIME_TOPIC.SANDBOX_DESIRED_STATE_UPDATED,
 			{
 				sandbox,
 				oldDesiredState,
@@ -112,7 +108,7 @@ export abstract class NotificationEmitter {
 	): void {
 		this.emitToOrganization(
 			sandbox.organizationId,
-			SandboxEvents.PRICE_INCREASE_SCHEDULED,
+			REALTIME_TOPIC.SANDBOX_PRICE_INCREASE_SCHEDULED,
 			{
 				sandbox,
 				placementPriceId: event.placementPriceId,
@@ -124,17 +120,21 @@ export abstract class NotificationEmitter {
 	}
 
 	emitFundingNotice(event: FundingNoticeEvent): void {
-		this.emitToOrganization(event.organizationId, FundingEvents.NOTICE, {
-			noticeId: event.noticeId,
-			observedAt: event.observedAt,
-			...event.notice,
-		});
+		this.emitToOrganization(
+			event.organizationId,
+			REALTIME_TOPIC.FUNDING_NOTICE,
+			{
+				noticeId: event.noticeId,
+				observedAt: event.observedAt,
+				...event.notice,
+			}
+		);
 	}
 
 	emitSnapshotCreated(snapshot: SnapshotDto): void {
 		this.emitToOrganization(
 			snapshot.organizationId,
-			SnapshotEvents.CREATED,
+			REALTIME_TOPIC.SNAPSHOT_CREATED,
 			snapshot
 		);
 	}
@@ -146,7 +146,7 @@ export abstract class NotificationEmitter {
 	): void {
 		this.emitToOrganization(
 			snapshot.organizationId,
-			SnapshotEvents.STATE_UPDATED,
+			REALTIME_TOPIC.SNAPSHOT_STATE_UPDATED,
 			{
 				snapshot,
 				oldState,
@@ -158,7 +158,7 @@ export abstract class NotificationEmitter {
 	emitSnapshotRemoved(snapshot: SnapshotDto): void {
 		this.emitToOrganization(
 			snapshot.organizationId,
-			SnapshotEvents.REMOVED,
+			REALTIME_TOPIC.SNAPSHOT_REMOVED,
 			snapshot
 		);
 	}
@@ -166,7 +166,7 @@ export abstract class NotificationEmitter {
 	emitVolumeCreated(volume: VolumeDto): void {
 		this.emitToOrganization(
 			volume.organizationId,
-			VolumeEvents.CREATED,
+			REALTIME_TOPIC.VOLUME_CREATED,
 			volume
 		);
 	}
@@ -176,17 +176,21 @@ export abstract class NotificationEmitter {
 		oldState: VolumeState,
 		newState: VolumeState
 	): void {
-		this.emitToOrganization(volume.organizationId, VolumeEvents.STATE_UPDATED, {
-			volume,
-			oldState,
-			newState,
-		});
+		this.emitToOrganization(
+			volume.organizationId,
+			REALTIME_TOPIC.VOLUME_STATE_UPDATED,
+			{
+				volume,
+				oldState,
+				newState,
+			}
+		);
 	}
 
 	emitVolumeLastUsedAtUpdated(volume: VolumeDto): void {
 		this.emitToOrganization(
 			volume.organizationId,
-			VolumeEvents.LAST_USED_AT_UPDATED,
+			REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED,
 			volume
 		);
 	}
@@ -194,7 +198,7 @@ export abstract class NotificationEmitter {
 	emitMachineCreated(machine: MachineDto): void {
 		this.emitToOrganization(
 			machine.organizationId,
-			MachineEvents.CREATED,
+			REALTIME_TOPIC.MACHINE_CREATED,
 			machine
 		);
 	}
@@ -206,7 +210,7 @@ export abstract class NotificationEmitter {
 	): void {
 		this.emitToOrganization(
 			machine.organizationId,
-			MachineEvents.STATE_UPDATED,
+			REALTIME_TOPIC.MACHINE_STATE_UPDATED,
 			{
 				machine,
 				oldState,
@@ -218,7 +222,7 @@ export abstract class NotificationEmitter {
 	emitMachineUnschedulableUpdated(machine: MachineDto): void {
 		this.emitToOrganization(
 			machine.organizationId,
-			MachineEvents.UNSCHEDULABLE_UPDATED,
+			REALTIME_TOPIC.MACHINE_UNSCHEDULABLE_UPDATED,
 			machine
 		);
 	}
@@ -241,7 +245,7 @@ export abstract class NotificationEmitter {
 
 	private emitToOrganization(
 		organizationId: string | null | undefined,
-		event: string,
+		event: RealtimeTopic,
 		payload: unknown
 	): void {
 		if (!organizationId) return;

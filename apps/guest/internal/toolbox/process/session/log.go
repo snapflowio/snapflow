@@ -13,6 +13,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
@@ -32,6 +33,7 @@ const (
 // @Param			commandId	path		string						true	"Command ID"
 // @Param			follow		query		boolean						false	"Follow logs in real-time (WebSocket only)"
 // @Success		200			{object}	SessionCommandLogsResponse	"Log content"
+// @Header			200			{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/{sessionId}/command/{commandId}/logs [get]
 // @id				GetSessionCommandLogs
 func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
@@ -44,6 +46,7 @@ func (s *SessionController) GetSessionCommandLogs(c *echo.Context) error {
 // @Produce		json
 // @Param			follow	query		boolean						false	"Follow logs in real-time (WebSocket only)"
 // @Success		200		{object}	SessionCommandLogsResponse	"Entrypoint log content"
+// @Header			200		{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/entrypoint/logs [get]
 // @id				GetEntrypointLogs
 func (s *SessionController) GetEntrypointLogs(c *echo.Context) error {
@@ -54,10 +57,11 @@ func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandI
 	if c.Request().Header.Get(upgradeHeader) == websocketUpgrade {
 		return s.streamLogs(c, sessionID, commandID)
 	}
-	output, err := s.sessions.CommandLog(sessionID, commandID)
+	output, truncated, err := s.sessions.CommandLog(sessionID, commandID)
 	if err != nil {
 		return err
 	}
+	common.MarkTruncated(c.Response().Header(), truncated)
 	stdout, stderr := session.Split(output)
 	return c.JSON(http.StatusOK, SessionCommandLogsResponse{
 		Output: string(output),

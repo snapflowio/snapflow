@@ -22,8 +22,6 @@ import (
 
 const (
 	fetchDesiredStateOperation      = "fetch machine desired state"
-	desiredStateReadMargin          = 10 * time.Second
-	desiredStateReadTimeout         = LongPollWait + desiredStateReadMargin
 	minimumDesiredStateReadInterval = 250 * time.Millisecond
 	entityTagQuote                  = `"`
 	desiredStateComponent           = "desired_state"
@@ -90,7 +88,7 @@ func (desired *DesiredState) Read(ctx context.Context) (*apiclient.MachineDesire
 }
 
 func (desired *DesiredState) Refresh(ctx context.Context) error {
-	readContext, cancel := context.WithTimeout(ctx, desiredStateReadTimeout)
+	readContext, cancel := context.WithTimeout(ctx, LongPollTimeout)
 	defer cancel()
 	params := &apiclient.GetMachineDesiredStateParams{}
 	if desired.revision != "" {

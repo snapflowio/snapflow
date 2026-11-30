@@ -33,6 +33,7 @@ clusterIssuer: letsencrypt
 email:
   from: ""
   replyTo: ""
+  requestTimeoutMs: 10000
 
 settlement:
   chainId: ""
@@ -92,10 +93,14 @@ database:
   connectionTimeoutMs: 30000
   migrationLockTimeoutMs: 5000
   migrationStatementTimeoutMs: 300000
+  statementTimeoutMs: 30000
+  idleInTransactionTimeoutMs: 60000
+  lockTimeoutMs: 10000
 
 redis:
   service: snapflow-redis
   secret: snapflow-redis
+  commandTimeoutMs: 2000
 
 objectStorage:
   endpoint: ""
@@ -138,6 +143,8 @@ api:
   replicas: 1
   logLevel: info
   sqlLogLevel: warn
+  keepAliveTimeoutMs: 95000
+  headersTimeoutMs: 96000
   geoIpDatabasePath: /opt/snapflow/geoip/dbip-city-lite.mmdb
   resources:
     requests:
@@ -158,7 +165,8 @@ worker:
 snapshotManager:
   garbageCollection:
     interval: 24h
-    gracePeriod: 2h
+    gracePeriod: 24h
+  dockerHubCredentials: false
   resources:
     requests:
       cpu: 100m
@@ -169,6 +177,8 @@ snapshotManager:
 edge:
   stateDirectory: /var/lib/snapflow/edge
   healthPath: /.well-known/snapflow-edge/health
+  passthroughIdleTimeoutSeconds: 600
+  terminationGracePeriodSeconds: 55
   resources:
     requests:
       cpu: 250m
@@ -185,6 +195,9 @@ origin:
   upstream: traefik.kube-system.svc.cluster.local:8445
   replicas: 2
   healthPort: 8080
+  streamIdleTimeoutSeconds: 600
+  drainTimeoutSeconds: 25
+  terminationGracePeriodSeconds: 30
   resources:
     requests:
       cpu: 50m

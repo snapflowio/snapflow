@@ -13,7 +13,8 @@
 		"linkDirectory": false
 	},
 	"exports": {
-		".": "./src/index.js"
+		".": "./src/index.js",
+		"./turnstile": "./src/turnstile.js"
 	},
 	"dependencies": {
 		"@noble/curves": "catalog:",

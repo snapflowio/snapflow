@@ -16,12 +16,14 @@ import {
 	ManyToOne,
 	PrimaryKey,
 	Property,
+	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { BILLING_COLUMN_LENGTH } from '../../billing/constants/billing.constants';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { MACHINE_USAGE_NUMERIC_PRECISION } from '../../machine/constants/machine-usage.constants';
 import { Machine } from '../../machine/entities/machine.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
+import { OPEN_SPOT_CHECK_STATES } from '../constants/spot-check.constants';
 import { SpotCheckState } from '../enums/spot-check-state.enum';
 
 const nullableTimestampColumn = (fieldName: string) =>
@@ -53,6 +55,11 @@ const nullableBytesColumn = (fieldName: string) =>
 @Index({
 	name: 'IDX_machine_spot_check_sandbox',
 	properties: ['sandboxId'],
+})
+@Unique({
+	name: 'UQ_machine_spot_check_open',
+	properties: ['machineId'],
+	where: `"state" in (${sqlValueList(OPEN_SPOT_CHECK_STATES)})`,
 })
 @Check({
 	name: 'CHK_machine_spot_check_state',

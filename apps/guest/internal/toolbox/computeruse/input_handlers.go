@@ -140,6 +140,17 @@ func WrapWindowsHandler(fn func() (*plugin.WindowsResponse, error)) echo.Handler
 	return call(fn)
 }
 
+// @Summary		Get computer use status
+// @Description	Get the status of the computer use system; while the plugin is not ready it reports loading, unavailable or error instead of failing
+// @Tags			Computer use
+// @Produce		json
+// @Success		200	{object}	plugin.ComputerUseStatusResponse
+// @Router			/computeruse/status [get]
+// @id				GetComputerUseSystemStatus
+func WrapStatusHandler(fn func() (*plugin.ComputerUseStatusResponse, error)) echo.HandlerFunc {
+	return call(fn)
+}
+
 func errorBody(message string) map[string]any {
 	return map[string]any{"error": message}
 }

@@ -75,6 +75,12 @@ func deadlineExceeded() Classification {
 	}
 }
 
+func operationDeadlineExceeded() Classification {
+	return Classification{
+		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_DEADLINE_EXCEEDED, Phase: PhaseUnknown,
+	}
+}
+
 func cancelled() Classification {
 	return Classification{
 		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_CANCELLED, Phase: PhaseUnknown, Retryable: true,
@@ -165,10 +171,12 @@ func Classify(err error) Classification {
 	switch {
 	case err == nil:
 		return Succeeded()
-	case errors.Is(err, context.Canceled):
-		return cancelled()
+	case errors.Is(err, ErrOperationDeadline):
+		return operationDeadlineExceeded()
 	case errors.Is(err, context.DeadlineExceeded):
 		return deadlineExceeded()
+	case errors.Is(err, context.Canceled):
+		return cancelled()
 	}
 	var failure ConvergenceFailure
 	if errors.As(err, &failure) && failure.Result != nil {

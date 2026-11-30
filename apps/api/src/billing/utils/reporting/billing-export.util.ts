@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { CsvRow } from '@snapflow/contracts';
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
-import type { CsvRow } from '../../../common/utils/csv.util';
 import { decimalScale } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import {

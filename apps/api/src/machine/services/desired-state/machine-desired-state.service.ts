@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { toJsonString } from '@bufbuild/protobuf';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { MachineDesiredStateSchema } from '@snapflow/machine-proto';
@@ -23,6 +22,7 @@ import {
 	type DesiredSandboxRecord,
 	machineDesiredStateDocument,
 } from '../../utils/desired-state/machine-desired-state.util';
+import { encodeMachineMessage } from '../../utils/proto/machine-message.util';
 import { MachineSessionService } from '../connection/machine-session.service';
 import { DesiredSnapshotSetService } from './desired-snapshot-set.service';
 
@@ -110,7 +110,7 @@ export class MachineDesiredStateService {
 			});
 			return {
 				digest: document.digest,
-				document: toJsonString(MachineDesiredStateSchema, document),
+				document: encodeMachineMessage(MachineDesiredStateSchema, document),
 			};
 		});
 	}

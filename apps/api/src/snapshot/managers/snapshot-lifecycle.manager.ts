@@ -10,7 +10,10 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import {
+	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_MINUTE,
+} from '../../common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
@@ -40,6 +43,10 @@ const SNAPSHOT_STATE_WORKER_LOCK_TTL_SECONDS = 10 * 60;
 const PUBLICATION_TIMEOUT_MS = 60 * MILLISECONDS_PER_MINUTE;
 const PUBLICATION_TIMEOUT_REASON =
 	'Timeout publishing snapshot on its initial machine';
+const PLACEMENT_TIMEOUT_HOURS = 6;
+const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
+const PLACEMENT_TIMEOUT_REASON =
+	'No machine became available to create the snapshot';
 const CREATING_STATES = [
 	SnapshotState.PENDING,
 	SnapshotState.PULLING,
@@ -137,7 +144,10 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 
 	private async start(snapshot: Snapshot): Promise<void> {
 		const machine = await this.initialMachine(snapshot);
-		if (!machine) return;
+		if (!machine) {
+			await this.awaitPlacement(snapshot);
+			return;
+		}
 		if (snapshot.buildInfo) {
 			await this.updateState(snapshot, SnapshotState.BUILDING);
 			try {
@@ -156,6 +166,16 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		}
 		await this.updateState(snapshot, SnapshotState.PULLING);
 		await this.publication.publish(snapshot, machine);
+	}
+
+	private async awaitPlacement(snapshot: Snapshot): Promise<void> {
+		if (
+			millisecondsBetween(snapshot.createdAt, new Date()) > PLACEMENT_TIMEOUT_MS
+		) {
+			await this.fail(snapshot, SnapshotState.ERROR, PLACEMENT_TIMEOUT_REASON);
+			return;
+		}
+		await this.snapshotRepository.update(snapshot.id, { updateData: {} });
 	}
 
 	private async initialMachine(snapshot: Snapshot): Promise<Machine | null> {

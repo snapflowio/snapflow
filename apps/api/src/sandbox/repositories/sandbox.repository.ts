@@ -83,6 +83,16 @@ interface InsertOptions {
 	runtimeIntent?: (machineId: string) => Promise<SandboxRuntimeIntent>;
 }
 
+function updateStamp(
+	previous: Pick<Sandbox, 'state'>,
+	next: Pick<Sandbox, 'state'>
+): Partial<Pick<Sandbox, 'updatedAt' | 'stateChangedAt'>> {
+	const now = new Date();
+	return next.state === previous.state
+		? { updatedAt: now }
+		: { updatedAt: now, stateChangedAt: now };
+}
+
 @Injectable()
 export class SandboxRepository {
 	constructor(
@@ -151,6 +161,9 @@ export class SandboxRepository {
 		}
 		if (!sandbox.updatedAt) {
 			sandbox.updatedAt = now;
+		}
+		if (!sandbox.stateChangedAt) {
+			sandbox.stateChangedAt = sandbox.createdAt;
 		}
 
 		sandbox.assertValid();
@@ -293,9 +306,11 @@ export class SandboxRepository {
 					const nextSandbox = { ...previousSandbox, ...changes };
 					assertSandboxDesiredStateAcceptsState(nextSandbox);
 					assertAbuseHoldAllowsStart(previousSandbox, nextSandbox);
-					Object.assign(changes, getSandboxInvariantChanges(nextSandbox), {
-						updatedAt: new Date(),
-					});
+					Object.assign(
+						changes,
+						getSandboxInvariantChanges(nextSandbox),
+						updateStamp(previousSandbox, nextSandbox)
+					);
 					await this.persistGuardedUpdate(
 						entityManager,
 						sandbox.id,
@@ -330,9 +345,10 @@ export class SandboxRepository {
 			updateData: Partial<Sandbox>;
 			whereCondition: FilterQuery<Sandbox>;
 			runtimeIntent?: SandboxRuntimeIntent;
+			assertLocked?: (manager: EntityManager) => Promise<void>;
 		}
 	): Promise<Sandbox> {
-		const { updateData, whereCondition, runtimeIntent } = params;
+		const { updateData, whereCondition, runtimeIntent, assertLocked } = params;
 
 		const result = await this.entityManager.transactional(
 			async (entityManager) => {
@@ -345,6 +361,7 @@ export class SandboxRepository {
 				if (!sandbox) {
 					throw new SandboxConflictException();
 				}
+				if (assertLocked) await assertLocked(entityManager);
 
 				const previousSandbox = { ...sandbox };
 				Object.assign(sandbox, updateData);
@@ -357,7 +374,7 @@ export class SandboxRepository {
 				sandbox.assertValid();
 				assertAbuseHoldAllowsStart(previousSandbox, sandbox);
 				sandbox.enforceInvariants();
-				sandbox.updatedAt = new Date();
+				Object.assign(sandbox, updateStamp(previousSandbox, sandbox));
 				await this.synchronizeUpdatedSandbox(
 					entityManager,
 					sandbox,

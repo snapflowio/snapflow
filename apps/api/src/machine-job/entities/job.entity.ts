@@ -25,6 +25,7 @@ import { JobProjectionStatus } from '../enums/job-projection-status.enum';
 import { JobStatus } from '../enums/job-status.enum';
 import { BACKUP_JOB_TYPES, JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
+import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
 import type { JobExecutionResult } from '../types/job-execution-result.types';
 
 const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
@@ -139,6 +140,14 @@ export class Job {
 		nullable: true,
 	})
 	payload: string | null;
+
+	@Property({
+		type: 'json',
+		columnType: 'jsonb',
+		fieldName: 'registrySources',
+		nullable: true,
+	})
+	registrySources: JobRegistrySources | null;
 
 	@Property({
 		type: 'string',
@@ -342,6 +351,7 @@ export class Job {
 		resourceId: string;
 		assignmentGeneration?: number | null;
 		payload?: string | null;
+		registrySources?: JobRegistrySources | null;
 		traceContext?: TraceContext | null;
 	}) {
 		if (!params) return;
@@ -354,6 +364,7 @@ export class Job {
 		this.resourceId = params.resourceId;
 		this.assignmentGeneration = params.assignmentGeneration ?? null;
 		this.payload = params.payload || null;
+		this.registrySources = params.registrySources ?? null;
 		this.resultMetadata = null;
 		this.executionResult = null;
 		this.availableAt = new Date();

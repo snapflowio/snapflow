@@ -16,7 +16,7 @@ import (
 
 	"github.com/gliderlabs/ssh"
 	"github.com/pkg/sftp"
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -54,14 +54,14 @@ func (s *Server) sftpHandler(session ssh.Session) {
 	cmd.Stdin = session
 	cmd.Stdout = session
 	cmd.Stderr = session.Stderr()
-	cmd.WaitDelay = childreap.PipeDrainTimeout
+	cmd.WaitDelay = common.PipeDrainTimeout
 	user.Configure(cmd)
 	if err := cmd.Start(); err != nil {
 		s.logger.Error("Failed to start the SFTP server", "error", err)
 		s.reportExit(session, genericFailureExitStatus)
 		return
 	}
-	exitCode, err := s.reaper.Wait(cmd)
+	exitCode, err := common.ExitCode(cmd.Wait())
 	if err != nil {
 		s.logger.Error("SFTP server completed with error", "exitCode", exitCode, "error", err)
 	}

@@ -8,7 +8,12 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { buildContextObjectKey } from '../constants/build-context.constants';
+import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { addMilliseconds } from '../../common/utils/time.util';
+import {
+	BUILD_CONTEXT_REUPLOAD_AGE_DAYS,
+	buildContextObjectKey,
+} from '../constants/build-context.constants';
 import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from '../constants/object-storage-credential.constants';
 import type { BuildContextUploadsDto } from '../dto/build-context-upload.dto';
 import {
@@ -33,7 +38,11 @@ export class BuildContextUploadService {
 			key: buildContextObjectKey(organizationId, hash),
 		}));
 		const existing = await this.objectStorage.existingObjects(
-			targets.map(({ key }) => key)
+			targets.map(({ key }) => key),
+			addMilliseconds(
+				new Date(),
+				-BUILD_CONTEXT_REUPLOAD_AGE_DAYS * MILLISECONDS_PER_DAY
+			)
 		);
 		const missingKeys = targets
 			.map(({ key }) => key)

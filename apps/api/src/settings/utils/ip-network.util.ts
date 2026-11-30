@@ -7,21 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { isIPv4, isIPv6 } from 'node:net';
+import { isIPv4 } from 'node:net';
+import {
+	CIDR_SEPARATOR,
+	IP_FAMILY,
+} from '../../common/constants/ip-network.constants';
+import { type IpNetwork, parseCidr } from '../../common/utils/ip-address.util';
 
-const PREFIX_SEPARATOR = '/';
 const IPV4_SEPARATOR = '.';
 const IPV6_SEPARATOR = ':';
 const IPV6_ELISION = '::';
-const IPV4_BYTES = 4;
 const IPV6_GROUPS = 8;
 const BITS_PER_BYTE = 8;
 const BYTES_PER_IPV6_GROUP = 2;
 const HEXADECIMAL = 16;
 const BYTE_MASK = 0xff;
-const IP_VERSION_4 = 4;
-const IP_VERSION_6 = 6;
-const DECIMAL_PREFIX_PATTERN = /^\d{1,3}$/;
 
 function ipv4Bytes(address: string): number[] {
 	return address.split(IPV4_SEPARATOR).map(Number);
@@ -46,27 +46,15 @@ function ipv6Bytes(address: string): number[] {
 	return [...leading, ...new Array<number>(elided).fill(0), ...trailing];
 }
 
-function addressBytes(address: string): number[] | null {
-	if (isIPv4(address)) return ipv4Bytes(address);
-	if (isIPv6(address)) return ipv6Bytes(address);
-	return null;
+function addressBytes({ address, family }: IpNetwork): number[] {
+	return family === IP_FAMILY.V4 ? ipv4Bytes(address) : ipv6Bytes(address);
 }
 
 export function parseIpNetwork(value: string): string {
-	const [address, prefix, ...extra] = value.split(PREFIX_SEPARATOR);
-	const bytes = addressBytes(address);
-	const bits = Number(prefix);
-	if (
-		!bytes ||
-		extra.length > 0 ||
-		!DECIMAL_PREFIX_PATTERN.test(prefix ?? '') ||
-		bits > bytes.length * BITS_PER_BYTE
-	) {
-		throw new Error(`${value} is not an address/prefix network`);
-	}
-	bytes.forEach((byte, index) => {
+	const network = parseCidr(value);
+	addressBytes(network).forEach((byte, index) => {
 		const networkBits = Math.min(
-			Math.max(bits - index * BITS_PER_BYTE, 0),
+			Math.max(network.prefix - index * BITS_PER_BYTE, 0),
 			BITS_PER_BYTE
 		);
 		const hostMask = BYTE_MASK >> networkBits;
@@ -74,6 +62,5 @@ export function parseIpNetwork(value: string): string {
 			throw new Error(`${value} has host bits set; use its network address`);
 		}
 	});
-	const version = bytes.length === IPV4_BYTES ? IP_VERSION_4 : IP_VERSION_6;
-	return `${version}:${bytes.join(IPV4_SEPARATOR)}/${bits}`;
+	return `${network.family}:${network.address}${CIDR_SEPARATOR}${network.prefix}`;
 }

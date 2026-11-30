@@ -47,7 +47,6 @@ func ProbeIsolation(ctx context.Context, config Config, public []netip.Addr) (ou
 	if err := removeProbeLeftovers(); err != nil {
 		return nil, err
 	}
-	config.Enabled = true
 	manager := NewManager(config)
 	cleanup := cleanupStack{netrules.RemoveHost}
 	defer func() { err = errors.Join(err, cleanup.run()) }()

@@ -33,7 +33,7 @@ interface CreateVolumeModalProps {
 <script lang="ts">
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { createVolumeMutationOptions } from '#lib/api/volumes.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import { formSubmitHandler } from '#lib/components/form/submit.ts';
@@ -45,15 +45,16 @@ import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.sve
 let { open = $bindable(false) }: CreateVolumeModalProps = $props();
 
 const createVolume = createMutation(() => createVolumeMutationOptions());
+const volumeCreation = new IdempotentSubmission();
 const form = createAppForm(() => ({
 	defaultValues: { name: '', sizeGiB: String(DEFAULT_VOLUME_SIZE_GIB) },
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: createVolumeSchema },
 	onSubmit: async ({ value }) => {
-		await createVolume.mutateAsync({
-			body: { name: value.name.trim(), sizeGiB: Number(value.sizeGiB) },
-			headers: idempotencyHeaders(),
-		});
+		const body = { name: value.name.trim(), sizeGiB: Number(value.sizeGiB) };
+		await volumeCreation.send(body, (headers) =>
+			createVolume.mutateAsync({ body, headers })
+		);
 		close();
 	},
 }));

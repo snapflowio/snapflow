@@ -28,9 +28,10 @@ export class DeterministicHmacService implements OnModuleDestroy {
 	}
 
 	deriveCandidates(domain: string, subject: string): readonly string[] {
-		return [...this.keys.keys()].map((keyId) =>
-			this.deriveWithKey(keyId, domain, subject)
-		);
+		return [
+			this.currentKeyId,
+			...[...this.keys.keys()].filter((keyId) => keyId !== this.currentKeyId),
+		].map((keyId) => this.deriveWithKey(keyId, domain, subject));
 	}
 
 	private deriveWithKey(

@@ -94,7 +94,7 @@ func (s *PTYSession) start() error {
 }
 
 func (s *PTYSession) awaitExit(cmd *exec.Cmd) {
-	exitCode, err := s.reaper.Reap(cmd)
+	exitCode, err := common.ExitCode(cmd.Wait())
 	if err != nil {
 		exitCode = processFailure
 	}

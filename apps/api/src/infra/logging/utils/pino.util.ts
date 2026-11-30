@@ -8,16 +8,28 @@
  */
 
 import pino, { TransportSingleOptions } from 'pino';
+import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
+import { CustomHeaders } from '../../../common/constants/header.constants';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
+import { CLOUDFLARE_WEBHOOK_AUTH_HEADER } from '../../../custom-domain/constants/custom-domain.constants';
+import { MACHINE_PROOF_HEADER } from '../../../machine/constants/machine-session.constants';
+import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
 
 const REDACTED_LOG_VALUE = '[Redacted]';
+const SENSITIVE_REQUEST_HEADERS = [
+	'authorization',
+	'cookie',
+	'proxy-authorization',
+	MACHINE_PROOF_HEADER,
+	API_KEY_HEADER,
+	EDGE_SESSION_HEADER.token,
+	CLOUDFLARE_WEBHOOK_AUTH_HEADER,
+	CustomHeaders.DEVELOPMENT_ENROLLMENT_SECRET.name,
+];
 const SENSITIVE_HTTP_LOG_PATHS = [
-	'req.headers.authorization',
-	'req.headers.cookie',
-	'req.headers.dpop',
-	'req.headers["proxy-authorization"]',
-	'req.headers["x-api-key"]',
-	'req.headers["x-snapflow-edge-session-token"]',
+	...SENSITIVE_REQUEST_HEADERS.map(
+		(header) => `req.headers[${JSON.stringify(header.toLowerCase())}]`
+	),
 	'req.body',
 	'res.body',
 	'res.headers["set-cookie"]',

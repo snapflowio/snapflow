@@ -18,3 +18,14 @@ export function isSuspensionActive(
 		(organization.suspendedUntil === null || organization.suspendedUntil > now)
 	);
 }
+
+export function activeSuspensionFilter(now: Date) {
+	return {
+		suspended: true,
+		$or: [{ suspendedUntil: null }, { suspendedUntil: { $gt: now } }],
+	};
+}
+
+export function inactiveSuspensionFilter(now: Date) {
+	return { $or: [{ suspended: false }, { suspendedUntil: { $lte: now } }] };
+}

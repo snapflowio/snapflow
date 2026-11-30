@@ -10,11 +10,18 @@ package state
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 )
 
-const schemaVersion = 7
+const baselineSchemaVersion = 7
+
+func schemaMigrations() [][]string {
+	return [][]string{}
+}
+
+func latestSchemaVersion() int {
+	return baselineSchemaVersion + len(schemaMigrations())
+}
 
 func schemaStatements() []string {
 	return append(workloadSchemaStatements(), billingSchemaStatements()...)
@@ -124,41 +131,30 @@ func initializeSchema(ctx context.Context, connection *sql.DB) error {
 	if err := connection.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return fmt.Errorf("inspect Snapflow database schema version: %w", err)
 	}
-	switch version {
-	case schemaVersion:
+	latest := latestSchemaVersion()
+	var statements []string
+	switch {
+	case version == latest:
 		return nil
-	case 0:
-		return createSchema(ctx, connection)
-	default:
-		return fmt.Errorf("the Snapflow database schema version %d is not supported (want %d); reset the machine state", version, schemaVersion)
+	case version == 0:
+		statements = schemaStatements()
+		version = baselineSchemaVersion
+	case version < baselineSchemaVersion || version > latest:
+		return fmt.Errorf("the Snapflow database schema version %d is not supported (want %d through %d); reset the machine state",
+			version, baselineSchemaVersion, latest)
 	}
-}
-
-func createSchema(ctx context.Context, connection *sql.DB) (resultErr error) {
-	transaction, err := connection.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin Snapflow database schema: %w", err)
+	for _, migration := range schemaMigrations()[version-baselineSchemaVersion:] {
+		statements = append(statements, migration...)
 	}
-	committed := false
-	defer func() {
-		if committed {
-			return
+	return inTransaction(ctx, connection, "Snapflow database schema", func(transaction *sql.Tx) error {
+		for _, statement := range statements {
+			if _, err := transaction.ExecContext(ctx, statement); err != nil {
+				return fmt.Errorf("apply Snapflow database schema: %w", err)
+			}
 		}
-		if rollbackErr := transaction.Rollback(); rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("rollback Snapflow database schema: %w", rollbackErr))
+		if _, err := transaction.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", latest)); err != nil {
+			return fmt.Errorf("record Snapflow database schema version: %w", err)
 		}
-	}()
-	for _, statement := range schemaStatements() {
-		if _, err := transaction.ExecContext(ctx, statement); err != nil {
-			return fmt.Errorf("create Snapflow database schema: %w", err)
-		}
-	}
-	if _, err := transaction.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", schemaVersion)); err != nil {
-		return fmt.Errorf("record Snapflow database schema version: %w", err)
-	}
-	if err := transaction.Commit(); err != nil {
-		return fmt.Errorf("commit Snapflow database schema: %w", err)
-	}
-	committed = true
-	return nil
+		return nil
+	})
 }

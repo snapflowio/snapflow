@@ -9,16 +9,17 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { TimestampIdCursor } from '../../common/utils/pagination/timestamp-id-cursor.util';
+import type { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS } from '../constants/machine-usage.constants';
 
-export interface ReportablePlacementRow {
-	placementId: string;
-	sandboxId: string;
-	assignmentGeneration: number;
-	fencingToken: string;
+export type ReportablePlacementRow = Pick<
+	SandboxPlacement,
+	'sandboxId' | 'assignmentGeneration' | 'fencingToken'
+> & {
+	placementId: SandboxPlacement['id'];
 	placedAt: unknown;
 	releasedAt: unknown;
-}
+};
 
 const CURSOR_PREDICATE =
 	'AND (placement."placedAt" > ? OR (placement."placedAt" = ? AND placement.id > ?))';

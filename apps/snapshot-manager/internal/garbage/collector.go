@@ -17,6 +17,11 @@ import (
 	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
+const (
+	deferredRetryDelay   = time.Minute
+	maximumDeferredTries = 30
+)
+
 type Collector struct {
 	storage  configuration.Storage
 	gate     *sync.RWMutex
@@ -41,21 +46,43 @@ func (collector *Collector) Run(ctx context.Context) error {
 	}
 	ticker := time.NewTicker(collector.schedule.Interval)
 	defer ticker.Stop()
+	retry := time.NewTimer(collector.schedule.Interval)
+	retry.Stop()
+	defer retry.Stop()
+	deferred := 0
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
+		case <-retry.C:
 		}
+		if !collector.acquire(ctx, deferred) {
+			deferred++
+			retry.Reset(deferredRetryDelay)
+			continue
+		}
+		deferred = 0
+		retry.Stop()
 		collector.collectAndReport(ctx, opened)
 	}
 }
 
-func (collector *Collector) collectAndReport(ctx context.Context, opened registrystore.Store) {
-	if !collector.gate.TryLock() {
-		collector.logger.InfoContext(ctx, "Registry garbage collection deferred while registry writes are in flight")
-		return
+func (collector *Collector) acquire(ctx context.Context, deferred int) bool {
+	if collector.gate.TryLock() {
+		return true
 	}
+	if deferred < maximumDeferredTries {
+		collector.logger.InfoContext(ctx, "Registry garbage collection deferred while registry writes are in flight",
+			"retry_in", deferredRetryDelay)
+		return false
+	}
+	collector.logger.InfoContext(ctx, "Registry garbage collection is waiting for in-flight registry writes to finish")
+	collector.gate.Lock()
+	return true
+}
+
+func (collector *Collector) collectAndReport(ctx context.Context, opened registrystore.Store) {
 	defer collector.gate.Unlock()
 	started := time.Now()
 	collected, err := collect(ctx, opened, started.Add(-collector.schedule.GracePeriod))
@@ -77,10 +104,12 @@ func collect(ctx context.Context, opened registrystore.Store, cutoff time.Time) 
 	if err != nil {
 		return report{}, err
 	}
-	links, err := removeLayerLinks(ctx, opened, marked.staleLinks)
+	sweepContext, cancel := context.WithTimeout(ctx, registrystore.MaximumLockedPhaseDuration)
+	defer cancel()
+	links, err := removeLayerLinks(sweepContext, opened, marked.staleLinks)
 	if err != nil {
 		return report{layerLinks: links}, err
 	}
-	blobs, bytes, err := sweepBlobs(ctx, opened, marked.blobs, cutoff)
+	blobs, bytes, err := sweepBlobs(sweepContext, opened, marked.blobs, cutoff)
 	return report{blobs: blobs, bytes: bytes, layerLinks: links}, err
 }

@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -117,6 +118,10 @@ func (s *ImageStore) releaseOrphan(repository, digestHexValue string, protected 
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
+	if errors.Is(err, ErrCorruptMetadata) {
+		slog.Error("Removing an orphaned image whose metadata is corrupt", "image", digestDir, "error", err)
+		return s.removeDigest(repository, digestHexValue, protected)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -124,17 +129,7 @@ func (s *ImageStore) releaseOrphan(repository, digestHexValue string, protected 
 	if err != nil || ref.IsDigest() || kept(record) {
 		return false, err
 	}
-	if err := os.RemoveAll(digestDir); err != nil {
-		return false, fmt.Errorf("remove orphaned image %s: %w", digestDir, err)
-	}
-	held, err := s.digestHeld(digestHexValue)
-	if err != nil || held {
-		return true, err
-	}
-	if err := s.layout.Remove(digestHexValue); err != nil {
-		return true, fmt.Errorf("remove cached layers of orphaned image %s: %w", digestDir, err)
-	}
-	return true, nil
+	return s.removeDigest(repository, digestHexValue, protected)
 }
 
 func (s *ImageStore) repositoryContents() (map[string]*repositoryContents, error) {

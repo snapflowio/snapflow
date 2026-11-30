@@ -29,7 +29,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/moby/buildkit/client"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/runtimeplatform"
 	"github.com/snapflowio/microvm-go/layout"
 )
@@ -240,17 +240,15 @@ func (pool *builderPool) ensureStateDisk(ctx context.Context, key string) (strin
 	now := pool.now()
 	err := os.Chtimes(path, now, now)
 	if err == nil {
+		if journalErr := ext4.EnsureJournal(ctx, path); journalErr != nil {
+			slog.WarnContext(ctx, "could not add a journal to the organization builder state disk", "builder", key, "error", journalErr)
+		}
 		return path, nil
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("record organization builder state use: %w", err)
 	}
-	empty, err := os.MkdirTemp(filepath.Dir(path), "empty-")
-	if err != nil {
-		return "", fmt.Errorf("prepare organization builder state disk: %w", err)
-	}
-	_, createErr := imagecache.CreateExt4Disk(ctx, empty, path, pool.config.WorkspaceGiB*bytesPerGiB)
-	if err := errors.Join(createErr, os.Remove(empty)); err != nil {
+	if err := ext4.Create(ctx, path, pool.config.WorkspaceGiB*bytesPerGiB, nil); err != nil {
 		return "", fmt.Errorf("create organization builder state disk: %w", err)
 	}
 	return path, nil

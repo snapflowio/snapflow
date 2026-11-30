@@ -89,7 +89,7 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 		}
 	}()
 
-	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir)
+	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir, b.archiveRootfsInVM)
 	if err != nil {
 		return types.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
 	}
@@ -259,6 +259,9 @@ func (b *Backend) RemoveImage(ctx context.Context, imageName string) error {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
+	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+		return b.quarantineCorruptImage(ctx, imageName, err)
+	}
 	if err != nil {
 		return err
 	}
@@ -307,10 +310,28 @@ func (b *Backend) ImageInfo(ctx context.Context, imageName string) (types.ImageI
 		return types.ImageInfo{}, err
 	}
 	record, err := b.images.ReadReference(imageName)
+	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+		if quarantineErr := b.quarantineCorruptImage(ctx, imageName, err); quarantineErr != nil {
+			return types.ImageInfo{}, errors.Join(err, quarantineErr)
+		}
+		return types.ImageInfo{}, fmt.Errorf("%w: %w", os.ErrNotExist, err)
+	}
 	if err != nil {
 		return types.ImageInfo{}, err
 	}
 	return imageInfoFromRecord(record), nil
+}
+
+func (b *Backend) quarantineCorruptImage(ctx context.Context, imageName string, cause error) error {
+	slog.ErrorContext(ctx, "Quarantining an image whose metadata is corrupt", "image", imageName, "error", cause)
+	protected, err := b.protectedImageDirs()
+	if err != nil {
+		return fmt.Errorf("find images held by runtimes: %w", err)
+	}
+	if err := b.images.Quarantine(imageName, protected); err != nil {
+		return fmt.Errorf("quarantine corrupt image %s: %w", imageName, err)
+	}
+	return nil
 }
 
 func (b *Backend) InspectImage(ctx context.Context, imageName string, registry *types.Registry, platform string) (types.ImageInfo, error) {

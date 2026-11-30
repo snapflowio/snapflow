@@ -167,6 +167,15 @@ export class SnapshotService {
 		throw new SnapshotNotFoundException(snapshotName);
 	}
 
+	setSnapshotGeneralStatus(
+		snapshotId: string,
+		general: boolean
+	): Promise<Snapshot> {
+		return this.snapshotRepository.update(snapshotId, {
+			updateData: { general },
+		});
+	}
+
 	async getBuildLogsUrl(snapshot: Snapshot): Promise<string> {
 		if (!snapshot.organizationId || !snapshot.buildInfo?.snapshotRef) {
 			throw new NotFoundException(

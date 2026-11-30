@@ -24,10 +24,14 @@ import type { SettingsSnapshot } from '../../../settings/types/settings.types';
 import { BENCHMARK_PROTOCOL } from '../../constants/benchmark-policy.constants';
 import { SPOT_CHECK } from '../../constants/spot-check.constants';
 import { MachineSpotCheck } from '../../entities/machine-spot-check.entity';
+import { SpotCheckState } from '../../enums/spot-check-state.enum';
 import {
 	findSpotCheckCandidates,
 	organizationSpendSince,
 } from '../../queries/verification.query';
+
+const NONCE_ENCODING = 'hex';
+const QUERY_RESULT_RUN = 'run';
 
 @Injectable()
 export class SpotCheckSchedulerService extends TrackedJobs {
@@ -50,21 +54,27 @@ export class SpotCheckSchedulerService extends TrackedJobs {
 				this.entityManager,
 				SPOT_CHECK.BATCH_SIZE
 			);
-			this.entityManager.persist(
-				candidates.map(({ machineId, tier }) => {
-					const check = new MachineSpotCheck();
-					check.machineId = machineId;
-					check.nonce = randomBytes(BENCHMARK_PROTOCOL.NONCE_BYTES).toString(
-						'hex'
-					);
-					check.scheduledAt = addMilliseconds(
-						now,
-						this.jitteredIntervalMillis(tier)
-					);
-					return check;
-				})
-			);
-			await this.entityManager.flush();
+			if (candidates.length === 0) return;
+			await this.entityManager
+				.createQueryBuilder(MachineSpotCheck)
+				.insert(
+					candidates.map(({ machineId, tier }) => ({
+						machineId,
+						state: SpotCheckState.SCHEDULED,
+						nonce: randomBytes(BENCHMARK_PROTOCOL.NONCE_BYTES).toString(
+							NONCE_ENCODING
+						),
+						scheduledAt: addMilliseconds(
+							now,
+							this.jitteredIntervalMillis(tier, settings)
+						),
+						measurements: null,
+						failureReasons: [],
+					}))
+				)
+				.onConflict()
+				.ignore()
+				.execute(QUERY_RESULT_RUN);
 		});
 	}
 
@@ -87,11 +97,14 @@ export class SpotCheckSchedulerService extends TrackedJobs {
 		);
 	}
 
-	private jitteredIntervalMillis(tier: MachineTier): number {
+	private jitteredIntervalMillis(
+		tier: MachineTier,
+		settings: SettingsSnapshot
+	): number {
 		const hours =
 			tier === MachineTier.COMMUNITY
-				? SPOT_CHECK.INTERVAL_HOURS_COMMUNITY
-				: SPOT_CHECK.INTERVAL_HOURS_VERIFIED;
+				? settings.spotCheckIntervalHoursCommunity
+				: settings.spotCheckIntervalHoursVerified;
 		const jitter = randomInt(
 			SPOT_CHECK.INTERVAL_MINIMUM_BASIS_POINTS,
 			SPOT_CHECK.INTERVAL_MAXIMUM_BASIS_POINTS + 1

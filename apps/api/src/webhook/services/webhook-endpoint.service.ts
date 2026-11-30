@@ -68,6 +68,15 @@ export class WebhookEndpointService {
 		return { ...page, items: page.items.map(WebhookEndpointDto.from) };
 	}
 
+	async get(
+		organizationId: string,
+		endpointId: string
+	): Promise<WebhookEndpointDto> {
+		return WebhookEndpointDto.from(
+			await this.requireEndpoint(this.entityManager, organizationId, endpointId)
+		);
+	}
+
 	async create(
 		organizationId: string,
 		input: CreateWebhookEndpointDto
@@ -100,7 +109,6 @@ export class WebhookEndpointService {
 				enabled: true,
 				disabledReason: null,
 				disabledAt: null,
-				disabledNoticeSentAt: null,
 				failingSince: null,
 				lastSucceededAt: null,
 				secretVersion: WEBHOOK_SECRET_VERSION_INITIAL,
@@ -144,7 +152,6 @@ export class WebhookEndpointService {
 					enabled: true,
 					disabledReason: null,
 					disabledAt: null,
-					disabledNoticeSentAt: null,
 					failingSince: null,
 				});
 			}

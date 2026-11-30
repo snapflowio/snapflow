@@ -15,6 +15,7 @@
 package computeruse
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -55,7 +56,9 @@ func (c *ComputerUse) GetAccessibilityTree(req *plugin.GetAccessibilityTreeReque
 	if err != nil {
 		return nil, err
 	}
-	node, truncated, err := c.getAccessibilityTree(scope, req.PID, req.MaxDepth)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	node, truncated, err := c.getAccessibilityTree(ctx, scope, req.PID, req.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +70,9 @@ func (c *ComputerUse) FindAccessibilityNodes(req *plugin.FindAccessibilityNodesR
 	if err != nil {
 		return nil, err
 	}
-	matches, truncated, err := c.findAccessibilityNodes(scope, req)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	matches, truncated, err := c.findAccessibilityNodes(ctx, scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -75,13 +80,23 @@ func (c *ComputerUse) FindAccessibilityNodes(req *plugin.FindAccessibilityNodesR
 }
 
 func (c *ComputerUse) FocusAccessibilityNode(req *plugin.AccessibilityNodeRequest) error {
-	return c.focusAccessibilityNode(req.ID)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.focusAccessibilityNode(ctx, req.ID)
 }
 
 func (c *ComputerUse) InvokeAccessibilityNode(req *plugin.AccessibilityInvokeRequest) error {
-	return c.invokeAccessibilityNode(req.ID, req.Action)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.invokeAccessibilityNode(ctx, req.ID, req.Action)
 }
 
 func (c *ComputerUse) SetAccessibilityNodeValue(req *plugin.AccessibilitySetValueRequest) error {
-	return c.setAccessibilityNodeValue(req.ID, req.Value)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.setAccessibilityNodeValue(ctx, req.ID, req.Value)
+}
+
+func a11yRequestContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), a11yCallTimeout)
 }

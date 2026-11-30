@@ -14,7 +14,6 @@ require (
 	github.com/labstack/echo/v5 v5.4.5
 	github.com/moby/sys/user v0.5.0
 	github.com/pkg/sftp v1.13.12
-	github.com/ramr/go-reaper v0.3.1
 	github.com/shirou/gopsutil/v4 v4.26.10
 	github.com/snapflowio/common-go v0.0.0-00010101000000-000000000000
 	github.com/snapflowio/computer-use v0.0.0-00010101000000-000000000000

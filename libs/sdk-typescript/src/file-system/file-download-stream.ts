@@ -17,7 +17,7 @@
 import type { Readable, Transform } from 'node:stream';
 import { downloadFiles } from '@snapflow/toolbox-api-client';
 import type { ToolboxAccess } from '../edge-toolbox-session.js';
-import { SnapflowError } from '../errors/snapflow-error.js';
+import { isAbortError, SnapflowError } from '../errors/snapflow-error.js';
 import type {
 	DownloadMetadata,
 	DownloadProgress,
@@ -37,14 +37,8 @@ import {
 	isBufferedDownloadRuntime,
 } from './file-download.js';
 
-const ABORT_ERROR_NAME = 'AbortError';
-
 const createDownloadCancelledError = () =>
 	new SnapflowError(DOWNLOAD_CANCELLED_MESSAGE);
-
-function isCanceledError(err: unknown): boolean {
-	return err instanceof Error && err.name === ABORT_ERROR_NAME;
-}
 
 function createAbortForwarder(signal?: AbortSignal) {
 	let target: Readable | null = null;
@@ -117,7 +111,7 @@ export async function openDownloadStream(
 
 	const abortForwarder = createAbortForwarder(options.signal);
 	const toStreamError = (err: unknown) =>
-		options.signal?.aborted || isCanceledError(err)
+		options.signal?.aborted || isAbortError(err)
 			? createDownloadCancelledError()
 			: err;
 

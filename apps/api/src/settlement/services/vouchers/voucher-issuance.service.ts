@@ -13,10 +13,12 @@ import { Injectable } from '@nestjs/common';
 import { escrowDomain, hashVoucher } from '@snapflow/contracts';
 import type { Hex } from 'viem';
 import { pricedPlacement } from '../../../billing/queries/placement-price.query';
+import { VOUCHER_CUSTOMER_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { addMilliseconds, addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { SettingsSnapshot } from '../../../settings/types/settings.types';
 import {
@@ -85,6 +87,11 @@ export class VoucherIssuanceService {
 			PaymentChannel,
 			{ id: paymentChannelId },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		await lockAdvisoryKey(
+			manager,
+			`${channel.chainId}:${channel.contractAddress}:${channel.customerAddress}`,
+			VOUCHER_CUSTOMER_LOCK_NAMESPACE
 		);
 		const now = await databaseNow(manager);
 		const chainNow = await this.chainClock.now();

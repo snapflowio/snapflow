@@ -23,6 +23,7 @@ alter table "api_idempotency_record" drop column "fingerprintSchemaVersion";`);
 alter table "audit_log" drop constraint "CHK_audit_log_actor_type";`);
     this.addSql(`-- squawk-ignore ban-drop-constraint
 alter table "audit_log" drop constraint "CHK_audit_log_credential_type";`);
+    this.addSql(`update "audit_log" set "actorType" = 'system', "credentialType" = 'system' where "statusCode" is null and ("actorType" = 'health_check' or "credentialType" = 'health_key');`);
     this.addSql(`alter table "audit_log" add constraint "CHK_audit_log_actor_type" check ("actorType" in ('human', 'machine', 'edge', 'system')) not valid;`);
     this.addSql(`alter table "audit_log" add constraint "CHK_audit_log_credential_type" check ("credentialType" in ('session', 'api_key', 'machine_dpop', 'edge_session', 'system')) not valid;`);
 
@@ -73,6 +74,7 @@ alter table "machine_assessment" drop column "historicalSampleSize";`);
 alter table "machine_spot_check" drop column "canaryMeasuredEgressBytes", drop column "canaryMeasuredIngressBytes";`);
 
     this.addSql(`delete from "machine_reliability_event" "event" using "job" where "event"."jobId" = "job"."id" and "job"."machineId" is not null and not exists (select 1 from "machine" where "machine"."id" = "job"."machineId");`);
+    this.addSql(`delete from "machine_qualification_challenge" "challenge" using "job" where "challenge"."jobId" = "job"."id" and "job"."machineId" is not null and not exists (select 1 from "machine" where "machine"."id" = "job"."machineId");`);
     this.addSql(`delete from "job" where "machineId" is not null and not exists (select 1 from "machine" where "machine"."id" = "job"."machineId");`);
     this.addSql(`alter table "job" add constraint "FK_job_machine" foreign key ("machineId") references "machine" ("id") on update no action on delete cascade not valid;`);
 
@@ -96,6 +98,7 @@ alter table "ssh_access" add "placementId" uuid not null;`);
     this.addSql(`-- squawk-ignore changing-column-type
 alter table "ssh_access" alter column "expiresAt" type timestamptz(3) using "expiresAt" at time zone 'UTC', alter column "createdAt" type timestamptz(3) using "createdAt" at time zone 'UTC', alter column "updatedAt" type timestamptz(3) using "updatedAt" at time zone 'UTC';`);
 
+    this.addSql(`delete from "verification_review" where "kind" = 'network_meter_mismatch';`);
     this.addSql(`delete from "verification_review" "duplicate" using "verification_review" "kept" where "duplicate"."machineId" = "kept"."machineId" and "duplicate"."kind" = "kept"."kind" and "duplicate"."referenceId" = "kept"."referenceId" and ("duplicate"."openedAt", "duplicate"."id") > ("kept"."openedAt", "kept"."id");`);
     this.addSql(`-- squawk-ignore ban-drop-constraint
 alter table "verification_review" drop constraint "CHK_verification_review_kind";`);

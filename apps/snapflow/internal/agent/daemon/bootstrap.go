@@ -129,7 +129,7 @@ func (daemon *Daemon) loadIdentity(ctx context.Context, ready *foundation) error
 }
 
 func (daemon *Daemon) openSession(ctx context.Context, ready *foundation) error {
-	client, err := control.NewForIdentity(ready.identity, otelhttp.NewTransport(http.DefaultTransport), daemon.version)
+	client, err := control.NewForIdentity(ready.identity, instrumentTransport, daemon.version)
 	if err != nil {
 		return fmt.Errorf("configure control-plane client: %w", err)
 	}
@@ -158,4 +158,8 @@ func (daemon *Daemon) resolvePolicy(ctx context.Context, ready *foundation) erro
 	}
 	ready.policy, ready.policies = resolved, control.NewPolicyMaintainer(daemon.client, production, resolved)
 	return nil
+}
+
+func instrumentTransport(transport http.RoundTripper) http.RoundTripper {
+	return otelhttp.NewTransport(transport)
 }

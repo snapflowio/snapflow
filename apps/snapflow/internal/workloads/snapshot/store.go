@@ -134,6 +134,14 @@ func (store *Store) load(ctx context.Context) error {
 	}
 	for _, record := range records {
 		if _, err := store.runtime.ImageInfo(ctx, record.Ref); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			if !imageGone(err) {
+				store.log.ErrorContext(ctx, "Could not inspect a recorded snapshot; keeping it until the next collection", "ref", record.Ref, "error", err)
+				store.entries[record.Ref] = presentEntry(record)
+				continue
+			}
 			if deleteErr := store.records.DeleteSnapshotRecord(ctx, record.Ref); deleteErr != nil {
 				return deleteErr
 			}

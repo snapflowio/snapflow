@@ -17,11 +17,12 @@ import (
 
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/syncmap"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
-	outputFileName   = "output.log"
-	exitCodeFileName = "exit_code"
+	outputFileName   = guest.LogOutputFile
+	exitCodeFileName = guest.LogExitCodeFile
 	inputPipeName    = "input.pipe"
 	commandFileName  = "cmd.sh"
 )
@@ -117,4 +118,5 @@ type Execution struct {
 	Stdout    string
 	Stderr    string
 	ExitCode  int
+	Truncated bool
 }

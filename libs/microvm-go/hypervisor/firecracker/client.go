@@ -15,32 +15,25 @@
 package firecracker
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
 )
 
 const (
-	maxVMMResponseBytes        = 1 << 20
-	vmmRequestTimeout          = 90 * time.Second
-	serialLogDirectoryMode     = 0o755
-	unsupportedEndpointMessage = "Invalid request method and/or path"
+	vmmRequestTimeout      = 90 * time.Second
+	serialLogDirectoryMode = 0o755
 )
 
 type client struct {
-	socketPath string
-	client     *http.Client
+	api *hypervisor.APIClient
 }
 
 type apiErrorResponse struct {
@@ -57,17 +50,15 @@ func (e *APIError) Error() string {
 }
 
 func newClient(socketPath string) *client {
-	transport := &http.Transport{
-		DialContext:       socketdial.Unix(socketPath),
-		DisableKeepAlives: true,
+	return &client{api: hypervisor.NewAPIClient(vmmName, socketPath, vmmRequestTimeout, decodeFault)}
+}
+
+func decodeFault(statusCode int, body []byte) error {
+	var apiResponse apiErrorResponse
+	if err := json.Unmarshal(body, &apiResponse); err != nil || apiResponse.FaultMessage == "" {
+		return nil
 	}
-	return &client{
-		socketPath: socketPath,
-		client: &http.Client{
-			Transport: transport,
-			Timeout:   vmmRequestTimeout,
-		},
-	}
+	return &APIError{StatusCode: statusCode, FaultMessage: apiResponse.FaultMessage}
 }
 
 func (c *client) ConfigureAndStart(ctx context.Context, cfg hypervisor.VM) error {
@@ -81,7 +72,7 @@ func (c *client) ConfigureAndStart(ctx context.Context, cfg hypervisor.VM) error
 		return fmt.Errorf("configure machine: %w", err)
 	}
 	if balloonCfg := toBalloonConfig(cfg); balloonCfg != nil {
-		if err := c.putOptional(ctx, "/balloon", balloonCfg); err != nil {
+		if err := c.put(ctx, "/balloon", balloonCfg); err != nil {
 			return fmt.Errorf("configure balloon: %w", err)
 		}
 	}
@@ -101,7 +92,7 @@ func (c *client) configureSerial(ctx context.Context, serialLogPath string) erro
 	if err := os.MkdirAll(filepath.Dir(serialLogPath), serialLogDirectoryMode); err != nil {
 		return fmt.Errorf("create serial log directory: %w", err)
 	}
-	if err := c.putOptional(ctx, "/serial", serialDevice{SerialOutPath: serialLogPath}); err != nil {
+	if err := c.put(ctx, "/serial", serialDevice{SerialOutPath: serialLogPath}); err != nil {
 		return fmt.Errorf("configure serial: %w", err)
 	}
 	return nil
@@ -127,29 +118,22 @@ func (c *client) configureDevices(ctx context.Context, cfg hypervisor.VM) error 
 }
 
 func (c *client) put(ctx context.Context, path string, requestBody any) error {
-	_, err := c.do(ctx, http.MethodPut, path, requestBody, http.StatusNoContent)
+	_, err := c.api.Do(ctx, http.MethodPut, path, requestBody, http.StatusNoContent)
 	return err
 }
 
-func (c *client) putOptional(ctx context.Context, path string, requestBody any) error {
-	if err := c.put(ctx, path, requestBody); err != nil && !strings.Contains(err.Error(), unsupportedEndpointMessage) {
-		return err
-	}
-	return nil
-}
-
 func (c *client) Pause(ctx context.Context) error {
-	_, err := c.do(ctx, http.MethodPatch, "/vm", vmState{State: "Paused"}, http.StatusNoContent)
+	_, err := c.api.Do(ctx, http.MethodPatch, "/vm", vmState{State: "Paused"}, http.StatusNoContent)
 	return err
 }
 
 func (c *client) Resume(ctx context.Context) error {
-	_, err := c.do(ctx, http.MethodPatch, "/vm", vmState{State: "Resumed"}, http.StatusNoContent)
+	_, err := c.api.Do(ctx, http.MethodPatch, "/vm", vmState{State: "Resumed"}, http.StatusNoContent)
 	return err
 }
 
 func (c *client) Info(ctx context.Context) (hypervisor.VMInfo, error) {
-	body, err := c.do(ctx, http.MethodGet, "/", nil, http.StatusOK)
+	body, err := c.api.Do(ctx, http.MethodGet, "/", nil, http.StatusOK)
 	if err != nil {
 		return hypervisor.VMInfo{}, err
 	}
@@ -165,7 +149,7 @@ func (c *client) Info(ctx context.Context) (hypervisor.VMInfo, error) {
 }
 
 func (c *client) TracksDirtyPages(ctx context.Context) (bool, error) {
-	body, err := c.do(ctx, http.MethodGet, "/machine-config", nil, http.StatusOK)
+	body, err := c.api.Do(ctx, http.MethodGet, "/machine-config", nil, http.StatusOK)
 	if err != nil {
 		return false, err
 	}
@@ -176,60 +160,18 @@ func (c *client) TracksDirtyPages(ctx context.Context) (bool, error) {
 	return config.TrackDirtyPages, nil
 }
 
-func (c *client) Snapshot(ctx context.Context, destPath string, kind hypervisor.SnapshotKind) error {
-	params, err := toSnapshotCreateParams(destPath, kind)
+func (c *client) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest) error {
+	params, err := toSnapshotCreateParams(request.Destination, request.Kind)
 	if err != nil {
 		return err
 	}
-	_, err = c.do(ctx, http.MethodPut, "/snapshot/create", params, http.StatusNoContent)
+	timeout := c.api.MemoryTransferTimeout(request.MemoryBytes)
+	_, err = c.api.DoWithin(ctx, timeout, http.MethodPut, "/snapshot/create", params, http.StatusNoContent)
 	return err
 }
 
 func (c *client) LoadSnapshot(ctx context.Context, sourcePath string, cfg hypervisor.VM) error {
-	_, err := c.do(ctx, http.MethodPut, "/snapshot/load", toSnapshotLoadParams(sourcePath, cfg), http.StatusNoContent)
+	timeout := c.api.MemoryTransferTimeout(cfg.MemoryBytes)
+	_, err := c.api.DoWithin(ctx, timeout, http.MethodPut, "/snapshot/load", toSnapshotLoadParams(sourcePath, cfg), http.StatusNoContent)
 	return err
-}
-
-func (c *client) do(ctx context.Context, method, path string, requestBody any, expectedStatus ...int) ([]byte, error) {
-	var body io.Reader
-	if requestBody != nil {
-		data, err := json.Marshal(requestBody)
-		if err != nil {
-			return nil, fmt.Errorf("marshal request body: %w", err)
-		}
-		body = bytes.NewReader(data)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, "http://localhost"+path, body)
-	if err != nil {
-		return nil, fmt.Errorf("create firecracker request: %w", err)
-	}
-	req.Header.Set("Accept", "application/json")
-	if requestBody != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	resp, err := c.client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("firecracker %s %s: %w", method, path, err)
-	}
-	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxVMMResponseBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("read firecracker response: %w", err)
-	}
-	if len(data) > maxVMMResponseBytes {
-		return nil, fmt.Errorf("firecracker response exceeds %d byte limit", maxVMMResponseBytes)
-	}
-	for _, status := range expectedStatus {
-		if resp.StatusCode == status {
-			return data, nil
-		}
-	}
-	var apiResponse apiErrorResponse
-	if err := json.Unmarshal(data, &apiResponse); err == nil && apiResponse.FaultMessage != "" {
-		return nil, &APIError{
-			StatusCode:   resp.StatusCode,
-			FaultMessage: apiResponse.FaultMessage,
-		}
-	}
-	return nil, fmt.Errorf("status %d: %s", resp.StatusCode, string(data))
 }

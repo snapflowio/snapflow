@@ -38,13 +38,14 @@ import type { EdgeToolboxSession } from './edge-toolbox-session.js';
 import type { FileSystem } from './file-system.js';
 import type { Git } from './git.js';
 import { type LspLanguageId, LspServer } from './lsp-server.js';
+import type { Ports } from './ports.js';
 import type { Process } from './process.js';
 import type { SandboxExposures } from './sandbox/sandbox-exposures.js';
 import { SandboxLifecycle } from './sandbox/sandbox-lifecycle.js';
 import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 import { createSandboxServices } from './sandbox/sandbox-services.js';
 import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types.js';
-import { requestSignal } from './utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -58,6 +59,7 @@ import {
 export class Sandbox extends SandboxLifecycle {
 	public readonly fs: FileSystem;
 	public readonly git: Git;
+	public readonly ports: Ports;
 	public readonly process: Process;
 	public readonly computerUse: ComputerUse;
 	public readonly codeInterpreter: CodeInterpreter;
@@ -75,12 +77,17 @@ export class Sandbox extends SandboxLifecycle {
 		});
 		this.fs = services.fs;
 		this.git = services.git;
+		this.ports = services.ports;
 		this.process = services.process;
 		this.codeInterpreter = services.codeInterpreter;
 		this.computerUse = services.computerUse;
 		this.exposures = services.exposures;
 		this.secretBindings = services.secretBindings;
 		this.toolbox = services.toolbox;
+	}
+
+	protected invalidateToolboxSession(): void {
+		this.toolbox.invalidate();
 	}
 
 	public async getUserHomeDir(): Promise<string | undefined> {
@@ -116,7 +123,7 @@ export class Sandbox extends SandboxLifecycle {
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(params?.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(params?.idempotencyKey),
 			},
 			body: { name: params?.name },
 			signal: requestSignal(timeout),
@@ -165,7 +172,9 @@ export class Sandbox extends SandboxLifecycle {
 				client: this.client,
 				path: { sandboxId: this.id, exposureId },
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				body: { hostname },
 			})
@@ -223,7 +232,7 @@ export class Sandbox extends SandboxLifecycle {
 					sandboxId: this.id,
 					exposureId,
 				},
-				headers: { 'Idempotency-Key': resolveIdempotencyKey() },
+				headers: { [IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey() },
 				body: { sessionLifetimeSeconds },
 			})
 		).data;
@@ -238,7 +247,9 @@ export class Sandbox extends SandboxLifecycle {
 				client: this.client,
 				path: { sandboxIdOrName: this.id },
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				query: { expiresInMinutes },
 			})

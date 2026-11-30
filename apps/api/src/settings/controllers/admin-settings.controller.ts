@@ -33,6 +33,7 @@ import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
+import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
@@ -48,7 +49,6 @@ import {
 } from '../dto/update-settings.dto';
 import { SettingsService } from '../services/settings.service';
 
-const IF_MATCH_HEADER = 'if-match';
 const SETTINGS_TARGET = () => String(SETTINGS_ID);
 const SETTINGS_RESULT_METADATA = {
 	resourceVersion: (result: SettingsDto) => result.resourceVersion,
@@ -78,7 +78,7 @@ export class AdminSettingsController {
 		operationId: 'adminUpdateSettings',
 	})
 	@ApiHeader({
-		name: IF_MATCH_HEADER,
+		...CustomHeaders.IF_MATCH,
 		description: 'The resourceVersion the change is based on',
 		required: true,
 	})
@@ -89,7 +89,7 @@ export class AdminSettingsController {
 		targetIdFromRequest: SETTINGS_TARGET,
 		requestMetadata: {
 			expectedVersion: (request: TypedRequest<UpdateSettingsDto>) =>
-				request.get(IF_MATCH_HEADER),
+				request.get(CustomHeaders.IF_MATCH.name),
 			body: (request: TypedRequest<UpdateSettingsDto>) => ({
 				...request.body,
 			}),
@@ -98,7 +98,7 @@ export class AdminSettingsController {
 	})
 	async update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Headers(IF_MATCH_HEADER) ifMatch: string | undefined,
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Body() changes: UpdateSettingsDto
 	): Promise<SettingsDto> {
 		return SettingsDto.from(

@@ -18,6 +18,7 @@ import {
 	type CreateVolume,
 	createVolume,
 	deleteVolume,
+	getVolume,
 	getVolumeByName,
 	listVolumes,
 	type ResizeVolumeDto,
@@ -28,6 +29,7 @@ import {
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
 import { SnapflowNotFoundError } from './errors/snapflow-error.js';
+import { IDEMPOTENCY_KEY_HEADER } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -71,6 +73,14 @@ export class VolumeService {
 		}
 	}
 
+	async getById(volumeId: string): Promise<Volume> {
+		const response = await getVolume({
+			client: this.client,
+			path: { volumeId },
+		});
+		return response.data as Volume;
+	}
+
 	async create(
 		options: CreateVolume,
 		operation: IdempotentOperationOptions = {}
@@ -78,7 +88,9 @@ export class VolumeService {
 		const response = await createVolume({
 			client: this.client,
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(operation.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+					operation.idempotencyKey
+				),
 			},
 			body: options,
 		});
@@ -106,7 +118,9 @@ export class VolumeService {
 			client: this.client,
 			path: { volumeId: volume.id },
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(operation.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+					operation.idempotencyKey
+				),
 			},
 		});
 		return response.data as Volume;

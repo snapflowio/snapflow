@@ -69,10 +69,11 @@ func (store *Store) inUse(ctx context.Context) (map[string]bool, error) {
 
 func (store *Store) forgetMissing(ctx context.Context) error {
 	for _, ref := range store.presentRefs() {
-		if _, err := store.runtime.ImageInfo(ctx, ref); err != nil {
-			if forgetErr := store.forget(ctx, ref); forgetErr != nil {
-				return forgetErr
+		if err := store.forgetIfGone(ctx, ref); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
 			}
+			store.log.ErrorContext(ctx, "Could not check a recorded snapshot", "ref", ref, "error", err)
 		}
 	}
 	return nil

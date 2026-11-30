@@ -9,7 +9,6 @@
 
 export const ORGANIZATION_SUSPENSION = {
 	RESOURCE_BATCH_SIZE: 100,
-	RESOURCE_LOOKBACK_DAYS: 7,
 	JOB_LOCK_TTL_SECONDS: 60,
 	STOP_SANDBOXES_LOCK_KEY: 'stop-suspended-organization-sandboxes',
 	DEACTIVATE_SNAPSHOTS_LOCK_KEY: 'deactivate-suspended-organization-snapshots',

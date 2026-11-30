@@ -18,22 +18,7 @@ import type {
 	VolumeDto,
 	VolumeState,
 } from '@snapflow/api-client';
-
-export const NotificationEvent = {
-	MACHINE_CREATED: 'machine.created',
-	MACHINE_DELETED: 'machine.deleted',
-	MACHINE_STATE_UPDATED: 'machine.state.updated',
-	MACHINE_UNSCHEDULABLE_UPDATED: 'machine.unschedulable.updated',
-	SANDBOX_CREATED: 'sandbox.created',
-	SANDBOX_DESIRED_STATE_UPDATED: 'sandbox.desired-state.updated',
-	SANDBOX_STATE_UPDATED: 'sandbox.state.updated',
-	SNAPSHOT_CREATED: 'snapshot.created',
-	SNAPSHOT_REMOVED: 'snapshot.removed',
-	SNAPSHOT_STATE_UPDATED: 'snapshot.state.updated',
-	VOLUME_CREATED: 'volume.created',
-	VOLUME_LAST_USED_AT_UPDATED: 'volume.lastUsedAt.updated',
-	VOLUME_STATE_UPDATED: 'volume.state.updated',
-} as const;
+import { REALTIME_TOPIC } from '@snapflow/contracts';
 
 interface StateUpdate<State> {
 	oldState: State;
@@ -41,29 +26,32 @@ interface StateUpdate<State> {
 }
 
 export interface NotificationServerEvents {
-	[NotificationEvent.MACHINE_CREATED]: (machine: Machine) => void;
-	[NotificationEvent.MACHINE_DELETED]: (machine: Machine) => void;
-	[NotificationEvent.MACHINE_STATE_UPDATED]: (
+	[REALTIME_TOPIC.FUNDING_NOTICE]: () => void;
+	[REALTIME_TOPIC.MACHINE_CREATED]: (machine: Machine) => void;
+	[REALTIME_TOPIC.MACHINE_STATE_UPDATED]: (
 		update: StateUpdate<MachineState> & { machine: Machine }
 	) => void;
-	[NotificationEvent.MACHINE_UNSCHEDULABLE_UPDATED]: (machine: Machine) => void;
-	[NotificationEvent.SANDBOX_CREATED]: (sandbox: Sandbox) => void;
-	[NotificationEvent.SANDBOX_DESIRED_STATE_UPDATED]: (update: {
+	[REALTIME_TOPIC.MACHINE_UNSCHEDULABLE_UPDATED]: (machine: Machine) => void;
+	[REALTIME_TOPIC.SANDBOX_CREATED]: (sandbox: Sandbox) => void;
+	[REALTIME_TOPIC.SANDBOX_DESIRED_STATE_UPDATED]: (update: {
 		sandbox: Sandbox;
 		oldDesiredState: SandboxDesiredState;
 		newDesiredState: SandboxDesiredState;
 	}) => void;
-	[NotificationEvent.SANDBOX_STATE_UPDATED]: (
+	[REALTIME_TOPIC.SANDBOX_PRICE_INCREASE_SCHEDULED]: (update: {
+		sandbox: Sandbox;
+	}) => void;
+	[REALTIME_TOPIC.SANDBOX_STATE_UPDATED]: (
 		update: StateUpdate<SandboxState> & { sandbox: Sandbox }
 	) => void;
-	[NotificationEvent.SNAPSHOT_CREATED]: (snapshot: SnapshotDto) => void;
-	[NotificationEvent.SNAPSHOT_REMOVED]: (snapshot: SnapshotDto) => void;
-	[NotificationEvent.SNAPSHOT_STATE_UPDATED]: (
+	[REALTIME_TOPIC.SNAPSHOT_CREATED]: (snapshot: SnapshotDto) => void;
+	[REALTIME_TOPIC.SNAPSHOT_REMOVED]: (snapshot: SnapshotDto) => void;
+	[REALTIME_TOPIC.SNAPSHOT_STATE_UPDATED]: (
 		update: StateUpdate<SnapshotState> & { snapshot: SnapshotDto }
 	) => void;
-	[NotificationEvent.VOLUME_CREATED]: (volume: VolumeDto) => void;
-	[NotificationEvent.VOLUME_LAST_USED_AT_UPDATED]: (volume: VolumeDto) => void;
-	[NotificationEvent.VOLUME_STATE_UPDATED]: (
+	[REALTIME_TOPIC.VOLUME_CREATED]: (volume: VolumeDto) => void;
+	[REALTIME_TOPIC.VOLUME_LAST_USED_AT_UPDATED]: (volume: VolumeDto) => void;
+	[REALTIME_TOPIC.VOLUME_STATE_UPDATED]: (
 		update: StateUpdate<VolumeState> & { volume: VolumeDto }
 	) => void;
 }

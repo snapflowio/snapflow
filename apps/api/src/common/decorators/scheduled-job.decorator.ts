@@ -49,7 +49,11 @@ export function ScheduledJob(
 	};
 	return applyDecorators(
 		MeasuredJob(cronOptions.name),
-		Cron(expression, { ...cronOptions, disabled: true }),
+		Cron(expression, {
+			waitForCompletion: true,
+			...cronOptions,
+			disabled: true,
+		}),
 		SetMetadata(SCHEDULED_JOB_METADATA, metadata)
 	);
 }

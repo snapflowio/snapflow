@@ -24,21 +24,3 @@ const (
 	SandboxCapabilityDesktop        = SandboxCapability(apiclient.SandboxCapabilityDesktop)
 	SandboxCapabilityDirectIO       = SandboxCapability("direct_io")
 )
-
-const VolumeFilesystemExt4 = "ext4"
-
-func volumeFilesystems() []string {
-	return []string{VolumeFilesystemExt4}
-}
-
-func guestCapabilities() []string {
-	return []string{string(SandboxCapabilityDeveloperTools), string(SandboxCapabilityDesktop)}
-}
-
-func sandboxCapabilities() []string {
-	return append(guestCapabilities(), string(SandboxCapabilityDirectIO))
-}
-
-func sandboxModes() []string {
-	return []string{string(SandboxModeEphemeral), string(SandboxModeStandard)}
-}

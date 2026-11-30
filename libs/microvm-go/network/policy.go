@@ -23,8 +23,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/netrules"
 )
 
-var ErrEgressPolicyUnsupported = errors.New("host-enforced instance egress policy is unsupported")
-
 const maxAllowedCIDRs = 64
 
 const (

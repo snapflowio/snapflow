@@ -25,7 +25,7 @@ import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { Debounced } from 'runed';
 import { tick } from 'svelte';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import {
 	createSandboxMutationOptions,
 	sandboxQuoteQueryOptions,
@@ -143,6 +143,7 @@ export class CreateSandboxWizard {
 	readonly #values: { readonly current: CreateSandboxValues };
 	readonly #isDirty: { readonly current: boolean };
 	readonly #permission = getOrganizationPermission();
+	readonly #sandboxCreation = new IdempotentSubmission();
 	readonly #createMutation = createMutation(() => {
 		const options = createSandboxMutationOptions();
 		return {
@@ -395,11 +396,11 @@ export class CreateSandboxWizard {
 
 	#submitSandbox = async (sandbox: CreateSandbox): Promise<void> => {
 		this.#placementFailure = null;
-		const created = await this.#createMutation
-			.mutateAsync({
-				body: withAcceptedPrice(sandbox, this.#acceptedPriceCardId),
-				headers: idempotencyHeaders(),
-			})
+		const body = withAcceptedPrice(sandbox, this.#acceptedPriceCardId);
+		const created = await this.#sandboxCreation
+			.send(body, (headers) =>
+				this.#createMutation.mutateAsync({ body, headers })
+			)
 			.catch((error: unknown) => {
 				this.#recordPlacementFailure(error);
 				void this.#showFieldErrors(error);

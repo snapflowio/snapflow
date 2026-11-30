@@ -12,13 +12,17 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"syscall"
+	"time"
 
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 )
 
 const (
-	inputPipeMode = 0o600
-	lineEnding    = "\n"
+	inputPipeMode           = 0o600
+	lineEnding              = "\n"
+	inputReaderWaitTimeout  = 2 * time.Second
+	inputReaderPollInterval = 10 * time.Millisecond
 )
 
 func (s *Service) SendInput(sessionID, commandID, data string) error {
@@ -32,19 +36,40 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 	if !strings.HasSuffix(data, lineEnding) {
 		data += lineEnding
 	}
-	if err := appendTo(target.inputPath(), data); err != nil {
+	if err := writeInput(target, data); err != nil {
+		if errors.Is(err, syscall.ENXIO) || errors.Is(err, os.ErrNotExist) {
+			return common_errors.NewGoneError(errors.New("command is no longer reading input"))
+		}
 		return common_errors.NewInternalServerError(fmt.Errorf("write to input pipe: %w", err))
 	}
 	if !target.suppressInputEcho {
-		if err := appendTo(target.outputPath(), stdoutMarker+data); err != nil {
+		if err := appendTo(target.outputPath(), stdoutMarker+data, 0); err != nil {
 			s.logger.Debug("Failed to echo input to the command log", "error", err)
 		}
 	}
 	return nil
 }
 
-func appendTo(path, data string) error {
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, inputPipeMode)
+func writeInput(target *command, data string) error {
+	deadline := time.Now().Add(inputReaderWaitTimeout)
+	for {
+		err := appendTo(target.inputPath(), data, syscall.O_NONBLOCK)
+		if !errors.Is(err, syscall.ENXIO) || !time.Now().Before(deadline) {
+			return err
+		}
+		_, exited, readErr := readExitCode(target.exitCodePath())
+		if readErr != nil {
+			return errors.Join(err, readErr)
+		}
+		if exited {
+			return err
+		}
+		time.Sleep(inputReaderPollInterval)
+	}
+}
+
+func appendTo(path, data string, extraFlags int) error {
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|extraFlags, inputPipeMode)
 	if err != nil {
 		return err
 	}

@@ -30,9 +30,6 @@ func (s *Service) Get(sessionID string) (*Session, error) {
 func (s *Service) List() ([]Session, error) {
 	sessions := []Session{}
 	for _, found := range s.sessions.Values() {
-		if found.id == EntrypointID {
-			continue
-		}
 		described, err := s.describe(found)
 		if err != nil {
 			return nil, err

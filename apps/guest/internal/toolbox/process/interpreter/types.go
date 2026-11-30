@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/snapflowio/guest/internal/childreap"
 )
 
 const (
@@ -89,7 +88,6 @@ type ContextInfo struct {
 type Context struct {
 	info   ContextInfo
 	logger *slog.Logger
-	reaper *childreap.Reaper
 
 	mu     sync.Mutex
 	cmd    *exec.Cmd

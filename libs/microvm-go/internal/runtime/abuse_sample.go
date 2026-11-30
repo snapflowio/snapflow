@@ -39,7 +39,7 @@ func (b *Backend) SetPublicAddresses(ctx context.Context, addresses []netip.Addr
 }
 
 func (b *Backend) AbuseSample(ctx context.Context, instanceID string) (types.AbuseSample, error) {
-	guard, err := b.lifecycle.Lock(ctx, instanceID)
+	guard, err := b.lifecycle.ReadLock(ctx, instanceID)
 	if err != nil {
 		return types.AbuseSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}

@@ -34,11 +34,6 @@ const disabledReasons = Object.values(WebhookEndpointDisabledReason)
 	expression:
 		'create unique index "UQ_webhook_endpoint_id_organization" on "webhook_endpoint" ("id", "organizationId")',
 })
-@Index({
-	name: 'IDX_webhook_endpoint_disabled_notice_pending',
-	expression:
-		'create index "IDX_webhook_endpoint_disabled_notice_pending" on "webhook_endpoint" ("disabledAt") where "disabledReason" = \'failing\' and "disabledNoticeSentAt" is null',
-})
 @Check({
 	name: 'CHK_webhook_endpoint_disabled_reason',
 	expression: `"disabledReason" is null or "disabledReason" in (${disabledReasons})`,
@@ -109,14 +104,6 @@ export class WebhookEndpoint {
 		nullable: true,
 	})
 	disabledAt: Date | null;
-
-	@Property({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName: 'disabledNoticeSentAt',
-		nullable: true,
-	})
-	disabledNoticeSentAt: Date | null;
 
 	@Property({
 		type: 'datetime',

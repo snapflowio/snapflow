@@ -34,7 +34,7 @@ func assemble(config Config, logger *slog.Logger, version string) (componentSet,
 	if err != nil {
 		return nil, err
 	}
-	components.register(buildCacheComponentName, buildcache.New(storage, writes, logger))
+	components.register(buildCacheComponentName, buildcache.New(storage, writes, config.Garbage.GracePeriod, logger))
 	components.register(garbageComponentName, garbage.New(storage, writes, config.Garbage, logger))
 	return components, nil
 }

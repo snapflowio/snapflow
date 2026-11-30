@@ -54,7 +54,10 @@ func (router *Router) forward(ctx context.Context, client net.Conn, serverName s
 		router.logger.Debug("could not replay the client hello to the origin", "server_name", serverName, "error", err)
 		return
 	}
-	if err := streamio.ProxyBidirectional(client, stream); err != nil {
+	if err := streamio.ProxyBidirectional(
+		streamio.IdleTimeout(client, router.idleTimeout),
+		streamio.IdleTimeout(stream, router.idleTimeout),
+	); err != nil {
 		router.logger.Debug("passthrough connection closed with an error", "server_name", serverName, "error", err)
 	}
 }

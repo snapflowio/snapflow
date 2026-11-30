@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -35,6 +36,7 @@ type settleState struct {
 	markupBps          uint16
 	document           *apiclient.MachineSettlementDocument
 	alarmed            common.Address
+	selfSettlement     *types.Transaction
 }
 
 func (service *Service) settleWhenDue(ctx context.Context) {

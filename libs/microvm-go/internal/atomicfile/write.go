@@ -52,6 +52,9 @@ func Replace(path string, data []byte, mode os.FileMode) (returnErr error) {
 	if err := temporary.Chmod(mode); err != nil {
 		return fmt.Errorf("set temporary file permissions: %w", err)
 	}
+	if err := temporary.Sync(); err != nil {
+		return fmt.Errorf("sync temporary file: %w", err)
+	}
 	temporaryOpen = false
 	if err := temporary.Close(); err != nil {
 		return fmt.Errorf("close temporary file: %w", err)

@@ -135,7 +135,9 @@ export class EcrCredentialsService {
 				},
 			}),
 		});
-		const response = await ecr.send(new GetAuthorizationTokenCommand({}));
+		const response = await ecr
+			.send(new GetAuthorizationTokenCommand({}))
+			.finally(() => ecr.destroy());
 		const data = response.authorizationData?.[0];
 		if (!data?.authorizationToken) {
 			throw new Error('ECR returned no authorization data');

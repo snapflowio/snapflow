@@ -17,7 +17,7 @@ import {
 	SnapshotState,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import {
 	organizationLimitsQueryOptions,
 	organizationUsageQueryOptions,
@@ -84,6 +84,7 @@ function toastBulkResult(
 export class SnapshotsList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(snapshotsSearchSchema);
+	readonly #snapshotCreation = new IdempotentSubmission();
 	readonly #createSnapshot = createMutation(() =>
 		createSnapshotMutationOptions()
 	);
@@ -269,10 +270,9 @@ export class SnapshotsList {
 	};
 
 	create = async (body: CreateSnapshot): Promise<void> => {
-		await this.#createSnapshot.mutateAsync({
-			body,
-			headers: idempotencyHeaders(),
-		});
+		await this.#snapshotCreation.send(body, (headers) =>
+			this.#createSnapshot.mutateAsync({ body, headers })
+		);
 		this.createOpen = false;
 	};
 

@@ -71,7 +71,6 @@ export const NETWORKING_RECONCILIATION = {
 	drainDurationMilliseconds: 30 * 1_000,
 	baseRetryDelayMilliseconds: 1_000,
 	maximumRetryDelayMilliseconds: 5 * 60 * 1_000,
-	maximumRetryExponent: 8,
 	claimBatchSize: 32,
 } as const;
 

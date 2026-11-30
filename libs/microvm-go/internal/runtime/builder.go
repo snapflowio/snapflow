@@ -43,7 +43,6 @@ const (
 	builderHome               = "/root"
 	builderWorkdir            = "/"
 	builderPath               = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-	builderInitMode           = "exec"
 	builderStateDevice        = "/dev/vdd"
 	builderStateMountMode     = "rw"
 	builderEnvironmentEntries = 2
@@ -293,7 +292,7 @@ func (b *Backend) writeBuilderConfigDrive(metadata state.InstanceMetadata, image
 		Entrypoint:     append([]string(nil), spec.Command...),
 		Workdir:        builderWorkdir,
 		Env:            env,
-		InitMode:       builderInitMode,
+		InitMode:       configdrive.InitModeExec,
 		Hostname:       instanceHostname(metadata.ID),
 		MachineID:      instanceMachineID(metadata.ID),
 		RequireCgroups: true,

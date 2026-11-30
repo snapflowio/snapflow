@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowError } from '../errors/snapflow-error.js';
+import { isAbortError, SnapflowError } from '../errors/snapflow-error.js';
 import type {
 	DownloadMetadata,
 	FileDownloadErrorDetails,
@@ -29,11 +29,6 @@ export const DOWNLOAD_CANCELLED_MESSAGE = 'Download cancelled';
 export const CONTENT_TYPE_HEADER = 'content-type';
 
 const JSON_CONTENT_TYPE_PATTERN = /application\/json/i;
-const CANCELLED_ERROR_CODE = 'ERR_CANCELED';
-const CANCELLED_ERROR_NAMES: ReadonlySet<string> = new Set([
-	'CanceledError',
-	'AbortError',
-]);
 
 type DownloadErrorPartResult = {
 	message: string;
@@ -97,9 +92,7 @@ export async function processDownloadFilesResponseWithBuffered(
 }
 
 export function normalizeDownloadStreamError(error: unknown): unknown {
-	const isCancelled =
-		error instanceof Error &&
-		(CANCELLED_ERROR_NAMES.has(error.name) ||
-			('code' in error && error.code === CANCELLED_ERROR_CODE));
-	return isCancelled ? new SnapflowError(DOWNLOAD_CANCELLED_MESSAGE) : error;
+	return isAbortError(error)
+		? new SnapflowError(DOWNLOAD_CANCELLED_MESSAGE)
+		: error;
 }

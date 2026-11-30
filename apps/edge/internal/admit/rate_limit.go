@@ -42,7 +42,7 @@ func newProtocolRate(
 }
 
 func (limit *protocolRate) allow(source netip.Addr, now time.Time) bool {
-	return limit.global.AllowN(now, tokenCost) && limit.source.allow(source, now)
+	return limit.source.allow(source, now) && limit.global.AllowN(now, tokenCost)
 }
 
 func (limit *protocolRate) prune(now time.Time) {

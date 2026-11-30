@@ -22,6 +22,7 @@ import { MachineCheckFailedEvent } from '../../../machine/events/machine-check-f
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { MachineMarketplaceService } from '../../../marketplace/services/machine-marketplace.service';
+import { PriceCardService } from '../../../marketplace/services/price-card.service';
 import {
 	enqueueMachineCheckFailed,
 	noticeKey,
@@ -75,6 +76,7 @@ export class BenchmarkAppraisalService extends TrackedJobs {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machines: MachineMarketplaceService,
+		private readonly priceCards: PriceCardService,
 		private readonly fingerprints: FingerprintService,
 		private readonly speedtests: SpeedtestReceiptService,
 		private readonly speedtestTokens: SpeedtestTokenService,
@@ -197,6 +199,7 @@ export class BenchmarkAppraisalService extends TrackedJobs {
 			appraisal.measurements,
 			appraisal.inventory
 		);
+		await this.priceCards.refreshCapacity(manager, benchmark.machineId);
 		await this.fingerprints.record(
 			manager,
 			benchmark.machineId,

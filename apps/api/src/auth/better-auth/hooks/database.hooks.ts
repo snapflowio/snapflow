@@ -22,10 +22,8 @@ import { isBanActive } from '../../../user/utils/user-ban.util';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import { AUTH_PATH } from '../../constants/auth-paths.constants';
 import { SessionRevokedEvent } from '../../events/session-revoked.event';
-import {
-	assertPermanentEmail,
-	type DisposableEmailDependencies,
-} from '../account/disposable-email';
+import { assertPermanentEmail } from '../account/disposable-email';
+import { releaseRestrictedEvidenceOnDemotion } from '../account/restricted-evidence';
 import {
 	assertSignUpRegionAllowed,
 	type SanctionedRegionDependencies,
@@ -42,8 +40,7 @@ import {
 import { auditImpersonation } from './impersonation-audit.hook';
 
 export interface AuthDatabaseHookDependencies
-	extends DisposableEmailDependencies,
-		SanctionedRegionDependencies,
+	extends SanctionedRegionDependencies,
 		UserAccessDependencies {
 	auditService: AuditService;
 	eventEmitter: EventEmitter2;
@@ -61,7 +58,6 @@ export interface AuthDatabaseHookDependencies
 
 export function createAuthDatabaseHooks({
 	auditService,
-	disposableEmails,
 	eventEmitter,
 	geoIp,
 	organizations,
@@ -107,7 +103,7 @@ export function createAuthDatabaseHooks({
 			create: {
 				before: async (user, context) => {
 					assertSignUpRegionAllowed({ geoIp }, context?.headers);
-					await assertPermanentEmail({ disposableEmails }, user.email);
+					assertPermanentEmail(user.email);
 					return {
 						data: {
 							...user,
@@ -131,10 +127,16 @@ export function createAuthDatabaseHooks({
 				},
 			},
 			update: {
-				before: async (data) =>
-					typeof data.banned === 'boolean'
+				before: async (data, context) => {
+					await releaseRestrictedEvidenceOnDemotion(
+						{ userService },
+						data.role,
+						context?.body?.userId
+					);
+					return typeof data.banned === 'boolean'
 						? { data: { ...data, bannedAt: data.banned ? new Date() : null } }
-						: undefined,
+						: undefined;
+				},
 				after: async (user) => {
 					if (user.emailVerified) {
 						await personalOrganizations.liftEmailVerificationSuspension(

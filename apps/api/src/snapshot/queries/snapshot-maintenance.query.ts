@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import type { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 
 const STALE_ACTIVE_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
@@ -54,7 +55,7 @@ const DECOMMISSIONED_MACHINES_WITH_SNAPSHOTS_SQL = `SELECT machine.id FROM machi
 	  )
 	LIMIT ?`;
 
-type IdRow = { id: string };
+type IdRow = Pick<Snapshot, 'id'>;
 
 function ids(rows: readonly IdRow[]): string[] {
 	return rows.map(({ id }) => id);

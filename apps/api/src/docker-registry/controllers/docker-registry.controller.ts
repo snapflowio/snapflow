@@ -159,6 +159,31 @@ export class DockerRegistryController {
 		};
 	}
 
+	@Get(':id')
+	@ApiOperation({
+		summary: 'Get registry',
+		operationId: 'getRegistry',
+	})
+	@ApiParam({
+		name: 'id',
+		description: 'ID of the docker registry',
+		type: 'string',
+	})
+	@ApiResponse({
+		status: HttpStatus.OK,
+		description: 'The docker registry',
+		type: DockerRegistryDto,
+	})
+	@UseGuards(DockerRegistryAccessGuard)
+	@RequiredAnyOrganizationPermissions({
+		registries: ['read', 'write', 'delete'],
+	})
+	async findOne(@Param('id') registryId: string): Promise<DockerRegistryDto> {
+		return DockerRegistryDto.from(
+			await this.dockerRegistryService.findOneOrFail(registryId)
+		);
+	}
+
 	@Patch(':id')
 	@ApiOperation({
 		summary: 'Update registry',

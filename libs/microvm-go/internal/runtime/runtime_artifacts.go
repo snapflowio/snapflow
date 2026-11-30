@@ -39,11 +39,11 @@ func (b *Backend) cleanupExitedRuntimeArtifacts(ctx context.Context, metadata st
 		),
 		resourcecleanup.Wrap(
 			"remove stale VMM API socket",
-			removeVerifiedStaleSocket(ctx, metadata.SocketPath),
+			removeVerifiedStaleSocket(ctx, metadata.SocketPath, metadata.ID),
 		),
 		resourcecleanup.Wrap(
 			"remove stale VMM vsock socket",
-			removeVerifiedStaleSocket(ctx, metadata.VsockSocket),
+			removeVerifiedStaleSocket(ctx, metadata.VsockSocket, metadata.ID),
 		),
 		resourcecleanup.Wrap("release stale VMM resources", b.releaseVMMResources(metadata)),
 	}

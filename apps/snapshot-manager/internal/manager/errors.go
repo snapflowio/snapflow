@@ -18,4 +18,10 @@ var (
 	ErrGarbageScheduleInvalid = errors.New(
 		GCIntervalEnvironment + " and " + GCGracePeriodEnvironment + " must be positive durations",
 	)
+	ErrDockerHubCredentialsIncomplete = errors.New(
+		DockerHubUsernameEnvironment + " and " + DockerHubPasswordEnvironment + " must be set together",
+	)
+	ErrGarbageGracePeriodTooShort = errors.New(
+		GCGracePeriodEnvironment + " must cover the longest direct upload credential in production",
+	)
 )

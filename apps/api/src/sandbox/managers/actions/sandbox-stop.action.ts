@@ -17,7 +17,6 @@ import { MachineService } from '../../../machine/services/machine.service';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { SandboxActivityService } from '../../services/sandbox/sandbox-activity.service';
 import { DONT_SYNC_AGAIN, SandboxAction, SyncState } from './sandbox.action';
 
 const STOPPABLE_STATES: ReadonlySet<SandboxState> = new Set([
@@ -29,8 +28,7 @@ const STOPPABLE_STATES: ReadonlySet<SandboxState> = new Set([
 export class SandboxStopAction extends SandboxAction {
 	constructor(
 		protected readonly machineService: MachineService,
-		protected readonly sandboxRepository: SandboxRepository,
-		private readonly sandboxActivityService: SandboxActivityService
+		protected readonly sandboxRepository: SandboxRepository
 	) {
 		super(machineService, sandboxRepository);
 	}
@@ -65,13 +63,9 @@ export class SandboxStopAction extends SandboxAction {
 	}
 
 	private async expireStalledMigration(sandbox: Sandbox): Promise<SyncState> {
-		const lastActivityAt = await this.sandboxActivityService.getLastActivityAt(
-			sandbox.id
-		);
 		if (
-			lastActivityAt &&
-			millisecondsBetween(lastActivityAt, new Date()) >
-				CONVERGENCE_TIMEOUT_MINUTES.restoring * MILLISECONDS_PER_MINUTE
+			millisecondsBetween(sandbox.stateChangedAt, new Date()) >
+			CONVERGENCE_TIMEOUT_MINUTES.restoring * MILLISECONDS_PER_MINUTE
 		) {
 			this.logger.warn(
 				`Migration of sandbox ${sandbox.id} to machine ${sandbox.machineId} stalled; detaching it`

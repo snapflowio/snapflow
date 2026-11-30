@@ -125,11 +125,12 @@ func platformMountFailure(cause error) error {
 }
 
 const (
-	rootfsDevice  = "/dev/vda"
-	overlayDevice = "/dev/vdb"
-	lowerDir      = "/lower"
-	overlayDir    = "/overlay"
-	newRoot       = "/overlay/newroot"
+	rootfsDevice    = "/dev/vda"
+	overlayDevice   = "/dev/vdb"
+	lowerDir        = "/lower"
+	overlayDir      = "/overlay"
+	overlayUpperDir = "/overlay/upper"
+	newRoot         = "/overlay/newroot"
 
 	mountReadOnly          = 1
 	temporaryDirectoryMode = 0o777 | os.ModeSticky
@@ -177,7 +178,7 @@ func mountEssentials() error {
 	return nil
 }
 
-func setupRootfs() error {
+func mountRootLayers(overlayFlags uintptr, overlayOptions string) error {
 	if err := waitForPath(rootfsDevice, rootDeviceWaitTimeout); err != nil {
 		return fmt.Errorf("wait for rootfs disk: %w", err)
 	}
@@ -194,15 +195,22 @@ func setupRootfs() error {
 	if err := mount(rootfsDevice, lowerDir, "erofs", uintptr(mountReadOnly), ""); err != nil {
 		return fmt.Errorf("mount rootfs: %w", err)
 	}
-	if err := mount(overlayDevice, overlayDir, "ext4", 0, ""); err != nil {
+	if err := mount(overlayDevice, overlayDir, "ext4", overlayFlags, overlayOptions); err != nil {
 		return fmt.Errorf("mount overlay disk: %w", err)
 	}
-	for _, dir := range []string{"/overlay/upper", "/overlay/work", newRoot} {
+	return nil
+}
+
+func setupRootfs() error {
+	if err := mountRootLayers(0, ""); err != nil {
+		return err
+	}
+	for _, dir := range []string{overlayUpperDir, "/overlay/work", newRoot} {
 		if err := os.MkdirAll(dir, filemode.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
-	options := fmt.Sprintf("lowerdir=%s,upperdir=/overlay/upper,workdir=/overlay/work", lowerDir)
+	options := fmt.Sprintf("lowerdir=%s,upperdir=%s,workdir=/overlay/work", lowerDir, overlayUpperDir)
 	if err := mount("overlay", newRoot, "overlay", 0, options); err != nil {
 		return fmt.Errorf("mount merged overlay: %w", err)
 	}
@@ -219,86 +227,6 @@ func setupCgroups() error {
 	}
 	if err := mountOnce("none", cgroupRoot, "cgroup2", ""); err != nil {
 		return fmt.Errorf("mount cgroup v2: %w", err)
-	}
-	return nil
-}
-
-func mountConfiguredVolumes(cfg *Config) error {
-	for _, volume := range cfg.VolumeMounts {
-		if err := mountConfiguredVolume(volume); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func mountConfiguredVolume(volume configdrive.VolumeMount) error {
-	device := filepath.Clean(volume.Device)
-	if !strings.HasPrefix(device, virtioBlockDevicePrefix) {
-		return fmt.Errorf("volume device %q is not a virtio block device", volume.Device)
-	}
-	target, err := pathInNewRoot(volume.Path)
-	if err != nil {
-		return fmt.Errorf("resolve volume mount %q: %w", volume.Path, err)
-	}
-	if err := waitForPath(device, blockDeviceWaitTimeout); err != nil {
-		return fmt.Errorf("wait for volume %s: %w", device, err)
-	}
-	if err := os.MkdirAll(target, mountpointMode); err != nil {
-		return fmt.Errorf("create volume mountpoint %s: %w", volume.Path, err)
-	}
-	flags, err := volumeMountFlags(volume.Mode)
-	if err != nil {
-		return err
-	}
-	if volume.OverlayDevice != "" {
-		return fmt.Errorf("overlay-backed data volumes are not supported by guest init")
-	}
-	if volume.Subpath == "" {
-		if err := mount(device, target, "ext4", flags, ""); err != nil {
-			return fmt.Errorf("mount volume %s on %s: %w", device, volume.Path, err)
-		}
-		return nil
-	}
-	return mountVolumeSubpath(volume, device, target, flags)
-}
-
-func volumeMountFlags(mode string) (uintptr, error) {
-	switch mode {
-	case "", "rw":
-		return 0, nil
-	case "ro":
-		return mountReadOnly, nil
-	default:
-		return 0, fmt.Errorf("unsupported volume mode %q", mode)
-	}
-}
-
-func mountVolumeSubpath(volume configdrive.VolumeMount, device, target string, flags uintptr) error {
-	cleanSubpath := filepath.Clean(volume.Subpath)
-	if filepath.IsAbs(cleanSubpath) || cleanSubpath == "." || cleanSubpath == ".." || strings.HasPrefix(cleanSubpath, ".."+string(filepath.Separator)) {
-		return fmt.Errorf("volume subpath %q must be a non-empty relative path", volume.Subpath)
-	}
-	volumeRoot := filepath.Join(newRoot, "run", "snapflow", "volumes", filepath.Base(device))
-	if err := os.MkdirAll(volumeRoot, privateMountpointMode); err != nil {
-		return fmt.Errorf("create private volume mountpoint: %w", err)
-	}
-	if err := mount(device, volumeRoot, "ext4", flags, ""); err != nil {
-		return fmt.Errorf("mount volume %s for subpath %s: %w", device, volume.Subpath, err)
-	}
-	source := filepath.Join(volumeRoot, cleanSubpath)
-	if !strings.HasPrefix(source, volumeRoot+string(filepath.Separator)) {
-		return fmt.Errorf("volume subpath %q escapes the volume root", volume.Subpath)
-	}
-	if volume.Mode == "ro" {
-		if info, err := os.Stat(source); err != nil || !info.IsDir() {
-			return fmt.Errorf("read-only volume subpath %q must already exist", volume.Subpath)
-		}
-	} else if err := os.MkdirAll(source, mountpointMode); err != nil {
-		return fmt.Errorf("create volume subpath %q: %w", volume.Subpath, err)
-	}
-	if err := bindMount(source, target); err != nil {
-		return fmt.Errorf("bind volume subpath %q on %s: %w", volume.Subpath, volume.Path, err)
 	}
 	return nil
 }
@@ -360,7 +288,7 @@ func bindRootOverlayForQuiescing() error {
 	if err := os.MkdirAll(target, filemode.PrivateDirectory); err != nil {
 		return fmt.Errorf("create root filesystem quiesce mountpoint: %w", err)
 	}
-	if err := bindMount(filepath.Join(overlayDir, "upper"), target); err != nil {
+	if err := bindMount(overlayUpperDir, target); err != nil {
 		return fmt.Errorf("bind root filesystem upper directory for quiescing: %w", err)
 	}
 	return nil

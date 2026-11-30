@@ -8,9 +8,9 @@
  */
 
 import type { ApiKeyListItem } from '#lib/api/organizations/api-keys.ts';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
 import { formatDate, MILLISECONDS_PER_DAY } from '#lib/utils/format.ts';
-import { relativeTimeLabel } from './relative-time.ts';
 
 export const API_KEY_EXPIRING_SOON_DAYS = 14;
 
@@ -58,7 +58,7 @@ export function apiKeyPrefix(apiKey: ApiKeyListItem): string {
 export function apiKeyMeta(apiKey: ApiKeyListItem): string {
 	const parts = [
 		apiKey.lastRequest
-			? `last used ${relativeTimeLabel(apiKey.lastRequest)}`
+			? `last used ${formatRelativeTime(apiKey.lastRequest)}`
 			: 'never used',
 	];
 	if (apiKey.expiresAt) {

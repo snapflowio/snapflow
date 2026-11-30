@@ -44,15 +44,8 @@ func DownloadFiles(c *echo.Context) error {
 		})
 	}
 
-	const boundary = "SNAPFLOW-FILE-BOUNDARY"
-	c.Response().Header().Set(echo.HeaderContentType, fmt.Sprintf("multipart/form-data; boundary=%s", boundary))
-
 	mw := multipart.NewWriter(c.Response())
-	if err := mw.SetBoundary(boundary); err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]any{
-			"error": "failed to set multipart boundary",
-		})
-	}
+	c.Response().Header().Set(echo.HeaderContentType, mw.FormDataContentType())
 
 	for _, path := range req.Paths {
 		if err := writeDownload(c, mw, path); err != nil {
@@ -85,25 +78,21 @@ func writeDownload(c *echo.Context, mw *multipart.Writer, path string) error {
 func writeFilePart(mw *multipart.Writer, path string, r io.Reader, size int64) error {
 	ctype := mime.TypeByExtension(filepath.Ext(path))
 	if ctype == "" {
-		ctype = "application/octet-stream"
+		ctype = echo.MIMEOctetStream
 	}
 
 	hdr := textproto.MIMEHeader{}
-	hdr.Set("Content-Type", ctype)
-	hdr.Set("Content-Disposition", multipartContentDisposition("file", path))
-	hdr.Set("Content-Length", strconv.FormatInt(size, 10))
+	hdr.Set(echo.HeaderContentType, ctype)
+	hdr.Set(echo.HeaderContentDisposition, multipartContentDisposition("file", path))
+	hdr.Set(echo.HeaderContentLength, strconv.FormatInt(size, 10))
 
 	part, err := mw.CreatePart(hdr)
 	if err != nil {
 		return err
 	}
 
-	written, err := io.Copy(part, r)
-	if err != nil {
-		return err
-	}
-	if written != size {
-		return fmt.Errorf("wrote %d bytes for %q, expected %d", written, path, size)
+	if written, err := io.CopyN(part, r, size); err != nil {
+		return fmt.Errorf("wrote %d bytes for %q, expected %d: %w", written, path, size, err)
 	}
 	return nil
 }
@@ -115,8 +104,8 @@ func writeErrorPart(mw *multipart.Writer, path string, errorResponse common.Erro
 	}
 
 	hdr := textproto.MIMEHeader{}
-	hdr.Set("Content-Type", "application/json; charset=utf-8")
-	hdr.Set("Content-Disposition", multipartContentDisposition("error", path))
+	hdr.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	hdr.Set(echo.HeaderContentDisposition, multipartContentDisposition("error", path))
 
 	part, err := mw.CreatePart(hdr)
 	if err != nil {

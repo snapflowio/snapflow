@@ -40,6 +40,7 @@
 		"runed": "catalog:",
 		"shiki": "catalog:",
 		"socket.io-client": "catalog:",
+		"svelte-sonner": "catalog:",
 		"tailwind-merge": "catalog:",
 		"tailwindcss": "catalog:",
 		"tw-animate-css": "catalog:",

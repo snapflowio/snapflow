@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -61,6 +62,9 @@ func (b *Backend) claimStagedForkSnapshot(sourceID, targetID string) error {
 	}
 	if err := os.Rename(b.paths.InstanceStagedSnapshot(sourceID), b.paths.InstanceLatestSnapshot(targetID)); err != nil {
 		return fmt.Errorf("move the source snapshot into the fork: %w", err)
+	}
+	if err := atomicfile.Commit(b.paths.InstanceLatestSnapshot(targetID)); err != nil {
+		return fmt.Errorf("commit the fork snapshot: %w", err)
 	}
 	return nil
 }

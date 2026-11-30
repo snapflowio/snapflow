@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
 import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import {
@@ -100,8 +101,51 @@ export class SettingsDto {
 	@ApiProperty({ description: 'Exposure ceiling of a host, cents' })
 	exposureCeilingHostCents: number;
 
+	@ApiProperty({ description: 'Minimum downlink to list a machine, Mbps' })
+	listingMinimumDownlinkMbps: number;
+
+	@ApiProperty({ description: 'Minimum uplink to list a machine, Mbps' })
+	listingMinimumUplinkMbps: number;
+
+	@ApiProperty({
+		description: 'Minimum 4 KiB random read IOPS to list a machine',
+	})
+	listingMinimumDiskRandomReadIops: number;
+
+	@ApiProperty({
+		description: 'Minimum sequential disk throughput to list a machine, MiB/s',
+	})
+	listingMinimumDiskSequentialMibps: number;
+
+	@ApiProperty({ description: 'Days listed before a machine can be Verified' })
+	verifiedMinimumListedDays: number;
+
+	@ApiProperty({
+		description: '30-day uptime a Verified machine needs, in basis points',
+		maximum: BASIS_POINTS_SCALE,
+	})
+	verifiedMinimumUptimeBasisPoints: number;
+
+	@ApiProperty({
+		description: 'Passed spot checks in 30 days a Verified machine needs',
+	})
+	verifiedMinimumSpotChecks: number;
+
+	@ApiProperty({ description: 'Mean hours between Community spot checks' })
+	spotCheckIntervalHoursCommunity: number;
+
+	@ApiProperty({ description: 'Mean hours between Verified spot checks' })
+	spotCheckIntervalHoursVerified: number;
+
 	@ApiProperty({ description: 'Monthly spot-check spend limit, cents' })
 	spotCheckMonthlyBudgetCents: number;
+
+	@ApiProperty({
+		description:
+			'Allowed spot-check deviation from the benchmark, in basis points',
+		maximum: BASIS_POINTS_SCALE,
+	})
+	spotCheckToleranceBasisPoints: number;
 
 	@ApiProperty({
 		...NULLABLE_STRING,

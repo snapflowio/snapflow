@@ -8,6 +8,7 @@
  */
 
 import { AbuseReportCategory } from '@snapflow/api-client';
+import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/contracts/turnstile';
 
 export const ABUSE_CATEGORY_LABEL = {
 	[AbuseReportCategory.Phishing]: 'Phishing',
@@ -42,8 +43,7 @@ export const ABUSE_FORM_LIMITS = {
 export const ABUSE_FORM_MESSAGE = {
 	VERIFICATION_PENDING:
 		'Finish the human check above the submit button, then send the report again.',
-	VERIFICATION_UNAVAILABLE:
-		'Bot protection could not load. Allow challenges.cloudflare.com and refresh the page.',
+	VERIFICATION_UNAVAILABLE: TURNSTILE_UNAVAILABLE_MESSAGE,
 	VERIFICATION_FAILED:
 		"We couldn't confirm you're human. Refresh the page and try again.",
 	CONFIG_UNAVAILABLE:
@@ -51,6 +51,3 @@ export const ABUSE_FORM_MESSAGE = {
 	SUBMIT_FAILED:
 		'The report could not be sent. Check the fields and try again, or email the abuse address below.',
 } as const;
-
-export const TURNSTILE_SCRIPT_URL =
-	'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';

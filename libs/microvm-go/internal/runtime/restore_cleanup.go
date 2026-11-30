@@ -33,7 +33,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM)
 			fmt.Errorf("runtime %s still has VMM process %d", spec.ID, process.PID),
 		)
 	}
-	if process, err := hypervisor.ResolveProcess(spec.SocketPath); err == nil && process.Running() {
+	if process, err := hypervisor.ResolveProcess(ctx, spec.SocketPath, spec.ID); err == nil && process.Running() {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("runtime %s API socket is still assigned to VMM process %d", spec.ID, process.PID),
@@ -46,7 +46,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM)
 		{name: "API", path: spec.SocketPath},
 		{name: "vsock", path: spec.VsockSocket},
 	} {
-		if err := removeVerifiedStaleSocket(ctx, socket.path); err != nil {
+		if err := removeVerifiedStaleSocket(ctx, socket.path, spec.ID); err != nil {
 			return fmt.Errorf("prepare %s %s socket: %w", spec.Hypervisor, socket.name, err)
 		}
 	}
@@ -57,7 +57,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM)
 	return nil
 }
 
-func removeVerifiedStaleSocket(ctx context.Context, path string) error {
+func removeVerifiedStaleSocket(ctx context.Context, path, instanceID string) error {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return nil
@@ -68,7 +68,7 @@ func removeVerifiedStaleSocket(ctx context.Context, path string) error {
 		}
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
 	}
-	if process, err := hypervisor.ResolveProcess(path); err == nil && process.Running() {
+	if process, err := hypervisor.ResolveProcess(ctx, path, instanceID); err == nil && process.Running() {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("socket %s is owned by process %d", path, process.PID),
@@ -101,7 +101,7 @@ func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.Inst
 		{name: "API socket", path: metadata.SocketPath},
 		{name: "vsock socket", path: metadata.VsockSocket},
 	} {
-		if err := removeVerifiedStaleSocket(ctx, artifact.path); err != nil {
+		if err := removeVerifiedStaleSocket(ctx, artifact.path, metadata.ID); err != nil {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("remove failed restore %s: %w", artifact.name, err))
 		}
 	}

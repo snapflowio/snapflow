@@ -9,14 +9,18 @@
 
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
+import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { REDIS_LOCK } from '../constants/redis.constants';
 import { RedisLease } from '../types/redis-lease.types';
 
 @Injectable()
 export class RedisLockProvider {
+	private readonly logger = new Logger(RedisLockProvider.name);
+
 	constructor(@InjectRedis() private readonly redis: Redis) {}
 
 	async acquire(
@@ -24,18 +28,29 @@ export class RedisLockProvider {
 		ttlSeconds: number,
 		timeoutMilliseconds?: number
 	): Promise<RedisLease> {
-		const deadline =
-			timeoutMilliseconds === undefined
-				? Number.POSITIVE_INFINITY
-				: Date.now() + timeoutMilliseconds;
+		const lease = await this.acquireWithin(
+			key,
+			ttlSeconds,
+			timeoutMilliseconds ?? Number.POSITIVE_INFINITY
+		);
+		if (!lease) {
+			throw new Error(
+				`Timed out after ${timeoutMilliseconds}ms waiting for lock '${key}'`
+			);
+		}
+		return lease;
+	}
+
+	async acquireWithin(
+		key: string,
+		ttlSeconds: number,
+		timeoutMilliseconds: number
+	): Promise<RedisLease | null> {
+		const deadline = Date.now() + timeoutMilliseconds;
 		for (;;) {
 			const lease = await this.tryAcquire(key, ttlSeconds);
 			if (lease) return lease;
-			if (Date.now() >= deadline) {
-				throw new Error(
-					`Timed out after ${timeoutMilliseconds}ms waiting for lock '${key}'`
-				);
-			}
+			if (Date.now() >= deadline) return null;
 			await sleep(REDIS_LOCK.pollIntervalMilliseconds);
 		}
 	}
@@ -76,10 +91,39 @@ export class RedisLockProvider {
 		const owner = randomUUID();
 		const acquired = await this.redis.set(key, owner, 'EX', ttlSeconds, 'NX');
 		if (acquired === null) return null;
+		const ttlMilliseconds = ttlSeconds * MILLISECONDS_PER_SECOND;
+		const renewal = setInterval(() => {
+			this.renew(key, owner, ttlMilliseconds).catch((error: unknown) =>
+				this.logger.warn(
+					`Renewing lock '${key}' failed: ${errorMessage(error)}`
+				)
+			);
+		}, ttlMilliseconds / REDIS_LOCK.renewalsPerTtl);
+		renewal.unref();
 		return {
 			release: async () => {
+				clearInterval(renewal);
 				await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
 			},
 		};
+	}
+
+	private async renew(
+		key: string,
+		owner: string,
+		ttlMilliseconds: number
+	): Promise<void> {
+		const renewed = await this.redis.eval(
+			REDIS_LOCK.renewOwnedScript,
+			1,
+			key,
+			owner,
+			ttlMilliseconds
+		);
+		if (renewed === 0) {
+			this.logger.warn(
+				`Lock '${key}' expired before it was renewed; another worker may hold it`
+			);
+		}
 	}
 }

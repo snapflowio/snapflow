@@ -8,12 +8,12 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 
-interface ActiveSandboxCountRow {
-	machineId: string;
+type ActiveSandboxCountRow = Pick<SandboxPlacement, 'machineId'> & {
 	total: number;
-}
+};
 
 export async function activeSandboxCounts(
 	manager: EntityManager,

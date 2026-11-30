@@ -14,9 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { toMilliseconds } from './timeout.js';
+import { MILLISECONDS_PER_SECOND, toMilliseconds } from './timeout.js';
 
 const IF_MATCH_HEADER = 'If-Match';
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+export const RETRY_AFTER_HEADER = 'retry-after';
 
 export type ResponseBody<TResponses> = TResponses[keyof TResponses];
 
@@ -38,4 +40,30 @@ export function requestSignal(
 		return undefined;
 	}
 	return signals.length === 1 ? signals[0] : AbortSignal.any(signals);
+}
+
+export function retryAfterMilliseconds(
+	headers: Pick<Headers, 'get'>
+): number | undefined {
+	const value = headers.get(RETRY_AFTER_HEADER);
+	if (value === null) {
+		return undefined;
+	}
+	const seconds = Number(value);
+	if (Number.isFinite(seconds) && seconds >= 0) {
+		return seconds * MILLISECONDS_PER_SECOND;
+	}
+	const date = Date.parse(value);
+	return Number.isFinite(date) ? Math.max(date - Date.now(), 0) : undefined;
+}
+
+export function retryDelayMilliseconds(
+	headers: Pick<Headers, 'get'>,
+	fallbackMilliseconds: number,
+	maximumMilliseconds: number
+): number {
+	return Math.min(
+		retryAfterMilliseconds(headers) ?? fallbackMilliseconds,
+		maximumMilliseconds
+	);
 }

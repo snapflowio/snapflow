@@ -13,7 +13,6 @@ import (
 
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/git"
 )
 
@@ -25,17 +24,15 @@ import (
 // @Success		200		{object}	git.GitStatus
 // @Router			/git/status [get]
 // @id				GetStatus
-func GetStatus(reaper *childreap.Reaper) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		path := c.QueryParam("path")
-		if path == "" {
-			return common_errors.NewBadRequestError(errors.New("path is required"))
-		}
-		gitService := git.Service{WorkDir: path, Reaper: reaper}
-		status, err := gitService.GetGitStatus(c.Request().Context())
-		if err != nil {
-			return classifyGitError(err)
-		}
-		return c.JSON(http.StatusOK, status)
+func GetStatus(c *echo.Context) error {
+	path := c.QueryParam("path")
+	if path == "" {
+		return common_errors.NewBadRequestError(errors.New("path is required"))
 	}
+	gitService := git.Service{WorkDir: path}
+	status, err := gitService.GetGitStatus(c.Request().Context())
+	if err != nil {
+		return classifyGitError(err)
+	}
+	return c.JSON(http.StatusOK, status)
 }

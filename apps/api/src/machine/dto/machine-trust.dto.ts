@@ -12,6 +12,30 @@ import {
 	MachineRestrictionReason,
 	MachineTrustStage,
 } from '../../billing/constants/machine-trust.constants';
+import { CursorPageDto } from '../../common/dto/cursor-page.dto';
+import {
+	MACHINE_QUALIFICATION_STATE,
+	type MachineQualificationState,
+} from '../constants/machine-qualification.constants';
+import {
+	JOB_LIFECYCLE_PHASE,
+	type JobLifecyclePhase,
+	MACHINE_FAULT_DOMAIN,
+	MACHINE_RELIABILITY_OUTCOME,
+	MACHINE_RELIABILITY_SEVERITY,
+	MACHINE_RELIABILITY_SOURCE,
+	type MachineFaultDomain,
+	type MachineReliabilityOutcome,
+	type MachineReliabilitySeverity,
+	type MachineReliabilitySource,
+} from '../constants/machine-reliability.constants';
+
+export class MachineQualificationCheckDto {
+	@ApiProperty() checkId: string;
+	@ApiProperty() passed: boolean;
+	@ApiProperty() durationMs: number;
+	@ApiProperty() reasonCode: string;
+}
 
 export class MachineTrustDto {
 	@ApiProperty() machineId: string;
@@ -49,11 +73,13 @@ export class MachineTrustDto {
 	@ApiProperty() successfulSamples: number;
 	@ApiProperty() machineAttributableFailures: number;
 	@ApiProperty() unattributedFailureCount: number;
+	@ApiProperty() neutralEventCount: number;
 	@ApiProperty({
 		description:
 			'Billing lines quarantined from billing because evidence the machine signed failed audit',
 	})
 	quarantinedLineCount: number;
+	@ApiProperty() reconciledWindowCount: number;
 	@ApiProperty({
 		description: 'Workloads the machine is kept off after failing them',
 	})
@@ -72,4 +98,63 @@ export class MachineTrustDto {
 	@ApiProperty({ type: [String] }) qualificationReasons: string[];
 	@ApiPropertyOptional({ nullable: true, type: String })
 	qualificationExpiresAt: string | null;
+	@ApiPropertyOptional({ nullable: true, type: String })
+	observationWindowStartedAt: string | null;
+	@ApiPropertyOptional({ nullable: true, type: String })
+	observationWindowEndedAt: string | null;
+	@ApiPropertyOptional({
+		nullable: true,
+		enum: Object.values(MACHINE_QUALIFICATION_STATE),
+	})
+	qualificationState: MachineQualificationState | null;
+	@ApiPropertyOptional({ nullable: true, type: String })
+	qualificationReason: string | null;
+	@ApiProperty({ type: [MachineQualificationCheckDto] })
+	qualificationChecks: MachineQualificationCheckDto[];
+}
+
+export class MachineReliabilityEventDto {
+	@ApiProperty() id: string;
+	@ApiProperty() machineId: string;
+	@ApiPropertyOptional({ type: String, nullable: true }) jobId: string | null;
+	@ApiPropertyOptional({ type: Number, nullable: true }) jobAttempt:
+		| number
+		| null;
+	@ApiPropertyOptional({ type: String, nullable: true }) sandboxId:
+		| string
+		| null;
+	@ApiPropertyOptional({ type: Number, nullable: true }) specGeneration:
+		| number
+		| null;
+	@ApiProperty({ enum: Object.values(MACHINE_FAULT_DOMAIN) })
+	faultDomain: MachineFaultDomain;
+	@ApiProperty({ enum: Object.values(JOB_LIFECYCLE_PHASE) })
+	phase: JobLifecyclePhase;
+	@ApiProperty({ enum: Object.values(MACHINE_RELIABILITY_OUTCOME) })
+	outcome: MachineReliabilityOutcome;
+	@ApiProperty({ enum: Object.values(MACHINE_RELIABILITY_SEVERITY) })
+	severity: MachineReliabilitySeverity;
+	@ApiProperty() reasonCode: string;
+	@ApiProperty() evidenceDigest: string;
+	@ApiProperty({ type: 'object', additionalProperties: true })
+	evidence: Record<string, string | number | boolean>;
+	@ApiProperty({
+		enum: Object.values(MACHINE_RELIABILITY_SOURCE),
+		enumName: 'MachineReliabilitySource',
+		description:
+			'Who observed the event: the platform outranks what the machine reports',
+	})
+	source: MachineReliabilitySource;
+	@ApiProperty({
+		description:
+			"Whether the sandbox belongs to the machine's own host, so the event never counts",
+	})
+	selfDealt: boolean;
+	@ApiProperty() eventKind: string;
+	@ApiProperty() observedAt: string;
+}
+
+export class MachineReliabilityEventPageDto extends CursorPageDto<MachineReliabilityEventDto> {
+	@ApiProperty({ type: [MachineReliabilityEventDto] })
+	declare items: MachineReliabilityEventDto[];
 }

@@ -22,7 +22,6 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/httpserver"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
@@ -51,17 +50,15 @@ type Config struct {
 
 type Dependencies struct {
 	Logger *slog.Logger
-	Reaper *childreap.Reaper
 }
 
 type Server struct {
 	cfg    Config
 	logger *slog.Logger
-	reaper *childreap.Reaper
 }
 
 func New(cfg Config, deps Dependencies) *Server {
-	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "terminal")), reaper: deps.Reaper}
+	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "terminal"))}
 }
 
 func (s *Server) Run(ctx context.Context) error {
@@ -120,7 +117,7 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 		s.logger.Error("Failed to resolve the sandbox user", "error", err)
 		return
 	}
-	exitCode, err := common.SpawnTTY(ctx, s.reaper, common.SpawnTTYOptions{
+	exitCode, err := common.SpawnTTY(ctx, common.SpawnTTYOptions{
 		Dir:    sandbox.WorkDir(shellDirectory),
 		StdIn:  input,
 		StdOut: &textWriter{conn: conn, decoder: NewUTF8Decoder()},

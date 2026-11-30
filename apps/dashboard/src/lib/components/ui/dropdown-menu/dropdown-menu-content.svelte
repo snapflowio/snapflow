@@ -48,6 +48,5 @@ const root = getDropdownMenuRoot();
 			className
 		)}
 		{...rest}
-		data-native-surface-overlay=""
 	/>
 </DropdownMenuPrimitive.Portal>

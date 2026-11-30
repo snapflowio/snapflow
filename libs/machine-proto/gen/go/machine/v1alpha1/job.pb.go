@@ -21,6 +21,7 @@
 package machinev1alpha1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -2861,125 +2862,127 @@ var File_machine_v1alpha1_job_proto protoreflect.FileDescriptor
 
 const file_machine_v1alpha1_job_proto_rawDesc = "" +
 	"\n" +
-	"\x1amachine/v1alpha1/job.proto\x12\x10machine.v1alpha1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x01\n" +
-	"\bRegistry\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\x12\x1f\n" +
+	"\x1amachine/v1alpha1/job.proto\x12\x10machine.v1alpha1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cmachine/v1alpha1/rules.proto\"\xae\x01\n" +
+	"\bRegistry\x12\x1b\n" +
+	"\x03url\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03url\x12\x1f\n" +
 	"\busername\x18\x02 \x01(\tH\x00R\busername\x88\x01\x01\x12\x1f\n" +
 	"\bpassword\x18\x03 \x01(\tH\x01R\bpassword\x88\x01\x01\x12\x1d\n" +
 	"\aproject\x18\x04 \x01(\tH\x02R\aproject\x88\x01\x01B\v\n" +
 	"\t_usernameB\v\n" +
 	"\t_passwordB\n" +
 	"\n" +
-	"\b_project\"s\n" +
-	"\x12VolumeBackupObject\x12\x1f\n" +
-	"\vartifact_id\x18\x01 \x01(\tR\n" +
-	"artifactId\x12!\n" +
-	"\fdownload_url\x18\x02 \x01(\tR\vdownloadUrl\x12\x19\n" +
-	"\bdata_key\x18\x03 \x01(\tR\adataKey\"\xd0\x01\n" +
-	"\x13RestoreVolumeBackup\x12@\n" +
-	"\bmanifest\x18\x01 \x01(\v2$.machine.v1alpha1.VolumeBackupObjectR\bmanifest\x12:\n" +
-	"\x05packs\x18\x02 \x03(\v2$.machine.v1alpha1.VolumeBackupObjectR\x05packs\x12;\n" +
-	"\x1aexpected_volume_size_bytes\x18\x03 \x01(\x03R\x17expectedVolumeSizeBytes\"\xfd\x02\n" +
-	"\x10VolumeAttachment\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\tsize_gi_b\x18\x03 \x01(\rR\asizeGiB\x12\x1e\n" +
+	"\b_project\"\x94\x01\n" +
+	"\x12VolumeBackupObject\x12*\n" +
+	"\vartifact_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\n" +
+	"artifactId\x12,\n" +
+	"\fdownload_url\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\vdownloadUrl\x12$\n" +
+	"\bdata_key\x18\x03 \x01(\tB\t\xbaH\x06r\x04\xa0\xb5\x18\x01R\adataKey\"\xe2\x02\n" +
+	"\x13RestoreVolumeBackup\x12H\n" +
+	"\bmanifest\x18\x01 \x01(\v2$.machine.v1alpha1.VolumeBackupObjectB\x06\xbaH\x03\xc8\x01\x01R\bmanifest\x12:\n" +
+	"\x05packs\x18\x02 \x03(\v2$.machine.v1alpha1.VolumeBackupObjectR\x05packs\x12D\n" +
+	"\x1aexpected_volume_size_bytes\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02(\x01R\x17expectedVolumeSizeBytes:\x7f\xbaH|\x1az\n" +
+	"\"restore_volume_backup.unique_packs\x12#packs must not repeat an artifactId\x1a/this.packs.map(pack, pack.artifact_id).unique()\"\xc8\x03\n" +
+	"\x10VolumeAttachment\x12&\n" +
+	"\tvolume_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\bvolumeId\x12\x1d\n" +
+	"\x04name\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x04name\x12#\n" +
+	"\tsize_gi_b\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\asizeGiB\x12+\n" +
 	"\n" +
-	"filesystem\x18\x04 \x01(\tR\n" +
-	"filesystem\x12\x1d\n" +
+	"filesystem\x18\x04 \x01(\tB\v\xbaH\br\x06R\x04ext4R\n" +
+	"filesystem\x12(\n" +
 	"\n" +
-	"mount_path\x18\x05 \x01(\tR\tmountPath\x12\x1d\n" +
+	"mount_path\x18\x05 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\tmountPath\x12\x1d\n" +
 	"\asubpath\x18\x06 \x01(\tH\x00R\asubpath\x88\x01\x01\x12\x1b\n" +
-	"\tread_only\x18\a \x01(\bR\breadOnly\x12\x1e\n" +
+	"\tread_only\x18\a \x01(\bR\breadOnly\x12'\n" +
 	"\n" +
-	"generation\x18\b \x01(\rR\n" +
-	"generation\x12#\n" +
-	"\rfencing_token\x18\t \x01(\tR\ffencingToken\x12D\n" +
+	"generation\x18\b \x01(\rB\a\xbaH\x04*\x02(\x01R\n" +
+	"generation\x12.\n" +
+	"\rfencing_token\x18\t \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\ffencingToken\x12D\n" +
 	"\arestore\x18\n" +
 	" \x01(\v2%.machine.v1alpha1.RestoreVolumeBackupH\x01R\arestore\x88\x01\x01B\n" +
 	"\n" +
 	"\b_subpathB\n" +
 	"\n" +
-	"\b_restore\"\xa3\x01\n" +
-	"\x16SnapshotSandboxPayload\x12\x1c\n" +
-	"\treference\x18\x01 \x01(\tR\treference\x126\n" +
-	"\bregistry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryR\bregistry\x123\n" +
-	"\x15assignment_generation\x18\x03 \x01(\rR\x14assignmentGeneration\"\xc6\x02\n" +
-	"\x13ObjectStorageUpload\x12\x1a\n" +
-	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x16\n" +
-	"\x06region\x18\x02 \x01(\tR\x06region\x12\x16\n" +
-	"\x06bucket\x18\x03 \x01(\tR\x06bucket\x12\x10\n" +
-	"\x03key\x18\x04 \x01(\tR\x03key\x12!\n" +
-	"\fcontent_type\x18\x05 \x01(\tR\vcontentType\x12\"\n" +
-	"\raccess_key_id\x18\x06 \x01(\tR\vaccessKeyId\x12*\n" +
-	"\x11secret_access_key\x18\a \x01(\tR\x0fsecretAccessKey\x12#\n" +
-	"\rsession_token\x18\b \x01(\tR\fsessionToken\x129\n" +
+	"\b_restore\"\xbf\x01\n" +
+	"\x16SnapshotSandboxPayload\x12'\n" +
+	"\treference\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\treference\x12>\n" +
+	"\bregistry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xc8\x01\x01R\bregistry\x12<\n" +
+	"\x15assignment_generation\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\"\xa0\x03\n" +
+	"\x13ObjectStorageUpload\x12%\n" +
+	"\bendpoint\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\bendpoint\x12!\n" +
+	"\x06region\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x06region\x12!\n" +
+	"\x06bucket\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x06bucket\x12\x1b\n" +
+	"\x03key\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03key\x12!\n" +
+	"\fcontent_type\x18\x05 \x01(\tR\vcontentType\x12-\n" +
+	"\raccess_key_id\x18\x06 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\vaccessKeyId\x125\n" +
+	"\x11secret_access_key\x18\a \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x0fsecretAccessKey\x12.\n" +
+	"\rsession_token\x18\b \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\fsessionToken\x12F\n" +
 	"\n" +
-	"expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xcc\x03\n" +
-	"\x13VolumeBackupRequest\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1f\n" +
-	"\vartifact_id\x18\x02 \x01(\tR\n" +
-	"artifactId\x12F\n" +
+	"expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\v\xbaH\b\xc8\x01\x01\xb2\x01\x02@\x01R\texpiresAt\"\x9d\x04\n" +
+	"\x13VolumeBackupRequest\x12&\n" +
+	"\tvolume_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\bvolumeId\x12*\n" +
+	"\vartifact_id\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\n" +
+	"artifactId\x12N\n" +
 	"\vpack_upload\x18\n" +
-	" \x01(\v2%.machine.v1alpha1.ObjectStorageUploadR\n" +
-	"packUpload\x12.\n" +
-	"\x13manifest_upload_url\x18\x04 \x01(\tR\x11manifestUploadUrl\x12\x19\n" +
-	"\bdata_key\x18\x05 \x01(\tR\adataKey\x123\n" +
-	"\x15attachment_generation\x18\x06 \x01(\rR\x14attachmentGeneration\x12#\n" +
-	"\rfencing_token\x18\a \x01(\tR\ffencingToken\x12+\n" +
-	"\x11backup_generation\x18\b \x01(\rR\x10backupGeneration\x12=\n" +
+	" \x01(\v2%.machine.v1alpha1.ObjectStorageUploadB\x06\xbaH\x03\xc8\x01\x01R\n" +
+	"packUpload\x129\n" +
+	"\x13manifest_upload_url\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\x11manifestUploadUrl\x12$\n" +
+	"\bdata_key\x18\x05 \x01(\tB\t\xbaH\x06r\x04\xa0\xb5\x18\x01R\adataKey\x12<\n" +
+	"\x15attachment_generation\x18\x06 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14attachmentGeneration\x12.\n" +
+	"\rfencing_token\x18\a \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\ffencingToken\x124\n" +
+	"\x11backup_generation\x18\b \x01(\rB\a\xbaH\x04*\x02(\x01R\x10backupGeneration\x12=\n" +
 	"\x04base\x18\t \x01(\v2$.machine.v1alpha1.VolumeBackupObjectH\x00R\x04base\x88\x01\x01B\a\n" +
-	"\x05_baseJ\x04\b\x03\x10\x04R\x0fpack_upload_url\"\x99\x01\n" +
-	"\x14BackupVolumesPayload\x12L\n" +
-	"\x0evolume_backups\x18\x01 \x03(\v2%.machine.v1alpha1.VolumeBackupRequestR\rvolumeBackups\x123\n" +
-	"\x15assignment_generation\x18\x02 \x01(\rR\x14assignmentGeneration\"\xec\x01\n" +
-	"\x13CreateBackupPayload\x126\n" +
-	"\bregistry\x18\x01 \x01(\v2\x1a.machine.v1alpha1.RegistryR\bregistry\x12\x1a\n" +
-	"\bsnapshot\x18\x02 \x01(\tR\bsnapshot\x12L\n" +
-	"\x0evolume_backups\x18\x03 \x03(\v2%.machine.v1alpha1.VolumeBackupRequestR\rvolumeBackups\x123\n" +
-	"\x15assignment_generation\x18\x04 \x01(\rR\x14assignmentGeneration\"\x9e\x01\n" +
-	"\x13TemplatePreparation\x12\x1b\n" +
-	"\tcpu_quota\x18\x01 \x01(\x05R\bcpuQuota\x12!\n" +
-	"\fmemory_quota\x18\x02 \x01(\x05R\vmemoryQuota\x12#\n" +
-	"\rstorage_quota\x18\x03 \x01(\x05R\fstorageQuota\x12\"\n" +
-	"\fcapabilities\x18\x04 \x03(\tR\fcapabilities\"E\n" +
-	"\fBuildContext\x12\x12\n" +
-	"\x04hash\x18\x01 \x01(\tR\x04hash\x12!\n" +
-	"\fdownload_url\x18\x02 \x01(\tR\vdownloadUrl\"\xeb\x03\n" +
+	"\x05_baseJ\x04\b\x03\x10\x04R\x0fpack_upload_url\"\xac\x01\n" +
+	"\x14BackupVolumesPayload\x12V\n" +
+	"\x0evolume_backups\x18\x01 \x03(\v2%.machine.v1alpha1.VolumeBackupRequestB\b\xbaH\x05\x92\x01\x02\b\x01R\rvolumeBackups\x12<\n" +
+	"\x15assignment_generation\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\"\x88\x02\n" +
+	"\x13CreateBackupPayload\x12>\n" +
+	"\bregistry\x18\x01 \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xc8\x01\x01R\bregistry\x12%\n" +
+	"\bsnapshot\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\bsnapshot\x12L\n" +
+	"\x0evolume_backups\x18\x03 \x03(\v2%.machine.v1alpha1.VolumeBackupRequestR\rvolumeBackups\x12<\n" +
+	"\x15assignment_generation\x18\x04 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\"\xdf\x01\n" +
+	"\x13TemplatePreparation\x12$\n" +
+	"\tcpu_quota\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\bcpuQuota\x12*\n" +
+	"\fmemory_quota\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\vmemoryQuota\x12,\n" +
+	"\rstorage_quota\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\fstorageQuota\x12H\n" +
+	"\fcapabilities\x18\x04 \x03(\tB$\xbaH!\x92\x01\x1e\"\x1cr\x1aR\x0fdeveloper_toolsR\adesktopR\fcapabilities\"[\n" +
+	"\fBuildContext\x12\x1d\n" +
+	"\x04hash\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x04hash\x12,\n" +
+	"\fdownload_url\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\vdownloadUrl\"\xc6\x05\n" +
 	"\x14BuildSnapshotPayload\x12:\n" +
-	"\bcontexts\x18\x01 \x03(\v2\x1e.machine.v1alpha1.BuildContextR\bcontexts\x12\x1e\n" +
+	"\bcontexts\x18\x01 \x03(\v2\x1e.machine.v1alpha1.BuildContextR\bcontexts\x12)\n" +
 	"\n" +
-	"dockerfile\x18\x02 \x01(\tR\n" +
-	"dockerfile\x12\x19\n" +
-	"\bowner_id\x18\x03 \x01(\tR\aownerId\x129\n" +
+	"dockerfile\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\n" +
+	"dockerfile\x12$\n" +
+	"\bowner_id\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\aownerId\x129\n" +
 	"\x19push_to_internal_registry\x18\x04 \x01(\bR\x16pushToInternalRegistry\x12;\n" +
-	"\bregistry\x18\x05 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\bregistry\x88\x01\x01\x12\x1a\n" +
-	"\bsnapshot\x18\x06 \x01(\tR\bsnapshot\x12G\n" +
-	"\x11source_registries\x18\a \x03(\v2\x1a.machine.v1alpha1.RegistryR\x10sourceRegistries\x12/\n" +
-	"\x14build_log_upload_url\x18\b \x01(\tR\x11buildLogUploadUrl\x12A\n" +
-	"\x0ecache_registry\x18\t \x01(\v2\x1a.machine.v1alpha1.RegistryR\rcacheRegistryB\v\n" +
-	"\t_registry\"\x8d\x02\n" +
-	"\x16PublishSnapshotPayload\x12\x1d\n" +
+	"\bregistry\x18\x05 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\bregistry\x88\x01\x01\x12%\n" +
+	"\bsnapshot\x18\x06 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\bsnapshot\x12G\n" +
+	"\x11source_registries\x18\a \x03(\v2\x1a.machine.v1alpha1.RegistryR\x10sourceRegistries\x12:\n" +
+	"\x14build_log_upload_url\x18\b \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\x11buildLogUploadUrl\x12I\n" +
+	"\x0ecache_registry\x18\t \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xd8\x01\x03R\rcacheRegistry:\xa4\x01\xbaH\xa0\x01\x1a\x9d\x01\n" +
+	"(build_snapshot_payload.internal_registry\x12:registry is required when pushing to the internal registry\x1a5!this.push_to_internal_registry || has(this.registry)B\v\n" +
+	"\t_registry\"\xab\x02\n" +
+	"\x16PublishSnapshotPayload\x12(\n" +
 	"\n" +
-	"source_ref\x18\x01 \x01(\tR\tsourceRef\x12H\n" +
-	"\x0fsource_registry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\x0esourceRegistry\x88\x01\x01\x12'\n" +
-	"\x0fdestination_ref\x18\x03 \x01(\tR\x0edestinationRef\x12M\n" +
-	"\x14destination_registry\x18\x04 \x01(\v2\x1a.machine.v1alpha1.RegistryR\x13destinationRegistryB\x12\n" +
-	"\x10_source_registry\"~\n" +
+	"source_ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\tsourceRef\x12H\n" +
+	"\x0fsource_registry\x18\x02 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\x0esourceRegistry\x88\x01\x01\x122\n" +
+	"\x0fdestination_ref\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x0edestinationRef\x12U\n" +
+	"\x14destination_registry\x18\x04 \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xc8\x01\x01R\x13destinationRegistryB\x12\n" +
+	"\x10_source_registry\"\x89\x01\n" +
 	"\x16InspectSnapshotPayload\x12;\n" +
-	"\bregistry\x18\x01 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\bregistry\x88\x01\x01\x12\x1a\n" +
-	"\bsnapshot\x18\x02 \x01(\tR\bsnapshotB\v\n" +
-	"\t_registry\">\n" +
-	"\x13ResizeVolumePayload\x12'\n" +
-	"\x10target_size_gi_b\x18\x01 \x01(\rR\rtargetSizeGiB\"\xd2\x01\n" +
-	"\x14RestoreVolumePayload\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
-	"\tsize_gi_b\x18\x02 \x01(\rR\asizeGiB\x12\x1e\n" +
+	"\bregistry\x18\x01 \x01(\v2\x1a.machine.v1alpha1.RegistryH\x00R\bregistry\x88\x01\x01\x12%\n" +
+	"\bsnapshot\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\bsnapshotB\v\n" +
+	"\t_registry\"G\n" +
+	"\x13ResizeVolumePayload\x120\n" +
+	"\x10target_size_gi_b\x18\x01 \x01(\rB\a\xbaH\x04*\x02(\x01R\rtargetSizeGiB\"\x84\x02\n" +
+	"\x14RestoreVolumePayload\x12\x1d\n" +
+	"\x04name\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x04name\x12#\n" +
+	"\tsize_gi_b\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\asizeGiB\x12+\n" +
 	"\n" +
-	"filesystem\x18\x03 \x01(\tR\n" +
-	"filesystem\x12+\n" +
-	"\x11backup_generation\x18\x04 \x01(\rR\x10backupGeneration\x12=\n" +
-	"\x06backup\x18\x05 \x01(\v2%.machine.v1alpha1.RestoreVolumeBackupR\x06backup\"\xad\x01\n" +
+	"filesystem\x18\x03 \x01(\tB\v\xbaH\br\x06R\x04ext4R\n" +
+	"filesystem\x124\n" +
+	"\x11backup_generation\x18\x04 \x01(\rB\a\xbaH\x04*\x02(\x01R\x10backupGeneration\x12E\n" +
+	"\x06backup\x18\x05 \x01(\v2%.machine.v1alpha1.RestoreVolumeBackupB\x06\xbaH\x03\xc8\x01\x01R\x06backup\"\xad\x01\n" +
 	"\x10PreparedTemplate\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1b\n" +
 	"\tcpu_quota\x18\x02 \x01(\x05R\bcpuQuota\x12!\n" +
@@ -3018,24 +3021,24 @@ const file_machine_v1alpha1_job_proto_rawDesc = "" +
 	"\x0evolume_backups\x18\x01 \x03(\v2$.machine.v1alpha1.VolumeBackupResultR\rvolumeBackups\x12*\n" +
 	"\x11backup_size_bytes\x18\x02 \x01(\x03R\x0fbackupSizeBytes\"b\n" +
 	"\x13BackupVolumesResult\x12K\n" +
-	"\x0evolume_backups\x18\x01 \x03(\v2$.machine.v1alpha1.VolumeBackupResultR\rvolumeBackups\"n\n" +
-	"\x0eBenchmarkShape\x12\x10\n" +
-	"\x03cpu\x18\x01 \x01(\rR\x03cpu\x12\x1d\n" +
+	"\x0evolume_backups\x18\x01 \x03(\v2$.machine.v1alpha1.VolumeBackupResultR\rvolumeBackups\"\x89\x01\n" +
+	"\x0eBenchmarkShape\x12\x19\n" +
+	"\x03cpu\x18\x01 \x01(\rB\a\xbaH\x04*\x02(\x01R\x03cpu\x12&\n" +
 	"\n" +
-	"memory_gib\x18\x02 \x01(\rR\tmemoryGib\x12\x19\n" +
-	"\bdisk_gib\x18\x03 \x01(\rR\adiskGib\x12\x10\n" +
-	"\x03gpu\x18\x04 \x01(\rR\x03gpu\"\xaf\x03\n" +
-	"\x17BenchmarkMachinePayload\x12!\n" +
-	"\fbenchmark_id\x18\x01 \x01(\tR\vbenchmarkId\x12\x14\n" +
-	"\x05nonce\x18\x02 \x01(\tR\x05nonce\x12#\n" +
-	"\rsuite_version\x18\x03 \x01(\rR\fsuiteVersion\x12<\n" +
-	"\aprofile\x18\x04 \x01(\x0e2\".machine.v1alpha1.BenchmarkProfileR\aprofile\x126\n" +
-	"\x05shape\x18\x05 \x01(\v2 .machine.v1alpha1.BenchmarkShapeR\x05shape\x12#\n" +
-	"\rspeedtest_url\x18\x06 \x01(\tR\fspeedtestUrl\x12'\n" +
-	"\x0fspeedtest_token\x18\a \x01(\tR\x0espeedtestToken\x127\n" +
-	"\tissued_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\bissuedAt\x129\n" +
+	"memory_gib\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\tmemoryGib\x12\"\n" +
+	"\bdisk_gib\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\adiskGib\x12\x10\n" +
+	"\x03gpu\x18\x04 \x01(\rR\x03gpu\"\xfc\x03\n" +
+	"\x17BenchmarkMachinePayload\x12,\n" +
+	"\fbenchmark_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\vbenchmarkId\x12\x1f\n" +
+	"\x05nonce\x18\x02 \x01(\tB\t\xbaH\x06r\x04\xa8\xb5\x18\x01R\x05nonce\x12,\n" +
+	"\rsuite_version\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\fsuiteVersion\x12<\n" +
+	"\aprofile\x18\x04 \x01(\x0e2\".machine.v1alpha1.BenchmarkProfileR\aprofile\x12>\n" +
+	"\x05shape\x18\x05 \x01(\v2 .machine.v1alpha1.BenchmarkShapeB\x06\xbaH\x03\xc8\x01\x01R\x05shape\x12.\n" +
+	"\rspeedtest_url\x18\x06 \x01(\tB\t\xbaH\x06r\x04\x98\xb5\x18\x01R\fspeedtestUrl\x122\n" +
+	"\x0fspeedtest_token\x18\a \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x0espeedtestToken\x12?\n" +
+	"\tissued_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\bissuedAt\x12A\n" +
 	"\n" +
-	"expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"p\n" +
+	"expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\texpiresAt\"p\n" +
 	"\x14FingerprintComponent\x125\n" +
 	"\x04kind\x18\x01 \x01(\x0e2!.machine.v1alpha1.FingerprintKindR\x04kind\x12!\n" +
 	"\fvalue_digest\x18\x02 \x01(\tR\vvalueDigest\"\x9f\x01\n" +
@@ -3243,6 +3246,7 @@ func file_machine_v1alpha1_job_proto_init() {
 	if File_machine_v1alpha1_job_proto != nil {
 		return
 	}
+	file_machine_v1alpha1_rules_proto_init()
 	file_machine_v1alpha1_job_proto_msgTypes[0].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[3].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[6].OneofWrappers = []any{}

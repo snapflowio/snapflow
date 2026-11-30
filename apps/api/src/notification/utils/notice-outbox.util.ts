@@ -25,12 +25,14 @@ import {
 	HostNoticeEvents,
 	NOTICE_KEY_SEPARATOR,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import { RealtimeOutboxDeduplication } from '../entities/realtime-outbox-deduplication.entity';
 import { RealtimeOutboxEvent } from '../entities/realtime-outbox-event.entity';
 import type { AbuseNoticeEvent } from '../events/abuse-notice.event';
 import type { CounterNoticeForwardEvent } from '../events/counter-notice-forward.event';
 import type { HostNoticeEvent } from '../events/host-notice.event';
+import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type {
 	MachineNoticeCheckOutboxPayload,
 	RealtimeOutboxPayload,
@@ -243,5 +245,20 @@ export function enqueueQuotaTierEvaluation(
 		manager,
 		{ topic: QuotaTierEvents.EVALUATE, organizationId },
 		deduplicationKey
+	);
+}
+
+export function enqueueWebhookEndpointDisabledNotice(
+	manager: EntityManager,
+	event: WebhookEndpointDisabledNoticeEvent
+): Promise<void> {
+	return enqueue(
+		manager,
+		{
+			...event,
+			topic: WebhookNoticeEvents.ENDPOINT_DISABLED,
+			observedAt: event.observedAt.toISOString(),
+		},
+		event.noticeId
 	);
 }

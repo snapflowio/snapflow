@@ -38,6 +38,6 @@ export const STOP_STATE_BACKUP_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 
 export const RETRYABLE_BACKUP_CANDIDATES_SQL = `SELECT id FROM sandbox
 	WHERE "backupState" = ? AND "desiredState" <> ? AND "updatedAt" < ?
-		AND "backupErrorReason" ILIKE ANY(ARRAY[?]::text[])
+		AND "backupErrorCode" = ANY(ARRAY[?]::text[])
 		AND (?::varchar IS NULL OR id > ?)
 	ORDER BY id ASC LIMIT ?`;

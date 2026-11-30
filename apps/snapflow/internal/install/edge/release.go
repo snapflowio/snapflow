@@ -25,6 +25,7 @@ const maximumStateBytes = 64 * 1024
 type installedRelease struct {
 	Active   install.ReleaseRecord  `json:"active"`
 	Previous *install.ReleaseRecord `json:"previous,omitempty"`
+	Rejected *install.ReleaseRecord `json:"rejected,omitempty"`
 }
 
 func releases() install.ReleaseTree {
@@ -72,13 +73,9 @@ func stage(
 	if err != nil {
 		return install.ReleaseRecord{}, err
 	}
-	defer func() {
-		if removeErr := os.Remove(downloaded); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, removeErr)
-		}
-	}()
+	defer func() { resultErr = errors.Join(resultErr, downloaded.Close()) }()
 	if err := tree.Stage(record.Digest, func(staging string) error {
-		return extractBinary(downloaded, path.Join(staging, updates.EdgeBinaryName))
+		return extractBinary(downloaded.Path, path.Join(staging, updates.EdgeBinaryName))
 	}); err != nil {
 		return install.ReleaseRecord{}, err
 	}

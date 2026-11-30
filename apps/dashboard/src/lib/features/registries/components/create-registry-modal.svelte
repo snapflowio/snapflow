@@ -21,7 +21,7 @@ interface CreateRegistryModalProps {
 <script lang="ts">
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { createRegistryMutationOptions } from '#lib/api/registries.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import { formSubmitHandler } from '#lib/components/form/submit.ts';
@@ -49,21 +49,22 @@ let { open = $bindable(false) }: CreateRegistryModalProps = $props();
 const createRegistry = createMutation(() => createRegistryMutationOptions());
 let provider = $state<RegistryProvider>(DEFAULT_REGISTRY_PROVIDER);
 const spec = $derived(REGISTRY_PROVIDER_SPECS[provider]);
+const registryCreation = new IdempotentSubmission();
 const form = createAppForm(() => ({
 	defaultValues: registryDefaults(DEFAULT_REGISTRY_PROVIDER),
 	validationLogic: revalidateLogic(),
 	validators: { onDynamic: registrySchema(provider) },
 	onSubmit: async ({ value }) => {
-		await createRegistry.mutateAsync({
-			body: {
-				name: value.name.trim(),
-				url: value.url.trim() || DEFAULT_REGISTRY_URL,
-				username: value.username.trim(),
-				password: value.password.trim(),
-				project: value.project.trim() || undefined,
-			},
-			headers: idempotencyHeaders(),
-		});
+		const body = {
+			name: value.name.trim(),
+			url: value.url.trim() || DEFAULT_REGISTRY_URL,
+			username: value.username.trim(),
+			password: value.password.trim(),
+			project: value.project.trim() || undefined,
+		};
+		await registryCreation.send(body, (headers) =>
+			createRegistry.mutateAsync({ body, headers })
+		);
 		open = false;
 	},
 }));

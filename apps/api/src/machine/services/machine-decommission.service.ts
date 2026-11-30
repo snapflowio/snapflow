@@ -15,6 +15,7 @@ import Redis from 'ioredis';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
+import { incrementInSlidingWindow } from '../../infra/redis/utils/redis-window-counter.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
 import { MACHINE_DECOMMISSION_CHECK } from '../constants/machine.constants';
 import { activeSandboxCounts } from '../queries/machine-active-sandbox-count.query';
@@ -90,12 +91,12 @@ export class MachineDecommissionService {
 			);
 			return;
 		}
-		const passedChecks = await this.redis.incr(checkKey);
+		const passedChecks = await incrementInSlidingWindow(
+			this.redis,
+			checkKey,
+			MACHINE_DECOMMISSION_CHECK.DRAINING_CHECK_TTL_SECONDS
+		);
 		if (passedChecks < MACHINE_DECOMMISSION_CHECK.DRAINING_CHECKS_REQUIRED) {
-			await this.redis.expire(
-				checkKey,
-				MACHINE_DECOMMISSION_CHECK.DRAINING_CHECK_TTL_SECONDS
-			);
 			this.logger.debug(
 				`Machine ${machineId} draining check passed (${passedChecks}/${MACHINE_DECOMMISSION_CHECK.DRAINING_CHECKS_REQUIRED})`
 			);

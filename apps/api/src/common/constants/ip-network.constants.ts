@@ -21,6 +21,11 @@ export const IP_VERSION_FAMILY: ReadonlyMap<number, IpFamily> = new Map([
 
 export const CIDR_SEPARATOR = '/';
 
+export const IP_FAMILY_PREFIX_BITS: Readonly<Record<IpFamily, number>> = {
+	[IP_FAMILY.V4]: 32,
+	[IP_FAMILY.V6]: 128,
+};
+
 export const NON_PUBLIC_NETWORKS: readonly {
 	address: string;
 	prefix: number;

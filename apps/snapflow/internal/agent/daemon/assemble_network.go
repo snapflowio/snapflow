@@ -10,9 +10,11 @@ package daemon
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/snapflow/internal/agent/localapi"
+	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/network/sshgateway"
 	"github.com/snapflowio/snapflow/internal/network/tunnel"
@@ -66,9 +68,11 @@ func (daemon *Daemon) prepareTunnels(
 func (daemon *Daemon) prepareAPI(ctx context.Context, ready *foundation, prepared *services) error {
 	server := localapi.New(daemon.version, localapi.Dependencies{
 		ConnectionToken: ready.policy.ConnectionToken,
+		UpdateSocket:    filepath.Join(daemon.cfg.Runtime.ManagementRuntimeRoot, contract.UpdateSocketName),
 		Metrics:         prepared.metrics,
 		Registry:        prepared.registry,
 		Runtime:         prepared.runtime,
+		Updates:         daemon.client,
 	})
 	if err := server.Prepare(ctx); err != nil {
 		return err

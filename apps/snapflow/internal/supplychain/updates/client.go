@@ -100,16 +100,28 @@ func (client *Client) Resolve(ctx context.Context, product Product, channel Chan
 	return candidate, nil
 }
 
-func (client *Client) Download(ctx context.Context, selected ChannelRelease) (string, error) {
+func (client *Client) Download(ctx context.Context, selected ChannelRelease) (Download, error) {
 	if err := selected.validate(); err != nil {
-		return "", err
+		return Download{}, err
 	}
 	if selected.Architecture != runtime.GOARCH {
-		return "", fmt.Errorf("the %s release cannot run on %s", selected.Architecture, runtime.GOARCH)
+		return Download{}, fmt.Errorf("the %s release cannot run on %s", selected.Architecture, runtime.GOARCH)
 	}
 	if err := os.MkdirAll(client.downloads, downloadDirectoryMode); err != nil {
-		return "", fmt.Errorf("create Snapflow release download directory: %w", err)
+		return Download{}, fmt.Errorf("create Snapflow release download directory: %w", err)
 	}
+	lock, err := client.lockDownloads(selected.Product)
+	if err != nil {
+		return Download{}, err
+	}
+	path, err := client.fetchVerified(ctx, selected)
+	if err != nil {
+		return Download{}, errors.Join(err, lock.Close())
+	}
+	return Download{Path: path, lock: lock}, nil
+}
+
+func (client *Client) fetchVerified(ctx context.Context, selected ChannelRelease) (string, error) {
 	if err := requireAvailableStorage(client.downloads, uint64(selected.Length)+selected.Product.downloadHeadroom()); err != nil {
 		return "", err
 	}

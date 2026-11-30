@@ -63,7 +63,7 @@ func (s *ImageStore) Read(repository, digest string) (ImageRecord, error) {
 	}
 	var record ImageRecord
 	if err := json.Unmarshal(data, &record); err != nil {
-		return ImageRecord{}, fmt.Errorf("decode image metadata: %w", err)
+		return ImageRecord{}, fmt.Errorf("%w: decode image metadata: %w", ErrCorruptMetadata, err)
 	}
 	return record, nil
 }

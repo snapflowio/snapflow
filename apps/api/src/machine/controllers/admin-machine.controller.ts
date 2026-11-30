@@ -34,6 +34,7 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import { MachineListQueryDto } from '../dto/machine.dto';
@@ -42,8 +43,10 @@ import {
 	UpdateMachineDrainingDto,
 	UpdateMachineSchedulingDto,
 } from '../dto/machine-lifecycle.dto';
+import { MachineReliabilityEventPageDto } from '../dto/machine-trust.dto';
 import { MachineAdministrationService } from '../services/machine-administration.service';
 import { MachineDirectoryService } from '../services/machine-directory.service';
+import { MachineTrustService } from '../services/machine-trust.service';
 
 @Controller('admin/machines')
 @ApiTags(OpenApiTag.ADMIN)
@@ -53,8 +56,26 @@ import { MachineDirectoryService } from '../services/machine-directory.service';
 export class AdminMachineController {
 	constructor(
 		private readonly machineDirectory: MachineDirectoryService,
-		private readonly machineAdministration: MachineAdministrationService
+		private readonly machineAdministration: MachineAdministrationService,
+		private readonly machineTrustService: MachineTrustService
 	) {}
+
+	@Get(':id/reliability-events')
+	@ApiOperation({
+		summary: 'List evidence-linked machine reliability events',
+		operationId: 'adminListMachineReliabilityEvents',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: MachineReliabilityEventPageDto })
+	listReliabilityEvents(
+		@Param('id', ParseUUIDPipe) id: string,
+		@Query() query: CursorPageQueryDto
+	): Promise<MachineReliabilityEventPageDto> {
+		return this.machineTrustService.listReliabilityEvents(
+			id,
+			query.limit,
+			query.cursor
+		);
+	}
 
 	@Get()
 	@HttpCode(HttpStatus.OK)

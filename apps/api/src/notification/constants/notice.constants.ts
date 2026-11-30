@@ -49,6 +49,10 @@ export const SandboxNoticeEvents = {
 	MACHINE_UNAVAILABLE_CHECK: 'sandbox.notice.machine-unavailable-check',
 } as const;
 
+export const WebhookNoticeEvents = {
+	ENDPOINT_DISABLED: 'webhook.notice.endpoint-disabled',
+} as const;
+
 export const AbuseNoticeKind = {
 	CASE_OPENED: 'case_opened',
 	THROTTLED: 'throttled',
@@ -98,6 +102,7 @@ export const NOTICE_RECIPIENT_ROLES = {
 	LIMITS_DECISION: [ORGANIZATION_ROLE.OWNER],
 	ABUSE: [ORGANIZATION_ROLE.OWNER],
 	SANDBOX: [ORGANIZATION_ROLE.OWNER, ORGANIZATION_ROLE.ADMIN],
+	WEBHOOK: [ORGANIZATION_ROLE.OWNER, ORGANIZATION_ROLE.ADMIN],
 } as const;
 
 export const HOST_NOTICE_RECIPIENT_ROLES: Readonly<
@@ -146,6 +151,7 @@ export const DASHBOARD_NOTICE_PATH = {
 	MACHINE_HEALTH: '/health',
 	HOST_LISTINGS: '/listings/mine',
 	SETTINGS_LIMITS: LIMITS_PAGE_PATH,
+	WEBHOOKS: '/settings/webhooks',
 } as const;
 
 export const ENABLE_AUTO_PAY_SEARCH = { open: 'automatic-payments' } as const;

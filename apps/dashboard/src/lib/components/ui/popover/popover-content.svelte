@@ -53,7 +53,7 @@ const asSheet = $derived(mobileSheet && compact.current);
 						aria-hidden="true"
 						class="fixed inset-0 z-(--z-popover) bg-black/20 animate-in fade-in-0 duration-(--motion-quick) motion-reduce:animate-none"
 					></div>
-					<div {...props} class={SHEET_CLASS} data-native-surface-overlay="">
+					<div {...props} class={SHEET_CLASS}>
 						<span
 							aria-hidden="true"
 							class="mx-auto my-2 block h-1 w-8 shrink-0 rounded-full bg-surface-6"
@@ -78,7 +78,6 @@ const asSheet = $derived(mobileSheet && compact.current);
 			)}
 			{children}
 			{...rest}
-			data-native-surface-overlay=""
 		/>
 	{/if}
 </PopoverPrimitive.Portal>

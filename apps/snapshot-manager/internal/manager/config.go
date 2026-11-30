@@ -16,14 +16,16 @@ import (
 )
 
 const (
-	environmentPrefix           = "SNAPSHOT_MANAGER_"
-	S3RegionEnvironment         = environmentPrefix + "STORAGE_S3_REGION"
-	S3BucketEnvironment         = environmentPrefix + "STORAGE_S3_BUCKET"
-	S3RegionEndpointEnvironment = environmentPrefix + "STORAGE_S3_REGIONENDPOINT"
-	AuthJWKSURLEnvironment      = environmentPrefix + "AUTH_JWKS_URL"
-	HTTPSecretEnvironment       = environmentPrefix + "HTTP_SECRET"
-	GCIntervalEnvironment       = environmentPrefix + "GC_INTERVAL"
-	GCGracePeriodEnvironment    = environmentPrefix + "GC_GRACE_PERIOD"
+	environmentPrefix            = "SNAPSHOT_MANAGER_"
+	S3RegionEnvironment          = environmentPrefix + "STORAGE_S3_REGION"
+	S3BucketEnvironment          = environmentPrefix + "STORAGE_S3_BUCKET"
+	S3RegionEndpointEnvironment  = environmentPrefix + "STORAGE_S3_REGIONENDPOINT"
+	AuthJWKSURLEnvironment       = environmentPrefix + "AUTH_JWKS_URL"
+	HTTPSecretEnvironment        = environmentPrefix + "HTTP_SECRET"
+	GCIntervalEnvironment        = environmentPrefix + "GC_INTERVAL"
+	GCGracePeriodEnvironment     = environmentPrefix + "GC_GRACE_PERIOD"
+	DockerHubUsernameEnvironment = environmentPrefix + "DOCKERHUB_USERNAME"
+	DockerHubPasswordEnvironment = environmentPrefix + "DOCKERHUB_PASSWORD"
 )
 
 func environmentVariables() []string {
@@ -35,6 +37,8 @@ func environmentVariables() []string {
 		HTTPSecretEnvironment,
 		GCIntervalEnvironment,
 		GCGracePeriodEnvironment,
+		DockerHubUsernameEnvironment,
+		DockerHubPasswordEnvironment,
 	}
 }
 

@@ -33,7 +33,10 @@ import { RedisLockProvider } from './providers/redis-lock.provider';
 				inject: [TypedConfigService],
 				useFactory: (configService: TypedConfigService) => ({
 					type: 'single',
-					...configService.getRedisConnection({ db: THROTTLER_REDIS_DATABASE }),
+					...configService.getRedisConnection({
+						db: THROTTLER_REDIS_DATABASE,
+						enableOfflineQueue: false,
+					}),
 				}),
 			},
 			THROTTLER_REDIS_CONNECTION

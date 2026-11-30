@@ -8,8 +8,8 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { CronExpression } from '@nestjs/schedule';
 import { ScheduledJob } from '../../../common/decorators/scheduled-job.decorator';
+import { CUSTOM_DOMAIN_RECONCILER } from '../../../custom-domain/constants/custom-domain.constants';
 import { CustomDomainReconcilerService } from '../../../custom-domain/services/custom-domain-reconciler.service';
 
 @Injectable()
@@ -18,8 +18,9 @@ export class CustomDomainReconcilerJob {
 		private readonly customDomainReconcilerService: CustomDomainReconcilerService
 	) {}
 
-	@ScheduledJob(CronExpression.EVERY_30_SECONDS, {
-		name: 'reconcile-cloudflare-custom-domains',
+	@ScheduledJob(CUSTOM_DOMAIN_RECONCILER.expression, {
+		name: CUSTOM_DOMAIN_RECONCILER.name,
+		waitForCompletion: true,
 	})
 	reconcileDue(): Promise<void> {
 		return this.customDomainReconcilerService.reconcileDue();

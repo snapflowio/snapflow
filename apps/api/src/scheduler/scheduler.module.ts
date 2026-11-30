@@ -11,10 +11,11 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AbuseSchedulerModule } from '../abuse/scheduler/scheduler.module';
 import { AuditSchedulerModule } from '../audit/scheduler/scheduler.module';
-import { AuthSchedulerModule } from '../auth/scheduler/scheduler.module';
 import { BillingSchedulerModule } from '../billing/scheduler/scheduler.module';
 import { AppDevelopmentModule } from '../development/development.module';
 import { IdempotencySchedulerModule } from '../idempotency/scheduler/scheduler.module';
+import { MachineSchedulerModule } from '../machine/scheduler/scheduler.module';
+import { MachineJobSchedulerModule } from '../machine-job/scheduler/scheduler.module';
 import { MarketplaceSchedulerModule } from '../marketplace/scheduler/scheduler.module';
 import { NetworkingSchedulerModule } from '../networking/scheduler/scheduler.module';
 import { NotificationSchedulerModule } from '../notification/scheduler/scheduler.module';
@@ -23,8 +24,10 @@ import { RetentionSchedulerModule } from '../retention/scheduler/scheduler.modul
 import { SandboxSchedulerModule } from '../sandbox/scheduler/scheduler.module';
 import { SettingsSchedulerModule } from '../settings/scheduler/scheduler.module';
 import { SettlementSchedulerModule } from '../settlement/scheduler/scheduler.module';
+import { SnapshotSchedulerModule } from '../snapshot/scheduler/scheduler.module';
 import { UsageSchedulerModule } from '../usage/scheduler/scheduler.module';
 import { VerificationSchedulerModule } from '../verification/scheduler/scheduler.module';
+import { VolumeSchedulerModule } from '../volume/scheduler/scheduler.module';
 import { WebhookSchedulerModule } from '../webhook/scheduler/scheduler.module';
 import { SchedulerStartupService } from './services/scheduler-startup.service';
 
@@ -34,9 +37,10 @@ import { SchedulerStartupService } from './services/scheduler-startup.service';
 		AppDevelopmentModule,
 		AbuseSchedulerModule,
 		AuditSchedulerModule,
-		AuthSchedulerModule,
 		BillingSchedulerModule,
 		IdempotencySchedulerModule,
+		MachineSchedulerModule,
+		MachineJobSchedulerModule,
 		MarketplaceSchedulerModule,
 		NetworkingSchedulerModule,
 		NotificationSchedulerModule,
@@ -45,8 +49,10 @@ import { SchedulerStartupService } from './services/scheduler-startup.service';
 		SandboxSchedulerModule,
 		SettingsSchedulerModule,
 		SettlementSchedulerModule,
+		SnapshotSchedulerModule,
 		UsageSchedulerModule,
 		VerificationSchedulerModule,
+		VolumeSchedulerModule,
 		WebhookSchedulerModule,
 	],
 	providers: [SchedulerStartupService],

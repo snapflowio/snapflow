@@ -27,11 +27,15 @@ export const JOB_PROJECTION_RETRY = {
 export const JOB_SUPERSEDED_MESSAGE = 'Superseded by job';
 
 export const JOB_LEASE_DURATION_MILLISECONDS = 10 * MILLISECONDS_PER_MINUTE;
+export const JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS = MILLISECONDS_PER_MINUTE;
+export const JOB_CREDENTIALS_UNAVAILABLE_MESSAGE =
+	'Snapflow could not issue the credentials this job needs';
 
 export const JOB_CONTROLLER_PATH = 'jobs';
 export const JOB_STATUS_ROUTE = ':jobId/status';
 export const JOB_STATUS_REQUEST_BODY_LIMIT = '4mb';
 export const JOB_RESULT_METADATA_MAX_LENGTH = 1_048_576;
+export const JOB_ERROR_MESSAGE_MAX_LENGTH = 2_048;
 
 export const UNFINISHED_JOB_STATUSES: readonly JobStatus[] = [
 	JobStatus.PENDING,

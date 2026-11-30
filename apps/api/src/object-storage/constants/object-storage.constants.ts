@@ -11,6 +11,7 @@ import {
 	SECONDS_PER_HOUR,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
+import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from './object-storage-credential.constants';
 
 export const OBJECT_CONTENT_TYPE = {
 	VOLUME_BACKUP: 'application/vnd.snapflow.volume-backup',
@@ -19,6 +20,6 @@ export const OBJECT_CONTENT_TYPE = {
 
 export const PRESIGNED_URL_LIFETIME_SECONDS = {
 	BUILD_CONTEXT: 15 * SECONDS_PER_MINUTE,
-	VOLUME_BACKUP: 2 * SECONDS_PER_HOUR,
+	VOLUME_BACKUP: UPLOAD_CREDENTIAL_LIFETIME_SECONDS.VOLUME_BACKUP_PACK,
 	BUILD_LOG: 8 * SECONDS_PER_HOUR,
 } as const;

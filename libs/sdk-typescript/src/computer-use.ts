@@ -19,6 +19,7 @@ import {
 	type ComputerUseStatusResponse,
 	type ComputerUseStopResponse,
 	getComputerUseStatus,
+	getComputerUseSystemStatus,
 	getProcessErrors,
 	getProcessLogs,
 	getProcessStatus,
@@ -78,6 +79,13 @@ export class ComputerUse {
 
 	public async getStatus(): Promise<ComputerUseStatusResponse> {
 		const response = await getComputerUseStatus({
+			client: await this.toolbox(),
+		});
+		return response.data;
+	}
+
+	public async getSystemStatus(): Promise<ComputerUseStatusResponse> {
+		const response = await getComputerUseSystemStatus({
 			client: await this.toolbox(),
 		});
 		return response.data;

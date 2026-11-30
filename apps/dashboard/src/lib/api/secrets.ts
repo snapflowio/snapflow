@@ -19,7 +19,7 @@ import {
 import { listSecretsQueryKey } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import {
-	idempotencyHeaders,
+	type IdempotentSubmission,
 	ifMatchHeaders,
 } from '#lib/api/client/api-client.ts';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
@@ -35,10 +35,14 @@ export interface SecretRotation {
 	value: string;
 }
 
-export function updateSecretMutationOptions(secretId: string) {
+export function updateSecretMutationOptions(secret: SecretDto) {
 	return mutationOptions({
 		mutationFn: (body: UpdateSecretDto) =>
-			updateSecret({ path: { secretId }, body }),
+			updateSecret({
+				path: { secretId: secret.id },
+				body,
+				headers: ifMatchHeaders(secret.resourceVersion),
+			}),
 		meta: {
 			invalidates: [listSecretsQueryKey()],
 			success: 'Secret updated',
@@ -55,17 +59,18 @@ export function allSecretsQueryOptions() {
 	);
 }
 
-export function createSecretMutationOptions() {
+export function createSecretMutationOptions(submission: IdempotentSubmission) {
 	return mutationOptions({
-		mutationFn: ({ description, name, value }: SecretDraft) =>
-			createSecret({
-				body: {
-					name: name.trim(),
-					description: description.trim() || undefined,
-					value,
-				},
-				headers: idempotencyHeaders(),
-			}),
+		mutationFn: ({ description, name, value }: SecretDraft) => {
+			const body = {
+				name: name.trim(),
+				description: description.trim() || undefined,
+				value,
+			};
+			return submission.send(body, (headers) =>
+				createSecret({ body, headers })
+			);
+		},
 		meta: {
 			invalidates: [listSecretsQueryKey()],
 			success: 'Secret created',
@@ -74,14 +79,14 @@ export function createSecretMutationOptions() {
 	});
 }
 
-export function rotateSecretMutationOptions() {
+export function rotateSecretMutationOptions(submission: IdempotentSubmission) {
 	return mutationOptions({
-		mutationFn: ({ secret, value }: SecretRotation) =>
-			createSecretVersion({
-				path: { secretId: secret.id },
-				body: { value },
-				headers: idempotencyHeaders(),
-			}),
+		mutationFn: ({ secret, value }: SecretRotation) => {
+			const request = { path: { secretId: secret.id }, body: { value } };
+			return submission.send(request, (headers) =>
+				createSecretVersion({ ...request, headers })
+			);
+		},
 		meta: {
 			invalidates: [listSecretsQueryKey()],
 			success: 'New version created',

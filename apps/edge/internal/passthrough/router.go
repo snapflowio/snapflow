@@ -66,6 +66,7 @@ type Router struct {
 	admission   Admission
 	fallback    *fallbackListener
 	classifying chan struct{}
+	idleTimeout time.Duration
 	logger      *slog.Logger
 	counters    counters
 }
@@ -92,6 +93,7 @@ func New(address string, config Config, dependencies Dependencies) (*Router, err
 		admission:   dependencies.Admission,
 		fallback:    newFallbackListener(resolved),
 		classifying: make(chan struct{}, maxClassifyingSessions),
+		idleTimeout: config.IdleTimeout,
 		logger:      slog.Default(),
 	}, nil
 }

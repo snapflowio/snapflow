@@ -21,6 +21,7 @@ import { SnapshotManagerRegistryService } from '../../../docker-registry/service
 import { MachineService } from '../../../machine/services/machine.service';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { OrganizationService } from '../../../organization/services/organization.service';
+import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
 import { CreateSandboxSnapshotDto } from '../../../snapshot/dto/create-sandbox-snapshot.dto';
 import { SnapshotRepository } from '../../../snapshot/repositories/snapshot.repository';
 import { SnapshotQuotaService } from '../../../snapshot/services/snapshot-quota.service';
@@ -164,6 +165,11 @@ export class SandboxCaptureService {
 		return persistUniquelyNamed(dto.name, () =>
 			this.entityManager.transactional(
 				async (manager) => {
+					await lockOrganizationAdmission(
+						manager,
+						this.organizations,
+						organizationId
+					);
 					const { snapshot, reference } = newCapturedSnapshot(
 						manager,
 						sandbox,

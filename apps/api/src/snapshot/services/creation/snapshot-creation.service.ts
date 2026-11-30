@@ -19,6 +19,7 @@ import { OrganizationService } from '../../../organization/services/organization
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
+import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
 import { trustedPlatformPlacement } from '../../../placement/utils/sandbox-placement.util';
 import {
 	DEFAULT_SANDBOX_CPU,
@@ -187,9 +188,13 @@ export class SnapshotCreationService {
 			gpuTypePreferences
 		);
 		return persistUniquelyNamed(dto.name, () =>
-			persist({
-				sandboxClass,
-				gpuType,
+			this.entityManager.transactional(async (manager) => {
+				await lockOrganizationAdmission(
+					manager,
+					this.organizations,
+					organizationId
+				);
+				return persist({ sandboxClass, gpuType });
 			})
 		);
 	}

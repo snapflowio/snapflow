@@ -75,6 +75,16 @@ func (l *LazyComputerUse) Current() (plugin.ComputerUse, error) {
 	return l.impl, nil
 }
 
+func (l *LazyComputerUse) GetStatus() (*plugin.ComputerUseStatusResponse, error) {
+	l.mu.RLock()
+	impl, availability := l.impl, l.availability
+	l.mu.RUnlock()
+	if impl == nil {
+		return &plugin.ComputerUseStatusResponse{Status: string(availability)}, nil
+	}
+	return impl.GetStatus()
+}
+
 func Call[Response any](l *LazyComputerUse, operation func(plugin.ComputerUse) (*Response, error)) func() (*Response, error) {
 	return func() (*Response, error) {
 		impl, err := l.Current()

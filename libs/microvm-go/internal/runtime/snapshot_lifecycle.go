@@ -23,6 +23,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
@@ -153,6 +154,9 @@ func (b *Backend) snapshotAndStopForStandby(ctx context.Context, instanceID stri
 	}
 	if err := os.Rename(stagedDir, b.paths.InstanceLatestSnapshot(instanceID)); err != nil {
 		return fmt.Errorf("promote the standby snapshot: %w", err)
+	}
+	if err := atomicfile.Commit(b.paths.InstanceLatestSnapshot(instanceID)); err != nil {
+		return fmt.Errorf("commit the standby snapshot promotion: %w", err)
 	}
 	return nil
 }

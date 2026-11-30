@@ -26,6 +26,16 @@ const (
 	sessionDirectoryMode = 0o700
 )
 
+func (s *Service) Prepare() error {
+	if err := os.RemoveAll(s.root); err != nil {
+		return fmt.Errorf("clear sessions from the previous boot: %w", err)
+	}
+	if err := os.MkdirAll(s.root, rootDirectoryMode); err != nil {
+		return fmt.Errorf("create sessions directory: %w", err)
+	}
+	return nil
+}
+
 func (s *Service) Create(ctx context.Context, sessionID string) error {
 	if err := ValidateID(sessionID); err != nil {
 		return err
@@ -72,5 +82,6 @@ func (s *Service) start(ctx context.Context, reserved *session) error {
 		return fmt.Errorf("start session shell: %w", err)
 	}
 	reserved.attach(cmd, stdinWriter)
+	go s.reap(reserved.id, cmd)
 	return nil
 }

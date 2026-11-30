@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/common-go/pkg/logging"
@@ -38,11 +37,13 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 	)
 	registryConfig.Auth.JWKSURL = strings.TrimSpace(os.Getenv(AuthJWKSURLEnvironment))
 	registryConfig.HTTPSecret = strings.TrimSpace(os.Getenv(HTTPSecretEnvironment))
-	cfg.Garbage.Interval, err = environmentDuration(GCIntervalEnvironment, cfg.Garbage.Interval)
+	registryConfig.DockerHub.Username = strings.TrimSpace(os.Getenv(DockerHubUsernameEnvironment))
+	registryConfig.DockerHub.Password = strings.TrimSpace(os.Getenv(DockerHubPasswordEnvironment))
+	cfg.Garbage.Interval, err = deployment.EnvironmentDuration(GCIntervalEnvironment, cfg.Garbage.Interval)
 	if err != nil {
 		return Config{}, err
 	}
-	cfg.Garbage.GracePeriod, err = environmentDuration(GCGracePeriodEnvironment, cfg.Garbage.GracePeriod)
+	cfg.Garbage.GracePeriod, err = deployment.EnvironmentDuration(GCGracePeriodEnvironment, cfg.Garbage.GracePeriod)
 	if err != nil {
 		return Config{}, err
 	}
@@ -50,16 +51,4 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 		return Config{}, err
 	}
 	return cfg, nil
-}
-
-func environmentDuration(key string, fallback time.Duration) (time.Duration, error) {
-	value := deployment.EnvironmentOr(key, "")
-	if value == "" {
-		return fallback, nil
-	}
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		return 0, fmt.Errorf("parse %s: %w", key, err)
-	}
-	return duration, nil
 }

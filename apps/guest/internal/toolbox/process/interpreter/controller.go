@@ -19,15 +19,14 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func NewInterpreterController(logger *slog.Logger, reaper *childreap.Reaper, workDir string) *Controller {
+func NewInterpreterController(logger *slog.Logger, workDir string) *Controller {
 	logger = logger.With(slog.String("component", "interpreter_controller"))
-	return &Controller{logger: logger, workDir: workDir, contexts: NewManager(logger, reaper, workDir)}
+	return &Controller{logger: logger, workDir: workDir, contexts: NewManager(logger, workDir)}
 }
 
 func (c *Controller) PrewarmDefaultContext(ctx context.Context) {

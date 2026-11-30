@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, fromJsonString, toJsonString } from '@bufbuild/protobuf';
+import { create, fromJsonString } from '@bufbuild/protobuf';
 import { BadRequestException } from '@nestjs/common';
 import {
 	MachineSnapshotInventorySchema,
@@ -27,6 +27,7 @@ import type { PreparedSnapshotTemplate } from '../../../snapshot/entities/snapsh
 import { SnapshotMachineState } from '../../../snapshot/enums/snapshot-machine-state.enum';
 import { MACHINE_SNAPSHOT_INVENTORY_LIMITS } from '../../constants/machine-snapshot.constants';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
+import { encodeMachineMessage } from '../proto/machine-message.util';
 
 const INVENTORY_STATES: ReadonlyMap<
 	SnapshotInventoryState,
@@ -153,7 +154,7 @@ export function encodeSnapshotRegistryCredentials(
 	registryId: string,
 	registry: RegistryCredentials
 ): string {
-	return toJsonString(
+	return encodeMachineMessage(
 		SnapshotRegistryCredentialsSchema,
 		create(SnapshotRegistryCredentialsSchema, {
 			registryId,

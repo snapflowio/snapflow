@@ -5,14 +5,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0
 
-"""
-Stateful Python REPL Worker for Snapflow
-- JSON line protocol (stdout)
-- Persistent globals across exec calls
-- Clean user-only tracebacks
-- Graceful SIGINT
-"""
-
 import io
 import json
 import os
@@ -20,6 +12,9 @@ import signal
 import sys
 import traceback
 from contextlib import redirect_stderr, redirect_stdout
+
+STREAM_FLUSH_CHARS = 1024
+MAX_CHUNK_CHARS = 1 << 16
 
 
 class REPLWorker:
@@ -34,7 +29,6 @@ class REPLWorker:
         self.signal_interrupted = False
         self._setup_signals()
 
-    # ---------- IO ----------
     def _emit(self, chunk: dict):
         try:
             json.dump(chunk, sys.__stdout__)
@@ -58,7 +52,7 @@ class REPLWorker:
             if not isinstance(data, str):
                 data = str(data)
             self._buffer.append(data)
-            if "\n" in data or sum(len(chunk) for chunk in self._buffer) >= 1024:
+            if "\n" in data or sum(len(chunk) for chunk in self._buffer) >= STREAM_FLUSH_CHARS:
                 self.flush()
             return len(data)
 
@@ -67,8 +61,9 @@ class REPLWorker:
                 return
             payload = "".join(self._buffer)
             self._buffer.clear()
-            # pylint: disable=protected-access
-            self.worker._emit({"type": self.stream_type, "text": payload})
+            for start in range(0, len(payload), MAX_CHUNK_CHARS):
+                # pylint: disable=protected-access
+                self.worker._emit({"type": self.stream_type, "text": payload[start : start + MAX_CHUNK_CHARS]})
 
         def isatty(self):
             return False
@@ -81,7 +76,6 @@ class REPLWorker:
             self.flush()
             return super().close()
 
-    # ---------- Signals ----------
     def _setup_signals(self):
         def sigint_handler(_signum, _frame):
             self.signal_interrupted = True
@@ -95,7 +89,6 @@ class REPLWorker:
         signal.signal(signal.SIGINT, sigint_handler)
         signal.signal(signal.SIGTERM, sigterm_handler)
 
-    # ---------- Tracebacks ----------
     def _clean_tb(self, etype, evalue, tb):
         frames = [f for f in traceback.extract_tb(tb) if f.filename == "<string>"]
         if not frames:
@@ -116,7 +109,6 @@ class REPLWorker:
             "traceback": self._clean_tb(type(error), error, error.__traceback__),
         }
 
-    # ---------- Exec ----------
     def execute_code(self, code: str, envs=None) -> None:
         stdout_emitter = self._StreamEmitter(self, "stdout")
         stderr_emitter = self._StreamEmitter(self, "stderr")
@@ -166,7 +158,6 @@ class REPLWorker:
                 self._emit(error_chunk)
             self._emit({"type": "control", "text": control_text})
 
-    # ---------- Protocol ----------
     def handle_command(self, line: str) -> None:
         try:
             msg = json.loads(line)
@@ -179,7 +170,6 @@ class REPLWorker:
         except Exception as e:
             self._emit({"type": "error", "name": type(e).__name__, "value": str(e), "traceback": ""})
 
-    # ---------- Main loop ----------
     def run(self):
         while True:
             if self.should_shutdown:
@@ -188,7 +178,7 @@ class REPLWorker:
             try:
                 line = sys.stdin.readline()
                 if not line:
-                    break  # EOF
+                    break
                 line = line.strip()
                 if not line:
                     continue

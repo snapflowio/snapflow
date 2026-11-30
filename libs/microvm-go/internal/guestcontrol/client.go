@@ -40,6 +40,8 @@ const (
 	idleConnections           = 1
 	maxControlResponseBytes   = 64 * 1024
 	hostSessionIdentityDomain = "snapflow.guest-control.host-session.v1"
+	contentTypeHeader         = "Content-Type"
+	contentTypeJSON           = "application/json"
 )
 
 type Client struct {
@@ -269,7 +271,7 @@ func (c *Client) newRequest(ctx context.Context, method, path string, body any, 
 		return nil, fmt.Errorf("create instance control request: %w", err)
 	}
 	if body != nil {
-		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set(contentTypeHeader, contentTypeJSON)
 	}
 	request.Header.Set(control.ControlTokenHeader, c.token)
 	if authenticatedSession {

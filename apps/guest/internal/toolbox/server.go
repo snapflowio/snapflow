@@ -24,6 +24,8 @@
 //	@tag.description	Start language servers and ask them for completions and symbols.
 //	@tag.name			Computer use
 //	@tag.description	Drive the sandbox desktop with the mouse, keyboard, screenshots and accessibility tree.
+//	@tag.name			Ports
+//	@tag.description	Ports listening inside the sandbox.
 //	@tag.name			Sandbox info
 //	@tag.description	The sandbox's working directory, home directory and toolbox version.
 
@@ -46,7 +48,6 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/httpserver"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
@@ -67,14 +68,12 @@ type Config struct {
 
 type Dependencies struct {
 	Logger   *slog.Logger
-	Reaper   *childreap.Reaper
 	Sessions *session.Service
 }
 
 type Server struct {
 	cfg         Config
 	logger      *slog.Logger
-	reaper      *childreap.Reaper
 	sessions    *session.Service
 	computerUse *computeruse.LazyComputerUse
 }
@@ -86,7 +85,6 @@ func New(cfg Config, deps Dependencies) *Server {
 	return &Server{
 		cfg:         cfg,
 		logger:      deps.Logger.With(slog.String("component", "toolbox_server")),
-		reaper:      deps.Reaper,
 		sessions:    deps.Sessions,
 		computerUse: computeruse.NewLazyComputerUse(),
 	}
@@ -105,7 +103,7 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("listen on toolbox address %s: %w", address, err)
 	}
 
-	interpreterController := interpreter.NewInterpreterController(s.logger, s.reaper, s.cfg.WorkDir)
+	interpreterController := interpreter.NewInterpreterController(s.logger, s.cfg.WorkDir)
 	router := s.newRouter(routerDeps{ //nolint:contextcheck // registers echo handlers, which take their context from the request at serve time
 		ComputerUse: s.computerUse,
 		Interpreter: interpreterController,
@@ -126,7 +124,7 @@ func (s *Server) loadComputerUse(ctx context.Context) *manager.Plugin {
 		s.logger.Info("Computer use is unavailable because the sandbox was created without the desktop capability")
 		return nil
 	}
-	loaded, err := manager.Load(ctx, s.logger, s.reaper, s.cfg.ComputerUsePluginPath)
+	loaded, err := manager.Load(ctx, s.logger, s.cfg.ComputerUsePluginPath)
 	if err != nil {
 		s.computerUse.MarkFailed(err)
 		s.logger.Error("Failed to load the computer-use plugin; continuing without computer use", "error", err)

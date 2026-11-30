@@ -25,6 +25,7 @@ const (
 	channelFlag   = "channel"
 	scheduledFlag = "scheduled"
 	purgeFlag     = "purge"
+	discardFlag   = "discard-unclaimed"
 	jsonIndent    = "  "
 	jsonNoPrefix  = ""
 

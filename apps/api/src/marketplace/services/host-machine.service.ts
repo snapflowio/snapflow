@@ -50,6 +50,19 @@ export class HostMachineService {
 		return { ...page, items: await this.describe(page.items) };
 	}
 
+	async get(
+		organizationId: string,
+		machineId: string
+	): Promise<HostMachineDto> {
+		const machine = await this.marketplace.findOwned(
+			this.entityManager,
+			organizationId,
+			machineId
+		);
+		const [described] = await this.describe([machine]);
+		return described;
+	}
+
 	async market(
 		organizationId: string,
 		machineId: string

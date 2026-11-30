@@ -104,9 +104,38 @@ func sparseSeekError(operation string, err error) error {
 	return fmt.Errorf("%s: %w", operation, err)
 }
 
+const extentBufferBytes = 1 << 20
+
 func copyExtent(srcFD, dstFD int, offset, length int64) error {
-	const chunkSize = 1 << 20
-	buf := make([]byte, chunkSize)
+	copied, err := copyExtentInKernel(srcFD, dstFD, offset, length)
+	if err == nil || !copyFileRangeUnsupported(err) {
+		return err
+	}
+	return copyExtentBuffered(srcFD, dstFD, offset+copied, length-copied)
+}
+
+func copyExtentInKernel(srcFD, dstFD int, offset, length int64) (int64, error) {
+	var copied int64
+	for copied < length {
+		sourceOffset, destinationOffset := offset+copied, offset+copied
+		n, err := unix.CopyFileRange(srcFD, &sourceOffset, dstFD, &destinationOffset, int(length-copied), 0)
+		if err != nil {
+			return copied, fmt.Errorf("copy sparse extent: %w", err)
+		}
+		if n == 0 {
+			return copied, io.ErrUnexpectedEOF
+		}
+		copied += int64(n)
+	}
+	return copied, nil
+}
+
+func copyFileRangeUnsupported(err error) bool {
+	return errors.Is(err, unix.EXDEV) || errors.Is(err, unix.ENOSYS) || sparseUnsupported(err)
+}
+
+func copyExtentBuffered(srcFD, dstFD int, offset, length int64) error {
+	buf := make([]byte, extentBufferBytes)
 	for remaining := length; remaining > 0; {
 		size := int64(len(buf))
 		if remaining < size {

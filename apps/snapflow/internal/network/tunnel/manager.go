@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,8 +38,8 @@ type RuntimeTargetDialer interface {
 	GuestServiceTarget(context.Context, string, string) (*microvmtypes.ProxyTarget, error)
 }
 
-type BuildLogDialer interface {
-	DialBuildLog(context.Context, string) (net.Conn, error)
+type BuildLogServer interface {
+	BuildLogHandler(string) (http.Handler, error)
 }
 
 type SSHGatewayDialer interface {
@@ -52,7 +53,7 @@ type ManagerConfig struct {
 
 type ManagerDependencies struct {
 	Runtime      RuntimeTargetDialer
-	BuildLogs    BuildLogDialer
+	BuildLogs    BuildLogServer
 	SSHGateway   SSHGatewayDialer
 	Client       *control.Client
 	DesiredState *control.DesiredState
@@ -66,7 +67,7 @@ type tunnelSlot struct {
 type Manager struct {
 	log                    *slog.Logger
 	runtime                RuntimeTargetDialer
-	buildLogs              BuildLogDialer
+	buildLogs              BuildLogServer
 	sshGateway             SSHGatewayDialer
 	client                 *control.Client
 	desired                *control.DesiredState

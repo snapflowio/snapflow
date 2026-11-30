@@ -97,47 +97,97 @@ export const DurationStyle = {
 export type DurationStyle = (typeof DurationStyle)[keyof typeof DurationStyle];
 
 const DURATION_UNITS = [
-	['days', SECONDS_PER_DAY],
-	['hours', SECONDS_PER_HOUR],
-	['minutes', SECONDS_PER_MINUTE],
-	['seconds', 1],
-] as const satisfies readonly (readonly [Intl.DurationFormatUnit, number])[];
+	['days', 'day', SECONDS_PER_DAY],
+	['hours', 'hour', SECONDS_PER_HOUR],
+	['minutes', 'minute', SECONDS_PER_MINUTE],
+	['seconds', 'second', 1],
+] as const satisfies readonly (readonly [
+	Intl.DurationFormatUnit,
+	Intl.DurationFormatUnitSingular,
+	number,
+])[];
 const MAXIMUM_DURATION_UNITS = 2;
 
-const DURATION_FORMATS = {
-	[DurationStyle.Compact]: new Intl.DurationFormat(DISPLAY_LOCALE, {
-		style: DurationStyle.Compact,
-	}),
-	[DurationStyle.Long]: new Intl.DurationFormat(DISPLAY_LOCALE, {
-		style: DurationStyle.Long,
-	}),
-} satisfies Record<DurationStyle, Intl.DurationFormat>;
+const SecondsDisplay = {
+	Always: 'always',
+	Auto: 'auto',
+} as const satisfies Record<string, Intl.DurationFormatDisplayOption>;
 
-const ZERO_DURATION_FORMATS = {
-	[DurationStyle.Compact]: new Intl.DurationFormat(DISPLAY_LOCALE, {
-		style: DurationStyle.Compact,
-		secondsDisplay: 'always',
-	}),
-	[DurationStyle.Long]: new Intl.DurationFormat(DISPLAY_LOCALE, {
-		style: DurationStyle.Long,
-		secondsDisplay: 'always',
-	}),
-} satisfies Record<DurationStyle, Intl.DurationFormat>;
+type DurationUnit = (typeof DURATION_UNITS)[number][0];
+type DurationAmount = readonly [DurationUnit, number];
+type DurationFormatter = (amounts: readonly DurationAmount[]) => string;
+
+const ZERO_DURATION: readonly DurationAmount[] = [['seconds', 0]];
+
+function nativeDurationFormatter(
+	style: DurationStyle,
+	secondsDisplay: Intl.DurationFormatDisplayOption
+): DurationFormatter {
+	const format = new Intl.DurationFormat(DISPLAY_LOCALE, {
+		style,
+		secondsDisplay,
+	});
+	return (amounts) => format.format(Object.fromEntries(amounts));
+}
+
+function listDurationFormatter(style: DurationStyle): DurationFormatter {
+	const list = new Intl.ListFormat(DISPLAY_LOCALE, { type: 'unit', style });
+	const unitFormats = new Map(
+		DURATION_UNITS.map(([unit, singular]) => [
+			unit,
+			new Intl.NumberFormat(DISPLAY_LOCALE, {
+				style: 'unit',
+				unit: singular,
+				unitDisplay: style,
+			}),
+		])
+	);
+	return (amounts) =>
+		list.format(
+			amounts.flatMap(([unit, amount]) => {
+				const unitFormat = unitFormats.get(unit);
+				return unitFormat ? [unitFormat.format(amount)] : [];
+			})
+		);
+}
+
+const durationFormatters = new Map<string, DurationFormatter>();
+
+function durationFormatter(
+	style: DurationStyle,
+	secondsDisplay: Intl.DurationFormatDisplayOption
+): DurationFormatter {
+	const key = `${style}:${secondsDisplay}`;
+	const cached = durationFormatters.get(key);
+	if (cached) return cached;
+	const formatter =
+		'DurationFormat' in Intl
+			? nativeDurationFormatter(style, secondsDisplay)
+			: listDurationFormatter(style);
+	durationFormatters.set(key, formatter);
+	return formatter;
+}
 
 export function formatDuration(
 	totalSeconds: number,
 	style: DurationStyle
 ): string {
 	let remaining = Math.max(0, Math.floor(totalSeconds));
-	const parts = DURATION_UNITS.map(([unit, seconds]) => {
+	const amounts = DURATION_UNITS.map(([unit, , seconds]): DurationAmount => {
 		const amount = Math.floor(remaining / seconds);
 		remaining %= seconds;
-		return [unit, amount] as const;
+		return [unit, amount];
 	});
-	const first = parts.findIndex(([, amount]) => amount > 0);
-	if (first < 0) return ZERO_DURATION_FORMATS[style].format({ seconds: 0 });
-	return DURATION_FORMATS[style].format(
-		Object.fromEntries(parts.slice(first, first + MAXIMUM_DURATION_UNITS))
+	const first = amounts.findIndex(([, amount]) => amount > 0);
+	if (first < 0)
+		return durationFormatter(style, SecondsDisplay.Always)(ZERO_DURATION);
+	return durationFormatter(
+		style,
+		SecondsDisplay.Auto
+	)(
+		amounts
+			.slice(first, first + MAXIMUM_DURATION_UNITS)
+			.filter(([, amount]) => amount > 0)
 	);
 }
 

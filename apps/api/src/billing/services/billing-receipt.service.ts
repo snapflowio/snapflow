@@ -14,7 +14,7 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { csvDocument } from '../../common/utils/csv.util';
+import { csvDocument } from '@snapflow/contracts';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SETTLEMENT_CHAINS } from '../../settlement/constants/settlement.constants';
@@ -24,7 +24,10 @@ import {
 	RECEIPT_FILENAME_PREFIX,
 	ReceiptDocumentFormat,
 } from '../constants/billing-receipt.constants';
-import type { BillingReceiptDto } from '../dto/billing-receipt.dto';
+import type {
+	BillingReceiptDto,
+	BillingReceiptSummaryDto,
+} from '../dto/billing-receipt.dto';
 import { BillingProfile } from '../entities/billing-profile.entity';
 import { BillingReceipt } from '../entities/billing-receipt.entity';
 import {
@@ -42,6 +45,7 @@ import {
 	receiptContent,
 	receiptCsvRows,
 	receiptDto,
+	receiptSummary,
 } from '../utils/reporting/billing-receipt.util';
 import { parseStatementMonth } from '../utils/reporting/billing-statement.util';
 import { BillingStatementService } from './billing-statement.service';
@@ -130,7 +134,14 @@ export class BillingReceiptService {
 		};
 	}
 
-	private async get(
+	async list(organizationId: string): Promise<BillingReceiptSummaryDto[]> {
+		const receipts = await this.entityManager
+			.fork()
+			.find(BillingReceipt, { organizationId }, { orderBy: { month: 'DESC' } });
+		return receipts.map(receiptSummary);
+	}
+
+	async get(
 		organizationId: string,
 		receiptId: string
 	): Promise<BillingReceiptDto> {

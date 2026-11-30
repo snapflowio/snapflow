@@ -16,6 +16,7 @@ import {
 	entityTagValue,
 	sendControlBody,
 	sendControlUnavailable,
+	waitWhileConnected,
 } from '../../../infra/control-wake/utils/control-document-long-poll.util';
 import { NETWORK_WAKE_TOPIC } from '../../../networking/constants/networking.constants';
 import { MachineTunnelPlanService } from '../../../networking/services/machine-tunnel/machine-tunnel-plan.service';
@@ -89,20 +90,10 @@ export class MachineDesiredStateLongPollService {
 		let sections = await this.buildSections(builders, SECTION_KEYS, {});
 		const waitMilliseconds = controlWaitMilliseconds(read.requestedWaitSeconds);
 		if (held && unchanged(sections, held) && waitMilliseconds > 0) {
-			const disconnected = new AbortController();
-			const onClose = () => disconnected.abort();
-			response.once('close', onClose);
-			try {
-				await this.waitForChange(
-					machineId,
-					versions,
-					waitMilliseconds,
-					disconnected.signal
-				);
-			} finally {
-				response.off('close', onClose);
-			}
-			if (disconnected.signal.aborted) return;
+			const disconnected = await waitWhileConnected(response, (signal) =>
+				this.waitForChange(machineId, versions, waitMilliseconds, signal)
+			);
+			if (disconnected) return;
 			if (this.wakes.isStopping()) {
 				sendControlUnavailable(response, UNAVAILABLE_MESSAGE);
 				return;

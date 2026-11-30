@@ -20,6 +20,7 @@ import {
 	apiKeyCreator,
 	storedApiKeyPermissions,
 } from '../../../auth/utils/api-key-metadata.util';
+import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { AUTH_CREDENTIAL_TYPES } from '../../../common/types/organization-auth-context.types';
 import {
 	type HumanPrincipal,
@@ -40,6 +41,20 @@ const EDGE_ACCESS_COOKIE_PATTERN =
 const COOKIE_ATTRIBUTE_SEPARATOR = ';';
 const COOKIE_HEADER = 'Cookie';
 const MANUAL_REDIRECT = 'manual';
+
+function commandSignal(): AbortSignal {
+	return AbortSignal.timeout(
+		(SPOT_CHECK.COMMAND_TIMEOUT_SECONDS +
+			SPOT_CHECK.COMMAND_DEADLINE_MARGIN_SECONDS) *
+			MILLISECONDS_PER_SECOND
+	);
+}
+
+function toolboxRequestSignal(): AbortSignal {
+	return AbortSignal.timeout(
+		SPOT_CHECK.TOOLBOX_REQUEST_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND
+	);
+}
 
 type ToolboxConnection = Required<Pick<Options, 'baseUrl' | 'headers'>>;
 
@@ -108,6 +123,7 @@ export class SpotCheckToolboxService {
 		const { data } = await executeCommand({
 			...(await this.connect(sandboxId, credential)),
 			body: { command, envs, timeout: SPOT_CHECK.COMMAND_TIMEOUT_SECONDS },
+			signal: commandSignal(),
 			throwOnError: true,
 		});
 		return data;
@@ -123,6 +139,7 @@ export class SpotCheckToolboxService {
 			...(await this.connect(sandboxId, credential)),
 			query: { path },
 			body: { file },
+			signal: toolboxRequestSignal(),
 			throwOnError: true,
 		});
 	}
@@ -150,7 +167,10 @@ export class SpotCheckToolboxService {
 	}
 
 	private async redeem(url: string): Promise<string> {
-		const response = await fetch(url, { redirect: MANUAL_REDIRECT });
+		const response = await fetch(url, {
+			redirect: MANUAL_REDIRECT,
+			signal: toolboxRequestSignal(),
+		});
 		await response.body?.cancel();
 		const cookie = response.headers
 			.getSetCookie()

@@ -16,3 +16,21 @@ export const buildContextObjectKey = (
 	organizationId: string,
 	hash: string
 ): string => `${organizationId}/${hash}/${BUILD_CONTEXT_ARCHIVE_NAME}`;
+
+export const BUILD_LOG_DIRECTORY = 'build-logs';
+export const BUILD_LOG_EXTENSION = '.log';
+
+export const buildLogObjectKey = (
+	organizationId: string,
+	digest: string
+): string =>
+	`${organizationId}/${BUILD_LOG_DIRECTORY}/${digest}${BUILD_LOG_EXTENSION}`;
+
+export const BUILD_CONTEXT_OBJECT_KEY_PATTERN =
+	/^([0-9a-f-]{36})\/([a-f0-9]{64})\/context\.tar$/;
+export const BUILD_LOG_OBJECT_KEY_PATTERN =
+	/^([0-9a-f-]{36})\/build-logs\/([a-f0-9]{64})\.log$/;
+
+export const UNREFERENCED_BUILD_OBJECT_RETENTION_DAYS = 7;
+export const BUILD_CONTEXT_REUPLOAD_AGE_DAYS =
+	UNREFERENCED_BUILD_OBJECT_RETENTION_DAYS / 2;

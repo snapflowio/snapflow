@@ -13,14 +13,17 @@ import {
 	GetObjectCommand,
 	HeadObjectCommand,
 	ListObjectsV2Command,
+	NotFound,
 	PutObjectCommand,
 	S3Client,
+	S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
 	BadRequestException,
 	HttpStatus,
 	Injectable,
+	type OnModuleDestroy,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -28,6 +31,7 @@ import { TypedConfigService } from '../../config/services/typed-config.service';
 import {
 	BUILD_CONTEXT_HASH_PATTERN,
 	buildContextObjectKey,
+	buildLogObjectKey,
 	MAXIMUM_BUILD_CONTEXTS,
 } from '../constants/build-context.constants';
 import {
@@ -40,9 +44,6 @@ import type { ObjectStorageLocation } from '../types/object-storage-location.typ
 import { staticCredentials } from '../utils/s3-credentials.util';
 
 const maximumDeleteBatch = 1000;
-const S3_ERROR_NAME = {
-	NOT_FOUND: 'NotFound',
-} as const;
 
 export interface StoredObjectPage {
 	objects: { key: string; lastModified: Date }[];
@@ -54,8 +55,14 @@ export interface BuildLogUpload {
 }
 
 @Injectable()
-export class ObjectStorageService {
+export class ObjectStorageService implements OnModuleDestroy {
+	private client: S3Client | undefined;
+
 	constructor(private readonly configService: TypedConfigService) {}
+
+	onModuleDestroy(): void {
+		this.client?.destroy();
+	}
 
 	async createVolumeBackupUpload(objectKey: string): Promise<string> {
 		const { bucket, client } = this.storage();
@@ -179,24 +186,25 @@ export class ObjectStorageService {
 		buildReference: string
 	): string {
 		const digest = createHash('sha256').update(buildReference).digest('hex');
-		return `${organizationId}/build-logs/${digest}.log`;
+		return buildLogObjectKey(organizationId, digest);
 	}
 
-	async existingObjects(objectKeys: readonly string[]): Promise<Set<string>> {
+	async existingObjects(
+		objectKeys: readonly string[],
+		modifiedSince?: Date
+	): Promise<Set<string>> {
 		const { bucket, client } = this.storage();
 		const found = await Promise.all(
 			objectKeys.map(async (key) => {
 				try {
-					await client.send(
+					const { LastModified } = await client.send(
 						new HeadObjectCommand({ Bucket: bucket, Key: key })
 					);
-					return key;
+					return modifiedSince && LastModified && LastModified < modifiedSince
+						? undefined
+						: key;
 				} catch (error) {
-					if (
-						hasS3Status(error, HttpStatus.NOT_FOUND, S3_ERROR_NAME.NOT_FOUND)
-					) {
-						return undefined;
-					}
+					if (isNotFound(error)) return undefined;
 					throw error;
 				}
 			})
@@ -227,16 +235,14 @@ export class ObjectStorageService {
 			this.configService.get('s3.accessKey'),
 			this.configService.get('s3.secretKey')
 		);
-		return {
-			bucket,
-			client: new S3Client({
-				endpoint,
-				region,
-				forcePathStyle: true,
-				requestChecksumCalculation: 'WHEN_REQUIRED',
-				...(credentials ? { credentials } : {}),
-			}),
-		};
+		this.client ??= new S3Client({
+			endpoint,
+			region,
+			forcePathStyle: true,
+			requestChecksumCalculation: 'WHEN_REQUIRED',
+			...(credentials ? { credentials } : {}),
+		});
+		return { bucket, client: this.client };
 	}
 
 	async getBuildContextDownloads(
@@ -289,13 +295,10 @@ export function normalizeBuildContextHashes(
 	});
 }
 
-function hasS3Status(error: unknown, status: number, name: string): boolean {
-	if (!error || typeof error !== 'object') return false;
-	const candidate = error as {
-		name?: unknown;
-		$metadata?: { httpStatusCode?: unknown };
-	};
+function isNotFound(error: unknown): boolean {
 	return (
-		candidate.name === name || candidate.$metadata?.httpStatusCode === status
+		error instanceof NotFound ||
+		(error instanceof S3ServiceException &&
+			error.$metadata.httpStatusCode === HttpStatus.NOT_FOUND)
 	);
 }

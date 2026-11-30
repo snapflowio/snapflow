@@ -9,10 +9,9 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { ORGANIZATION_QUOTA_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
-import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import type { OrganizationQuotaDto } from '../../../organization/dto/organization-quota.dto';
 import { organizationSandboxUsage } from '../../../organization/queries/organization-sandbox-usage.query';
+import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { OrganizationQuotaTierService } from '../../../organization/services/organization-quota-tier.service';
 import type { QuotaTierLimitKey } from '../../../organization/types/quota-tier.types';
@@ -22,6 +21,7 @@ import {
 	type SandboxResourceAmounts,
 } from '../../../organization/utils/organization-usage.util';
 import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbox-limits.util';
+import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
 import {
 	PER_SANDBOX_LIMIT_EXCEEDED_MESSAGE,
 	PER_SANDBOX_TIER_LIMIT,
@@ -73,6 +73,7 @@ function assertNonEphemeralDiskLimit(
 @Injectable()
 export class SandboxQuotaService {
 	constructor(
+		private readonly organizations: OrganizationService,
 		private readonly quotas: OrganizationQuotaService,
 		private readonly quotaTiers: OrganizationQuotaTierService
 	) {}
@@ -81,6 +82,11 @@ export class SandboxQuotaService {
 		manager: EntityManager,
 		request: SandboxQuotaRequest
 	): Promise<void> {
+		await lockOrganizationAdmission(
+			manager,
+			this.organizations,
+			request.organizationLimits.organizationId
+		);
 		if (request.ownMachinesOnly) {
 			await this.assertRequestPerSandboxLimits(request, request.quota);
 			return;
@@ -191,15 +197,12 @@ export class SandboxQuotaService {
 		request: SandboxQuotaRequest,
 		limits: SandboxResourceAmounts
 	): Promise<SandboxQuotaResource | undefined> {
-		const { organizationId } = request.organizationLimits;
-		await lockAdvisoryKey(
-			manager,
-			organizationId,
-			ORGANIZATION_QUOTA_LOCK_NAMESPACE
-		);
 		const used = await organizationSandboxUsage(
 			manager,
-			{ organizationId, sandboxClass: request.sandboxClass },
+			{
+				organizationId: request.organizationLimits.organizationId,
+				sandboxClass: request.sandboxClass,
+			},
 			request.excludeSandboxId ?? null
 		);
 		return SANDBOX_QUOTA_RESOURCES.find(

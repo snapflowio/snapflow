@@ -20,8 +20,8 @@ import type {
 	ResourceListSortAccessors,
 	ResourceListSortOption,
 } from '#lib/components/resource/resource-list.ts';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import { organizationRoleLabel } from '#lib/utils/organization-roles.ts';
-import { relativeTimeLabel } from './relative-time.ts';
 
 const META_SEPARATOR = ' · ';
 
@@ -66,7 +66,7 @@ export function matchesInvitation(
 
 export function invitationDetail(invitation: OrganizationInvitation): string {
 	return [
-		`Invited ${relativeTimeLabel(invitation.createdAt)}`,
+		`Invited ${formatRelativeTime(invitation.createdAt)}`,
 		invitationRoleLabel(invitation),
 	].join(META_SEPARATOR);
 }

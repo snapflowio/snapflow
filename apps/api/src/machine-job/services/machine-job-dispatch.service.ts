@@ -10,25 +10,10 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { VolumeBackupRequest } from '@snapflow/machine-proto';
-import {
-	PULL_ACTIONS,
-	PUSH_ACTIONS,
-	REGISTRY_REPOSITORY,
-	REGISTRY_TOKEN,
-	RegistrySubjectKind,
-} from '../../docker-registry/constants/registry-token.constants';
 import { DockerRegistry } from '../../docker-registry/entities/docker-registry.entity';
-import { RegistryTokenService } from '../../docker-registry/services/access/registry-token.service';
-import { registryRepositoryPrefix } from '../../docker-registry/utils/docker-registry-url.util';
-import {
-	namespaceAccess,
-	type RegistryAccess,
-	type RegistryGrant,
-	registrySubject,
-	repositoryAccess,
-} from '../../docker-registry/utils/registry-token-scope.util';
+import { MachineRegistryCredentialService } from '../../docker-registry/services/access/machine-registry-credential.service';
 import { Machine } from '../../machine/entities/machine.entity';
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
+import { normalizeBuildContextHashes } from '../../object-storage/services/object-storage.service';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { BuildInfo } from '../../snapshot/entities/build-info.entity';
@@ -51,32 +36,12 @@ import { JobService } from './job.service';
 
 const INSPECT_SNAPSHOT_TIMEOUT_MS = 30_000;
 
-function machineGrant(
-	machine: Pick<Machine, 'id'>,
-	access: readonly RegistryAccess[],
-	ttlSeconds: number
-): RegistryGrant {
-	return {
-		subject: registrySubject(RegistrySubjectKind.MACHINE, machine.id),
-		access,
-		ttlSeconds,
-	};
-}
-
-function pushGrant(
-	machine: Pick<Machine, 'id'>,
-	access: readonly RegistryAccess[]
-): RegistryGrant {
-	return machineGrant(machine, access, REGISTRY_TOKEN.PUSH_TTL_SECONDS);
-}
-
 @Injectable()
 export class MachineJobDispatchService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly jobService: JobService,
-		private readonly objectStorageService: ObjectStorageService,
-		private readonly registryTokens: RegistryTokenService
+		private readonly registryCredentials: MachineRegistryCredentialService
 	) {}
 
 	async createBackup(
@@ -90,6 +55,7 @@ export class MachineJobDispatchService {
 			machine,
 			sandbox.id
 		);
+		const reference = this.registryCredentials.reference(registry);
 		await this.jobService.createJob(
 			null,
 			JobType.CREATE_BACKUP,
@@ -98,16 +64,15 @@ export class MachineJobDispatchService {
 			sandbox.id,
 			createBackupPayload(
 				backupSnapshotName,
-				await this.registryTokens.authorize(
-					registry,
-					pushGrant(machine, [
-						repositoryAccess(backupSnapshotName, PUSH_ACTIONS),
-					])
-				),
+				reference.credentials,
 				volumeBackups,
 				assignmentGeneration
 			),
-			{ assignmentGeneration, supersedePending: true }
+			{
+				assignmentGeneration,
+				supersedePending: true,
+				registrySources: { registry: reference.registryId },
+			}
 		);
 	}
 
@@ -140,15 +105,13 @@ export class MachineJobDispatchService {
 		registry?: DockerRegistry,
 		pushToInternalRegistry?: boolean
 	): Promise<void> {
-		const contexts = await this.objectStorageService.getBuildContextDownloads(
-			organizationId,
-			buildInfo.contextHashes ?? []
+		const sources = sourceRegistries?.map((source) =>
+			this.registryCredentials.reference(source)
 		);
-		const { uploadUrl: buildLogUploadUrl } =
-			await this.objectStorageService.createBuildLogUpload(
-				organizationId,
-				buildInfo.snapshotRef
-			);
+		const target = registry
+			? this.registryCredentials.reference(registry)
+			: undefined;
+		const cache = this.registryCredentials.reference(cacheRegistry);
 		await this.jobService.createJob(
 			null,
 			JobType.BUILD_SNAPSHOT,
@@ -159,40 +122,21 @@ export class MachineJobDispatchService {
 				snapshot: buildInfo.snapshotRef,
 				dockerfile: buildInfo.dockerfileContent ?? undefined,
 				ownerId: organizationId,
-				contexts,
-				buildLogUploadUrl,
-				pushToInternalRegistry,
-				sourceRegistries: sourceRegistries
-					? await Promise.all(
-							sourceRegistries.map((source) =>
-								this.registryTokens.authorize(
-									source,
-									pushGrant(machine, [
-										namespaceAccess(source.project, PULL_ACTIONS),
-									])
-								)
-							)
-						)
-					: undefined,
-				registry: registry
-					? await this.registryTokens.authorize(
-							registry,
-							pushGrant(machine, [
-								repositoryAccess(
-									`${registryRepositoryPrefix(registry)}/${buildInfo.snapshotRef}`,
-									PUSH_ACTIONS
-								),
-							])
-						)
-					: undefined,
-				cacheRegistry: await this.registryTokens.authorize(
-					cacheRegistry,
-					pushGrant(machine, [
-						namespaceAccess(cacheRegistry.project, PUSH_ACTIONS),
-						namespaceAccess(REGISTRY_REPOSITORY.MIRROR_NAMESPACE, PULL_ACTIONS),
-					])
+				contextHashes: normalizeBuildContextHashes(
+					buildInfo.contextHashes ?? []
 				),
-			})
+				pushToInternalRegistry,
+				sourceRegistries: sources?.map(({ credentials }) => credentials),
+				registry: target?.credentials,
+				cacheRegistry: cache.credentials,
+			}),
+			{
+				registrySources: {
+					sourceRegistries: sources?.map(({ registryId }) => registryId),
+					registry: target?.registryId,
+					cacheRegistry: cache.registryId,
+				},
+			}
 		);
 	}
 
@@ -203,6 +147,10 @@ export class MachineJobDispatchService {
 		destinationRef: string,
 		destinationRegistry: DockerRegistry
 	): Promise<void> {
+		const source = sourceRegistry
+			? this.registryCredentials.reference(sourceRegistry)
+			: undefined;
+		const destination = this.registryCredentials.reference(destinationRegistry);
 		await this.jobService.createJob(
 			null,
 			JobType.PUBLISH_SNAPSHOT,
@@ -211,16 +159,16 @@ export class MachineJobDispatchService {
 			destinationRef,
 			publishSnapshotPayload({
 				sourceRef,
-				sourceRegistry: await this.registryTokens.authorizeOptional(
-					sourceRegistry,
-					pushGrant(machine, [repositoryAccess(sourceRef, PULL_ACTIONS)])
-				),
+				sourceRegistry: source?.credentials,
 				destinationRef,
-				destinationRegistry: await this.registryTokens.authorize(
-					destinationRegistry,
-					pushGrant(machine, [repositoryAccess(destinationRef, PUSH_ACTIONS)])
-				),
-			})
+				destinationRegistry: destination.credentials,
+			}),
+			{
+				registrySources: {
+					sourceRegistry: source?.registryId,
+					destinationRegistry: destination.registryId,
+				},
+			}
 		);
 	}
 
@@ -229,24 +177,20 @@ export class MachineJobDispatchService {
 		snapshotName: string,
 		registry?: DockerRegistry
 	): Promise<SnapshotDigestJobResultMetadata> {
+		const reference = registry
+			? this.registryCredentials.reference(registry)
+			: undefined;
 		const job = await this.jobService.createJob(
 			null,
 			JobType.INSPECT_SNAPSHOT_IN_REGISTRY,
 			machine.id,
 			ResourceType.SNAPSHOT,
 			snapshotName,
-			inspectSnapshotPayload(
-				snapshotName,
-				await this.registryTokens.authorizeOptional(
-					registry,
-					machineGrant(
-						machine,
-						[repositoryAccess(snapshotName, PULL_ACTIONS)],
-						REGISTRY_TOKEN.PULL_TTL_SECONDS
-					)
-				)
-			),
-			{ supersedePending: true }
+			inspectSnapshotPayload(snapshotName, reference?.credentials),
+			{
+				supersedePending: true,
+				registrySources: { registry: reference?.registryId },
+			}
 		);
 		const completedJob = await this.jobService.waitJobCompletion(
 			job.id,
@@ -281,6 +225,7 @@ export class MachineJobDispatchService {
 			machine,
 			sandboxId
 		);
+		const target = this.registryCredentials.reference(registry);
 		await this.jobService.createJob(
 			null,
 			JobType.SNAPSHOT_SANDBOX,
@@ -289,13 +234,13 @@ export class MachineJobDispatchService {
 			sandboxId,
 			snapshotSandboxPayload(
 				reference,
-				await this.registryTokens.authorize(
-					registry,
-					pushGrant(machine, [repositoryAccess(reference, PUSH_ACTIONS)])
-				),
+				target.credentials,
 				assignmentGeneration
 			),
-			{ assignmentGeneration }
+			{
+				assignmentGeneration,
+				registrySources: { registry: target.registryId },
+			}
 		);
 	}
 

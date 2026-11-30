@@ -22,6 +22,7 @@ import (
 
 type Candidate struct {
 	InstallationRequest
+	download updates.Download
 }
 
 func Download(ctx context.Context, profile config.Profile, channel updates.Channel) (Candidate, error) {
@@ -37,24 +38,17 @@ func Download(ctx context.Context, profile config.Profile, channel updates.Chann
 	if err != nil {
 		return Candidate{}, err
 	}
-	bundlePath, err := client.Download(ctx, selected)
+	download, err := client.Download(ctx, selected)
 	if err != nil {
 		return Candidate{}, err
 	}
-	return Candidate{InstallationRequest{
-		BundlePath: bundlePath, Channel: channel, Digest: selected.SHA256, Version: selected.Version,
-	}}, nil
+	return Candidate{InstallationRequest: InstallationRequest{
+		BundlePath: download.Path, Channel: channel, Digest: selected.SHA256, Version: selected.Version,
+	}, download: download}, nil
 }
 
 func (candidate Candidate) Cleanup() error {
-	path := strings.TrimSpace(candidate.BundlePath)
-	if path == "" {
-		return nil
-	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove verified Snapflow release download: %w", err)
-	}
-	return nil
+	return candidate.download.Close()
 }
 
 func Stage(profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
@@ -104,7 +98,7 @@ func InstallLocal(ctx context.Context, profile config.Profile, bundlePath string
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	return installCandidate(ctx, profile, Candidate{InstallationRequest{
+	return installCandidate(ctx, profile, Candidate{InstallationRequest: InstallationRequest{
 		BundlePath: bundlePath, Channel: profile.Channel, Digest: bundleDigest,
 	}})
 }

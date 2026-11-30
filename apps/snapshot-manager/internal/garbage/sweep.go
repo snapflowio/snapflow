@@ -32,7 +32,7 @@ func removeLayerLinks(ctx context.Context, opened registrystore.Store, links []l
 	return len(links), nil
 }
 
-func sweepBlobs(ctx context.Context, opened registrystore.Store, referenced digestSet, cutoff time.Time) (int, int64, error) {
+func sweepBlobs(ctx context.Context, opened registrystore.Store, referenced registrystore.DigestSet, cutoff time.Time) (int, int64, error) {
 	orphans, err := findOrphans(ctx, opened, referenced, cutoff)
 	if err != nil {
 		return 0, 0, err
@@ -48,10 +48,10 @@ func sweepBlobs(ctx context.Context, opened registrystore.Store, referenced dige
 	return len(orphans), freed, nil
 }
 
-func findOrphans(ctx context.Context, opened registrystore.Store, referenced digestSet, cutoff time.Time) ([]orphan, error) {
+func findOrphans(ctx context.Context, opened registrystore.Store, referenced registrystore.DigestSet, cutoff time.Time) ([]orphan, error) {
 	var orphans []orphan
 	err := opened.Namespace.Blobs().Enumerate(ctx, func(blob digest.Digest) error {
-		if referenced.has(blob) {
+		if referenced.Has(blob) {
 			return nil
 		}
 		info, err := opened.Driver.Stat(ctx, registrystore.BlobDataPath(blob))

@@ -10,7 +10,9 @@ package control
 import "time"
 
 const (
-	LongPollWait   = 25 * time.Second
-	ReportInterval = 30 * time.Second
-	RequestTimeout = 10 * time.Second
+	LongPollWait       = 25 * time.Second
+	longPollReadMargin = 10 * time.Second
+	LongPollTimeout    = LongPollWait + longPollReadMargin
+	ReportInterval     = 30 * time.Second
+	RequestTimeout     = 10 * time.Second
 )

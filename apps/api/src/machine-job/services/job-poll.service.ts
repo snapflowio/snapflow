@@ -14,7 +14,7 @@ import { ControlWakeService } from '../../infra/control-wake/services/control-wa
 import { MACHINE_JOB_WAKE_TOPIC } from '../../machine/constants/machine-job-wake.constants';
 import type { JobDto } from '../dto/job.dto';
 import { MachineJobApiErrorCode } from '../enums/machine-job-api-error-code.enum';
-import { JobLeaseService } from './job-lease.service';
+import { type ClaimedJobs, JobLeaseService } from './job-lease.service';
 
 const SHUTDOWN_MESSAGE =
 	'Job polling is paused while Snapflow restarts. Poll again in a few seconds.';
@@ -41,7 +41,9 @@ export class JobPollService {
 			machineSessionId,
 			limit
 		);
-		if (claimed.length > 0) return claimed;
+		if (claimed.jobs.length > 0) {
+			return this.deliverable(machineSessionId, claimed, abortSignal);
+		}
 		await this.wakes.waitForChange(
 			MACHINE_JOB_WAKE_TOPIC,
 			machineId,
@@ -51,11 +53,28 @@ export class JobPollService {
 		);
 		if (abortSignal.aborted) return [];
 		this.assertAvailable();
-		return this.jobLeaseService.claimPendingJobs(
-			machineId,
+		return this.deliverable(
 			machineSessionId,
-			limit
+			await this.jobLeaseService.claimPendingJobs(
+				machineId,
+				machineSessionId,
+				limit
+			),
+			abortSignal
 		);
+	}
+
+	private async deliverable(
+		machineSessionId: string,
+		claimed: ClaimedJobs,
+		abortSignal: AbortSignal
+	): Promise<JobDto[]> {
+		if (!abortSignal.aborted) return claimed.jobs;
+		await this.jobLeaseService.releaseUndelivered(
+			machineSessionId,
+			claimed.leased
+		);
+		return [];
 	}
 
 	private assertAvailable(): void {

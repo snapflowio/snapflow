@@ -8,11 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import {
-	MACHINE_WORKLOAD_OUTCOME_REFRESH_MINUTES,
-	type MachineAttributionSubject,
-	type MachineWorkloadOutcomeClass,
-} from '../constants/machine-reliability.constants';
+import { MACHINE_WORKLOAD_OUTCOME_REFRESH_MINUTES } from '../constants/machine-reliability.constants';
+import type { MachineWorkloadOutcome } from '../entities/machine-workload-outcome.entity';
 
 const SUBJECT_OUTCOME_UPSERT_SQL = `INSERT INTO machine_workload_outcome ("subjectKind", subject, host, "outcomeClass", "lastObservedAt")
 	VALUES (?, ?, ?, ?, ?)
@@ -20,13 +17,12 @@ const SUBJECT_OUTCOME_UPSERT_SQL = `INSERT INTO machine_workload_outcome ("subje
 	SET "lastObservedAt" = excluded."lastObservedAt"
 	WHERE machine_workload_outcome."lastObservedAt" < excluded."lastObservedAt" - (? * interval '1 minute')`;
 
-export interface WorkloadOutcomeObservation {
-	subjectKind: MachineAttributionSubject;
-	subject: string;
-	host: string;
-	outcomeClass: MachineWorkloadOutcomeClass;
+export type WorkloadOutcomeObservation = Pick<
+	MachineWorkloadOutcome,
+	'subjectKind' | 'subject' | 'host' | 'outcomeClass'
+> & {
 	observedAt: Date;
-}
+};
 
 export async function upsertWorkloadOutcome(
 	manager: EntityManager,

@@ -45,6 +45,7 @@ import { parseRequiredResourceVersion } from '../../infra/database/utils/resourc
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { MARKETPLACE_ROUTE } from '../constants/marketplace.constants';
 import {
+	HostMachineDto,
 	HostMachineListingDto,
 	HostMachinePageDto,
 	UpdateMachineListingDto,
@@ -59,7 +60,6 @@ import { HostMachineService } from '../services/host-machine.service';
 import { MachineListingService } from '../services/machine-listing.service';
 import { PriceCardService } from '../services/price-card.service';
 
-const IF_MATCH_HEADER = 'if-match';
 const IDEMPOTENCY_REPLAYED = 'true';
 const MACHINE_TARGET = (request: Request) => request.params.machineId;
 
@@ -92,13 +92,27 @@ export class HostMachineController {
 		);
 	}
 
+	@Get(':machineId')
+	@ApiOperation({
+		summary: 'Get a machine the organization hosts',
+		operationId: 'getHostMachine',
+	})
+	@ApiResponse({ status: HttpStatus.OK, type: HostMachineDto })
+	@RequiredOrganizationPermissions({ listings: ['read'] })
+	getHostMachine(
+		@IsOrganizationAuthContext() context: OrganizationAuthContext,
+		@Param('machineId', ParseUUIDPipe) machineId: string
+	): Promise<HostMachineDto> {
+		return this.hostMachines.get(context.organizationId, machineId);
+	}
+
 	@Put(':machineId/listing')
 	@ApiOperation({
 		summary: 'Change the listing state and visibility of a machine',
 		operationId: 'updateMachineListing',
 	})
 	@ApiHeader({
-		name: IF_MATCH_HEADER,
+		...CustomHeaders.IF_MATCH,
 		description: 'The listing version the change is based on',
 		required: true,
 	})
@@ -118,7 +132,7 @@ export class HostMachineController {
 	async updateMachineListing(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
-		@Headers(IF_MATCH_HEADER) ifMatch: string | undefined,
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Body() input: UpdateMachineListingDto
 	): Promise<HostMachineListingDto> {
 		const listing = await this.listings.update(

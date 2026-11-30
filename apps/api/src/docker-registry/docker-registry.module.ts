@@ -17,6 +17,7 @@ import { DockerRegistryController } from './controllers/docker-registry.controll
 import { RegistryTokenKeysController } from './controllers/registry-token-keys.controller';
 import { DockerRegistry } from './entities/docker-registry.entity';
 import { EcrCredentialsService } from './services/access/ecr-credentials.service';
+import { MachineRegistryCredentialService } from './services/access/machine-registry-credential.service';
 import { RegistryPasswordCipher } from './services/access/registry-password-cipher.service';
 import { RegistryTokenService } from './services/access/registry-token.service';
 import { RegistryTokenSigner } from './services/access/registry-token-signer.service';
@@ -44,6 +45,7 @@ import { SnapshotManagerRegistryService } from './services/snapshot-manager-regi
 		DockerRegistryLookupService,
 		DockerRegistrySourceService,
 		EcrCredentialsService,
+		MachineRegistryCredentialService,
 		RegistryPasswordCipher,
 		RegistryTokenService,
 		RegistryTokenSigner,
@@ -54,6 +56,7 @@ import { SnapshotManagerRegistryService } from './services/snapshot-manager-regi
 		DockerRegistryImageCleanupService,
 		DockerRegistryLookupService,
 		DockerRegistrySourceService,
+		MachineRegistryCredentialService,
 		RegistryTokenService,
 		SnapshotManagerRegistryService,
 	],

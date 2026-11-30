@@ -21,7 +21,10 @@ import {
 	commitChanges,
 	createBranch,
 	deleteBranch,
+	type GetCommitHistoryData,
+	type GitCommitInfo,
 	type GitStatus,
+	getCommitHistory,
 	getStatus,
 	type ListBranchResponse,
 	listBranches,
@@ -33,6 +36,8 @@ import type { ToolboxClientProvider } from './edge-toolbox-session.js';
 export interface GitCommitResponse {
 	sha: string;
 }
+
+export type GitHistoryPage = Omit<GetCommitHistoryData['query'], 'path'>;
 
 export class Git {
 	constructor(private readonly toolbox: ToolboxClientProvider) {}
@@ -123,6 +128,17 @@ export class Git {
 			client: await this.toolbox(),
 			body: { path, username, password },
 		});
+	}
+
+	public async history(
+		path: string,
+		page: GitHistoryPage = {}
+	): Promise<GitCommitInfo[]> {
+		const response = await getCommitHistory({
+			client: await this.toolbox(),
+			query: { path, ...page },
+		});
+		return response.data;
 	}
 
 	public async status(path: string): Promise<GitStatus> {

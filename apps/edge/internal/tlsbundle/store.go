@@ -37,6 +37,18 @@ func Present(config certs.Config) bool {
 	return true
 }
 
+var errBundleMissing = errors.New("no cached TLS bundle")
+
+func Usable(config certs.Config) error {
+	if !Present(config) {
+		return errBundleMissing
+	}
+	if _, err := tls.LoadX509KeyPair(config.CertificateFile, config.PrivateKeyFile); err != nil {
+		return fmt.Errorf("cached TLS key pair is unusable: %w", err)
+	}
+	return nil
+}
+
 func regularFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular()

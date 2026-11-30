@@ -22,7 +22,6 @@ import (
 
 	"github.com/gliderlabs/ssh"
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
@@ -46,17 +45,15 @@ type Config struct {
 
 type Dependencies struct {
 	Logger *slog.Logger
-	Reaper *childreap.Reaper
 }
 
 type Server struct {
 	cfg    Config
 	logger *slog.Logger
-	reaper *childreap.Reaper
 }
 
 func New(cfg Config, deps Dependencies) *Server {
-	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "ssh_server")), reaper: deps.Reaper}
+	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "ssh_server"))}
 }
 
 func (s *Server) Run(ctx context.Context) error {
@@ -178,7 +175,7 @@ func (s *Server) handlePty(session ssh.Session, user sandbox.User, ptyRequest ss
 	ctx := session.Context()
 	sizes := make(chan common.TTYSize)
 	go forwardWindowSizes(ctx, windows, sizes)
-	exitCode, err := common.SpawnTTY(ctx, s.reaper, common.SpawnTTYOptions{
+	exitCode, err := common.SpawnTTY(ctx, common.SpawnTTYOptions{
 		Dir:    sandbox.WorkDir(s.cfg.WorkDir),
 		StdIn:  session,
 		StdOut: session,
@@ -242,7 +239,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 	cmd.Dir = sandbox.WorkDir(s.cfg.WorkDir)
 	user.Configure(cmd)
 	cmd.Env = append(cmd.Env, env...)
-	cmd.WaitDelay = childreap.PipeDrainTimeout
+	cmd.WaitDelay = common.PipeDrainTimeout
 	cmd.Stdout = session
 	cmd.Stderr = session.Stderr()
 	stdin, err := cmd.StdinPipe()
@@ -256,7 +253,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 		return
 	}
 	stopSignals := s.relaySignals(session, cmd)
-	exitCode, waitErr := s.reaper.Wait(cmd)
+	exitCode, waitErr := common.ExitCode(cmd.Wait())
 	stopSignals()
 	if waitErr != nil || exitCode != 0 {
 		s.logger.Info("Command exited", "command", session.RawCommand(), "exitCode", exitCode, "error", waitErr)

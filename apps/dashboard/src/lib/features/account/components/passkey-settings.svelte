@@ -52,6 +52,7 @@ import {
 	submitMutation,
 } from '#lib/components/form/submit.ts';
 import Trash from '#lib/components/icons/trash.svelte';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import SettingsResourceRow from '#lib/components/settings/settings-resource-row.svelte';
 import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -68,7 +69,6 @@ import Skeleton, {
 import { passkeyLabel } from '#lib/features/account/state/passkey-label.svelte.ts';
 import { supportsPasskeys } from '#lib/features/auth/lib/sign-in/passkey-support.ts';
 import SettingsGroupCell from '#lib/features/organizations/components/settings/settings-group-cell.svelte';
-import { relativeTimeLabel } from '#lib/features/organizations/lib/relative-time.ts';
 
 const passkeysQuery = createQuery(() => passkeysQueryOptions());
 const addPasskey = createMutation(() => addPasskeyMutationOptions());
@@ -104,7 +104,7 @@ const form = createAppForm(() => ({
 }));
 
 function passkeyMeta(passkey: Passkey): string {
-	const parts = [`Added ${relativeTimeLabel(passkey.createdAt)}`];
+	const parts = [`Added ${formatRelativeTime(passkey.createdAt)}`];
 	if (passkey.backedUp) parts.push(SYNCED_LABEL);
 	return parts.join(META_SEPARATOR);
 }

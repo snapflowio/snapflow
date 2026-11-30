@@ -40,6 +40,7 @@ const (
 	bootPhaseRelays          bootPhase = "service_relays"
 	bootPhaseComponentInput  bootPhase = "component_workload"
 	bootPhaseWorkload        bootPhase = "workload"
+	bootPhaseImageExport     bootPhase = "image_export"
 )
 
 func Log(format string, args ...any) {

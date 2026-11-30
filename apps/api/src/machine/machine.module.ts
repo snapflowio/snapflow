@@ -17,6 +17,7 @@ import { EncryptionModule } from '../infra/encryption/encryption.module';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
 import { LocationModule } from '../location/location.module';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
+import { OrganizationModule } from '../organization/organization.module';
 import { SecretsModule } from '../secrets/secrets.module';
 import { SettingsModule } from '../settings/settings.module';
 import { SettlementModule } from '../settlement/settlement.module';
@@ -95,6 +96,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		DockerRegistryModule,
 		EncryptionModule,
 		MarketplaceModule,
+		OrganizationModule,
 		RedisConnectionModule,
 		LocationModule,
 		SecretsModule,

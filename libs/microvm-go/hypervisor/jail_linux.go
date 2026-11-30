@@ -101,7 +101,7 @@ func jailSpec(cfg VM, spec LaunchSpec) (jail.Spec, error) {
 	readOnly := slices.Concat(cfg.Jail.ReadOnly, spec.ReadOnly, nonEmpty(cfg.KernelPath, cfg.InitrdPath))
 	writable := slices.Concat(cfg.Jail.Writable, nonEmpty(cfg.SerialLogPath))
 	for _, disk := range cfg.Disks {
-		if disk.Readonly {
+		if disk.Readonly && !disk.Private {
 			readOnly = append(readOnly, disk.Path)
 		} else {
 			writable = append(writable, disk.Path)

@@ -15,6 +15,7 @@ import type {
 	MachineMarket,
 } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { quietMutation } from '#lib/api/client/mutation-meta.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import { publishPriceCardMutationOptions } from '#lib/api/listings.ts';
@@ -62,8 +63,9 @@ interface MachinePriceEditorProps {
 let { machine, market, onClose }: MachinePriceEditorProps = $props();
 
 const id = $props.id();
+const priceCardPublication = new IdempotentSubmission();
 const publish = createMutation(() =>
-	quietMutation(publishPriceCardMutationOptions())
+	quietMutation(publishPriceCardMutationOptions(priceCardPublication))
 );
 const hasGpus = $derived(machine.gpuCount > 0);
 const interruptible = $derived(machine.listing.interruptibleEnabled);

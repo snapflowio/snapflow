@@ -8,16 +8,13 @@
  */
 
 import type { HostPayout } from '@snapflow/api-client';
+import { type CsvRow, csvDocument } from '@snapflow/contracts';
 import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount } from '#lib/utils/usd.ts';
 
 const MONTHS_PER_YEAR = 12;
 const LAST_MILLISECOND = 1;
-const CSV_LINE_SEPARATOR = '\r\n';
-const CSV_FIELD_SEPARATOR = ',';
-const CSV_QUOTE = '"';
-const CSV_NEEDS_QUOTES = /[",\r\n]/;
 const PAYOUT_ROW = 'Payout';
 const CLAIM_ROW = 'Earning';
 const UNKNOWN_MACHINE = 'Retired key';
@@ -33,6 +30,8 @@ const CSV_HEADER = [
 	'Payout wallet',
 	'Transaction',
 ] as const;
+
+type StatementRow = CsvRow<(typeof CSV_HEADER)[number]>;
 
 const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	month: 'short',
@@ -94,48 +93,34 @@ export function statementFilename(value: StatementMonth): string {
 	return `snapflow-earnings-${month}.csv`;
 }
 
-function csvField(value: string): string {
-	return CSV_NEEDS_QUOTES.test(value)
-		? `${CSV_QUOTE}${value.replaceAll(CSV_QUOTE, CSV_QUOTE + CSV_QUOTE)}${CSV_QUOTE}`
-		: value;
-}
-
-function csvLine(fields: readonly string[]): string {
-	return fields.map(csvField).join(CSV_FIELD_SEPARATOR);
-}
-
-function payoutLines(payout: HostPayout): string[] {
+function payoutRows(payout: HostPayout): StatementRow[] {
 	const machine = payout.machineName ?? UNKNOWN_MACHINE;
 	return [
-		csvLine([
-			PAYOUT_ROW,
-			payout.paidAt,
-			machine,
-			'',
-			formatMicroUsdAmount(payout.grossMicroUsd),
-			formatMicroUsdAmount(payout.feeMicroUsd),
-			formatMicroUsdAmount(payout.netMicroUsd),
-			payout.payoutAddress,
-			payout.transactionHash,
-		]),
-		...payout.claims.map((claim) =>
-			csvLine([
-				CLAIM_ROW,
-				claim.claimedAt,
-				machine,
-				claim.channelId,
-				formatMicroUsdAmount(claim.amountMicroUsd),
-				'',
-				'',
-				'',
-				claim.transactionHash,
-			])
-		),
+		{
+			Type: PAYOUT_ROW,
+			'Date (UTC)': payout.paidAt,
+			Machine: machine,
+			Channel: '',
+			'Amount (USDC)': formatMicroUsdAmount(payout.grossMicroUsd),
+			'Network fee (USDC)': formatMicroUsdAmount(payout.feeMicroUsd),
+			'You received (USDC)': formatMicroUsdAmount(payout.netMicroUsd),
+			'Payout wallet': payout.payoutAddress,
+			Transaction: payout.transactionHash,
+		},
+		...payout.claims.map((claim) => ({
+			Type: CLAIM_ROW,
+			'Date (UTC)': claim.claimedAt,
+			Machine: machine,
+			Channel: claim.channelId,
+			'Amount (USDC)': formatMicroUsdAmount(claim.amountMicroUsd),
+			'Network fee (USDC)': '',
+			'You received (USDC)': '',
+			'Payout wallet': '',
+			Transaction: claim.transactionHash,
+		})),
 	];
 }
 
 export function statementCsv(payouts: readonly HostPayout[]): string {
-	return [csvLine(CSV_HEADER), ...payouts.flatMap(payoutLines)].join(
-		CSV_LINE_SEPARATOR
-	);
+	return csvDocument(payouts.flatMap(payoutRows), { columns: CSV_HEADER });
 }

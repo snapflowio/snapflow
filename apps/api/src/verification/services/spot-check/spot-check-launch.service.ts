@@ -94,8 +94,14 @@ export class SpotCheckLaunchService {
 			organizationId,
 			now
 		);
-		const sandbox = await this.entityManager.transactional((manager) =>
-			this.sandboxCreates.create(
+		const claimed = await this.entityManager.transactional(async (manager) => {
+			const claimedRows = await manager.nativeUpdate(
+				MachineSpotCheck,
+				{ id: check.id, state: SpotCheckState.SCHEDULED },
+				{ state: SpotCheckState.RUNNING, startedAt: now }
+			);
+			if (claimedRows === 0) return false;
+			const sandbox = await this.sandboxCreates.create(
 				{
 					mode: SandboxMode.STANDARD,
 					snapshot,
@@ -110,12 +116,15 @@ export class SpotCheckLaunchService {
 				false,
 				undefined,
 				manager
-			)
-		);
-		check.sandboxId = sandbox.id;
-		check.state = SpotCheckState.RUNNING;
-		check.startedAt = now;
-		await this.entityManager.flush();
+			);
+			await manager.nativeUpdate(
+				MachineSpotCheck,
+				{ id: check.id },
+				{ sandboxId: sandbox.id }
+			);
+			return true;
+		});
+		if (claimed) await this.entityManager.refresh(check);
 	}
 
 	private async sampleShape(

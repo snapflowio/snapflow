@@ -8,11 +8,15 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import type { Sandbox } from '../entities/sandbox.entity';
+import type { SandboxLastActivity } from '../entities/sandbox-last-activity.entity';
 
-export interface SandboxActivityUpdate {
-	sandboxId: string;
-	lastActivityAt: Date;
-}
+export type SandboxActivityUpdate = Pick<
+	SandboxLastActivity,
+	'lastActivityAt'
+> & {
+	sandboxId: Sandbox['id'];
+};
 
 export async function upsertSandboxLastActivity(
 	manager: EntityManager,

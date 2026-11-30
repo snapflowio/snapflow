@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
@@ -20,8 +20,14 @@ import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import { WebhookEndpointDisabledNoticeEvent } from '../../notification/events/webhook-endpoint-disabled-notice.event';
+import {
+	enqueueWebhookEndpointDisabledNotice,
+	noticeKey,
+} from '../../notification/utils/notice-outbox.util';
 import {
 	WEBHOOK_CONTENT_TYPE,
+	WEBHOOK_DISABLED_NOTICE_KEY_PREFIX,
 	WEBHOOK_DISPATCH,
 	WEBHOOK_HEADER,
 	WEBHOOK_LIMITS,
@@ -63,8 +69,9 @@ function isSuccessStatus(status: number): boolean {
 }
 
 @Injectable()
-export class WebhookDispatcherService {
+export class WebhookDispatcherService implements OnApplicationShutdown {
 	private readonly logger = new Logger(WebhookDispatcherService.name);
+	private readonly inFlight = new Set<Promise<void>>();
 	private readonly disableAfterSeconds: number;
 
 	constructor(
@@ -78,19 +85,44 @@ export class WebhookDispatcherService {
 	}
 
 	async dispatch(): Promise<void> {
+		const capacity = WEBHOOK_DISPATCH.batchSize - this.inFlight.size;
+		if (capacity <= 0) return;
 		await RequestContext.create(this.entityManager, async () => {
 			const lockId = randomUUID();
 			const claimed = await claimDueWebhookDeliveries(this.entityManager, {
-				batchSize: WEBHOOK_DISPATCH.batchSize,
+				batchSize: capacity,
+				perEndpointLimit: WEBHOOK_DISPATCH.perEndpointLimit,
 				lockId,
 				leaseSeconds:
 					this.http.leaseSeconds + WEBHOOK_DISPATCH.leaseMarginSeconds,
 			});
-			await Promise.all(claimed.map((id) => this.deliverOne(id, lockId)));
+			for (const deliveryId of claimed) {
+				this.track(this.deliverOne(deliveryId, lockId));
+			}
 		});
 	}
 
+	async onApplicationShutdown(): Promise<void> {
+		await Promise.all(this.inFlight);
+	}
+
+	private track(delivery: Promise<void>): void {
+		this.inFlight.add(delivery);
+		void delivery.finally(() => this.inFlight.delete(delivery));
+	}
+
 	private async deliverOne(deliveryId: string, lockId: string): Promise<void> {
+		try {
+			await this.process(deliveryId, lockId);
+		} catch (error) {
+			this.logger.error(
+				`Webhook delivery ${deliveryId} could not be released: ${errorMessage(error)}`,
+				errorStack(error)
+			);
+		}
+	}
+
+	private async process(deliveryId: string, lockId: string): Promise<void> {
 		const manager = this.entityManager.fork();
 		try {
 			const delivery = await manager.findOne(WebhookDelivery, {
@@ -241,11 +273,26 @@ export class WebhookDispatcherService {
 			);
 			return;
 		}
-		await recordWebhookEndpointFailure(transaction, {
+		const disabled = await recordWebhookEndpointFailure(transaction, {
 			endpointId,
 			now,
 			failingSinceCutoff: addSeconds(now, -this.disableAfterSeconds),
 		});
+		if (!disabled) return;
+		await enqueueWebhookEndpointDisabledNotice(
+			transaction,
+			new WebhookEndpointDisabledNoticeEvent(
+				disabled.organizationId,
+				noticeKey(
+					WEBHOOK_DISABLED_NOTICE_KEY_PREFIX,
+					disabled.id,
+					now.getTime()
+				),
+				disabled.id,
+				disabled.url,
+				now
+			)
+		);
 	}
 }
 

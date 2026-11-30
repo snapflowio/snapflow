@@ -16,6 +16,7 @@ import (
 	"time"
 
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/common"
 )
 
 const (
@@ -23,16 +24,16 @@ const (
 	tailChunkSize    = 32 << 10
 )
 
-func (s *Service) CommandLog(sessionID, commandID string) ([]byte, error) {
+func (s *Service) CommandLog(sessionID, commandID string) ([]byte, bool, error) {
 	_, target, err := s.lookupCommand(sessionID, commandID)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	output, err := os.ReadFile(target.outputPath())
+	output, truncated, err := common.ReadTail(target.outputPath(), common.MaxCapturedOutputBytes)
 	if err != nil {
-		return nil, logFileError(err)
+		return nil, false, logFileError(err)
 	}
-	return output, nil
+	return output, truncated, nil
 }
 
 type LogStream struct {

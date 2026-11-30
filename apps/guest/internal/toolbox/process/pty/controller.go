@@ -17,16 +17,14 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func NewPTYController(logger *slog.Logger, reaper *childreap.Reaper, workDir string) *PTYController {
+func NewPTYController(logger *slog.Logger, workDir string) *PTYController {
 	return &PTYController{
 		logger:   logger.With(slog.String("component", "PTY_controller")),
-		reaper:   reaper,
 		workDir:  workDir,
 		sessions: NewPTYManager(),
 	}
@@ -85,7 +83,6 @@ func (p *PTYController) CreatePTYSession(c *echo.Context) error {
 		clients:  make(map[string]*wsClient),
 		logger:   p.logger.With(slog.String("sessionId", req.ID)),
 		registry: p.sessions,
-		reaper:   p.reaper,
 	}
 
 	if !p.sessions.Add(session) {

@@ -1278,6 +1278,30 @@ func (e MachineTier) Valid() bool {
 	}
 }
 
+// Defines values for MachineTrustDtoQualificationState.
+const (
+	MachineTrustDtoQualificationStateAccepted MachineTrustDtoQualificationState = "accepted"
+	MachineTrustDtoQualificationStateExpired  MachineTrustDtoQualificationState = "expired"
+	MachineTrustDtoQualificationStatePending  MachineTrustDtoQualificationState = "pending"
+	MachineTrustDtoQualificationStateRejected MachineTrustDtoQualificationState = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the MachineTrustDtoQualificationState enum.
+func (e MachineTrustDtoQualificationState) Valid() bool {
+	switch e {
+	case MachineTrustDtoQualificationStateAccepted:
+		return true
+	case MachineTrustDtoQualificationStateExpired:
+		return true
+	case MachineTrustDtoQualificationStatePending:
+		return true
+	case MachineTrustDtoQualificationStateRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MachineTrustStage.
 const (
 	MachineTrustStageEstablished  MachineTrustStage = "established"
@@ -3410,6 +3434,9 @@ type MachineMarket struct {
 	// ComparableListings Public listings in the class with a price, not counting this machine
 	ComparableListings float32 `json:"comparableListings"`
 
+	// FillBasisPoints Share of the class's capacity rented right now, basis points
+	FillBasisPoints float32 `json:"fillBasisPoints"`
+
 	// MarkupBasisPoints Snapflow's markup on the host's rates that customers pay, basis points
 	MarkupBasisPoints float32 `json:"markupBasisPoints"`
 
@@ -3524,6 +3551,14 @@ type MachinePlatformArtifact struct {
 
 	// ProtocolVersion Guest control protocol implemented by this child
 	ProtocolVersion float32 `json:"protocolVersion"`
+}
+
+// MachineQualificationCheckDto defines model for MachineQualificationCheckDto.
+type MachineQualificationCheckDto struct {
+	CheckId    string  `json:"checkId"`
+	DurationMs float32 `json:"durationMs"`
+	Passed     bool    `json:"passed"`
+	ReasonCode string  `json:"reasonCode"`
 }
 
 // MachineReadiness defines model for MachineReadiness.
@@ -3828,7 +3863,8 @@ type MachineSnapshotRegistryCredentialsDto struct {
 
 // MachineSshAccessDto defines model for MachineSshAccessDto.
 type MachineSshAccessDto struct {
-	SandboxId string `json:"sandboxId"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	SandboxId string    `json:"sandboxId"`
 }
 
 // MachineState The state of the machine
@@ -3893,17 +3929,24 @@ type MachineTrustDto struct {
 	HealthBasisPoints           float32 `json:"healthBasisPoints"`
 	MachineAttributableFailures float32 `json:"machineAttributableFailures"`
 	MachineId                   string  `json:"machineId"`
+	NeutralEventCount           float32 `json:"neutralEventCount"`
+	ObservationWindowEndedAt    *string `json:"observationWindowEndedAt,omitempty"`
+	ObservationWindowStartedAt  *string `json:"observationWindowStartedAt,omitempty"`
 
 	// PlatformObservedEventCount Window events the platform observed itself rather than the machine reported
-	PlatformObservedEventCount float32  `json:"platformObservedEventCount"`
-	ProbationEndsAt            *string  `json:"probationEndsAt,omitempty"`
-	QualificationExpiresAt     *string  `json:"qualificationExpiresAt,omitempty"`
-	QualificationReasons       []string `json:"qualificationReasons"`
-	Qualified                  bool     `json:"qualified"`
+	PlatformObservedEventCount float32                            `json:"platformObservedEventCount"`
+	ProbationEndsAt            *string                            `json:"probationEndsAt,omitempty"`
+	QualificationChecks        []MachineQualificationCheckDto     `json:"qualificationChecks"`
+	QualificationExpiresAt     *string                            `json:"qualificationExpiresAt,omitempty"`
+	QualificationReason        *string                            `json:"qualificationReason,omitempty"`
+	QualificationReasons       []string                           `json:"qualificationReasons"`
+	QualificationState         *MachineTrustDtoQualificationState `json:"qualificationState,omitempty"`
+	Qualified                  bool                               `json:"qualified"`
 
 	// QuarantinedLineCount Billing lines quarantined from billing because evidence the machine signed failed audit
-	QuarantinedLineCount float32 `json:"quarantinedLineCount"`
-	RelapseCount         float32 `json:"relapseCount"`
+	QuarantinedLineCount  float32 `json:"quarantinedLineCount"`
+	ReconciledWindowCount float32 `json:"reconciledWindowCount"`
+	RelapseCount          float32 `json:"relapseCount"`
 
 	// ReliabilityBasisPoints Lower confidence bound of the decayed success share, in basis points
 	ReliabilityBasisPoints   float32                   `json:"reliabilityBasisPoints"`
@@ -3916,6 +3959,9 @@ type MachineTrustDto struct {
 	// UptimeBasisPoints Decayed share of time the platform saw the machine online, in basis points
 	UptimeBasisPoints float32 `json:"uptimeBasisPoints"`
 }
+
+// MachineTrustDtoQualificationState defines model for MachineTrustDto.QualificationState.
+type MachineTrustDtoQualificationState string
 
 // MachineTrustStage defines model for MachineTrustStage.
 type MachineTrustStage string
@@ -4536,7 +4582,7 @@ type ListHostMachinesParams struct {
 // UpdateMachineListingParams defines parameters for UpdateMachineListing.
 type UpdateMachineListingParams struct {
 	// IfMatch The listing version the change is based on
-	IfMatch string `json:"if-match"`
+	IfMatch string `json:"If-Match"`
 }
 
 // ListMachinePriceCardsParams defines parameters for ListMachinePriceCards.
@@ -4855,6 +4901,11 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /host/machines (the `ListHostMachines` operationId).
 	ListHostMachines(ctx context.Context, params *ListHostMachinesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetHostMachine Get a machine the organization hosts
+	//
+	// Corresponds with GET /host/machines/{machineId} (the `GetHostMachine` operationId).
+	GetHostMachine(ctx context.Context, machineId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RequestMachineBenchmark Benchmark an idle hosted machine
 	//
@@ -5476,6 +5527,21 @@ func (c *Client) OpenEdgeUsageEpoch(ctx context.Context, params *OpenEdgeUsageEp
 // Corresponds with GET /host/machines (the `ListHostMachines` operationId).
 func (c *Client) ListHostMachines(ctx context.Context, params *ListHostMachinesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListHostMachinesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetHostMachine Get a machine the organization hosts
+//
+// Corresponds with GET /host/machines/{machineId} (the `GetHostMachine` operationId).
+func (c *Client) GetHostMachine(ctx context.Context, machineId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetHostMachineRequest(c.Server, machineId)
 	if err != nil {
 		return nil, err
 	}
@@ -7365,6 +7431,40 @@ func NewListHostMachinesRequest(server string, params *ListHostMachinesParams) (
 	return req, nil
 }
 
+// NewGetHostMachineRequest constructs an http.Request for the GetHostMachine method
+func NewGetHostMachineRequest(server string, machineId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "machineId", machineId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/host/machines/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewRequestMachineBenchmarkRequest constructs an http.Request for the RequestMachineBenchmark method
 func NewRequestMachineBenchmarkRequest(server string, machineId string) (*http.Request, error) {
 	var err error
@@ -7447,12 +7547,12 @@ func NewUpdateMachineListingRequestWithBody(server string, machineId string, par
 
 		var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "if-match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("if-match", headerParam0)
+		req.Header.Set("If-Match", headerParam0)
 
 	}
 
@@ -9792,6 +9892,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /host/machines (the `ListHostMachines` operationId).
 	ListHostMachinesWithResponse(ctx context.Context, params *ListHostMachinesParams, reqEditors ...RequestEditorFn) (*ListHostMachinesResult, error)
 
+	// GetHostMachineWithResponse Get a machine the organization hosts
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /host/machines/{machineId} (the `GetHostMachine` operationId).
+	GetHostMachineWithResponse(ctx context.Context, machineId string, reqEditors ...RequestEditorFn) (*GetHostMachineResult, error)
+
 	// RequestMachineBenchmarkWithResponse Benchmark an idle hosted machine
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -10754,6 +10861,47 @@ func (r ListHostMachinesResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListHostMachinesResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetHostMachineResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HostMachine
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetHostMachineResult) GetJSON200() *HostMachine {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetHostMachineResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetHostMachineResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetHostMachineResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetHostMachineResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13083,6 +13231,19 @@ func (c *ClientWithResponses) ListHostMachinesWithResponse(ctx context.Context, 
 	return ParseListHostMachinesResult(rsp)
 }
 
+// GetHostMachineWithResponse Get a machine the organization hosts
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /host/machines/{machineId} (the `GetHostMachine` operationId).
+func (c *ClientWithResponses) GetHostMachineWithResponse(ctx context.Context, machineId string, reqEditors ...RequestEditorFn) (*GetHostMachineResult, error) {
+	rsp, err := c.GetHostMachine(ctx, machineId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetHostMachineResult(rsp)
+}
+
 // RequestMachineBenchmarkWithResponse Benchmark an idle hosted machine
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14367,6 +14528,32 @@ func ParseListHostMachinesResult(rsp *http.Response) (*ListHostMachinesResult, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest HostMachinePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetHostMachineResult parses an HTTP response from a GetHostMachineWithResponse call
+func ParseGetHostMachineResult(rsp *http.Response) (*GetHostMachineResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetHostMachineResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HostMachine
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

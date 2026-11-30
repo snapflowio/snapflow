@@ -20,13 +20,14 @@ import (
 )
 
 const (
-	APIURLEnvironmentVariable           = "SNAPFLOW_EDGE_API_URL"
-	EdgeIDEnvironmentVariable           = "SNAPFLOW_EDGE_ID"
-	EnrollmentSecretEnvironmentVariable = "SNAPFLOW_EDGE_ENROLLMENT_SECRET"
-	OriginSiteEnvironmentVariable       = "SNAPFLOW_EDGE_ORIGIN_SITE"
-	OriginHostsEnvironmentVariable      = "SNAPFLOW_EDGE_ORIGIN_HOSTS"
-	environmentVariablePrefix           = "SNAPFLOW_EDGE_"
-	RequiredAPIBasePath                 = "/api"
+	APIURLEnvironmentVariable                 = "SNAPFLOW_EDGE_API_URL"
+	EdgeIDEnvironmentVariable                 = "SNAPFLOW_EDGE_ID"
+	EnrollmentSecretEnvironmentVariable       = "SNAPFLOW_EDGE_ENROLLMENT_SECRET"
+	OriginSiteEnvironmentVariable             = "SNAPFLOW_EDGE_ORIGIN_SITE"
+	OriginHostsEnvironmentVariable            = "SNAPFLOW_EDGE_ORIGIN_HOSTS"
+	PassthroughIdleTimeoutEnvironmentVariable = "SNAPFLOW_EDGE_PASSTHROUGH_IDLE_TIMEOUT"
+	environmentVariablePrefix                 = "SNAPFLOW_EDGE_"
+	RequiredAPIBasePath                       = "/api"
 )
 
 func environmentVariables() []string {
@@ -36,6 +37,7 @@ func environmentVariables() []string {
 		EnrollmentSecretEnvironmentVariable,
 		OriginSiteEnvironmentVariable,
 		OriginHostsEnvironmentVariable,
+		PassthroughIdleTimeoutEnvironmentVariable,
 	}
 }
 
