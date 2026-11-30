@@ -27,6 +27,7 @@ import (
 	"strconv"
 
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -113,8 +114,8 @@ func openNamespace(name string, owner int) (netns.NsHandle, error) {
 	case !errors.Is(err, os.ErrNotExist):
 		return netns.None(), fmt.Errorf("open network namespace %s: %w", name, err)
 	}
-	if err := os.Remove(NamespacePath(name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return netns.None(), fmt.Errorf("remove stale network namespace pin %s: %w", name, err)
+	if err := resourcecleanup.Remove(NamespacePath(name), "stale network namespace pin "+name); err != nil {
+		return netns.None(), err
 	}
 	if owner > 0 {
 		return pinNamespace(name, owner)
@@ -158,7 +159,10 @@ func pinNamespace(name string, owner int) (netns.NsHandle, error) {
 	}
 	ns, err := netns.GetFromPath(path)
 	if err != nil {
-		return netns.None(), fmt.Errorf("open adopted network namespace %s: %w", name, err)
+		return netns.None(), errors.Join(
+			fmt.Errorf("open adopted network namespace %s: %w", name, err),
+			deleteNamespace(name),
+		)
 	}
 	return ns, nil
 }
@@ -168,10 +172,7 @@ func deleteNamespace(name string) error {
 	if err := unix.Unmount(path, unix.MNT_DETACH); err != nil && !errors.Is(err, unix.EINVAL) && !errors.Is(err, unix.ENOENT) {
 		return fmt.Errorf("delete network namespace %s: %w", name, err)
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("delete network namespace %s: %w", name, err)
-	}
-	return nil
+	return resourcecleanup.Remove(path, "network namespace pin "+name)
 }
 
 func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) error {

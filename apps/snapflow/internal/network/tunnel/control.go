@@ -22,34 +22,19 @@ import (
 	"github.com/snapflowio/tunnel-go/transport"
 )
 
-type tunnelControl interface {
-	AcknowledgeBinding(context.Context, plan.Binding, uuid.UUID, *transport.Session) error
-	AcknowledgeTargetPlan(context.Context, plan.Binding) error
-}
-
 const (
 	issueCertificateOperation   = "issue machine tunnel certificate"
 	acknowledgeBindingOperation = "acknowledge machine tunnel binding"
 	acknowledgeTargetOperation  = "acknowledge machine tunnel target plan"
 )
 
-type ControlPlane struct {
-	client *control.Client
-}
-
-func NewControlPlane(client *control.Client) (*ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("machine tunnel control-plane client is required")
-	}
-	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) IssueCertificate(
+func issueCertificate(
 	ctx context.Context,
+	client *control.Client,
 	binding plan.Binding,
 	csr string,
 ) (*apiclient.MachineTunnelCertificateDto, error) {
-	response, err := api.client.IssueMachineTunnelCertificateWithResponse(ctx, apiclient.IssueMachineTunnelCertificateDto{
+	response, err := client.IssueMachineTunnelCertificateWithResponse(ctx, apiclient.IssueMachineTunnelCertificateDto{
 		EdgeId:          binding.EdgeID,
 		BindingId:       binding.Identity.ID,
 		BindingRevision: int32(binding.Identity.Revision),
@@ -61,15 +46,13 @@ func (api *ControlPlane) IssueCertificate(
 	)
 }
 
-func (api *ControlPlane) AcknowledgeBinding(
+func acknowledgeBinding(
 	ctx context.Context,
+	client *control.Client,
 	binding plan.Binding,
 	connectionID uuid.UUID,
 	tunnelSession *transport.Session,
 ) error {
-	if tunnelSession == nil || connectionID == uuid.Nil {
-		return errors.New("established tunnel session and connection ID are required")
-	}
 	metrics := tunnelSession.Metrics()
 	lossRatio := float32(0)
 	if metrics.PacketsSent != 0 {
@@ -79,7 +62,7 @@ func (api *ControlPlane) AcknowledgeBinding(
 	if err != nil {
 		return err
 	}
-	response, err := api.client.AcknowledgeMachineTunnelBindingWithResponse(ctx, apiclient.MachineTunnelBindingAcknowledgementDto{
+	response, err := client.AcknowledgeMachineTunnelBindingWithResponse(ctx, apiclient.MachineTunnelBindingAcknowledgementDto{
 		BindingId:               binding.Identity.ID,
 		BindingRevision:         int32(binding.Identity.Revision),
 		BindingDigest:           binding.Identity.Digest,
@@ -100,11 +83,12 @@ func (api *ControlPlane) AcknowledgeBinding(
 	return nil
 }
 
-func (api *ControlPlane) AcknowledgeTargetPlan(
+func acknowledgeTargetPlan(
 	ctx context.Context,
+	client *control.Client,
 	binding plan.Binding,
 ) error {
-	response, err := api.client.AcknowledgeMachineTunnelTargetPlanWithResponse(
+	response, err := client.AcknowledgeMachineTunnelTargetPlanWithResponse(
 		ctx,
 		apiclient.MachineTunnelTargetPlanAcknowledgementDto{
 			BindingId:       binding.Identity.ID,

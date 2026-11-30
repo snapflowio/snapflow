@@ -7,35 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-type CssColor = string;
-
-export type ChartSeriesConfig = {
-	label: string;
-	color: CssColor;
-};
-
-export type ChartConfig<TSeriesKey extends string> = Record<
-	TSeriesKey,
-	ChartSeriesConfig
->;
-
-export type ChartPalette<TSeriesKey extends string> = {
-	series: ReadonlyMap<TSeriesKey, string>;
-	mutedForeground: string;
-	border: string;
-	background: string;
-	axis: string;
-	cursor: string;
-	previous: string;
-};
-
 const COLOR_CHANNEL_MAX = 255;
-const MUTED_FOREGROUND_TOKEN = 'var(--text-subtle)';
-const BORDER_TOKEN = 'var(--border)';
-const BACKGROUND_TOKEN = 'var(--surface-1)';
-const AXIS_TOKEN = 'var(--chart-axis)';
-const CURSOR_TOKEN = 'var(--chart-cursor)';
-const PREVIOUS_TOKEN = 'var(--chart-previous)';
 const ALPHA_DECIMALS = 3;
 const PROBE_CSS =
 	'position:absolute;width:0;height:0;visibility:hidden;pointer-events:none;';
@@ -65,34 +37,12 @@ function normalizeColor(value: string): string {
 	return `rgba(${r}, ${g}, ${b}, ${(a / COLOR_CHANNEL_MAX).toFixed(ALPHA_DECIMALS)})`;
 }
 
-export function resolveChartPalette<TSeriesKey extends string>(
-	container: HTMLElement,
-	config: ChartConfig<TSeriesKey>,
-	seriesKeys: readonly TSeriesKey[]
-): ChartPalette<TSeriesKey> {
-	const readCssColor = (color: CssColor): string => {
-		const probe = document.createElement('span');
-		probe.style.cssText = PROBE_CSS;
-		probe.style.color = color;
-		container.appendChild(probe);
-		const resolved = normalizeColor(getComputedStyle(probe).color);
-		probe.remove();
-		return resolved;
-	};
-
-	const palette = {
-		series: new Map(
-			seriesKeys.map((key): [TSeriesKey, string] => [
-				key,
-				readCssColor(config[key].color),
-			])
-		),
-		mutedForeground: readCssColor(MUTED_FOREGROUND_TOKEN),
-		border: readCssColor(BORDER_TOKEN),
-		background: readCssColor(BACKGROUND_TOKEN),
-		axis: readCssColor(AXIS_TOKEN),
-		cursor: readCssColor(CURSOR_TOKEN),
-		previous: readCssColor(PREVIOUS_TOKEN),
-	};
-	return palette;
+export function readCssColor(container: HTMLElement, token: string): string {
+	const probe = document.createElement('span');
+	probe.style.cssText = PROBE_CSS;
+	probe.style.color = token;
+	container.appendChild(probe);
+	const resolved = normalizeColor(getComputedStyle(probe).color);
+	probe.remove();
+	return resolved;
 }

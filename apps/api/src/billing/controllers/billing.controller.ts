@@ -50,7 +50,6 @@ import {
 import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
 import {
 	BillingBudgetDto,
-	BillingLineItemDto,
 	BillingLineItemPageDto,
 	BillingOverviewDto,
 	BillingSandboxUsageDto,
@@ -58,7 +57,6 @@ import {
 	ExportBillingQueryDto,
 	ListBillingSandboxUsageQueryDto,
 	ListBillingUsageQueryDto,
-	SandboxBillingSummaryDto,
 	UpdateBillingBudgetDto,
 } from '../dto/billing.dto';
 import { BillingConfigDto } from '../dto/billing-config.dto';
@@ -153,23 +151,6 @@ export class BillingController {
 		);
 	}
 
-	@Get('sandboxes/:sandboxId')
-	@ApiOperation({
-		summary: 'Get immutable placement pricing and live sandbox accrual',
-		operationId: 'getSandboxBillingSummary',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxBillingSummaryDto })
-	@RequiredOrganizationPermissions({ billing: ['read'] })
-	sandboxSummary(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param('sandboxId') sandboxId: string
-	): Promise<SandboxBillingSummaryDto> {
-		return this.lineQueries.sandboxSummary(
-			authContext.organizationId,
-			sandboxId
-		);
-	}
-
 	@Get('usage/export')
 	@ApiOperation({
 		summary: 'Export canonical billing lines',
@@ -197,20 +178,6 @@ export class BillingController {
 					items: rows,
 				})
 			: csvDocument(rows);
-	}
-
-	@Get('usage/:lineItemId')
-	@ApiOperation({
-		summary: 'Get a canonical billing line item',
-		operationId: 'getBillingLineItem',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingLineItemDto })
-	@RequiredOrganizationPermissions({ billing: ['read'] })
-	line(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param('lineItemId') lineItemId: string
-	): Promise<BillingLineItemDto> {
-		return this.lineQueries.line(authContext.organizationId, lineItemId);
 	}
 
 	@Get('budget')

@@ -5,8 +5,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-//go:build linux
-
 package telemetry
 
 import (

@@ -420,7 +420,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set<string>([
 	...AUTH_ERROR_CODES,
 ]);
 
-export function isKnownErrorCode(code: string | null): code is ErrorCode {
+function isKnownErrorCode(code: string | null): code is ErrorCode {
 	return code !== null && KNOWN_ERROR_CODES.has(code);
 }
 

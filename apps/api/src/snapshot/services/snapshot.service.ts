@@ -15,18 +15,13 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { validate as isUUID } from 'uuid';
+import { isUUID } from 'class-validator';
 import { ID_OR_NAME_MATCH_LIMIT } from '../../common/constants/query.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
-import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { containsPattern } from '../../common/utils/pagination/like-pattern.util';
-import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
-import { MachineEvents } from '../../machine/constants/machine-events.constants';
-import { MachineDeletedEvent } from '../../machine/events/machine-deleted.event';
-import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
@@ -35,14 +30,13 @@ import {
 	SnapshotSortField,
 } from '../dto/list-snapshots-query.dto';
 import { Snapshot } from '../entities/snapshot.entity';
-import { SnapshotMachine } from '../entities/snapshot-machine.entity';
 import { SnapshotErrorCode } from '../enums/snapshot-error-code.enum';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotNotFoundException } from '../exceptions/snapshot-not-found.exception';
+import { touchSnapshotLastUsed } from '../queries/snapshot-last-used.query';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
 
 const DEFAULT_SNAPSHOT_PAGE_SIZE = 10;
-const LAST_USED_UPDATE_LOCK_TTL_SECONDS = 60;
 const SNAPSHOT_SORT_PROPERTIES = {
 	[SnapshotSortField.NAME]: 'name',
 	[SnapshotSortField.STATE]: 'state',
@@ -61,9 +55,7 @@ export class SnapshotService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly snapshotRepository: SnapshotRepository,
-		private readonly redisLockProvider: RedisLockProvider,
-		private readonly objectStorageService: ObjectStorageService,
-		private readonly targets: MachineSnapshotTargetService
+		private readonly objectStorageService: ObjectStorageService
 	) {}
 
 	async removeSnapshot(snapshotId: string): Promise<void> {
@@ -79,7 +71,6 @@ export class SnapshotService {
 
 		await this.snapshotRepository.update(snapshotId, {
 			updateData: { state: SnapshotState.REMOVING },
-			entity: snapshot,
 		});
 	}
 
@@ -101,7 +92,7 @@ export class SnapshotService {
 			where: {
 				$or: [
 					{ ...nameFilter, organizationId },
-					{ ...nameFilter, general: true, hideFromUsers: false },
+					{ ...nameFilter, general: true },
 				],
 			},
 			orderBy: {
@@ -176,17 +167,6 @@ export class SnapshotService {
 		throw new SnapshotNotFoundException(snapshotName);
 	}
 
-	async setSnapshotGeneralStatus(
-		snapshotId: string,
-		general: boolean
-	): Promise<Snapshot> {
-		const snapshot = await this.getSnapshot(snapshotId);
-		return this.snapshotRepository.update(snapshotId, {
-			updateData: { general },
-			entity: snapshot,
-		});
-	}
-
 	async getBuildLogsUrl(snapshot: Snapshot): Promise<string> {
 		if (!snapshot.organizationId || !snapshot.buildInfo?.snapshotRef) {
 			throw new NotFoundException(
@@ -209,29 +189,10 @@ export class SnapshotService {
 		if (!snapshotName) {
 			return;
 		}
-		const acquired = await this.redisLockProvider.claim(
-			`snapshot:${snapshotName}:update-last-used`,
-			LAST_USED_UPDATE_LOCK_TTL_SECONDS
-		);
-		if (!acquired) {
-			return;
-		}
-
-		const snapshot = await this.getSnapshotByName(snapshotName, organizationId);
-		await this.snapshotRepository.updateNative(snapshot.id, {
-			lastUsedAt: createdAt,
-		});
-	}
-
-	@OnAsyncEvent({
-		event: MachineEvents.DELETED,
-	})
-	async handleMachineDeletedEvent(payload: MachineDeletedEvent): Promise<void> {
-		await payload.entityManager.nativeDelete(SnapshotMachine, {
-			machineId: payload.machineId,
-		});
-		await this.targets.remove(payload.entityManager, {
-			machineId: payload.machineId,
+		await touchSnapshotLastUsed(this.entityManager, {
+			snapshotName,
+			organizationId,
+			usedAt: createdAt,
 		});
 	}
 }

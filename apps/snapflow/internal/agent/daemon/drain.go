@@ -35,8 +35,7 @@ func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
 		daemon.retire(ctx)
 		return err
 	}
-	var failed *PhaseError
-	if errors.As(err, &failed) {
+	if failed, ok := errors.AsType[*PhaseError](err); ok {
 		daemon.publishFinalReadiness(ctx, apiclient.MachineReadinessStateFailed, startupFailureReason+string(failed.Phase))
 	}
 	daemon.logger.Error("Snapflow startup failed", "error", err)
@@ -55,9 +54,9 @@ func (daemon *Daemon) publishFinalReadiness(ctx context.Context, state apiclient
 	if daemon.client == nil {
 		return
 	}
-	reportContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), daemon.cfg.Health.Timeout)
+	reportContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), control.RequestTimeout)
 	defer cancel()
-	if err := health.ReportReadiness(reportContext, daemon.client, daemon.options.version, state, reason); err != nil {
+	if err := health.ReportReadiness(reportContext, daemon.client, daemon.version, state, reason); err != nil {
 		daemon.logger.Warn("Failed to publish final machine readiness", "state", state, "error", err)
 	}
 }

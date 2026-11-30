@@ -14,13 +14,13 @@ import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
 import { ClientErrorCode } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { API_BASE_PATH } from '#lib/config/service-paths.ts';
+import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 import {
 	activeOrganizationContext,
 	isOrganizationContextChanged,
 } from './organization-context.ts';
 
 const REQUEST_TIMEOUT_MILLISECONDS = 30_000;
-const MILLISECONDS_PER_MINUTE = 60_000;
 const FILE_TRANSFER_TIMEOUT_MINUTES = 30;
 const FILE_TRANSFER_TIMEOUT_MILLISECONDS =
 	FILE_TRANSFER_TIMEOUT_MINUTES * MILLISECONDS_PER_MINUTE;

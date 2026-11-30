@@ -8,7 +8,8 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { apiError } from '../../../common/utils/error/api-error.util';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
@@ -25,7 +26,6 @@ import {
 	MACHINE_RELIABILITY_OUTCOME,
 	MACHINE_RELIABILITY_SOURCE,
 	MACHINE_WORKLOAD_OUTCOME_CLASS,
-	MACHINE_WORKLOAD_OUTCOME_REFRESH_MINUTES,
 	type MachineAttributionSubject,
 	type MachineFaultDomain,
 	type MachineReliabilityEventKind,
@@ -35,6 +35,8 @@ import {
 } from '../../constants/machine-reliability.constants';
 import { Machine } from '../../entities/machine.entity';
 import { MachineReliabilityEvent } from '../../entities/machine-reliability-event.entity';
+import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
+import { upsertWorkloadOutcome } from '../../queries/machine-workload-outcome.query';
 import {
 	reliabilityEvidenceDigest,
 	reliabilitySeverity,
@@ -43,12 +45,6 @@ import {
 	sandboxWorkloadFingerprint,
 	sanitizeEvidence,
 } from '../../utils/qualification/machine-reliability-evidence.util';
-
-const SUBJECT_OUTCOME_UPSERT_SQL = `INSERT INTO machine_workload_outcome ("subjectKind", subject, host, "outcomeClass", "lastObservedAt")
-	VALUES (?, ?, ?, ?, ?)
-	ON CONFLICT ("subjectKind", subject, host, "outcomeClass") DO UPDATE
-	SET "lastObservedAt" = excluded."lastObservedAt"
-	WHERE machine_workload_outcome."lastObservedAt" < excluded."lastObservedAt" - (? * interval '1 minute')`;
 
 interface SandboxConvergenceRecord {
 	placement: SandboxPlacement;
@@ -118,8 +114,11 @@ export class MachineReliabilityService {
 				? JOB_EXECUTION_OUTCOME.SUCCEEDED
 				: JOB_EXECUTION_OUTCOME.FAILED;
 		if (result.outcome !== expectedOutcome) {
-			throw new Error(
-				'Machine execution result contradicts the terminal job status'
+			throw new BadRequestException(
+				apiError(
+					MachineApiErrorCode.REPORT_INVALID,
+					'The execution result outcome contradicts the reported job status. Report a matching outcome.'
+				)
 			);
 		}
 		const { placement, sandbox } = await this.jobSubject(manager, job);
@@ -331,16 +330,16 @@ export class MachineReliabilityService {
 			evidence.outcome === MACHINE_RELIABILITY_OUTCOME.SUCCESS
 				? MACHINE_WORKLOAD_OUTCOME_CLASS.SUCCESS
 				: MACHINE_WORKLOAD_OUTCOME_CLASS.FAILURE;
-		for (const [subjectKind, subject] of Object.entries(subjects)) {
+		for (const subjectKind of Object.values(MACHINE_ATTRIBUTION_SUBJECT)) {
+			const subject = subjects[subjectKind];
 			if (subject === null) continue;
-			await manager.execute(SUBJECT_OUTCOME_UPSERT_SQL, [
+			await upsertWorkloadOutcome(manager, {
 				subjectKind,
 				subject,
 				host,
 				outcomeClass,
-				evidence.observedAt,
-				MACHINE_WORKLOAD_OUTCOME_REFRESH_MINUTES,
-			]);
+				observedAt: evidence.observedAt,
+			});
 		}
 	}
 }

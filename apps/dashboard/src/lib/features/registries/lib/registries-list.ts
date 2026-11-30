@@ -20,8 +20,6 @@ import { titleCase } from '#lib/utils/text.ts';
 
 type RegistryType = DockerRegistry['registryType'];
 
-export const ORGANIZATION_REGISTRY_TYPE: RegistryType = 'organization';
-
 const REGISTRY_TYPES = [
 	'organization',
 	'internal',

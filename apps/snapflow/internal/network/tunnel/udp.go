@@ -64,9 +64,6 @@ func newUDPFlowSet(
 	tunnel *edgeTunnel,
 	session *transport.Session,
 ) (*udpFlowSet, error) {
-	if tunnel == nil || session == nil {
-		return nil, errors.New("machine UDP tunnel and session are required")
-	}
 	reassembler, err := protocol.NewReassembler(protocol.DefaultReassemblerConfig())
 	if err != nil {
 		return nil, fmt.Errorf("initialize machine UDP reassembler: %w", err)

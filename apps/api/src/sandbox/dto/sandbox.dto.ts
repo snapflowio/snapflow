@@ -9,13 +9,6 @@
 
 import { wrap } from '@mikro-orm/core';
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import {
-	IsEnum,
-	IsNotEmpty,
-	IsObject,
-	IsOptional,
-	IsString,
-} from 'class-validator';
 import { LocationDto } from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { sandboxPlacementDto } from '../../placement/utils/sandbox-placement.util';
@@ -33,24 +26,14 @@ import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
-import type { SandboxVolumeMount } from '../types/sandbox-storage.types';
 import { expectedStartSeconds } from '../utils/runtime/expected-start.util';
 import { deriveSandboxResponseState } from '../utils/sandbox-response-state.util';
+import {
+	PAUSE_REASON_PROPERTY,
+	PAUSED_FOR_PAYMENT_PROPERTY,
+} from './sandbox-payment-hold.properties';
 import { SandboxPlacementDto } from './sandbox-placement.dto';
-
-export const PAUSED_FOR_PAYMENT_PROPERTY = {
-	type: Boolean,
-	description:
-		'Whether Snapflow paused the sandbox because its vouchers stopped covering its usage; it resumes once they cover it again',
-} as const;
-
-export const PAUSE_REASON_PROPERTY = {
-	enum: VoucherLimit,
-	enumName: 'VoucherLimit',
-	nullable: true,
-	description:
-		'Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again',
-} as const;
+import { SandboxVolume } from './sandbox-volume.dto';
 
 function isoTimestamp(value: Date | null | undefined): string | undefined {
 	return value ? new Date(value).toISOString() : undefined;
@@ -68,34 +51,6 @@ function buildInfoSummary(sandbox: Sandbox): BuildInfoDto | undefined {
 		updatedAt: buildInfo.updatedAt,
 		snapshotRef: buildInfo.snapshotRef,
 	};
-}
-
-@ApiSchema({ name: 'SandboxVolume' })
-export class SandboxVolume implements SandboxVolumeMount {
-	@ApiProperty({
-		description:
-			'The ID or name of the volume. Resolved to the volume ID on sandbox create.',
-		example: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
-	})
-	@IsString()
-	@IsNotEmpty()
-	volumeId: string;
-
-	@ApiProperty({
-		description: 'The mount path for the volume',
-		example: '/data',
-	})
-	@IsString()
-	mountPath: string;
-
-	@ApiPropertyOptional({
-		description:
-			'Optional relative directory within the block volume to mount. When omitted, the entire volume is mounted.',
-		example: 'users/alice',
-	})
-	@IsOptional()
-	@IsString()
-	subpath?: string;
 }
 
 @ApiSchema({ name: 'Sandbox' })
@@ -125,7 +80,6 @@ export class SandboxDto {
 		enumName: 'SandboxMode',
 		example: SandboxMode.EPHEMERAL,
 	})
-	@IsEnum(SandboxMode)
 	mode: SandboxMode;
 
 	@ApiProperty({
@@ -238,8 +192,6 @@ export class SandboxDto {
 		enumName: 'GpuType',
 		example: GpuType.H100,
 	})
-	@IsEnum(GpuType)
-	@IsOptional()
 	gpuType?: GpuType;
 
 	@ApiProperty({
@@ -261,8 +213,6 @@ export class SandboxDto {
 		example: Object.values(SandboxState)[0],
 		required: false,
 	})
-	@IsEnum(SandboxState)
-	@IsOptional()
 	state?: SandboxState;
 
 	@ApiPropertyOptional({
@@ -272,8 +222,6 @@ export class SandboxDto {
 		example: Object.values(SandboxDesiredState)[0],
 		required: false,
 	})
-	@IsEnum(SandboxDesiredState)
-	@IsOptional()
 	desiredState?: SandboxDesiredState;
 
 	@ApiProperty(PAUSED_FOR_PAYMENT_PROPERTY)
@@ -287,7 +235,6 @@ export class SandboxDto {
 		example: 'The sandbox is not running',
 		required: false,
 	})
-	@IsOptional()
 	errorReason?: string;
 
 	@ApiPropertyOptional({
@@ -296,7 +243,6 @@ export class SandboxDto {
 		example: 'the sandbox VM exited unexpectedly',
 		required: false,
 	})
-	@IsOptional()
 	stopReason?: string;
 
 	@ApiPropertyOptional({
@@ -306,7 +252,6 @@ export class SandboxDto {
 			'When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again',
 		required: false,
 	})
-	@IsOptional()
 	preemptedAt?: Date;
 
 	@ApiPropertyOptional({
@@ -314,7 +259,6 @@ export class SandboxDto {
 		example: true,
 		required: false,
 	})
-	@IsOptional()
 	recoverable?: boolean;
 
 	@ApiPropertyOptional({
@@ -324,8 +268,6 @@ export class SandboxDto {
 		example: Object.values(BackupState)[0],
 		required: false,
 	})
-	@IsEnum(BackupState)
-	@IsOptional()
 	backupState?: BackupState;
 
 	@ApiPropertyOptional({
@@ -333,7 +275,6 @@ export class SandboxDto {
 		example: 'Backup upload timed out',
 		required: false,
 	})
-	@IsOptional()
 	backupErrorReason?: string;
 
 	@ApiPropertyOptional({
@@ -341,7 +282,6 @@ export class SandboxDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	backupCreatedAt?: string;
 
 	@ApiPropertyOptional({
@@ -349,7 +289,6 @@ export class SandboxDto {
 		example: 30,
 		required: false,
 	})
-	@IsOptional()
 	autoStopInterval?: number;
 
 	@ApiPropertyOptional({
@@ -365,7 +304,6 @@ export class SandboxDto {
 		example: EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 		required: false,
 	})
-	@IsOptional()
 	autoArchiveInterval?: number;
 
 	@ApiPropertyOptional({
@@ -374,7 +312,6 @@ export class SandboxDto {
 		example: 30,
 		required: false,
 	})
-	@IsOptional()
 	autoDeleteInterval?: number;
 
 	@ApiPropertyOptional({
@@ -382,7 +319,6 @@ export class SandboxDto {
 		type: [SandboxVolume],
 		required: false,
 	})
-	@IsOptional()
 	volumes?: SandboxVolume[];
 
 	@ApiPropertyOptional({
@@ -390,7 +326,6 @@ export class SandboxDto {
 		type: BuildInfoDto,
 		required: false,
 	})
-	@IsOptional()
 	buildInfo?: BuildInfoDto;
 
 	@ApiPropertyOptional({
@@ -398,7 +333,6 @@ export class SandboxDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	createdAt?: string;
 
 	@ApiPropertyOptional({
@@ -406,7 +340,6 @@ export class SandboxDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	updatedAt?: string;
 
 	@ApiPropertyOptional({
@@ -414,7 +347,6 @@ export class SandboxDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	lastActivityAt?: string;
 
 	@ApiPropertyOptional({
@@ -424,8 +356,6 @@ export class SandboxDto {
 		example: SandboxClass.LINUX_VM,
 		required: false,
 	})
-	@IsEnum(SandboxClass)
-	@IsOptional()
 	sandboxClass?: SandboxClass;
 
 	@ApiPropertyOptional({
@@ -433,7 +363,6 @@ export class SandboxDto {
 		example: '1.0.0',
 		required: false,
 	})
-	@IsOptional()
 	daemonVersion?: string;
 
 	@ApiPropertyOptional({
@@ -441,7 +370,6 @@ export class SandboxDto {
 		example: 'machine123',
 		required: false,
 	})
-	@IsOptional()
 	machineId?: string;
 
 	@ApiPropertyOptional({
@@ -450,7 +378,6 @@ export class SandboxDto {
 		example: 'sandbox123',
 		required: false,
 	})
-	@IsOptional()
 	linkedSandboxId?: string;
 
 	static from(sandbox: Sandbox): SandboxDto {
@@ -504,16 +431,4 @@ export class SandboxDto {
 			linkedSandboxId: sandbox.linkedSandboxId ?? undefined,
 		};
 	}
-}
-
-@ApiSchema({ name: 'SandboxLabels' })
-export class SandboxLabelsDto {
-	@ApiProperty({
-		description: 'Key-value pairs of labels',
-		example: { environment: 'dev', team: 'backend' },
-		type: 'object',
-		additionalProperties: { type: 'string' },
-	})
-	@IsObject()
-	labels: { [key: string]: string };
 }

@@ -68,20 +68,18 @@ type carrier interface {
 type Session struct {
 	carrier       carrier
 	transportName string
-	config        Config
 	datagramID    atomic.Uint32
 }
 
-func newQUICSession(connection *quic.Conn, config Config) *Session {
+func newQUICSession(connection *quic.Conn) *Session {
 	return &Session{
 		carrier:       &quicCarrier{connection: connection},
 		transportName: TransportNameQUIC,
-		config:        config,
 	}
 }
 
-func newHTTP2Session(carrier *http2Carrier, config Config) *Session {
-	return &Session{carrier: carrier, transportName: TransportNameHTTP2, config: config}
+func newHTTP2Session(carrier *http2Carrier) *Session {
+	return &Session{carrier: carrier, transportName: TransportNameHTTP2}
 }
 
 type StreamOpenRejectedError struct {
@@ -119,14 +117,14 @@ func openFramedStream[T streamOpenFrame](
 	if err := open.Validate(); err != nil {
 		return nil, err
 	}
-	operationContext, cancel := context.WithTimeout(ctx, session.config.OpenStreamTimeout)
+	operationContext, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
 	stream, err := session.carrier.openStream(operationContext)
 	if err != nil {
 		return nil, fmt.Errorf("open tunnel stream: %w", err)
 	}
 	var result protocol.StreamOpenResult
-	err = exchangeFrames(operationContext, stream, session.config.OpenStreamTimeout, func() error {
+	err = exchangeFrames(operationContext, stream, handshakeTimeout, func() error {
 		if err := protocol.WriteFrame(stream, open); err != nil {
 			return err
 		}
@@ -159,14 +157,14 @@ func (session *Session) ClientHandshake(
 	if err := hello.Validate(); err != nil {
 		return nil, protocol.ServerHello{}, err
 	}
-	handshakeContext, cancel := context.WithTimeout(ctx, session.config.ControlHandshakeTimeout)
+	handshakeContext, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
 	stream, err := session.carrier.openStream(handshakeContext)
 	if err != nil {
 		return nil, protocol.ServerHello{}, fmt.Errorf("open control stream: %w", err)
 	}
 	var response protocol.ServerHello
-	err = exchangeFrames(handshakeContext, stream, session.config.ControlHandshakeTimeout, func() error {
+	err = exchangeFrames(handshakeContext, stream, handshakeTimeout, func() error {
 		if err := protocol.WriteFrame(stream, hello); err != nil {
 			return err
 		}
@@ -185,17 +183,18 @@ func (session *Session) ServerHandshake(
 	ctx context.Context,
 	authenticate func(protocol.ClientHello) (protocol.ServerHello, error),
 ) (Stream, protocol.ClientHello, error) {
+	defer session.releaseHandshakeSlot()
 	if authenticate == nil {
 		return nil, protocol.ClientHello{}, errors.New("handshake authenticator is required")
 	}
-	handshakeContext, cancel := context.WithTimeout(ctx, session.config.ControlHandshakeTimeout)
+	handshakeContext, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
 	stream, err := session.carrier.acceptStream(handshakeContext)
 	if err != nil {
 		return nil, protocol.ClientHello{}, fmt.Errorf("accept control stream: %w", err)
 	}
 	var hello protocol.ClientHello
-	err = exchangeFrames(handshakeContext, stream, session.config.ControlHandshakeTimeout, func() error {
+	err = exchangeFrames(handshakeContext, stream, handshakeTimeout, func() error {
 		received, err := session.answerHello(stream, authenticate)
 		hello = received
 		return err
@@ -251,7 +250,7 @@ func acceptFramedStream[T streamOpenFrame](
 	if err != nil {
 		return nil, open, fmt.Errorf("accept tunnel stream: %w", err)
 	}
-	err = exchangeFrames(ctx, stream, session.config.OpenStreamTimeout, func() error {
+	err = exchangeFrames(ctx, stream, handshakeTimeout, func() error {
 		if err := protocol.ReadFrame(stream, &open); err != nil {
 			return err
 		}
@@ -278,7 +277,7 @@ func (session *Session) SendUDP(
 		flowID,
 		session.nextDatagramID(),
 		payload,
-		session.config.MaxDatagramBytes,
+		maxDatagramFrameBytes,
 	)
 	if err != nil {
 		return err
@@ -302,11 +301,11 @@ func (session *Session) ReceiveUDP(
 	if err != nil {
 		return protocol.Datagram{}, fmt.Errorf("receive tunnel datagram: %w", err)
 	}
-	if len(frame) > session.config.MaxDatagramBytes {
+	if len(frame) > maxDatagramFrameBytes {
 		return protocol.Datagram{}, fmt.Errorf(
 			"received tunnel datagram with %d bytes, maximum is %d",
 			len(frame),
-			session.config.MaxDatagramBytes,
+			maxDatagramFrameBytes,
 		)
 	}
 	return protocol.ParseDatagram(frame)

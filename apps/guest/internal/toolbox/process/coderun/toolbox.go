@@ -7,21 +7,66 @@
 
 package coderun
 
-import "fmt"
+import (
+	_ "embed"
+	"encoding/base64"
+	"fmt"
+	"regexp"
+	"strings"
 
-type CodeToolbox interface {
-	GetRunCommand(code string, argv []string) string
+	"github.com/snapflowio/guest/internal/util"
+)
+
+//go:embed matplotlib_wrapper.py
+var matplotlibWrapper string
+
+const (
+	languagePython          = "python"
+	languageJavaScript      = "javascript"
+	languageTypeScript      = "typescript"
+	nodeArgvPrelude         = "process.argv.splice(1, 1);\n"
+	encodedCodePlaceholder  = "{encoded_code}"
+	matplotlibImportPattern = `(?m)^[^#]*(?:import\s+matplotlib|from\s+matplotlib|__import__\s*\(\s*['"]matplotlib['"]|importlib\.import_module\s*\(\s*['"]matplotlib['"]|loader\.load_module\s*\(\s*['"]matplotlib['"]|sys\.modules\[['"]matplotlib['"]\])`
+)
+
+var matplotlibImport = regexp.MustCompile(matplotlibImportPattern)
+
+func runCommand(language, code string, argv []string) (string, error) {
+	switch language {
+	case languagePython:
+		return pythonRunCommand(code, argv), nil
+	case languageJavaScript:
+		return javascriptRunCommand(code, argv), nil
+	case languageTypeScript:
+		return typescriptRunCommand(code, argv), nil
+	default:
+		return "", fmt.Errorf("unsupported language: %s", language)
+	}
 }
 
-func GetToolbox(language string) (CodeToolbox, error) {
-	switch language {
-	case "python":
-		return &pythonToolbox{}, nil
-	case "javascript":
-		return &javascriptToolbox{}, nil
-	case "typescript":
-		return &typescriptToolbox{}, nil
-	default:
-		return nil, fmt.Errorf("unsupported language: %s", language)
+func pythonRunCommand(code string, argv []string) string {
+	encodedCode := base64.StdEncoding.EncodeToString([]byte(code))
+	if matplotlibImport.MatchString(code) {
+		wrappedCode := strings.Replace(matplotlibWrapper, encodedCodePlaceholder, encodedCode, 1)
+		encodedCode = base64.StdEncoding.EncodeToString([]byte(wrappedCode))
 	}
+	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | python3 -u - %s", encodedCode, util.ShellQuoteJoin(argv))
+}
+
+func javascriptRunCommand(code string, argv []string) string {
+	encodedCode := base64.StdEncoding.EncodeToString([]byte(nodeArgvPrelude + code))
+	return fmt.Sprintf("printf '%%s' '%s' | base64 -d | node - %s", encodedCode, util.ShellQuoteJoin(argv))
+}
+
+func typescriptRunCommand(code string, argv []string) string {
+	encodedCode := base64.StdEncoding.EncodeToString([]byte(nodeArgvPrelude + code))
+	parts := []string{
+		`_f=/tmp/dtn_$$.ts`,
+		fmt.Sprintf(`printf '%%s' '%s' | base64 -d > "$_f"`, encodedCode),
+		fmt.Sprintf(`npm_config_loglevel=error npx ts-node -T --ignore-diagnostics 5107 -O '{"module":"CommonJS"}' "$_f" %s`, util.ShellQuoteJoin(argv)),
+		`_dtn_ec=$?`,
+		`rm -f "$_f"`,
+		`exit $_dtn_ec`,
+	}
+	return strings.Join(parts, "; ")
 }

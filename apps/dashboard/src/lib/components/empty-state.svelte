@@ -27,7 +27,6 @@ interface EmptyStateProps {
 	actions?: Snippet;
 	children?: Snippet;
 	icon?: IconComponent;
-	illustration?: boolean;
 	bordered?: boolean;
 	fill?: boolean;
 	size?: EmptyStateSize;
@@ -41,7 +40,6 @@ let {
 	actions,
 	children,
 	icon: Icon = Inbox,
-	illustration = true,
 	bordered = true,
 	fill,
 	size = 'default',
@@ -61,14 +59,12 @@ const grows = $derived(fill ?? (!bordered || size === 'lg'));
 		className
 	)}
 >
-	{#if illustration}
-		<div
-			aria-hidden="true"
-			class="flex items-center justify-center text-(--text-icon)"
-		>
-			<Icon class="size-6" strokeWidth={ICON_STROKE_WIDTH} />
-		</div>
-	{/if}
+	<div
+		aria-hidden="true"
+		class="flex items-center justify-center text-(--text-icon)"
+	>
+		<Icon class="size-6" strokeWidth={ICON_STROKE_WIDTH} />
+	</div>
 	<div
 		class="flex flex-col items-center text-center text-(--text-muted) text-sm [&_p]:max-w-md [&_p]:text-balance"
 	>

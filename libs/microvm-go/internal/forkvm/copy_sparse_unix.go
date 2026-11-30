@@ -12,8 +12,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build darwin || linux
-
 package forkvm
 
 import (
@@ -23,6 +21,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"golang.org/x/sys/unix"
 )
 
@@ -46,9 +45,7 @@ func copyRegularFileSparse(srcPath, dstPath string, perms fs.FileMode) (retErr e
 			retErr = cerr
 		}
 		if retErr != nil {
-			if removeErr := os.Remove(dstPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-				retErr = errors.Join(retErr, fmt.Errorf("remove incomplete destination: %w", removeErr))
-			}
+			retErr = errors.Join(retErr, resourcecleanup.Remove(dstPath, "incomplete destination"))
 		}
 	}()
 

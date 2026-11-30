@@ -65,7 +65,7 @@ func (s *Service) authorize(ctx context.Context, token string) (string, error) {
 	resolved, err, _ := s.resolutions.Do(token, func() (any, error) {
 		resolveContext, cancel := context.WithTimeout(ctx, sshAccessTimeout)
 		defer cancel()
-		return s.access.ResolveSSHAccess(resolveContext, token)
+		return resolveSSHAccess(resolveContext, s.client, token)
 	})
 	if err != nil {
 		return "", fmt.Errorf("validate SSH access grant: %w", err)

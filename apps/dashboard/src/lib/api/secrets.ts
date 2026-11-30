@@ -16,11 +16,7 @@ import {
 	type UpdateSecretDto,
 	updateSecret,
 } from '@snapflow/api-client';
-import {
-	getSecretOptions,
-	getSecretQueryKey,
-	listSecretsQueryKey,
-} from '@snapflow/api-client/svelte-query';
+import { listSecretsQueryKey } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import {
 	idempotencyHeaders,
@@ -39,23 +35,12 @@ export interface SecretRotation {
 	value: string;
 }
 
-function secretPath(secretId: string) {
-	return { path: { secretId } };
-}
-
-export function secretQueryOptions(secretId: string) {
-	return getSecretOptions(secretPath(secretId));
-}
-
 export function updateSecretMutationOptions(secretId: string) {
 	return mutationOptions({
 		mutationFn: (body: UpdateSecretDto) =>
-			updateSecret({ ...secretPath(secretId), body }),
+			updateSecret({ path: { secretId }, body }),
 		meta: {
-			invalidates: [
-				listSecretsQueryKey(),
-				getSecretQueryKey(secretPath(secretId)),
-			],
+			invalidates: [listSecretsQueryKey()],
 			success: 'Secret updated',
 			failure: 'Failed to update secret',
 		},

@@ -9,27 +9,13 @@
 
 import { MACHINE_TIER_ORDER } from '../../marketplace/constants/marketplace.constants';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
-import type { SettingsSnapshot } from '../../settings/types/settings.types';
 import {
+	LISTING_MINIMUMS,
 	TIER_CHECK_FAILURES,
 	TIER_REASON,
 	type TierReason,
+	VERIFIED_TIER_MINIMUMS,
 } from '../constants/machine-tier.constants';
-
-export type TierPolicy = Pick<
-	SettingsSnapshot,
-	| 'verifiedMinimumListedDays'
-	| 'verifiedMinimumUptimeBasisPoints'
-	| 'verifiedMinimumSpotChecks'
->;
-
-type ListingMinimumPolicy = Pick<
-	SettingsSnapshot,
-	| 'listingMinimumDownlinkMbps'
-	| 'listingMinimumUplinkMbps'
-	| 'listingMinimumDiskRandomReadIops'
-	| 'listingMinimumDiskSequentialMibps'
->;
 
 interface MeasuredListingFacts {
 	networkDownlinkMbps: number | null;
@@ -65,26 +51,17 @@ function atLeast(value: number | null, minimum: number): boolean {
 	return value !== null && value >= minimum;
 }
 
-export function networkMinimumMet(
-	facts: MeasuredListingFacts,
-	policy: ListingMinimumPolicy
-): boolean {
+export function networkMinimumMet(facts: MeasuredListingFacts): boolean {
 	return (
-		atLeast(facts.networkDownlinkMbps, policy.listingMinimumDownlinkMbps) &&
-		atLeast(facts.networkUplinkMbps, policy.listingMinimumUplinkMbps)
+		atLeast(facts.networkDownlinkMbps, LISTING_MINIMUMS.DOWNLINK_MBPS) &&
+		atLeast(facts.networkUplinkMbps, LISTING_MINIMUMS.UPLINK_MBPS)
 	);
 }
 
-export function diskMinimumMet(
-	facts: MeasuredListingFacts,
-	policy: ListingMinimumPolicy
-): boolean {
+export function diskMinimumMet(facts: MeasuredListingFacts): boolean {
 	return (
-		atLeast(
-			facts.diskRandomReadIops,
-			policy.listingMinimumDiskRandomReadIops
-		) &&
-		atLeast(facts.diskSequentialMibps, policy.listingMinimumDiskSequentialMibps)
+		atLeast(facts.diskRandomReadIops, LISTING_MINIMUMS.DISK_RANDOM_READ_IOPS) &&
+		atLeast(facts.diskSequentialMibps, LISTING_MINIMUMS.DISK_SEQUENTIAL_MIBPS)
 	);
 }
 
@@ -128,22 +105,19 @@ function communityReasons(input: TierEvaluationInput): TierReason[] {
 	]);
 }
 
-function verifiedReasons(
-	input: TierEvaluationInput,
-	policy: TierPolicy
-): TierReason[] {
+function verifiedReasons(input: TierEvaluationInput): TierReason[] {
 	return unmet([
 		{
-			satisfied: input.listedDays >= policy.verifiedMinimumListedDays,
+			satisfied: input.listedDays >= VERIFIED_TIER_MINIMUMS.LISTED_DAYS,
 			reason: TIER_REASON.LISTED_DAYS,
 		},
 		{
 			satisfied:
-				input.uptimeBasisPoints >= policy.verifiedMinimumUptimeBasisPoints,
+				input.uptimeBasisPoints >= VERIFIED_TIER_MINIMUMS.UPTIME_BASIS_POINTS,
 			reason: TIER_REASON.UPTIME,
 		},
 		{
-			satisfied: input.spotChecksPassed >= policy.verifiedMinimumSpotChecks,
+			satisfied: input.spotChecksPassed >= VERIFIED_TIER_MINIMUMS.SPOT_CHECKS,
 			reason: TIER_REASON.SPOT_CHECKS_MISSING,
 		},
 		{
@@ -153,15 +127,12 @@ function verifiedReasons(
 	]);
 }
 
-function earnedTier(
-	input: TierEvaluationInput,
-	policy: TierPolicy
-): TierEvaluation {
+function earnedTier(input: TierEvaluationInput): TierEvaluation {
 	const community = communityReasons(input);
 	if (community.length > 0) {
 		return { tier: MachineTier.PRIVATE, reasons: community };
 	}
-	const verified = verifiedReasons(input, policy);
+	const verified = verifiedReasons(input);
 	if (verified.length > 0) {
 		return { tier: MachineTier.COMMUNITY, reasons: verified };
 	}
@@ -187,10 +158,9 @@ export function tierCheckFailures(
 }
 
 export function evaluateMachineTier(
-	input: TierEvaluationInput,
-	policy: TierPolicy
+	input: TierEvaluationInput
 ): TierEvaluation {
-	const earned = earnedTier(input, policy);
+	const earned = earnedTier(input);
 	const cap = input.adminTierCap;
 	if (cap === null || tierAtMost(earned.tier, cap)) return earned;
 	return { tier: cap, reasons: [TIER_REASON.ADMIN_CAP, ...earned.reasons] };

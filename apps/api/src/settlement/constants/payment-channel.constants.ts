@@ -53,6 +53,7 @@ export const SettlementErrorCode = {
 	REFUND_NOT_DUE: 'payment_channel_refund_not_due',
 	REFUND_ALREADY_RECORDED: 'payment_channel_refund_already_recorded',
 	REFUND_AMOUNT_CHANGED: 'payment_channel_refund_amount_changed',
+	REFUND_TRANSFER_UNVERIFIED: 'payment_channel_refund_transfer_unverified',
 } as const;
 
 export type SettlementErrorCode =

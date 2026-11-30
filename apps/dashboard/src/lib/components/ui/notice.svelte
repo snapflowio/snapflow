@@ -24,7 +24,6 @@ export interface NoticeProps {
 	announce?: boolean;
 	description?: string | Snippet;
 	info?: string | Snippet;
-	infoHref?: string;
 	title: string | Snippet;
 	tone?: NoticeTone;
 	class?: ClassValue;
@@ -71,7 +70,6 @@ let {
 	announce = true,
 	description,
 	info,
-	infoHref,
 	title,
 	tone = 'info',
 	class: className,
@@ -107,7 +105,7 @@ setNoticeTone(() => tone);
 			{/if}
 		</p>
 		{#if info}
-			<InfoTooltip content={info} href={infoHref} />
+			<InfoTooltip content={info} />
 		{/if}
 	</div>
 	{#if action}

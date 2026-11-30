@@ -159,8 +159,6 @@ function assessmentFields(
 		attestationBasisPoints: decision.window.attestationBasisPoints,
 		healthBasisPoints: decision.recent.healthBasisPoints,
 		uptimeBasisPoints: outcome.uptime,
-		historicalSampleSize:
-			tally.counts.successful + tally.counts.machineFailures,
 		successfulSamples: tally.counts.successful,
 		successMass: tally.window.outcomes.successful,
 		failureMass: failureMass(tally.window.outcomes),

@@ -12,6 +12,7 @@ import {
 	SandboxLifecycle,
 	SandboxRuntimeState,
 } from '@snapflow/machine-proto';
+import { BackupState } from '../../volume/enums/backup-state.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 
@@ -178,3 +179,14 @@ export const START_ORIGIN_DESIRED_STATES: ReadonlyMap<
 	[SandboxState.ARCHIVING, SandboxDesiredState.ARCHIVED],
 	[SandboxState.PAUSED, SandboxDesiredState.PAUSED],
 ]);
+
+export const ARCHIVABLE_STATES: readonly SandboxState[] = [
+	SandboxState.ARCHIVING,
+	SandboxState.STOPPED,
+	SandboxState.ERROR,
+];
+
+export const ARCHIVE_ACTIONABLE_BACKUP_STATES: readonly BackupState[] = [
+	BackupState.COMPLETED,
+	BackupState.ERROR,
+];

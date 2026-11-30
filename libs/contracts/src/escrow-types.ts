@@ -34,14 +34,8 @@ export type EscrowAccount = EscrowView<'accountOf'>;
 
 export type SignerGrant = EscrowView<'signerOf'>;
 
-export type ClaimsFreeze = EscrowView<'claimsFreeze'>;
-
 export type PayoutPin = EscrowView<'payoutOf'>;
 
 export type ClaimLimits = EscrowView<'claimLimits'>;
 
-export type DepositCaps = EscrowView<'depositCaps'>;
-
 export type SignerScope = EscrowWriteArgs<'authorizeSigner'>[1];
-
-export type ClaimItem = EscrowWriteArgs<'claimBatch'>[0][number];

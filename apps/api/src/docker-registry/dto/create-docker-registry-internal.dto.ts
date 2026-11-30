@@ -7,13 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { RegistryType } from '../enums/registry-type.enum';
+import type { DockerRegistry } from '../entities/docker-registry.entity';
+import type { CreateDockerRegistryDto } from './create-docker-registry.dto';
 
-export class CreateDockerRegistryInternalDto {
-	name: string;
-	url: string;
-	username: string;
-	password: string;
-	project?: string;
-	registryType: RegistryType;
-}
+export type CreateDockerRegistryInternalDto = CreateDockerRegistryDto &
+	Pick<DockerRegistry, 'registryType'>;

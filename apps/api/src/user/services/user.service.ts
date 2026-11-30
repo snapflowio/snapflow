@@ -26,7 +26,6 @@ import { UserErrorCode } from '../enums/user-error-code.enum';
 import { UserAuthorizationChangedEvent } from '../events/user-authorization-changed.event';
 import { UserDeletedEvent } from '../events/user-deleted.event';
 import { releaseRestrictedEvidenceAccess } from '../utils/restricted-evidence-holder.util';
-import { generateSshKeyPair } from '../utils/ssh-key-pair.util';
 import { isBanActive } from '../utils/user-ban.util';
 import { userNotFound } from '../utils/user-error.util';
 
@@ -116,7 +115,6 @@ export class UserService {
 		await this.entityManager.transactional(
 			async (manager) => {
 				const user = await manager.findOneOrFail(User, { id: userId });
-				user.keyPair ??= await generateSshKeyPair();
 				if (acceptedTermsAtSignup) {
 					recordTermsAcceptance(user, LEGAL_DOCUMENT_VERSION.TERMS);
 				}

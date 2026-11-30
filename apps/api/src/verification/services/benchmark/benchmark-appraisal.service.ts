@@ -29,7 +29,6 @@ import {
 import {
 	BENCHMARK_FAILURE,
 	BENCHMARK_PARAMETERS,
-	BENCHMARK_POLICY,
 	type BenchmarkFailure,
 } from '../../constants/benchmark-policy.constants';
 import { VerificationEvents } from '../../constants/verification-events.constants';
@@ -38,6 +37,7 @@ import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.e
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 import { VerificationReviewKind } from '../../enums/verification-review-kind.enum';
 import { BenchmarkPassedEvent } from '../../events/benchmark-passed.event';
+import { settledBenchmarkIds } from '../../queries/benchmark-appraisal.query';
 import { appraiseBenchmarkResult } from '../../utils/benchmark/benchmark-appraisal.util';
 import { hasIntegrityFailure } from '../../utils/benchmark/benchmark-integrity.util';
 import {
@@ -51,10 +51,6 @@ import { SpeedtestReceiptService } from '../speedtest/speedtest-receipt.service'
 import { SpeedtestTokenService } from '../speedtest/speedtest-token.service';
 import { VerificationReviewService } from '../verification-review.service';
 import { BenchmarkReleaseService } from './benchmark-release.service';
-
-interface AppraisableRow {
-	id: string;
-}
 
 const MEASUREMENTS_FIELD = 'measurements';
 
@@ -92,17 +88,7 @@ export class BenchmarkAppraisalService extends TrackedJobs {
 	@TrackJobExecution()
 	async appraiseSettled(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const rows = await this.entityManager.execute<AppraisableRow[]>(
-				`SELECT benchmark.id AS "id"
-				   FROM "machine_benchmark" benchmark
-				   LEFT JOIN "job" job ON job.id = benchmark."jobId"
-				  WHERE benchmark.state = ?
-				    AND (job."completedAt" IS NOT NULL OR benchmark."challengeExpiresAt" <= now())
-				  ORDER BY benchmark."issuedAt"
-				  LIMIT ?`,
-				[BenchmarkState.PENDING, BENCHMARK_POLICY.APPRAISAL_BATCH_SIZE]
-			);
-			for (const { id } of rows) {
+			for (const id of await settledBenchmarkIds(this.entityManager)) {
 				try {
 					await this.appraise(id);
 				} catch (error) {

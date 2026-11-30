@@ -8,12 +8,12 @@
  */
 
 import type { OrganizationQuotaDto } from '../../organization/dto/organization-quota.dto';
-import type { OrganizationLimits } from '../../organization/entities/organization-limits.entity';
+import type { EffectiveOrganizationLimits } from '../../organization/types/organization-limits.types';
 import type { SandboxResourceAmounts } from '../../organization/utils/organization-usage.util';
 import type { SandboxClass } from '../enums/sandbox-class.enum';
 
 export interface SandboxQuotaRequest {
-	organizationLimits: OrganizationLimits;
+	organizationLimits: EffectiveOrganizationLimits;
 	sandboxClass: SandboxClass;
 	usage: SandboxResourceAmounts;
 	ephemeral: boolean;
@@ -21,11 +21,4 @@ export interface SandboxQuotaRequest {
 	excludeSandboxId?: string;
 	quota?: OrganizationQuotaDto | null;
 	gpuEnabled?: boolean;
-}
-
-export interface PendingQuotaReservation {
-	pendingCpuIncremented: boolean;
-	pendingMemoryIncremented: boolean;
-	pendingDiskIncremented: boolean;
-	pendingGpuIncremented: boolean;
 }

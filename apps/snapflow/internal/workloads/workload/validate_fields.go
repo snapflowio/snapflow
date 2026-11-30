@@ -10,7 +10,6 @@ package workload
 import (
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"fmt"
 	"net/url"
 	"slices"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/opencontainers/go-digest"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -90,11 +90,8 @@ func dataKeyField(field, value string) error {
 }
 
 func sha256HexField(field, value string) error {
-	if len(value) != sha256HexLength {
-		return fmt.Errorf("%s must be %d hexadecimal characters", field, sha256HexLength)
-	}
-	if _, err := hex.DecodeString(value); err != nil {
-		return fmt.Errorf("%s must be hexadecimal: %w", field, err)
+	if err := digest.SHA256.Validate(value); err != nil {
+		return fmt.Errorf("%s must be %d lowercase hexadecimal characters: %w", field, sha256HexLength, err)
 	}
 	return nil
 }

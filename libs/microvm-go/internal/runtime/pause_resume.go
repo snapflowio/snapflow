@@ -21,18 +21,17 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) Pause(ctx context.Context, instanceID string) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationPause, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.pauseLocked(ctx, instanceID)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.pauseLocked(ctx, instanceID)
 }
 
 func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
@@ -55,21 +54,19 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStatePaused); err != nil {
 		return errors.Join(
 			fmt.Errorf("persist paused instance state: %w", err),
-			wrapOptionalError("resume instance after pause persistence failure", b.resumeVM(context.WithoutCancel(ctx), metadata)),
+			resourcecleanup.Wrap("resume instance after pause persistence failure", b.resumeVM(context.WithoutCancel(ctx), metadata)),
 		)
 	}
 	return nil
 }
 
 func (b *Backend) Resume(ctx context.Context, instanceID string) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationResume, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.resumeLocked(ctx, instanceID)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.resumeLocked(ctx, instanceID)
 }
 
 func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
@@ -97,7 +94,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		pauseErr := b.pauseVM(context.WithoutCancel(ctx), previous)
 		return errors.Join(
 			fmt.Errorf("wait for resumed guest readiness: %w", err),
-			wrapOptionalError("pause instance after resume readiness failure", pauseErr),
+			resourcecleanup.Wrap("pause instance after resume readiness failure", pauseErr),
 		)
 	}
 	now := time.Now().UTC()
@@ -107,7 +104,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		pauseErr := b.pauseVM(context.WithoutCancel(ctx), previous)
 		return errors.Join(
 			fmt.Errorf("persist resumed instance state: %w", err),
-			wrapOptionalError("pause instance after state persistence failure", pauseErr),
+			resourcecleanup.Wrap("pause instance after state persistence failure", pauseErr),
 		)
 	}
 	return nil

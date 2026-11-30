@@ -19,12 +19,11 @@ import (
 	"github.com/snapflowio/common-go/pkg/apierror"
 	microvmtypes "github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
-
-const maximumReasonLength = 2048
 
 var (
 	errSuperseded = errors.New("sandbox generation was superseded")
@@ -48,7 +47,7 @@ type ConvergerConfig struct {
 
 type ConvergerDependencies struct {
 	Runtime   sandboxruntime.Sandboxes
-	Secrets   SecretSource
+	Client    *control.Client
 	Snapshots SnapshotSource
 	Meter     UsageMeter
 	Metrics   *Metrics
@@ -56,7 +55,7 @@ type ConvergerDependencies struct {
 
 type Converger struct {
 	runtime         sandboxruntime.Sandboxes
-	secrets         SecretSource
+	client          *control.Client
 	snapshots       SnapshotSource
 	meter           UsageMeter
 	metrics         *Metrics
@@ -65,14 +64,11 @@ type Converger struct {
 }
 
 func NewConverger(cfg ConvergerConfig, deps ConvergerDependencies) (*Converger, error) {
-	if deps.Runtime == nil || deps.Secrets == nil || deps.Snapshots == nil || deps.Meter == nil || deps.Metrics == nil {
-		return nil, errors.New("converger runtime, secret source, snapshot source, usage meter and metrics are required")
-	}
 	if strings.TrimSpace(cfg.RuntimeIdentity) == "" || strings.TrimSpace(cfg.ReleaseIdentity) == "" {
 		return nil, errors.New("converger runtime and release identities are required")
 	}
 	return &Converger{
-		runtime: deps.Runtime, secrets: deps.Secrets, snapshots: deps.Snapshots, meter: deps.Meter, metrics: deps.Metrics,
+		runtime: deps.Runtime, client: deps.Client, snapshots: deps.Snapshots, meter: deps.Meter, metrics: deps.Metrics,
 		runtimeIdentity: cfg.RuntimeIdentity, releaseIdentity: cfg.ReleaseIdentity,
 	}, nil
 }
@@ -161,7 +157,7 @@ func (run *run) secrets(ctx context.Context) (*machinev1alpha1.SandboxSecrets, e
 			SpecGeneration: run.desired.GetSpecGeneration(), Env: maps.Clone(run.local.Env),
 		}, nil
 	}
-	secrets, err := run.converger.secrets.Secrets(ctx, run.assignment, run.desired.GetSpecGeneration())
+	secrets, err := fetchSecrets(ctx, run.converger.client, run.assignment, run.desired.GetSpecGeneration())
 	switch {
 	case err == nil:
 		return secrets, nil
@@ -189,7 +185,7 @@ func (run *run) finish(err error) state.SandboxConvergence {
 	case errors.As(err, &missing):
 		record.PaymentHeld = run.held
 	default:
-		record.FailureReason = boundedReason(err.Error())
+		record.FailureReason = workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
 	}
 	return record
 }
@@ -202,7 +198,7 @@ func (converger *Converger) result(err error, timings map[string]uint32) *machin
 		TimingsMs: timings,
 	}
 	if err != nil {
-		diagnostic := boundedReason(err.Error())
+		diagnostic := workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
 		result.Diagnostic = &diagnostic
 	}
 	return result
@@ -218,14 +214,6 @@ func discardSecrets(secrets *machinev1alpha1.SandboxSecrets) {
 		return
 	}
 	workload.ClearSecrets(secrets.Env)
-}
-
-func boundedReason(reason string) string {
-	runes := []rune(strings.TrimSpace(reason))
-	if len(runes) <= maximumReasonLength {
-		return string(runes)
-	}
-	return string(runes[:maximumReasonLength])
 }
 
 func milliseconds(duration time.Duration) uint32 {

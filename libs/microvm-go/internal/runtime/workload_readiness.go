@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -36,12 +35,6 @@ func (b *Backend) waitForWorkloadReady(ctx context.Context, metadata state.Insta
 }
 
 func (b *Backend) waitForWorkloadReadyWithClient(ctx context.Context, metadata state.InstanceMetadata, client workloadControl) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationWorkloadReady, func() error {
-		return b.waitForWorkloadReadyPhase(ctx, metadata, client)
-	})
-}
-
-func (b *Backend) waitForWorkloadReadyPhase(ctx context.Context, metadata state.InstanceMetadata, client workloadControl) error {
 	if metadata.TemplateSeed {
 		return nil
 	}

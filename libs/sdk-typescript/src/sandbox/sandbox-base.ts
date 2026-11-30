@@ -43,7 +43,7 @@ import { requestSignal } from '../utils/http.js';
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-	remainingTimeoutSeconds,
+	Deadline,
 } from '../utils/timeout.js';
 import { assertNonNegativeInteger } from '../utils/validation.js';
 import { waitForSandboxState } from './state-wait.js';
@@ -204,7 +204,7 @@ export abstract class SandboxBase {
 			);
 		}
 
-		const startTime = Date.now();
+		const deadline = Deadline.after(timeout);
 		const resizeRequest: ResizeSandbox = {
 			cpu: resources.cpu,
 			memory: resources.memory,
@@ -217,9 +217,7 @@ export abstract class SandboxBase {
 			signal: requestSignal(timeout),
 		});
 		this.processSandboxDto(response.data);
-		await this.waitForResizeComplete(
-			remainingTimeoutSeconds(timeout, startTime)
-		);
+		await this.waitForResizeComplete(deadline.remainingTimeoutSeconds());
 	}
 
 	public async waitForResizeComplete(

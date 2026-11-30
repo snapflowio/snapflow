@@ -117,15 +117,13 @@ func controlPlaneManaged(metadata state.InstanceMetadata) bool {
 
 func runtimeInfoFromMetadata(metadata state.InstanceMetadata) types.RuntimeInfo {
 	return types.RuntimeInfo{
-		State:              metadata.State,
-		CPUVCPUs:           metadata.CPUQuota,
-		MemoryGiB:          metadata.MemoryQuota,
-		StorageGiB:         metadata.StorageQuota,
-		HealthCheck:        metadata.HealthCheck,
-		HealthCheckRuntime: metadata.HealthCheckRuntime,
-		RestartPolicy:      metadata.RestartPolicy,
-		RestartStatus:      metadata.RestartStatus,
-		ExitCode:           metadata.ExitCode,
-		ExitMessage:        metadata.ExitMessage,
+		State:         metadata.State,
+		CPUVCPUs:      metadata.CPUQuota,
+		MemoryGiB:     metadata.MemoryQuota,
+		StorageGiB:    metadata.StorageQuota,
+		RestartPolicy: metadata.RestartPolicy,
+		RestartStatus: metadata.RestartStatus,
+		ExitCode:      metadata.ExitCode,
+		ExitMessage:   metadata.ExitMessage,
 	}
 }

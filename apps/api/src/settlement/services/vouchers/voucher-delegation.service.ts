@@ -12,6 +12,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { signerBudgetCapacity } from '@snapflow/contracts';
 import { zeroAddress } from 'viem';
 import { BASIS_POINTS_DENOMINATOR } from '../../../common/constants/money.constants';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { addDays, addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -31,11 +32,7 @@ import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { committedHourlySpend } from '../../queries/committed-hourly-spend.query';
 import { escrowUnfrozenSeconds } from '../../queries/escrow-unfrozen-time.query';
-import {
-	chainSeconds,
-	maxBigInt,
-	microUsd,
-} from '../../utils/escrow/escrow-amount.util';
+import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { DelegatedSignerService } from '../delegated-signer/delegated-signer.service';

@@ -10,11 +10,11 @@ package pty
 import (
 	"fmt"
 
-	cmap "github.com/orcaman/concurrent-map/v2"
+	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 func NewPTYManager() *PTYManager {
-	return &PTYManager{sessions: cmap.New[*PTYSession]()}
+	return &PTYManager{sessions: syncmap.New[string, *PTYSession]()}
 }
 
 func (m *PTYManager) Add(s *PTYSession) bool {
@@ -30,8 +30,9 @@ func (m *PTYManager) Delete(id string) (*PTYSession, bool) {
 }
 
 func (m *PTYManager) List() []PTYSessionInfo {
-	out := make([]PTYSessionInfo, 0, m.sessions.Count())
-	for _, s := range m.sessions.Items() {
+	sessions := m.sessions.Values()
+	out := make([]PTYSessionInfo, 0, len(sessions))
+	for _, s := range sessions {
 		out = append(out, s.Info())
 	}
 	return out

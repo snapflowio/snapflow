@@ -12,5 +12,4 @@ export enum BillingErrorCode {
 	LINE_CHARGE_POSTED = 'billing_line_charge_posted',
 	CREDIT_INVALID = 'billing_credit_invalid',
 	USAGE_NOT_FOUND = 'billing_usage_not_found',
-	LINE_ITEM_NOT_FOUND = 'billing_line_item_not_found',
 }

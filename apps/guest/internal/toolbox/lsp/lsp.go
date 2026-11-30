@@ -14,6 +14,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v5"
+	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
@@ -29,9 +30,9 @@ type Controller struct {
 	service *Service
 }
 
-func NewController(logger *slog.Logger) *Controller {
+func NewController(logger *slog.Logger, reaper *childreap.Reaper) *Controller {
 	logger = logger.With(slog.String("component", "lsp_service"))
-	return &Controller{logger: logger, service: NewService(logger)}
+	return &Controller{logger: logger, service: NewService(logger, reaper)}
 }
 
 func bindBody[T any](c *echo.Context) (T, error) {

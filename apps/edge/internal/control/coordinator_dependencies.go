@@ -51,7 +51,7 @@ type AccessSessions interface {
 	RevokeAccessSessions([]uuid.UUID)
 }
 
-type Listeners interface {
+type listeners interface {
 	ListenerStatuses() []apiclient.EdgeRouteListenerStatusDto
 	ListenerStatusChanges() <-chan struct{}
 }
@@ -60,7 +60,7 @@ type Status interface {
 	Capacity
 	Bindings
 	AccessSessions
-	Listeners
+	listeners
 }
 
 type OperationalMetrics struct {

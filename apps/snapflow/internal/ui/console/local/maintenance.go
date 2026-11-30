@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/apierror"
@@ -41,9 +42,10 @@ type MaintenanceConfig struct {
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
 	Log               io.Writer
+	Version           string
 }
 
-func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apiclient.MachineUpdateDecision, error) {
+func UpdateDecision(ctx context.Context, profileName config.ProfileName, version string) (*apiclient.MachineUpdateDecision, error) {
 	if _, err := maintenanceProfile(profileName); err != nil {
 		return nil, err
 	}
@@ -55,7 +57,7 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apicl
 	if err != nil {
 		return nil, err
 	}
-	client, err := control.NewForIdentity(identity)
+	client, err := control.NewForIdentity(identity, http.DefaultTransport, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}
@@ -117,9 +119,6 @@ func ApplyUpdate(ctx context.Context, cfg MaintenanceConfig) (update.Result, err
 }
 
 func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
-	if cfg.Service == nil || cfg.Log == nil {
-		return update.Config{}, errors.New("the Snapflow service manager and log output are required")
-	}
 	profile, err := maintenanceProfile(cfg.Profile)
 	if err != nil {
 		return update.Config{}, err
@@ -131,9 +130,9 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 	return update.Config{
 		Profile: profile, Channel: cfg.Channel, StateDirectory: configuration.Machine.StateDirectory,
 		WorkloadDataDirectory: configuration.Runtime.DataDirectory, ReleaseFilesInUse: cfg.ReleaseFilesInUse,
-		Service: cfg.Service, Stderr: cfg.Log,
+		Service: cfg.Service, Stderr: cfg.Log, Version: cfg.Version,
 		SystemFiles: func(ctx context.Context) error {
-			return SyncActiveSystemFiles(ctx, profile, cfg.Service.commands, cfg.Log)
+			return SyncActiveSystemFiles(ctx, profile, cfg.Log)
 		},
 	}, nil
 }

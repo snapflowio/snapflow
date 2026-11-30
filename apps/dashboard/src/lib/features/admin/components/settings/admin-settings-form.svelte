@@ -119,12 +119,7 @@ function rowLayout(field: SettingField): SettingsRowLayout {
 <script lang="ts">
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-import {
-	isSettingsVersionConflict,
-	reloadAdminSettings,
-	updateSettingsMutationOptions,
-} from '#lib/api/admin/platform-settings.ts';
-import { showApiError } from '#lib/api/errors/show-api-error.ts';
+import { updateSettingsMutationOptions } from '#lib/api/admin/platform-settings.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import { firstFieldError } from '#lib/components/form/field-errors.ts';
 import {
@@ -141,15 +136,16 @@ import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
 import ChipInputSuffix from '#lib/components/ui/chip/chip-input-suffix.svelte';
 import ChipTextarea from '#lib/components/ui/chip/chip-textarea.svelte';
 import Switch from '#lib/components/ui/switch.svelte';
-import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import {
 	changedSettings,
 	settingFormValues,
 } from '#lib/features/admin/lib/settings/setting-fields.ts';
+import { handleSettingsSaveError } from '#lib/features/admin/lib/settings/settings-save-error.ts';
 import { settingFormSchema } from '#lib/features/admin/lib/settings/settings-validators.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import OperationsSection from './operations-section.svelte';
 import PlatformRegistriesSection from './platform-registries-section.svelte';
+import QuotaTiersSection from './quota-tiers-section.svelte';
 
 interface AdminSettingsFormProps {
 	settings: Settings;
@@ -171,18 +167,6 @@ const fields = Object.values(TAB_SECTIONS).flatMap((sections) =>
 );
 const initialValues = $derived(settingFormValues(settings, fields));
 
-async function handleSaveError(error: Error): Promise<void> {
-	if (!isSettingsVersionConflict(error)) {
-		showApiError(error, 'Failed to save settings');
-		return;
-	}
-	await reloadAdminSettings(queryClient);
-	toast.error('Settings changed elsewhere', {
-		description:
-			'Another administrator saved first. The latest settings were loaded; review them and save again.',
-	});
-}
-
 const form = createAppForm(() => ({
 	defaultValues: initialValues,
 	validationLogic: revalidateLogic(),
@@ -193,7 +177,7 @@ const form = createAppForm(() => ({
 		const saved = await submitMutation(() =>
 			updateSettings.mutateAsync(
 				{ changes, settings },
-				{ onError: handleSaveError }
+				{ onError: (error) => handleSettingsSaveError(queryClient, error) }
 			)
 		);
 		if (saved) form.reset(value);
@@ -321,7 +305,9 @@ const actions = $derived(
 			{/each}
 		</form>
 	{/if}
-	{#if tab === AdminSettingsTab.Machines}
+	{#if tab === AdminSettingsTab.General}
+		<QuotaTiersSection {settings} />
+	{:else if tab === AdminSettingsTab.Machines}
 		<PlatformRegistriesSection />
 	{:else if tab === AdminSettingsTab.Operations}
 		<OperationsSection {settings} />

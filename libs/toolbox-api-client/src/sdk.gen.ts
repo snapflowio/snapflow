@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client/index.js';
-import type { AddFilesData, AddFilesResponses, CheckoutBranchData, CheckoutBranchResponses, ClickData, ClickResponses, CloneRepositoryData, CloneRepositoryResponses, CodeRunData, CodeRunResponses, CommitChangesData, CommitChangesResponses, CompletionsData, CompletionsResponses, ConnectPtySessionData, CreateBranchData, CreateBranchResponses, CreateFolderData, CreateFolderResponses, CreateInterpreterContextData, CreateInterpreterContextErrors, CreateInterpreterContextResponses, CreatePtySessionData, CreatePtySessionResponses, CreateSessionData, CreateSessionResponses, DeleteBranchData, DeleteBranchResponses, DeleteFileData, DeleteFileResponses, DeleteInterpreterContextData, DeleteInterpreterContextErrors, DeleteInterpreterContextResponses, DeletePtySessionData, DeletePtySessionResponses, DeleteSessionData, DeleteSessionResponses, DidCloseData, DidCloseResponses, DidOpenData, DidOpenResponses, DocumentSymbolsData, DocumentSymbolsResponses, DownloadFileData, DownloadFileResponses, DownloadFilesData, DownloadFilesResponses, DragData, DragResponses, ExecuteCommandData, ExecuteCommandResponses, ExecuteInterpreterCodeData, FindAccessibilityNodesData, FindAccessibilityNodesErrors, FindAccessibilityNodesResponses, FindInFilesData, FindInFilesResponses, FocusAccessibilityNodeData, FocusAccessibilityNodeErrors, FocusAccessibilityNodeResponses, GetAccessibilityTreeData, GetAccessibilityTreeErrors, GetAccessibilityTreeResponses, GetCommitHistoryData, GetCommitHistoryResponses, GetComputerUseStatusData, GetComputerUseStatusResponses, GetComputerUseSystemStatusData, GetComputerUseSystemStatusResponses, GetDisplayInfoData, GetDisplayInfoResponses, GetEntrypointLogsData, GetEntrypointLogsResponses, GetEntrypointSessionData, GetEntrypointSessionResponses, GetFileInfoData, GetFileInfoResponses, GetMousePositionData, GetMousePositionResponses, GetPortsData, GetPortsResponses, GetProcessErrorsData, GetProcessErrorsErrors, GetProcessErrorsResponses, GetProcessLogsData, GetProcessLogsErrors, GetProcessLogsResponses, GetProcessStatusData, GetProcessStatusErrors, GetProcessStatusResponses, GetPtySessionData, GetPtySessionResponses, GetSessionCommandData, GetSessionCommandLogsData, GetSessionCommandLogsResponses, GetSessionCommandResponses, GetSessionData, GetSessionResponses, GetStatusData, GetStatusResponses, GetUserHomeDirData, GetUserHomeDirResponses, GetVersionData, GetVersionResponses, GetWindowsData, GetWindowsResponses, GetWorkDirData, GetWorkDirResponses, InvokeAccessibilityNodeData, InvokeAccessibilityNodeErrors, InvokeAccessibilityNodeResponses, IsPortInUseData, IsPortInUseResponses, ListBranchesData, ListBranchesResponses, ListFilesData, ListFilesResponses, ListInterpreterContextsData, ListInterpreterContextsResponses, ListPtySessionsData, ListPtySessionsResponses, ListSessionsData, ListSessionsResponses, MoveFileData, MoveFileResponses, MoveMouseData, MoveMouseResponses, PressHotkeyData, PressHotkeyResponses, PressKeyData, PressKeyResponses, PullChangesData, PullChangesResponses, PushChangesData, PushChangesResponses, ReplaceInFilesData, ReplaceInFilesResponses, ResizePtySessionData, ResizePtySessionResponses, RestartProcessData, RestartProcessErrors, RestartProcessResponses, ScrollData, ScrollResponses, SearchFilesData, SearchFilesResponses, SendInputData, SendInputResponses, SessionExecuteCommandData, SessionExecuteCommandResponses, SetAccessibilityNodeValueData, SetAccessibilityNodeValueErrors, SetAccessibilityNodeValueResponses, SetFilePermissionsData, SetFilePermissionsResponses, StartComputerUseData, StartComputerUseResponses, StartData, StartResponses, StopComputerUseData, StopComputerUseResponses, StopData, StopResponses, TakeCompressedRegionScreenshotData, TakeCompressedRegionScreenshotResponses, TakeCompressedScreenshotData, TakeCompressedScreenshotResponses, TakeRegionScreenshotData, TakeRegionScreenshotResponses, TakeScreenshotData, TakeScreenshotResponses, TypeTextData, TypeTextResponses, UploadFileData, UploadFileResponses, UploadFilesData, UploadFilesResponses, WorkspaceSymbolsData, WorkspaceSymbolsResponses } from './types.gen.js';
+import type { AddFilesData, AddFilesResponses, CheckoutBranchData, CheckoutBranchResponses, ClickData, ClickResponses, CloneRepositoryData, CloneRepositoryResponses, CodeRunData, CodeRunResponses, CommitChangesData, CommitChangesResponses, CompletionsData, CompletionsResponses, ConnectPtySessionData, CreateBranchData, CreateBranchResponses, CreateFolderData, CreateFolderResponses, CreateInterpreterContextData, CreateInterpreterContextErrors, CreateInterpreterContextResponses, CreatePtySessionData, CreatePtySessionResponses, CreateSessionData, CreateSessionResponses, DeleteBranchData, DeleteBranchResponses, DeleteFileData, DeleteFileResponses, DeleteInterpreterContextData, DeleteInterpreterContextErrors, DeleteInterpreterContextResponses, DeletePtySessionData, DeletePtySessionResponses, DeleteSessionData, DeleteSessionResponses, DidCloseData, DidCloseResponses, DidOpenData, DidOpenResponses, DocumentSymbolsData, DocumentSymbolsResponses, DownloadFileData, DownloadFileResponses, DownloadFilesData, DownloadFilesResponses, DragData, DragResponses, ExecuteCommandData, ExecuteCommandResponses, ExecuteInterpreterCodeData, FindAccessibilityNodesData, FindAccessibilityNodesErrors, FindAccessibilityNodesResponses, FindInFilesData, FindInFilesResponses, FocusAccessibilityNodeData, FocusAccessibilityNodeErrors, FocusAccessibilityNodeResponses, GetAccessibilityTreeData, GetAccessibilityTreeErrors, GetAccessibilityTreeResponses, GetComputerUseStatusData, GetComputerUseStatusResponses, GetDisplayInfoData, GetDisplayInfoResponses, GetEntrypointLogsData, GetEntrypointLogsResponses, GetEntrypointSessionData, GetEntrypointSessionResponses, GetFileInfoData, GetFileInfoResponses, GetMousePositionData, GetMousePositionResponses, GetProcessErrorsData, GetProcessErrorsErrors, GetProcessErrorsResponses, GetProcessLogsData, GetProcessLogsErrors, GetProcessLogsResponses, GetProcessStatusData, GetProcessStatusErrors, GetProcessStatusResponses, GetPtySessionData, GetPtySessionResponses, GetSessionCommandData, GetSessionCommandLogsData, GetSessionCommandLogsResponses, GetSessionCommandResponses, GetSessionData, GetSessionResponses, GetStatusData, GetStatusResponses, GetUserHomeDirData, GetUserHomeDirResponses, GetVersionData, GetVersionResponses, GetWindowsData, GetWindowsResponses, GetWorkDirData, GetWorkDirResponses, InvokeAccessibilityNodeData, InvokeAccessibilityNodeErrors, InvokeAccessibilityNodeResponses, ListBranchesData, ListBranchesResponses, ListFilesData, ListFilesResponses, ListInterpreterContextsData, ListInterpreterContextsResponses, ListPtySessionsData, ListPtySessionsResponses, ListSessionsData, ListSessionsResponses, MoveFileData, MoveFileResponses, MoveMouseData, MoveMouseResponses, PressHotkeyData, PressHotkeyResponses, PressKeyData, PressKeyResponses, PullChangesData, PullChangesResponses, PushChangesData, PushChangesResponses, ReplaceInFilesData, ReplaceInFilesResponses, ResizePtySessionData, ResizePtySessionResponses, RestartProcessData, RestartProcessErrors, RestartProcessResponses, ScrollData, ScrollResponses, SearchFilesData, SearchFilesResponses, SendInputData, SendInputResponses, SessionExecuteCommandData, SessionExecuteCommandResponses, SetAccessibilityNodeValueData, SetAccessibilityNodeValueErrors, SetAccessibilityNodeValueResponses, SetFilePermissionsData, SetFilePermissionsResponses, StartComputerUseData, StartComputerUseResponses, StartData, StartResponses, StopComputerUseData, StopComputerUseResponses, StopData, StopResponses, TakeCompressedRegionScreenshotData, TakeCompressedRegionScreenshotResponses, TakeCompressedScreenshotData, TakeCompressedScreenshotResponses, TakeRegionScreenshotData, TakeRegionScreenshotResponses, TakeScreenshotData, TakeScreenshotResponses, TypeTextData, TypeTextResponses, UploadFileData, UploadFileResponses, UploadFilesData, UploadFilesResponses, WorkspaceSymbolsData, WorkspaceSymbolsResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -271,13 +271,6 @@ export const takeCompressedRegionScreenshot = <ThrowOnError extends boolean = tr
 export const startComputerUse = <ThrowOnError extends boolean = true>(options?: Options<StartComputerUseData, ThrowOnError>): RequestResult<StartComputerUseResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StartComputerUseResponses, unknown, ThrowOnError>({ url: '/computeruse/start', ...options });
 
 /**
- * Get computer use status
- *
- * Get the current status of the computer use system
- */
-export const getComputerUseSystemStatus = <ThrowOnError extends boolean = true>(options?: Options<GetComputerUseSystemStatusData, ThrowOnError>): RequestResult<GetComputerUseSystemStatusResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetComputerUseSystemStatusResponses, unknown, ThrowOnError>({ url: '/computeruse/status', ...options });
-
-/**
  * Stop computer use processes
  *
  * Stop all computer use processes and return their status
@@ -489,13 +482,6 @@ export const commitChanges = <ThrowOnError extends boolean = true>(options: Opti
 });
 
 /**
- * Get commit history
- *
- * Get the commit history of the Git repository
- */
-export const getCommitHistory = <ThrowOnError extends boolean = true>(options: Options<GetCommitHistoryData, ThrowOnError>): RequestResult<GetCommitHistoryResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetCommitHistoryResponses, unknown, ThrowOnError>({ url: '/git/history', ...options });
-
-/**
  * Pull changes from remote
  *
  * Pull changes from the remote Git repository
@@ -613,20 +599,6 @@ export const stop = <ThrowOnError extends boolean = true>(options: Options<StopD
  * Search for symbols across the entire workspace
  */
 export const workspaceSymbols = <ThrowOnError extends boolean = true>(options: Options<WorkspaceSymbolsData, ThrowOnError>): RequestResult<WorkspaceSymbolsResponses, unknown, ThrowOnError> => (options.client ?? client).get<WorkspaceSymbolsResponses, unknown, ThrowOnError>({ url: '/lsp/workspacesymbols', ...options });
-
-/**
- * Get active ports
- *
- * Get a list of all currently active ports
- */
-export const getPorts = <ThrowOnError extends boolean = true>(options?: Options<GetPortsData, ThrowOnError>): RequestResult<GetPortsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPortsResponses, unknown, ThrowOnError>({ url: '/port', ...options });
-
-/**
- * Check if port is in use
- *
- * Check if a specific port is currently in use
- */
-export const isPortInUse = <ThrowOnError extends boolean = true>(options: Options<IsPortInUseData, ThrowOnError>): RequestResult<IsPortInUseResponses, unknown, ThrowOnError> => (options.client ?? client).get<IsPortInUseResponses, unknown, ThrowOnError>({ url: '/port/{port}/in-use', ...options });
 
 /**
  * Execute code

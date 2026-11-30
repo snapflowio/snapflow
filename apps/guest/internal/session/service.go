@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	cmap "github.com/orcaman/concurrent-map/v2"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 const (
@@ -45,7 +45,7 @@ type Service struct {
 	logger   *slog.Logger
 	reaper   *childreap.Reaper
 	root     string
-	sessions cmap.ConcurrentMap[string, *session]
+	sessions *syncmap.Map[string, *session]
 }
 
 func New(cfg Config, deps Dependencies) *Service {
@@ -54,7 +54,7 @@ func New(cfg Config, deps Dependencies) *Service {
 		logger:   deps.Logger.With(slog.String("component", "session_service")),
 		reaper:   deps.Reaper,
 		root:     filepath.Join(cfg.ConfigDir, sessionsDirectory),
-		sessions: cmap.New[*session](),
+		sessions: syncmap.New[string, *session](),
 	}
 }
 

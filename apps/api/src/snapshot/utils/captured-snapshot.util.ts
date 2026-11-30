@@ -7,9 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { SnapshotSandboxResult } from '@snapflow/machine-proto';
-import { v4 as uuidv4 } from 'uuid';
 import type { DockerRegistry } from '../../docker-registry/entities/docker-registry.entity';
 import { registryRepositoryPrefix } from '../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../machine/constants/machine-snapshot.constants';
@@ -48,7 +48,7 @@ export function newCapturedSnapshot(
 	name: string,
 	registry: Pick<DockerRegistry, 'url' | 'project'>
 ): CapturedSnapshot {
-	const id = uuidv4();
+	const id = randomUUID();
 	const reference = capturedSnapshotReference(registry, id);
 	const snapshot = entityManager.create(
 		Snapshot,
@@ -73,8 +73,15 @@ export function newCapturedSnapshot(
 }
 
 export function capturedSnapshotCompletion(
-	result: SnapshotSandboxResult
+	result: SnapshotSandboxResult,
+	snapshot: Pick<Snapshot, 'disk'>
 ): Partial<Snapshot> {
+	if (result.sizeGb < 0 || result.sizeGb > snapshot.disk) {
+		return {
+			state: SnapshotState.ERROR,
+			errorReason: SNAPSHOT_CAPTURE.INVALID_SIZE_REASON,
+		};
+	}
 	return {
 		state: SnapshotState.ACTIVE,
 		errorReason: null,

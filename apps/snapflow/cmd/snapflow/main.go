@@ -18,6 +18,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/console"
 	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
+	"github.com/spf13/cobra"
 )
 
 var version = "v0.0.0-dev"
@@ -30,9 +31,9 @@ func main() {
 		console.Config{
 			In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Environ: os.Environ(),
 			ReleaseFilesInUse: microvm.ReferencedHostAssets,
+			Version:           version,
+			Commands:          []*cobra.Command{newDaemonCommand()},
 		},
-		console.WithVersion(version),
-		console.WithCommands(newDaemonCommand()),
 	)
 	err := application.Run(ctx, os.Args[1:])
 	stop()

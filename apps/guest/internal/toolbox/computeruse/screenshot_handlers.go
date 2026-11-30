@@ -17,17 +17,45 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+const (
+	showCursorParameter       = "showCursor"
+	legacyShowCursorParameter = "show_cursor"
+	formatParameter           = "format"
+	qualityParameter          = "quality"
+	scaleParameter            = "scale"
+	regionXParameter          = "x"
+	regionYParameter          = "y"
+	regionWidthParameter      = "width"
+	regionHeightParameter     = "height"
+	defaultScreenshotFormat   = "png"
+	defaultCompressionQuality = 85
+	minimumCompressionQuality = 1
+	maximumCompressionQuality = 100
+	defaultScreenshotScale    = 1.0
+	minimumScreenshotScale    = 0.1
+	maximumScreenshotScale    = 1.0
+	floatBitSize              = 64
+)
+
+type compression struct {
+	format  string
+	quality int
+	scale   float64
+}
+
+func queryValue(c *echo.Context, key string) (string, bool) {
+	return c.QueryParam(key), c.QueryParams().Has(key)
+}
+
 func parseRequiredIntQuery(c *echo.Context, key string) (int, error) {
 	value, ok := queryValue(c, key)
 	if !ok {
 		return 0, fmt.Errorf("missing required query parameter: %s", key)
 	}
-
 	parsed, err := strconv.Atoi(value)
 	if err != nil {
 		return 0, fmt.Errorf("invalid query parameter %s: must be an integer", key)
 	}
-
 	return parsed, nil
 }
 
@@ -39,80 +67,73 @@ func parseRequiredPositiveIntQuery(c *echo.Context, key string) (int, error) {
 	if parsed <= 0 {
 		return 0, fmt.Errorf("invalid query parameter %s: must be greater than zero", key)
 	}
-
-	return parsed, nil
-}
-
-func parseBoolQueryValue(key, value string) (bool, error) {
-	parsed, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, fmt.Errorf("invalid query parameter %s: must be a boolean", key)
-	}
-
 	return parsed, nil
 }
 
 func parseShowCursorQuery(c *echo.Context) (bool, error) {
-	if value, ok := queryValue(c, "show_cursor"); ok {
-		return parseBoolQueryValue("show_cursor", value)
+	for _, key := range []string{legacyShowCursorParameter, showCursorParameter} {
+		if value, ok := queryValue(c, key); ok {
+			parsed, err := strconv.ParseBool(value)
+			if err != nil {
+				return false, fmt.Errorf("invalid query parameter %s: must be a boolean", key)
+			}
+			return parsed, nil
+		}
 	}
-	if value, ok := queryValue(c, "showCursor"); ok {
-		return parseBoolQueryValue("showCursor", value)
-	}
-
 	return false, nil
 }
 
-const defaultCompressionQuality = 85
-
-func parseOptionalQualityQuery(c *echo.Context) (int, error) {
-	value, ok := queryValue(c, "quality")
-	if !ok {
-		return defaultCompressionQuality, nil
+func parseCompressionQuery(c *echo.Context) (compression, error) {
+	result := compression{
+		format:  c.QueryParamOr(formatParameter, defaultScreenshotFormat),
+		quality: defaultCompressionQuality,
+		scale:   defaultScreenshotScale,
 	}
-
-	quality, err := strconv.Atoi(value)
-	if err != nil {
-		return 0, fmt.Errorf("invalid query parameter quality: must be an integer")
+	if value, ok := queryValue(c, qualityParameter); ok {
+		quality, err := strconv.Atoi(value)
+		if err != nil {
+			return compression{}, fmt.Errorf("invalid query parameter %s: must be an integer", qualityParameter)
+		}
+		if quality < minimumCompressionQuality || quality > maximumCompressionQuality {
+			return compression{}, fmt.Errorf("invalid query parameter %s: must be between %d and %d", qualityParameter, minimumCompressionQuality, maximumCompressionQuality)
+		}
+		result.quality = quality
 	}
-	if quality < 1 || quality > 100 {
-		return 0, fmt.Errorf("invalid query parameter quality: must be between 1 and 100")
+	if value, ok := queryValue(c, scaleParameter); ok {
+		scale, err := strconv.ParseFloat(value, floatBitSize)
+		if err != nil {
+			return compression{}, fmt.Errorf("invalid query parameter %s: must be a number", scaleParameter)
+		}
+		if scale < minimumScreenshotScale || scale > maximumScreenshotScale {
+			return compression{}, fmt.Errorf("invalid query parameter %s: must be between %.1f and %.1f", scaleParameter, minimumScreenshotScale, maximumScreenshotScale)
+		}
+		result.scale = scale
 	}
-
-	return quality, nil
+	return result, nil
 }
 
-func parseOptionalScaleQuery(c *echo.Context) (float64, error) {
-	value, ok := queryValue(c, "scale")
-	if !ok {
-		return 1.0, nil
-	}
-
-	scale, err := strconv.ParseFloat(value, 64)
+func parseScreenshotRequest(c *echo.Context) (*plugin.ScreenshotRequest, error) {
+	showCursor, err := parseShowCursorQuery(c)
 	if err != nil {
-		return 0, fmt.Errorf("invalid query parameter scale: must be a number")
+		return nil, err
 	}
-	if scale < 0.1 || scale > 1.0 {
-		return 0, fmt.Errorf("invalid query parameter scale: must be between 0.1 and 1.0")
-	}
-
-	return scale, nil
+	return &plugin.ScreenshotRequest{ShowCursor: showCursor}, nil
 }
 
 func parseRegionScreenshotRequest(c *echo.Context) (*plugin.RegionScreenshotRequest, error) {
-	x, err := parseRequiredIntQuery(c, "x")
+	x, err := parseRequiredIntQuery(c, regionXParameter)
 	if err != nil {
 		return nil, err
 	}
-	y, err := parseRequiredIntQuery(c, "y")
+	y, err := parseRequiredIntQuery(c, regionYParameter)
 	if err != nil {
 		return nil, err
 	}
-	width, err := parseRequiredPositiveIntQuery(c, "width")
+	width, err := parseRequiredPositiveIntQuery(c, regionWidthParameter)
 	if err != nil {
 		return nil, err
 	}
-	height, err := parseRequiredPositiveIntQuery(c, "height")
+	height, err := parseRequiredPositiveIntQuery(c, regionHeightParameter)
 	if err != nil {
 		return nil, err
 	}
@@ -120,16 +141,9 @@ func parseRegionScreenshotRequest(c *echo.Context) (*plugin.RegionScreenshotRequ
 	if err != nil {
 		return nil, err
 	}
-
 	return &plugin.RegionScreenshotRequest{
-		Position: plugin.Position{
-			X: x,
-			Y: y,
-		},
-		Size: plugin.Size{
-			Width:  width,
-			Height: height,
-		},
+		Position:   plugin.Position{X: x, Y: y},
+		Size:       plugin.Size{Width: width, Height: height},
 		ShowCursor: showCursor,
 	}, nil
 }
@@ -139,62 +153,49 @@ func parseCompressedScreenshotRequest(c *echo.Context) (*plugin.CompressedScreen
 	if err != nil {
 		return nil, err
 	}
-	quality, err := parseOptionalQualityQuery(c)
+	options, err := parseCompressionQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	scale, err := parseOptionalScaleQuery(c)
-	if err != nil {
-		return nil, err
-	}
-
 	return &plugin.CompressedScreenshotRequest{
 		ShowCursor: showCursor,
-		Format:     queryValueOr(c, "format", "png"),
-		Quality:    quality,
-		Scale:      scale,
+		Format:     options.format,
+		Quality:    options.quality,
+		Scale:      options.scale,
 	}, nil
 }
 
 func parseCompressedRegionScreenshotRequest(c *echo.Context) (*plugin.CompressedRegionScreenshotRequest, error) {
-	regionReq, err := parseRegionScreenshotRequest(c)
+	region, err := parseRegionScreenshotRequest(c)
 	if err != nil {
 		return nil, err
 	}
-	quality, err := parseOptionalQualityQuery(c)
+	options, err := parseCompressionQuery(c)
 	if err != nil {
 		return nil, err
 	}
-	scale, err := parseOptionalScaleQuery(c)
-	if err != nil {
-		return nil, err
-	}
-
 	return &plugin.CompressedRegionScreenshotRequest{
-		Position:   regionReq.Position,
-		Size:       regionReq.Size,
-		ShowCursor: regionReq.ShowCursor,
-		Format:     queryValueOr(c, "format", "png"),
-		Quality:    quality,
-		Scale:      scale,
+		Position:   region.Position,
+		Size:       region.Size,
+		ShowCursor: region.ShowCursor,
+		Format:     options.format,
+		Quality:    options.quality,
+		Scale:      options.scale,
 	}, nil
 }
 
-func queryValue(c *echo.Context, key string) (string, bool) {
-	values := c.Request().URL.Query()
-	value, found := values[key]
-	if !found || len(value) == 0 {
-		return "", false
+func screenshotHandler[Request any](parse func(*echo.Context) (*Request, error), fn func(*Request) (*plugin.ScreenshotResponse, error)) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		request, err := parse(c)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		}
+		response, err := fn(request)
+		if err != nil {
+			return c.JSON(http.StatusBadRequest, errorBody(err.Error()))
+		}
+		return c.JSON(http.StatusOK, response)
 	}
-	return value[0], true
-}
-
-func queryValueOr(c *echo.Context, key, fallback string) string {
-	value, found := queryValue(c, key)
-	if !found {
-		return fallback
-	}
-	return value
 }
 
 // @Summary		Take a screenshot
@@ -206,21 +207,7 @@ func queryValueOr(c *echo.Context, key, fallback string) string {
 // @Router			/computeruse/screenshot [get]
 // @id				TakeScreenshot
 func WrapScreenshotHandler(fn func(*plugin.ScreenshotRequest) (*plugin.ScreenshotResponse, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		showCursor, err := parseShowCursorQuery(c)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		req := &plugin.ScreenshotRequest{
-			ShowCursor: showCursor,
-		}
-		response, err := fn(req)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+	return screenshotHandler(parseScreenshotRequest, fn)
 }
 
 // @Summary		Take a region screenshot
@@ -236,18 +223,7 @@ func WrapScreenshotHandler(fn func(*plugin.ScreenshotRequest) (*plugin.Screensho
 // @Router			/computeruse/screenshot/region [get]
 // @id				TakeRegionScreenshot
 func WrapRegionScreenshotHandler(fn func(*plugin.RegionScreenshotRequest) (*plugin.ScreenshotResponse, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		req, err := parseRegionScreenshotRequest(c)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		response, err := fn(req)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+	return screenshotHandler(parseRegionScreenshotRequest, fn)
 }
 
 // @Summary		Take a compressed screenshot
@@ -262,18 +238,7 @@ func WrapRegionScreenshotHandler(fn func(*plugin.RegionScreenshotRequest) (*plug
 // @Router			/computeruse/screenshot/compressed [get]
 // @id				TakeCompressedScreenshot
 func WrapCompressedScreenshotHandler(fn func(*plugin.CompressedScreenshotRequest) (*plugin.ScreenshotResponse, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		req, err := parseCompressedScreenshotRequest(c)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		response, err := fn(req)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+	return screenshotHandler(parseCompressedScreenshotRequest, fn)
 }
 
 // @Summary		Take a compressed region screenshot
@@ -292,16 +257,5 @@ func WrapCompressedScreenshotHandler(fn func(*plugin.CompressedScreenshotRequest
 // @Router			/computeruse/screenshot/region/compressed [get]
 // @id				TakeCompressedRegionScreenshot
 func WrapCompressedRegionScreenshotHandler(fn func(*plugin.CompressedRegionScreenshotRequest) (*plugin.ScreenshotResponse, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		req, err := parseCompressedRegionScreenshotRequest(c)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-
-		response, err := fn(req)
-		if err != nil {
-			return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+	return screenshotHandler(parseCompressedRegionScreenshotRequest, fn)
 }

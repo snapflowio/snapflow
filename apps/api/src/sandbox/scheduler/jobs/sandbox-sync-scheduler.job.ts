@@ -38,16 +38,9 @@ export class SandboxSyncSchedulerJob {
 	}
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
-		name: 'sync-archived-desired-states',
+		name: 'sync-archived-states',
 	})
-	syncArchivedDesiredStates(): Promise<void> {
-		return this.sandboxSyncScheduler.syncArchivedDesiredStates();
-	}
-
-	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
-		name: 'sync-archived-completed-states',
-	})
-	syncArchivedCompletedStates(): Promise<void> {
-		return this.sandboxSyncScheduler.syncArchivedCompletedStates();
+	syncArchivedStates(): Promise<void> {
+		return this.sandboxSyncScheduler.syncArchivedStates();
 	}
 }

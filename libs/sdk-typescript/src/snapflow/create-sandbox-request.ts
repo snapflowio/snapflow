@@ -114,24 +114,13 @@ function isPinnedPlacement(placement: Placement): placement is PinnedPlacement {
 }
 
 export function toPlacementRequest(
-	placement: Placement | undefined
+	placement: Placement = {}
 ): SandboxPlacementRequest {
-	if (placement !== undefined && isPinnedPlacement(placement)) {
-		return {
-			kind: PlacementKind.Pinned,
-			machineId: placement.machineId,
-			expectedPriceCardId: placement.expectedPriceCardId,
-			wholeMachine: placement.wholeMachine,
-			maxHourlyPriceMicroUsd: placement.maxHourlyPriceMicroUsd,
-		};
-	}
 	return {
-		kind: PlacementKind.Flexible,
-		category: placement?.category,
-		locations: placement?.locations,
-		ownMachinesOnly: placement?.ownMachinesOnly,
-		minimumTier: placement?.minimumTier,
-		maxHourlyPriceMicroUsd: placement?.maxHourlyPriceMicroUsd,
+		kind: isPinnedPlacement(placement)
+			? PlacementKind.Pinned
+			: PlacementKind.Flexible,
+		...placement,
 	};
 }
 
@@ -165,6 +154,7 @@ export function toCreateSandboxRequest(
 		buildInfo,
 		user: params.user,
 		env: params.envVars || {},
+		secretEnv: params.secretEnv,
 		labels,
 		placement: toPlacementRequest(params.placement),
 		...resources,

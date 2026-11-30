@@ -39,7 +39,9 @@ import type { FileSystem } from './file-system.js';
 import type { Git } from './git.js';
 import { type LspLanguageId, LspServer } from './lsp-server.js';
 import type { Process } from './process.js';
+import type { SandboxExposures } from './sandbox/sandbox-exposures.js';
 import { SandboxLifecycle } from './sandbox/sandbox-lifecycle.js';
+import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 import { createSandboxServices } from './sandbox/sandbox-services.js';
 import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types.js';
 import { requestSignal } from './utils/http.js';
@@ -50,7 +52,7 @@ import {
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-	remainingTimeoutSeconds,
+	Deadline,
 } from './utils/timeout.js';
 
 export class Sandbox extends SandboxLifecycle {
@@ -59,6 +61,8 @@ export class Sandbox extends SandboxLifecycle {
 	public readonly process: Process;
 	public readonly computerUse: ComputerUse;
 	public readonly codeInterpreter: CodeInterpreter;
+	public readonly exposures: SandboxExposures;
+	public readonly secretBindings: SandboxSecretBindings;
 
 	private readonly toolbox: EdgeToolboxSession;
 
@@ -74,6 +78,8 @@ export class Sandbox extends SandboxLifecycle {
 		this.process = services.process;
 		this.codeInterpreter = services.codeInterpreter;
 		this.computerUse = services.computerUse;
+		this.exposures = services.exposures;
+		this.secretBindings = services.secretBindings;
 		this.toolbox = services.toolbox;
 	}
 
@@ -105,7 +111,7 @@ export class Sandbox extends SandboxLifecycle {
 		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS
 	): Promise<Sandbox> {
 		assertNonNegativeTimeout(timeout);
-		const startTime = Date.now();
+		const deadline = Deadline.after(timeout);
 		const response = await forkSandbox({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
@@ -117,9 +123,7 @@ export class Sandbox extends SandboxLifecycle {
 		});
 
 		const forkedSandbox = new Sandbox(response.data, this.client);
-		await forkedSandbox.waitUntilStarted(
-			remainingTimeoutSeconds(timeout, startTime)
-		);
+		await forkedSandbox.waitUntilStarted(deadline.remainingTimeoutSeconds());
 
 		return forkedSandbox;
 	}

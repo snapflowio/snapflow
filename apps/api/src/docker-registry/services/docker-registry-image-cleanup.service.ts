@@ -96,12 +96,6 @@ export class DockerRegistryImageCleanupService {
 			if (!tags) {
 				return;
 			}
-			if (tags.length > MAXIMUM_CLEANUP_TAGS) {
-				this.logger.warn(
-					`Repository ${repository} has more than ${MAXIMUM_CLEANUP_TAGS} tags, skipping cleanup`
-				);
-				return;
-			}
 			for (const tag of tags) {
 				await this.deleteManifest(repositoryUrl, tag, authorization);
 			}
@@ -266,6 +260,12 @@ export class DockerRegistryImageCleanupService {
 			);
 		}
 
-		return tagListSchema.parse(await tagsResponse.json()).tags ?? [];
+		const tags = tagListSchema.parse(await tagsResponse.json()).tags ?? [];
+		if (tags.length > MAXIMUM_CLEANUP_TAGS) {
+			throw new Error(
+				`Repository ${repoPath} has ${tags.length} tags, more than the cleanup limit of ${MAXIMUM_CLEANUP_TAGS}`
+			);
+		}
+		return tags;
 	}
 }

@@ -86,14 +86,6 @@ func (c *Client) Close() {
 	c.transport.CloseIdleConnections()
 }
 
-func (c *Client) ExecHealth(ctx context.Context, request control.ExecHealthRequest) (control.ExecHealthResponse, error) {
-	var response control.ExecHealthResponse
-	if err := c.send(ctx, http.MethodPost, control.HealthExecPath, request, &response, false); err != nil {
-		return control.ExecHealthResponse{}, err
-	}
-	return response, nil
-}
-
 func (c *Client) PrepareFork(ctx context.Context) error {
 	return c.post(ctx, control.ForkPreparePath, nil)
 }

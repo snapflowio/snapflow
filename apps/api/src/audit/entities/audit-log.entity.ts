@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import {
 	Check,
 	Entity,
@@ -15,7 +16,6 @@ import {
 	Property,
 	Trigger,
 } from '@mikro-orm/decorators/legacy';
-import { v4 } from 'uuid';
 import {
 	AUDIT_ACTOR_TYPE,
 	AUDIT_CREDENTIAL_TYPE,
@@ -237,7 +237,7 @@ export class AuditLog {
 	}) {
 		if (!params) return;
 
-		this.id = params.id ?? v4();
+		this.id = params.id ?? randomUUID();
 		this.actorId = params.actorId;
 		this.actorType = params.actorType;
 		this.actorDisplayName = orNull(params.actorDisplayName);

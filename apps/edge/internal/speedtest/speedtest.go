@@ -58,8 +58,8 @@ type admission struct {
 	release func()
 }
 
-func New(signer Signer, keys KeySource, opts ...Option) (*Handler, error) {
-	configured := newOptions(opts)
+func New(signer Signer, keys KeySource) (*Handler, error) {
+	logger := slog.Default()
 	if signer == nil {
 		return nil, errors.New("the Edge speedtest needs the Edge identity signer")
 	}
@@ -69,7 +69,7 @@ func New(signer Signer, keys KeySource, opts ...Option) (*Handler, error) {
 	handler := &Handler{
 		signer:    signer,
 		budgets:   newBudgetLedger(),
-		logger:    configured.logger,
+		logger:    logger,
 		transfers: make(chan struct{}, maximumTransfers),
 		mux:       http.NewServeMux(),
 	}

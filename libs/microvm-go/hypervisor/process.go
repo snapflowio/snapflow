@@ -24,14 +24,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"syscall"
 	"time"
+
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
-	linuxUnixSocketPathMax  = 107
-	darwinUnixSocketPathMax = 103
+	unixSocketPathMax       = 107
 	vmmLogDirMode           = 0o700
 	vmmLogFileMode          = 0o600
 	vmmLogTailBytes         = 4096
@@ -49,12 +49,8 @@ type LaunchSpec struct {
 }
 
 func ValidateUnixSocketPath(path string) error {
-	limit := linuxUnixSocketPathMax
-	if runtime.GOOS == "darwin" {
-		limit = darwinUnixSocketPathMax
-	}
-	if length := len(path); length > limit {
-		return fmt.Errorf("unix socket path is %d bytes; %s supports at most %d: %s (use a shorter microVM data directory)", length, runtime.GOOS, limit, path)
+	if length := len(path); length > unixSocketPathMax {
+		return fmt.Errorf("unix socket path is %d bytes; at most %d are supported: %s (use a shorter microVM data directory)", length, unixSocketPathMax, path)
 	}
 	return nil
 }
@@ -103,8 +99,8 @@ func prepareVMMLaunch(ctx context.Context, cfg VM, spec LaunchSpec) error {
 	if IsSocketInUse(ctx, cfg.SocketPath) {
 		return fmt.Errorf("%s socket already in use: %s", spec.Name, cfg.SocketPath)
 	}
-	if err := os.Remove(cfg.SocketPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove stale %s socket: %w", spec.Name, err)
+	if err := resourcecleanup.Remove(cfg.SocketPath, "stale "+spec.Name+" socket"); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(cfg.VMMLogPath), vmmLogDirMode); err != nil {
 		return fmt.Errorf("create %s log directory: %w", spec.Name, err)

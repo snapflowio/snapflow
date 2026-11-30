@@ -12,10 +12,14 @@ import {
 	ManyToOne,
 	PrimaryKey,
 	Property,
+	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { Sandbox } from './sandbox.entity';
+import { SandboxPlacement } from './sandbox-placement.entity';
 
 @Entity({ tableName: 'ssh_access' })
+@Unique({ name: 'UQ_ssh_access_sandbox', properties: ['sandboxId'] })
+@Unique({ name: 'UQ_ssh_access_token', properties: ['token'] })
 export class SshAccess {
 	@PrimaryKey({
 		type: 'uuid',
@@ -35,6 +39,17 @@ export class SshAccess {
 	})
 	sandboxId: string;
 
+	@ManyToOne({
+		entity: () => SandboxPlacement,
+		mapToPk: true,
+		joinColumn: 'placementId',
+		columnType: 'uuid',
+		deleteRule: 'cascade',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_ssh_access_placement',
+	})
+	placementId: string;
+
 	@Property({
 		type: 'string',
 		columnType: 'text',
@@ -43,14 +58,14 @@ export class SshAccess {
 
 	@Property({
 		type: 'datetime',
-		columnType: 'timestamp(3)',
+		columnType: 'timestamptz(3)',
 		fieldName: 'expiresAt',
 	})
 	expiresAt: Date;
 
 	@Property({
 		type: 'datetime',
-		columnType: 'timestamp(3)',
+		columnType: 'timestamptz(3)',
 		fieldName: 'createdAt',
 		defaultRaw: 'now()',
 		onCreate: () => new Date(),
@@ -59,7 +74,7 @@ export class SshAccess {
 
 	@Property({
 		type: 'datetime',
-		columnType: 'timestamp(3)',
+		columnType: 'timestamptz(3)',
 		fieldName: 'updatedAt',
 		defaultRaw: 'now()',
 		onCreate: () => new Date(),

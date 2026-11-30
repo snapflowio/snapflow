@@ -23,7 +23,6 @@ import (
 
 type Installer struct {
 	profile config.Profile
-	systemd systemd.Manager
 }
 
 type Status struct {
@@ -32,11 +31,8 @@ type Status struct {
 	Service systemd.UnitState
 }
 
-func NewInstaller(profile config.Profile, manager systemd.Manager) (*Installer, error) {
-	if manager == nil {
-		return nil, errors.New("the edge installer needs systemd")
-	}
-	return &Installer{profile: profile, systemd: manager}, nil
+func NewInstaller(profile config.Profile) *Installer {
+	return &Installer{profile: profile}
 }
 
 func (installer *Installer) Install(ctx context.Context, settings Settings) error {
@@ -61,16 +57,16 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 	if err := writeSystemFiles(settings); err != nil {
 		return err
 	}
-	if err := installer.systemd.Reload(ctx); err != nil {
+	if err := systemd.Reload(ctx); err != nil {
 		return fmt.Errorf("reload systemd: %w", err)
 	}
-	if err := installer.systemd.Enable(ctx, ServiceUnit, UpdateTimerUnit); err != nil {
+	if err := systemd.Enable(ctx, ServiceUnit, UpdateTimerUnit); err != nil {
 		return fmt.Errorf("enable the edge units: %w", err)
 	}
 	if err := installer.restart(ctx); err != nil {
 		return err
 	}
-	if err := installer.systemd.Start(ctx, UpdateTimerUnit); err != nil {
+	if err := systemd.Start(ctx, UpdateTimerUnit); err != nil {
 		return fmt.Errorf("start the edge update timer: %w", err)
 	}
 	if !waitHealthy(ctx) {
@@ -124,7 +120,7 @@ func (installer *Installer) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	service, err := installer.systemd.State(ctx, ServiceUnit)
+	service, err := systemd.State(ctx, ServiceUnit)
 	if err != nil {
 		return Status{}, fmt.Errorf("read the edge service state: %w", err)
 	}
@@ -141,10 +137,10 @@ func (installer *Installer) client() (*updates.Client, error) {
 }
 
 func (installer *Installer) restart(ctx context.Context) error {
-	if err := installer.systemd.Stop(ctx, ServiceUnit); err != nil {
+	if err := systemd.Stop(ctx, ServiceUnit); err != nil {
 		return fmt.Errorf("stop the edge: %w", err)
 	}
-	if err := installer.systemd.Start(ctx, ServiceUnit); err != nil {
+	if err := systemd.Start(ctx, ServiceUnit); err != nil {
 		return fmt.Errorf("start the edge: %w", err)
 	}
 	return nil

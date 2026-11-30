@@ -9,7 +9,6 @@
 
 import { BigIntType } from '@mikro-orm/core';
 import {
-	Check,
 	Entity,
 	Enum,
 	Index,
@@ -18,7 +17,6 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { ENCRYPTION_ENVELOPE_VERSION } from '../../infra/encryption/constants/encryption.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { Volume } from './volume.entity';
@@ -31,10 +29,6 @@ import { Volume } from './volume.entity';
 @Index({
 	name: 'IDX_volume_backup_sandbox_state',
 	properties: ['sandboxId', 'state'],
-})
-@Check({
-	name: 'CHK_volume_backup_data_key_envelope_version',
-	expression: `"dataKeyEnvelopeVersion" = ${ENCRYPTION_ENVELOPE_VERSION}`,
 })
 export class VolumeBackup {
 	@PrimaryKey({
@@ -122,14 +116,6 @@ export class VolumeBackup {
 		fieldName: 'dataKeyCiphertext',
 	})
 	dataKeyCiphertext: string;
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'dataKeyEnvelopeVersion',
-		default: ENCRYPTION_ENVELOPE_VERSION,
-	})
-	dataKeyEnvelopeVersion = ENCRYPTION_ENVELOPE_VERSION;
 
 	@Enum({
 		items: () => VolumeBackupState,

@@ -8,6 +8,7 @@
  */
 
 import { type Address, isAddressEqual, zeroAddress } from 'viem';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';
 import { EscrowBucket } from '../../enums/escrow-bucket.enum';
 import type {
@@ -15,7 +16,7 @@ import type {
 	ProjectedEscrowEvent,
 } from '../../types/escrow.types';
 import { accountBlocked } from './account-block.util';
-import { microUsd, minBigInt } from './escrow-amount.util';
+import { microUsd } from './escrow-amount.util';
 
 type AmountFields<Entity> = {
 	[Field in keyof Entity]: Entity[Field] extends string ? Field : never;

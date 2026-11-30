@@ -8,11 +8,11 @@
  */
 
 import type { HostPayout } from '@snapflow/api-client';
+import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
 import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount } from '#lib/utils/usd.ts';
 
 const MONTHS_PER_YEAR = 12;
-const MONTH_DIGITS = 2;
 const LAST_MILLISECOND = 1;
 const CSV_LINE_SEPARATOR = '\r\n';
 const CSV_FIELD_SEPARATOR = ',';
@@ -90,8 +90,8 @@ export function statementMonthRange(value: StatementMonth): {
 }
 
 export function statementFilename(value: StatementMonth): string {
-	const month = String(value.month + 1).padStart(MONTH_DIGITS, '0');
-	return `snapflow-earnings-${value.year}-${month}.csv`;
+	const month = monthKey(new Date(Date.UTC(value.year, value.month)));
+	return `snapflow-earnings-${month}.csv`;
 }
 
 function csvField(value: string): string {

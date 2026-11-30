@@ -19,44 +19,14 @@ import (
 	"errors"
 	"log/slog"
 	"net"
-	"net/netip"
 	"sync"
 )
 
 type tlsAdmissionListener struct {
 	net.Listener
-	tlsConfig *tls.Config
-	slots     chan struct{}
-	maxPerIP  int
-
-	mu           sync.Mutex
-	perIP        map[netip.Addr]int
+	tlsConfig    *tls.Config
+	handshakes   *handshakeLimiter
 	reservations sync.Map
-}
-
-type tlsAdmissionReservation struct {
-	listener *tlsAdmissionListener
-	ip       netip.Addr
-	once     sync.Once
-}
-
-func newTLSAdmissionListener(
-	listener net.Listener,
-	tlsConfig *tls.Config,
-	maxConcurrent int,
-	maxPerIP int,
-) (*tlsAdmissionListener, error) {
-	if listener == nil || tlsConfig == nil ||
-		maxConcurrent < 1 || maxPerIP < 1 || maxPerIP > maxConcurrent {
-		return nil, errors.New("invalid fallback TLS admission settings")
-	}
-	return &tlsAdmissionListener{
-		Listener:  listener,
-		tlsConfig: tlsConfig,
-		slots:     make(chan struct{}, maxConcurrent),
-		maxPerIP:  maxPerIP,
-		perIP:     make(map[netip.Addr]int),
-	}, nil
 }
 
 func (listener *tlsAdmissionListener) Accept() (net.Conn, error) {
@@ -65,83 +35,28 @@ func (listener *tlsAdmissionListener) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		ip, err := tlsSourceIP(connection.RemoteAddr())
+		slot, err := listener.handshakes.reserve(connection.RemoteAddr().String())
 		if err != nil {
-			closeTLSAdmissionConnection(connection, "invalid source address")
-			continue
-		}
-		reservation, accepted := listener.reserve(ip)
-		if !accepted {
-			closeTLSAdmissionConnection(connection, "handshake capacity reached")
+			closeRejectedConnection(connection, err)
 			continue
 		}
 		secured := tls.Server(connection, listener.tlsConfig)
-		listener.reservations.Store(secured, reservation)
+		listener.reservations.Store(secured, slot)
 		return secured, nil
 	}
 }
 
-func (listener *tlsAdmissionListener) reserve(
-	ip netip.Addr,
-) (*tlsAdmissionReservation, bool) {
-	listener.mu.Lock()
-	defer listener.mu.Unlock()
-	if listener.perIP[ip] >= listener.maxPerIP {
-		return nil, false
-	}
-	select {
-	case listener.slots <- struct{}{}:
-		listener.perIP[ip]++
-		return &tlsAdmissionReservation{listener: listener, ip: ip}, true
-	default:
-		return nil, false
-	}
-}
-
 func (listener *tlsAdmissionListener) release(connection net.Conn) {
-	value, exists := listener.reservations.LoadAndDelete(connection)
-	if !exists {
+	value, held := listener.reservations.LoadAndDelete(connection)
+	if !held {
 		return
 	}
-	reservation, valid := value.(*tlsAdmissionReservation)
-	if valid {
-		reservation.release()
+	if slot, valid := value.(*handshakeSlot); valid {
+		slot.release()
 	}
 }
 
-func (reservation *tlsAdmissionReservation) release() {
-	if reservation == nil || reservation.listener == nil {
-		return
-	}
-	reservation.once.Do(func() {
-		listener := reservation.listener
-		listener.mu.Lock()
-		if count := listener.perIP[reservation.ip]; count <= 1 {
-			delete(listener.perIP, reservation.ip)
-		} else {
-			listener.perIP[reservation.ip] = count - 1
-		}
-		<-listener.slots
-		listener.mu.Unlock()
-	})
-}
-
-func tlsSourceIP(address net.Addr) (netip.Addr, error) {
-	if address == nil {
-		return netip.Addr{}, errors.New("source address is required")
-	}
-	host, _, err := net.SplitHostPort(address.String())
-	if err != nil {
-		return netip.Addr{}, err
-	}
-	ip, err := netip.ParseAddr(host)
-	if err != nil {
-		return netip.Addr{}, err
-	}
-	return ip.Unmap(), nil
-}
-
-func closeTLSAdmissionConnection(connection net.Conn, reason string) {
+func closeRejectedConnection(connection net.Conn, reason error) {
 	if err := connection.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 		slog.Debug(
 			"rejected fallback TLS connection did not close cleanly",

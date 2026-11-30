@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/snapflowio/snapflow/internal/network/control"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -36,9 +37,9 @@ func (store *Store) reportInventory(ctx context.Context) error {
 	if err != nil || !ready {
 		return err
 	}
-	requestContext, cancel := context.WithTimeout(ctx, store.requestTimeout)
+	requestContext, cancel := context.WithTimeout(ctx, control.RequestTimeout)
 	defer cancel()
-	return store.control.ReportInventory(requestContext, inventory)
+	return reportInventory(requestContext, store.client, inventory)
 }
 
 func (store *Store) Inventory() (*machinev1alpha1.MachineSnapshotInventory, bool, error) {

@@ -8,6 +8,7 @@
 package manager
 
 import (
+	"log/slog"
 	"sync"
 
 	"github.com/snapflowio/snapshot-manager/internal/buildcache"
@@ -21,16 +22,10 @@ const (
 	garbageComponentName    = "registry garbage collector"
 )
 
-func assemble(config Config, configured options) (componentSet, error) {
+func assemble(config Config, logger *slog.Logger, version string) (componentSet, error) {
 	var components componentSet
 	writes := &sync.RWMutex{}
-	registryServer, err := registry.New(
-		config.Registry,
-		registry.WithLogger(configured.logger),
-		registry.WithLogLevel(config.LogLevel),
-		registry.WithVersion(configured.version),
-		registry.WithWriteGate(writes),
-	)
+	registryServer, err := registry.New(config.Registry, logger, version, writes)
 	if err != nil {
 		return nil, err
 	}
@@ -39,15 +34,7 @@ func assemble(config Config, configured options) (componentSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	janitor, err := buildcache.New(storage, writes, buildcache.WithLogger(configured.logger))
-	if err != nil {
-		return nil, err
-	}
-	components.register(buildCacheComponentName, janitor)
-	collector, err := garbage.New(storage, writes, config.Garbage, garbage.WithLogger(configured.logger))
-	if err != nil {
-		return nil, err
-	}
-	components.register(garbageComponentName, collector)
+	components.register(buildCacheComponentName, buildcache.New(storage, writes, logger))
+	components.register(garbageComponentName, garbage.New(storage, writes, config.Garbage, logger))
 	return components, nil
 }

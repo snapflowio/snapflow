@@ -24,12 +24,10 @@ type Config struct {
 	HTTPSecret   string
 	DrainTimeout time.Duration
 	Storage      Storage
-	TLS          TLS
 }
 
 type Auth struct {
-	JWKSURL        string
-	DeniedSubjects []string
+	JWKSURL string
 }
 
 type Storage struct {
@@ -37,11 +35,6 @@ type Storage struct {
 	S3Region         string
 	S3Bucket         string
 	S3RegionEndpoint string
-}
-
-type TLS struct {
-	Certificate string
-	Key         string
 }
 
 func (storage Storage) Driver() string {
@@ -57,8 +50,4 @@ func (storage Storage) S3Configured() bool {
 
 func (storage Storage) DirectUploads() bool {
 	return storage.Driver() == StorageDriverS3 && objectcredential.Supports(storage.S3RegionEndpoint)
-}
-
-func (tls TLS) Enabled() bool {
-	return tls.Certificate != ""
 }

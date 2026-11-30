@@ -8,6 +8,7 @@
  */
 
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 
 export function chainSeconds(date: Date): bigint {
@@ -24,20 +25,4 @@ export function secondsUntil(
 
 export function microUsd(value: string): bigint {
 	return MicroUsd.parse(value).toBigInt();
-}
-
-export function minBigInt(first: bigint, ...rest: bigint[]): bigint {
-	return rest.reduce(
-		// biome-ignore lint/complexity/useMathMinMax: bigint operands, which Math.min and Math.max reject
-		(lowest, value) => (value < lowest ? value : lowest),
-		first
-	);
-}
-
-export function maxBigInt(first: bigint, ...rest: bigint[]): bigint {
-	return rest.reduce(
-		// biome-ignore lint/complexity/useMathMinMax: bigint operands, which Math.min and Math.max reject
-		(highest, value) => (value > highest ? value : highest),
-		first
-	);
 }

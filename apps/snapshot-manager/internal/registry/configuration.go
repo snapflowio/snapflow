@@ -8,7 +8,6 @@
 package registry
 
 import (
-	"log/slog"
 	"maps"
 	"net/http"
 	"path/filepath"
@@ -19,7 +18,6 @@ import (
 
 const (
 	registryConfigVersion = "0.1"
-	logFormatterText      = "text"
 	catalogMaxEntries     = 1000
 
 	storageKeyDelete          = "delete"
@@ -44,16 +42,11 @@ const (
 	dockerHubRemoteURL  = "https://registry-1.docker.io"
 )
 
-func distributionConfiguration(cfg Config, logLevel slog.Level, verifier *access.Verifier) (*configuration.Configuration, error) {
+func distributionConfiguration(cfg Config, verifier *access.Verifier) (*configuration.Configuration, error) {
 	builder := newConfigurationBuilder()
 	builder.withAddr(cfg.Addr)
-	builder.withLogLevel(registryLogLevel(logLevel))
 	builder.withRegistryStorage(cfg.Storage)
 	builder.withAccessControl(verifier)
-
-	if cfg.TLS.Enabled() {
-		builder.withTLS(cfg.TLS.Certificate, cfg.TLS.Key)
-	}
 
 	if cfg.HTTPSecret != "" {
 		builder.withHTTPSecret(cfg.HTTPSecret)
@@ -62,9 +55,8 @@ func distributionConfiguration(cfg Config, logLevel slog.Level, verifier *access
 	return builder.build()
 }
 
-func mirrorConfiguration(cfg Config, logLevel slog.Level, verifier *access.Verifier) (*configuration.Configuration, error) {
+func mirrorConfiguration(cfg Config, verifier *access.Verifier) (*configuration.Configuration, error) {
 	builder := newConfigurationBuilder()
-	builder.withLogLevel(registryLogLevel(logLevel))
 	builder.withCache(blobDescriptorCache)
 	builder.withMirrorAccessControl(verifier)
 	builder.withProxy(dockerHubRemoteURL)
@@ -102,9 +94,6 @@ func newConfigurationBuilder() *configurationBuilder {
 	return &configurationBuilder{
 		config: &configuration.Configuration{
 			Version: registryConfigVersion,
-			Log: configuration.Log{
-				Formatter: logFormatterText,
-			},
 			HTTP: configuration.HTTP{
 				Headers: http.Header{
 					headerContentTypeOptions: []string{contentTypeOptionsNoSniff},
@@ -137,17 +126,6 @@ func (cb *configurationBuilder) withS3Storage(region, bucket string, params conf
 
 func (cb *configurationBuilder) withAddr(addr string) {
 	cb.config.HTTP.Addr = addr
-}
-
-func (cb *configurationBuilder) withLogLevel(level string) {
-	cb.config.Log.Level = configuration.Loglevel(level)
-}
-
-func (cb *configurationBuilder) withTLS(certFile, keyFile string) {
-	cb.config.HTTP.TLS = configuration.TLS{
-		Certificate: certFile,
-		Key:         keyFile,
-	}
 }
 
 func (cb *configurationBuilder) withAccessControl(verifier *access.Verifier) {

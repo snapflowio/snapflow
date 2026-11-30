@@ -10,7 +10,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryImageCleanupService } from '../../../docker-registry/services/docker-registry-image-cleanup.service';
+import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
+import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
+import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../../machine/constants/machine-snapshot.constants';
 import { Machine } from '../../../machine/entities/machine.entity';
@@ -42,17 +45,19 @@ export class SnapshotPublicationService {
 
 	constructor(
 		private readonly snapshotRepository: SnapshotRepository,
-		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly registrySources: DockerRegistrySourceService,
+		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
+		private readonly registryLookup: DockerRegistryLookupService,
+		private readonly registryImages: DockerRegistryImageCleanupService,
 		private readonly machineJobDispatch: MachineJobDispatchService
 	) {}
 
 	async inspect(snapshot: Snapshot, machine: Machine): Promise<boolean> {
-		const registry = await this.dockerRegistryService.findRegistryByImageName(
+		const registry = await this.registrySources.findRegistryByImageName(
 			snapshot.imageName,
 			snapshot.organizationId ?? undefined
 		);
-		const internalRegistry =
-			this.dockerRegistryService.getAvailableInternalRegistry();
+		const internalRegistry = this.snapshotManagerRegistry.internal();
 		const inspected = await this.machineJobDispatch.inspectSnapshotInRegistry(
 			machine,
 			ImageReference.parse(snapshot.imageName).toString(),
@@ -69,16 +74,16 @@ export class SnapshotPublicationService {
 		}
 		const sourceRef = snapshot.imageName.trim() || snapshot.ref;
 		const sourceRegistry =
-			(await this.dockerRegistryService.findSourceRegistryBySnapshotImageName(
+			(await this.registrySources.findSourceRegistryBySnapshotImageName(
 				sourceRef,
 				snapshot.organizationId ?? undefined
-			)) ?? (await this.dockerRegistryService.getDefaultDockerHubRegistry());
+			)) ?? (await this.registryLookup.getDefaultDockerHubRegistry());
 		await this.machineJobDispatch.publishSnapshot(
 			machine,
 			sourceRef,
 			sourceRegistry ?? undefined,
 			snapshot.ref,
-			this.dockerRegistryService.getAvailableInternalRegistry()
+			this.snapshotManagerRegistry.internal()
 		);
 	}
 
@@ -89,7 +94,7 @@ export class SnapshotPublicationService {
 			throw new Error(`Snapshot ${snapshot.id} has no build definition`);
 		}
 		const sourceRegistries =
-			await this.dockerRegistryService.getSourceRegistriesForDockerfile(
+			await this.registrySources.getSourceRegistriesForDockerfile(
 				dockerfileContent,
 				organizationId
 			);
@@ -97,9 +102,9 @@ export class SnapshotPublicationService {
 			machine,
 			snapshot.buildInfo,
 			organizationId,
-			this.dockerRegistryService.getBuildCacheRegistry(organizationId),
+			this.registrySources.getBuildCacheRegistry(organizationId),
 			sourceRegistries.length > 0 ? sourceRegistries : undefined,
-			this.dockerRegistryService.getAvailableInternalRegistry(),
+			this.snapshotManagerRegistry.internal(),
 			true
 		);
 	}
@@ -129,7 +134,6 @@ export class SnapshotPublicationService {
 					errorReason:
 						'The published image does not match the inspected image; create the snapshot again',
 				},
-				entity: snapshot,
 			});
 			this.logger.warn(
 				`Snapshot ${snapshot.id} was published as ${image.hash}, not as ${snapshot.ref}`
@@ -148,7 +152,6 @@ export class SnapshotPublicationService {
 		if (Object.keys(updateData).length > 0) {
 			await this.snapshotRepository.update(snapshot.id, {
 				updateData,
-				entity: snapshot,
 			});
 		}
 		return updateData.state !== SnapshotState.ERROR;
@@ -157,12 +160,12 @@ export class SnapshotPublicationService {
 	private async releasePushedSource(snapshot: Snapshot): Promise<void> {
 		if (!snapshot.organizationId) return;
 		try {
-			const pushRegistry = this.dockerRegistryService.findPushedImageRegistry(
+			const pushRegistry = this.registrySources.findPushedImageRegistry(
 				snapshot.imageName,
 				snapshot.organizationId
 			);
 			if (pushRegistry) {
-				await this.dockerRegistryService.deleteImageFromRegistry(
+				await this.registryImages.deleteImageFromRegistry(
 					snapshot.imageName,
 					pushRegistry
 				);

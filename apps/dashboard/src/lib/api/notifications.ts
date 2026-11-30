@@ -7,18 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	Machine,
-	Sandbox,
-	SnapshotDto,
-	VolumeDto,
-} from '@snapflow/api-client';
+import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
 import {
 	getAllSnapshotsQueryKey,
 	getMachineByIdQueryKey,
 	getSandboxQueryKey,
 	getSnapshotQueryKey,
-	getVolumeQueryKey,
 	listMachinesQueryKey,
 	listSandboxesQueryKey,
 	listVolumesQueryKey,
@@ -34,10 +28,7 @@ export const notificationQueryKeys = {
 		getAllSnapshotsQueryKey(),
 		getSnapshotQueryKey({ path: { id: snapshot.id } }),
 	],
-	volume: (volume: VolumeDto): readonly QueryKey[] => [
-		listVolumesQueryKey(),
-		getVolumeQueryKey({ path: { volumeId: volume.id } }),
-	],
+	volume: (): readonly QueryKey[] => [listVolumesQueryKey()],
 	machine: (machine: Machine): readonly QueryKey[] => [
 		listMachinesQueryKey(),
 		getMachineByIdQueryKey({ path: { id: machine.id } }),

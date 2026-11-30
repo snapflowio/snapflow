@@ -76,9 +76,3 @@ export function apiFieldErrors<Field extends string>(
 	}
 	return errors;
 }
-
-export function hasApiFieldErrors<Field extends string>(
-	errors: ApiFieldErrors<Field>
-): boolean {
-	return Object.keys(errors).length > 0;
-}

@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { SandboxBillableUsage } from '../../../usage/entities/sandbox-billable-usage.entity';
 import type { SandboxUsagePeriod } from '../../../usage/entities/sandbox-usage-period.entity';
@@ -119,7 +119,7 @@ export class BillingLineItemService {
 		}
 		const line = manager.create(BillingLineItem, {
 			...values,
-			id: v4(),
+			id: randomUUID(),
 			createdAt: await databaseNow(manager),
 		});
 		manager.persist(line);

@@ -24,7 +24,6 @@ import { BETTER_AUTH } from './auth/better-auth/better-auth.provider';
 import { AUTH_BASE_PATH } from './auth/constants/auth-paths.constants';
 import { API_GLOBAL_PREFIX } from './common/constants/api-path.constants';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { ContentTypeInterceptor } from './common/interceptors/content-type.interceptor';
 import { errorMessage } from './common/utils/error/error.util';
 import { ProcessRole } from './config/enums/process-role.enum';
 import { TypedConfigService } from './config/services/typed-config.service';
@@ -83,7 +82,6 @@ export async function bootstrap() {
 
 	app.useGlobalFilters(new AllExceptionsFilter());
 	app.useGlobalInterceptors(new LoggerErrorInterceptor());
-	app.useGlobalInterceptors(new ContentTypeInterceptor());
 	app.useGlobalInterceptors(app.get(AuditInterceptor));
 	app.useGlobalPipes(
 		new ValidationPipe({

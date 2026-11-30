@@ -14,7 +14,6 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
 import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
@@ -41,17 +40,7 @@ const NON_NEGATIVE_COLUMNS = [
 	'maxCpuPerSandbox',
 	'maxMemoryPerSandbox',
 	'maxDiskPerSandbox',
-	'listingMinimumDownlinkMbps',
-	'listingMinimumUplinkMbps',
-	'listingMinimumDiskRandomReadIops',
-	'listingMinimumDiskSequentialMibps',
-	'verifiedMinimumListedDays',
-	'verifiedMinimumUptimeBasisPoints',
-	'verifiedMinimumSpotChecks',
-	'spotCheckIntervalHoursCommunity',
-	'spotCheckIntervalHoursVerified',
 	'spotCheckMonthlyBudgetCents',
-	'spotCheckToleranceBasisPoints',
 	'settlementConfirmations',
 	'largeDepositConfirmations',
 	'largeDepositThresholdCents',
@@ -74,11 +63,6 @@ const POSITIVE_COLUMNS = [
 	'walletFeeCapBasisPoints',
 	'archiveAfterMachineOfflineMinutes',
 	'fundsStopMarginMinutes',
-] as const;
-
-const BASIS_POINTS_COLUMNS = [
-	'verifiedMinimumUptimeBasisPoints',
-	'spotCheckToleranceBasisPoints',
 ] as const;
 
 const BOUNDED_COLUMNS = [
@@ -112,12 +96,6 @@ const booleanColumn = (fieldName: string) =>
 	name: 'CHK_settings_positive',
 	expression: POSITIVE_COLUMNS.map(
 		(column) => `"${column}" >= ${SETTINGS_POSITIVE_MINIMUM}`
-	).join(' and '),
-})
-@Check({
-	name: 'CHK_settings_basis_points',
-	expression: BASIS_POINTS_COLUMNS.map(
-		(column) => `"${column}" <= ${BASIS_POINTS_SCALE}`
 	).join(' and '),
 })
 @Check({
@@ -229,38 +207,8 @@ export class Settings {
 	@Property(integerColumn('exposureCeilingHostCents'))
 	exposureCeilingHostCents: number;
 
-	@Property(integerColumn('listingMinimumDownlinkMbps'))
-	listingMinimumDownlinkMbps: number;
-
-	@Property(integerColumn('listingMinimumUplinkMbps'))
-	listingMinimumUplinkMbps: number;
-
-	@Property(integerColumn('listingMinimumDiskRandomReadIops'))
-	listingMinimumDiskRandomReadIops: number;
-
-	@Property(integerColumn('listingMinimumDiskSequentialMibps'))
-	listingMinimumDiskSequentialMibps: number;
-
-	@Property(integerColumn('verifiedMinimumListedDays'))
-	verifiedMinimumListedDays: number;
-
-	@Property(integerColumn('verifiedMinimumUptimeBasisPoints'))
-	verifiedMinimumUptimeBasisPoints: number;
-
-	@Property(integerColumn('verifiedMinimumSpotChecks'))
-	verifiedMinimumSpotChecks: number;
-
-	@Property(integerColumn('spotCheckIntervalHoursCommunity'))
-	spotCheckIntervalHoursCommunity: number;
-
-	@Property(integerColumn('spotCheckIntervalHoursVerified'))
-	spotCheckIntervalHoursVerified: number;
-
 	@Property(integerColumn('spotCheckMonthlyBudgetCents'))
 	spotCheckMonthlyBudgetCents: number;
-
-	@Property(integerColumn('spotCheckToleranceBasisPoints'))
-	spotCheckToleranceBasisPoints: number;
 
 	@ManyToOne({
 		entity: () => Organization,

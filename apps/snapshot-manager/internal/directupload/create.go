@@ -19,6 +19,7 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapshot-manager/internal/access"
 	"github.com/snapflowio/snapshot-manager/internal/objectcredential"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 const (
@@ -114,9 +115,11 @@ func credentialTTL(size int64) time.Duration {
 func (service *Service) linkExisting(ctx context.Context, requested blobRequest) (bool, error) {
 	service.config.Gate.RLock()
 	defer service.config.Gate.RUnlock()
-	present, err := service.exists(ctx, blobDataPath(requested.digest))
-	if err != nil || !present {
-		return false, err
+	for _, required := range []string{registrystore.LayerLinkPath(requested.repository, requested.digest), registrystore.BlobDataPath(requested.digest)} {
+		present, err := service.exists(ctx, required)
+		if err != nil || !present {
+			return false, err
+		}
 	}
 	return true, service.writeLink(ctx, requested.repository, requested.digest)
 }

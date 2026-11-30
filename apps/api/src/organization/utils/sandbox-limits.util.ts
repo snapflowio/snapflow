@@ -8,11 +8,11 @@
  */
 
 import type { OrganizationQuotaDto } from '../dto/organization-quota.dto';
-import type { OrganizationLimits } from '../entities/organization-limits.entity';
+import type { EffectiveOrganizationLimits } from '../types/organization-limits.types';
 
 export function getEffectivePerSandboxLimits(
 	organizationLimits: Pick<
-		OrganizationLimits,
+		EffectiveOrganizationLimits,
 		'maxCpuPerSandbox' | 'maxMemoryPerSandbox' | 'maxDiskPerSandbox'
 	>,
 	quota: OrganizationQuotaDto | null | undefined,

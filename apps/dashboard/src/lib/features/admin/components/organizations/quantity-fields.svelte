@@ -19,9 +19,14 @@ import type { QuantityForm } from '#lib/features/admin/lib/quantity-form.svelte.
 interface QuantityFieldsProps {
 	id: string;
 	quantityForm: QuantityForm;
+	fields?: QuantityForm['fields'];
 }
 
-let { id, quantityForm }: QuantityFieldsProps = $props();
+let {
+	id,
+	quantityForm,
+	fields = quantityForm.fields,
+}: QuantityFieldsProps = $props();
 
 const NO_LIMIT_PLACEHOLDER = 'No limit';
 
@@ -34,7 +39,7 @@ const form = $derived(quantityForm.form);
 	class={ADMIN_SETTINGS_GROUP_CLASS}
 	onsubmit={formSubmitHandler(form)}
 >
-	{#each quantityForm.fields as quantity (quantity.name)}
+	{#each fields as quantity (quantity.name)}
 		<form.Field name={quantity.name}>
 			{#snippet children(field)}
 				{const inputId = $derived(`${id}-${quantity.name}`)}

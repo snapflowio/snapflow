@@ -127,8 +127,9 @@ func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error)
 		return nil, err
 	}
 	acknowledgementContext, cancelAcknowledgement := context.WithTimeout(ctx, tunnelControlTimeout)
-	err = tunnel.manager.control.AcknowledgeBinding(
+	err = acknowledgeBinding(
 		acknowledgementContext,
+		tunnel.manager.client,
 		tunnel.binding,
 		connectionID,
 		carrier,

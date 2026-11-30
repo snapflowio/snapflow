@@ -23,7 +23,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/socketdial"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
@@ -34,12 +33,6 @@ const guestServiceReadinessTimeout = 15 * time.Second
 const guestConsoleTailBytes = 2048
 
 func (b *Backend) waitForGuestServicesReady(ctx context.Context, metadata state.InstanceMetadata) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationToolboxReady, func() error {
-		return b.waitForGuestServicesReadyPhase(ctx, metadata)
-	})
-}
-
-func (b *Backend) waitForGuestServicesReadyPhase(ctx context.Context, metadata state.InstanceMetadata) error {
 	services := healthCheckedServices(metadata.GuestServices)
 	if len(services) == 0 {
 		return nil

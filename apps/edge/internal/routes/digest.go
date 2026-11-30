@@ -11,14 +11,11 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
-	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
-
-const javaScriptISOTime = "2006-01-02T15:04:05.000Z"
 
 type routeSnapshotDigestDocument struct {
 	EdgeID                string                 `json:"edgeId"`
@@ -114,7 +111,7 @@ type udpPolicyDigest struct {
 }
 
 func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshotDto) error {
-	digest, err := SnapshotDigest(input)
+	digest, err := snapshotDigest(input)
 	if err != nil {
 		return fmt.Errorf("calculate Edge route snapshot digest: %w", err)
 	}
@@ -124,7 +121,7 @@ func validateRouteSnapshotDigest(input *apiclient.EdgeRouteSnapshotDto) error {
 	return nil
 }
 
-func SnapshotDigest(
+func snapshotDigest(
 	input *apiclient.EdgeRouteSnapshotDto,
 ) (string, error) {
 	document, err := routeSnapshotDigestDocumentFor(input)
@@ -142,8 +139,8 @@ func routeSnapshotDigestDocumentFor(
 	}
 	document := routeSnapshotDigestDocument{
 		EdgeID: input.EdgeId.String(), EdgeSessionGeneration: input.EdgeSessionGeneration,
-		Version: input.Version, GeneratedAt: isoTime(input.GeneratedAt),
-		ExpiresAt:             isoTime(input.ExpiresAt),
+		Version: input.Version, GeneratedAt: canonicaljson.ISOTime(input.GeneratedAt),
+		ExpiresAt:             canonicaljson.ISOTime(input.ExpiresAt),
 		TrustedHTTPProxyCIDRs: input.TrustedHttpProxyCidrs,
 		MachineBindings:       make([]machineBindingDigest, len(input.MachineBindings)),
 		HTTPRoutes:            make([]httpRouteDigest, len(input.HttpRoutes)),
@@ -154,7 +151,7 @@ func routeSnapshotDigestDocumentFor(
 		document.MachineBindings[index] = machineBindingDigest{
 			MachineID: binding.MachineId.String(), MachineSessionGeneration: binding.MachineSessionGeneration,
 			BindingID: binding.BindingId.String(), BindingRevision: binding.BindingRevision,
-			BindingDigest: binding.BindingDigest, LeaseExpiresAt: isoTime(binding.LeaseExpiresAt),
+			BindingDigest: binding.BindingDigest, LeaseExpiresAt: canonicaljson.ISOTime(binding.LeaseExpiresAt),
 		}
 	}
 	for index := range input.HttpRoutes {
@@ -214,10 +211,6 @@ func baseDigest(route routeInput) baseRouteDigest {
 		ExposureGeneration: route.ExposureGeneration, SandboxID: route.SandboxID,
 		ExposureID: route.ExposureID.String(), ExposureName: route.ExposureName,
 		PublicHost: route.PublicHost, TargetHost: route.TargetHost,
-		TargetPort: route.TargetPort, LeaseExpiresAt: isoTime(route.LeaseExpiresAt),
+		TargetPort: route.TargetPort, LeaseExpiresAt: canonicaljson.ISOTime(route.LeaseExpiresAt),
 	}
-}
-
-func isoTime(value time.Time) string {
-	return value.UTC().Format(javaScriptISOTime)
 }

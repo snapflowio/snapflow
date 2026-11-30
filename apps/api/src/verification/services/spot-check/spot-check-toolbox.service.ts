@@ -141,8 +141,7 @@ export class SpotCheckToolboxService {
 			requester,
 			sandboxId,
 			exposure.id,
-			{ sessionLifetimeSeconds: SPOT_CHECK.TOOLBOX_SESSION_SECONDS },
-			true
+			{ sessionLifetimeSeconds: SPOT_CHECK.TOOLBOX_SESSION_SECONDS }
 		);
 		return {
 			baseUrl: new URL(grant.url).origin,

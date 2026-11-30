@@ -11,7 +11,7 @@
 import type { Snippet } from 'svelte';
 import type { ClassValue } from 'svelte/elements';
 import type { HeaderAction } from './header-actions.ts';
-import type { PageBack, PageTitleSize } from './page-header-bar.svelte';
+import type { PageBack } from './page-header-bar.svelte';
 import type { PageWidth } from './page-layout.ts';
 
 interface PageColumnProps {
@@ -20,7 +20,6 @@ interface PageColumnProps {
 	wide?: boolean;
 	width?: PageWidth;
 	title?: string;
-	titleSize?: PageTitleSize;
 	info?: string;
 	back?: PageBack;
 	leading?: Snippet;
@@ -51,7 +50,6 @@ let {
 	wide = false,
 	width = 'page',
 	title,
-	titleSize,
 	info,
 	back,
 	leading,
@@ -73,7 +71,6 @@ const hasHeader = $derived(
 		{#if hasHeader}
 			<PageHeaderBar
 				{title}
-				{titleSize}
 				{info}
 				{back}
 				{leading}

@@ -12,9 +12,9 @@ import "github.com/snapflowio/guest/internal/childreap"
 type GitStatus struct {
 	CurrentBranch   string        `json:"currentBranch" validate:"required"`
 	Files           []*FileStatus `json:"fileStatus" validate:"required"`
-	BranchPublished bool          `json:"branchPublished" validate:"optional"`
-	Ahead           int           `json:"ahead" validate:"optional"`
-	Behind          int           `json:"behind" validate:"optional"`
+	BranchPublished bool          `json:"branchPublished"`
+	Ahead           int           `json:"ahead"`
+	Behind          int           `json:"behind"`
 } // @name GitStatus
 
 type FileStatus struct {

@@ -8,11 +8,16 @@
  */
 
 import { SandboxCapability, SandboxMode } from '@snapflow/api-client';
+import {
+	DurationStyle,
+	formatDuration,
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+	SECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
 
 const DISABLED_AUTO_STOP_INTERVAL = 0;
 const HALF_HOUR_MINUTES = 30;
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const FOUR_HOURS_IN_MINUTES = 240;
 const EIGHT_HOURS_IN_MINUTES = 480;
 const THREE_DAYS_IN_MINUTES = 4320;
@@ -59,7 +64,7 @@ export const MODE_OPTIONS = [
 	},
 ];
 
-export function formatDuration(
+export function durationOptionLabel(
 	value: string,
 	defaultLabel: string,
 	options: readonly { label: string; value: string }[]
@@ -67,7 +72,7 @@ export function formatDuration(
 	if (!value) return defaultLabel;
 	const preset = options.find((option) => option.value === value);
 	if (preset) return preset.label.replace(' (default)', '');
-	return `${value} ${value === '1' ? 'minute' : 'minutes'}`;
+	return formatDuration(Number(value) * SECONDS_PER_MINUTE, DurationStyle.Long);
 }
 
 const SANDBOX_CAPABILITY_LABELS: Record<SandboxCapability, string> = {

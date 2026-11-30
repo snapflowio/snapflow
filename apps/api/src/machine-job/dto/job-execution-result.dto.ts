@@ -14,11 +14,11 @@ import {
 	IsEnum,
 	IsIn,
 	IsInt,
-	IsObject,
 	IsOptional,
 	IsString,
 	MaxLength,
 } from 'class-validator';
+import { IsBoundedRecord } from '../../common/validators/is-bounded-record.validator';
 import {
 	JOB_EXECUTION_OUTCOME,
 	JOB_EXECUTION_RESULT_SCHEMA_VERSION,
@@ -29,6 +29,17 @@ import {
 } from '../../machine/constants/machine-reliability.constants';
 import { JobErrorCode } from '../enums/job-error-code.enum';
 import type { JobExecutionResult } from '../types/job-execution-result.types';
+
+function isTimingValue(value: unknown): boolean {
+	return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isEvidenceValue(value: unknown): boolean {
+	return typeof value === 'string'
+		? value.length <= MACHINE_RELIABILITY_LIMITS.EVIDENCE_VALUE
+		: typeof value === 'boolean' ||
+				(typeof value === 'number' && Number.isFinite(value));
+}
 
 export class JobExecutionResultDto implements JobExecutionResult {
 	@ApiProperty({ type: Number, example: JOB_EXECUTION_RESULT_SCHEMA_VERSION })
@@ -70,11 +81,19 @@ export class JobExecutionResultDto implements JobExecutionResult {
 
 	@ApiPropertyOptional({ type: 'object', additionalProperties: true })
 	@IsOptional()
-	@IsObject()
+	@IsBoundedRecord({
+		maxEntries: MACHINE_RELIABILITY_LIMITS.TIMING_FIELDS,
+		maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+		isValue: isTimingValue,
+	})
 	timingsMs?: Record<string, number>;
 
 	@ApiPropertyOptional({ type: 'object', additionalProperties: true })
 	@IsOptional()
-	@IsObject()
+	@IsBoundedRecord({
+		maxEntries: MACHINE_RELIABILITY_LIMITS.EVIDENCE_FIELDS,
+		maxKeyLength: MACHINE_RELIABILITY_LIMITS.EVIDENCE_KEY,
+		isValue: isEvidenceValue,
+	})
 	evidence?: Record<string, string | number | boolean>;
 }

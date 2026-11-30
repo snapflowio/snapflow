@@ -297,23 +297,24 @@ export function TermsPage() {
 			<p>
 				{SITE_CONFIG.NAME} bills usage on a per-second metered basis against
 				Customer&apos;s Balance. Customer funds usage in advance by depositing
-				USDC into the Escrow, with a minimum deposit of $5. The Escrow is
-				non-custodial: {SITE_CONFIG.NAME} does not hold Customer&apos;s funds,
-				and amounts leave the Balance only as payment for metered usage or as a
-				withdrawal by Customer. Prices are shown in US dollars and settled in
-				USDC at one USDC per US dollar. Fees charged by exchanges or other third
-				parties for acquiring or sending USDC are Customer&apos;s
-				responsibility.
+				USDC into the Escrow, with a minimum deposit of $
+				{PRICING.MINIMUM_DEPOSIT_USD}. The Escrow is non-custodial:{' '}
+				{SITE_CONFIG.NAME} does not hold Customer&apos;s funds, and amounts
+				leave the Balance only as payment for metered usage or as a withdrawal
+				by Customer. Prices are shown in US dollars and settled in USDC at one
+				USDC per US dollar. Fees charged by exchanges or other third parties for
+				acquiring or sending USDC are Customer&apos;s responsibility.
 			</p>
 
 			<p>
 				Charges for compute and Host disk are paid to the Host in USDC to a
-				wallet the Host controls, once the amount owed reaches $10 or earlier
-				when a settlement deadline approaches. The {SITE_CONFIG.NAME} fee and{' '}
-				{SITE_CONFIG.NAME} storage charges are paid to {SITE_CONFIG.NAME}. The
-				Balance never goes negative. A Sandbox starts only if the Balance covers
-				one hour of all usage that would then be running, and compute stops when
-				the Balance is nearly exhausted.
+				wallet the Host controls, once the amount owed reaches $
+				{PRICING.HOST_PAYOUT_MINIMUM_USD} or earlier when a settlement deadline
+				approaches. The {SITE_CONFIG.NAME} fee and {SITE_CONFIG.NAME} storage
+				charges are paid to {SITE_CONFIG.NAME}. The Balance never goes negative.
+				A Sandbox starts only if the Balance covers one hour of all usage that
+				would then be running, and compute stops when the Balance is nearly
+				exhausted.
 			</p>
 
 			<h3 id="prices-and-metering">4.2 Prices and Metering</h3>
@@ -321,8 +322,8 @@ export function TermsPage() {
 			<p>
 				Each Host sets one hourly price for its machine. The price of a Sandbox
 				is the Host&apos;s price for the share of the machine the Sandbox
-				reserves, plus a {SITE_CONFIG.NAME} fee of 20% of that price, shown as
-				one hourly price. The following are charged:
+				reserves, plus a {SITE_CONFIG.NAME} fee of {PRICING.FEE_PERCENT}% of
+				that price, shown as one hourly price. The following are charged:
 			</p>
 
 			<ul>

@@ -74,11 +74,20 @@ func (daemon *Daemon) assemble(
 		{PhasePrepareSSHGateway, func() error { return daemon.prepareSSHGateway(preparationContext, prepared) }},
 		{PhasePrepareTunnels, func() error { return daemon.prepareTunnels(preparationContext, lifecycleContext, ready, prepared) }},
 		{PhasePrepareUsage, func() error { return daemon.prepareUsage(ready, prepared) }},
-		{PhasePrepareSnapshots, func() error { return daemon.prepareSnapshots(ready, prepared) }},
+		{PhasePrepareSnapshots, func() error {
+			daemon.prepareSnapshots(ready, prepared)
+			return nil
+		}},
 		{PhasePrepareConvergence, func() error { return daemon.prepareConvergence(ready, prepared) }},
 		{PhasePrepareSettlement, func() error { return daemon.prepareSettlement(preparationContext, ready, prepared) }},
-		{PhasePrepareHealth, func() error { return daemon.prepareHealth(prepared) }},
-		{PhasePrepareHost, func() error { return daemon.prepareHostSettings(ready, prepared) }},
+		{PhasePrepareHealth, func() error {
+			daemon.prepareHealth(prepared)
+			return nil
+		}},
+		{PhasePrepareHost, func() error {
+			daemon.prepareHostSettings(ready, prepared)
+			return nil
+		}},
 		{PhasePrepareExecutor, func() error { return daemon.prepareJobs(ready, prepared) }},
 		{PhasePrepareAPI, func() error { return daemon.prepareAPI(preparationContext, ready, prepared) }},
 	}
@@ -94,9 +103,7 @@ func (prepared *services) register(ready *foundation) {
 	prepared.dataplane.register("control policy", ready.policies)
 	prepared.dataplane.register("desired state", prepared.desiredState)
 	prepared.dataplane.register("Edge tunnels", prepared.tunnels)
-	if prepared.sshGateway != nil {
-		prepared.dataplane.register("SSH gateway", prepared.sshGateway)
-	}
+	prepared.dataplane.register("SSH gateway", prepared.sshGateway)
 	prepared.dataplane.register("Snapflow API", prepared.api)
 	prepared.dataplane.register("microVM supervision", prepared.engine)
 	prepared.dataplane.register("snapshot inventory", prepared.snapshots)

@@ -42,14 +42,11 @@ func softwarePaths(cfg *config.Config) []string {
 }
 
 func Uninstall(ctx context.Context, cfg UninstallConfig) (UninstallResult, error) {
-	if cfg.Config == nil || cfg.Service == nil || cfg.Log == nil {
-		return UninstallResult{}, errors.New("the Snapflow configuration, service manager, and log output are required")
-	}
 	if err := cfg.Service.Disable(ctx); err != nil {
 		return UninstallResult{}, fmt.Errorf("disable Snapflow services: %w", err)
 	}
 	result := UninstallResult{ServiceDisabled: true, Removed: []string{}}
-	removed, err := system.Remove(ctx, system.Config{Systemd: cfg.Service.systemd})
+	removed, err := system.Remove(ctx)
 	result.Removed = append(result.Removed, removed...)
 	if err != nil {
 		return result, err

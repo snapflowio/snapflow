@@ -16,6 +16,7 @@ import { TrackJobExecution } from '../../../../common/decorators/track-job-execu
 import { fullJitterBackoffMilliseconds } from '../../../../common/utils/concurrency/full-jitter-backoff.util';
 import { TrackedJobs } from '../../../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
+import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { SettingsService } from '../../../../settings/services/settings.service';
@@ -36,7 +37,6 @@ import {
 	type BlockRange,
 	nextBlockRange,
 } from '../../../utils/escrow/block-range.util';
-import { minBigInt } from '../../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 

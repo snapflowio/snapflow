@@ -12,21 +12,10 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/hostreport"
 )
 
-func (daemon *Daemon) prepareHostSettings(ready *foundation, prepared *services) error {
-	controlPlane, err := hostreport.NewControlPlane(daemon.client)
-	if err != nil {
-		return err
-	}
-	prepared.hostReports, err = hostreport.New(hostreport.Dependencies{
-		Control: controlPlane, Store: ready.database, Config: daemon.cfg, Logger: daemon.logger,
+func (daemon *Daemon) prepareHostSettings(ready *foundation, prepared *services) {
+	prepared.hostReports = hostreport.New(hostreport.Dependencies{
+		Client: daemon.client, Store: ready.database, Config: daemon.cfg,
 	})
-	if err != nil {
-		return err
-	}
-	prepared.abuseMonitor, err = abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, controlPlane, daemon.logger)
-	if err != nil {
-		return err
-	}
+	prepared.abuseMonitor = abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, daemon.client)
 	prepared.hostSettings = &hostSettingsWatcher{daemon: daemon, settings: prepared.desiredState.HostSettings}
-	return nil
 }

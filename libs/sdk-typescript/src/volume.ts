@@ -20,6 +20,9 @@ import {
 	deleteVolume,
 	getVolumeByName,
 	listVolumes,
+	type ResizeVolumeDto,
+	resizeVolume,
+	restoreVolume,
 	type VolumeDto,
 	type VolumePageDto,
 } from '@snapflow/api-client';
@@ -84,5 +87,28 @@ export class VolumeService {
 
 	async delete(volume: Volume): Promise<void> {
 		await deleteVolume({ client: this.client, path: { volumeId: volume.id } });
+	}
+
+	async resize(volume: Volume, request: ResizeVolumeDto): Promise<Volume> {
+		const response = await resizeVolume({
+			client: this.client,
+			path: { volumeId: volume.id },
+			body: request,
+		});
+		return response.data as Volume;
+	}
+
+	async restore(
+		volume: Volume,
+		operation: IdempotentOperationOptions = {}
+	): Promise<Volume> {
+		const response = await restoreVolume({
+			client: this.client,
+			path: { volumeId: volume.id },
+			headers: {
+				'Idempotency-Key': resolveIdempotencyKey(operation.idempotencyKey),
+			},
+		});
+		return response.data as Volume;
 	}
 }

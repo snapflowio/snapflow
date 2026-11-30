@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -44,7 +45,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 	if err := client.FreezeVolumes(ctx, mountPaths); err != nil {
 		return nil, errors.Join(
 			fmt.Errorf("freeze guest volumes for backup: %w", err),
-			wrapOptionalError("thaw guest volumes after failed freeze", thaw()),
+			resourcecleanup.Wrap("thaw guest volumes after failed freeze", thaw()),
 		)
 	}
 	return thaw, nil

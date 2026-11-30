@@ -10,13 +10,13 @@
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { z } from 'zod';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import {
 	apiError,
 	commonApiError,
 } from '../../../common/utils/error/api-error.util';
 import { prefixPattern } from '../../../common/utils/pagination/like-pattern.util';
-import { LocationDto } from '../../../location/dto/location.dto';
 import {
 	constrainedContinents,
 	constrainedCountries,
@@ -39,6 +39,7 @@ const LAST_ACTIVITY_ALIAS = 'lastActivity';
 const SANDBOX_ID_COLUMN = 'sandbox.id';
 const LAST_ACTIVITY_COLUMN = 'lastActivity.lastActivityAt';
 const CURSOR_ENCODING = 'base64';
+const LABELS_FILTER_SCHEMA = z.record(z.string(), z.string());
 const ERROR_STATES: readonly SandboxState[] = [
 	SandboxState.ERROR,
 	SandboxState.BUILD_FAILED,
@@ -107,7 +108,7 @@ export class SandboxSearchService {
 		const items = rows.slice(0, query.limit);
 		const last = items.at(-1);
 		return {
-			items: items.map(toListItem),
+			items: items.map(SandboxListItemDto.from),
 			nextCursor:
 				rows.length > query.limit && last
 					? encodeCursor(last, query.sort)
@@ -209,12 +210,12 @@ function parseLabels(
 ): Record<string, string> | undefined {
 	if (!labels) return undefined;
 	try {
-		return JSON.parse(labels);
+		return LABELS_FILTER_SCHEMA.parse(JSON.parse(labels));
 	} catch {
 		throw new BadRequestException(
 			apiError(
 				SandboxErrorCode.LABELS_INVALID,
-				'The labels filter is not valid JSON. Send labels as a JSON object such as {"team":"web"}.'
+				'The labels filter must be a JSON object of string values such as {"team":"web"}.'
 			)
 		);
 	}
@@ -281,39 +282,4 @@ function decodeCursor(cursor: string): SandboxCursor {
 		);
 	}
 	return decoded;
-}
-
-function toListItem(sandbox: Sandbox): SandboxListItemDto {
-	return new SandboxListItemDto({
-		id: sandbox.id,
-		organizationId: sandbox.organizationId,
-		name: sandbox.name,
-		mode: sandbox.mode,
-		location: LocationDto.from(sandbox),
-		machineId: sandbox.machineId ?? undefined,
-		sandboxClass: sandbox.sandboxClass,
-		state: sandbox.state,
-		desiredState: sandbox.desiredState,
-		pausedForPayment: sandbox.pausedForPayment,
-		pauseReason: sandbox.paymentHoldLimit,
-		snapshot: sandbox.snapshot ?? undefined,
-		user: sandbox.osUser,
-		errorReason: sandbox.errorReason ?? undefined,
-		stopReason: sandbox.stopReason ?? undefined,
-		recoverable: sandbox.recoverable,
-		cpu: sandbox.cpu,
-		gpu: sandbox.gpu,
-		gpuType: sandbox.gpuType ?? undefined,
-		memory: sandbox.mem,
-		disk: sandbox.disk,
-		labels: sandbox.labels ?? {},
-		backupState: sandbox.backupState,
-		autoStopInterval: sandbox.autoStopInterval,
-		autoArchiveInterval: sandbox.autoArchiveInterval,
-		autoDeleteInterval: sandbox.autoDeleteInterval,
-		createdAt: sandbox.createdAt.toISOString(),
-		updatedAt: sandbox.updatedAt.toISOString(),
-		lastActivityAt: joinedLastActivityAt(sandbox).toISOString(),
-		daemonVersion: sandbox.daemonVersion ?? undefined,
-	});
 }

@@ -146,7 +146,7 @@ export class SpotCheckRunService {
 			canary.state === 'aborted'
 				? abortedSpotCheck(canary.reason)
 				: withCanaryFailures(
-						await this.run(check, sandbox, credential, settings, now),
+						await this.run(check, sandbox, credential, now),
 						canary.failures
 					)
 		);
@@ -156,7 +156,6 @@ export class SpotCheckRunService {
 		check: MachineSpotCheck,
 		sandbox: Sandbox,
 		credential: SpotCheckCredential,
-		settings: SettingsSnapshot,
 		now: Date
 	): Promise<SpotCheckOutcome> {
 		const nonce = parseBenchmarkNonce(check.nonce);
@@ -201,7 +200,7 @@ export class SpotCheckRunService {
 		if (!measurements) {
 			return abortedSpotCheck(SPOT_CHECK_ABORT.MALFORMED_OUTPUT);
 		}
-		return judgeSpotCheck(machine, nonce, shape, measurements, settings);
+		return judgeSpotCheck(machine, nonce, shape, measurements);
 	}
 }
 
@@ -209,8 +208,7 @@ function judgeSpotCheck(
 	machine: Machine,
 	nonce: Uint8Array,
 	shape: BenchmarkShapeValues,
-	measurements: BenchmarkMeasurements,
-	settings: SettingsSnapshot
+	measurements: BenchmarkMeasurements
 ): SpotCheckOutcome {
 	const baseline = spotCheckBaseline(machine);
 	if (!baseline) {
@@ -223,7 +221,7 @@ function judgeSpotCheck(
 		{
 			...BENCHMARK_PARAMETERS,
 			minimumCapacityBasisPoints: BasisPoints.of(
-				settings.spotCheckToleranceBasisPoints,
+				SPOT_CHECK.TOLERANCE_BASIS_POINTS,
 				SPOT_CHECK_TOLERANCE_SUBJECT
 			)
 				.complement()
@@ -235,7 +233,7 @@ function judgeSpotCheck(
 		? compareSpotCheck(
 				baseline,
 				appraisal.compute,
-				settings.spotCheckToleranceBasisPoints
+				SPOT_CHECK.TOLERANCE_BASIS_POINTS
 			)
 		: appraisal.failures;
 	return reasons.length > 0

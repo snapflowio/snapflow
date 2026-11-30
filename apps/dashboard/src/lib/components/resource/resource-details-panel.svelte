@@ -115,7 +115,6 @@ function setWidth(next: number): void {
 {#snippet panel()}
 	<ResizeHandle
 		label="Resize details panel"
-		edge="left"
 		class="z-10 max-lg:hidden"
 		value={width}
 		min={PANEL_WIDTH.MIN}

@@ -162,9 +162,6 @@ export class SpotCheckCanaryService {
 				? { state: 'aborted', reason: SPOT_CHECK_ABORT.CANARY_UNMEASURED }
 				: { state: 'pending' };
 		}
-		check.canaryMeasuredEgressBytes = window.egressBytes;
-		check.canaryMeasuredIngressBytes = window.ingressBytes;
-		await this.entityManager.flush();
 		return {
 			state: 'judged',
 			failures: judgeCanary(

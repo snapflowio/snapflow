@@ -32,7 +32,7 @@ const (
 	sysfsIOMMUPath      = "/sys/kernel/iommu_groups"
 )
 
-var pciAddressPattern = regexp.MustCompile(`^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-9a-fA-F]$`)
+var PCIAddressPattern = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
 
 func DiscoverPassthroughGPUs() ([]GPUDevice, error) {
 	entries, err := os.ReadDir(sysfsPCIDevicesPath)
@@ -43,7 +43,7 @@ func DiscoverPassthroughGPUs() ([]GPUDevice, error) {
 	devices := make([]GPUDevice, 0)
 	for _, entry := range entries {
 		address := entry.Name()
-		if !pciAddressPattern.MatchString(address) {
+		if !PCIAddressPattern.MatchString(address) {
 			continue
 		}
 

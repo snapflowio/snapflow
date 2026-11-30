@@ -9,6 +9,7 @@ package contract
 
 const (
 	Host             = "127.0.0.1"
+	Port             = 8080
 	HealthRoute      = "/health"
 	MetricsRoute     = "/metrics"
 	MachineInfoRoute = "/machine-info"

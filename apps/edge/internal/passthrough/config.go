@@ -10,7 +10,6 @@ package passthrough
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
@@ -64,24 +63,4 @@ func (config Config) Validate() error {
 		}
 	}
 	return nil
-}
-
-type options struct {
-	logger *slog.Logger
-}
-
-type Option func(*options)
-
-func WithLogger(logger *slog.Logger) Option {
-	return func(configured *options) {
-		configured.logger = logger
-	}
-}
-
-func newOptions(opts []Option) options {
-	configured := options{logger: slog.Default()}
-	for _, apply := range opts {
-		apply(&configured)
-	}
-	return configured
 }

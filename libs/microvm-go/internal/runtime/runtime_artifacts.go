@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -32,19 +33,19 @@ func (b *Backend) removeInstanceStateDirectories(instanceID string) error {
 
 func (b *Backend) cleanupExitedRuntimeArtifacts(ctx context.Context, metadata state.InstanceMetadata) error {
 	cleanupErrors := []error{
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM PID record",
 			removeStaleRuntimeArtifact(b.paths.InstancePID(metadata.ID)),
 		),
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM API socket",
 			removeVerifiedStaleSocket(ctx, metadata.SocketPath),
 		),
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM vsock socket",
 			removeVerifiedStaleSocket(ctx, metadata.VsockSocket),
 		),
-		wrapOptionalError("release stale VMM resources", b.releaseVMMResources(metadata)),
+		resourcecleanup.Wrap("release stale VMM resources", b.releaseVMMResources(metadata)),
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {
 		return fmt.Errorf("clean exited runtime artifacts for %s: %w", metadata.ID, err)

@@ -24,6 +24,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/computer-use/pkg/desktopenv"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
@@ -47,7 +48,10 @@ type desktopCredentialSource struct {
 }
 
 func hostDesktopCredential() desktopCredentialSource {
-	return desktopCredentialSource{user: guestspec.DesktopAuthUser, file: desktopenv.CredentialFile}
+	return desktopCredentialSource{
+		user: guest.ServiceBasicAuthUsername,
+		file: filepath.Join(desktopenv.SandboxRoot, guest.ServiceCredentialPath(guestspec.DesktopService)),
+	}
 }
 
 func readDesktopCredential(source desktopCredentialSource) (desktopCredential, error) {

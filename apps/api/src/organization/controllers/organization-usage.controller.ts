@@ -18,10 +18,8 @@ import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ACTIVE_ORGANIZATION_ROUTE } from '../constants/organization-routes.constants';
 import { OrganizationLimitsDto } from '../dto/organization-limits.dto';
-import { OrganizationQuotaDto } from '../dto/organization-quota.dto';
 import { OrganizationUsageOverviewDto } from '../dto/organization-usage-overview.dto';
 import { OrganizationLimitsService } from '../services/organization-limits.service';
-import { OrganizationQuotaService } from '../services/organization-quota.service';
 import { OrganizationUsageOverviewService } from '../services/usage/organization-usage-overview.service';
 
 @Controller(ACTIVE_ORGANIZATION_ROUTE)
@@ -30,7 +28,6 @@ import { OrganizationUsageOverviewService } from '../services/usage/organization
 export class OrganizationUsageController {
 	constructor(
 		private readonly limits: OrganizationLimitsService,
-		private readonly quotas: OrganizationQuotaService,
 		private readonly usageOverview: OrganizationUsageOverviewService
 	) {}
 
@@ -46,18 +43,6 @@ export class OrganizationUsageController {
 		return OrganizationLimitsDto.from(
 			await this.limits.get(authContext.organizationId)
 		);
-	}
-
-	@Get('quotas')
-	@ApiOperation({
-		summary: 'List the quotas of the active organization',
-		operationId: 'listOrganizationQuotas',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: [OrganizationQuotaDto] })
-	listQuotas(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
-	): Promise<OrganizationQuotaDto[]> {
-		return this.quotas.list(authContext.organizationId);
 	}
 
 	@Get('usage')

@@ -17,11 +17,10 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { apiError } from '../../../common/utils/error/api-error.util';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { MachineService } from '../../../machine/services/machine.service';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { OrganizationService } from '../../../organization/services/organization.service';
-import { SNAPSHOT_CAPTURE } from '../../../snapshot/constants/snapshot-capture.constants';
 import { CreateSandboxSnapshotDto } from '../../../snapshot/dto/create-sandbox-snapshot.dto';
 import { SnapshotRepository } from '../../../snapshot/repositories/snapshot.repository';
 import { SnapshotQuotaService } from '../../../snapshot/services/snapshot-quota.service';
@@ -53,7 +52,7 @@ export class SandboxCaptureService {
 		private readonly machineService: MachineService,
 		private readonly machineJobDispatch: MachineJobDispatchService,
 		private readonly organizations: OrganizationService,
-		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
 		private readonly snapshotQuota: SnapshotQuotaService,
 		private readonly snapshotRepository: SnapshotRepository,
 		private readonly eventEmitter: EventEmitter2
@@ -117,93 +116,78 @@ export class SandboxCaptureService {
 		organizationId: string,
 		dto: CreateSandboxSnapshotDto
 	): Promise<Sandbox> {
-		let pendingSnapshotCountIncrement: number | undefined;
-
 		const sandbox = await this.sandboxService.findOneByIdOrName(
 			sandboxIdOrName,
 			organizationId
 		);
 
-		try {
-			assertSandboxCopyAllowed(sandbox);
-			if (sandbox.state !== SandboxState.STOPPED) {
-				throw new BadRequestException(
-					apiError(
-						SandboxErrorCode.STATE_INVALID,
-						'The sandbox must be stopped to create a snapshot from it. Stop the sandbox, then try again.'
-					)
-				);
-			}
-
-			if (sandbox.pending) {
-				throw new StateChangeInProgressException();
-			}
-
-			if (!sandbox.machineId) {
-				throw new NotFoundException(
-					apiError(
-						SandboxErrorCode.NOT_PLACED,
-						`Sandbox ${sandbox.id} is not placed on a machine. Start the sandbox, then try again.`
-					)
-				);
-			}
-
-			const machine = await this.machineService.findOneOrFail(
-				sandbox.machineId
-			);
-
-			await this.organizations.assertActive(organizationId);
-
-			const registry =
-				this.dockerRegistryService.getAvailableInternalRegistry();
-
-			await this.snapshotQuota.reserve(
-				organizationId,
-				sandbox.sandboxClass,
-				SNAPSHOT_CAPTURE.COUNT,
-				{
-					cpu: sandbox.cpu,
-					memory: sandbox.mem,
-					disk: sandbox.disk,
-					gpu: sandbox.gpu,
-				}
-			);
-			pendingSnapshotCountIncrement = SNAPSHOT_CAPTURE.COUNT;
-
-			return await persistUniquelyNamed(dto.name, () =>
-				this.entityManager.transactional(
-					async (manager) => {
-						const { snapshot, reference } = newCapturedSnapshot(
-							manager,
-							sandbox,
-							dto.name,
-							registry
-						);
-						await this.snapshotRepository.insert(snapshot);
-						const capturing = await this.sandboxRepository.updateWhere(
-							sandbox.id,
-							{
-								updateData: { state: SandboxState.SNAPSHOTTING, pending: true },
-								whereCondition: { state: sandbox.state, pending: false },
-							}
-						);
-						await this.machineJobDispatch.createSnapshotFromSandbox(
-							machine,
-							sandbox.id,
-							reference,
-							registry
-						);
-						return capturing;
-					},
-					{ propagation: TransactionPropagation.REQUIRED }
+		assertSandboxCopyAllowed(sandbox);
+		if (sandbox.state !== SandboxState.STOPPED) {
+			throw new BadRequestException(
+				apiError(
+					SandboxErrorCode.STATE_INVALID,
+					'The sandbox must be stopped to create a snapshot from it. Stop the sandbox, then try again.'
 				)
 			);
-		} catch (error) {
-			await this.snapshotQuota.release(
-				organizationId,
-				pendingSnapshotCountIncrement
-			);
-			throw error;
 		}
+
+		if (sandbox.pending) {
+			throw new StateChangeInProgressException();
+		}
+
+		if (!sandbox.machineId) {
+			throw new NotFoundException(
+				apiError(
+					SandboxErrorCode.NOT_PLACED,
+					`Sandbox ${sandbox.id} is not placed on a machine. Start the sandbox, then try again.`
+				)
+			);
+		}
+
+		const machine = await this.machineService.findOneOrFail(sandbox.machineId);
+
+		await this.organizations.assertActive(organizationId);
+
+		const registry = this.snapshotManagerRegistry.internal();
+
+		await this.snapshotQuota.assertAllowed(
+			organizationId,
+			sandbox.sandboxClass,
+			{
+				cpu: sandbox.cpu,
+				memory: sandbox.mem,
+				disk: sandbox.disk,
+				gpu: sandbox.gpu,
+			}
+		);
+
+		return persistUniquelyNamed(dto.name, () =>
+			this.entityManager.transactional(
+				async (manager) => {
+					const { snapshot, reference } = newCapturedSnapshot(
+						manager,
+						sandbox,
+						dto.name,
+						registry
+					);
+					await this.snapshotRepository.insert(snapshot);
+					const capturing = await this.sandboxRepository.updateWhere(
+						sandbox.id,
+						{
+							updateData: { state: SandboxState.SNAPSHOTTING, pending: true },
+							whereCondition: { state: sandbox.state, pending: false },
+						}
+					);
+					await this.machineJobDispatch.createSnapshotFromSandbox(
+						machine,
+						sandbox.id,
+						reference,
+						registry
+					);
+					return capturing;
+				},
+				{ propagation: TransactionPropagation.REQUIRED }
+			)
+		);
 	}
 }

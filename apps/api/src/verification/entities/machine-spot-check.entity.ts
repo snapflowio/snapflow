@@ -50,6 +50,10 @@ const nullableBytesColumn = (fieldName: string) =>
 	name: 'IDX_machine_spot_check_machine',
 	properties: ['machineId', 'completedAt'],
 })
+@Index({
+	name: 'IDX_machine_spot_check_sandbox',
+	properties: ['sandboxId'],
+})
 @Check({
 	name: 'CHK_machine_spot_check_state',
 	expression: `"state" in (${sqlValueList(SpotCheckState)})`,
@@ -132,12 +136,6 @@ export class MachineSpotCheck {
 
 	@Property(nullableBytesColumn('canaryDownloadBytes'))
 	canaryDownloadBytes: string | null = null;
-
-	@Property(nullableBytesColumn('canaryMeasuredEgressBytes'))
-	canaryMeasuredEgressBytes: string | null = null;
-
-	@Property(nullableBytesColumn('canaryMeasuredIngressBytes'))
-	canaryMeasuredIngressBytes: string | null = null;
 
 	@Property({
 		type: 'string[]',

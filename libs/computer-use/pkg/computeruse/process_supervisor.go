@@ -19,6 +19,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -32,21 +33,26 @@ import (
 )
 
 const (
-	processOutputMode = 0o644
-	statusActive      = "active"
-	statusPartial     = "partial"
-	statusInactive    = "inactive"
+	processOutputMode       = 0o644
+	processOutputTailBytes  = 1 << 20
+	processesAutoRestart    = true
+	statusActive            = "active"
+	statusPartial           = "partial"
+	statusInactive          = "inactive"
+	processOutputAppendMode = os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	processOutputResetMode  = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
 )
 
-var errProcessNotRunning = errors.New("process is not running")
+var (
+	errProcessNotRunning  = errors.New("process is not running")
+	errComputerUseStopped = errors.New("computer use is not started")
+)
 
 func (c *ComputerUse) startAllProcesses() error {
 	for _, process := range c.getProcessesByPriority() {
 		go c.supervise(process)
-		if process.Required {
-			if err := waitForProcessReady(process, computerProcessReadyTimeout); err != nil {
-				return fmt.Errorf("start %s: %w", process.Name, err)
-			}
+		if err := waitForProcessReady(process, computerProcessReadyTimeout); err != nil {
+			return fmt.Errorf("start %s: %w", process.Name, err)
 		}
 	}
 	return nil
@@ -70,9 +76,6 @@ func processReadiness(process *Process) error {
 	if !getProcessStatus(process).Running {
 		return errProcessNotRunning
 	}
-	if process.Ready == nil {
-		return nil
-	}
 	return process.Ready()
 }
 
@@ -95,8 +98,10 @@ func (c *ComputerUse) supervise(process *Process) {
 		return
 	}
 	defer endGeneration(process, generation, done)
+	outputMode := processOutputResetMode
 	for {
-		runProcessOnce(ctx, process, generation)
+		runProcessOnce(ctx, process, generation, outputMode)
+		outputMode = processOutputAppendMode
 		if !processShouldRestart(process, generation) {
 			return
 		}
@@ -133,13 +138,13 @@ func endGeneration(process *Process, generation uint64, done chan struct{}) {
 	close(done)
 }
 
-func runProcessOnce(ctx context.Context, process *Process, generation uint64) {
+func runProcessOnce(ctx context.Context, process *Process, generation uint64, outputMode int) {
 	slog.Info("Starting computer-use process", "process", process.Name)
 	command := exec.CommandContext(ctx, process.Command, process.Args...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Env = processEnvironment(process.Env)
 	command.Cancel = func() error { return signalProcessGroup(command, syscall.SIGTERM) }
-	outputs := attachProcessOutput(command, process)
+	outputs := attachProcessOutput(command, process, outputMode)
 	defer closeProcessOutput(process.Name, outputs...)
 	if err := command.Start(); err != nil {
 		slog.Error("Failed to start computer-use process", "process", process.Name, "error", err)
@@ -157,17 +162,17 @@ func runProcessOnce(ctx context.Context, process *Process, generation uint64) {
 	slog.Info("Computer-use process exited", "process", process.Name, "error", waitErr)
 }
 
-func attachProcessOutput(command *exec.Cmd, process *Process) []*os.File {
+func attachProcessOutput(command *exec.Cmd, process *Process, mode int) []*os.File {
 	var files []*os.File
-	if logFile, err := openProcessOutput(process.LogFile); err != nil {
+	if logFile, err := os.OpenFile(process.LogFile, mode, processOutputMode); err != nil {
 		slog.Error("Failed to open process log", "process", process.Name, "error", err)
-	} else if logFile != nil {
+	} else {
 		command.Stdout = logFile
 		files = append(files, logFile)
 	}
-	if errorFile, err := openProcessOutput(process.ErrFile); err != nil {
+	if errorFile, err := os.OpenFile(process.ErrFile, mode, processOutputMode); err != nil {
 		slog.Error("Failed to open process error log", "process", process.Name, "error", err)
-	} else if errorFile != nil {
+	} else {
 		command.Stderr = errorFile
 		files = append(files, errorFile)
 	}
@@ -190,17 +195,6 @@ func processEnvironment(values map[string]string) []string {
 	}
 	slices.Sort(environment)
 	return environment
-}
-
-func openProcessOutput(path string) (*os.File, error) {
-	if path == "" {
-		return nil, nil
-	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, processOutputMode)
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", path, err)
-	}
-	return file, nil
 }
 
 func waitForProcessRestart(ctx context.Context) bool {
@@ -235,7 +229,7 @@ func clearProcessCommand(process *Process, generation uint64, command *exec.Cmd)
 func processShouldRestart(process *Process, generation uint64) bool {
 	process.mu.Lock()
 	defer process.mu.Unlock()
-	return process.running && process.generation == generation && process.AutoRestart
+	return process.running && process.generation == generation
 }
 
 func closeProcessOutput(processName string, files ...*os.File) {
@@ -310,12 +304,6 @@ func signalProcessGroup(command *exec.Cmd, signal syscall.Signal) error {
 	return nil
 }
 
-func (c *ComputerUse) required() []string {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return c.requiredProcesses
-}
-
 func (c *ComputerUse) processStatus() map[string]plugin.ProcessStatus {
 	c.mu.RLock()
 	processes := make(map[string]*Process, len(c.processes))
@@ -338,7 +326,7 @@ func (c *ComputerUse) GetProcessStatus() (map[string]plugin.ProcessStatus, error
 func getProcessStatus(process *Process) plugin.ProcessStatus {
 	process.mu.Lock()
 	defer process.mu.Unlock()
-	status := plugin.ProcessStatus{Priority: process.Priority, AutoRestart: process.AutoRestart}
+	status := plugin.ProcessStatus{Priority: process.Priority, AutoRestart: processesAutoRestart}
 	if process.cmd != nil && process.cmd.Process != nil {
 		if err := process.cmd.Process.Signal(syscall.Signal(0)); err == nil {
 			pid := process.cmd.Process.Pid
@@ -370,24 +358,27 @@ func (c *ComputerUse) IsProcessRunning(request *plugin.ProcessRequest) (bool, er
 	return getProcessStatus(process).Running, nil
 }
 
-func (c *ComputerUse) RestartProcess(request *plugin.ProcessRequest) (*plugin.Empty, error) {
+func (c *ComputerUse) RestartProcess(request *plugin.ProcessRequest) error {
+	c.lifecycle.Lock()
+	defer c.lifecycle.Unlock()
 	process, err := c.lookupProcess(request.ProcessName)
 	if err != nil {
-		return nil, err
+		return err
+	}
+	if !c.started() {
+		return errComputerUseStopped
 	}
 	if process.Name == kasmProcessName {
 		robotgo.CloseMainDisplay()
 	}
 	if err := c.stopProcess(process); err != nil {
-		return nil, err
+		return err
 	}
 	go c.supervise(process)
-	if process.Required {
-		if err := waitForProcessReady(process, computerProcessReadyTimeout); err != nil {
-			return nil, fmt.Errorf("restart %s: %w", process.Name, err)
-		}
+	if err := waitForProcessReady(process, computerProcessReadyTimeout); err != nil {
+		return fmt.Errorf("restart %s: %w", process.Name, err)
 	}
-	return new(plugin.Empty), nil
+	return nil
 }
 
 func (c *ComputerUse) GetProcessLogs(request *plugin.ProcessRequest) (string, error) {
@@ -407,32 +398,39 @@ func (c *ComputerUse) readProcessOutput(name string, stderr bool) (string, error
 	if stderr {
 		path = process.ErrFile
 	}
-	if path == "" {
-		return "", fmt.Errorf("no output file configured for process %s", name)
-	}
-	content, err := os.ReadFile(path)
+	content, err := readOutputTail(path)
 	if err != nil {
 		return "", fmt.Errorf("read output for process %s: %w", name, err)
 	}
-	return string(content), nil
+	return content, nil
+}
+
+func readOutputTail(path string) (content string, err error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		err = errors.Join(err, file.Close())
+	}()
+	info, err := file.Stat()
+	if err != nil {
+		return "", err
+	}
+	offset := max(info.Size()-processOutputTailBytes, 0)
+	tail, err := io.ReadAll(io.NewSectionReader(file, offset, processOutputTailBytes))
+	if err != nil {
+		return "", err
+	}
+	return string(tail), nil
 }
 
 func (c *ComputerUse) GetStatus() (*plugin.ComputerUseStatusResponse, error) {
-	processStatus := c.processStatus()
-	allRunning := true
-	anyRunning := false
-	for _, name := range c.required() {
-		if status, exists := processStatus[name]; !exists || !status.Running {
-			allRunning = false
-		}
-	}
-	for _, status := range processStatus {
-		anyRunning = anyRunning || status.Running
-	}
+	stopped := len(c.stoppedProcesses())
 	switch {
-	case allRunning:
+	case stopped == 0:
 		return &plugin.ComputerUseStatusResponse{Status: statusActive}, nil
-	case anyRunning:
+	case stopped < len(c.getProcessesByPriority()) || c.cachedA11yAvailable():
 		return &plugin.ComputerUseStatusResponse{Status: statusPartial}, nil
 	default:
 		return &plugin.ComputerUseStatusResponse{Status: statusInactive}, nil

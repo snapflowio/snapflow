@@ -12,6 +12,7 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { USAGE_FINALIZATION_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineHealthGap } from '../../../machine/entities/machine-health-gap.entity';
@@ -61,9 +62,10 @@ export class UsageBillingService implements UsagePeriodFinalizer {
 		period: SandboxUsagePeriod
 	): Promise<SandboxBillableUsage | null> {
 		if (!period.endAt) throw new Error('Open usage period cannot be finalized');
-		await manager.execute(
-			'SELECT pg_advisory_xact_lock(hashtextextended(?, ?))',
-			[period.id, USAGE_FINALIZATION_LOCK_NAMESPACE]
+		await lockAdvisoryKey(
+			manager,
+			period.id,
+			USAGE_FINALIZATION_LOCK_NAMESPACE
 		);
 		const existing = await manager.findOne(SandboxBillableUsage, {
 			usagePeriodId: period.id,

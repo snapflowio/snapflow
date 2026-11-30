@@ -18,7 +18,7 @@ import (
 	"github.com/snapflowio/edge/internal/edge"
 )
 
-var version = "development"
+var version = "v0.0.0-dev"
 
 const (
 	commandName            = "edge"
@@ -55,7 +55,7 @@ func run(arguments []string) int {
 		return exitConfigurationError
 	}
 	logger := logging.SetDefault(logging.Options{Level: config.LogLevel})
-	server, err := edge.New(config, edge.WithLogger(logger), edge.WithVersion(version))
+	server, err := edge.New(config, version)
 	if err != nil {
 		logger.Error("create edge server", "error", err)
 		return exitRuntimeError

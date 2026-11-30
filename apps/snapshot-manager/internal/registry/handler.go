@@ -30,14 +30,14 @@ func (server *Server) handler(ctx context.Context) http.Handler {
 	mux.HandleFunc(HealthPath, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		if _, err := w.Write([]byte(healthResponse)); err != nil {
-			server.options.logger.WarnContext(r.Context(), "Failed to write health response", "error", err)
+			server.logger.WarnContext(r.Context(), "Failed to write health response", "error", err)
 		}
 	})
 	if server.uploads != nil {
 		mux.Handle(directupload.PathPrefix, server.uploads.Handler(ctx))
 	}
 	mux.Handle(registryAPIPrefix+DockerHubMirrorPath+rootPath, mirrorRepositories(server.mirrorTags.handler(handlers.NewApp(ctx, server.mirror))))
-	mux.Handle(rootPath, server.options.writes.handler(guardContentAddressedManifests(server.options.logger, handlers.NewApp(ctx, server.distribution))))
+	mux.Handle(rootPath, guardContentAddressedManifests(server.logger, gateWrites(server.writes, handlers.NewApp(ctx, server.distribution))))
 	return mux
 }
 

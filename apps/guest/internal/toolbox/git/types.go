@@ -15,11 +15,11 @@ type GitAddRequest struct {
 type GitCloneRequest struct {
 	URL             string  `json:"url" validate:"required"`
 	Path            string  `json:"path" validate:"required"`
-	Username        *string `json:"username,omitempty" validate:"optional"`
-	Password        *string `json:"password,omitempty" validate:"optional"`
-	Branch          *string `json:"branch,omitempty" validate:"optional"`
-	CommitID        *string `json:"commit_id,omitempty" validate:"optional"`
-	InsecureSkipTLS *bool   `json:"insecure_skip_tls,omitempty" validate:"optional"`
+	Username        *string `json:"username,omitempty"`
+	Password        *string `json:"password,omitempty"`
+	Branch          *string `json:"branch,omitempty"`
+	CommitID        *string `json:"commit_id,omitempty"`
+	InsecureSkipTLS *bool   `json:"insecure_skip_tls,omitempty"`
 } //	@name	GitCloneRequest
 
 type GitCommitRequest struct {
@@ -50,8 +50,8 @@ type ListBranchResponse struct {
 
 type GitRepoRequest struct {
 	Path     string  `json:"path" validate:"required"`
-	Username *string `json:"username,omitempty" validate:"optional"`
-	Password *string `json:"password,omitempty" validate:"optional"`
+	Username *string `json:"username,omitempty"`
+	Password *string `json:"password,omitempty"`
 } //	@name	GitRepoRequest
 
 type GitCheckoutRequest struct {

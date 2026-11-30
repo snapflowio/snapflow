@@ -9,8 +9,6 @@ package release
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -259,7 +257,7 @@ func (file File) validate() error {
 }
 
 func knownRole(role FileRole) bool {
-	return slices.Contains(append(requiredRoles()[:], RoleNotices), role)
+	return slices.Contains(append(requiredRoles(), RoleNotices), role)
 }
 
 func executableRole(role FileRole) bool {
@@ -283,12 +281,8 @@ func validRelativePath(value string) bool {
 }
 
 func validSHA256(value string) bool {
-	encoded, ok := strings.CutPrefix(strings.TrimSpace(value), digestPrefix)
-	if !ok || len(encoded) != sha256.Size*2 {
-		return false
-	}
-	decoded, err := hex.DecodeString(encoded)
-	return err == nil && len(decoded) == sha256.Size
+	parsed, err := digest.Parse(value)
+	return err == nil && parsed.Algorithm() == digest.SHA256
 }
 
 func validateImmutableReference(value string) error {

@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
-import { maxBigInt } from '../escrow/escrow-amount.util';
 
 export interface SignerBound {
 	bound: bigint;

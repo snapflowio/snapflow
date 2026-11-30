@@ -68,12 +68,7 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 	if err := os.MkdirAll(report.DataDir, dataDirMode); err != nil {
 		return report, fmt.Errorf("create microvm data dir %s: %w", report.DataDir, err)
 	}
-	switch runtime.GOOS {
-	case "linux":
-		report.checkLinux(ctx)
-	default:
-		report.Warnings = append(report.Warnings, "Firecracker and Cloud Hypervisor require Linux/KVM")
-	}
+	report.checkHost(ctx)
 	report.HostToolsAvailable = report.passes(errors.Join(CheckExt4Tools(), config.CheckImageFormatter(ctx)))
 	return report, nil
 }
@@ -87,7 +82,7 @@ func validateSocketLayout(paths layout.Paths) error {
 	return nil
 }
 
-func (report *PreflightReport) checkLinux(ctx context.Context) {
+func (report *PreflightReport) checkHost(ctx context.Context) {
 	report.NetworkPolicyAvailable = report.passes(CheckNftablesAccess())
 	report.KVMAvailable = report.passes(kvm.CheckAccess())
 	report.IPv4ForwardingEnabled = report.passes(CheckIPv4Forwarding())
@@ -112,9 +107,6 @@ func (report *PreflightReport) warn(err error) {
 }
 
 func FirecrackerTemplateCloneCompatibility(dataDir string) error {
-	if runtime.GOOS != "linux" {
-		return errors.New("firecracker template cloning requires Linux")
-	}
 	if err := checkHardlinkSupport(dataDir); err != nil {
 		return fmt.Errorf("firecracker template cache requires hard-link support: %w", err)
 	}
@@ -125,9 +117,6 @@ func FirecrackerTemplateCloneCompatibility(dataDir string) error {
 }
 
 func FirecrackerSnapshotCompatibility(dataDir string) error {
-	if runtime.GOOS != "linux" {
-		return errors.New("firecracker snapshot restore requires Linux")
-	}
 	if err := kvm.CheckAccess(); err != nil {
 		return fmt.Errorf("firecracker snapshot restore requires KVM: %w", err)
 	}

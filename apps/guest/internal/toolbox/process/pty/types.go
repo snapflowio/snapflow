@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	cmap "github.com/orcaman/concurrent-map/v2"
 	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 const (
@@ -33,9 +33,8 @@ const (
 )
 
 const (
-	defaultCols      uint16 = 80
-	defaultRows      uint16 = 24
-	maximumDimension uint16 = 1000
+	defaultCols uint16 = 80
+	defaultRows uint16 = 24
 )
 
 type PTYController struct {
@@ -46,7 +45,7 @@ type PTYController struct {
 }
 
 type PTYManager struct {
-	sessions cmap.ConcurrentMap[string, *PTYSession]
+	sessions *syncmap.Map[string, *PTYSession]
 }
 
 type wsClient struct {
@@ -72,7 +71,7 @@ type PTYSession struct {
 	stopped <-chan struct{}
 	cancel  context.CancelFunc
 
-	clients   cmap.ConcurrentMap[string, *wsClient]
+	clients   map[string]*wsClient
 	clientsMu sync.RWMutex
 
 	inCh chan []byte
@@ -95,8 +94,8 @@ type PTYCreateRequest struct {
 	ID        string            `json:"id"`
 	Cwd       string            `json:"cwd,omitempty"`
 	Envs      map[string]string `json:"envs,omitempty"`
-	Cols      *uint16           `json:"cols" validate:"optional"`
-	Rows      *uint16           `json:"rows" validate:"optional"`
+	Cols      *uint16           `json:"cols" validate:"omitempty,min=1,max=1000"`
+	Rows      *uint16           `json:"rows" validate:"omitempty,min=1,max=1000"`
 	LazyStart bool              `json:"lazyStart,omitempty"`
 } //	@name	PtyCreateRequest
 
@@ -109,6 +108,6 @@ type PTYListResponse struct {
 } //	@name	PtyListResponse
 
 type PTYResizeRequest struct {
-	Cols uint16 `json:"cols" binding:"required,min=1,max=1000"`
-	Rows uint16 `json:"rows" binding:"required,min=1,max=1000"`
+	Cols uint16 `json:"cols" validate:"required,min=1,max=1000"`
+	Rows uint16 `json:"rows" validate:"required,min=1,max=1000"`
 } //	@name	PtyResizeRequest

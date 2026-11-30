@@ -20,6 +20,9 @@ tasks:
       - "/apps/guest/**/*"
       - "/libs/common-go/**/*"
       - "/libs/computer-use/**/*"
+      - "/libs/microvm-go/guest/**/*"
+      - "/libs/microvm-go/go.mod"
+      - "/libs/microvm-go/go.sum"
     options:
       runFromWorkspaceRoot: true
       cache: false

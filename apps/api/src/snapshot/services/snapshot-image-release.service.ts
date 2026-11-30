@@ -9,7 +9,8 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { DockerRegistryService } from '../../docker-registry/services/docker-registry.service';
+import { DockerRegistryImageCleanupService } from '../../docker-registry/services/docker-registry-image-cleanup.service';
+import { DockerRegistryLookupService } from '../../docker-registry/services/docker-registry-lookup.service';
 import { Snapshot } from '../entities/snapshot.entity';
 
 @Injectable()
@@ -18,14 +19,15 @@ export class SnapshotImageReleaseService {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly dockerRegistryService: DockerRegistryService
+		private readonly registryLookup: DockerRegistryLookupService,
+		private readonly registryImages: DockerRegistryImageCleanupService
 	) {}
 
 	async release(snapshot: Snapshot): Promise<void> {
 		const { ref } = snapshot;
 		if (!ref || ref === snapshot.imageName) return;
 		const registry =
-			this.dockerRegistryService.findPlatformOwnedRegistryBySnapshotRef(ref);
+			this.registryLookup.findPlatformOwnedRegistryBySnapshotRef(ref);
 		if (!registry) return;
 		const sharers = await this.entityManager.count(Snapshot, {
 			ref,
@@ -37,6 +39,6 @@ export class SnapshotImageReleaseService {
 			);
 			return;
 		}
-		await this.dockerRegistryService.deleteImageFromRegistry(ref, registry);
+		await this.registryImages.deleteImageFromRegistry(ref, registry);
 	}
 }

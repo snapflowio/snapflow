@@ -31,6 +31,17 @@ const (
 	directoryMode         = 0o700
 	buildLogRetention     = 7 * 24 * time.Hour
 	buildLogPruneInterval = time.Hour
+	buildLogDirectoryName = "build-logs"
+	buildLogExtension     = ".log"
+
+	httpProtocolMajor         = 1
+	httpProtocolMinor         = 1
+	cacheControlHeader        = "Cache-Control"
+	cacheControlNoStore       = "no-store"
+	contentTypeHeader         = "Content-Type"
+	plainTextContentType      = "text/plain; charset=utf-8"
+	contentTypeOptionsHeader  = "X-Content-Type-Options"
+	contentTypeOptionsNoSniff = "nosniff"
 )
 
 type BuildLogStore struct {
@@ -38,7 +49,7 @@ type BuildLogStore struct {
 }
 
 func NewBuildLogStore(runtimeDataDirectory string) (*BuildLogStore, error) {
-	root := filepath.Join(strings.TrimSpace(runtimeDataDirectory), "build-logs")
+	root := filepath.Join(strings.TrimSpace(runtimeDataDirectory), buildLogDirectoryName)
 	if !filepath.IsAbs(root) {
 		return nil, errors.New("build log directory must be absolute")
 	}
@@ -54,7 +65,7 @@ func (store *BuildLogStore) Path(reference string) (string, error) {
 		return "", errors.New("build log reference is invalid")
 	}
 	digest := sha256.Sum256([]byte(trimmed))
-	return filepath.Join(store.root, hex.EncodeToString(digest[:])+".log"), nil
+	return filepath.Join(store.root, hex.EncodeToString(digest[:])+buildLogExtension), nil
 }
 
 func (store *BuildLogStore) Run(ctx context.Context) error {
@@ -121,46 +132,33 @@ func (store *BuildLogStore) DialBuildLog(
 }
 
 func serveConnection(connection net.Conn, path string, size int64) {
-	defer closeConnection(connection)
+	if err := errors.Join(serveBuildLog(connection, path, size), closeConnection(connection)); err != nil {
+		slog.Debug("Build log connection ended with an error", "error", err)
+	}
+}
+
+func serveBuildLog(connection net.Conn, path string, size int64) (resultErr error) {
 	if err := connection.SetDeadline(time.Now().Add(connectionTimeout)); err != nil {
-		return
+		return fmt.Errorf("set build log connection deadline: %w", err)
 	}
 	method, status := readBuildLogRequest(connection)
 	if status != http.StatusOK {
-		writeErrorResponse(connection, status)
-		return
+		return writeErrorResponse(connection, status)
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		writeErrorResponse(connection, http.StatusNotFound)
-		return
+		return errors.Join(fmt.Errorf("open build log: %w", err), writeErrorResponse(connection, http.StatusNotFound))
 	}
 	defer func() {
 		if err := file.Close(); err != nil {
-			return
+			resultErr = errors.Join(resultErr, fmt.Errorf("close build log: %w", err))
 		}
 	}()
 	body := io.NopCloser(io.LimitReader(file, size))
 	if method == http.MethodHead {
 		body = http.NoBody
 	}
-	response := http.Response{
-		StatusCode:    http.StatusOK,
-		Status:        http.StatusText(http.StatusOK),
-		ProtoMajor:    1,
-		ProtoMinor:    1,
-		ContentLength: size,
-		Body:          body,
-		Close:         true,
-		Header: http.Header{
-			"Cache-Control":          {"no-store"},
-			"Content-Type":           {"text/plain; charset=utf-8"},
-			"X-Content-Type-Options": {"nosniff"},
-		},
-	}
-	if err := response.Write(connection); err != nil {
-		return
-	}
+	return writeResponse(connection, http.StatusOK, body, size)
 }
 
 func readBuildLogRequest(connection net.Conn) (string, int) {
@@ -181,29 +179,35 @@ func readBuildLogRequest(connection net.Conn) (string, int) {
 	return request.Method, http.StatusOK
 }
 
-func closeConnection(connection net.Conn) {
+func closeConnection(connection net.Conn) error {
 	if err := connection.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-		return
+		return fmt.Errorf("close build log connection: %w", err)
 	}
+	return nil
 }
 
-func writeErrorResponse(connection net.Conn, status int) {
+func writeErrorResponse(connection net.Conn, status int) error {
 	body := http.StatusText(status) + "\n"
+	return writeResponse(connection, status, io.NopCloser(strings.NewReader(body)), int64(len(body)))
+}
+
+func writeResponse(connection net.Conn, status int, body io.ReadCloser, size int64) error {
 	response := http.Response{
 		StatusCode:    status,
 		Status:        http.StatusText(status),
-		ProtoMajor:    1,
-		ProtoMinor:    1,
-		ContentLength: int64(len(body)),
-		Body:          io.NopCloser(strings.NewReader(body)),
+		ProtoMajor:    httpProtocolMajor,
+		ProtoMinor:    httpProtocolMinor,
+		ContentLength: size,
+		Body:          body,
 		Close:         true,
 		Header: http.Header{
-			"Cache-Control":          {"no-store"},
-			"Content-Type":           {"text/plain; charset=utf-8"},
-			"X-Content-Type-Options": {"nosniff"},
+			cacheControlHeader:       {cacheControlNoStore},
+			contentTypeHeader:        {plainTextContentType},
+			contentTypeOptionsHeader: {contentTypeOptionsNoSniff},
 		},
 	}
 	if err := response.Write(connection); err != nil {
-		return
+		return fmt.Errorf("write build log response: %w", err)
 	}
+	return nil
 }

@@ -15,8 +15,8 @@ type CreateSessionRequest struct {
 
 type SessionExecuteRequest struct {
 	Command           string `json:"command" validate:"required"`
-	RunAsync          bool   `json:"runAsync" validate:"optional"`
-	SuppressInputEcho bool   `json:"suppressInputEcho" validate:"optional"`
+	RunAsync          bool   `json:"runAsync"`
+	SuppressInputEcho bool   `json:"suppressInputEcho"`
 } //	@name	SessionExecuteRequest
 
 type SessionSendInputRequest struct {
@@ -25,10 +25,10 @@ type SessionSendInputRequest struct {
 
 type SessionExecuteResponse struct {
 	CommandId string  `json:"cmdId" validate:"required"`
-	Output    *string `json:"output" validate:"optional"`
-	Stdout    *string `json:"stdout" validate:"optional"`
-	Stderr    *string `json:"stderr" validate:"optional"`
-	ExitCode  *int    `json:"exitCode" validate:"optional"`
+	Output    *string `json:"output"`
+	Stdout    *string `json:"stdout"`
+	Stderr    *string `json:"stderr"`
+	ExitCode  *int    `json:"exitCode"`
 } //	@name	SessionExecuteResponse
 
 type SessionCommandLogsResponse struct {
@@ -40,7 +40,7 @@ type SessionCommandLogsResponse struct {
 type CommandDTO struct {
 	Id       string `json:"id" validate:"required"`
 	Command  string `json:"command" validate:"required"`
-	ExitCode *int   `json:"exitCode,omitempty" validate:"optional"`
+	ExitCode *int   `json:"exitCode,omitempty"`
 } //	@name	Command
 
 type SessionDTO struct {

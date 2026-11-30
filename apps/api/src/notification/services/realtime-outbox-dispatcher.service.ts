@@ -55,124 +55,6 @@ interface ClaimedOutboxEvent {
 	attempts: number;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function assertApiKeyBudgetPayload(payload: Record<string, unknown>): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.noticeId !== 'string' ||
-		typeof payload.apiKeyId !== 'string' ||
-		typeof payload.computeSpendLimitMicroUsd !== 'string' ||
-		typeof payload.stoppedSandboxes !== 'number' ||
-		typeof payload.observedAt !== 'string'
-	) {
-		throw new Error('API key budget event is incomplete');
-	}
-}
-
-function assertMachineCheckPayload(payload: Record<string, unknown>): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.check !== 'string' ||
-		!Array.isArray(payload.failures) ||
-		typeof payload.observedAt !== 'string'
-	) {
-		throw new Error('Machine check event is incomplete');
-	}
-}
-
-function assertMachineNoticeCheckPayload(
-	payload: Record<string, unknown>
-): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.state !== 'string'
-	) {
-		throw new Error('Machine notice check is incomplete');
-	}
-}
-
-function assertMachineUnavailableCheckPayload(
-	payload: Record<string, unknown>
-): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.unavailableSince !== 'string'
-	) {
-		throw new Error('Sandbox machine-unavailable check is incomplete');
-	}
-}
-
-function assertRealtimeOutboxPayload(
-	payload: object
-): asserts payload is RealtimeOutboxPayload {
-	if (!isRecord(payload) || typeof payload.topic !== 'string') {
-		throw new Error('Realtime outbox payload has no event topic');
-	}
-
-	switch (payload.topic) {
-		case MachineEvents.CREATED:
-		case MachineEvents.STATE_UPDATED:
-		case MachineEvents.UNSCHEDULABLE_UPDATED:
-			if (!isRecord(payload.machine)) {
-				throw new Error('Realtime machine event has no machine payload');
-			}
-			return;
-		case VolumeEvents.CREATED:
-		case VolumeEvents.STATE_UPDATED:
-		case VolumeEvents.LAST_USED_AT_UPDATED:
-			if (!isRecord(payload.volume)) {
-				throw new Error('Realtime volume event has no volume payload');
-			}
-			return;
-		case FundingEvents.NOTICE:
-		case HostNoticeEvents.NOTICE:
-		case AbuseNoticeEvents.NOTICE:
-		case LimitsNoticeEvents.NOTICE:
-			if (
-				!isRecord(payload.notice) ||
-				typeof payload.organizationId !== 'string' ||
-				typeof payload.noticeId !== 'string' ||
-				typeof payload.observedAt !== 'string'
-			) {
-				throw new Error('Notice outbox event is incomplete');
-			}
-			return;
-		case SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK:
-			assertMachineUnavailableCheckPayload(payload);
-			return;
-		case HostNoticeEvents.MACHINE_CHECK:
-			assertMachineNoticeCheckPayload(payload);
-			return;
-		case QuotaTierEvents.EVALUATE:
-			if (typeof payload.organizationId !== 'string') {
-				throw new Error('Quota tier evaluation has no organization');
-			}
-			return;
-		case FundingEvents.API_KEY_BUDGET_EXHAUSTED:
-			assertApiKeyBudgetPayload(payload);
-			return;
-		case MachineEvents.CHECK_FAILED:
-			assertMachineCheckPayload(payload);
-			return;
-		case AbuseNoticeEvents.FORWARD_COUNTER_NOTICE:
-			if (
-				typeof payload.organizationId !== 'string' ||
-				typeof payload.reportId !== 'string'
-			) {
-				throw new Error('Counter-notice forward event is incomplete');
-			}
-			return;
-		default:
-			throw new Error(`Unsupported realtime outbox topic: ${payload.topic}`);
-	}
-}
-
 @Injectable()
 export class RealtimeOutboxDispatcherService {
 	private readonly logger = new Logger(RealtimeOutboxDispatcherService.name);
@@ -274,8 +156,7 @@ export class RealtimeOutboxDispatcherService {
 		}
 	}
 
-	private async publish(payload: object): Promise<void> {
-		assertRealtimeOutboxPayload(payload);
+	private async publish(payload: RealtimeOutboxPayload): Promise<void> {
 		switch (payload.topic) {
 			case MachineEvents.CREATED:
 				await this.eventEmitter.emitAsync(
@@ -428,6 +309,13 @@ export class RealtimeOutboxDispatcherService {
 						payload.reportId
 					)
 				);
+				return;
+			default: {
+				const unsupported: never = payload;
+				throw new Error(
+					`Unsupported realtime outbox payload: ${JSON.stringify(unsupported)}`
+				);
+			}
 		}
 	}
 

@@ -41,7 +41,7 @@ func (daemon *Daemon) enrollDevelopmentIdentity(
 		APIURL:  daemon.cfg.Profile.APIURL,
 		Name:    config.DevelopmentMachineName,
 		Secret:  secret,
-		Version: daemon.options.version,
+		Version: daemon.version,
 	}, keys)
 	if err != nil {
 		return nil, fmt.Errorf("enroll the development machine: %w", err)

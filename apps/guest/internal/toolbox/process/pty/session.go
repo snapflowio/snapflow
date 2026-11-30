@@ -11,13 +11,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"os/exec"
 	"syscall"
 
 	"github.com/creack/pty"
-	"github.com/shirou/gopsutil/v4/process"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
@@ -101,7 +99,13 @@ func (s *PTYSession) awaitExit(cmd *exec.Cmd) {
 		exitCode = processFailure
 	}
 	s.mu.Lock()
-	s.info.Active = false
+	if s.info.Active {
+		s.cancel()
+		if closeErr := s.ptmx.Close(); closeErr != nil {
+			s.logger.Debug("failed to close PTY", "error", closeErr)
+		}
+		s.info.Active = false
+	}
 	sessionID := s.info.ID
 	s.mu.Unlock()
 	s.closeClientsWithExitCode(exitCode)
@@ -117,7 +121,7 @@ func (s *PTYSession) kill() {
 	}
 	sessionID := s.info.ID
 	if s.cmd.Process != nil {
-		killProcessTree(s.logger, s.cmd.Process.Pid)
+		common.SignalProcessTree(context.Background(), s.logger, s.cmd.Process.Pid, syscall.SIGKILL)
 	}
 	s.cancel()
 	if err := s.ptmx.Close(); err != nil {
@@ -128,25 +132,6 @@ func (s *PTYSession) kill() {
 
 	s.closeClientsWithExitCode(exitSIGKILL)
 	s.registry.Delete(sessionID)
-}
-
-func killProcessTree(logger *slog.Logger, pid int) {
-	parent, err := process.NewProcess(int32(pid))
-	if err != nil {
-		return
-	}
-	descendants, err := parent.Children()
-	if err != nil {
-		return
-	}
-	for _, child := range descendants {
-		killProcessTree(logger, int(child.Pid))
-	}
-	for _, child := range descendants {
-		if err := syscall.Kill(int(child.Pid), syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-			logger.Debug("failed to kill PTY descendant", "pid", child.Pid, "error", err)
-		}
-	}
 }
 
 func (s *PTYSession) ptyReadLoop(ptmx *os.File) {
@@ -195,9 +180,6 @@ func (s *PTYSession) resize(cols, rows uint16) error {
 	defer s.mu.Unlock()
 	if !s.info.Active {
 		return errors.New("cannot resize inactive PTY session")
-	}
-	if cols > maximumDimension || rows > maximumDimension {
-		return fmt.Errorf("cols and rows must be at most %d", maximumDimension)
 	}
 	if err := pty.Setsize(s.ptmx, &pty.Winsize{Cols: cols, Rows: rows}); err != nil {
 		s.logger.Debug("PTY resize error", "error", err)

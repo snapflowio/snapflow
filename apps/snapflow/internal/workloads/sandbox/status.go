@@ -82,7 +82,7 @@ func reportStop(status *machinev1alpha1.SandboxObservedStatus, info microvmtypes
 	if stopReason == "" {
 		return
 	}
-	stopReason = boundedReason(stopReason)
+	stopReason = workload.BoundedReason(stopReason, workload.MaximumReasonLength)
 	status.StopReason = &stopReason
 	status.Restarting = restartpolicy.Pending(info.RestartPolicy, info.RestartStatus, info.ExitCode)
 }
@@ -119,7 +119,7 @@ func hostedState(runtime *microvmtypes.RuntimeObservation) (machinev1alpha1.Sand
 	if reason == "" {
 		reason = runtimeErrorReason
 	}
-	return state, boundedReason(reason), true
+	return state, workload.BoundedReason(reason, workload.MaximumReasonLength), true
 }
 
 func destroyedAt(desired *machinev1alpha1.SandboxDesiredState, record *state.SandboxConvergence) bool {

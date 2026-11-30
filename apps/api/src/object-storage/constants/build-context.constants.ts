@@ -8,6 +8,7 @@
  */
 
 export const MAXIMUM_BUILD_CONTEXTS = 16;
+export const MAXIMUM_DOCKERFILE_LENGTH = 65_536;
 export const BUILD_CONTEXT_HASH_PATTERN = /^[a-f0-9]{64}$/;
 export const BUILD_CONTEXT_ARCHIVE_NAME = 'context.tar';
 

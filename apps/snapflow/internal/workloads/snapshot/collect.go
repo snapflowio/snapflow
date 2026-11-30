@@ -146,14 +146,14 @@ func (store *Store) keepsLocked(target candidate, inUse map[string]bool) bool {
 }
 
 func (store *Store) removeCandidates(ctx context.Context, inUse map[string]bool, candidates []candidate) error {
-	pressure, err := store.underPressure(ctx, store.policy.HighThresholdPercent)
+	pressure, err := store.underPressure(ctx, collectionHighThresholdPercent)
 	if err != nil {
 		return err
 	}
 	now := time.Now()
 	var errs []error
 	for _, target := range candidates {
-		if !pressure && (target.prewarmed || now.Sub(target.unwantedSince) < store.policy.GracePeriod) {
+		if !pressure && (target.prewarmed || now.Sub(target.unwantedSince) < collectionGracePeriod) {
 			continue
 		}
 		if err := store.remove(ctx, target, inUse); err != nil {
@@ -161,7 +161,7 @@ func (store *Store) removeCandidates(ctx context.Context, inUse map[string]bool,
 			continue
 		}
 		if pressure {
-			aboveLow, err := store.underPressure(ctx, store.policy.LowThresholdPercent)
+			aboveLow, err := store.underPressure(ctx, collectionLowThresholdPercent)
 			if err != nil {
 				return errors.Join(append(errs, err)...)
 			}

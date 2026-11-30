@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, QueryOrder, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -15,12 +16,10 @@ import {
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { AbuseHostnameKind } from '../../abuse/constants/abuse-report.constants';
 import { recordAbuseHostnames } from '../../abuse/queries/abuse-hostname.query';
 import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-code.enum';
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
-import { ID_OR_NAME_MATCH_LIMIT } from '../../common/constants/query.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
@@ -35,9 +34,7 @@ import {
 import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
-import { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
-import { SandboxNotFoundException } from '../../sandbox/exceptions/sandbox-not-found.exception';
+import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
 import { CUSTOM_DOMAIN_VERIFICATION_DAYS } from '../constants/custom-domain.constants';
 import type {
 	CreateCustomDomainDto,
@@ -54,6 +51,7 @@ export class CustomDomainService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly zone: CloudflareZoneService,
+		private readonly sandboxes: SandboxService,
 		config: TypedConfigService
 	) {
 		const snapflowSites = [
@@ -87,10 +85,11 @@ export class CustomDomainService {
 		]);
 		try {
 			const persist = async (entityManager: EntityManager) => {
-				const sandbox = await this.findSandbox(
-					entityManager,
+				const sandbox = await this.sandboxes.findOneByIdOrName(
 					sandboxId,
-					organizationId
+					organizationId,
+					false,
+					entityManager
 				);
 				const exposure = await entityManager.findOne(Exposure, {
 					id: exposureId,
@@ -108,7 +107,7 @@ export class CustomDomainService {
 					);
 				const now = await databaseNow(entityManager);
 				const domain = entityManager.create(CustomDomain, {
-					id: v4(),
+					id: randomUUID(),
 					organizationId,
 					sandboxId: sandbox.id,
 					exposureId: exposure.id,
@@ -169,8 +168,7 @@ export class CustomDomainService {
 		cursor?: string
 	): Promise<CustomDomainPageDto> {
 		const cnameTarget = await this.requireConfiguration();
-		const sandbox = await this.findSandbox(
-			this.entityManager,
+		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId
 		);
@@ -192,8 +190,7 @@ export class CustomDomainService {
 		exposureId: string,
 		domainId: string
 	): Promise<void> {
-		const sandbox = await this.findSandbox(
-			this.entityManager,
+		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId
 		);
@@ -224,31 +221,6 @@ export class CustomDomainService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-	}
-
-	private async findSandbox(
-		manager: EntityManager,
-		sandboxIdOrName: string,
-		organizationId: string
-	): Promise<Sandbox> {
-		const criteria = {
-			organizationId,
-			state: { $ne: SandboxState.DESTROYED },
-		};
-		const matches = await manager.find(
-			Sandbox,
-			{
-				...criteria,
-				$or: [{ id: sandboxIdOrName }, { name: sandboxIdOrName }],
-			},
-			{ limit: ID_OR_NAME_MATCH_LIMIT }
-		);
-		const sandbox =
-			matches.find(({ id }) => id === sandboxIdOrName) ??
-			matches.find(({ name }) => name === sandboxIdOrName) ??
-			null;
-		if (!sandbox) throw new SandboxNotFoundException(sandboxIdOrName);
-		return sandbox;
 	}
 
 	private requireConfiguration(): Promise<string> {

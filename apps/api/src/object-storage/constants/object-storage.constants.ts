@@ -14,7 +14,6 @@ import {
 
 export const OBJECT_CONTENT_TYPE = {
 	VOLUME_BACKUP: 'application/vnd.snapflow.volume-backup',
-	IMMUTABLE_JSON: 'application/json',
 	BUILD_LOG: 'text/plain; charset=utf-8',
 } as const;
 

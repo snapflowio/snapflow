@@ -119,8 +119,8 @@ func (limiter *scopeLimiter) releaseScopes(source netip.Addr, scope Scope) {
 	limiter.perSource.release(source)
 }
 
-func (limiter *scopeLimiter) headroom(limit int) int64 {
-	return max(int64(limit)-limiter.active.Load(), 0)
+func (limiter *scopeLimiter) headroom() int64 {
+	return max(int64(cap(limiter.global))-limiter.active.Load(), 0)
 }
 
 type Permit struct {

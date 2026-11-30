@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 type Config struct {
@@ -24,7 +25,7 @@ type Config struct {
 }
 
 func Load() (Config, error) {
-	return load(guestspec.DesktopCredentialFile)
+	return load(guest.ServiceCredentialPath(guestspec.DesktopService))
 }
 
 func load(desktopCredentialFile string) (Config, error) {

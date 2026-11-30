@@ -17,8 +17,8 @@ import (
 
 	"github.com/distribution/distribution/v3"
 	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
-	"github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 type blobSet map[digest.Digest]struct{}
@@ -38,8 +38,8 @@ func cacheOrganization(repository string) (string, bool) {
 	return segments[1], segments[1] != "" && segments[3] != ""
 }
 
-func listCaches(ctx context.Context, opened store) ([]cacheEntry, error) {
-	enumerator, ok := opened.registry.(distribution.RepositoryEnumerator)
+func listCaches(ctx context.Context, opened registrystore.Store) ([]cacheEntry, error) {
+	enumerator, ok := opened.Namespace.(distribution.RepositoryEnumerator)
 	if !ok {
 		return nil, errors.New("build cache storage cannot enumerate repositories")
 	}
@@ -49,11 +49,11 @@ func listCaches(ctx context.Context, opened store) ([]cacheEntry, error) {
 		if !isCache {
 			return nil
 		}
-		lastUsed, err := cacheLastUsed(ctx, opened.driver, name)
+		lastUsed, err := cacheLastUsed(ctx, opened.Driver, name)
 		if err != nil {
 			return err
 		}
-		blobs, err := cacheBlobs(ctx, opened.registry, name)
+		blobs, err := cacheBlobs(ctx, opened, name)
 		if err != nil {
 			return err
 		}
@@ -67,7 +67,7 @@ func listCaches(ctx context.Context, opened store) ([]cacheEntry, error) {
 }
 
 func cacheLastUsed(ctx context.Context, driver storagedriver.StorageDriver, repository string) (time.Time, error) {
-	info, err := driver.Stat(ctx, repositoriesRoot+"/"+repository+tagLinkSuffix)
+	info, err := driver.Stat(ctx, registrystore.TagLinkPath(repository, cacheTag))
 	var missing storagedriver.PathNotFoundError
 	if errors.As(err, &missing) {
 		return time.Time{}, nil
@@ -78,20 +78,8 @@ func cacheLastUsed(ctx context.Context, driver storagedriver.StorageDriver, repo
 	return info.ModTime(), nil
 }
 
-func openRepository(ctx context.Context, namespace distribution.Namespace, name string) (distribution.Repository, error) {
-	named, err := reference.WithName(name)
-	if err != nil {
-		return nil, fmt.Errorf("parse repository %s: %w", name, err)
-	}
-	repository, err := namespace.Repository(ctx, named)
-	if err != nil {
-		return nil, fmt.Errorf("open repository %s: %w", name, err)
-	}
-	return repository, nil
-}
-
-func cacheBlobs(ctx context.Context, namespace distribution.Namespace, name string) (map[digest.Digest]int64, error) {
-	repository, err := openRepository(ctx, namespace, name)
+func cacheBlobs(ctx context.Context, opened registrystore.Store, name string) (map[digest.Digest]int64, error) {
+	repository, err := opened.Repository(ctx, name)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +89,7 @@ func cacheBlobs(ctx context.Context, namespace distribution.Namespace, name stri
 	}
 	sizes := make(map[digest.Digest]int64)
 	err = links.Enumerate(ctx, func(linked digest.Digest) error {
-		descriptor, statErr := namespace.BlobStatter().Stat(ctx, linked)
+		descriptor, statErr := opened.Namespace.BlobStatter().Stat(ctx, linked)
 		if errors.Is(statErr, distribution.ErrBlobUnknown) {
 			return nil
 		}
@@ -111,8 +99,7 @@ func cacheBlobs(ctx context.Context, namespace distribution.Namespace, name stri
 		sizes[linked] = descriptor.Size
 		return nil
 	})
-	var missing storagedriver.PathNotFoundError
-	if err != nil && !errors.As(err, &missing) {
+	if err := registrystore.IgnoreMissing(err); err != nil {
 		return nil, fmt.Errorf("measure build cache %s: %w", name, err)
 	}
 	return sizes, nil

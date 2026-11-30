@@ -23,7 +23,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/filemode"
@@ -35,8 +34,6 @@ const (
 	subordinateResetFile = "reset_subordinate"
 	resetTrigger         = "1"
 )
-
-var pciAddressPattern = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
 
 func (m PassthroughGPUManager) Release(ctx context.Context, assignments []GPUDevice) error {
 	var releaseErrors []error
@@ -103,7 +100,7 @@ func resetBelowBridge(device GPUDevice) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		if path == bridge || !entry.IsDir() || !pciAddressPattern.MatchString(entry.Name()) {
+		if path == bridge || !entry.IsDir() || !host.PCIAddressPattern.MatchString(entry.Name()) {
 			return nil
 		}
 		if _, member := inGroup[entry.Name()]; !member {

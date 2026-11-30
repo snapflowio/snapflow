@@ -147,16 +147,8 @@ export class VolumeOperationService {
 		);
 	}
 
-	async restore(
-		volumeId: string,
-		entityManager?: EntityManager
-	): Promise<Volume> {
-		const current = await (entityManager ?? this.entityManager).findOne(
-			Volume,
-			{
-				id: volumeId,
-			}
-		);
+	async restore(volumeId: string, manager: EntityManager): Promise<Volume> {
+		const current = await manager.findOne(Volume, { id: volumeId });
 		if (!current) {
 			throw new VolumeNotFoundException(volumeId);
 		}
@@ -176,43 +168,36 @@ export class VolumeOperationService {
 			toJson(RestoreVolumePayloadSchema, payload)
 		);
 
-		const persist = async (manager: EntityManager): Promise<Volume> => {
-			const volume = await manager.findOne(
-				Volume,
-				{ id: volumeId },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		const volume = await manager.findOne(
+			Volume,
+			{ id: volumeId },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (!volume) {
+			throw new VolumeNotFoundException(volumeId);
+		}
+		if (
+			volume.activeAttachmentId ||
+			!RESTORABLE_STATES.has(volume.state) ||
+			volume.backupArtifactId !== backup.manifest?.artifactId ||
+			volume.backupGeneration !== payload.backupGeneration
+		) {
+			throw new ConflictException(
+				commonApiError(CommonErrorCode.RESOURCE_MODIFIED)
 			);
-			if (!volume) {
-				throw new VolumeNotFoundException(volumeId);
-			}
-			if (
-				volume.activeAttachmentId ||
-				!RESTORABLE_STATES.has(volume.state) ||
-				volume.backupArtifactId !== backup.manifest?.artifactId ||
-				volume.backupGeneration !== payload.backupGeneration
-			) {
-				throw new ConflictException(
-					commonApiError(CommonErrorCode.RESOURCE_MODIFIED)
-				);
-			}
-			await this.jobService.createJob(
-				manager,
-				JobType.RESTORE_VOLUME,
-				machine.id,
-				ResourceType.VOLUME,
-				volume.id,
-				payloadJson
-			);
-			volume.homeMachineId = machine.id;
-			volume.state = VolumeState.RESTORING;
-			volume.errorReason = null;
-			return volume;
-		};
-		return entityManager
-			? persist(entityManager)
-			: this.entityManager.transactional(persist, {
-					propagation: TransactionPropagation.REQUIRED,
-				});
+		}
+		await this.jobService.createJob(
+			manager,
+			JobType.RESTORE_VOLUME,
+			machine.id,
+			ResourceType.VOLUME,
+			volume.id,
+			payloadJson
+		);
+		volume.homeMachineId = machine.id;
+		volume.state = VolumeState.RESTORING;
+		volume.errorReason = null;
+		return volume;
 	}
 
 	private async selectRestoreMachine(volume: Volume) {

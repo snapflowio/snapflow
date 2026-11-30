@@ -9,7 +9,6 @@
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { User } from '../entities/user.entity';
-import { UserPublicKeyDto } from './user-public-key.dto';
 
 @ApiSchema({ name: 'User' })
 export class UserDto {
@@ -24,9 +23,6 @@ export class UserDto {
 
 	@ApiProperty({ description: 'Whether the email address is verified' })
 	emailVerified: boolean;
-
-	@ApiProperty({ description: 'User public keys', type: [UserPublicKeyDto] })
-	publicKeys: UserPublicKeyDto[];
 
 	@ApiProperty({
 		type: String,
@@ -45,7 +41,6 @@ export class UserDto {
 			name: user.name,
 			email: user.email,
 			emailVerified: user.emailVerified,
-			publicKeys: user.publicKeys.map(UserPublicKeyDto.from),
 			acceptedTermsVersion: user.acceptedTermsVersion,
 			createdAt: user.createdAt,
 		};

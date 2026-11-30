@@ -8,16 +8,21 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { GPU_PRICE_CLASS_PREFIX } from '../constants/marketplace.constants';
 import {
 	HOST_RATE_FIELDS,
 	MARKET_PERCENTILES,
 } from '../constants/pricing.constants';
 import { ListingState } from '../enums/listing-state.enum';
 import { ListingVisibility } from '../enums/listing-visibility.enum';
-import {
-	PRICE_CLASS_BINDINGS,
-	PRICE_CLASS_SQL,
-} from './price-class-fill.query';
+import { MachineCategory } from '../enums/machine-category.enum';
+
+const PRICE_CLASS_SQL = `CASE WHEN machine.category = ? THEN ? || machine."gpuType" ELSE machine.category END`;
+
+const PRICE_CLASS_BINDINGS = [
+	MachineCategory.GPU,
+	GPU_PRICE_CLASS_PREFIX,
+] as const;
 
 type HostRateField = (typeof HOST_RATE_FIELDS)[number];
 

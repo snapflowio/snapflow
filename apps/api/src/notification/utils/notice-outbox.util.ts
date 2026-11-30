@@ -43,24 +43,26 @@ async function enqueue(
 	deduplicationKey: string,
 	delaySeconds = 0
 ): Promise<void> {
-	const claimed = await manager
-		.createQueryBuilder(RealtimeOutboxDeduplication)
-		.insert({ deduplicationKey })
-		.onConflict(['deduplicationKey'])
-		.ignore()
-		.execute('run');
-	if (claimed.affectedRows === 0) return;
-	const event = new RealtimeOutboxEvent(payload, payload.organizationId);
-	await manager
-		.createQueryBuilder(RealtimeOutboxEvent)
-		.insert({
-			...event,
-			deduplicationKey,
-			availableAt: addSeconds(event.availableAt, delaySeconds),
-		})
-		.onConflict(['deduplicationKey'])
-		.ignore()
-		.execute('run');
+	await manager.transactional(async (transaction) => {
+		const claimed = await transaction
+			.createQueryBuilder(RealtimeOutboxDeduplication)
+			.insert({ deduplicationKey })
+			.onConflict(['deduplicationKey'])
+			.ignore()
+			.execute('run');
+		if (claimed.affectedRows === 0) return;
+		const event = new RealtimeOutboxEvent(payload);
+		await transaction
+			.createQueryBuilder(RealtimeOutboxEvent)
+			.insert({
+				...event,
+				deduplicationKey,
+				availableAt: addSeconds(event.availableAt, delaySeconds),
+			})
+			.onConflict(['deduplicationKey'])
+			.ignore()
+			.execute('run');
+	});
 }
 
 export function noticeKey(...parts: readonly (string | number)[]): string {

@@ -33,32 +33,11 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import { UNOBSERVED_CREATE_CANDIDATES_SQL } from '../../queries/unobserved-create.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 
 const PINNED_CREATE_UNOBSERVED_REASON =
 	'The pinned machine did not report the sandbox create';
-
-const CANDIDATES_SQL = `
-SELECT sandbox.id
-FROM sandbox
-INNER JOIN machine ON machine.id = sandbox."machineId"
-INNER JOIN sandbox_placement placement
-	ON placement."sandboxId" = sandbox.id AND placement."releasedAt" IS NULL
-LEFT JOIN sandbox_observed_status observed
-	ON observed."sandboxId" = sandbox.id
-	AND observed."assignmentGeneration" = placement."assignmentGeneration"
-WHERE sandbox.state = ?
-	AND sandbox."desiredState" = ?
-	AND sandbox.pending = true
-	AND sandbox.gpu = 0
-	AND sandbox.volumes = '[]'::jsonb
-	AND sandbox."linkedSandboxId" IS NULL
-	AND sandbox."updatedAt" <= ?
-	AND observed."sandboxId" IS NULL
-	AND NOT EXISTS (SELECT 1 FROM sandbox_fork fork WHERE fork."childId" = sandbox.id)
-	AND (machine.state <> ? OR machine."sessionExpiresAt" IS NULL OR machine."sessionExpiresAt" <= ?)
-ORDER BY sandbox."updatedAt" ASC, sandbox.id ASC
-LIMIT ?`;
 
 function machineIsLive(machine: Machine | null, now: Date): boolean {
 	return (
@@ -91,7 +70,7 @@ export class UnobservedCreateReassignmentService {
 	private async reassignDueInContext(): Promise<void> {
 		const now = await databaseNow(this.entityManager);
 		const rows = await this.entityManager.execute<{ id: string }[]>(
-			CANDIDATES_SQL,
+			UNOBSERVED_CREATE_CANDIDATES_SQL,
 			[
 				SandboxState.CREATING,
 				SandboxDesiredState.STARTED,

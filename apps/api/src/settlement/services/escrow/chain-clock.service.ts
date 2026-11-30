@@ -11,11 +11,11 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PublicClient } from 'viem';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import {
 	CHAIN_CLOCK_REFRESH_MILLISECONDS,
 	SETTLEMENT_PUBLIC_CLIENT,
 } from '../../constants/settlement.constants';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 
 interface ChainClockReading {
 	reachedSeconds: bigint;

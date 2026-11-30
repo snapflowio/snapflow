@@ -11,12 +11,14 @@ import {
 	Entity,
 	Enum,
 	Index,
+	ManyToOne,
 	PrimaryKey,
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { MachineSnapshotTargetReason } from '../enums/machine-snapshot-target-reason.enum';
 import type { SnapshotTemplatePreparation } from '../utils/proto/snapshot-template.util';
+import { Machine } from './machine.entity';
 
 @Entity({ tableName: 'machine_snapshot_target' })
 @Unique({
@@ -35,10 +37,14 @@ export class MachineSnapshotTarget {
 	})
 	id: string;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'machineId',
 		columnType: 'uuid',
-		fieldName: 'machineId',
+		deleteRule: 'cascade',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_machine_snapshot_target_machine',
 	})
 	machineId: string;
 

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -15,20 +15,16 @@ import {
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
-import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
 	EDGE_IDENTITY,
 	EDGE_STATUS,
 	type EdgeStatus,
 } from '../../constants/edge.constants';
-import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
-import { NETWORK_WAKE_TOPIC } from '../../constants/networking.constants';
 import type {
 	CreateEdgeSessionDto,
 	EdgeSessionDto,
@@ -36,7 +32,6 @@ import type {
 } from '../../dto/edge-identity.dto';
 import { Edge } from '../../entities/edge.entity';
 import { EdgeSession } from '../../entities/edge-session.entity';
-import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	edgeSecretsMatch,
@@ -50,6 +45,7 @@ import {
 	EDGE_SESSION_FENCED,
 	EDGE_SESSION_INVALID,
 } from '../../utils/networking-error.util';
+import { NetworkControlVersionService } from '../network-control-version.service';
 
 const SESSION_ELIGIBLE_EDGE_STATUSES = new Set<EdgeStatus>([
 	EDGE_STATUS.ACTIVE,
@@ -60,14 +56,12 @@ const SESSION_ELIGIBLE_EDGE_STATUSES = new Set<EdgeStatus>([
 export class EdgeSessionService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly wakes: ControlWakeService
+		private readonly versions: NetworkControlVersionService
 	) {}
 
 	async create(input: CreateEdgeSessionDto): Promise<EdgeSessionDto> {
 		try {
-			const session = await this.createInTransaction(input);
-			this.wakes.notify(NETWORK_WAKE_TOPIC.EDGE_ROUTES, [input.edgeId]);
-			return session;
+			return await this.createInTransaction(input);
 		} catch (error: unknown) {
 			if (isUniqueViolation(error)) {
 				throw new ForbiddenException(
@@ -152,21 +146,13 @@ export class EdgeSessionService {
 					EDGE_IDENTITY.sessionDurationMilliseconds
 				);
 				edge.sessionExpiresAt = expiresAt;
-				edge.routeTableVersion = (
-					BigInt(edge.routeTableVersion) + 1n
-				).toString();
-				edge.routeTableGeneratedAt = now;
-				await manager.nativeUpdate(
-					ExposureBackend,
-					{ edgeId: edge.id, state: { $in: [...ACTIVE_BACKEND_STATES] } },
-					{ routeTableVersion: edge.routeTableVersion, updatedAt: now }
-				);
+				await this.versions.bumpEdges(manager, [edge.id], now);
 
 				const token = randomBytes(EDGE_IDENTITY.sessionTokenBytes).toString(
 					'base64url'
 				);
 				const session = new EdgeSession();
-				session.id = v4();
+				session.id = randomUUID();
 				session.edgeId = edge.id;
 				session.generation = edge.sessionGeneration;
 				session.tokenHash = hashEdgeSecret(token);
@@ -189,12 +175,8 @@ export class EdgeSessionService {
 		);
 	}
 
-	async authenticate(
-		sessionId: string,
-		token: string,
-		now?: Date
-	): Promise<EdgeSession> {
-		const observedAt = now ?? (await databaseNow(this.entityManager));
+	async authenticate(sessionId: string, token: string): Promise<EdgeSession> {
+		const observedAt = await databaseNow(this.entityManager);
 		const session = await this.entityManager.findOne(EdgeSession, {
 			id: sessionId,
 		});
@@ -227,9 +209,8 @@ export class EdgeSessionService {
 		manager: EntityManager,
 		edgeId: string,
 		sessionId: string,
-		now?: Date
+		observedAt: Date
 	): Promise<void> {
-		const observedAt = now ?? (await databaseNow(manager));
 		const edge = await manager.findOne(
 			Edge,
 			{ id: edgeId },
@@ -251,8 +232,8 @@ export class EdgeSessionService {
 		}
 	}
 
-	async renew(session: EdgeSession): Promise<RenewEdgeSessionDto> {
-		const renewed = await this.entityManager.transactional(
+	renew(session: EdgeSession): Promise<RenewEdgeSessionDto> {
+		return this.entityManager.transactional(
 			async (manager) => {
 				const [edge] = await lockEdges(manager, [session.edgeId]);
 				const current = await manager.findOne(
@@ -281,20 +262,10 @@ export class EdgeSessionService {
 					EDGE_IDENTITY.sessionDurationMilliseconds
 				);
 				edge.sessionExpiresAt = current.expiresAt;
-				edge.routeTableVersion = (
-					BigInt(edge.routeTableVersion) + 1n
-				).toString();
-				edge.routeTableGeneratedAt = now;
-				await manager.nativeUpdate(
-					ExposureBackend,
-					{ edgeId: edge.id, state: { $in: [...ACTIVE_BACKEND_STATES] } },
-					{ routeTableVersion: edge.routeTableVersion, updatedAt: now }
-				);
+				await this.versions.bumpEdges(manager, [edge.id], now);
 				return { expiresAt: current.expiresAt.toISOString() };
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-		this.wakes.notify(NETWORK_WAKE_TOPIC.EDGE_ROUTES, [session.edgeId]);
-		return renewed;
 	}
 }

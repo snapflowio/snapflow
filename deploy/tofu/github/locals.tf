@@ -20,9 +20,13 @@ locals {
     stable     = { reviewed = true }
   }
 
-  actions_variables = {
-    POSTHOG_HOST                  = "https://us.i.posthog.com"
-    POSTHOG_PROJECT_KEY           = "phc_zxix3uAdohTEgncke4FZUY78T6mXTQ5nXaDZ4dLvmonb"
+  imported_actions_variables = {
+    POSTHOG_HOST                  = local.settings.POSTHOG_HOST
+    POSTHOG_PROJECT_KEY           = local.settings.POSTHOG_PROJECT_KEY
     SNAPFLOW_AUTOMATION_CLIENT_ID = "Iv23liRbCsBn7kD6p6RO"
   }
+
+  actions_variables = merge(local.imported_actions_variables, {
+    PUBLIC_SITE_URL = "https://${local.settings.PUBLIC_DOMAIN}"
+  })
 }

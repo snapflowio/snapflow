@@ -9,12 +9,11 @@
 
 import type { ApiKeyListItem } from '#lib/api/organizations/api-keys.ts';
 import type { BadgeVariant } from '#lib/components/ui/badge.svelte';
-import { formatDate } from '#lib/utils/format.ts';
+import { formatDate, MILLISECONDS_PER_DAY } from '#lib/utils/format.ts';
 import { relativeTimeLabel } from './relative-time.ts';
 
 export const API_KEY_EXPIRING_SOON_DAYS = 14;
 
-const MILLISECONDS_PER_DAY = 86_400_000;
 const MASK = '••••';
 const META_SEPARATOR = ' · ';
 

@@ -27,6 +27,7 @@ import (
 
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -120,13 +121,11 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	}
 	temporaryPath := temporary.Name()
 	defer func() {
-		if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary blob: %w", err))
-		}
+		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary blob"))
 	}()
 	hash := sha256.New()
 	if _, err := io.Copy(io.MultiWriter(temporary, hash), content); err != nil {
-		return errors.Join(fmt.Errorf("write blob: %w", err), wrapCloseError("close temporary blob", temporary.Close()))
+		return errors.Join(fmt.Errorf("write blob: %w", err), resourcecleanup.Wrap("close temporary blob", temporary.Close()))
 	}
 	if err := temporary.Close(); err != nil {
 		return fmt.Errorf("close temporary blob: %w", err)

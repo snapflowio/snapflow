@@ -1096,27 +1096,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/computeruse/status": {
-            "get": {
-                "description": "Get the current status of the computer use system",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Computer use"
-                ],
-                "summary": "Get computer use status",
-                "operationId": "GetComputerUseSystemStatus",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/ComputerUseStatusResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/computeruse/stop": {
             "post": {
                 "description": "Stop all computer use processes and return their status",
@@ -1793,39 +1772,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/git/history": {
-            "get": {
-                "description": "Get the commit history of the Git repository",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Git"
-                ],
-                "summary": "Get commit history",
-                "operationId": "GetCommitHistory",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Repository path",
-                        "name": "path",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/GitCommitInfo"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/git/pull": {
             "post": {
                 "description": "Pull changes from the remote Git repository",
@@ -2172,57 +2118,6 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/LspSymbol"
                             }
-                        }
-                    }
-                }
-            }
-        },
-        "/port": {
-            "get": {
-                "description": "Get a list of all currently active ports",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Ports"
-                ],
-                "summary": "Get active ports",
-                "operationId": "GetPorts",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/PortList"
-                        }
-                    }
-                }
-            }
-        },
-        "/port/{port}/in-use": {
-            "get": {
-                "description": "Check if a specific port is currently in use",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Ports"
-                ],
-                "summary": "Check if port is in use",
-                "operationId": "IsPortInUse",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "Port number (3000-9999)",
-                        "name": "port",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/IsPortInUseResponse"
                         }
                     }
                 }
@@ -2997,10 +2892,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/VersionResponse"
                         }
                     }
                 }
@@ -3741,33 +3633,6 @@ const docTemplate = `{
                 }
             }
         },
-        "GitCommitInfo": {
-            "type": "object",
-            "required": [
-                "author",
-                "email",
-                "hash",
-                "message",
-                "timestamp"
-            ],
-            "properties": {
-                "author": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "hash": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "timestamp": {
-                    "type": "string"
-                }
-            }
-        },
         "GitCommitRequest": {
             "type": "object",
             "required": [
@@ -3891,14 +3756,6 @@ const docTemplate = `{
                 }
             }
         },
-        "IsPortInUseResponse": {
-            "type": "object",
-            "properties": {
-                "isInUse": {
-                    "type": "boolean"
-                }
-            }
-        },
         "KeyboardHotkeyRequest": {
             "type": "object",
             "properties": {
@@ -3925,7 +3782,8 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "delay": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000
                 },
                 "text": {
                     "type": "string"
@@ -4190,6 +4048,7 @@ const docTemplate = `{
                 "amount": {
                     "type": "integer",
                     "default": 1,
+                    "maximum": 100,
                     "minimum": 0
                 },
                 "direction": {
@@ -4200,17 +4059,6 @@ const docTemplate = `{
                 },
                 "y": {
                     "type": "integer"
-                }
-            }
-        },
-        "PortList": {
-            "type": "object",
-            "properties": {
-                "ports": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
                 }
             }
         },
@@ -4290,7 +4138,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cols": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 },
                 "cwd": {
                     "type": "string"
@@ -4308,7 +4158,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "rows": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 }
             }
         },
@@ -4592,6 +4444,17 @@ const docTemplate = `{
                 }
             }
         },
+        "VersionResponse": {
+            "type": "object",
+            "required": [
+                "version"
+            ],
+            "properties": {
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
         "WindowInfo": {
             "type": "object",
             "properties": {
@@ -4673,10 +4536,6 @@ const docTemplate = `{
         {
             "description": "Drive the sandbox desktop with the mouse, keyboard, screenshots and accessibility tree.",
             "name": "Computer use"
-        },
-        {
-            "description": "Ports listening inside the sandbox.",
-            "name": "Ports"
         },
         {
             "description": "The sandbox's working directory, home directory and toolbox version.",

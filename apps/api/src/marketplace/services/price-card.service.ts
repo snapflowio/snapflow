@@ -7,11 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { v4 } from 'uuid';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { VerificationEvents } from '../../verification/constants/verification-events.constants';
@@ -156,7 +156,7 @@ export class PriceCardService {
 		>
 	): Promise<MachinePriceCard> {
 		const card = Object.assign(new MachinePriceCard(), {
-			id: v4(),
+			id: randomUUID(),
 			machineId: machine.id,
 			...terms,
 			...pricedCapacity(machine),

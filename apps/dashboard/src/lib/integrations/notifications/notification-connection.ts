@@ -7,12 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	Machine,
-	Sandbox,
-	SnapshotDto,
-	VolumeDto,
-} from '@snapflow/api-client';
+import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
 import type { QueryClient, QueryKey } from '@tanstack/svelte-query';
 import { isOrganizationContextChanged } from '#lib/api/client/organization-context.ts';
 import { notificationQueryKeys } from '#lib/api/notifications.ts';
@@ -62,8 +57,7 @@ function connectNotificationSocket(
 		invalidate(notificationQueryKeys.sandbox(sandbox));
 	const invalidateSnapshot = (snapshot: SnapshotDto) =>
 		invalidate(notificationQueryKeys.snapshot(snapshot));
-	const invalidateVolume = (volume: VolumeDto) =>
-		invalidate(notificationQueryKeys.volume(volume));
+	const invalidateVolume = () => invalidate(notificationQueryKeys.volume());
 	const invalidateMachine = (machine: Machine) =>
 		invalidate(notificationQueryKeys.machine(machine));
 
@@ -91,8 +85,9 @@ function connectNotificationSocket(
 		invalidateSnapshot(update.snapshot)
 	);
 	notificationSocket.on(NotificationEvent.VOLUME_CREATED, invalidateVolume);
-	notificationSocket.on(NotificationEvent.VOLUME_STATE_UPDATED, (update) =>
-		invalidateVolume(update.volume)
+	notificationSocket.on(
+		NotificationEvent.VOLUME_STATE_UPDATED,
+		invalidateVolume
 	);
 	notificationSocket.on(
 		NotificationEvent.VOLUME_LAST_USED_AT_UPDATED,

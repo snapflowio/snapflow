@@ -116,7 +116,7 @@ export class RealtimeOutboxSubscriber implements EventSubscriber {
 		for (const changeSet of [...uow.getChangeSets()]) {
 			for (const event of outboxEvents(changeSet)) {
 				uow.computeChangeSet(
-					new RealtimeOutboxEvent(event, changeSet.entity.id),
+					new RealtimeOutboxEvent(event),
 					ChangeSetType.CREATE
 				);
 			}

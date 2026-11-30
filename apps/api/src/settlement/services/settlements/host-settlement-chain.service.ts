@@ -14,6 +14,7 @@ import {
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
 import { type Address, BaseError, type Hex, type PublicClient } from 'viem';
+import { maxBigInt, minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
 	HOST_SETTLEMENT_FAILURE,
@@ -24,7 +25,6 @@ import {
 	callRevertReason,
 	isChainUnreachable,
 } from '../../utils/chain-error.util';
-import { maxBigInt, minBigInt } from '../../utils/escrow/escrow-amount.util';
 import { claimBatchGasFloor } from '../../utils/settlements/claim-batch-gas.util';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
 

@@ -17,7 +17,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
 	"github.com/snapflowio/snapflow/internal/billing/meter"
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
-	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
@@ -27,40 +26,16 @@ import (
 const qualificationDirectoryName = "qualification"
 
 func (daemon *Daemon) prepareUsage(ready *foundation, prepared *services) error {
-	reporter, err := meter.New(
-		meter.Config{Interval: daemon.cfg.Usage.ReportInterval, Parallelism: daemon.cfg.Usage.Parallelism},
-		meter.Dependencies{Client: daemon.client, Runtime: prepared.runtime, Identity: ready.identity, Store: ready.database},
-		meter.WithLogger(daemon.logger),
-	)
+	reporter, err := meter.New(daemon.client, prepared.runtime, ready.identity, ready.database)
 	prepared.usage = reporter
 	return err
 }
 
-func (daemon *Daemon) prepareSnapshots(ready *foundation, prepared *services) error {
-	snapshotControl, err := snapshot.NewControlPlane(daemon.client)
-	if err != nil {
-		return err
-	}
+func (daemon *Daemon) prepareSnapshots(ready *foundation, prepared *services) {
 	dataDirectory := daemon.cfg.Runtime.DataDirectory
-	policy := daemon.cfg.Runtime.Snapshots
-	store, err := snapshot.NewStore(
-		snapshot.StoreConfig{
-			Policy: snapshot.GarbageCollectionPolicy{
-				HighThresholdPercent: policy.HighThresholdPercent, LowThresholdPercent: policy.LowThresholdPercent,
-				GracePeriod: policy.GracePeriod, Interval: policy.CollectionInterval,
-			},
-			ReportInterval: daemon.cfg.Health.Interval, RequestTimeout: daemon.cfg.Health.Timeout,
-		},
-		snapshot.StoreDependencies{
-			Runtime: prepared.runtime, Records: ready.database, Control: snapshotControl,
-			DiskUsage: func(ctx context.Context) (float64, error) {
-				return telemetry.DiskUsagePercent(ctx, dataDirectory)
-			},
-		},
-		snapshot.WithLogger(daemon.logger),
-	)
-	prepared.snapshots = store
-	return err
+	prepared.snapshots = snapshot.NewStore(prepared.runtime, ready.database, daemon.client, func(ctx context.Context) (float64, error) {
+		return telemetry.DiskUsagePercent(ctx, dataDirectory)
+	})
 }
 
 func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) error {
@@ -71,10 +46,6 @@ func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) 
 	prepared.runtimeIdentity = runtimeIdentity
 	prepared.localRuntimes = sandbox.NewLocalRuntimes()
 	prepared.paymentHolds = sandbox.NewPaymentHolds()
-	controlPlane, err := sandbox.NewControlPlane(daemon.client)
-	if err != nil {
-		return err
-	}
 	metrics, err := sandbox.NewMetrics(prepared.registry)
 	if err != nil {
 		return err
@@ -82,73 +53,48 @@ func (daemon *Daemon) prepareConvergence(ready *foundation, prepared *services) 
 	prepared.converger, err = sandbox.NewConverger(
 		sandbox.ConvergerConfig{RuntimeIdentity: runtimeIdentity, ReleaseIdentity: ready.release.BundleDigest},
 		sandbox.ConvergerDependencies{
-			Runtime: prepared.runtime, Secrets: controlPlane, Snapshots: prepared.snapshots, Meter: prepared.usage, Metrics: metrics,
+			Runtime: prepared.runtime, Client: daemon.client, Snapshots: prepared.snapshots, Meter: prepared.usage, Metrics: metrics,
 		},
 	)
 	if err != nil {
 		return err
 	}
-	prepared.convergence, err = sandbox.NewManager(
-		sandbox.ManagerConfig{ReportInterval: daemon.cfg.Health.Interval, RequestTimeout: daemon.cfg.Health.Timeout},
-		sandbox.ManagerDependencies{
-			Control: controlPlane, DesiredState: prepared.desiredState.Sandboxes, Converger: prepared.converger,
-			Runtime: prepared.runtime, Records: ready.database,
-			LocalRuntimes: prepared.localRuntimes, Snapshots: prepared.snapshots, Meter: prepared.usage,
-			PaymentHolds: prepared.paymentHolds,
-		},
-		sandbox.WithLogger(daemon.logger),
-	)
-	return err
+	prepared.convergence = sandbox.NewManager(sandbox.ManagerDependencies{
+		Client: daemon.client, DesiredState: prepared.desiredState.Sandboxes, Converger: prepared.converger,
+		Runtime: prepared.runtime, Records: ready.database,
+		LocalRuntimes: prepared.localRuntimes, Snapshots: prepared.snapshots, Meter: prepared.usage,
+		PaymentHolds: prepared.paymentHolds,
+	})
+	return nil
 }
 
 func (daemon *Daemon) prepareSettlement(ctx context.Context, ready *foundation, prepared *services) error {
-	controlPlane, err := settlement.NewControlPlane(daemon.client)
-	if err != nil {
-		return err
-	}
-	prepared.settlement, err = settlement.New(
+	prepared.settlement = settlement.New(
 		settlement.Config{
 			MaxUnclaimedFloat: big.NewInt(daemon.cfg.Settlement.MaxUnclaimedFloat),
 			StateDirectory:    daemon.cfg.Machine.StateDirectory,
 			ChainRPCURL:       daemon.cfg.Settlement.ChainRPCURL,
 		},
 		settlement.Dependencies{
-			Control: controlPlane, DesiredState: prepared.desiredState, Store: ready.database, Runtime: prepared.runtime,
+			Client: daemon.client, DesiredState: prepared.desiredState, Store: ready.database, Runtime: prepared.runtime,
 			Holds:   prepared.paymentHolds,
 			HostKey: ready.identity.HostKey,
 		},
-		settlement.WithLogger(daemon.logger),
 	)
-	if err != nil {
-		return err
-	}
 	return prepared.settlement.Restore(ctx)
 }
 
-func (daemon *Daemon) prepareHealth(prepared *services) error {
-	sshHostPublicKey := ""
-	if prepared.sshGateway != nil {
-		sshHostPublicKey = prepared.sshGateway.PublicHostKey()
-	}
-	reporter, err := health.New(
-		health.Config{
-			Interval: daemon.cfg.Health.Interval, Timeout: daemon.cfg.Health.Timeout,
-			SSHHostPublicKey: sshHostPublicKey, Version: daemon.options.version,
-		},
+func (daemon *Daemon) prepareHealth(prepared *services) {
+	prepared.health = health.New(
+		health.Config{SSHHostPublicKey: prepared.sshGateway.PublicHostKey(), Version: daemon.version},
 		health.Dependencies{
 			Client: daemon.client, Collector: prepared.metrics, Runtime: prepared.runtime, Inventory: prepared.hostInventory,
 		},
-		health.WithLogger(daemon.logger),
 	)
-	prepared.health = reporter
-	return err
 }
 
 func (daemon *Daemon) prepareJobs(ready *foundation, prepared *services) error {
-	outbox, err := jobs.NewOutbox(daemon.client, ready.database, jobs.WithLogger(daemon.logger))
-	if err != nil {
-		return err
-	}
+	outbox := jobs.NewOutbox(daemon.client, ready.database)
 	executor, err := jobs.NewExecutor(
 		jobs.ExecutorConfig{
 			RuntimeIdentity: prepared.runtimeIdentity, ReleaseIdentity: ready.release.BundleDigest,
@@ -159,16 +105,11 @@ func (daemon *Daemon) prepareJobs(ready *foundation, prepared *services) error {
 			LocalRuntimes: prepared.localRuntimes, Converger: prepared.converger, Snapshots: prepared.snapshots,
 			Session: ready.session.Credentials(), Identity: ready.identity, HostInventory: prepared.hostInventory,
 		},
-		jobs.WithLogger(daemon.logger),
 	)
 	if err != nil {
 		return err
 	}
 	prepared.jobResults = outbox
-	prepared.poller, err = jobs.NewPoller(
-		jobs.PollerConfig{Timeout: control.LongPollWait, Limit: daemon.cfg.Jobs.PollLimit},
-		jobs.PollerDependencies{Client: daemon.client, Executor: executor},
-		jobs.WithLogger(daemon.logger),
-	)
-	return err
+	prepared.poller = jobs.NewPoller(daemon.client, executor)
+	return nil
 }

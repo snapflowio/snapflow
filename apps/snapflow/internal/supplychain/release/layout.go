@@ -45,10 +45,7 @@ func LoadActive(installationRoot string, requireRootOwnership bool) (VerifiedRel
 			return VerifiedRelease{}, err
 		}
 	}
-	release, err := LoadVerified(
-		filepath.Join(root, ReleasesDirectoryName, name),
-		VerifyConfig{RequireRootOwnership: requireRootOwnership},
-	)
+	release, err := LoadVerified(filepath.Join(root, ReleasesDirectoryName, name), requireRootOwnership)
 	if err != nil {
 		return VerifiedRelease{}, err
 	}

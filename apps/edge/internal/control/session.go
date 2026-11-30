@@ -42,13 +42,12 @@ func Establish(
 	api *apiclient.ClientWithResponses,
 	edgeIdentity *identity.Identity,
 	enrollmentSecret string,
-	opts ...Option,
 ) (*Session, error) {
 	if api == nil || edgeIdentity == nil {
 		return nil, errors.New("edge session requires an API client and identity")
 	}
 	session := &Session{
-		log:         newOptions(opts).logger.With(slog.String("component", sessionComponentName)),
+		log:         slog.Default().With(slog.String("component", sessionComponentName)),
 		api:         api,
 		identity:    edgeIdentity,
 		reestablish: make(chan struct{}, 1),

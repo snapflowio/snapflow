@@ -19,7 +19,7 @@ import (
 )
 
 func (server *Server) openTLS(relay *relayAssembly) error {
-	certificates, err := certs.Open(server.config.TLS, certs.WithLogger(server.options.logger))
+	certificates, err := certs.Open(server.config.TLS)
 	if err != nil {
 		return err
 	}
@@ -42,7 +42,7 @@ func (server *Server) openControlPlane(ctx context.Context, assembled *assembly)
 	if err != nil {
 		return err
 	}
-	api, err := control.NewAPIClient(server.config.Control.APIURL)
+	api, err := control.NewAPIClient(server.config.Control.APIURL, server.version)
 	if err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func (server *Server) establishSession(
 	api *apiclient.ClientWithResponses,
 	edgeIdentity *identity.Identity,
 ) (*control.Session, error) {
-	logger := server.options.logger
+	logger := server.logger
 	backoff := reconnect.DefaultBackoff()
 	for {
 		session, err := control.Establish(
@@ -74,7 +74,6 @@ func (server *Server) establishSession(
 			api,
 			edgeIdentity,
 			server.config.Control.EnrollmentSecret,
-			control.WithLogger(logger),
 		)
 		if err == nil {
 			return session, nil

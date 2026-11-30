@@ -11,7 +11,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/snapflowio/edge/internal/proxy"
+	"github.com/snapflowio/tunnel-go/streamio"
 )
 
 type deadlineReadWriteCloser interface {
@@ -43,5 +43,5 @@ func (connection *idleTimeoutConnection) Close() error {
 }
 
 func (connection *idleTimeoutConnection) CloseWrite() error {
-	return proxy.CloseWrite(connection.connection)
+	return streamio.CloseWrite(connection.connection)
 }

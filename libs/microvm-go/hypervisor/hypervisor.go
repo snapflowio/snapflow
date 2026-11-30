@@ -15,12 +15,8 @@
 package hypervisor
 
 import (
-	"context"
 	"fmt"
-	"runtime"
 	"strings"
-
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type Hypervisor string
@@ -32,12 +28,8 @@ const (
 
 func ParseHypervisor(value string) (Hypervisor, error) {
 	switch normalized := Hypervisor(strings.ToLower(strings.TrimSpace(value))); normalized {
-	case "":
-		return DefaultForHost(), nil
-	case HypervisorCloudHypervisor:
-		return HypervisorCloudHypervisor, nil
-	case HypervisorFirecracker:
-		return HypervisorFirecracker, nil
+	case HypervisorCloudHypervisor, HypervisorFirecracker:
+		return normalized, nil
 	default:
 		return "", fmt.Errorf("%w %q: supported values are %s and %s", ErrInvalidHypervisor, value, HypervisorFirecracker, HypervisorCloudHypervisor)
 	}
@@ -47,51 +39,14 @@ func SupportedHypervisors() []Hypervisor {
 	return []Hypervisor{HypervisorFirecracker, HypervisorCloudHypervisor}
 }
 
-func DefaultForHost() Hypervisor {
-	return HypervisorCloudHypervisor
-}
-
-func SupportedOnHost(hv Hypervisor) bool {
-	return runtime.GOOS == linuxOS && (hv == HypervisorFirecracker || hv == HypervisorCloudHypervisor)
-}
-
-const linuxOS = "linux"
-
 type InstanceProfile string
 
 const (
 	InstanceProfileEphemeral InstanceProfile = "ephemeral"
 	InstanceProfileService   InstanceProfile = "service"
-	InstanceProfileGPU       InstanceProfile = "gpu"
 )
 
 const InstanceProfileLabel = "snapflow.io/instance.profile"
-
-func SelectRequested(ctx context.Context, request types.CreateRequest, defaultHypervisor Hypervisor) (Hypervisor, error) {
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	if strings.TrimSpace(request.Hypervisor) != "" {
-		return ParseHypervisor(request.Hypervisor)
-	}
-	return selectHypervisorForHost(request, defaultHypervisor), nil
-}
-
-func selectHypervisorForHost(request types.CreateRequest, defaultHypervisor Hypervisor) Hypervisor {
-	if request.GPUQuota > 0 {
-		return HypervisorCloudHypervisor
-	}
-
-	profile := InstanceProfileForLabels(request.Labels)
-	switch profile {
-	case InstanceProfileEphemeral:
-		return HypervisorFirecracker
-	case InstanceProfileService, InstanceProfileGPU:
-		return HypervisorCloudHypervisor
-	}
-
-	return defaultHypervisor
-}
 
 func InstanceProfileForLabels(labels map[string]string) InstanceProfile {
 	if len(labels) == 0 {

@@ -15,8 +15,8 @@ import {
 import {
 	ceilDivide,
 	decimalScale,
+	minBigInt,
 } from '../../../common/utils/fixed-point.util';
-import { minBigInt } from '../escrow/escrow-amount.util';
 
 export interface EthUsdPrice {
 	answer: bigint;

@@ -35,10 +35,6 @@ import { MachineSchedulingService } from '../../../placement/services/machine-sc
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
 import {
-	type PendingQuotaUsage,
-	pendingQuotaUsage,
-} from '../../../placement/utils/pending-quota-usage.util';
-import {
 	placementRequest,
 	type ResolvedPlacement,
 } from '../../../placement/utils/sandbox-placement.util';
@@ -53,7 +49,6 @@ import {
 } from '../../../snapshot/utils/snapshot-shape.util';
 import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
-import { SandboxClass } from '../../enums/sandbox-class.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
@@ -72,11 +67,6 @@ const PREPARING_SNAPSHOT_STATES: ReadonlySet<SnapshotState> = new Set([
 	SnapshotState.PULLING,
 	SnapshotState.BUILDING,
 ]);
-
-interface QuotaReservation {
-	sandboxClass: SandboxClass;
-	pending: PendingQuotaUsage;
-}
 
 interface ActiveSnapshot {
 	snapshot: Snapshot;
@@ -106,6 +96,7 @@ function sandboxCreateError(error: unknown, name: string | undefined): unknown {
 @Injectable()
 export class SandboxSnapshotCreateService {
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly admission: SandboxAdmissionService,
 		private readonly placements: SandboxPlacementResolverService,
 		private readonly snapshotLookup: SandboxSnapshotLookupService,
@@ -127,8 +118,8 @@ export class SandboxSnapshotCreateService {
 		organizationId: string,
 		principal: HumanPrincipal,
 		managedSecretUseAuthorized: boolean,
-		callerAddress?: string,
-		manager?: EntityManager
+		callerAddress: string | undefined,
+		manager: EntityManager
 	): Promise<Sandbox> {
 		if (createSandboxDto.secretEnv?.length && !managedSecretUseAuthorized) {
 			throw new AccessDeniedException();
@@ -149,8 +140,6 @@ export class SandboxSnapshotCreateService {
 					callerAddress
 				)
 		);
-		let reserved: QuotaReservation | undefined;
-
 		try {
 			const active = await this.resolveActiveSnapshot(
 				createSandboxDto,
@@ -194,7 +183,7 @@ export class SandboxSnapshotCreateService {
 				disk: shape.disk,
 				gpu: shape.gpu,
 			};
-			const reservation = await observeOperation(
+			await observeOperation(
 				'sandbox.admission.quota_reservation',
 				{
 					...admissionAttributes,
@@ -202,7 +191,7 @@ export class SandboxSnapshotCreateService {
 					'sandbox.gpu_requested': shape.gpu > 0,
 				},
 				() =>
-					this.quota.validateOrganizationQuotas({
+					this.quota.validateOrganizationQuotas(manager, {
 						organizationLimits,
 						sandboxClass: activeSnapshot.sandboxClass,
 						usage,
@@ -211,10 +200,6 @@ export class SandboxSnapshotCreateService {
 						quota,
 					})
 			);
-			reserved = {
-				sandboxClass: activeSnapshot.sandboxClass,
-				pending: pendingQuotaUsage(reservation, usage),
-			};
 
 			const resolvedVolumes = await observeOperation(
 				'sandbox.admission.volume_resolution',
@@ -303,7 +288,6 @@ export class SandboxSnapshotCreateService {
 						sandbox.startWaitUntil = await this.startWaits.deadline();
 						return this.sandboxRepository.insert(
 							sandbox,
-							undefined,
 							persistRelated,
 							manager
 						);
@@ -315,25 +299,8 @@ export class SandboxSnapshotCreateService {
 
 			return insertedSandbox;
 		} catch (error) {
-			if (reserved) {
-				await this.releaseReservation(organizationId, reserved);
-			}
 			throw sandboxCreateError(error, createSandboxDto.name);
 		}
-	}
-
-	private async releaseReservation(
-		organizationId: string,
-		{ sandboxClass, pending }: QuotaReservation
-	): Promise<void> {
-		await this.quota.rollbackPendingUsage(
-			organizationId,
-			sandboxClass,
-			pending.cpu,
-			pending.memory,
-			pending.disk,
-			pending.gpu
-		);
 	}
 
 	private async resolveActiveSnapshot(

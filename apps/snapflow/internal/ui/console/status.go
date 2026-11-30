@@ -12,7 +12,6 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -32,23 +31,21 @@ func newStatusCommand(application *App) *cobra.Command {
 		Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.NoArgs,
 	}
 	command.RunE = application.action(command, func(console *cli.Console) error {
-		return runStatus(command.Context(), console, options)
+		return runStatus(command.Context(), console, options, application.cfg.Version)
 	})
 	options.profile.Register(command)
 	command.Flags().BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
 	return command
 }
 
-func runStatus(ctx context.Context, console *cli.Console, options statusOptions) error {
+func runStatus(ctx context.Context, console *cli.Console, options statusOptions, version string) error {
 	configuration, err := options.profile.Config()
 	if err != nil {
 		return err
 	}
-	statusConfig := local.StatusConfig{Config: configuration}
+	statusConfig := local.StatusConfig{Config: configuration, Version: version}
 	if configuration.Profile.Name != config.Development {
-		statusConfig.Service, err = local.NewServiceManager(local.ServiceManagerConfig{
-			Commands: local.ExecCommandRunner{}, Systemd: systemd.Bus{}, Profile: configuration.Profile.Name,
-		})
+		statusConfig.Service, err = local.NewServiceManager(configuration.Profile.Name)
 		if err != nil {
 			return err
 		}

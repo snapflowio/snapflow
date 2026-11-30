@@ -118,7 +118,6 @@ export class OrganizationQuotaTierService {
 			organization.quotaTier,
 			standing
 		);
-		organization.quotaTierChangedAt = await databaseNow(manager);
 		await manager.flush();
 	}
 
@@ -276,7 +275,6 @@ export class OrganizationQuotaTierService {
 		if (tier === previousTier) return null;
 		const now = await databaseNow(manager);
 		organization.quotaTier = tier;
-		organization.quotaTierChangedAt = now;
 		if (tier > previousTier && previousTier > NO_QUOTA_TIER) {
 			await enqueueLimitsNotice(
 				manager,

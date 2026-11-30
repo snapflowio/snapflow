@@ -15,7 +15,6 @@
  */
 
 export {
-	DEPOSIT_AUTHORIZATION_TAG,
 	type DepositAuthorization,
 	depositNonceOf,
 } from './deposit.js';
@@ -26,18 +25,13 @@ export {
 	escrowDomain,
 } from './domain.js';
 export type {
-	ClaimItem,
 	ClaimLimits,
-	ClaimsFreeze,
-	DepositCaps,
 	EscrowAccount,
 	PayoutPin,
 	SignerGrant,
 	SignerScope,
 } from './escrow-types.js';
 export {
-	compatibilityFallbackHandlerAddress,
-	daimoP256VerifierAddress,
 	multiSendCallOnlyAbi,
 	multiSendCallOnlyAddress,
 	safeL2Abi,
@@ -53,32 +47,19 @@ export {
 } from './generated/snapflow-escrow.abi.js';
 export {
 	type HostWithdrawal,
-	hashHostWithdrawal,
-	hostWithdrawalTypedData,
-	hostWithdrawalTypes,
 	recoverHostWithdrawalSigner,
 } from './host-withdrawal.js';
 export {
-	BATCH_ITEM_GAS,
-	BATCH_ITEM_GAS_REQUIRED,
 	BPS_DENOMINATOR,
 	batchItemsGas,
 	CLAIM_LIMIT_WINDOW,
 	HOST_EXIT_WINDOW,
 	MAX_BATCH_SIZE,
 	MAX_BLOCK_DURATION,
-	MAX_CLAIM_WINDOW,
 	MAX_MARKUP_BPS,
-	MAX_PAYOUT_CHANGE_DELAY,
 	MAX_RELAY_FEE,
-	MAX_SIGNER_LIFETIME,
-	MAX_SIGNER_THAW_PERIOD,
-	MAX_WITHDRAWAL_DELAY,
 	MIN_AUTO_TOP_UP_INTERVAL,
 	MIN_CLAIM_LIMIT,
-	MIN_CLAIM_WINDOW,
-	MIN_PAYOUT_CHANGE_DELAY,
-	MIN_WITHDRAWAL_DELAY,
 	platformFeeBetween,
 	platformFeeOn,
 	RELAYER_SETTLE_WINDOW,
@@ -87,24 +68,18 @@ export {
 	USDC_UNIT,
 } from './limits.js';
 export {
-	hashPayoutAddress,
 	type PayoutAddress,
-	payoutAddressTypedData,
-	payoutAddressTypes,
 	recoverPayoutAddressSigner,
 } from './payout-address.js';
 export {
 	effectivePayout,
-	payoutChangeMatured,
 	pendingPayoutChange,
 } from './payout-pin.js';
 export {
 	addOwnerCall,
-	P256_PRECOMPILE_ADDRESS,
 	type P256PublicKey,
 	PASSKEY_SIGNER_VERIFIERS,
 	SAFE_OWNER_THRESHOLD,
-	type SafeAccountDeployment,
 	safeAccountAddress,
 	safeSetupInitializer,
 } from './safe-account.js';
@@ -120,13 +95,7 @@ export {
 	SafeOperation,
 	type SafeOperationCall,
 	type SafeTransaction,
-	safeTransactionTypedData,
-	safeTransactionTypes,
 } from './safe-transaction.js';
-export {
-	assertEscrowSignature,
-	InvalidEscrowSignatureError,
-} from './signature.js';
 export {
 	refillSignerBudget,
 	type SignerAllowance,
@@ -138,28 +107,22 @@ export {
 } from './signer-budget.js';
 export {
 	hashSignerProof,
-	recoverSignerProofSigner,
-	SIGNER_PROOF_TAG,
 	signerProofMessage,
 } from './signer-proof.js';
 export {
 	type ChannelTerms,
 	channelIdOf,
 	hashVoucher,
-	recoverVoucherSigner,
 	type Voucher,
 	voucherTypedData,
-	voucherTypes,
 } from './voucher.js';
 export {
-	type BatchedCall,
 	batchedSafeCall,
 	feePaidSafeCall,
 	safeCallBatch,
 	type WalletFeeBatch,
 	type WalletFeePayee,
 	walletFeeBatch,
-	walletFeeTransfer,
 } from './wallet-fee.js';
 export {
 	decodeWebAuthnSignature,

@@ -17,7 +17,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/edge/internal/statefile"
 )
 
 const (
@@ -33,29 +32,11 @@ const (
 	maximumQueueBytes        = 512 << 20
 	maximumCheckpointBytes   = 16 << 20
 	intervalPositionNameForm = "%s%0*d"
+	privateDirectoryMode     = os.FileMode(0o700)
+	privateFileMode          = os.FileMode(0o600)
 )
 
 var ErrQueueCapacity = errors.New("edge usage queue capacity exhausted")
-
-type limits struct {
-	samples           int
-	bytes             int64
-	checkpointSamples int
-	checkpointBytes   int64
-	reserveSamples    int
-	reserveBytes      int64
-}
-
-func defaultLimits() limits {
-	return limits{
-		samples:           maximumQueuedSamples,
-		bytes:             maximumQueueBytes,
-		checkpointSamples: maximumCheckpointSamples,
-		checkpointBytes:   maximumCheckpointBytes,
-		reserveSamples:    maximumCheckpointSamples,
-		reserveBytes:      maximumCheckpointBytes,
-	}
-}
 
 type queueCursor struct {
 	Epoch    int32  `json:"epoch"`
@@ -74,8 +55,6 @@ type queuedInterval struct {
 type intervalQueue struct {
 	mu           sync.Mutex
 	root         string
-	limits       limits
-	createTemp   func(string, string) (string, error)
 	cursor       queueCursor
 	recovery     queueRecovery
 	intervals    []queuedInterval
@@ -92,44 +71,18 @@ type QueueSnapshot struct {
 }
 
 func openQueue(stateDirectory, edgeID string) (*intervalQueue, error) {
-	return openQueueWithLimits(stateDirectory, edgeID, defaultLimits())
-}
-
-func openQueueWithLimits(
-	stateDirectory string,
-	edgeID string,
-	queueLimits limits,
-) (*intervalQueue, error) {
 	if uuid.Validate(edgeID) != nil {
 		return nil, errors.New("edge usage queue requires a valid Edge ID")
 	}
-	if err := queueLimits.validate(); err != nil {
-		return nil, err
-	}
 	root := filepath.Join(stateDirectory, directoryName, edgeID)
-	if err := statefile.EnsureDirectory(root); err != nil {
+	if err := os.MkdirAll(root, privateDirectoryMode); err != nil {
 		return nil, fmt.Errorf("create Edge usage queue: %w", err)
 	}
-	queue := &intervalQueue{
-		root:       root,
-		limits:     queueLimits,
-		createTemp: os.MkdirTemp,
-	}
+	queue := &intervalQueue{root: root}
 	if err := queue.load(); err != nil {
 		return nil, err
 	}
 	return queue, nil
-}
-
-func (queueLimits limits) validate() error {
-	if queueLimits.samples <= 0 || queueLimits.bytes <= 0 ||
-		queueLimits.checkpointSamples <= 0 || queueLimits.checkpointBytes <= 0 ||
-		queueLimits.reserveSamples <= 0 || queueLimits.reserveBytes <= 0 ||
-		queueLimits.checkpointSamples > queueLimits.samples || queueLimits.checkpointBytes > queueLimits.bytes ||
-		queueLimits.reserveSamples > queueLimits.samples || queueLimits.reserveBytes > queueLimits.bytes {
-		return errors.New("edge usage queue limits are invalid")
-	}
-	return nil
 }
 
 func (queue *intervalQueue) enqueue(interval usageInterval) (resultErr error) {
@@ -143,15 +96,15 @@ func (queue *intervalQueue) enqueue(interval usageInterval) (resultErr error) {
 		return fmt.Errorf("encode Edge usage interval: %w", err)
 	}
 	payloadBytes := int64(len(payload))
-	if len(interval.Samples) > queue.limits.checkpointSamples ||
-		payloadBytes > queue.limits.checkpointBytes ||
-		queue.totalSamples > queue.limits.samples-len(interval.Samples) ||
-		queue.totalBytes > queue.limits.bytes-payloadBytes {
+	if len(interval.Samples) > maximumCheckpointSamples ||
+		payloadBytes > maximumCheckpointBytes ||
+		queue.totalSamples > maximumQueuedSamples-len(interval.Samples) ||
+		queue.totalBytes > maximumQueueBytes-payloadBytes {
 		return ErrQueueCapacity
 	}
 	position := queue.nextPosition
 	directoryPath := filepath.Join(queue.root, intervalDirectoryName(position))
-	temporaryPath, err := queue.createTemp(queue.root, pendingIntervalPrefix)
+	temporaryPath, err := os.MkdirTemp(queue.root, pendingIntervalPrefix)
 	if err != nil {
 		return fmt.Errorf("create Edge usage interval: %w", err)
 	}
@@ -167,7 +120,7 @@ func (queue *intervalQueue) enqueue(interval usageInterval) (resultErr error) {
 			))
 		}
 	}()
-	if err := statefile.WriteFile(filepath.Join(temporaryPath, intervalFilename), payload); err != nil {
+	if err := atomicfile.WriteFile(filepath.Join(temporaryPath, intervalFilename), payload, privateFileMode); err != nil {
 		return fmt.Errorf("persist Edge usage interval: %w", err)
 	}
 	if err := os.Rename(temporaryPath, directoryPath); err != nil {
@@ -236,7 +189,11 @@ func (queue *intervalQueue) acknowledge(epoch int32, sequence uint64, digest str
 }
 
 func (queue *intervalQueue) persistCursorLocked(cursor queueCursor) error {
-	if err := statefile.WriteJSON(filepath.Join(queue.root, cursorFilename), cursor); err != nil {
+	payload, err := json.Marshal(cursor)
+	if err != nil {
+		return fmt.Errorf("encode Edge usage cursor: %w", err)
+	}
+	if err := atomicfile.WriteFile(filepath.Join(queue.root, cursorFilename), payload, privateFileMode); err != nil {
 		return fmt.Errorf("persist Edge usage cursor: %w", err)
 	}
 	queue.cursor = cursor
@@ -269,8 +226,8 @@ func (queue *intervalQueue) removeHeadLocked() error {
 func (queue *intervalQueue) hasIntervalCapacity() bool {
 	queue.mu.Lock()
 	defer queue.mu.Unlock()
-	return queue.totalSamples <= queue.limits.samples-queue.limits.reserveSamples &&
-		queue.totalBytes <= queue.limits.bytes-queue.limits.reserveBytes
+	return queue.totalSamples <= maximumQueuedSamples-maximumCheckpointSamples &&
+		queue.totalBytes <= maximumQueueBytes-maximumCheckpointBytes
 }
 
 func (queue *intervalQueue) snapshot() QueueSnapshot {
@@ -279,8 +236,8 @@ func (queue *intervalQueue) snapshot() QueueSnapshot {
 	return QueueSnapshot{
 		Samples:        queue.totalSamples,
 		Bytes:          queue.totalBytes,
-		SampleHeadroom: max(0, queue.limits.samples-queue.totalSamples),
-		ByteHeadroom:   max(0, queue.limits.bytes-queue.totalBytes),
+		SampleHeadroom: max(0, maximumQueuedSamples-queue.totalSamples),
+		ByteHeadroom:   max(0, maximumQueueBytes-queue.totalBytes),
 	}
 }
 

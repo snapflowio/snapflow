@@ -16,9 +16,9 @@ import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineState } from '../../machine/enums/machine-state.enum';
-import type { SandboxRuntimeIntent } from '../../machine/utils/proto/sandbox-runtime-intent.util';
 import { OrganizationStorageCapService } from '../../organization/services/organization-storage-cap.service';
 import { SettingsService } from '../../settings/services/settings.service';
 import { BackupState } from '../../volume/enums/backup-state.enum';
@@ -35,6 +35,15 @@ import { SandboxState } from '../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../events/sandbox-archived.event';
 import { SandboxDestroyedEvent } from '../events/sandbox-destroyed.event';
 import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
+import {
+	AUTO_ARCHIVE_CANDIDATES_SQL,
+	AUTO_DELETE_CANDIDATES_SQL,
+	AUTO_STOP_CANDIDATES_SQL,
+	OFFLINE_MACHINE_ARCHIVE_CANDIDATES_SQL,
+	OFFLINE_MACHINE_EPHEMERAL_DELETE_CANDIDATES_SQL,
+	OFFLINE_MACHINE_UNAVAILABLE_CANDIDATES_SQL,
+	PREEMPTION_CANDIDATES_SQL,
+} from '../queries/sandbox-lifecycle-policy.query';
 import { SandboxRepository } from '../repositories/sandbox.repository';
 import { SandboxStartWaitService } from '../services/lifecycle/sandbox-start-wait.service';
 import { hydrateSandboxes } from '../utils/hydrate-sandboxes.util';
@@ -46,10 +55,10 @@ import {
 
 const LIFECYCLE_WORKER_LOCK_TTL_SECONDS = 60;
 const SANDBOX_LOCK_TTL_SECONDS = 30;
+const SANDBOX_ID_ORDER = { id: 'ASC' } as const;
 
 interface LifecyclePolicyChange {
 	updateData: Partial<Sandbox>;
-	runtimeIntent?: SandboxRuntimeIntent;
 	publish?: (eventEmitter: EventEmitter2, updated: Sandbox) => void;
 }
 
@@ -132,14 +141,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 	async autostopCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(
 			'auto-stop-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				JOIN sandbox_last_activity activity ON activity."sandboxId" = sandbox.id
-				JOIN machine ON machine.id = sandbox."machineId" AND machine.state = ?
-				WHERE sandbox.state = ?
-						AND sandbox."desiredState" = ? AND sandbox.pending = false
-						AND sandbox."autoStopInterval" <> 0
-						AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * sandbox."autoStopInterval"
-					ORDER BY sandbox."lastBackupAt" ASC, sandbox.id ASC LIMIT ?`,
+			AUTO_STOP_CANDIDATES_SQL,
 			[
 				MachineState.READY,
 				SandboxState.STARTED,
@@ -156,11 +158,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 	async preemptionCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(
 			'preemption-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				WHERE sandbox."preemptedAt" IS NOT NULL AND sandbox.pending = false
-					AND ((sandbox.state = ? AND sandbox."desiredState" = ?)
-						OR (sandbox.state = ? AND sandbox."desiredState" = ?))
-				ORDER BY sandbox."preemptedAt" ASC, sandbox.id ASC LIMIT ?`,
+			PREEMPTION_CANDIDATES_SQL,
 			[
 				SandboxState.STARTED,
 				SandboxDesiredState.STARTED,
@@ -183,16 +181,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		const organizationsAtCap = await this.storageCap.organizationsAtCap();
 		await this.applyLifecyclePolicy(
 			'auto-archive-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-			JOIN sandbox_last_activity activity ON activity."sandboxId" = sandbox.id
-			LEFT JOIN organization_limits limits ON limits."organizationId" = sandbox."organizationId"
-			WHERE sandbox.state = ? AND sandbox."desiredState" = ? AND sandbox.pending = false
-				AND sandbox."organizationId" <> ALL(ARRAY[?]::uuid[])
-				AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * COALESCE(
-					NULLIF(sandbox."autoArchiveInterval", ?),
-					COALESCE(limits."archiveAfterStoppedDays", ?) * ?
-				)
-			ORDER BY sandbox."lastBackupAt" ASC, sandbox.id ASC LIMIT ?`,
+			AUTO_ARCHIVE_CANDIDATES_SQL,
 			[
 				SandboxState.STOPPED,
 				SandboxDesiredState.STOPPED,
@@ -213,13 +202,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		const { archiveAfterMachineOfflineMinutes } = await this.settings.get();
 		await this.applyLifecyclePolicy(
 			'offline-machine-unavailable-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ? AND sandbox."desiredState" = ?
-					AND sandbox.pending = false AND machine.state <> ?
-					AND COALESCE(machine."lastHealthyAt", machine."createdAt")
-						< NOW() - INTERVAL '1 minute' * ?
-				ORDER BY sandbox.id ASC LIMIT ?`,
+			OFFLINE_MACHINE_UNAVAILABLE_CANDIDATES_SQL,
 			[
 				SandboxState.STARTED,
 				SandboxDesiredState.STARTED,
@@ -231,13 +214,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		);
 		await this.applyLifecyclePolicy(
 			'offline-machine-ephemeral-delete-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ? AND sandbox.pending = false
-					AND sandbox."autoDeleteInterval" = ?
-					AND COALESCE(machine."lastHealthyAt", machine."createdAt")
-						< NOW() - INTERVAL '1 minute' * ?
-				ORDER BY sandbox.id ASC LIMIT ?`,
+			OFFLINE_MACHINE_EPHEMERAL_DELETE_CANDIDATES_SQL,
 			[
 				SandboxState.MACHINE_UNAVAILABLE,
 				DELETE_ON_STOP_INTERVAL_MINUTES,
@@ -248,13 +225,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		);
 		await this.applyLifecyclePolicy(
 			'offline-machine-archive-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ? AND sandbox."desiredState" = ?
-					AND sandbox.pending = false AND sandbox."backupState" = ?
-					AND COALESCE(machine."lastHealthyAt", machine."createdAt")
-						< NOW() - INTERVAL '1 minute' * ?
-				ORDER BY sandbox.id ASC LIMIT ?`,
+			OFFLINE_MACHINE_ARCHIVE_CANDIDATES_SQL,
 			[
 				SandboxState.STOPPED,
 				SandboxDesiredState.STOPPED,
@@ -268,56 +239,50 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 
 	async stopAndArchiveOrganization(organizationId: string): Promise<void> {
 		await this.withdrawStarts(organizationId);
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT sandbox.id FROM sandbox
-				WHERE sandbox."organizationId" = ? AND sandbox.pending = false
-					AND sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[])
-					AND sandbox."desiredState" <> ?
-				ORDER BY sandbox.id ASC`,
-			[
+		const sandboxes = await this.entityManager.find(
+			Sandbox,
+			{
 				organizationId,
-				[SandboxState.STARTED, SandboxState.STOPPED],
-				SandboxDesiredState.DESTROYED,
-			]
+				pending: false,
+				state: { $in: [SandboxState.STARTED, SandboxState.STOPPED] },
+				desiredState: { $ne: SandboxDesiredState.DESTROYED },
+			},
+			{ orderBy: SANDBOX_ID_ORDER }
 		);
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-		await mapSequentially(sandboxes, (sandbox) =>
-			this.applyPolicyToSandbox(
-				sandbox,
-				sandbox.state === SandboxState.STARTED
-					? fundsStopPolicy(sandbox)
-					: archivePolicy()
-			)
+		await this.applyToAll(sandboxes, (sandbox) =>
+			sandbox.state === SandboxState.STARTED
+				? fundsStopPolicy(sandbox)
+				: archivePolicy()
 		);
 	}
 
 	async stopApiKeySandboxes(apiKeyId: string): Promise<number> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT sandbox.id FROM sandbox
-				WHERE sandbox."apiKeyId" = ? AND sandbox.pending = false
-					AND sandbox.state = ? AND sandbox."desiredState" = ?
-				ORDER BY sandbox.id ASC`,
-			[apiKeyId, SandboxState.STARTED, SandboxDesiredState.STARTED]
+		const sandboxes = await this.entityManager.find(
+			Sandbox,
+			{
+				apiKeyId,
+				pending: false,
+				state: SandboxState.STARTED,
+				desiredState: SandboxDesiredState.STARTED,
+			},
+			{ orderBy: SANDBOX_ID_ORDER }
 		);
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-		await mapSequentially(sandboxes, (sandbox) =>
-			this.applyPolicyToSandbox(sandbox, stopOrDeletePolicy(sandbox))
-		);
-		return sandboxes.length;
+		return this.applyToAll(sandboxes, stopOrDeletePolicy);
 	}
 
-	async deleteArchivedOfOrganization(organizationId: string): Promise<void> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT sandbox.id FROM sandbox
-				WHERE sandbox."organizationId" = ? AND sandbox.pending = false
-					AND sandbox.state = ? AND sandbox."desiredState" <> ?
-				ORDER BY sandbox.id ASC`,
-			[organizationId, SandboxState.ARCHIVED, SandboxDesiredState.DESTROYED]
+	async deleteArchivedOfOrganization(organizationId: string): Promise<boolean> {
+		const archivedFilter = {
+			organizationId,
+			state: SandboxState.ARCHIVED,
+			desiredState: { $ne: SandboxDesiredState.DESTROYED },
+		};
+		const sandboxes = await this.entityManager.find(
+			Sandbox,
+			{ ...archivedFilter, pending: false },
+			{ orderBy: SANDBOX_ID_ORDER }
 		);
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-		await mapSequentially(sandboxes, (sandbox) =>
-			this.applyPolicyToSandbox(sandbox, deletePolicy(sandbox))
-		);
+		await this.applyToAll(sandboxes, deletePolicy);
+		return (await this.entityManager.count(Sandbox, archivedFilter)) === 0;
 	}
 
 	@TrackJobExecution()
@@ -326,15 +291,7 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 	async autoDeleteCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(
 			'auto-delete-check-worker-selected',
-			`SELECT sandbox.id FROM sandbox
-				JOIN sandbox_last_activity activity ON activity."sandboxId" = sandbox.id
-				JOIN machine ON machine.id = sandbox."machineId" AND machine.state = ?
-				WHERE sandbox.state = ?
-						AND sandbox."desiredState" = ? AND sandbox.pending = false
-						AND sandbox."autoDeleteInterval" >= 0
-						AND NOT (sandbox."stopReason" IS NOT NULL AND sandbox."autoDeleteInterval" = ?)
-						AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * sandbox."autoDeleteInterval"
-					ORDER BY activity."lastActivityAt" ASC, sandbox.id ASC LIMIT ?`,
+			AUTO_DELETE_CANDIDATES_SQL,
 			[
 				MachineState.READY,
 				SandboxState.STOPPED,
@@ -361,55 +318,59 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 					bindings
 				);
 				const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-				await mapSequentially(sandboxes, (sandbox) =>
-					this.applyPolicyToSandbox(sandbox, policyFor(sandbox))
-				);
+				await this.applyToAll(sandboxes, policyFor);
 			}
 		);
 	}
 
 	private async withdrawStarts(organizationId: string): Promise<void> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT sandbox.id FROM sandbox
-				WHERE sandbox."organizationId" = ? AND sandbox.pending = true
-					AND sandbox."desiredState" = ?
-					AND sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[])
-				ORDER BY sandbox.id ASC`,
-			[
+		const sandboxes = await this.entityManager.find(
+			Sandbox,
+			{
 				organizationId,
-				SandboxDesiredState.STARTED,
-				[...START_ORIGIN_DESIRED_STATES.keys()],
-			]
+				pending: true,
+				desiredState: SandboxDesiredState.STARTED,
+				state: { $in: [...START_ORIGIN_DESIRED_STATES.keys()] },
+			},
+			{ orderBy: SANDBOX_ID_ORDER }
 		);
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
 		await mapSequentially(sandboxes, (sandbox) =>
 			this.startWaits.withdraw(sandbox)
 		);
 	}
 
+	private async applyToAll(
+		sandboxes: readonly Sandbox[],
+		policyFor: (sandbox: Sandbox) => LifecyclePolicyChange
+	): Promise<number> {
+		const results = await mapSequentially(sandboxes, (sandbox) =>
+			this.applyPolicyToSandbox(sandbox, policyFor(sandbox))
+		);
+		return results.filter(Boolean).length;
+	}
+
 	private async applyPolicyToSandbox(
 		sandbox: Sandbox,
 		policy: LifecyclePolicyChange
-	): Promise<void> {
-		const updated = await this.redisLockProvider.runExclusive(
-			getStateChangeLockKey(sandbox.id),
-			SANDBOX_LOCK_TTL_SECONDS,
-			async () => {
-				try {
-					return await this.sandboxRepository.updateWhere(sandbox.id, {
+	): Promise<boolean> {
+		try {
+			const updated = await this.redisLockProvider.runExclusive(
+				getStateChangeLockKey(sandbox.id),
+				SANDBOX_LOCK_TTL_SECONDS,
+				() =>
+					this.sandboxRepository.updateWhere(sandbox.id, {
 						updateData: policy.updateData,
 						whereCondition: { pending: false, state: sandbox.state },
-						runtimeIntent: policy.runtimeIntent,
-					});
-				} catch (error) {
-					this.logger.error(
-						`Error applying lifecycle policy to sandbox ${sandbox.id}:`,
-						error
-					);
-					return undefined;
-				}
-			}
-		);
-		if (updated) policy.publish?.(this.eventEmitter, updated);
+					})
+			);
+			if (!updated) return false;
+			policy.publish?.(this.eventEmitter, updated);
+			return true;
+		} catch (error) {
+			this.logger.error(
+				`Lifecycle policy failed for sandbox ${sandbox.id}: ${errorMessage(error)}`
+			);
+			return false;
+		}
 	}
 }

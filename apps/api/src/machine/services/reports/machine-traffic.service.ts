@@ -15,6 +15,7 @@ import { formatStatementMonth } from '../../../billing/utils/reporting/billing-s
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineListing } from '../../../marketplace/entities/machine-listing.entity';
 import type { MachineTrafficReportDto } from '../../dto/machine-host-report.dto';
+import { clearPreviousMonthTrafficCaps } from '../../queries/machine-traffic.query';
 
 @Injectable()
 export class MachineTrafficService {
@@ -52,9 +53,6 @@ export class MachineTrafficService {
 	}
 
 	async resetMonthly(): Promise<void> {
-		await this.entityManager.fork().execute(
-			`UPDATE machine_listing SET "trafficCapReachedAt" = NULL
-			 WHERE "trafficCapReachedAt" < date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`
-		);
+		await clearPreviousMonthTrafficCaps(this.entityManager.fork());
 	}
 }

@@ -87,8 +87,8 @@ func (store *LocalBlockStore) Delete(ctx context.Context, volumeID string) error
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := os.Remove(store.paths.VolumeData(volumeID)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("delete local volume data: %w", err)
+	if err := resourcecleanup.Remove(store.paths.VolumeData(volumeID), "local volume data"); err != nil {
+		return err
 	}
 	return nil
 }

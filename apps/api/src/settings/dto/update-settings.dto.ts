@@ -82,14 +82,6 @@ function OptionalBoundedInteger(
 	);
 }
 
-function OptionalBasisPoints(description: string) {
-	return OptionalBoundedInteger(
-		description,
-		MINIMUM_QUANTITY,
-		BASIS_POINTS_SCALE
-	);
-}
-
 function OptionalSwitch(description: string) {
 	return applyDecorators(
 		ApiPropertyOptional({ description }),
@@ -178,44 +170,8 @@ export class UpdateSettingsDto {
 	@OptionalPositiveQuantity('Exposure ceiling of a host, cents')
 	exposureCeilingHostCents?: number;
 
-	@OptionalQuantity('Minimum downlink to list a machine, Mbps')
-	listingMinimumDownlinkMbps?: number;
-
-	@OptionalQuantity('Minimum uplink to list a machine, Mbps')
-	listingMinimumUplinkMbps?: number;
-
-	@OptionalQuantity('Minimum 4 KiB random read IOPS to list a machine')
-	listingMinimumDiskRandomReadIops?: number;
-
-	@OptionalQuantity(
-		'Minimum sequential disk throughput to list a machine, MiB/s'
-	)
-	listingMinimumDiskSequentialMibps?: number;
-
-	@OptionalQuantity('Days listed before a machine can be Verified')
-	verifiedMinimumListedDays?: number;
-
-	@OptionalBasisPoints(
-		'30-day uptime a Verified machine needs, in basis points'
-	)
-	verifiedMinimumUptimeBasisPoints?: number;
-
-	@OptionalQuantity('Passed spot checks in 30 days a Verified machine needs')
-	verifiedMinimumSpotChecks?: number;
-
-	@OptionalQuantity('Mean hours between Community spot checks')
-	spotCheckIntervalHoursCommunity?: number;
-
-	@OptionalQuantity('Mean hours between Verified spot checks')
-	spotCheckIntervalHoursVerified?: number;
-
 	@OptionalQuantity('Monthly spot-check spend limit, cents')
 	spotCheckMonthlyBudgetCents?: number;
-
-	@OptionalBasisPoints(
-		'Allowed spot-check deviation from the benchmark, in basis points'
-	)
-	spotCheckToleranceBasisPoints?: number;
 
 	@OptionalNullable('Organization that runs and pays for spot checks')
 	@IsUUID()

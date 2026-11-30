@@ -15,16 +15,12 @@ import { CommittedEventPublisher } from '../../../infra/database/services/commit
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationStorageCapService } from '../../../organization/services/organization-storage-cap.service';
+import { sandboxQuotaUsage } from '../../../organization/utils/organization-usage.util';
 import {
 	type PlacementUpdate,
 	SandboxPlacementControlService,
 } from '../../../placement/services/sandbox-placement-control.service';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
-import {
-	type PendingQuotaUsage,
-	pendingQuotaUsage,
-	sandboxQuotaUsage,
-} from '../../../placement/utils/pending-quota-usage.util';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import { START_ORIGIN_DESIRED_STATES } from '../../constants/sandbox-state-machine.constants';
 import type {
@@ -42,6 +38,7 @@ import { SandboxStoppedEvent } from '../../events/sandbox-stopped.event';
 import { SandboxAbuseHoldException } from '../../exceptions/sandbox-abuse-hold.exception';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxPriceChangeManager } from '../../managers/sandbox-price-change.manager';
+import { hasActiveForkChild } from '../../queries/sandbox-fork.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import {
 	deletesImmediatelyOnStop,
@@ -158,18 +155,7 @@ export class SandboxLifecycleService {
 			throw new StateChangeInProgressException();
 		}
 
-		const [activeChild] = await this.entityManager.execute<
-			{ exists: boolean }[]
-		>(
-			`SELECT EXISTS (
-				SELECT 1
-				FROM sandbox_fork fork
-				INNER JOIN sandbox child ON child.id = fork."childId"
-				WHERE fork."parentId" = ? AND child."desiredState" <> ?
-			) AS exists`,
-			[sandbox.id, SandboxDesiredState.DESTROYED]
-		);
-		if (activeChild?.exists) {
+		if (await hasActiveForkChild(this.entityManager, sandbox.id)) {
 			throw new BadRequestException(
 				apiError(
 					SandboxErrorCode.HAS_FORKS,
@@ -196,7 +182,8 @@ export class SandboxLifecycleService {
 	async start(
 		sandboxIdOrName: string,
 		organizationId: string,
-		input: StartSandboxDto
+		input: StartSandboxDto,
+		admit?: (manager: EntityManager) => Promise<void>
 	): Promise<Sandbox> {
 		const sandbox = await this.sandboxService.findOneByIdOrName(
 			sandboxIdOrName,
@@ -213,7 +200,8 @@ export class SandboxLifecycleService {
 		return this.requestStart(
 			sandbox,
 			organizationId,
-			await this.placementControl.prepareStart(sandbox, input)
+			await this.placementControl.prepareStart(sandbox, input),
+			admit
 		);
 	}
 
@@ -237,28 +225,29 @@ export class SandboxLifecycleService {
 	private async requestStart(
 		sandbox: Sandbox,
 		organizationId: string,
-		placement: PlacementUpdate
+		placement: PlacementUpdate,
+		admit?: (manager: EntityManager) => Promise<void>
 	): Promise<Sandbox> {
-		let pending: PendingQuotaUsage = {};
-		try {
-			await this.organizations.assertActive(organizationId);
-			const ownMachinesOnly = await this.placements.runsOnOwnMachines({
-				...sandbox,
-				...placement,
-			});
-			await this.admission.assertPaymentsSignable(sandbox, ownMachinesOnly);
+		await this.organizations.assertActive(organizationId);
+		const ownMachinesOnly = await this.placements.runsOnOwnMachines({
+			...sandbox,
+			...placement,
+		});
+		await this.admission.assertPaymentsSignable(sandbox, ownMachinesOnly);
+		const organizationLimits =
+			await this.organizationLimitsService.get(organizationId);
+		const startWaitUntil = await this.startWaits.deadline();
 
-			const usage = sandboxQuotaUsage(sandbox);
-			const reservation = await this.quota.validateOrganizationQuotas({
-				organizationLimits:
-					await this.organizationLimitsService.get(organizationId),
+		return this.entityManager.transactional(async (manager) => {
+			if (admit) await admit(manager);
+			await this.quota.validateOrganizationQuotas(manager, {
+				organizationLimits,
 				sandboxClass: sandbox.sandboxClass,
-				usage,
+				usage: sandboxQuotaUsage(sandbox),
 				ephemeral: isEphemeral(sandbox),
 				ownMachinesOnly,
 				excludeSandboxId: sandbox.id,
 			});
-			pending = pendingQuotaUsage(reservation, usage);
 
 			const updatedSandbox = await this.sandboxRepository.updateWhere(
 				sandbox.id,
@@ -270,7 +259,7 @@ export class SandboxLifecycleService {
 						stopReason: null,
 						fundsStoppedAt: null,
 						preemptedAt: null,
-						startWaitUntil: await this.startWaits.deadline(),
+						startWaitUntil,
 					},
 					whereCondition: { pending: false, state: sandbox.state },
 				}
@@ -282,17 +271,7 @@ export class SandboxLifecycleService {
 			);
 
 			return updatedSandbox;
-		} catch (error) {
-			await this.quota.rollbackPendingUsage(
-				organizationId,
-				sandbox.sandboxClass,
-				pending.cpu,
-				pending.memory,
-				pending.disk,
-				pending.gpu
-			);
-			throw error;
-		}
+		});
 	}
 
 	async stop(

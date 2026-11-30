@@ -11,6 +11,5 @@ export const MachineEvents = {
 	CREATED: 'machine.created',
 	STATE_UPDATED: 'machine.state.updated',
 	UNSCHEDULABLE_UPDATED: 'machine.unschedulable.updated',
-	DELETED: 'machine.deleted',
 	CHECK_FAILED: 'machine.check.failed',
 } as const;

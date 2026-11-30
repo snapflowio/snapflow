@@ -19,41 +19,14 @@ import (
 	"os"
 	"path/filepath"
 
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"golang.org/x/crypto/ssh"
 )
 
 const (
-	minimumNetworkPort   = 1
-	maximumNetworkPort   = 65_535
 	privateKeyPEMType    = "PRIVATE KEY"
 	hostKeyDirectoryMode = 0o700
 	hostKeyFileMode      = 0o600
 )
-
-type Config struct {
-	Port        int
-	HostKeyFile string
-}
-
-type Dependencies struct {
-	Runtime sandboxruntime.GuestServices
-	Access  AccessControl
-}
-
-func (cfg Config) load() (ssh.Signer, error) {
-	if cfg.Port < minimumNetworkPort || cfg.Port > maximumNetworkPort {
-		return nil, fmt.Errorf("machine SSH gateway port must be between %d and %d", minimumNetworkPort, maximumNetworkPort)
-	}
-	if !filepath.IsAbs(cfg.HostKeyFile) {
-		return nil, errors.New("machine SSH host key path must be absolute")
-	}
-	hostKey, err := loadOrCreateHostKey(cfg.HostKeyFile)
-	if err != nil {
-		return nil, err
-	}
-	return hostKey, nil
-}
 
 func loadOrCreateHostKey(path string) (ssh.Signer, error) {
 	payload, err := readRegularFile(path)

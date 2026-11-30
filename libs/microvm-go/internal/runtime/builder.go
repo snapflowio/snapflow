@@ -31,6 +31,7 @@ import (
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
 	"github.com/snapflowio/microvm-go/network"
@@ -53,13 +54,7 @@ func isInternalBuilder(metadata state.InstanceMetadata) bool {
 	return metadata.BuildTenant != ""
 }
 
-func (b *Backend) StartBuilder(ctx context.Context, spec builds.BuilderSpec) (builds.BuilderPhases, error) {
-	return runLifecycleOperation(b, spec.ID, "", lifecycle.OperationBuild, func() (builds.BuilderPhases, error) {
-		return b.startBuilder(ctx, spec)
-	})
-}
-
-func (b *Backend) startBuilder(ctx context.Context, spec builds.BuilderSpec) (phases builds.BuilderPhases, returnErr error) {
+func (b *Backend) StartBuilder(ctx context.Context, spec builds.BuilderSpec) (phases builds.BuilderPhases, returnErr error) {
 	if spec.ID == "" {
 		return builds.BuilderPhases{}, errors.New("builder VM ID is required")
 	}
@@ -191,7 +186,7 @@ func (b *Backend) prepareBuilder(
 	metadata, err := b.prepareBuilderInstance(ctx, createRequest, record, platform, hv)
 	if err != nil {
 		if instanceHasNetwork(metadata) {
-			err = errors.Join(err, wrapOptionalError("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
+			err = errors.Join(err, resourcecleanup.Wrap("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
 		}
 		return state.InstanceMetadata{}, err
 	}

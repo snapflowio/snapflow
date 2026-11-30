@@ -8,6 +8,10 @@
  */
 
 import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
+import {
+	type BoundedRecordLimits,
+	isStringOfMaxLength,
+} from '../../common/validators/is-bounded-record.validator';
 import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
 
 export const DEFAULT_SANDBOX_OS_USER = 'root';
@@ -56,3 +60,20 @@ export const SANDBOX_WORKER_LIMITS = {
 
 export const PAUSE_WITH_MANAGED_SECRETS_UNSUPPORTED =
 	'Sandboxes with managed secrets cannot be paused; stop the sandbox instead';
+
+const SANDBOX_ENV_VALUE_MAX_LENGTH = 32_768;
+const SANDBOX_LABEL_VALUE_MAX_LENGTH = 1_024;
+
+export const SANDBOX_ENV_LIMITS: BoundedRecordLimits = {
+	maxEntries: 256,
+	maxKeyLength: 256,
+	keyPattern: /^[^=\0]+$/,
+	isValue: isStringOfMaxLength(SANDBOX_ENV_VALUE_MAX_LENGTH),
+};
+
+export const SANDBOX_LABEL_LIMITS: BoundedRecordLimits = {
+	maxEntries: 64,
+	maxKeyLength: 256,
+	keyPattern: /^[^\p{Cc}]+$/u,
+	isValue: isStringOfMaxLength(SANDBOX_LABEL_VALUE_MAX_LENGTH),
+};

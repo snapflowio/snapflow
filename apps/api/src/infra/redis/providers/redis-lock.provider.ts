@@ -69,10 +69,6 @@ export class RedisLockProvider {
 		await this.redis.del(key);
 	}
 
-	async isLocked(key: string): Promise<boolean> {
-		return (await this.redis.exists(key)) === 1;
-	}
-
 	private async tryAcquire(
 		key: string,
 		ttlSeconds: number

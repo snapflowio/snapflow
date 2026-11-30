@@ -20,6 +20,7 @@ import type { OrganizationDetailChrome } from '#lib/features/admin/lib/organizat
 import { createQuantityForm } from '#lib/features/admin/lib/quantity-form.svelte.ts';
 import {
 	ORGANIZATION_LIMIT_FIELDS,
+	ORGANIZATION_RATE_LIMIT_FIELDS,
 	ORGANIZATION_STORAGE_FIELDS,
 } from '#lib/features/admin/lib/quota-fields.ts';
 import QuantityFields from './quantity-fields.svelte';
@@ -34,12 +35,16 @@ let { chrome, organizationId, limits }: OrganizationLimitsEditorProps =
 	$props();
 
 const formId = $props.id();
+const rateLimitsFormId = `${formId}-rate-limits`;
 const updateLimits = createMutation(() =>
 	updateOrganizationLimitsMutationOptions(organizationId)
 );
 const quantityForm = createQuantityForm({
 	requiredFields: ORGANIZATION_LIMIT_FIELDS,
-	optionalFields: ORGANIZATION_STORAGE_FIELDS,
+	optionalFields: [
+		...ORGANIZATION_STORAGE_FIELDS,
+		...ORGANIZATION_RATE_LIMIT_FIELDS,
+	],
 	initialValues: () => limits,
 	onSubmit: (values) => updateLimits.mutateAsync(values),
 });
@@ -63,7 +68,21 @@ const actions = $derived(
 			title="Sandbox limits"
 			description="Applies to sandboxes and storage the organization creates after saving."
 		>
-			<QuantityFields id={formId} {quantityForm} />
+			<QuantityFields
+				id={formId}
+				{quantityForm}
+				fields={[...ORGANIZATION_LIMIT_FIELDS, ...ORGANIZATION_STORAGE_FIELDS]}
+			/>
+		</SettingsSection>
+		<SettingsSection
+			title="Rate limits"
+			description="Requests the organization may make per window. Leave a field empty for the platform default."
+		>
+			<QuantityFields
+				id={rateLimitsFormId}
+				{quantityForm}
+				fields={ORGANIZATION_RATE_LIMIT_FIELDS}
+			/>
 		</SettingsSection>
 	</PageColumn>
 </ResourceDetailShell>

@@ -167,12 +167,3 @@ tasks:
     script: "pnpm exec biome ci apps/api --error-on-warnings"
     options:
       runFromWorkspaceRoot: true
-
-  format:
-    command: "biome"
-    args:
-      - "check"
-      - "."
-      - "--write"
-    options:
-      cache: false

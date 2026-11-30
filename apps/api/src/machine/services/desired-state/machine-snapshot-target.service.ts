@@ -14,6 +14,7 @@ import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
 import { MachineSnapshotTarget } from '../../entities/machine-snapshot-target.entity';
 import { MachineSnapshotTargetReason } from '../../enums/machine-snapshot-target-reason.enum';
+import { insertSnapshotTarget } from '../../queries/machine-snapshot-target.query';
 import type { SnapshotTemplatePreparation } from '../../utils/proto/snapshot-template.util';
 import { MachineDesiredStateRevisionService } from './machine-desired-state-revision.service';
 
@@ -28,19 +29,15 @@ export class MachineSnapshotTargetService {
 		reason: MachineSnapshotTargetReason,
 		template: SnapshotTemplatePreparation | null
 	): Promise<void> {
-		const inserted = await manager.execute<{ id: string }[]>(
-			`insert into "machine_snapshot_target" ("machineId", "snapshotRef", "reason", "template")
-			 values (?, ?, ?, ?)
-			 on conflict ("machineId", "snapshotRef", "reason") do nothing
-			 returning "id"`,
-			[
+		if (
+			await insertSnapshotTarget(
+				manager,
 				machineId,
 				snapshotRef,
 				reason,
-				template ? JSON.stringify(template) : null,
-			]
-		);
-		if (inserted.length > 0) {
+				template
+			)
+		) {
 			await this.revisions.advance(manager, [machineId]);
 		}
 	}

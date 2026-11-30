@@ -34,7 +34,7 @@ jobs:
       matrix:
         include:
           - name: site
-            url: https://snapflow.io/api/health
+            url: ${{ vars.PUBLIC_SITE_URL }}/api/health
             accept: "200"
           - name: registry
             url: https://registry.snapflow.io/v2/

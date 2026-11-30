@@ -60,6 +60,7 @@ import { StartSandboxDto } from '../../dto/sandbox-placement.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxIdlePolicyManager } from '../../managers/sandbox-idle-policy.manager';
+import { fundingPolicyCandidates } from '../../queries/sandbox-funding-candidates.query';
 import { SandboxLifecycleService } from '../lifecycle/sandbox-lifecycle.service';
 
 const RESTARTABLE_STATES = [SandboxState.STOPPED, SandboxState.ARCHIVED];
@@ -69,17 +70,6 @@ const RELEASED_VOLUME_STATES = [
 	VolumeState.DELETING,
 	VolumeState.DELETED,
 ];
-
-const CANDIDATES_SQL = `
-	SELECT DISTINCT price."customerOrganizationId" AS id
-	FROM placement_price price
-	WHERE price."endedAt" IS NULL
-	UNION
-	SELECT funding."organizationId" AS id
-	FROM organization_funding funding
-	WHERE funding."runwayWarning" IS NOT NULL
-	   OR (funding."computeStoppedAt" IS NOT NULL AND funding."archivesDeletedAt" IS NULL)
-	LIMIT ?`;
 
 @Injectable()
 export class SandboxFundingPolicyService {
@@ -99,11 +89,11 @@ export class SandboxFundingPolicyService {
 
 	async apply(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const candidates = await this.entityManager.execute<{ id: string }[]>(
-				CANDIDATES_SQL,
-				[FUNDING_POLICY.batchSize]
+			const candidates = await fundingPolicyCandidates(
+				this.entityManager,
+				FUNDING_POLICY.batchSize
 			);
-			for (const { id } of candidates) {
+			for (const id of candidates) {
 				try {
 					await this.applyToOrganization(id);
 				} catch (error) {
@@ -190,8 +180,10 @@ export class SandboxFundingPolicyService {
 		if (state.archivesDeletedAt) return;
 		const deleteAt = unfundedArchivesDeleteAt(computeStoppedAt);
 		if (now >= deleteAt) {
-			await this.idlePolicy.deleteArchivedOfOrganization(organizationId);
-			if (await this.releaseStoredData(organizationId)) {
+			const archivesDeleted =
+				await this.idlePolicy.deleteArchivedOfOrganization(organizationId);
+			const storedDataReleased = await this.releaseStoredData(organizationId);
+			if (archivesDeleted && storedDataReleased) {
 				state.archivesDeletedAt = now;
 			}
 			return;

@@ -11,7 +11,7 @@
 import * as z from 'zod';
 
 const SSH_ACCESS_MIN_EXPIRY_MINUTES = 1;
-const SSH_ACCESS_MAX_EXPIRY_MINUTES = 1440;
+const SSH_ACCESS_MAX_EXPIRY_MINUTES = 480;
 const DEFAULT_SSH_ACCESS_EXPIRY_MINUTES = '60';
 const SSH_DISABLED_REASONS = {
 	permission: 'You need sandbox write access to manage SSH',

@@ -10,7 +10,6 @@ package hostreport
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/network/control"
 )
 
 const (
@@ -33,10 +33,9 @@ type Store interface {
 }
 
 type Dependencies struct {
-	Control Control
-	Store   Store
-	Config  *config.Config
-	Logger  *slog.Logger
+	Client *control.Client
+	Store  Store
+	Config *config.Config
 }
 
 type sent struct {
@@ -49,6 +48,7 @@ func (last sent) due(fingerprint string, now time.Time, refresh bool) bool {
 }
 
 type Reporter struct {
+	log         *slog.Logger
 	deps        Dependencies
 	diagnosedAt time.Time
 	diagnostics sent
@@ -57,14 +57,8 @@ type Reporter struct {
 	traffic     sent
 }
 
-func New(deps Dependencies) (*Reporter, error) {
-	if deps.Control == nil || deps.Store == nil || deps.Config == nil {
-		return nil, errors.New("the host reporter needs its control plane, store and configuration")
-	}
-	if deps.Logger == nil {
-		deps.Logger = slog.Default()
-	}
-	return &Reporter{deps: deps}, nil
+func New(deps Dependencies) *Reporter {
+	return &Reporter{log: slog.Default(), deps: deps}
 }
 
 func (reporter *Reporter) Run(ctx context.Context) error {
@@ -107,7 +101,7 @@ func (reporter *Reporter) reportHolds(ctx context.Context, now time.Time) error 
 	if err != nil {
 		return err
 	}
-	if err := reporter.deps.Control.ReportPaymentHolds(ctx, payload); err != nil {
+	if err := reportPaymentHolds(ctx, reporter.deps.Client, payload); err != nil {
 		return err
 	}
 	reporter.holds = sent{fingerprint: fingerprint, at: now}
@@ -123,7 +117,7 @@ func (reporter *Reporter) reportBenchmark(ctx context.Context, now time.Time) er
 	if err != nil || !reporter.benchmark.due(fingerprint, now, false) {
 		return err
 	}
-	if err := reporter.deps.Control.ReportLocalBenchmark(ctx, benchmarkReport(*report)); err != nil {
+	if err := reportLocalBenchmark(ctx, reporter.deps.Client, benchmarkReport(*report)); err != nil {
 		return err
 	}
 	reporter.benchmark = sent{fingerprint: fingerprint, at: now}
@@ -142,7 +136,7 @@ func (reporter *Reporter) reportDiagnostics(ctx context.Context, now time.Time) 
 	if err != nil {
 		return err
 	}
-	if err := reporter.deps.Control.ReportDiagnostics(ctx, payload); err != nil {
+	if err := reportDiagnostics(ctx, reporter.deps.Client, payload); err != nil {
 		return err
 	}
 	reporter.diagnostics = sent{fingerprint: fingerprint, at: now}
@@ -151,7 +145,7 @@ func (reporter *Reporter) reportDiagnostics(ctx context.Context, now time.Time) 
 
 func (reporter *Reporter) warn(ctx context.Context, report string, err error) {
 	if err != nil && ctx.Err() == nil {
-		reporter.deps.Logger.WarnContext(ctx, "Failed to report the machine's "+report, "error", err)
+		reporter.log.WarnContext(ctx, "Failed to report the machine's "+report, "error", err)
 	}
 }
 

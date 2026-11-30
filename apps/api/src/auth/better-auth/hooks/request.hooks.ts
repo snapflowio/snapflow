@@ -26,6 +26,7 @@ import {
 import { SystemRole } from '../../../user/enums/system-role.enum';
 import type { UserService } from '../../../user/services/user.service';
 import { LAST_RESTRICTED_EVIDENCE_HOLDER } from '../../../user/utils/restricted-evidence-holder.util';
+import { AUTH_ERROR } from '../../constants/auth-errors.constants';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import {
 	AUTH_PATH,
@@ -84,6 +85,15 @@ export function createAuthHooks(
 			}
 			if (context.path === AUTH_PATH.PASSKEY_DELETE) {
 				await guardPasskeyRemoval(context, dependencies);
+			}
+			if (
+				context.path === AUTH_PATH.API_KEY_UPDATE &&
+				context.body?.metadata !== undefined
+			) {
+				throw APIError.from(
+					'BAD_REQUEST',
+					AUTH_ERROR.API_KEY_METADATA_SERVER_ONLY
+				);
 			}
 			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
 				await guardOrganizationRequest(context, dependencies);

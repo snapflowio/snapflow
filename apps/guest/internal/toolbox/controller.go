@@ -11,7 +11,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/buildinfo"
+	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -53,11 +53,9 @@ func (s *Server) GetUserHomeDir(ctx *echo.Context) error {
 // @Description	Get the current daemon version
 // @Tags			Sandbox info
 // @Produce		json
-// @Success		200	{object}	map[string]string
+// @Success		200	{object}	toolboxapi.VersionResponse
 // @Router			/version [get]
 // @id				GetVersion
 func (s *Server) GetVersion(ctx *echo.Context) error {
-	return ctx.JSON(http.StatusOK, map[string]any{
-		"version": buildinfo.Version,
-	})
+	return ctx.JSON(http.StatusOK, toolboxapi.VersionResponse{Version: s.cfg.Version})
 }

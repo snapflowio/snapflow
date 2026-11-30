@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -17,7 +18,6 @@ import {
 	InternalServerErrorException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
 import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
@@ -27,7 +27,6 @@ import { DeterministicHmacService } from '../../infra/encryption/services/determ
 import { EnvelopeEncryptionService } from '../../infra/encryption/services/envelope-encryption.service';
 import {
 	IDEMPOTENCY_ADVISORY_LOCK_SEED,
-	IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION,
 	IDEMPOTENCY_HMAC_DOMAIN,
 	IDEMPOTENCY_LIMITS,
 	IDEMPOTENCY_PROBLEM_CODE,
@@ -167,7 +166,7 @@ export class ApiIdempotentRequestService {
 			throw new Error('The active HMAC keyring produced no derivation');
 		}
 		const record = new ApiIdempotencyRecord();
-		record.id = v4();
+		record.id = randomUUID();
 		record.organizationId = context.organizationId;
 		record.principalType = context.principal.type;
 		record.principalId = context.principal.id;
@@ -175,7 +174,6 @@ export class ApiIdempotentRequestService {
 		record.routeTemplate = context.routeTemplate;
 		record.keyDigest = keyDigest;
 		record.requestFingerprint = requestFingerprint;
-		record.fingerprintSchemaVersion = IDEMPOTENCY_FINGERPRINT_SCHEMA_VERSION;
 		record.resourceType = null;
 		record.resourceId = null;
 		record.responseStatus = null;

@@ -65,19 +65,14 @@ func (server *Server) openRelay() (*relayAssembly, error) {
 }
 
 func (server *Server) openRelayRouting(relay *relayAssembly) error {
-	admission, err := admit.New()
-	if err != nil {
-		return err
-	}
 	store, err := routes.NewStore(
 		server.config.EdgeID,
 		relay.sessionGeneration,
-		routes.WithLogger(server.options.logger),
 	)
 	if err != nil {
 		return err
 	}
-	relay.admission, relay.routes = admission, store
+	relay.admission, relay.routes = admit.New(), store
 	return nil
 }
 
@@ -99,12 +94,14 @@ func (server *Server) openTunnels(relay *relayAssembly) error {
 	if err != nil {
 		return fmt.Errorf("derive QUIC server keys: %w", err)
 	}
-	relay.tunnels, err = tunnel.New(server.config.Tunnel, tunnel.Dependencies{
+	tunnelConfig := server.config.Tunnel
+	tunnelConfig.OriginSite = server.config.Origin.Site
+	relay.tunnels, err = tunnel.New(tunnelConfig, tunnel.Dependencies{
 		EdgeID:     edgeID,
 		TLS:        relay.tunnelTLS,
 		ServerKeys: serverKeys,
 		Routes:     relay.routes,
-	}, tunnel.WithLogger(server.options.logger))
+	})
 	return err
 }
 
@@ -112,7 +109,7 @@ func (server *Server) openRouter(relay *relayAssembly) error {
 	router, err := passthrough.New(server.config.HTTP.HTTPSAddress, server.config.Origin, passthrough.Dependencies{
 		Origins:   relay.tunnels,
 		Admission: relay.admission,
-	}, passthrough.WithLogger(server.options.logger))
+	})
 	if err != nil {
 		return err
 	}

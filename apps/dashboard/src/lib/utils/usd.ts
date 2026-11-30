@@ -7,14 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { USDC_UNIT } from '@snapflow/contracts';
 import { DISPLAY_LOCALE, formatBasisPointsPercent } from './format.ts';
 
 export const DECIMAL_BASE = 10n;
 export const MICRO_USD_DECIMALS = 6;
-export const MICRO_USD_PER_USD = DECIMAL_BASE ** BigInt(MICRO_USD_DECIMALS);
+export const MICRO_USD_PER_USD = USDC_UNIT;
 const CENT_DECIMALS = 2;
 const CENTS_PER_USD = DECIMAL_BASE ** BigInt(CENT_DECIMALS);
-export const MICRO_USD_PER_CENT = MICRO_USD_PER_USD / CENTS_PER_USD;
+const MICRO_USD_PER_CENT = MICRO_USD_PER_USD / CENTS_PER_USD;
 const HALF_CENT_MICRO_USD = MICRO_USD_PER_CENT / 2n;
 const SUB_DOLLAR_RATE_DECIMALS = 4;
 
@@ -25,6 +26,10 @@ const TRAILING_ZEROS = /0+$/;
 const WHOLE_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 	maximumFractionDigits: 0,
 });
+
+export function centsToMicroUsd(cents: number): string {
+	return (BigInt(cents) * MICRO_USD_PER_CENT).toString();
+}
 
 export interface MicroUsdParts {
 	negative: boolean;

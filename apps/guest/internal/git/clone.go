@@ -18,6 +18,10 @@ import (
 
 const cloneDirectoryMode = 0o755
 
+func ConfigureTransport() {
+	transport.UnsupportedCapabilities = []capability.Capability{capability.ThinPack}
+}
+
 type CloneOptions struct {
 	URL             string
 	Branch          string
@@ -33,7 +37,6 @@ func (s *Service) Clone(options CloneOptions) error {
 		InsecureSkipTLS: options.InsecureSkipTLS,
 		Auth:            options.Auth,
 	}
-	transport.UnsupportedCapabilities = []capability.Capability{capability.ThinPack}
 	if options.Branch != "" {
 		cloneOptions.ReferenceName = plumbing.NewBranchReferenceName(options.Branch)
 	}

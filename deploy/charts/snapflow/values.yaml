@@ -156,7 +156,6 @@ worker:
       memory: 1Gi
 
 snapshotManager:
-  replicas: 1
   garbageCollection:
     interval: 24h
     gracePeriod: 2h

@@ -26,27 +26,12 @@ const (
 	keySetRequestTimeout   = 10 * time.Second
 )
 
-type VerifierConfig struct {
-	JWKSURL        string
-	DeniedSubjects []string
-	Logger         *slog.Logger
-}
-
 type Verifier struct {
-	keys   jwt.Keyfunc
-	denied map[string]struct{}
-	now    func() time.Time
+	keys jwt.Keyfunc
 }
 
-func NewVerifier(ctx context.Context, cfg VerifierConfig) (*Verifier, error) {
-	if cfg.JWKSURL == "" {
-		return nil, ErrJWKSURLRequired
-	}
-	logger := cfg.Logger
-	if logger == nil {
-		logger = slog.Default()
-	}
-	keys, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{cfg.JWKSURL}, keyfunc.Override{
+func NewVerifier(ctx context.Context, jwksURL string, logger *slog.Logger) (*Verifier, error) {
+	keys, err := keyfunc.NewDefaultOverrideCtx(ctx, []string{jwksURL}, keyfunc.Override{
 		HTTPTimeout:       keySetRequestTimeout,
 		RefreshInterval:   keySetRefreshInterval,
 		RefreshUnknownKID: rate.NewLimiter(rate.Every(unknownKeyRefreshEvery), 1),
@@ -59,15 +44,7 @@ func NewVerifier(ctx context.Context, cfg VerifierConfig) (*Verifier, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load registry token keys: %w", err)
 	}
-	return newVerifier(keys.Keyfunc, cfg.DeniedSubjects, time.Now), nil
-}
-
-func newVerifier(keys jwt.Keyfunc, deniedSubjects []string, now func() time.Time) *Verifier {
-	denied := make(map[string]struct{}, len(deniedSubjects))
-	for _, subject := range deniedSubjects {
-		denied[subject] = struct{}{}
-	}
-	return &Verifier{keys: keys, denied: denied, now: now}
+	return &Verifier{keys: keys.Keyfunc}, nil
 }
 
 func (verifier *Verifier) verify(token string) (*tokenClaims, error) {
@@ -82,7 +59,6 @@ func (verifier *Verifier) verify(token string) (*tokenClaims, error) {
 		jwt.WithExpirationRequired(),
 		jwt.WithIssuedAt(),
 		jwt.WithLeeway(clockSkewLeeway),
-		jwt.WithTimeFunc(verifier.now),
 	)
 	if err != nil {
 		return nil, errors.Join(ErrInvalidToken, err)
@@ -95,9 +71,6 @@ func (verifier *Verifier) verify(token string) (*tokenClaims, error) {
 	}
 	if claims.ID == "" {
 		return nil, ErrTokenIDRequired
-	}
-	if _, denied := verifier.denied[claims.Subject]; denied {
-		return nil, fmt.Errorf("%w: %s", ErrSubjectDenied, claims.Subject)
 	}
 	return claims, nil
 }

@@ -11,6 +11,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { AuthErrorCode } from '../../auth/enums/auth-error-code.enum';
+import { API_KEY_BUDGET_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import {
 	AUTH_CREDENTIAL_TYPES,
@@ -18,6 +19,7 @@ import {
 } from '../../common/types/organization-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
 import { API_KEY_BUDGET_MESSAGES } from '../constants/billing-admission.constants';
@@ -134,11 +136,16 @@ export class ApiKeyBudgetService {
 	}
 
 	async assertCanStart(
+		manager: EntityManager,
 		credential: AuthCredential,
 		startingHourly: () => Promise<MicroUsd>
 	): Promise<void> {
 		if (credential.type !== AUTH_CREDENTIAL_TYPES.API_KEY) return;
-		const manager = this.entityManager.fork();
+		await lockAdvisoryKey(
+			manager,
+			credential.id,
+			API_KEY_BUDGET_LOCK_NAMESPACE
+		);
 		const budget = await manager.findOne(ApiKeyBudget, {
 			apiKeyId: credential.id,
 		});

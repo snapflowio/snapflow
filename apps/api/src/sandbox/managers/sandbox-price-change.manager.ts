@@ -11,6 +11,8 @@ import { LockMode } from '@mikro-orm/core';
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
+import Redis from 'ioredis';
 import {
 	priceShape,
 	recordedPriceTerms,
@@ -41,7 +43,9 @@ import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 import { SandboxPriceIncreaseScheduledEvent } from '../events/sandbox-price-increase-scheduled.event';
+import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
 import { SandboxConflictException } from '../exceptions/sandbox-conflict.exception';
+import { CHANGED_PRICES_SQL } from '../queries/sandbox-price-change.query';
 import { SandboxRepository } from '../repositories/sandbox.repository';
 import {
 	hasNewerCard,
@@ -51,27 +55,7 @@ import {
 } from '../utils/price-change.util';
 
 const PRICE_CHANGE_LOCK_TTL_SECONDS = 300;
-
-const CHANGED_PRICES_SQL = `SELECT price.id
-	FROM placement_price price
-	JOIN machine_listing listing ON listing."machineId" = price."machineId"
-	JOIN machine_price_card card ON card.id = listing."currentPriceCardId"
-	JOIN sandbox ON sandbox.id = price."sandboxId"
-	WHERE price."endedAt" IS NULL
-	  AND price."priceCardId" IS NOT NULL
-	  AND listing."currentPriceCardId" <> price."priceCardId"
-	  AND (price."priceIncreaseAt" IS NULL
-	    OR price."priceIncreaseAt" <= now()
-	    OR price."priceIncreaseCardId" <> listing."currentPriceCardId"
-	    OR sandbox.state <> ?)
-	  AND (price."repriceRetryAt" IS NULL OR price."repriceRetryAt" <= now())
-	  AND (price."wholeMachine"
-	    OR (price.cpu <= card.vcpu AND price."memoryGib" <= card."memoryGib"
-	      AND price.gpu <= card."gpuCount")
-	    OR (sandbox.state = ? AND sandbox."desiredState" = ?))
-	  AND (?::uuid IS NULL OR price.id > ?::uuid)
-	ORDER BY price.id
-	LIMIT ?`;
+const PRICE_CHANGE_CURSOR_KEY = 'apply-sandbox-price-changes-cursor';
 
 const UNFIT_STOP_REASON =
 	"the machine was re-benchmarked with less capacity than the sandbox's shape; it keeps its disk and moves to a machine that fits on its next start";
@@ -89,10 +73,10 @@ interface PriceReview {
 @Injectable()
 export class SandboxPriceChangeManager extends TrackedJobs {
 	protected readonly logger = new Logger(SandboxPriceChangeManager.name);
-	private cursor: string | null = null;
 
 	constructor(
 		private readonly entityManager: EntityManager,
+		@InjectRedis() private readonly redis: Redis,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly placementControl: SandboxPlacementControlService,
 		private readonly settings: SettingsService,
@@ -114,21 +98,24 @@ export class SandboxPriceChangeManager extends TrackedJobs {
 			SANDBOX_PRICE_JOB.PRICE_CHANGE,
 			PRICE_CHANGE_LOCK_TTL_SECONDS,
 			async () => {
+				const cursor = await this.redis.get(PRICE_CHANGE_CURSOR_KEY);
 				const changed = await this.entityManager.execute<{ id: string }[]>(
 					CHANGED_PRICES_SQL,
 					[
 						SandboxState.STARTED,
 						SandboxState.STARTED,
 						SandboxDesiredState.STARTED,
-						this.cursor,
-						this.cursor,
+						cursor,
+						cursor,
 						SANDBOX_PRICE_BATCH_SIZE,
 					]
 				);
-				this.cursor =
-					changed.length < SANDBOX_PRICE_BATCH_SIZE
-						? null
-						: (changed.at(-1)?.id ?? null);
+				const nextCursor = changed.at(-1)?.id;
+				if (changed.length === SANDBOX_PRICE_BATCH_SIZE && nextCursor) {
+					await this.redis.set(PRICE_CHANGE_CURSOR_KEY, nextCursor);
+				} else {
+					await this.redis.del(PRICE_CHANGE_CURSOR_KEY);
+				}
 				await settleSequentially(changed, ({ id }) =>
 					this.review(id).catch((error: unknown) => this.failed(id, error))
 				);
@@ -309,13 +296,17 @@ export class SandboxPriceChangeManager extends TrackedJobs {
 
 	private async stop(sandboxId: string): Promise<void> {
 		try {
-			await this.sandboxRepository.updateWhere(sandboxId, {
+			const updated = await this.sandboxRepository.updateWhere(sandboxId, {
 				updateData: {
 					pending: true,
 					desiredState: SandboxDesiredState.STOPPED,
 				},
 				whereCondition: { pending: false, state: SandboxState.STARTED },
 			});
+			this.committedEvents.publish(
+				SandboxEvents.STOPPED,
+				new SandboxStoppedEvent(updated)
+			);
 		} catch (error) {
 			if (!(error instanceof SandboxConflictException)) throw error;
 		}

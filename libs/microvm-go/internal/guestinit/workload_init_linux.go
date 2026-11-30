@@ -27,6 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/filewait"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 type pendingWorkloadInitialization struct {
@@ -66,8 +67,8 @@ func waitForWorkloadInitialization(ctx context.Context) (pendingWorkloadInitiali
 }
 
 func acknowledgeWorkloadInitialization(digest [sha256.Size]byte) error {
-	if err := os.Remove(control.WorkloadInitPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove consumed workload initialization: %w", err)
+	if err := resourcecleanup.Remove(control.WorkloadInitPath, "consumed workload initialization"); err != nil {
+		return err
 	}
 	if err := atomicfile.Replace(control.WorkloadAppliedPath, digest[:], filemode.PrivateFile); err != nil {
 		return fmt.Errorf("acknowledge workload initialization: %w", err)

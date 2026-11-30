@@ -21,7 +21,6 @@ const ACTOR_TYPE = {
 	HUMAN: 'human',
 	MACHINE: 'machine',
 	EDGE: 'edge',
-	HEALTH_CHECK: 'health_check',
 	SYSTEM: 'system',
 } as const;
 

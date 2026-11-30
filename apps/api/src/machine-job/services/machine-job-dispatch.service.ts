@@ -8,7 +8,7 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { VolumeBackupRequest } from '@snapflow/machine-proto';
 import {
 	PULL_ACTIONS,
@@ -32,8 +32,6 @@ import { ObjectStorageService } from '../../object-storage/services/object-stora
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { BuildInfo } from '../../snapshot/entities/build-info.entity';
-import type { ResourceTypeForJobType } from '../dto/job-type-map.dto';
-import { Job } from '../entities/job.entity';
 import { JobStatus } from '../enums/job-status.enum';
 import { JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
@@ -49,7 +47,7 @@ import {
 	getSnapshotDigestJobResultMetadata,
 	type SnapshotDigestJobResultMetadata,
 } from '../utils/job-result-metadata.util';
-import { type CreateJobOptions, JobService } from './job.service';
+import { JobService } from './job.service';
 
 const INSPECT_SNAPSHOT_TIMEOUT_MS = 30_000;
 
@@ -74,8 +72,6 @@ function pushGrant(
 
 @Injectable()
 export class MachineJobDispatchService {
-	private readonly logger = new Logger(MachineJobDispatchService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly jobService: JobService,
@@ -94,9 +90,10 @@ export class MachineJobDispatchService {
 			machine,
 			sandbox.id
 		);
-		await this.createJob(
-			machine,
+		await this.jobService.createJob(
+			null,
 			JobType.CREATE_BACKUP,
+			machine.id,
 			ResourceType.SANDBOX,
 			sandbox.id,
 			createBackupPayload(
@@ -123,9 +120,10 @@ export class MachineJobDispatchService {
 			machine,
 			sandboxId
 		);
-		await this.createJob(
-			machine,
+		await this.jobService.createJob(
+			null,
 			JobType.BACKUP_VOLUMES,
+			machine.id,
 			ResourceType.SANDBOX,
 			sandboxId,
 			backupVolumesPayload(volumeBackups, assignmentGeneration),
@@ -151,9 +149,10 @@ export class MachineJobDispatchService {
 				organizationId,
 				buildInfo.snapshotRef
 			);
-		await this.createJob(
-			machine,
+		await this.jobService.createJob(
+			null,
 			JobType.BUILD_SNAPSHOT,
+			machine.id,
 			ResourceType.SNAPSHOT,
 			buildInfo.snapshotRef,
 			buildSnapshotPayload({
@@ -204,9 +203,10 @@ export class MachineJobDispatchService {
 		destinationRef: string,
 		destinationRegistry: DockerRegistry
 	): Promise<void> {
-		await this.createJob(
-			machine,
+		await this.jobService.createJob(
+			null,
 			JobType.PUBLISH_SNAPSHOT,
+			machine.id,
 			ResourceType.SNAPSHOT,
 			destinationRef,
 			publishSnapshotPayload({
@@ -229,9 +229,10 @@ export class MachineJobDispatchService {
 		snapshotName: string,
 		registry?: DockerRegistry
 	): Promise<SnapshotDigestJobResultMetadata> {
-		const job = await this.createJob(
-			machine,
+		const job = await this.jobService.createJob(
+			null,
 			JobType.INSPECT_SNAPSHOT_IN_REGISTRY,
+			machine.id,
 			ResourceType.SNAPSHOT,
 			snapshotName,
 			inspectSnapshotPayload(
@@ -244,7 +245,8 @@ export class MachineJobDispatchService {
 						REGISTRY_TOKEN.PULL_TTL_SECONDS
 					)
 				)
-			)
+			),
+			{ supersedePending: true }
 		);
 		const completedJob = await this.jobService.waitJobCompletion(
 			job.id,
@@ -279,9 +281,10 @@ export class MachineJobDispatchService {
 			machine,
 			sandboxId
 		);
-		await this.createJob(
-			machine,
+		await this.jobService.createJob(
+			null,
 			JobType.SNAPSHOT_SANDBOX,
+			machine.id,
 			ResourceType.SANDBOX,
 			sandboxId,
 			snapshotSandboxPayload(
@@ -294,29 +297,6 @@ export class MachineJobDispatchService {
 			),
 			{ assignmentGeneration }
 		);
-	}
-
-	private async createJob<T extends JobType>(
-		machine: Pick<Machine, 'id'>,
-		type: T,
-		resourceType: ResourceTypeForJobType<T>,
-		resourceId: string,
-		payload?: string,
-		options?: CreateJobOptions
-	): Promise<Job> {
-		const job = await this.jobService.createJob(
-			null,
-			type,
-			machine.id,
-			resourceType,
-			resourceId,
-			payload,
-			options
-		);
-		this.logger.debug(
-			`Created ${job.type} job ${job.id} for ${job.resourceType} ${job.resourceId} on machine ${machine.id}`
-		);
-		return job;
 	}
 
 	private async activePlacement(

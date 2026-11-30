@@ -21,9 +21,9 @@ import {
 	permissionKeysToRecord,
 	scopeResources,
 } from '#lib/features/organizations/lib/organization-resources.ts';
+import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 
 const API_KEY_VARIABLE = 'SNAPFLOW_API_KEY';
-const SECONDS_PER_DAY = 86_400;
 const NEVER_EXPIRES = 'never';
 const EXPIRATION_OPTIONS = [
 	{ value: '30', label: '30 days' },

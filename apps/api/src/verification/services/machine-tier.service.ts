@@ -32,8 +32,6 @@ import {
 	enqueueMachineCheckFailed,
 	noticeKey,
 } from '../../notification/utils/notice-outbox.util';
-import { SettingsService } from '../../settings/services/settings.service';
-import type { SettingsSnapshot } from '../../settings/types/settings.types';
 import { PayoutReadiness } from '../../settlement/enums/payout-readiness.enum';
 import { PayoutReadinessService } from '../../settlement/services/payouts/payout-readiness.service';
 import { MACHINE_TIER_POLICY } from '../constants/machine-tier.constants';
@@ -78,7 +76,6 @@ export class MachineTierService extends TrackedJobs {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machines: MachineMarketplaceService,
-		private readonly settings: SettingsService,
 		private readonly payoutReadiness: PayoutReadinessService,
 		private readonly benchmarks: MachineBenchmarkService
 	) {
@@ -88,7 +85,6 @@ export class MachineTierService extends TrackedJobs {
 	@TrackJobExecution()
 	async evaluateAll(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const settings = await this.settings.get();
 			let cursor: string | null = null;
 			for (;;) {
 				const batch: Machine[] = await this.entityManager.find(
@@ -99,20 +95,17 @@ export class MachineTierService extends TrackedJobs {
 						limit: MACHINE_TIER_POLICY.BATCH_SIZE,
 					}
 				);
-				await this.evaluateBatch(batch, settings);
+				await this.evaluateBatch(batch);
 				if (batch.length < MACHINE_TIER_POLICY.BATCH_SIZE) return;
 				cursor = batch[batch.length - 1].id;
 			}
 		});
 	}
 
-	private async evaluateBatch(
-		batch: readonly Machine[],
-		settings: SettingsSnapshot
-	): Promise<void> {
+	private async evaluateBatch(batch: readonly Machine[]): Promise<void> {
 		for (const machine of batch) {
 			try {
-				await this.reevaluate(machine.id, settings);
+				await this.reevaluate(machine.id);
 			} catch (error) {
 				this.logger.error(
 					`Failed to evaluate the tier of machine ${machine.id}`,
@@ -132,9 +125,8 @@ export class MachineTierService extends TrackedJobs {
 			organizationId,
 			machineId
 		);
-		const settings = await this.settings.get();
 		const [facts, blocker] = await Promise.all([
-			this.facts(manager, machine, settings, await databaseNow(manager)),
+			this.facts(manager, machine, await databaseNow(manager)),
 			this.benchmarks.blocker(manager, machine),
 		]);
 		return {
@@ -189,7 +181,6 @@ export class MachineTierService extends TrackedJobs {
 		machineId: string,
 		input: UpdateAdminMachineTierDto
 	): Promise<Machine> {
-		const settings = await this.settings.get();
 		return this.entityManager.transactional(async (manager) => {
 			const machine = await manager.findOneOrFail(
 				Machine,
@@ -208,33 +199,29 @@ export class MachineTierService extends TrackedJobs {
 					: null;
 			}
 			await manager.flush();
-			await this.apply(manager, machine, settings, now);
+			await this.apply(manager, machine, now);
 			return machine;
 		});
 	}
 
-	private reevaluate(
-		machineId: string,
-		settings: SettingsSnapshot
-	): Promise<TierEvaluation> {
+	private reevaluate(machineId: string): Promise<TierEvaluation> {
 		return this.entityManager.transactional(async (manager) => {
 			const machine = await manager.findOneOrFail(
 				Machine,
 				{ id: machineId },
 				{ lockMode: LockMode.PESSIMISTIC_WRITE }
 			);
-			return this.apply(manager, machine, settings, await databaseNow(manager));
+			return this.apply(manager, machine, await databaseNow(manager));
 		});
 	}
 
 	private async apply(
 		manager: EntityManager,
 		machine: Machine,
-		settings: SettingsSnapshot,
 		now: Date
 	): Promise<TierEvaluation> {
-		const facts = await this.facts(manager, machine, settings, now);
-		const evaluation = evaluateMachineTier(facts.input, settings);
+		const facts = await this.facts(manager, machine, now);
+		const evaluation = evaluateMachineTier(facts.input);
 		const failures = tierCheckFailures(machine.tier, evaluation);
 		if (machine.organizationId && failures.length > 0) {
 			await enqueueMachineCheckFailed(
@@ -266,7 +253,6 @@ export class MachineTierService extends TrackedJobs {
 	private async facts(
 		manager: EntityManager,
 		machine: Machine,
-		settings: SettingsSnapshot,
 		now: Date
 	): Promise<TierFacts> {
 		const windowStart = addDays(
@@ -333,8 +319,8 @@ export class MachineTierService extends TrackedJobs {
 					machine.inventoryDigest !== null &&
 					machine.inventoryDigest === machine.benchmarkedInventoryDigest,
 				fingerprintConflict: machine.fingerprintConflict,
-				networkMinimumMet: networkMinimumMet(machine, settings),
-				diskMinimumMet: diskMinimumMet(machine, settings),
+				networkMinimumMet: networkMinimumMet(machine),
+				diskMinimumMet: diskMinimumMet(machine),
 				restricted: machine.restrictedAt !== null,
 				listedDays: machine.listedSince
 					? Math.floor(

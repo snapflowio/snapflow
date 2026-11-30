@@ -41,19 +41,16 @@ type DesiredState struct {
 	HostSettings *Section[apiclient.MachineHostSettingsDocument]
 }
 
-func NewDesiredState(client *Client, opts ...Option) (*DesiredState, error) {
-	if client == nil {
-		return nil, errors.New("desired-state control-plane client is required")
-	}
+func NewDesiredState(client *Client) *DesiredState {
 	return &DesiredState{
 		client:       client,
-		log:          newOptions(opts).logger.With(slog.String("component", desiredStateComponent)),
+		log:          slog.Default().With(slog.String("component", desiredStateComponent)),
 		removed:      make(chan struct{}),
 		Sandboxes:    newSection[apiclient.MachineSandboxDesiredStateDto](),
 		Settlement:   newSection[apiclient.MachineSettlementDocument](),
 		TunnelPlan:   newSection[apiclient.MachineTunnelPlanDto](),
 		HostSettings: newSection[apiclient.MachineHostSettingsDocument](),
-	}, nil
+	}
 }
 
 func (desired *DesiredState) Removed() <-chan struct{} {

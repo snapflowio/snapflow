@@ -27,13 +27,16 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const hostnameIDLength = 12
+const (
+	hostnameIDLength = 12
+	machineIDBytes   = 16
+)
 
 func (b *Backend) prepareGuestForSnapshot(ctx context.Context, metadata state.InstanceMetadata) error {
 	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
@@ -74,7 +77,7 @@ func (b *Backend) quiesceGuestForSnapshot(ctx context.Context, metadata *state.I
 		metadata.SnapshotControlAuthToken = ""
 		return errors.Join(
 			fmt.Errorf("persist quiesced instance identity: %w", err),
-			wrapOptionalError("resume instance identity after persistence failure", resumeErr),
+			resourcecleanup.Wrap("resume instance identity after persistence failure", resumeErr),
 		)
 	}
 	return nil
@@ -181,12 +184,10 @@ func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMeta
 		return nil, err
 	}
 	var restored *guestcontrol.Client
-	if err := runLifecycleAction(b, metadata.ID, lifecycle.OperationGuestRestore, func() error {
-		return retryVsockHandshake(ctx, func(requestCtx context.Context) error {
-			var restoreErr error
-			restored, restoreErr = client.Restore(requestCtx, identity, workload)
-			return restoreErr
-		})
+	if err := retryVsockHandshake(ctx, func(requestCtx context.Context) error {
+		var restoreErr error
+		restored, restoreErr = client.Restore(requestCtx, identity, workload)
+		return restoreErr
 	}); err != nil {
 		return nil, fmt.Errorf("restore guest: %w", err)
 	}
@@ -228,7 +229,7 @@ func retryableVsockHandshakeError(err error) bool {
 
 func instanceMachineID(id string) string {
 	digest := sha256.Sum256([]byte(id))
-	return fmt.Sprintf("%x", digest[:16])
+	return fmt.Sprintf("%x", digest[:machineIDBytes])
 }
 
 func instanceHostname(id string) string {

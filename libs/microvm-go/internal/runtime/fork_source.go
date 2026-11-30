@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/internal/forkvm"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -108,7 +109,7 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 	}
 	if err := b.pauseVM(ctx, source); err != nil {
 		resumeErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
-		return false, nil, errors.Join(err, wrapOptionalError("resume guest identity after pause failure", resumeErr))
+		return false, nil, errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeErr))
 	}
 	base, err := b.persistMemorySnapshotPause(&source)
 	if err != nil {
@@ -116,8 +117,8 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
 		return false, nil, errors.Join(
 			err,
-			wrapOptionalError("resume VM after fork pause persistence failure", resumeVMErr),
-			wrapOptionalError("resume guest after fork pause persistence failure", resumeGuestErr),
+			resourcecleanup.Wrap("resume VM after fork pause persistence failure", resumeVMErr),
+			resourcecleanup.Wrap("resume guest after fork pause persistence failure", resumeGuestErr),
 		)
 	}
 	stagedDir, err := b.stageSnapshot(ctx, &source, base, true)
@@ -128,8 +129,8 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), &source)
 		removeErr := os.RemoveAll(stagedDir)
 		return errors.Join(
-			wrapOptionalError("resume source after fork", resumeErr),
-			wrapOptionalError("remove unclaimed source fork snapshot", removeErr),
+			resourcecleanup.Wrap("resume source after fork", resumeErr),
+			resourcecleanup.Wrap("remove unclaimed source fork snapshot", removeErr),
 		)
 	}, nil
 }

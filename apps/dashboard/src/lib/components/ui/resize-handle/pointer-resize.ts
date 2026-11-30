@@ -16,8 +16,6 @@ const NO_USER_SELECT = 'none';
 export interface PointerResizeOptions {
 	widthAt: (clientX: number) => number;
 	onResize: (width: number) => void;
-	onEnd?: (width: number | null) => void;
-	resizingClass?: string;
 }
 
 function startResize(
@@ -44,9 +42,6 @@ function startResize(
 			cancelAnimationFrame(animationFrame);
 			render();
 		}
-		if (options.resizingClass) {
-			document.documentElement.classList.remove(options.resizingClass);
-		}
 		document.body.style.cursor = '';
 		document.body.style.userSelect = '';
 		if (handle.hasPointerCapture(pointerId)) {
@@ -57,12 +52,8 @@ function startResize(
 		document.removeEventListener('pointercancel', finish);
 		window.removeEventListener('blur', finish);
 		onStop();
-		options.onEnd?.(latestWidth);
 	};
 
-	if (options.resizingClass) {
-		document.documentElement.classList.add(options.resizingClass);
-	}
 	document.body.style.cursor = RESIZE_CURSOR;
 	document.body.style.userSelect = NO_USER_SELECT;
 	handle.setPointerCapture(pointerId);

@@ -27,6 +27,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const serviceCredentialMode = 0o400
@@ -45,8 +46,8 @@ func replaceServiceCredentials(root string, previous, next map[string]string) (f
 		if !serviceCredentialNamePattern.MatchString(name) {
 			return nil, fmt.Errorf("invalid service credential name %q", name)
 		}
-		if token, exists := next[name]; exists && len(strings.TrimSpace(token)) < 32 {
-			return nil, fmt.Errorf("service credential %q must contain at least 32 characters", name)
+		if token, exists := next[name]; exists && len(strings.TrimSpace(token)) < minimumControlTokenLength {
+			return nil, fmt.Errorf("service credential %q must contain at least %d characters", name, minimumControlTokenLength)
 		}
 	}
 
@@ -92,8 +93,8 @@ func serviceCredentialNames(values ...map[string]string) []string {
 func writeServiceCredential(root, name, token string) error {
 	path := filepath.Join(root, name)
 	if token == "" {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("remove credential: %w", err)
+		if err := resourcecleanup.Remove(path, "credential"); err != nil {
+			return err
 		}
 		return nil
 	}

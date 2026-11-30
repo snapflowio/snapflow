@@ -11,6 +11,11 @@ import { BASE_ERROR_CODES } from '@better-auth/core/error';
 import { SANCTIONED_REGION_MESSAGE } from '../../location/constants/sanctioned-region.constants';
 
 export const AUTH_ERROR = {
+	API_KEY_METADATA_SERVER_ONLY: {
+		code: 'API_KEY_METADATA_SERVER_ONLY',
+		message:
+			'API key metadata is set by Snapflow and cannot be changed. Update only the name or enabled state.',
+	},
 	FRESH_SESSION_REQUIRED: {
 		code: BASE_ERROR_CODES.SESSION_NOT_FRESH.code,
 		message: 'Recent authentication is required. Sign in again and retry.',

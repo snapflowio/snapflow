@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -26,14 +25,8 @@ import (
 
 const (
 	listenNetwork       = "tcp"
-	shutdownTimeout     = 5 * time.Second
 	serverComponentName = "server"
 )
-
-type Config struct {
-	Port    int
-	Version string
-}
 
 type Dependencies struct {
 	ConnectionToken string
@@ -44,7 +37,6 @@ type Dependencies struct {
 
 type Server struct {
 	logger          *slog.Logger
-	cfg             Config
 	connectionToken string
 	registry        prometheus.Gatherer
 	handlers        *handlers
@@ -53,18 +45,14 @@ type Server struct {
 	listener        net.Listener
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Server, error) {
-	if deps.ConnectionToken == "" || deps.Metrics == nil || deps.Runtime == nil || deps.Registry == nil || cfg.Version == "" {
-		return nil, errors.New("the Snapflow API connection token, metrics, registry, runtime, and version are required")
-	}
-	logger := newOptions(opts).logger.With(slog.String("component", serverComponentName))
+func New(version string, deps Dependencies) *Server {
+	logger := slog.Default().With(slog.String("component", serverComponentName))
 	return &Server{
 		logger:          logger,
-		cfg:             cfg,
 		connectionToken: deps.ConnectionToken,
 		registry:        deps.Registry,
-		handlers:        &handlers{logger: logger, metrics: deps.Metrics, runtime: deps.Runtime, version: cfg.Version},
-	}, nil
+		handlers:        &handlers{logger: logger, metrics: deps.Metrics, runtime: deps.Runtime, version: version},
+	}
 }
 
 func (server *Server) Prepare(ctx context.Context) error {
@@ -74,10 +62,9 @@ func (server *Server) Prepare(ctx context.Context) error {
 		return errors.New("the Snapflow API server is already prepared")
 	}
 	httpServer := &http.Server{
-		Addr:    net.JoinHostPort(contract.Host, strconv.Itoa(server.cfg.Port)),
+		Addr:    net.JoinHostPort(contract.Host, strconv.Itoa(contract.Port)),
 		Handler: server.routes(),
 	}
-	httpserver.ApplyTimeouts(httpServer)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, listenNetwork, httpServer.Addr)
 	if err != nil {
 		return fmt.Errorf("listen on Snapflow API address %s: %w", httpServer.Addr, err)
@@ -105,24 +92,7 @@ func (server *Server) Run(ctx context.Context) error {
 	if httpServer == nil || listener == nil {
 		return errors.New("the Snapflow API server is not prepared")
 	}
-	httpServer.BaseContext = func(net.Listener) context.Context { return ctx }
-	served := make(chan error, 1)
-	go func() { served <- serve(httpServer, listener) }()
-	select {
-	case err := <-served:
-		return err
-	case <-ctx.Done():
-	}
-	shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-	return errors.Join(httpServer.Shutdown(shutdownContext), <-served)
-}
-
-func serve(httpServer *http.Server, listener net.Listener) error {
-	if err := httpServer.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	return httpserver.Serve(ctx, httpServer, listener)
 }
 
 func (server *Server) Close() error {

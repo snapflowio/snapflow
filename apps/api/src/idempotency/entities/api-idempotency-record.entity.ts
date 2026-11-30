@@ -125,13 +125,6 @@ export class ApiIdempotencyRecord {
 	requestFingerprint: string;
 
 	@Property({
-		type: 'smallint',
-		columnType: 'smallint',
-		fieldName: 'fingerprintSchemaVersion',
-	})
-	fingerprintSchemaVersion: number;
-
-	@Property({
 		type: 'string',
 		columnType: 'varchar',
 	})

@@ -24,7 +24,7 @@ import { MachineSnapshotTargetService } from '../../machine/services/desired-sta
 import { snapshotTemplatePreparation } from '../../machine/utils/proto/snapshot-template.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
 import { Snapshot } from '../entities/snapshot.entity';
-import { SnapshotState } from '../enums/snapshot-state.enum';
+import { activeOrganizationSnapshotIds } from '../queries/snapshot-maintenance.query';
 import { SnapshotMachineSelectionService } from '../services/distribution/snapshot-machine-selection.service';
 
 const PROPAGATION_LOCK_KEY = 'propagate-machine-snapshots-lock';
@@ -144,20 +144,15 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		skip: number,
 		limit: number
 	): Promise<Snapshot[]> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT snapshot.id FROM snapshot
-			 JOIN organization ON organization.id = snapshot."organizationId"
-			 WHERE snapshot.state = ? AND snapshot.ref IS NOT NULL
-			   AND organization."deletedAt" IS NULL
-			   AND NOT (organization.suspended AND (organization."suspendedUntil" IS NULL OR organization."suspendedUntil" > CURRENT_TIMESTAMP))
-			 ORDER BY snapshot."createdAt" ASC, snapshot.id ASC LIMIT ? OFFSET ?`,
-			[SnapshotState.ACTIVE, limit, skip]
-		);
-		if (rows.length === 0) return [];
+		const ids = await activeOrganizationSnapshotIds(this.entityManager, {
+			limit,
+			skip,
+		});
+		if (ids.length === 0) return [];
 		const snapshots = await this.entityManager.find(Snapshot, {
-			id: { $in: rows.map(({ id }) => id) },
+			id: { $in: ids },
 		});
 		const byId = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]));
-		return rows.flatMap(({ id }) => byId.get(id) ?? []);
+		return ids.flatMap((id) => byId.get(id) ?? []);
 	}
 }

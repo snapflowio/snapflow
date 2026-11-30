@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
@@ -22,8 +21,6 @@ import (
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
-
-const startFailedExitCode = -1
 
 // @Summary		Execute a command
 // @Description	Execute a shell command and return the output and exit code
@@ -50,21 +47,14 @@ func ExecuteCommand(reaper *childreap.Reaper) echo.HandlerFunc {
 		if err != nil {
 			return common_errors.NewBadRequestError(err)
 		}
-		script := common.ShellScript{
+		result, err := RunScript(c.Request().Context(), reaper, common.ShellScript{
 			Script: request.Command,
 			Dir:    sandbox.CommandDir(request.Cwd, ""),
 			Envs:   request.Envs,
 			User:   user,
-		}
-		if request.Timeout != nil && *request.Timeout > 0 {
-			script.Timeout = time.Duration(*request.Timeout) * time.Second
-		}
-		result, err := common.RunShellScript(c.Request().Context(), reaper, script)
+		}, request.Timeout)
 		if err != nil {
-			return c.JSON(http.StatusOK, toolboxapi.ExecuteResponse{ExitCode: startFailedExitCode, Result: err.Error(), Stderr: err.Error()})
-		}
-		if result.TimedOut {
-			return common_errors.NewRequestTimeoutError(errors.New("command execution timeout"))
+			return err
 		}
 		return c.JSON(http.StatusOK, toolboxapi.ExecuteResponse{
 			ExitCode: result.ExitCode,

@@ -17,7 +17,7 @@ import {
 } from '#lib/components/resource/resource-list.ts';
 import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
 import { searchParamArray } from '#lib/routing/search-params.ts';
-import { formatBytes } from '#lib/utils/format.ts';
+import { BYTES_PER_GIBIBYTE, formatBytes } from '#lib/utils/format.ts';
 import { sentenceCase } from '#lib/utils/text.ts';
 
 export const SNAPSHOT_PANEL_PARAM = 'id';
@@ -136,11 +136,8 @@ export function snapshotViewSegments(
 	}));
 }
 
-const BYTES_PER_GIBIBYTE = 1_073_741_824;
-
 export function formatSnapshotSize(sizeGibibytes: number): string {
 	return formatBytes(Math.round(sizeGibibytes * BYTES_PER_GIBIBYTE));
 }
 
-export const SNAPSHOT_IMAGE_TAIL_CHARACTERS = 16;
 export const SNAPSHOT_SEARCH_PLACEHOLDER = 'Search snapshots...';

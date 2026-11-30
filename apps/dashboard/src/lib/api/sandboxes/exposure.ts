@@ -20,8 +20,8 @@ import {
 	idempotencyHeaders,
 } from '#lib/api/client/api-client.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import { SECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
-const SECONDS_PER_MINUTE = 60;
 const SANDBOX_ACCESS_SESSION_DURATION_MINUTES = 60;
 const REDEEMED_GRANT_RESPONSE_TYPE: ResponseType = 'opaqueredirect';
 

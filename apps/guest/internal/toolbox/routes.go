@@ -14,6 +14,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/computer-use/plugin"
 	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
@@ -30,15 +31,9 @@ import (
 
 const internalServerErrorCode = "INTERNAL_SERVER_ERROR"
 
-type portHandlers interface {
-	GetPorts(ctx *echo.Context) error
-	IsPortInUse(ctx *echo.Context) error
-}
-
 type routerDeps struct {
 	ComputerUse *computeruse.LazyComputerUse
 	Interpreter *interpreter.Controller
-	Ports       portHandlers
 }
 
 func (s *Server) newRouter(deps routerDeps) *echo.Echo {
@@ -55,7 +50,7 @@ func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 				Method:     request.Method,
 			}
 		}),
-		Validator: new(DefaultValidator),
+		Validator: newRequestValidator(),
 	})
 	r.Use(common_errors.Recovery())
 	r.Use(middleware.RequestLogger())
@@ -63,20 +58,17 @@ func (s *Server) newRouter(deps routerDeps) *echo.Echo {
 
 	registerSwagger(r)
 
-	r.GET("/version", s.GetVersion)
+	r.GET(toolboxapi.VersionPath, s.GetVersion)
+	r.POST(toolboxapi.ExecutePath, process.ExecuteCommand(s.reaper))
 	r.GET("/user-home-dir", s.GetUserHomeDir)
 	r.GET("/work-dir", s.GetWorkDir)
 
 	registerFileRoutes(r.Group("/files"))
 	s.registerProcessRoutes(r.Group("/process"), deps.Interpreter)
 	registerGitRoutes(r.Group("/git"), s.reaper)
-	registerLSPRoutes(r.Group("/lsp"), lsp.NewController(s.logger))
+	registerLSPRoutes(r.Group("/lsp"), lsp.NewController(s.logger, s.reaper))
 	computerUseGroup := r.Group("/computeruse")
 	registerComputerUseRoutes(computerUseGroup, deps.ComputerUse)
-
-	portGroup := r.Group("/port")
-	portGroup.GET("", deps.Ports.GetPorts)
-	portGroup.GET("/:port/in-use", deps.Ports.IsPortInUse)
 
 	r.Group("/proxy").Any("/:"+proxy.PortParameter+"/*", proxy.New(s.logger).Serve)
 	return r
@@ -103,7 +95,6 @@ func registerFileRoutes(group *echo.Group) {
 }
 
 func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController *interpreter.Controller) {
-	group.POST("/execute", process.ExecuteCommand(s.reaper))
 	group.POST("/code-run", coderun.CodeRun(s.reaper))
 
 	sessionController := session.NewSessionController(s.logger, s.sessions)
@@ -137,7 +128,6 @@ func (s *Server) registerProcessRoutes(group *echo.Group, interpreterController 
 
 func registerGitRoutes(group *echo.Group, reaper *childreap.Reaper) {
 	group.GET("/branches", git.ListBranches)
-	group.GET("/history", git.GetCommitHistory)
 	group.GET("/status", git.GetStatus(reaper))
 
 	group.POST("/add", git.AddFiles)
@@ -163,8 +153,6 @@ func registerLSPRoutes(group *echo.Group, controller *lsp.Controller) {
 }
 
 func registerComputerUseRoutes(group *echo.Group, lazy *computeruse.LazyComputerUse) {
-	group.GET("/status", computeruse.WrapStatusHandler(lazy.GetStatus))
-
 	handler := computeruse.Handler{ComputerUse: lazy}
 	routes := group.Group("", computeruse.AvailabilityMiddleware(lazy))
 
@@ -187,16 +175,16 @@ func registerComputerUseRoutes(group *echo.Group, lazy *computeruse.LazyComputer
 	routes.POST("/mouse/drag", computeruse.WrapDragHandler(computeruse.CallWith(lazy, plugin.ComputerUse.Drag)))
 	routes.POST("/mouse/scroll", computeruse.WrapScrollHandler(computeruse.CallWith(lazy, plugin.ComputerUse.Scroll)))
 
-	routes.POST("/keyboard/type", computeruse.WrapTypeTextHandler(computeruse.CallWith(lazy, plugin.ComputerUse.TypeText)))
-	routes.POST("/keyboard/key", computeruse.WrapPressKeyHandler(computeruse.CallWith(lazy, plugin.ComputerUse.PressKey)))
-	routes.POST("/keyboard/hotkey", computeruse.WrapPressHotkeyHandler(computeruse.CallWith(lazy, plugin.ComputerUse.PressHotkey)))
+	routes.POST("/keyboard/type", computeruse.WrapTypeTextHandler(computeruse.RunWith(lazy, plugin.ComputerUse.TypeText)))
+	routes.POST("/keyboard/key", computeruse.WrapPressKeyHandler(computeruse.RunWith(lazy, plugin.ComputerUse.PressKey)))
+	routes.POST("/keyboard/hotkey", computeruse.WrapPressHotkeyHandler(computeruse.RunWith(lazy, plugin.ComputerUse.PressHotkey)))
 
 	routes.GET("/display/info", computeruse.WrapDisplayInfoHandler(computeruse.Call(lazy, plugin.ComputerUse.GetDisplayInfo)))
 	routes.GET("/display/windows", computeruse.WrapWindowsHandler(computeruse.Call(lazy, plugin.ComputerUse.GetWindows)))
 
 	routes.GET("/a11y/tree", computeruse.WrapGetAccessibilityTreeHandler(computeruse.CallWith(lazy, plugin.ComputerUse.GetAccessibilityTree)))
 	routes.POST("/a11y/find", computeruse.WrapFindAccessibilityNodesHandler(computeruse.CallWith(lazy, plugin.ComputerUse.FindAccessibilityNodes)))
-	routes.POST("/a11y/node/focus", computeruse.WrapFocusAccessibilityNodeHandler(computeruse.CallWith(lazy, plugin.ComputerUse.FocusAccessibilityNode)))
-	routes.POST("/a11y/node/invoke", computeruse.WrapInvokeAccessibilityNodeHandler(computeruse.CallWith(lazy, plugin.ComputerUse.InvokeAccessibilityNode)))
-	routes.POST("/a11y/node/value", computeruse.WrapSetAccessibilityNodeValueHandler(computeruse.CallWith(lazy, plugin.ComputerUse.SetAccessibilityNodeValue)))
+	routes.POST("/a11y/node/focus", computeruse.WrapFocusAccessibilityNodeHandler(computeruse.RunWith(lazy, plugin.ComputerUse.FocusAccessibilityNode)))
+	routes.POST("/a11y/node/invoke", computeruse.WrapInvokeAccessibilityNodeHandler(computeruse.RunWith(lazy, plugin.ComputerUse.InvokeAccessibilityNode)))
+	routes.POST("/a11y/node/value", computeruse.WrapSetAccessibilityNodeValueHandler(computeruse.RunWith(lazy, plugin.ComputerUse.SetAccessibilityNodeValue)))
 }

@@ -49,7 +49,6 @@ export function createRuntimeConfig({ values, profile }: ConfigurationInput) {
 			edgeHttpsPort: values.SNAPFLOW_EDGE_HTTPS_PORT,
 			platformDomain,
 		},
-		healthCheck: { apiKey: values.HEALTH_CHECK_API_KEY },
 		webhooks: {
 			allowHttp: values.SNAPFLOW_WEBHOOK_ALLOW_HTTP,
 			allowedCidrs: values.SNAPFLOW_WEBHOOK_ALLOWED_CIDRS,

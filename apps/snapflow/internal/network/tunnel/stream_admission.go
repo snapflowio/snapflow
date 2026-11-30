@@ -7,10 +7,7 @@
 
 package tunnel
 
-import (
-	"errors"
-	"sync"
-)
+import "sync"
 
 type streamAdmission struct {
 	slots chan struct{}
@@ -22,15 +19,8 @@ type streamPermit struct {
 	once    sync.Once
 }
 
-func newStreamAdmission(capacity int) (*streamAdmission, error) {
-	if capacity < 1 {
-		return nil, errors.New("machine tunnel stream capacity must be positive")
-	}
-	return &streamAdmission{slots: make(chan struct{}, capacity)}, nil
-}
-
 func (admission *streamAdmission) acquire(session chan struct{}) (*streamPermit, bool) {
-	if admission == nil || session == nil {
+	if session == nil {
 		return nil, false
 	}
 	select {

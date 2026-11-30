@@ -9,12 +9,17 @@
 
 import { Module } from '@nestjs/common';
 import { SandboxModule } from '../sandbox/sandbox.module';
+import { NoticeEmailService } from './services/notice-email.service';
 import { NotificationService } from './services/notification.service';
 import { RealtimeOutboxDispatcherService } from './services/realtime-outbox-dispatcher.service';
 
 @Module({
 	imports: [SandboxModule],
-	providers: [RealtimeOutboxDispatcherService, NotificationService],
+	providers: [
+		RealtimeOutboxDispatcherService,
+		NotificationService,
+		NoticeEmailService,
+	],
 	exports: [RealtimeOutboxDispatcherService],
 })
 export class NotificationModule {}

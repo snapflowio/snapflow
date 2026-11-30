@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
@@ -68,7 +69,6 @@ func (c *Context) start(ctx context.Context) error {
 	}
 	c.cmd = cmd
 	c.stdin = stdin
-	c.stdout = stdout
 	c.cancel = cancel
 	c.done = make(chan struct{})
 	c.queue = make(chan execJob, jobQueueCapacity)
@@ -83,14 +83,7 @@ func (c *Context) start(ctx context.Context) error {
 
 func ensureWorkerScript() (string, error) {
 	workerPath := filepath.Join(guestspec.StateDirectory, workerScriptName)
-	_, err := os.Stat(workerPath)
-	if err == nil {
-		return workerPath, nil
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("inspect worker script: %w", err)
-	}
-	if err := os.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
+	if err := atomicfile.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
 		return "", fmt.Errorf("failed to create worker script: %w", err)
 	}
 	return workerPath, nil

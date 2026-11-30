@@ -8,7 +8,7 @@
  */
 
 import { UnprocessableEntityException } from '@nestjs/common';
-import { NETWORK_USAGE_MAXIMUM_COUNTER } from '../../../network-usage/constants/network-usage.constants';
+import { EDGE_USAGE_MAXIMUM_COUNTER } from '../../constants/edge.constants';
 import { edgeReportRejected } from '../networking-error.util';
 
 export function parseSupportedUsageCounter(
@@ -19,7 +19,7 @@ export function parseSupportedUsageCounter(
 	const parsed = BigInt(value);
 	if (
 		parsed < 0n ||
-		parsed > NETWORK_USAGE_MAXIMUM_COUNTER ||
+		parsed > EDGE_USAGE_MAXIMUM_COUNTER ||
 		(positive && parsed === 0n)
 	) {
 		throw new UnprocessableEntityException(

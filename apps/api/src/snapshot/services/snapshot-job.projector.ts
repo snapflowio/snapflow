@@ -130,7 +130,6 @@ export class SnapshotJobProjector implements JobTypeProjector {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state, errorReason },
-			entity: snapshot,
 		});
 	}
 }

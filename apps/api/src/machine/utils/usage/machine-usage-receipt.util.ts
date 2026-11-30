@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { v4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import type { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
 import type { VerifiedMachineUsageReceipt } from '../../../usage/utils/evidence/machine-usage-evidence.util';
 import { MACHINE_NETWORK_COUNTERS } from '../../constants/machine-usage.constants';
@@ -32,7 +32,7 @@ export function machineUsageReceipt(
 ): MachineUsageReceipt {
 	const { placement, input, verified, network } = parts;
 	const receipt = new MachineUsageReceipt();
-	receipt.id = v4();
+	receipt.id = randomUUID();
 	receipt.machineId = parts.machineId;
 	receipt.sessionId = parts.sessionId;
 	receipt.placementId = placement.id;

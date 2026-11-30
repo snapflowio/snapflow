@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
@@ -100,40 +100,22 @@ func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
 		if err := ctx.Err(); err != nil {
 			return report, err
 		}
-		startedAt := time.Now()
-		instanceErr := b.reconcileEntry(ctx, entry.Name(), recovered)
-		if instanceErr != nil {
+		if instanceErr := b.reconcileEntry(ctx, entry.Name(), recovered); instanceErr != nil {
 			report.Failed[entry.Name()] = instanceErr
 		}
-		b.publishReconcileEvent(entry.Name(), startedAt, instanceErr)
 	}
 	return report, b.reconcileHostResources(ctx, recovered)
 }
 
 func (b *Backend) reconcileHostResources(ctx context.Context, recovered *reconciledInstances) error {
 	return errors.Join(
-		wrapOptionalError("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
-		wrapOptionalError("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),
-		wrapOptionalError(
+		resourcecleanup.Wrap("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
+		resourcecleanup.Wrap("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),
+		resourcecleanup.Wrap(
 			"reconcile instance volumes",
 			b.reconcileVolumeAttachments(ctx, recovered.instances, recovered.quarantined),
 		),
 	)
-}
-
-func (b *Backend) publishReconcileEvent(instanceID string, startedAt time.Time, err error) {
-	phase := lifecycle.PhaseSucceeded
-	if err != nil {
-		phase = lifecycle.PhaseFailed
-	}
-	b.events.Publish(lifecycle.Event{
-		InstanceID: instanceID,
-		Operation:  lifecycle.OperationReconcile,
-		Phase:      phase,
-		Timestamp:  time.Now().UTC(),
-		Duration:   time.Since(startedAt),
-		Err:        err,
-	})
 }
 
 func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recovered *reconciledInstances) error {
@@ -159,7 +141,7 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		return errors.Join(err, recovered.retain(metadata))
 	}
 	return errors.Join(
-		wrapOptionalError("remove the interrupted diff base", b.discardRetainedMemoryBase(instanceID)),
+		resourcecleanup.Wrap("remove the interrupted diff base", b.discardRetainedMemoryBase(instanceID)),
 		recovered.retain(reconciled),
 	)
 }
@@ -171,8 +153,8 @@ func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.I
 		}
 	}
 	return errors.Join(
-		wrapOptionalError("release orphaned builder network", b.releaseNetwork(ctx, metadata)),
-		wrapOptionalError("remove orphaned builder state", b.removeInstanceStateDirectories(metadata.ID)),
+		resourcecleanup.Wrap("release orphaned builder network", b.releaseNetwork(ctx, metadata)),
+		resourcecleanup.Wrap("remove orphaned builder state", b.removeInstanceStateDirectories(metadata.ID)),
 	)
 }
 
@@ -366,10 +348,7 @@ func removeStaleRuntimeArtifact(path string) error {
 	if path == "" {
 		return nil
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	return resourcecleanup.Remove(path, "stale runtime artifact")
 }
 
 func (b *Backend) removeOrphanInstanceState(instanceID string) error {

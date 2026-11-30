@@ -27,6 +27,7 @@ import { Volume } from '../entities/volume.entity';
 import { VolumeBackup } from '../entities/volume-backup.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { VolumeState } from '../enums/volume-state.enum';
+import { volumesWithPrunableBackups } from '../queries/volume-backup-retention.query';
 import {
 	volumeBackupObjectKeys,
 	volumeBackupPrefix,
@@ -35,8 +36,6 @@ import {
 	planVolumeBackupRetention,
 	type VolumeBackupRetentionPlan,
 } from '../utils/volume-backup-retention.util';
-
-type VolumeRow = { volumeId: string };
 
 type RetentionWork =
 	| { deletedVolumePrefix: string }
@@ -66,22 +65,7 @@ export class VolumeBackupRetentionManager extends TrackedJobs {
 			VolumeBackupJobName.PRUNE,
 			VOLUME_BACKUP_RETENTION.LOCK_TTL_SECONDS,
 			async () => {
-				const rows = await this.entityManager.execute<VolumeRow[]>(
-					`SELECT backup."volumeId" AS "volumeId"
-					FROM volume_backup backup JOIN volume ON volume.id = backup."volumeId"
-					GROUP BY backup."volumeId", volume.state
-					HAVING volume.state = ?
-						OR count(*) FILTER (WHERE backup.state = ?) > 0
-						OR count(*) FILTER (WHERE backup.state = ? AND backup."prunedAt" IS NULL) > ?
-					LIMIT ?`,
-					[
-						VolumeState.DELETED,
-						VolumeBackupState.ERROR,
-						VolumeBackupState.COMPLETED,
-						VOLUME_BACKUP_RETENTION.RETAINED_COMPLETED_BACKUPS,
-						VOLUME_BACKUP_RETENTION.VOLUME_BATCH_SIZE,
-					]
-				);
+				const rows = await volumesWithPrunableBackups(this.entityManager);
 				await settleSequentially(rows, async ({ volumeId }) => {
 					try {
 						await this.pruneVolume(volumeId);

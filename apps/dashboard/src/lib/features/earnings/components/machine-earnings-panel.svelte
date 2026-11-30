@@ -30,7 +30,6 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import Meter from '#lib/components/ui/meter.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
-import { formatRemaining } from '#lib/features/billing/lib/escrow-terms.ts';
 import {
 	belowMinimumLabel,
 	shortDate,
@@ -49,7 +48,11 @@ import {
 	payoutChangeRemainingSeconds,
 } from '#lib/features/earnings/lib/payout-state.ts';
 import type { PayoutChangeCancel } from '#lib/features/earnings/state/payout-change-cancel.svelte.ts';
-import { formatDateTime } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDateTime,
+	formatDuration,
+} from '#lib/utils/format.ts';
 import { goto } from '$app/navigation';
 
 interface MachineEarningsPanelProps {
@@ -236,11 +239,12 @@ const deadlineSoon = $derived(
 						<KeyValueRow label="Takes effect">
 							<span class="inline-flex items-center gap-3">
 								<span class="tabular-nums">
-									{`in ${formatRemaining(
+									{`in ${formatDuration(
 										payoutChangeRemainingSeconds(
 											machine.payoutEffectiveAt,
 											changes.now
-										)
+										),
+										DurationStyle.Long
 									)}`}
 								</span>
 								<Chip

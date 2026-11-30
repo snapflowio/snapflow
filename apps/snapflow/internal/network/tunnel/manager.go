@@ -54,7 +54,7 @@ type ManagerDependencies struct {
 	Runtime      RuntimeTargetDialer
 	BuildLogs    BuildLogDialer
 	SSHGateway   SSHGatewayDialer
-	Control      *ControlPlane
+	Client       *control.Client
 	DesiredState *control.DesiredState
 }
 
@@ -68,7 +68,7 @@ type Manager struct {
 	runtime                RuntimeTargetDialer
 	buildLogs              BuildLogDialer
 	sshGateway             SSHGatewayDialer
-	control                tunnelControl
+	client                 *control.Client
 	desired                *control.DesiredState
 	credentials            control.SessionCredentials
 	machineID              uuid.UUID
@@ -83,34 +83,23 @@ type Manager struct {
 	stateChanged           chan struct{}
 }
 
-func NewManager(cfg ManagerConfig, deps ManagerDependencies, opts ...Option) (*Manager, error) {
-	if deps.Runtime == nil || deps.BuildLogs == nil || deps.Control == nil || deps.DesiredState == nil || cfg.MachineID == uuid.Nil {
-		return nil, errors.New("machine tunnel manager dependencies are incomplete")
+func NewManager(cfg ManagerConfig, deps ManagerDependencies) (*Manager, error) {
+	if cfg.MachineID == uuid.Nil {
+		return nil, errors.New("machine tunnel identity is required")
 	}
 	if err := cfg.Session.Validate(); err != nil {
 		return nil, err
 	}
-	issuer, err := newCertificateIssuer(
-		deps.Control,
-		cfg.Session.Generation,
-		cfg.MachineID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	streams, err := newStreamAdmission(maximumMachineTunnelStreams)
-	if err != nil {
-		return nil, err
-	}
+	issuer := &certificateIssuer{client: deps.Client, generation: cfg.Session.Generation, machineID: cfg.MachineID}
 	return &Manager{
-		log:         newOptions(opts).logger.With(slog.String("component", "machine_tunnels")),
+		log:         slog.Default().With(slog.String("component", "machine_tunnels")),
 		runtime:     deps.Runtime,
 		buildLogs:   deps.BuildLogs,
 		sshGateway:  deps.SSHGateway,
-		control:     deps.Control,
+		client:      deps.Client,
 		desired:     deps.DesiredState,
 		credentials: cfg.Session, machineID: cfg.MachineID,
-		issuer: issuer, streams: streams,
+		issuer: issuer, streams: &streamAdmission{slots: make(chan struct{}, maximumMachineTunnelStreams)},
 		tunnels:      make(map[uuid.UUID]*tunnelSlot),
 		stateChanged: make(chan struct{}, 1),
 	}, nil

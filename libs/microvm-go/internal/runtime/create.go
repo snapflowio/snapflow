@@ -22,12 +22,10 @@ import (
 	"net/http"
 	"os"
 	"reflect"
-	goruntime "runtime"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/healthcheck"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
@@ -39,6 +37,8 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
+const invalidRestartPolicyCode = "MICROVM_INVALID_RESTART_POLICY"
+
 func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (string, error) {
 	if err := validateCreateRequest(&request); err != nil {
 		return "", err
@@ -47,7 +47,7 @@ func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (stri
 		return existingID, err
 	}
 	b.reclaimTemplateDisk(ctx, b.createResources(request).DiskGiB)
-	selectedHypervisor, selectionErr := hypervisor.SelectRequested(ctx, request, b.defaultHypervisor)
+	selectedHypervisor, selectionErr := hypervisor.ParseHypervisor(request.Hypervisor)
 	if selectionErr != nil || !b.templateEligible(request, selectedHypervisor) {
 		return b.createCold(ctx, request)
 	}
@@ -120,14 +120,12 @@ func (b *Backend) createCold(ctx context.Context, request types.CreateRequest) (
 }
 
 func (b *Backend) createColdWithOptions(ctx context.Context, request types.CreateRequest, options createOptions) (string, error) {
-	return runLifecycleOperation(b, request.ID, "", lifecycle.OperationCreate, func() (string, error) {
-		guard, err := b.lockCreate(ctx, request)
-		if err != nil {
-			return "", fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.createLocked(ctx, request, options)
-	})
+	guard, err := b.lockCreate(ctx, request)
+	if err != nil {
+		return "", fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.createLocked(ctx, request, options)
 }
 
 func (b *Backend) lockCreate(ctx context.Context, request types.CreateRequest) (*lifecycle.Guard, error) {
@@ -144,8 +142,8 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 	if existingID, exists, err := b.existingCreateTarget(ctx, request); exists || err != nil {
 		return existingID, err
 	}
-	if err := normalizeCreatePolicies(&request); err != nil {
-		return "", err
+	if err := restartpolicy.Validate(request.RestartPolicy); err != nil {
+		return "", mvmerrors.New(http.StatusBadRequest, err.Error(), invalidRestartPolicyCode)
 	}
 	reservation, err := b.reserveCreate(ctx, request, options)
 	if err != nil {
@@ -164,7 +162,7 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 		return "", err
 	}
 
-	hv, err := b.selectCreateHypervisor(ctx, request)
+	hv, err := selectCreateHypervisor(request)
 	if err != nil {
 		return "", err
 	}
@@ -312,24 +310,10 @@ func (b *Backend) existingCreate(ctx context.Context, request types.CreateReques
 	return metadata.ID, true, nil
 }
 
-func (b *Backend) selectCreateHypervisor(ctx context.Context, request types.CreateRequest) (hypervisor.Hypervisor, error) {
-	hv, err := hypervisor.SelectRequested(ctx, request, b.defaultHypervisor)
+func selectCreateHypervisor(request types.CreateRequest) (hypervisor.Hypervisor, error) {
+	hv, err := hypervisor.ParseHypervisor(request.Hypervisor)
 	if err != nil {
 		return "", mvmerrors.NewInvalidRequest(fmt.Errorf("select hypervisor: %w", err))
-	}
-	if _, enabled := b.enabledHypervisors[hv]; !enabled {
-		return "", mvmerrors.New(
-			http.StatusUnprocessableEntity,
-			fmt.Sprintf("the %s hypervisor is not enabled for this runtime", hv),
-			"MICROVM_HYPERVISOR_DISABLED",
-		)
-	}
-	if !hypervisor.SupportedOnHost(hv) {
-		return "", mvmerrors.New(
-			http.StatusFailedDependency,
-			fmt.Sprintf("the %s hypervisor is not supported on %s", hv, goruntime.GOOS),
-			"MICROVM_HYPERVISOR_UNSUPPORTED_ON_HOST",
-		)
 	}
 	return hv, nil
 }
@@ -350,20 +334,6 @@ func (b *Backend) existingCreateTarget(ctx context.Context, request types.Create
 		"instance creation is incomplete and requires reconciliation",
 		"MICROVM_INSTANCE_CREATE_INCOMPLETE",
 	)
-}
-
-func normalizeCreatePolicies(request *types.CreateRequest) error {
-	healthPolicy, err := healthcheck.Normalize(request.HealthCheck)
-	if err != nil {
-		return mvmerrors.New(http.StatusBadRequest, err.Error(), "MICROVM_INVALID_HEALTH_CHECK")
-	}
-	restartPolicy, err := restartpolicy.Normalize(request.RestartPolicy)
-	if err != nil {
-		return mvmerrors.New(http.StatusBadRequest, err.Error(), "MICROVM_INVALID_RESTART_POLICY")
-	}
-	request.HealthCheck = healthPolicy
-	request.RestartPolicy = restartPolicy
-	return nil
 }
 
 func (b *Backend) createResources(request types.CreateRequest) admission.Resources {
@@ -394,9 +364,7 @@ func (b *Backend) resolveCreateImage(
 	request types.CreateRequest,
 	hv hypervisor.Hypervisor,
 ) (imagecache.ImageRecord, imagecache.Platform, error) {
-	record, err := runLifecycleOperation(b, request.ID, "", lifecycle.OperationImageResolution, func() (imagecache.ImageRecord, error) {
-		return b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
-	})
+	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
 		if errors.Is(err, imagecache.ErrInvalidImageRef) || errors.Is(err, imagecache.ErrInvalidPlatform) {
 			return imagecache.ImageRecord{}, imagecache.Platform{}, mvmerrors.NewWithCause(

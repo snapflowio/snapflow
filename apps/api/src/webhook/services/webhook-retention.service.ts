@@ -13,24 +13,7 @@ import { addDays } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { WEBHOOK_RETENTION } from '../constants/webhook.constants';
-import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
-
-const PRUNE_SQL = `
-	DELETE FROM webhook_message
-	WHERE id IN (
-		SELECT message.id
-		FROM webhook_message message
-		WHERE message."createdAt" < ?
-		  AND NOT EXISTS (
-			SELECT 1
-			FROM webhook_delivery delivery
-			WHERE delivery."messageId" = message.id
-			  AND delivery.status = ?
-		  )
-		ORDER BY message."createdAt" ASC
-		LIMIT ?
-	)
-	RETURNING id`;
+import { pruneWebhookMessages } from '../queries/webhook-maintenance.query';
 
 @Injectable()
 export class WebhookRetentionService {
@@ -50,12 +33,10 @@ export class WebhookRetentionService {
 		let deleted = 0;
 		let batch: number;
 		do {
-			const removed = await manager.execute<{ id: string }[]>(PRUNE_SQL, [
-				cutoff,
-				WebhookDeliveryStatus.PENDING,
-				WEBHOOK_RETENTION.batchSize,
-			]);
-			batch = removed.length;
+			batch = await pruneWebhookMessages(manager, {
+				createdBefore: cutoff,
+				batchSize: WEBHOOK_RETENTION.batchSize,
+			});
 			deleted += batch;
 		} while (batch === WEBHOOK_RETENTION.batchSize);
 		if (deleted > 0) {

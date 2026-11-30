@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -42,14 +41,9 @@ func (reporter *Reporter) reportTraffic(ctx context.Context, now time.Time) erro
 	if payload.Month == reporter.traffic.fingerprint && now.Sub(reporter.traffic.at) < trafficInterval {
 		return nil
 	}
-	if err := reporter.deps.Control.ReportTraffic(ctx, payload); err != nil {
+	if err := reportTraffic(ctx, reporter.deps.Client, payload); err != nil {
 		return err
 	}
 	reporter.traffic = sent{fingerprint: payload.Month, at: now}
 	return nil
-}
-
-func (api *ControlPlane) ReportTraffic(ctx context.Context, traffic apiclient.MachineTrafficReport) error {
-	response, err := api.client.ReportMachineTrafficWithResponse(ctx, traffic)
-	return apierror.CheckResponse(reportTrafficOperation, response, err)
 }

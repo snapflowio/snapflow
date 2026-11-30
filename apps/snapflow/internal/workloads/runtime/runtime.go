@@ -15,7 +15,7 @@ import (
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-const StaleAssignmentErrorCode = "MICROVM_ASSIGNMENT_GENERATION_STALE"
+const StaleAssignmentErrorCode = microvmtypes.StaleAssignmentErrorCode
 
 type Assignment struct {
 	SandboxID  string

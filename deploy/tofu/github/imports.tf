@@ -29,7 +29,7 @@ import {
 }
 
 import {
-  for_each = local.actions_variables
+  for_each = local.imported_actions_variables
   to       = github_actions_variable.snapflow[each.key]
   id       = "${local.repository}:${each.key}"
 }

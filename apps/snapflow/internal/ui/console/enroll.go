@@ -15,7 +15,6 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -35,7 +34,7 @@ type enrollOptions struct {
 }
 
 func newEnrollCommand(application *App) *cobra.Command {
-	options := enrollOptions{version: application.options.version}
+	options := enrollOptions{version: application.cfg.Version}
 	help := text.HelpEnroll()
 	command := &cobra.Command{
 		Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.MaximumNArgs(1),
@@ -83,9 +82,7 @@ func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions)
 		Token: options.token, Version: options.version, Log: console.Err,
 	}
 	if profile != config.Development {
-		if cfg.Service, err = local.NewServiceManager(local.ServiceManagerConfig{
-			Commands: local.ExecCommandRunner{}, Systemd: systemd.Bus{}, Profile: profile,
-		}); err != nil {
+		if cfg.Service, err = local.NewServiceManager(profile); err != nil {
 			return err
 		}
 	}

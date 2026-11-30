@@ -19,20 +19,14 @@ import type {
 	CreateSandbox,
 	CreateSnapshot,
 	GpuType,
-	SandboxCapability,
-	SandboxMode,
 	SandboxPlacementRequest,
 	SandboxVolume,
-	VoucherSigningMode,
 } from '@snapflow/api-client';
 import type { Image } from './image.js';
 
 export const CODE_TOOLBOX_LANGUAGE_LABEL = 'code-toolbox-language';
 
-export interface VolumeMount extends SandboxVolume {
-	volumeId: string;
-	mountPath: string;
-}
+export type VolumeMount = SandboxVolume;
 
 export interface SnapflowConfig {
 	apiKey?: string;
@@ -62,21 +56,28 @@ export type CountryCode = string;
 
 export type LocationCode = Continent | CountryCode;
 
-type PriceLimit = Pick<SandboxPlacementRequest, 'maxHourlyPriceMicroUsd'>;
+type PlacementFields = Omit<SandboxPlacementRequest, 'kind'>;
 
-export type PinnedPlacement = PriceLimit &
-	Required<Pick<SandboxPlacementRequest, 'machineId'>> &
-	Pick<SandboxPlacementRequest, 'expectedPriceCardId' | 'wholeMachine'>;
+type PinnedOnlyField = 'machineId' | 'expectedPriceCardId' | 'wholeMachine';
 
-export type FlexiblePlacement = PriceLimit &
-	Pick<
-		SandboxPlacementRequest,
-		'category' | 'ownMachinesOnly' | 'minimumTier'
-	> & {
-		machineId?: never;
-		wholeMachine?: never;
-		locations?: LocationCode[];
-	};
+type FlexibleOnlyField =
+	| 'category'
+	| 'locations'
+	| 'ownMachinesOnly'
+	| 'minimumTier'
+	| 'interruptible';
+
+export type PinnedPlacement = Omit<PlacementFields, FlexibleOnlyField> &
+	Required<Pick<PlacementFields, 'machineId'>>;
+
+export type FlexiblePlacement = Omit<
+	PlacementFields,
+	PinnedOnlyField | 'locations'
+> & {
+	machineId?: never;
+	wholeMachine?: never;
+	locations?: LocationCode[];
+};
 
 export type Placement = PinnedPlacement | FlexiblePlacement;
 
@@ -86,26 +87,29 @@ export type QuoteSandboxParams = {
 	resources?: Resources;
 };
 
-export type CreateSandboxBaseParams = {
-	mode?: SandboxMode;
-	placement?: Placement;
-	name?: string;
-	user?: string;
-	language?: CodeLanguage | string;
-	envVars?: Record<string, string>;
-	labels?: Record<string, string>;
-	autoStopInterval?: number;
-	autoArchiveInterval?: number;
-	autoDeleteInterval?: number;
-	volumes?: VolumeMount[];
-	networkBlockAll?: boolean;
-	networkAllowList?: string;
-	domainAllowList?: string;
-	egressBandwidthBps?: number;
-	capabilities?: SandboxCapability[];
-	linkedSandbox?: string;
-	voucherSigning?: VoucherSigningMode;
-};
+export type CreateSandboxBaseParams = Partial<Pick<CreateSandbox, 'mode'>> &
+	Pick<
+		CreateSandbox,
+		| 'name'
+		| 'user'
+		| 'labels'
+		| 'secretEnv'
+		| 'autoStopInterval'
+		| 'autoArchiveInterval'
+		| 'autoDeleteInterval'
+		| 'volumes'
+		| 'networkBlockAll'
+		| 'networkAllowList'
+		| 'domainAllowList'
+		| 'egressBandwidthBps'
+		| 'capabilities'
+		| 'linkedSandbox'
+		| 'voucherSigning'
+	> & {
+		placement?: Placement;
+		language?: CodeLanguage | string;
+		envVars?: CreateSandbox['env'];
+	};
 
 export type CreateSandboxFromImageParams = CreateSandboxBaseParams & {
 	image: string | Image;

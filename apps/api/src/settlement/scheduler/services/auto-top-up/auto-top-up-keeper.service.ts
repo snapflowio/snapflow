@@ -201,28 +201,29 @@ export class AutoTopUpKeeperService {
 		reason: string
 	): Promise<void> {
 		const firstFailure = settings.lastFailedAt === null;
-		manager.assign(settings, {
-			lastAttemptAt: now,
-			lastFailedAt: now,
-			lastError: reason,
+		await manager.transactional(async (transaction) => {
+			transaction.assign(settings, {
+				lastAttemptAt: now,
+				lastFailedAt: now,
+				lastError: reason,
+			});
+			if (!firstFailure) return;
+			await enqueueFundingNotice(
+				transaction,
+				new FundingNoticeEvent(
+					settings.organizationId,
+					`auto-top-up:${settings.organizationId}:${now.getTime()}`,
+					{
+						kind: FundingNoticeKind.AUTO_TOP_UP_FAILED,
+						amountMicroUsd: settings.amountMicroUsd,
+						reason,
+					},
+					now
+				)
+			);
 		});
-		await manager.flush();
 		this.logger.warn(
 			`Auto top-up of organization ${settings.organizationId} failed: ${reason}`
-		);
-		if (!firstFailure) return;
-		await enqueueFundingNotice(
-			manager,
-			new FundingNoticeEvent(
-				settings.organizationId,
-				`auto-top-up:${settings.organizationId}:${now.getTime()}`,
-				{
-					kind: FundingNoticeKind.AUTO_TOP_UP_FAILED,
-					amountMicroUsd: settings.amountMicroUsd,
-					reason,
-				},
-				now
-			)
 		);
 	}
 }

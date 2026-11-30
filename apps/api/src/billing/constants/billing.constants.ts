@@ -7,14 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const SandboxBillingState = {
-	PENDING: 'pending',
-	ACTIVE: 'active',
-} as const;
-
-export type SandboxBillingState =
-	(typeof SandboxBillingState)[keyof typeof SandboxBillingState];
-
 export const BillingEvidenceStatus = {
 	PENDING: 'pending',
 	CORROBORATED: 'corroborated',
@@ -67,22 +59,6 @@ export type BillingBudgetMode =
 	(typeof BillingBudgetMode)[keyof typeof BillingBudgetMode];
 
 export const DEFAULT_BUDGET_MODE = BillingBudgetMode.BLOCK_NEW;
-
-export const BillingForecastMethod = {
-	CURRENT_RUN_RATE: 'current_run_rate',
-} as const;
-
-export type BillingForecastMethod =
-	(typeof BillingForecastMethod)[keyof typeof BillingForecastMethod];
-
-export const BillingForecastConfidence = {
-	LIMITED: 'limited',
-	DEVELOPING: 'developing',
-	MATURE: 'mature',
-} as const;
-
-export type BillingForecastConfidence =
-	(typeof BillingForecastConfidence)[keyof typeof BillingForecastConfidence];
 
 export const BillingExportFormat = {
 	CSV: 'csv',
@@ -211,7 +187,6 @@ export const DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 8_000;
 
 export const BillingLineSourceType = {
 	SANDBOX_USAGE_PERIOD: 'sandbox_usage_period',
-	NETWORK_USAGE_PERIOD: 'network_usage_period',
 } as const;
 
 export type BillingLineSourceType =

@@ -10,7 +10,6 @@
 export enum ResourceType {
 	SANDBOX = 'sandbox',
 	SNAPSHOT = 'snapshot',
-	BACKUP = 'backup',
 	VOLUME = 'volume',
 	MACHINE = 'machine',
 }

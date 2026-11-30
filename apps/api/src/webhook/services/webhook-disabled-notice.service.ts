@@ -20,35 +20,11 @@ import { noticeUrl } from '../../notification/utils/notice-format.util';
 import { noticeKey } from '../../notification/utils/notice-outbox.util';
 import { Organization } from '../../organization/entities/organization.entity';
 import { WEBHOOK_DISABLED_NOTICE } from '../constants/webhook.constants';
-import { WebhookEndpointDisabledReason } from '../enums/webhook-endpoint-disabled-reason.enum';
-
-const CLAIM_SQL = `
-	WITH candidates AS (
-		SELECT id
-		FROM webhook_endpoint
-		WHERE "disabledReason" = ?
-		  AND "disabledNoticeSentAt" IS NULL
-		ORDER BY "disabledAt" ASC
-		FOR UPDATE SKIP LOCKED
-		LIMIT ?
-	)
-	UPDATE webhook_endpoint AS endpoint
-	SET "disabledNoticeSentAt" = transaction_timestamp()
-	FROM candidates
-	WHERE endpoint.id = candidates.id
-	RETURNING endpoint.id, endpoint."organizationId", endpoint.url, endpoint."disabledAt"`;
-
-const RELEASE_SQL = `
-	UPDATE webhook_endpoint
-	SET "disabledNoticeSentAt" = NULL
-	WHERE id = ? AND "disabledReason" = ?`;
-
-interface DisabledEndpoint {
-	id: string;
-	organizationId: string;
-	url: string;
-	disabledAt: Date;
-}
+import {
+	claimDisabledEndpointNotices,
+	type DisabledWebhookEndpoint,
+	releaseDisabledEndpointNotice,
+} from '../queries/webhook-maintenance.query';
 
 @Injectable()
 export class WebhookDisabledNoticeService {
@@ -62,12 +38,9 @@ export class WebhookDisabledNoticeService {
 
 	async send(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const endpoints = await this.entityManager.execute<DisabledEndpoint[]>(
-				CLAIM_SQL,
-				[
-					WebhookEndpointDisabledReason.FAILING,
-					WEBHOOK_DISABLED_NOTICE.batchSize,
-				]
+			const endpoints = await claimDisabledEndpointNotices(
+				this.entityManager,
+				WEBHOOK_DISABLED_NOTICE.batchSize
 			);
 			for (const endpoint of endpoints) {
 				try {
@@ -77,16 +50,13 @@ export class WebhookDisabledNoticeService {
 						`Could not email the disabled notice of webhook endpoint ${endpoint.id}: ${errorMessage(error)}`,
 						errorStack(error)
 					);
-					await this.entityManager.execute(RELEASE_SQL, [
-						endpoint.id,
-						WebhookEndpointDisabledReason.FAILING,
-					]);
+					await releaseDisabledEndpointNotice(this.entityManager, endpoint.id);
 				}
 			}
 		});
 	}
 
-	private async notify(endpoint: DisabledEndpoint): Promise<void> {
+	private async notify(endpoint: DisabledWebhookEndpoint): Promise<void> {
 		const organization = await this.entityManager.findOne(
 			Organization,
 			{ id: endpoint.organizationId },

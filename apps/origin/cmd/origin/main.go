@@ -23,7 +23,7 @@ import (
 	"github.com/snapflowio/origin/internal/openbao"
 )
 
-var version = "development"
+var version = "v0.0.0-dev"
 
 const (
 	exitSuccess            = 0

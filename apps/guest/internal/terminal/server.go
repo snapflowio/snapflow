@@ -8,6 +8,7 @@
 package terminal
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -20,11 +21,11 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/serve"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
@@ -77,7 +78,7 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("listen on terminal address %s: %w", address, err)
 	}
 	s.logger.Info("Starting terminal server", "address", address)
-	return serve.HTTP(ctx, &http.Server{Handler: handler}, listener)
+	return httpserver.Serve(ctx, &http.Server{Handler: handler}, listener)
 }
 
 func (s *Server) handler() (http.Handler, error) {
@@ -161,7 +162,9 @@ func parseResize(messageType int, payload []byte) (common.TTYSize, bool) {
 		return common.TTYSize{}, false
 	}
 	var size windowSize
-	if err := json.Unmarshal(payload, &size); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&size); err != nil || decoder.More() || size.Rows == 0 || size.Cols == 0 {
 		return common.TTYSize{}, false
 	}
 	return common.TTYSize{Height: size.Rows, Width: size.Cols}, true

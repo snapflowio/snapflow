@@ -50,7 +50,6 @@ import {
 	DEPOSIT_PRESETS_MICRO_USD,
 	presetDisabledReason,
 } from '#lib/features/billing/lib/escrow-amount.ts';
-import { formatSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
 import { PendingDepositState } from '#lib/features/billing/lib/pending-escrow.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { EscrowDeposit } from '#lib/features/billing/state/escrow-deposit.svelte.ts';
@@ -58,6 +57,7 @@ import { FundingSigner } from '#lib/features/billing/state/funding-source.svelte
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 import ModalIntro from '../finance/modal-intro.svelte';
 import DepositProgress from './deposit-progress.svelte';
@@ -283,7 +283,10 @@ function submit(event: SubmitEvent): void {
 						label="Lasts"
 						value={deposit.runwayAfterSeconds === null
 							? 'Nothing running'
-							: formatSeconds(deposit.runwayAfterSeconds)}
+							: formatDuration(
+									Number(deposit.runwayAfterSeconds),
+									DurationStyle.Long
+								)}
 					/>
 				</ChipModalReviewSection>
 				{#if deposit.offersAutomaticPayments}

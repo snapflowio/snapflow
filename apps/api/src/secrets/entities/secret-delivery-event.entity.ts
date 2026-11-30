@@ -39,6 +39,14 @@ const secretDeliveryOutcomes = Object.values(SECRET_DELIVERY_OUTCOME)
 	name: 'IDX_secret_delivery_event_organization_created',
 	properties: ['organizationId', 'createdAt'],
 })
+@Index({
+	name: 'IDX_secret_delivery_event_session',
+	properties: ['machineSessionId'],
+})
+@Index({
+	name: 'IDX_secret_delivery_event_sandbox',
+	properties: ['sandboxId'],
+})
 @Check({
 	name: 'CHK_secret_delivery_event_outcome',
 	expression: `"outcome" in (${secretDeliveryOutcomes})`,

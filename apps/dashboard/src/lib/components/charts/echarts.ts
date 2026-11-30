@@ -7,12 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	BarChart,
-	type BarSeriesOption,
-	LineChart,
-	type LineSeriesOption,
-} from 'echarts/charts';
+import { BarChart, type BarSeriesOption } from 'echarts/charts';
 import {
 	GridComponent,
 	type GridComponentOption,
@@ -22,13 +17,10 @@ import {
 import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
-use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 export type ChartOption = ComposeOption<
-	| LineSeriesOption
-	| BarSeriesOption
-	| GridComponentOption
-	| TooltipComponentOption
+	BarSeriesOption | GridComponentOption | TooltipComponentOption
 >;
 
 export function initChart(node: HTMLElement): ECharts {

@@ -14,6 +14,7 @@ import {
 	USAGE_PERIOD,
 	USAGE_PERIOD_OPTIONS,
 	type UsageWindow,
+	usagePeriodSearchSchema,
 	usageWindow,
 } from './usage-period.ts';
 
@@ -34,29 +35,14 @@ const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 	timeZone: 'UTC',
 });
 
-const dateParam = z
-	.string()
-	.refine((value) => !value || !Number.isNaN(Date.parse(value)))
-	.catch('');
-
-export const billingUsageSearchSchema = z.object({
+export const billingUsageSearchSchema = usagePeriodSearchSchema.extend({
 	period: z
-		.enum([
-			CALENDAR_MONTH_PERIOD,
-			USAGE_PERIOD.TODAY,
-			USAGE_PERIOD.WEEK,
-			USAGE_PERIOD.MONTH,
-			USAGE_PERIOD.ALL,
-			USAGE_PERIOD.CUSTOM,
-		])
+		.enum({ ...USAGE_PERIOD, CALENDAR_MONTH: CALENDAR_MONTH_PERIOD })
 		.catch(CALENDAR_MONTH_PERIOD),
 	month: z.string().regex(MONTH_KEY_PATTERN).catch(''),
-	from: dateParam,
-	to: dateParam,
 });
 
 export type BillingUsageSelection = z.infer<typeof billingUsageSearchSchema>;
-export type BillingUsagePeriod = BillingUsageSelection['period'];
 
 export function monthKey(date: Date): string {
 	const month = String(date.getUTCMonth() + 1).padStart(MONTH_DIGITS, '0');

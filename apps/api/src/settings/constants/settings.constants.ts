@@ -120,17 +120,7 @@ const DEFAULT_MARKETPLACE_SETTINGS = {
 } as const;
 
 const DEFAULT_VERIFICATION_SETTINGS = {
-	listingMinimumDownlinkMbps: 200,
-	listingMinimumUplinkMbps: 100,
-	listingMinimumDiskRandomReadIops: 20_000,
-	listingMinimumDiskSequentialMibps: 500,
-	verifiedMinimumListedDays: 30,
-	verifiedMinimumUptimeBasisPoints: 9_900,
-	verifiedMinimumSpotChecks: 2,
-	spotCheckIntervalHoursCommunity: 24,
-	spotCheckIntervalHoursVerified: 168,
 	spotCheckMonthlyBudgetCents: 5_000,
-	spotCheckToleranceBasisPoints: 2_000,
 	spotCheckOrganizationId: null,
 } as const;
 

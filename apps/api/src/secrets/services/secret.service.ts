@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, sql } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -15,7 +16,6 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { HumanPrincipal } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { tenantScopedRelationKey } from '../../infra/database/utils/composite-relation-key.util';
@@ -350,7 +350,7 @@ export class SecretService {
 		principal: HumanPrincipal
 	): SandboxSecretBinding {
 		const binding = new SandboxSecretBinding();
-		binding.id = v4();
+		binding.id = randomUUID();
 		binding.sandboxId = sandboxId;
 		binding.organizationId = organizationId;
 		binding.environmentName = environmentName;

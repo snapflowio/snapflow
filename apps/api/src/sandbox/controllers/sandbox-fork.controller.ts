@@ -14,7 +14,6 @@ import {
 	Headers,
 	HttpCode,
 	HttpStatus,
-	NotFoundException,
 	Param,
 	Post,
 	Query,
@@ -41,7 +40,6 @@ import { ApiErrorResponse } from '../../common/decorators/api-error-response.dec
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { apiError } from '../../common/utils/error/api-error.util';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import {
 	RequiredAnyOrganizationPermissions,
@@ -54,7 +52,6 @@ import {
 	SandboxPageDto,
 } from '../dto/list-sandbox-forks.dto';
 import { SandboxDto } from '../dto/sandbox.dto';
-import { SandboxErrorCode } from '../enums/sandbox-error-code.enum';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxApiKeyBudgetService } from '../services/admission/sandbox-api-key-budget.service';
 import { SandboxForkService } from '../services/lifecycle/sandbox-fork.service';
@@ -108,7 +105,6 @@ export class SandboxForkController {
 		@Body() dto: ForkSandboxDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxDto> {
-		await this.apiKeyBudgets.assertRuns(authContext, sandboxIdOrName);
 		const managedSecretsAllowed = await canUseManagedSecrets(
 			this.organizationAccess,
 			authContext
@@ -123,6 +119,11 @@ export class SandboxForkController {
 				fingerprintInput: { sandboxIdOrName, ...dto },
 			},
 			async (manager) => {
+				await this.apiKeyBudgets.assertRuns(
+					manager,
+					authContext,
+					sandboxIdOrName
+				);
 				const sandbox = await this.forks.forkSandbox(
 					sandboxIdOrName,
 					authContext.organizationId,
@@ -171,36 +172,6 @@ export class SandboxForkController {
 			...page,
 			items: page.items.map((sandbox) => SandboxDto.from(sandbox)),
 		};
-	}
-
-	@Get(':sandboxIdOrName/parent')
-	@ApiOperation({
-		summary: 'Get sandbox fork parent',
-		operationId: 'getSandboxParent',
-	})
-	@ApiParam({ name: 'sandboxIdOrName', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxDto })
-	@UseGuards(SandboxAccessGuard)
-	@RequiredAnyOrganizationPermissions({
-		sandboxes: ['read', 'write', 'delete'],
-	})
-	async getSandboxParent(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param('sandboxIdOrName') sandboxIdOrName: string
-	): Promise<SandboxDto> {
-		const parent = await this.forks.getForkParent(
-			authContext.organizationId,
-			sandboxIdOrName
-		);
-		if (!parent) {
-			throw new NotFoundException(
-				apiError(
-					SandboxErrorCode.NOT_FOUND,
-					`The parent of sandbox ${sandboxIdOrName} was not found. The sandbox is not a fork, or its parent was deleted.`
-				)
-			);
-		}
-		return SandboxDto.from(parent);
 	}
 
 	@Get(':sandboxIdOrName/ancestors')

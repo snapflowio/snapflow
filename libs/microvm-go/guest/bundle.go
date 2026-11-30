@@ -38,15 +38,14 @@ type FilesystemFormat string
 const FilesystemEROFS FilesystemFormat = "erofs"
 
 type Bundle struct {
-	Name                  string
-	Version               string
-	ReleaseDigest         string
-	Image                 string
-	AllowMutableReference bool
-	Required              bool
-	Capabilities          []SandboxCapability
-	MountPath             string
-	Components            []Manifest
+	Name          string
+	Version       string
+	ReleaseDigest string
+	Image         string
+	Required      bool
+	Capabilities  []SandboxCapability
+	MountPath     string
+	Components    []Manifest
 }
 
 func (bundle Bundle) Validate() error {
@@ -73,7 +72,7 @@ func (bundle Bundle) validateIdentity() error {
 	if strings.TrimSpace(bundle.Image) == "" {
 		return fmt.Errorf("guest bundle %q image is required", bundle.Name)
 	}
-	if !bundle.AllowMutableReference && !isImmutableOCIReference(bundle.Image) {
+	if !isImmutableOCIReference(bundle.Image) {
 		return fmt.Errorf("%w: guest bundle %q must use a digest-pinned OCI image", ErrMutableBundleReference, bundle.Name)
 	}
 	if !cleanPathWithin(bundle.MountPath, PlatformMountPath) {

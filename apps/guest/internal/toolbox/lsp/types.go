@@ -23,5 +23,5 @@ type LspCompletionParams struct {
 	PathToProject string             `json:"pathToProject" validate:"required"`
 	Uri           string             `json:"uri" validate:"required"`
 	Position      LspPosition        `json:"position" validate:"required"`
-	Context       *CompletionContext `json:"context,omitempty" validate:"optional"`
+	Context       *CompletionContext `json:"context,omitempty"`
 } //	@name	LspCompletionParams

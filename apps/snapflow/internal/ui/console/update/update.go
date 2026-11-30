@@ -43,6 +43,7 @@ type Config struct {
 	Service               Service
 	SystemFiles           func(context.Context) error
 	Stderr                io.Writer
+	Version               string
 }
 
 type Result struct {
@@ -55,7 +56,7 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	if err := cfg.validate(); err != nil {
 		return Result{}, err
 	}
-	controlPlane, err := connectControlPlane(ctx, cfg.StateDirectory)
+	controlPlane, err := connectControlPlane(ctx, cfg.StateDirectory, cfg.Version)
 	if err != nil {
 		return Result{}, err
 	}
@@ -145,14 +146,8 @@ func garbageCollectReleases(cfg Config) error {
 }
 
 func (cfg Config) validate() error {
-	if cfg.Service == nil || cfg.SystemFiles == nil || cfg.ReleaseFilesInUse == nil {
-		return errors.New("the Snapflow service manager, system file installer and release file reader are required")
-	}
 	if !filepath.IsAbs(cfg.WorkloadDataDirectory) {
 		return errors.New("the Snapflow workload data directory must be absolute")
-	}
-	if cfg.Stderr == nil {
-		return errors.New("the Snapflow update error stream is required")
 	}
 	return nil
 }

@@ -8,7 +8,19 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+	ArrayMaxSize,
+	IsNotEmpty,
+	IsOptional,
+	IsString,
+	Matches,
+	MaxLength,
+} from 'class-validator';
+import {
+	BUILD_CONTEXT_HASH_PATTERN,
+	MAXIMUM_BUILD_CONTEXTS,
+	MAXIMUM_DOCKERFILE_LENGTH,
+} from '../../object-storage/constants/build-context.constants';
 
 @ApiSchema({ name: 'CreateBuildInfo' })
 export class CreateBuildInfoDto {
@@ -19,6 +31,7 @@ export class CreateBuildInfoDto {
 	})
 	@IsString()
 	@IsNotEmpty()
+	@MaxLength(MAXIMUM_DOCKERFILE_LENGTH)
 	dockerfileContent: string;
 
 	@ApiPropertyOptional({
@@ -27,6 +40,8 @@ export class CreateBuildInfoDto {
 		example: ['hash1', 'hash2'],
 	})
 	@IsString({ each: true })
+	@Matches(BUILD_CONTEXT_HASH_PATTERN, { each: true })
+	@ArrayMaxSize(MAXIMUM_BUILD_CONTEXTS)
 	@IsOptional()
 	contextHashes?: string[];
 }

@@ -16,7 +16,6 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
-import { NetworkUsagePeriod } from '../../network-usage/entities/network-usage-period.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import type { MachineUsageReceiptEnvelope } from '../../usage/schemas/machine-usage-envelope.schema';
 import {
@@ -73,13 +72,8 @@ const networkBytesColumn = (
 	properties: ['placementId', 'sampledAt'],
 })
 @Index({
-	name: 'IDX_machine_usage_receipt_unrated_network',
-	expression:
-		'create index "IDX_machine_usage_receipt_unrated_network" on "machine_usage_receipt" ("receivedAt") where "networkPeriodId" is null',
-})
-@Index({
-	name: 'IDX_machine_usage_receipt_network_period',
-	properties: ['networkPeriodId'],
+	name: 'IDX_machine_usage_receipt_session',
+	properties: ['sessionId'],
 })
 @Index({
 	name: 'IDX_machine_usage_receipt_predecessor',
@@ -341,18 +335,6 @@ export class MachineUsageReceipt {
 		columnType: 'jsonb',
 	})
 	envelope: MachineUsageReceiptEnvelope;
-
-	@ManyToOne({
-		entity: () => NetworkUsagePeriod,
-		mapToPk: true,
-		joinColumn: 'networkPeriodId',
-		columnType: 'uuid',
-		nullable: true,
-		deleteRule: 'restrict',
-		updateRule: 'no action',
-		foreignKeyName: 'FK_machine_usage_receipt_network_period',
-	})
-	networkPeriodId: string | null = null;
 
 	@Property({
 		type: 'datetime',

@@ -10,7 +10,6 @@
 import { Module } from '@nestjs/common';
 import { CloudflareModule } from '../../cloudflare/cloudflare.module';
 import { CustomDomainModule } from '../../custom-domain/custom-domain.module';
-import { NetworkUsageModule } from '../../network-usage/network-usage.module';
 import { NetworkingModule } from '../networking.module';
 import { CloudflareOriginPullJob } from './jobs/cloudflare-origin-pull.job';
 import { ControlSnapshotRefreshJob } from './jobs/control-snapshot-refresh.job';
@@ -22,12 +21,7 @@ import { SystemExposureLeaseJob } from './jobs/system-exposure-lease.job';
 import { SystemExposureProvisionerJob } from './jobs/system-exposure-provisioner.job';
 
 @Module({
-	imports: [
-		CloudflareModule,
-		CustomDomainModule,
-		NetworkingModule,
-		NetworkUsageModule,
-	],
+	imports: [CloudflareModule, CustomDomainModule, NetworkingModule],
 	providers: [
 		CloudflareOriginPullJob,
 		ControlSnapshotRefreshJob,

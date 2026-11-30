@@ -9,7 +9,7 @@
 
 <script lang="ts" module>
 import type { ClassValue } from 'svelte/elements';
-import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
+import { DISPLAY_LOCALE, MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 export interface TimestampProps {
 	value: string | Date;
@@ -17,7 +17,6 @@ export interface TimestampProps {
 }
 
 const REFRESH_INTERVAL_MS = 60_000;
-const MILLISECONDS_PER_SECOND = 1000;
 const PREVIEW_OPEN_DELAY_MS = 300;
 const PREVIEW_SIDE_OFFSET = 6;
 

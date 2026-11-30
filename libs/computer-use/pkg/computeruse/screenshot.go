@@ -17,32 +17,134 @@ package computeruse
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
+	"image/jpeg"
 	"image/png"
-	"log/slog"
-	"os"
 
 	"github.com/go-vgo/robotgo"
 	"github.com/snapflowio/computer-use/plugin"
+	xdraw "golang.org/x/image/draw"
 )
-
-func validateScreenshotRegion(width, height int) error {
-	if width <= 0 || height <= 0 {
-		return fmt.Errorf("invalid screenshot region: width and height must be greater than zero")
-	}
-
-	return nil
-}
 
 const (
-	cursorArmLength  = 20
-	cursorOutline    = 1
-	cursorCenterSize = 2
-	cursorOpaque     = 255
+	cursorArmLength        = 20
+	cursorOutline          = 1
+	cursorCenterSize       = 2
+	cursorOpaque           = 255
+	screenshotFormatPNG    = "png"
+	screenshotFormatJPEG   = "jpeg"
+	screenshotFullScale    = 1.0
+	minimumScaledDimension = 1
 )
+
+var (
+	errInvalidScreenshotRegion = errors.New("invalid screenshot region: width and height must be greater than zero")
+	errOffscreenRegion         = errors.New("the screenshot region does not overlap the screen")
+)
+
+type screenshotEncoding struct {
+	format  string
+	quality int
+	scale   float64
+}
+
+func uncompressedScreenshot() screenshotEncoding {
+	return screenshotEncoding{format: screenshotFormatPNG, scale: screenshotFullScale}
+}
+
+func (u *ComputerUse) TakeScreenshot(req *plugin.ScreenshotRequest) (*plugin.ScreenshotResponse, error) {
+	return takeScreenshot(nil, req.ShowCursor, uncompressedScreenshot())
+}
+
+func (u *ComputerUse) TakeRegionScreenshot(req *plugin.RegionScreenshotRequest) (*plugin.ScreenshotResponse, error) {
+	region, err := screenshotRegion(req.Position, req.Size)
+	if err != nil {
+		return nil, err
+	}
+	return takeScreenshot(&region, req.ShowCursor, uncompressedScreenshot())
+}
+
+func (u *ComputerUse) TakeCompressedScreenshot(req *plugin.CompressedScreenshotRequest) (*plugin.ScreenshotResponse, error) {
+	return takeScreenshot(nil, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
+}
+
+func (u *ComputerUse) TakeCompressedRegionScreenshot(req *plugin.CompressedRegionScreenshotRequest) (*plugin.ScreenshotResponse, error) {
+	region, err := screenshotRegion(req.Position, req.Size)
+	if err != nil {
+		return nil, err
+	}
+	return takeScreenshot(&region, req.ShowCursor, screenshotEncoding{format: req.Format, quality: req.Quality, scale: req.Scale})
+}
+
+func screenshotRegion(position plugin.Position, size plugin.Size) (image.Rectangle, error) {
+	if size.Width <= 0 || size.Height <= 0 {
+		return image.Rectangle{}, errInvalidScreenshotRegion
+	}
+	return image.Rect(position.X, position.Y, position.X+size.Width, position.Y+size.Height), nil
+}
+
+func takeScreenshot(region *image.Rectangle, showCursor bool, encoding screenshotEncoding) (*plugin.ScreenshotResponse, error) {
+	img, err := captureScreen(region)
+	if err != nil {
+		return nil, fmt.Errorf("capture screen: %w", err)
+	}
+	response := &plugin.ScreenshotResponse{}
+	if showCursor {
+		cursor := image.Pt(robotgo.Location())
+		if cursor.In(img.Bounds()) {
+			drawCursor(img, cursor)
+		}
+		var origin image.Point
+		if region != nil {
+			origin = region.Min
+		}
+		response.CursorPosition = &plugin.Position{
+			X: origin.X + int(float64(cursor.X-origin.X)*encoding.scale),
+			Y: origin.Y + int(float64(cursor.Y-origin.Y)*encoding.scale),
+		}
+	}
+	encoded, err := encodeScreenshot(img, encoding)
+	if err != nil {
+		return nil, err
+	}
+	response.Screenshot = base64.StdEncoding.EncodeToString(encoded)
+	response.SizeBytes = len(encoded)
+	return response, nil
+}
+
+func encodeScreenshot(img *image.RGBA, encoding screenshotEncoding) ([]byte, error) {
+	scaled := scaleImage(img, encoding.scale)
+	var buffer bytes.Buffer
+	var err error
+	switch encoding.format {
+	case screenshotFormatPNG:
+		err = png.Encode(&buffer, scaled)
+	case screenshotFormatJPEG:
+		err = jpeg.Encode(&buffer, scaled, &jpeg.Options{Quality: encoding.quality})
+	default:
+		return nil, fmt.Errorf("unsupported screenshot format %q: expected %s or %s", encoding.format, screenshotFormatPNG, screenshotFormatJPEG)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("encode screenshot: %w", err)
+	}
+	return buffer.Bytes(), nil
+}
+
+func scaleImage(img *image.RGBA, scale float64) image.Image {
+	if scale == screenshotFullScale {
+		return img
+	}
+	bounds := img.Bounds()
+	width := max(int(float64(bounds.Dx())*scale), minimumScaledDimension)
+	height := max(int(float64(bounds.Dy())*scale), minimumScaledDimension)
+	scaled := image.NewRGBA(image.Rect(0, 0, width, height))
+	xdraw.NearestNeighbor.Scale(scaled, scaled.Bounds(), img, bounds, xdraw.Src, nil)
+	return scaled
+}
 
 func cursorColors() (outline, line, center color.RGBA) {
 	return color.RGBA{R: cursorOpaque, G: cursorOpaque, B: cursorOpaque, A: cursorOpaque},
@@ -50,108 +152,18 @@ func cursorColors() (outline, line, center color.RGBA) {
 		color.RGBA{R: cursorOpaque, A: cursorOpaque}
 }
 
-func drawCursor(img *image.RGBA, x, y int) {
+func drawCursor(img *image.RGBA, cursor image.Point) {
 	outline, line, center := cursorColors()
-	fillCross(img, x, y, cursorOutline, outline)
-	fillCross(img, x, y, 0, line)
-	fillSquare(img, image.Rect(x-cursorCenterSize, y-cursorCenterSize, x+cursorCenterSize+1, y+cursorCenterSize+1), center)
+	fillCross(img, cursor, cursorOutline, outline)
+	fillCross(img, cursor, 0, line)
+	fillSquare(img, image.Rect(cursor.X-cursorCenterSize, cursor.Y-cursorCenterSize, cursor.X+cursorCenterSize+1, cursor.Y+cursorCenterSize+1), center)
 }
 
-func fillCross(img *image.RGBA, x, y, thickness int, fill color.RGBA) {
-	fillSquare(img, image.Rect(x-cursorArmLength, y-thickness, x+cursorArmLength+1, y+thickness+1), fill)
-	fillSquare(img, image.Rect(x-thickness, y-cursorArmLength, x+thickness+1, y+cursorArmLength+1), fill)
+func fillCross(img *image.RGBA, cursor image.Point, thickness int, fill color.RGBA) {
+	fillSquare(img, image.Rect(cursor.X-cursorArmLength, cursor.Y-thickness, cursor.X+cursorArmLength+1, cursor.Y+thickness+1), fill)
+	fillSquare(img, image.Rect(cursor.X-thickness, cursor.Y-cursorArmLength, cursor.X+thickness+1, cursor.Y+cursorArmLength+1), fill)
 }
 
 func fillSquare(img *image.RGBA, area image.Rectangle, fill color.RGBA) {
 	draw.Draw(img, area.Intersect(img.Bounds()), image.NewUniform(fill), image.Point{}, draw.Src)
-}
-
-func (u *ComputerUse) TakeScreenshot(req *plugin.ScreenshotRequest) (*plugin.ScreenshotResponse, error) {
-	display := os.Getenv("DISPLAY")
-	slog.Debug("Taking screenshot", "display", display)
-
-	rgbaImg, err := captureFullScreen()
-	if err != nil {
-		return nil, fmt.Errorf("capture screen: %w", err)
-	}
-
-	mouseX, mouseY := 0, 0
-	if req.ShowCursor {
-		mouseX, mouseY = robotgo.Location()
-		drawCursor(rgbaImg, mouseX, mouseY)
-	}
-
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, rgbaImg); err != nil {
-		return nil, err
-	}
-
-	base64Str := base64.StdEncoding.EncodeToString(buf.Bytes())
-
-	response := &plugin.ScreenshotResponse{
-		Screenshot: base64Str,
-		CursorPosition: &plugin.Position{
-			X: mouseX,
-			Y: mouseY,
-		},
-	}
-
-	if req.ShowCursor {
-		response.CursorPosition = &plugin.Position{
-			X: mouseX,
-			Y: mouseY,
-		}
-	}
-
-	return response, nil
-}
-
-func (u *ComputerUse) TakeRegionScreenshot(req *plugin.RegionScreenshotRequest) (*plugin.ScreenshotResponse, error) {
-	display := os.Getenv("DISPLAY")
-	slog.Debug("Taking region screenshot", "display", display)
-
-	if err := validateScreenshotRegion(req.Width, req.Height); err != nil {
-		return nil, err
-	}
-
-	rect := image.Rect(req.X, req.Y, req.X+req.Width, req.Y+req.Height)
-	rgbaImg, err := captureRegion(rect)
-	if err != nil {
-		return nil, fmt.Errorf("failed to capture screenshot region x=%d y=%d width=%d height=%d: %w", req.X, req.Y, req.Width, req.Height, err)
-	}
-
-	mouseX, mouseY := 0, 0
-	if req.ShowCursor {
-		absoluteMouseX, absoluteMouseY := robotgo.Location()
-		mouseX = absoluteMouseX - req.X
-		mouseY = absoluteMouseY - req.Y
-
-		if mouseX >= 0 && mouseX < req.Width && mouseY >= 0 && mouseY < req.Height {
-			drawCursor(rgbaImg, mouseX, mouseY)
-		}
-	}
-
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, rgbaImg); err != nil {
-		return nil, err
-	}
-
-	base64Str := base64.StdEncoding.EncodeToString(buf.Bytes())
-
-	response := &plugin.ScreenshotResponse{
-		Screenshot: base64Str,
-		CursorPosition: &plugin.Position{
-			X: mouseX + req.X,
-			Y: mouseY + req.Y,
-		},
-	}
-
-	if req.ShowCursor {
-		response.CursorPosition = &plugin.Position{
-			X: mouseX + req.X,
-			Y: mouseY + req.Y,
-		}
-	}
-
-	return response, nil
 }

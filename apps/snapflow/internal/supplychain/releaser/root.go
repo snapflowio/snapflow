@@ -19,7 +19,7 @@ func newRootCommand(tool *Tool) *cobra.Command {
 	command := &cobra.Command{
 		Use:           rootUse,
 		Short:         rootShort,
-		Version:       tool.options.version,
+		Version:       tool.cfg.Version,
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,

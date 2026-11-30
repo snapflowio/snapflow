@@ -17,6 +17,7 @@ import {
 } from '@snapflow/api-client';
 import type { ResourceSortOption } from '#lib/components/resource/resource-options.ts';
 import type { ResourceSortDirection } from '#lib/components/resource/table/resource-table-sort.ts';
+import { BASIS_POINTS_PER_PERCENT, PERCENT_SCALE } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const DEFAULT_SHAPE_VCPU = 2;
@@ -25,8 +26,6 @@ const DEFAULT_SHAPE_DISK_GIB = 20;
 const DEFAULT_SHAPE_GPU = 0;
 const MINIMUM_RESOURCE = 1;
 const MINIMUM_GPU = 0;
-const BASIS_POINTS_PER_PERCENT = 100;
-const MAXIMUM_PERCENT = 100;
 const MACHINE_SEARCH_MAX_LENGTH = 128;
 
 export type MachineListQuery = NonNullable<ListListingsData['query']>;
@@ -122,7 +121,7 @@ export function reliabilityPercentToBasisPoints(
 ): number | undefined {
 	if (!value.trim()) return undefined;
 	const percent = Number(value);
-	if (!Number.isFinite(percent) || percent < 0 || percent > MAXIMUM_PERCENT)
+	if (!Number.isFinite(percent) || percent < 0 || percent > PERCENT_SCALE)
 		return undefined;
 	return Math.round(percent * BASIS_POINTS_PER_PERCENT);
 }

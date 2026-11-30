@@ -7,33 +7,31 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable } from '@nestjs/common';
-import { validate as isUuid } from 'uuid';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { DOCKER_REGISTRY_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
+import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
-import { CreateDockerRegistryInternalDto } from '../dto/create-docker-registry-internal.dto';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
+import { MAXIMUM_ORGANIZATION_REGISTRIES } from '../constants/docker-registry-persistence.constants';
+import type { CreateDockerRegistryInternalDto } from '../dto/create-docker-registry-internal.dto';
 import { UpdateDockerRegistryDto } from '../dto/update-docker-registry.dto';
 import { DockerRegistry } from '../entities/docker-registry.entity';
+import { DockerRegistryErrorCode } from '../enums/docker-registry-error-code.enum';
 import { RegistryType } from '../enums/registry-type.enum';
 import { DockerRegistryNotFoundException } from '../exceptions/docker-registry-not-found.exception';
 import { normalizeRegistryUrl } from '../utils/docker-registry-url.util';
 import { EcrCredentialsService } from './access/ecr-credentials.service';
 import { RegistryPasswordCipher } from './access/registry-password-cipher.service';
-import { DockerRegistryImageCleanupService } from './docker-registry-image-cleanup.service';
-import { DockerRegistryLookupService } from './docker-registry-lookup.service';
-import { DockerRegistryPersistenceService } from './docker-registry-persistence.service';
-import { DockerRegistrySourceService } from './docker-registry-source.service';
 import { SnapshotManagerRegistryService } from './snapshot-manager-registry.service';
 
 @Injectable()
 export class DockerRegistryService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly persistence: DockerRegistryPersistenceService,
-		private readonly lookup: DockerRegistryLookupService,
-		private readonly source: DockerRegistrySourceService,
-		private readonly imageCleanup: DockerRegistryImageCleanupService,
 		private readonly ecrCredentials: EcrCredentialsService,
 		private readonly snapshotManager: SnapshotManagerRegistryService,
 		private readonly passwords: RegistryPasswordCipher
@@ -41,13 +39,25 @@ export class DockerRegistryService {
 
 	async create(
 		createDto: CreateDockerRegistryInternalDto,
-		organizationId?: string,
-		entityManager?: EntityManager
+		organizationId: string | null,
+		manager: EntityManager
 	): Promise<DockerRegistry> {
 		if (organizationId) {
 			await this.ecrCredentials.assertCustomerRole(createDto);
+			await this.assertOrganizationCapacity(manager, organizationId);
 		}
-		return this.persistence.create(createDto, organizationId, entityManager);
+		const registry = new DockerRegistry();
+		registry.id = randomUUID();
+		registry.name = createDto.name;
+		registry.url = normalizeRegistryUrl(createDto.url);
+		registry.username = createDto.username;
+		registry.project = createDto.project ?? '';
+		registry.organizationId = organizationId;
+		registry.registryType = createDto.registryType;
+		this.passwords.seal(registry, createDto.password);
+		manager.persist(registry);
+		await manager.flush();
+		return registry;
 	}
 
 	async findPage(
@@ -76,15 +86,15 @@ export class DockerRegistryService {
 		createDto: Omit<CreateDockerRegistryInternalDto, 'registryType'>,
 		manager: EntityManager
 	): Promise<DockerRegistry> {
-		return this.persistence.create(
+		return this.create(
 			{ ...createDto, registryType: RegistryType.INTERNAL },
-			undefined,
+			null,
 			manager
 		);
 	}
 
 	async assertPlatformRegistry(registryId: string): Promise<void> {
-		const registry = isUuid(registryId)
+		const registry = isUUID(registryId)
 			? await this.entityManager.findOne(
 					DockerRegistry,
 					{ id: registryId, organizationId: null },
@@ -136,99 +146,6 @@ export class DockerRegistryService {
 		await this.entityManager.flush();
 	}
 
-	getAvailableInternalRegistry(): DockerRegistry {
-		return this.lookup.getAvailableInternalRegistry();
-	}
-
-	getDefaultDockerHubRegistry(): Promise<DockerRegistry | null> {
-		return this.lookup.getDefaultDockerHubRegistry();
-	}
-
-	getAvailableBackupRegistry(): DockerRegistry {
-		return this.lookup.getAvailableBackupRegistry();
-	}
-
-	findInternalRegistryBySnapshotRef(
-		ref: string
-	): Promise<DockerRegistry | null> {
-		return this.lookup.findInternalRegistryBySnapshotRef(ref);
-	}
-
-	findPlatformOwnedRegistryBySnapshotRef(ref: string): DockerRegistry | null {
-		return this.lookup.findPlatformOwnedRegistryBySnapshotRef(ref);
-	}
-
-	internalRegistries(): Promise<DockerRegistry[]> {
-		return this.lookup.internalRegistries();
-	}
-
-	findSourceRegistryBySnapshotImageName(
-		imageName: string,
-		organizationId?: string
-	): Promise<DockerRegistry | null> {
-		return this.source.findSourceRegistryBySnapshotImageName(
-			imageName,
-			organizationId
-		);
-	}
-
-	assertSnapshotSourceAllowed(
-		imageName: string,
-		organizationId: string
-	): Promise<void> {
-		return this.source.assertSnapshotSourceAllowed(imageName, organizationId);
-	}
-
-	findPushedImageRegistry(
-		imageName: string,
-		organizationId: string
-	): DockerRegistry | null {
-		return this.source.findPushedImageRegistry(imageName, organizationId);
-	}
-
-	findRegistryByImageName(
-		imageName: string,
-		organizationId?: string
-	): Promise<DockerRegistry | null> {
-		return this.source.findRegistryByImageName(imageName, organizationId);
-	}
-
-	getBuildCacheRegistry(organizationId: string): DockerRegistry {
-		return this.source.getBuildCacheRegistry(organizationId);
-	}
-
-	getSourceRegistriesForDockerfile(
-		dockerfileContent: string,
-		organizationId: string
-	): Promise<DockerRegistry[]> {
-		return this.source.getSourceRegistriesForDockerfile(
-			dockerfileContent,
-			organizationId
-		);
-	}
-
-	deleteRepository(
-		repository: string,
-		registry: DockerRegistry
-	): Promise<void> {
-		return this.imageCleanup.deleteRepository(repository, registry);
-	}
-
-	deleteTagsExcept(
-		repository: string,
-		registry: DockerRegistry,
-		keptTags: readonly string[]
-	): Promise<number> {
-		return this.imageCleanup.deleteTagsExcept(repository, registry, keptTags);
-	}
-
-	deleteImageFromRegistry(
-		imageName: string,
-		registry: DockerRegistry
-	): Promise<void> {
-		return this.imageCleanup.deleteImageFromRegistry(imageName, registry);
-	}
-
 	private async requireRegistry(registryId: string): Promise<DockerRegistry> {
 		const registry = await this.findStored(registryId);
 		if (!registry) {
@@ -238,9 +155,31 @@ export class DockerRegistryService {
 	}
 
 	private async findStored(registryId: string): Promise<DockerRegistry | null> {
-		return isUuid(registryId)
+		return isUUID(registryId)
 			? this.entityManager.findOne(DockerRegistry, { id: registryId })
 			: null;
+	}
+
+	private async assertOrganizationCapacity(
+		manager: EntityManager,
+		organizationId: string
+	): Promise<void> {
+		await lockAdvisoryKey(
+			manager,
+			organizationId,
+			DOCKER_REGISTRY_CREATION_LOCK_NAMESPACE
+		);
+		const registryCount = await manager.count(DockerRegistry, {
+			organizationId,
+		});
+		if (registryCount >= MAXIMUM_ORGANIZATION_REGISTRIES) {
+			throw new BadRequestException(
+				apiError(
+					DockerRegistryErrorCode.LIMIT_REACHED,
+					'The organization has reached its maximum number of registries. Delete a registry you no longer use, then try again.'
+				)
+			);
+		}
 	}
 
 	private registryNotFound(

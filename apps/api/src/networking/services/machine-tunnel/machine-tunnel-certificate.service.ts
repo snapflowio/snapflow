@@ -9,7 +9,7 @@
 
 import { IsolationLevel, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { MachineSession } from '../../../machine/entities/machine-session.entity';
 import { MachineSessionService } from '../../../machine/services/connection/machine-session.service';
@@ -22,11 +22,8 @@ import type {
 	MachineTunnelCertificateDto,
 } from '../../dto/machine-tunnel-certificate.dto';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
-import {
-	TUNNEL_CERTIFICATE_SIGNER,
-	type TunnelCertificateSigner,
-} from '../../types/tunnel-certificate-signer.types';
 import { MACHINE_TUNNEL_FENCED } from '../../utils/networking-error.util';
+import { VaultTunnelCertificateSigner } from './vault-tunnel-certificate-signer.service';
 
 const TUNNEL_TRUST_DOMAIN = 'tunnel.snapflow.internal';
 
@@ -35,8 +32,7 @@ export class MachineTunnelCertificateService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machineSessions: MachineSessionService,
-		@Inject(TUNNEL_CERTIFICATE_SIGNER)
-		private readonly signer: TunnelCertificateSigner
+		private readonly signer: VaultTunnelCertificateSigner
 	) {}
 
 	async issue(

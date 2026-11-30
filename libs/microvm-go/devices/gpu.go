@@ -35,7 +35,6 @@ type PCIDeviceBinding struct {
 
 type GPURequest struct {
 	Count  int64
-	Model  string
 	Commit func([]GPUDevice) error
 	Clear  func() error
 }
@@ -51,10 +50,7 @@ type GPUManager interface {
 }
 
 func ErrInsufficientGPU(request GPURequest, available int) error {
-	if request.Model == "" {
-		return fmt.Errorf("requested %d passthrough GPU device(s), but only %d vfio-ready device(s) are available", request.Count, available)
-	}
-	return fmt.Errorf("requested %d %q passthrough GPU device(s), but only %d matching vfio-ready device(s) are available", request.Count, request.Model, available)
+	return fmt.Errorf("requested %d passthrough GPU device(s), but only %d vfio-ready device(s) are available", request.Count, available)
 }
 
 func normalizePCIAddress(value string) string {

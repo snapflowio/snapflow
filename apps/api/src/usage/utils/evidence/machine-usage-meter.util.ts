@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import {
 	MACHINE_NETWORK_COUNTERS,
@@ -94,7 +95,7 @@ export function meterMachineUsageInterval(
 	return {
 		intervalStartAt: predecessor.sampledAt,
 		intervalStartState: predecessor.state,
-		computeMillis: minimum(intervalMillis, runningDelta),
+		computeMillis: minBigInt(intervalMillis, runningDelta),
 		storageMillis: intervalMillis,
 		networkDeltas: sameGeneration
 			? networkDifference(reading.network, predecessor.network)
@@ -141,8 +142,4 @@ function networkDifference(
 		tapEgressBytes: current.tapEgressBytes - previous.tapEgressBytes,
 		tapIngressBytes: current.tapIngressBytes - previous.tapIngressBytes,
 	};
-}
-
-function minimum(left: bigint, right: bigint): bigint {
-	return left < right ? left : right;
 }

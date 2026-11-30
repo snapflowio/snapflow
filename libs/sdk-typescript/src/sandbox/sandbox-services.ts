@@ -23,6 +23,8 @@ import { FileSystem } from '../file-system.js';
 import { Git } from '../git.js';
 import { Process } from '../process.js';
 import { SDK_VERSION } from '../snapflow/client-config.js';
+import { SandboxExposures } from './sandbox-exposures.js';
+import { SandboxSecretBindings } from './sandbox-secret-bindings.js';
 
 export interface SandboxServicesParams {
 	sandboxId: string;
@@ -36,6 +38,8 @@ export interface SandboxServices {
 	process: Process;
 	codeInterpreter: CodeInterpreter;
 	computerUse: ComputerUse;
+	exposures: SandboxExposures;
+	secretBindings: SandboxSecretBindings;
 	toolbox: EdgeToolboxSession;
 }
 
@@ -54,6 +58,8 @@ export function createSandboxServices({
 		computerUse: new ComputerUse(toolbox.client, (options) =>
 			createDesktopLink({ sandboxId, client }, options)
 		),
+		exposures: new SandboxExposures(sandboxId, client),
+		secretBindings: new SandboxSecretBindings(sandboxId, client),
 		toolbox,
 	};
 }

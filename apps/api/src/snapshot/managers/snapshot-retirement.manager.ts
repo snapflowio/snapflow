@@ -25,6 +25,7 @@ import { MachineSnapshotTargetService } from '../../machine/services/desired-sta
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
 import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
+import { staleActiveSnapshotIds } from '../queries/snapshot-maintenance.query';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
 import { SnapshotImageReleaseService } from '../services/snapshot-image-release.service';
 
@@ -35,9 +36,9 @@ const DEACTIVATION_LOCK_TTL_MINUTES = 5;
 const DEACTIVATION_LOCK_TTL_SECONDS =
 	DEACTIVATION_LOCK_TTL_MINUTES * SECONDS_PER_MINUTE;
 const DEACTIVATION_BATCH_SIZE = 100;
-const DEFAULT_DEACTIVATION_TIMEOUT_DAYS = 14;
-const DEFAULT_DEACTIVATION_TIMEOUT_MINUTES =
-	DEFAULT_DEACTIVATION_TIMEOUT_DAYS * HOURS_PER_DAY * MINUTES_PER_HOUR;
+const DEACTIVATION_TIMEOUT_DAYS = 14;
+const DEACTIVATION_TIMEOUT_MINUTES =
+	DEACTIVATION_TIMEOUT_DAYS * HOURS_PER_DAY * MINUTES_PER_HOUR;
 
 @Injectable()
 export class SnapshotRetirementManager extends TrackedJobs {
@@ -107,7 +108,6 @@ export class SnapshotRetirementManager extends TrackedJobs {
 				const results = await settleSequentially(snapshots, (snapshot) =>
 					this.snapshotRepository.update(snapshot.id, {
 						updateData: { state: SnapshotState.INACTIVE },
-						entity: snapshot,
 					})
 				);
 				const deactivated = snapshots.filter((snapshot, index) => {
@@ -134,32 +134,11 @@ export class SnapshotRetirementManager extends TrackedJobs {
 	}
 
 	private async staleSnapshots(): Promise<Snapshot[]> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT snapshot.id FROM snapshot
-			LEFT JOIN organization_limits limits ON limits."organizationId" = snapshot."organizationId"
-			WHERE snapshot.general = false AND snapshot.state = ?
-				AND (snapshot."lastUsedAt" IS NULL OR snapshot."lastUsedAt" < NOW() - INTERVAL '1 minute' * COALESCE(limits."snapshot_deactivation_timeout_minutes", ?))
-				AND snapshot."createdAt" < NOW() - INTERVAL '1 minute' * COALESCE(limits."snapshot_deactivation_timeout_minutes", ?)
-				AND NOT EXISTS (
-					SELECT 1 FROM snapshot active_snapshot
-					WHERE active_snapshot.ref = snapshot.ref AND active_snapshot.state = ?
-						AND (active_snapshot."lastUsedAt" >= NOW() - INTERVAL '1 minute' * COALESCE(limits."snapshot_deactivation_timeout_minutes", ?)
-							OR active_snapshot."createdAt" >= NOW() - INTERVAL '1 minute' * COALESCE(limits."snapshot_deactivation_timeout_minutes", ?))
-				)
-			LIMIT ?`,
-			[
-				SnapshotState.ACTIVE,
-				DEFAULT_DEACTIVATION_TIMEOUT_MINUTES,
-				DEFAULT_DEACTIVATION_TIMEOUT_MINUTES,
-				SnapshotState.ACTIVE,
-				DEFAULT_DEACTIVATION_TIMEOUT_MINUTES,
-				DEFAULT_DEACTIVATION_TIMEOUT_MINUTES,
-				DEACTIVATION_BATCH_SIZE,
-			]
-		);
-		if (rows.length === 0) return [];
-		return this.entityManager.find(Snapshot, {
-			id: { $in: rows.map(({ id }) => id) },
+		const ids = await staleActiveSnapshotIds(this.entityManager, {
+			idleMinutes: DEACTIVATION_TIMEOUT_MINUTES,
+			limit: DEACTIVATION_BATCH_SIZE,
 		});
+		if (ids.length === 0) return [];
+		return this.entityManager.find(Snapshot, { id: { $in: ids } });
 	}
 }

@@ -8,9 +8,7 @@
 package coderun
 
 import (
-	"errors"
 	"net/http"
-	"time"
 
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
@@ -18,9 +16,8 @@ import (
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/toolbox/process"
 )
-
-const startFailedExitCode = -1
 
 // @Summary		Execute code
 // @Description	Execute Python, JavaScript, or TypeScript code and return output, exit code, and artifacts
@@ -37,7 +34,7 @@ func CodeRun(reaper *childreap.Reaper) echo.HandlerFunc {
 		if err := httpx.BindBody(c, &request); err != nil {
 			return common_errors.NewInvalidBodyRequestError(err)
 		}
-		toolbox, err := GetToolbox(request.Language)
+		command, err := runCommand(request.Language, request.Code, request.Argv)
 		if err != nil {
 			return common_errors.NewBadRequestError(err)
 		}
@@ -48,21 +45,14 @@ func CodeRun(reaper *childreap.Reaper) echo.HandlerFunc {
 		if err != nil {
 			return common_errors.NewBadRequestError(err)
 		}
-		script := common.ShellScript{
-			Script: toolbox.GetRunCommand(request.Code, request.Argv),
+		result, err := process.RunScript(c.Request().Context(), reaper, common.ShellScript{
+			Script: command,
 			Dir:    sandbox.WorkDir(""),
 			Envs:   request.Envs,
 			User:   user,
-		}
-		if request.Timeout != nil && *request.Timeout > 0 {
-			script.Timeout = time.Duration(*request.Timeout) * time.Second
-		}
-		result, err := common.RunShellScript(c.Request().Context(), reaper, script)
+		}, request.Timeout)
 		if err != nil {
-			return c.JSON(http.StatusOK, CodeRunResponse{ExitCode: startFailedExitCode, Result: err.Error(), Stderr: err.Error()})
-		}
-		if result.TimedOut {
-			return common_errors.NewRequestTimeoutError(errors.New("command execution timeout"))
+			return err
 		}
 		output, artifacts := ParseArtifacts(string(result.Output))
 		stdout, _ := ParseArtifacts(string(result.Stdout))

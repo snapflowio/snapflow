@@ -19,9 +19,11 @@ import (
 )
 
 const (
-	minimumSecretBytes     = 32
-	secretTemporaryPattern = ".secret-*.tmp"
-	currentDirectoryName   = "."
+	minimumSecretBytes        = 32
+	currentDirectoryName      = "."
+	privateDirectoryMode      = os.FileMode(0o700)
+	privateFileMode           = os.FileMode(0o600)
+	nonOwnerPermissionBitmask = os.FileMode(0o077)
 )
 
 func LoadOrCreateSecret(
@@ -33,8 +35,8 @@ func LoadOrCreateSecret(
 		filename == currentDirectoryName || size < minimumSecretBytes {
 		return nil, errors.New("secret state path or size is invalid")
 	}
-	if err := EnsureDirectory(directory); err != nil {
-		return nil, err
+	if err := os.MkdirAll(directory, privateDirectoryMode); err != nil {
+		return nil, fmt.Errorf("create state directory %s: %w", directory, err)
 	}
 	path := filepath.Join(directory, filename)
 	secret, err := readSecret(path, size)
@@ -48,12 +50,12 @@ func LoadOrCreateSecret(
 	if _, err := io.ReadFull(rand.Reader, secret); err != nil {
 		return nil, fmt.Errorf("generate state secret: %w", err)
 	}
-	if err := installSecret(directory, path, secret); err != nil {
+	if err := atomicfile.Create(path, secret, privateFileMode); err != nil {
 		clear(secret)
 		if errors.Is(err, os.ErrExist) {
 			return readSecret(path, size)
 		}
-		return nil, err
+		return nil, fmt.Errorf("install state secret: %w", err)
 	}
 	return secret, nil
 }
@@ -80,47 +82,4 @@ func readSecret(path string, size int) ([]byte, error) {
 		)
 	}
 	return payload, nil
-}
-
-func installSecret(directory, path string, secret []byte) (resultErr error) {
-	file, err := os.CreateTemp(directory, secretTemporaryPattern)
-	if err != nil {
-		return fmt.Errorf("create state secret temporary file: %w", err)
-	}
-	temporaryPath := file.Name()
-	defer func() {
-		removeErr := os.Remove(temporaryPath)
-		if removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-			resultErr = errors.Join(
-				resultErr,
-				fmt.Errorf("remove state secret temporary file: %w", removeErr),
-			)
-		}
-	}()
-	if err := writePrivateFile(file, secret); err != nil {
-		return err
-	}
-	if err := os.Link(temporaryPath, path); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return os.ErrExist
-		}
-		return fmt.Errorf("install state secret: %w", err)
-	}
-	return atomicfile.SyncDirectory(directory)
-}
-
-func writePrivateFile(file *os.File, payload []byte) error {
-	if err := file.Chmod(privateFileMode); err != nil {
-		return errors.Join(fmt.Errorf("secure state temporary file: %w", err), file.Close())
-	}
-	if _, err := file.Write(payload); err != nil {
-		return errors.Join(fmt.Errorf("write state file: %w", err), file.Close())
-	}
-	if err := file.Sync(); err != nil {
-		return errors.Join(fmt.Errorf("sync state file: %w", err), file.Close())
-	}
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close state file: %w", err)
-	}
-	return nil
 }

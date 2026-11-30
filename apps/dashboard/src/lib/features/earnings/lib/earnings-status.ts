@@ -18,10 +18,8 @@ import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
+import { MILLISECONDS_PER_SECOND, PERCENT_SCALE } from '#lib/utils/format.ts';
 import { PAYOUT_STATE_STATUS } from './payout-state.ts';
-
-const MILLISECONDS_PER_SECOND = 1000;
-const PERCENT_SCALE = 100;
 
 export interface EarningsStatus {
 	label: string;

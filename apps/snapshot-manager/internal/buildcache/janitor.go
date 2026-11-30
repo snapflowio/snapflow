@@ -9,56 +9,35 @@ package buildcache
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"log/slog"
+	"sync"
 	"time"
 
-	"github.com/distribution/distribution/v3"
 	"github.com/distribution/distribution/v3/configuration"
 	"github.com/distribution/distribution/v3/registry/storage"
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
-	"github.com/distribution/distribution/v3/registry/storage/driver/factory"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
-
-type ExclusiveGate interface {
-	Lock()
-	Unlock()
-}
 
 type Janitor struct {
 	storage configuration.Storage
-	gate    ExclusiveGate
-	options options
+	gate    *sync.RWMutex
+	logger  *slog.Logger
 }
 
-type store struct {
-	driver   storagedriver.StorageDriver
-	registry distribution.Namespace
-}
-
-func New(storageConfiguration configuration.Storage, gate ExclusiveGate, opts ...Option) (*Janitor, error) {
-	if storageConfiguration.Type() == "" {
-		return nil, errors.New("build cache janitor needs a storage driver")
-	}
-	if gate == nil {
-		return nil, errors.New("build cache janitor needs the registry write gate")
-	}
-	return &Janitor{storage: storageConfiguration, gate: gate, options: newOptions(opts)}, nil
+func New(storageConfiguration configuration.Storage, gate *sync.RWMutex, logger *slog.Logger) *Janitor {
+	return &Janitor{storage: storageConfiguration, gate: gate, logger: logger}
 }
 
 func (janitor *Janitor) Run(ctx context.Context) error {
-	opened, err := janitor.open(ctx)
+	opened, err := registrystore.Open(ctx, janitor.storage)
 	if err != nil {
 		return err
 	}
 	ticker := time.NewTicker(SweepInterval)
 	defer ticker.Stop()
 	for {
-		if removed, sweepErr := janitor.sweep(ctx, opened); sweepErr != nil {
-			janitor.options.logger.WarnContext(ctx, "Build cache sweep failed", "error", sweepErr)
-		} else {
-			janitor.options.logger.InfoContext(ctx, "Build cache sweep finished", "repositories_removed", removed)
-		}
+		janitor.sweepAndReport(ctx, opened)
 		select {
 		case <-ctx.Done():
 			return nil
@@ -67,34 +46,31 @@ func (janitor *Janitor) Run(ctx context.Context) error {
 	}
 }
 
-func (janitor *Janitor) open(ctx context.Context) (store, error) {
-	driver, err := factory.Create(ctx, janitor.storage.Type(), janitor.storage.Parameters())
-	if err != nil {
-		return store{}, fmt.Errorf("open build cache storage: %w", err)
-	}
-	namespace, err := storage.NewRegistry(ctx, driver, storage.EnableDelete)
-	if err != nil {
-		return store{}, fmt.Errorf("open build cache registry: %w", err)
-	}
-	return store{driver: driver, registry: namespace}, nil
-}
-
-func (janitor *Janitor) sweep(ctx context.Context, opened store) (int, error) {
+func (janitor *Janitor) sweepAndReport(ctx context.Context, opened registrystore.Store) {
 	caches, err := listCaches(ctx, opened)
 	if err != nil {
-		return 0, err
+		janitor.logger.WarnContext(ctx, "Build cache sweep failed", "error", err)
+		return
 	}
 	candidates := evictionCandidates(caches, time.Now())
-	janitor.gate.Lock()
+	if !janitor.gate.TryLock() {
+		janitor.logger.InfoContext(ctx, "Build cache sweep deferred while registry writes are in flight")
+		return
+	}
 	defer janitor.gate.Unlock()
-	return removeStaleCaches(ctx, opened, candidates)
+	removed, err := removeStaleCaches(ctx, opened, candidates)
+	if err != nil {
+		janitor.logger.WarnContext(ctx, "Build cache sweep failed", "repositories_removed", removed, "error", err)
+		return
+	}
+	janitor.logger.InfoContext(ctx, "Build cache sweep finished", "repositories_removed", removed)
 }
 
-func removeStaleCaches(ctx context.Context, opened store, candidates []cacheEntry) (int, error) {
-	vacuum := storage.NewVacuum(ctx, opened.driver)
+func removeStaleCaches(ctx context.Context, opened registrystore.Store, candidates []cacheEntry) (int, error) {
+	vacuum := storage.NewVacuum(ctx, opened.Driver)
 	removed := 0
 	for _, candidate := range candidates {
-		lastUsed, err := cacheLastUsed(ctx, opened.driver, candidate.repository)
+		lastUsed, err := cacheLastUsed(ctx, opened.Driver, candidate.repository)
 		if err != nil {
 			return removed, err
 		}

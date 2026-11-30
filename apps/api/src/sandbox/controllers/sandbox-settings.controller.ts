@@ -36,7 +36,8 @@ import { ApiErrorResponse } from '../../common/decorators/api-error-response.dec
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { SandboxDto, SandboxLabelsDto } from '../dto/sandbox.dto';
+import { SandboxDto } from '../dto/sandbox.dto';
+import { SandboxLabelsDto } from '../dto/sandbox-labels.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxService } from '../services/sandbox/sandbox.service';
 import { SandboxActivityService } from '../services/sandbox/sandbox-activity.service';
@@ -111,9 +112,14 @@ export class SandboxSettingsController {
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	async updateLastActivity(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string
 	): Promise<void> {
-		await this.activity.updateLastActivityAt(sandboxId, new Date());
+		const sandbox = await this.sandboxService.getAccessScope(
+			sandboxId,
+			authContext.organizationId
+		);
+		await this.activity.updateLastActivityAt(sandbox.id, new Date());
 	}
 
 	@Post(':sandboxIdOrName/autostop/:interval')

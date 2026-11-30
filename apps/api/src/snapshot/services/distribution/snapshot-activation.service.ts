@@ -89,7 +89,6 @@ export class SnapshotActivationService {
 				errorReason: null,
 				lastUsedAt: activatedAt,
 			},
-			entity: snapshot,
 		});
 		await this.entityManager.transactional((manager) =>
 			this.targets.add(

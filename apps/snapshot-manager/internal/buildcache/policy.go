@@ -18,7 +18,4 @@ const (
 	cacheRepository     = "buildcache"
 	cacheTag            = "cache"
 	repositoryNameDepth = 4
-
-	repositoriesRoot = "/docker/registry/v2/repositories"
-	tagLinkSuffix    = "/_manifests/tags/" + cacheTag + "/current/link"
 )

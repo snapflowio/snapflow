@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import type {
 	PriceTerms,
 	UsageQuantities,
@@ -74,8 +75,8 @@ export function attestUsageWindow(
 		durationMillis > elapsedMillis ? durationMillis - elapsedMillis : 0n;
 	computeMillis = storesDiskOnly(allocation)
 		? 0n
-		: minimum(computeMillis, elapsedMillis);
-	storageMillis = minimum(storageMillis, elapsedMillis);
+		: minBigInt(computeMillis, elapsedMillis);
+	storageMillis = minBigInt(storageMillis, elapsedMillis);
 	if (computeMillis > 0n) {
 		computeMillis += minimumTopUp;
 		storageMillis += minimumTopUp;
@@ -115,8 +116,4 @@ function storesDiskOnly(allocation: AllocationUnits): boolean {
 		allocation.memoryGiB === 0n &&
 		allocation.gpu === 0n
 	);
-}
-
-function minimum(left: bigint, right: bigint): bigint {
-	return left < right ? left : right;
 }

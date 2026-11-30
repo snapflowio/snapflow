@@ -81,9 +81,6 @@ func Run(ctx context.Context, cfg Config, spec *machinev1alpha1.SandboxSpec, bod
 }
 
 func newInstance(cfg Config, spec *machinev1alpha1.SandboxSpec) (*instance, error) {
-	if cfg.Runtime == nil || cfg.LocalRuntimes == nil || cfg.Converger == nil {
-		return nil, errors.New("the canary microVM needs a runtime, local runtimes and a converger")
-	}
 	specDigest, err := workload.ProtoJSONDigest(spec)
 	if err != nil {
 		return nil, fmt.Errorf("digest canary microVM spec: %w", err)

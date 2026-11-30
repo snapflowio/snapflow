@@ -18,6 +18,7 @@ import {
 	encodeTimestampIdCursor,
 } from '../../../common/utils/pagination/timestamp-id-cursor.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import {
 	databaseNow,
 	parseDatabaseTimestamp,
@@ -29,10 +30,7 @@ import {
 	verifyMachineUsageReceipt,
 } from '../../../usage/utils/evidence/machine-usage-evidence.util';
 import { machineUsagePayloadDigest } from '../../../usage/utils/evidence/machine-usage-signature.util';
-import {
-	MACHINE_USAGE_GENESIS_DIGEST,
-	MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS,
-} from '../../constants/machine-usage.constants';
+import { MACHINE_USAGE_GENESIS_DIGEST } from '../../constants/machine-usage.constants';
 import type {
 	AcceptedMachineUsageReceiptDto,
 	MachineReportablePlacementDto,
@@ -43,6 +41,7 @@ import { MachineSession } from '../../entities/machine-session.entity';
 import { MachineUsageReceipt } from '../../entities/machine-usage-receipt.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
 import { MachineUsageEvidenceError } from '../../exceptions/machine-usage-evidence.exception';
+import { reportablePlacements } from '../../queries/machine-reportable-placement.query';
 import {
 	clampNetworkDeltas,
 	type NetworkLinkLimits,
@@ -65,49 +64,11 @@ export class MachineUsageService {
 		cursor?: string
 	): Promise<CursorPage<MachineReportablePlacementDto>> {
 		const decodedCursor = cursor ? decodeTimestampIdCursor(cursor) : null;
-		const cursorPredicate = decodedCursor
-			? 'AND (placement."placedAt" > ? OR (placement."placedAt" = ? AND placement.id > ?))'
-			: '';
-		const parameters: unknown[] = [
+		const placements = await reportablePlacements(
+			this.entityManager,
 			machineId,
-			MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS,
-		];
-		if (decodedCursor) {
-			parameters.push(
-				decodedCursor.timestamp,
-				decodedCursor.timestamp,
-				decodedCursor.id
-			);
-		}
-		parameters.push(limit + 1);
-		const placements = await this.entityManager.execute<
-			{
-				placementId: string;
-				sandboxId: string;
-				assignmentGeneration: number;
-				fencingToken: string;
-				placedAt: unknown;
-				releasedAt: unknown;
-			}[]
-		>(
-			`SELECT
-				placement.id AS "placementId",
-				placement."sandboxId" AS "sandboxId",
-				placement."assignmentGeneration" AS "assignmentGeneration",
-				placement."fencingToken" AS "fencingToken",
-				placement."placedAt" AS "placedAt",
-				placement."releasedAt" AS "releasedAt"
-			FROM "sandbox_placement" placement
-			INNER JOIN "sandbox" sandbox ON sandbox.id = placement."sandboxId"
-			WHERE placement."machineId" = ?
-				AND (
-					(placement."releasedAt" IS NULL AND sandbox.pending = false)
-					OR placement."releasedAt" > transaction_timestamp() - (? * interval '1 millisecond')
-				)
-			${cursorPredicate}
-			ORDER BY placement."placedAt" ASC, placement.id ASC
-			LIMIT ?`,
-			parameters
+			decodedCursor,
+			limit + 1
 		);
 		const hasNextPage = placements.length > limit;
 		const page = hasNextPage ? placements.slice(0, limit) : placements;
@@ -149,9 +110,10 @@ export class MachineUsageService {
 					session.id,
 					observedAt
 				);
-				await manager.execute(
-					'SELECT pg_advisory_xact_lock(hashtextextended(?, ?))',
-					[input.placementId, MACHINE_USAGE_PLACEMENT_LOCK_NAMESPACE]
+				await lockAdvisoryKey(
+					manager,
+					input.placementId,
+					MACHINE_USAGE_PLACEMENT_LOCK_NAMESPACE
 				);
 				const machine = await manager.findOne(Machine, { id: machineId });
 				if (!machine?.identityPublicKey) {

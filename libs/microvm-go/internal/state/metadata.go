@@ -25,7 +25,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/healthcheck"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
@@ -52,7 +51,6 @@ type InstanceMetadata struct {
 	OSUser                   string                        `json:"osUser"`
 	CPUQuota                 int64                         `json:"cpuQuota"`
 	GPUQuota                 int64                         `json:"gpuQuota"`
-	GPUType                  string                        `json:"gpuType,omitempty"`
 	PCIDevices               []string                      `json:"pciDevices,omitempty"`
 	GPUAssignments           []devices.GPUDevice           `json:"gpuAssignments,omitempty"`
 	MemoryQuota              int64                         `json:"memoryQuota"`
@@ -85,7 +83,6 @@ type InstanceMetadata struct {
 	CreatedAt                time.Time                     `json:"createdAt"`
 	UpdatedAt                time.Time                     `json:"updatedAt"`
 	StartedAt                *time.Time                    `json:"startedAt,omitempty"`
-	FirstSuccessfulCommandAt *time.Time                    `json:"firstSuccessfulCommandAt,omitempty"`
 	StoppedAt                *time.Time                    `json:"stoppedAt,omitempty"`
 	ExitCode                 *int                          `json:"exitCode,omitempty"`
 	ExitMessage              string                        `json:"exitMessage,omitempty"`
@@ -109,11 +106,8 @@ type InstanceMetadata struct {
 	TemplateKey              string                        `json:"templateKey,omitempty"`
 	BuildTenant              string                        `json:"buildTenant,omitempty"`
 	WorkloadInitialized      bool                          `json:"workloadInitialized,omitempty"`
-	HealthCheck              *healthcheck.Policy           `json:"healthCheck,omitempty"`
-	HealthCheckRuntime       *healthcheck.Runtime          `json:"healthCheckRuntime,omitempty"`
 	RestartPolicy            *restartpolicy.Policy         `json:"restartPolicy,omitempty"`
 	RestartStatus            restartpolicy.Status          `json:"restartStatus,omitempty"`
-	ManualStop               bool                          `json:"manualStop,omitempty"`
 	RawRequest               types.CreateRequest           `json:"rawRequest"`
 }
 
@@ -152,13 +146,11 @@ func NewInstanceMetadata(request types.CreateRequest, hv hypervisor.Hypervisor, 
 		OSUser:        request.OSUser,
 		CPUQuota:      request.CPUQuota,
 		GPUQuota:      request.GPUQuota,
-		GPUType:       request.GPUType,
 		MemoryQuota:   request.MemoryQuota,
 		StorageQuota:  request.StorageQuota,
 		Env:           cloneStringMap(request.Env),
 		Labels:        cloneStringMap(request.Labels),
 		Entrypoint:    append([]string(nil), request.Entrypoint...),
-		HealthCheck:   request.HealthCheck,
 		RestartPolicy: request.RestartPolicy,
 		State:         types.RuntimeStateCreating,
 		CreatedAt:     now,

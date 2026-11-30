@@ -11,6 +11,9 @@
 import type { Snippet } from 'svelte';
 import type { ChipModalProps } from './chip-modal.svelte';
 
+const NEXT_LABEL = 'Next';
+const WIZARD_SIZE: ChipModalProps['size'] = 'lg';
+
 export interface ChipModalWizardStep {
 	title: string;
 }
@@ -21,10 +24,8 @@ interface ChipModalWizardProps {
 	steps: readonly ChipModalWizardStep[];
 	step?: number;
 	pending?: boolean;
-	nextLabel?: string;
 	completeLabel?: string;
 	onComplete: () => void;
-	size?: ChipModalProps['size'];
 	variant?: ChipModalProps['variant'];
 	children: Snippet<[step: number]>;
 }
@@ -43,10 +44,8 @@ let {
 	steps,
 	step = $bindable(0),
 	pending = false,
-	nextLabel = 'Next',
 	completeLabel = 'Done',
 	onComplete,
-	size = 'lg',
 	variant,
 	children,
 }: ChipModalWizardProps = $props();
@@ -73,14 +72,14 @@ function advance(): void {
 
 {#snippet primaryAction()}
 	<Chip variant="primary" loading={pending} onclick={advance}>
-		{isLast ? completeLabel : nextLabel}
+		{isLast ? completeLabel : NEXT_LABEL}
 	</Chip>
 {/snippet}
 
 <ChipModal
 	bind:open
 	{onOpenChange}
-	{size}
+	size={WIZARD_SIZE}
 	{variant}
 	srTitle={title}
 	dismissDisabled={pending}

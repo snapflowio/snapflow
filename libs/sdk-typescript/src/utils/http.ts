@@ -16,6 +16,14 @@
 
 import { toMilliseconds } from './timeout.js';
 
+const IF_MATCH_HEADER = 'If-Match';
+
+export type ResponseBody<TResponses> = TResponses[keyof TResponses];
+
+export function ifMatchHeaders(resourceVersion: number) {
+	return { [IF_MATCH_HEADER]: `"${resourceVersion}"` };
+}
+
 export function requestSignal(
 	timeoutSeconds?: number,
 	signal?: AbortSignal

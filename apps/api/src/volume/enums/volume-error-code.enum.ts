@@ -16,4 +16,5 @@ export enum VolumeErrorCode {
 	PINNED_TO_MACHINE = 'volume_pinned_to_machine',
 	SHRINK_NOT_SUPPORTED = 'volume_shrink_not_supported',
 	BACKUP_MISSING = 'volume_backup_missing',
+	LIMIT_REACHED = 'volume_limit_reached',
 }

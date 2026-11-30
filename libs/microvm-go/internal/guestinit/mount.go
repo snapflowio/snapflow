@@ -31,6 +31,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/filewait"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 func mountPlatformBundles(cfg *Config) error {
@@ -344,8 +345,8 @@ func bindHostFilesystems() error {
 		{"/proc/self/fd/1", filepath.Join(newRoot, "dev/stdout")},
 		{"/proc/self/fd/2", filepath.Join(newRoot, "dev/stderr")},
 	} {
-		if err := os.Remove(link.path); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("remove existing device link %s: %w", link.path, err)
+		if err := resourcecleanup.Remove(link.path, "existing device link "+link.path); err != nil {
+			return err
 		}
 		if err := os.Symlink(link.target, link.path); err != nil {
 			return fmt.Errorf("create device link %s: %w", link.path, err)

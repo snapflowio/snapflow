@@ -17,24 +17,12 @@ package useragent
 import (
 	"context"
 	"net/http"
-	"runtime/debug"
 )
 
-const (
-	header             = "User-Agent"
-	developmentVersion = "(devel)"
-)
+const header = "User-Agent"
 
-func Value(product string) string {
-	version := developmentVersion
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		version = info.Main.Version
-	}
-	return product + "/" + version
-}
-
-func RequestEditor(product string) func(context.Context, *http.Request) error {
-	value := Value(product)
+func RequestEditor(product, version string) func(context.Context, *http.Request) error {
+	value := product + "/" + version
 	return func(ctx context.Context, request *http.Request) error {
 		request.Header.Set(header, value)
 		return ctx.Err()

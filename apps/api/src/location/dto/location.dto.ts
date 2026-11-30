@@ -10,7 +10,7 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Continent } from '../enums/continent.enum';
 
-export interface LocatedRecord {
+interface LocatedRecord {
 	country: string | null;
 	continent: Continent | null;
 	city: string | null;

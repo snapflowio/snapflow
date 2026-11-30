@@ -14,6 +14,7 @@ import (
 	"io"
 
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 func (service *Service) verify(ctx context.Context, verifying record) {
@@ -77,7 +78,7 @@ func (service *Service) promote(ctx context.Context, verified record) error {
 	service.config.Gate.RLock()
 	defer service.config.Gate.RUnlock()
 	staged := stagedDataPath(verified.ID)
-	blob := blobDataPath(verified.Digest)
+	blob := registrystore.BlobDataPath(verified.Digest)
 	present, err := service.exists(ctx, blob)
 	if err != nil {
 		return err

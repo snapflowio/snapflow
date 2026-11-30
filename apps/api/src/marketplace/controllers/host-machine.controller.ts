@@ -45,7 +45,6 @@ import { parseRequiredResourceVersion } from '../../infra/database/utils/resourc
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { MARKETPLACE_ROUTE } from '../constants/marketplace.constants';
 import {
-	HostMachineDto,
 	HostMachineListingDto,
 	HostMachinePageDto,
 	UpdateMachineListingDto,
@@ -91,20 +90,6 @@ export class HostMachineController {
 			query.limit,
 			query.cursor
 		);
-	}
-
-	@Get(':machineId')
-	@ApiOperation({
-		summary: 'Get a machine the organization hosts',
-		operationId: 'getHostMachine',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostMachineDto })
-	@RequiredOrganizationPermissions({ listings: ['read'] })
-	getHostMachine(
-		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Param('machineId', ParseUUIDPipe) machineId: string
-	): Promise<HostMachineDto> {
-		return this.hostMachines.get(context.organizationId, machineId);
 	}
 
 	@Put(':machineId/listing')

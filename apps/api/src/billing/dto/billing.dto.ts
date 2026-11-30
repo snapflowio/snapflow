@@ -37,11 +37,8 @@ import {
 	BillingBudgetMode,
 	BillingEvidenceStatus,
 	BillingExportFormat,
-	BillingForecastConfidence,
-	BillingForecastMethod,
 	BillingLineCategory,
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
-	SandboxBillingState,
 } from '../constants/billing.constants';
 import {
 	SandboxUsageSort,
@@ -63,13 +60,7 @@ const SERVICE_WINDOW_TO =
 
 export class BillingMoneyBreakdownDto {
 	@ApiProperty() actualMicroUsd: string;
-	@ApiProperty() committedMicroUsd: string;
 	@ApiProperty() forecastMicroUsd: string;
-	@ApiProperty({ enum: BillingForecastMethod })
-	forecastMethod: BillingForecastMethod;
-	@ApiProperty({ enum: BillingForecastConfidence })
-	forecastConfidence: BillingForecastConfidence;
-	@ApiProperty() forecastObservationDays: number;
 	@ApiPropertyOptional() limitMicroUsd?: string;
 	@ApiPropertyOptional() utilizationBasisPoints?: number;
 	@ApiPropertyOptional({
@@ -142,14 +133,6 @@ export class BillingOverviewDto {
 	@ApiProperty({ type: () => BillingDailyCostDto, isArray: true })
 	daily: BillingDailyCostDto[];
 	@ApiProperty({ type: String, format: 'date-time' }) observedAt: Date;
-}
-
-export class SandboxBillingSummaryDto {
-	@ApiProperty({ enum: SandboxBillingState }) state: SandboxBillingState;
-	@ApiPropertyOptional({ format: 'uuid' }) placementId?: string;
-	@ApiPropertyOptional() assignmentGeneration?: number;
-	@ApiPropertyOptional() estimatedHourlyMicroUsd?: string;
-	@ApiPropertyOptional() liveAccrualMicroUsd?: string;
 }
 
 export class BillingDailyCostDto {

@@ -18,7 +18,6 @@ interface AdminToolbarProps {
 	searchPlaceholder: string;
 	viewSwitch?: AdminViewSwitch;
 	filter?: Snippet;
-	sortable?: boolean;
 	trailing?: Snippet;
 }
 </script>
@@ -35,7 +34,6 @@ let {
 	searchPlaceholder,
 	viewSwitch,
 	filter,
-	sortable = true,
 	trailing,
 }: AdminToolbarProps = $props();
 
@@ -83,6 +81,6 @@ const hasFilter = $derived(
 	filter={hasFilter
 		? { content: filter ?? quickFilters, active: controls.filterCount > 0 }
 		: undefined}
-	sort={sortable ? controls.sortConfig : undefined}
+	sort={controls.sortConfig}
 	trailing={trailingControls}
 />

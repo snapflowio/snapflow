@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
@@ -45,17 +46,14 @@ type connectionQueue struct {
 	logger   *slog.Logger
 }
 
-func newConnectionQueue(logger *slog.Logger) (*connectionQueue, error) {
+func newConnectionQueue(logger *slog.Logger) *connectionQueue {
 	backoff := reconnect.Backoff{
 		Minimum: Window,
 		Maximum: maximumRetryDelay,
 		Factor:  retryBackoffFactor,
 		Jitter:  retryBackoffJitter,
 	}
-	if err := backoff.Validate(); err != nil {
-		return nil, err
-	}
-	return &connectionQueue{ready: make(chan struct{}, 1), backoff: backoff, logger: logger}, nil
+	return &connectionQueue{ready: make(chan struct{}, 1), backoff: backoff, logger: logger}
 }
 
 func (queue *connectionQueue) enqueue(ctx context.Context, reports []apiclient.MachineConnectionReport) {
@@ -118,9 +116,9 @@ func (queue *connectionQueue) settle(sent queuedReport, rejected bool) {
 	}
 }
 
-func (queue *connectionQueue) run(ctx context.Context, control Control) {
+func (queue *connectionQueue) run(ctx context.Context, client *control.Client) {
 	for {
-		delay, err := queue.flush(ctx, control)
+		delay, err := queue.flush(ctx, client)
 		if err != nil && ctx.Err() == nil {
 			queue.logger.WarnContext(ctx, "Failed to send sandbox connection records; retrying", "retryIn", delay, "error", err)
 		}
@@ -139,7 +137,7 @@ func (queue *connectionQueue) run(ctx context.Context, control Control) {
 	}
 }
 
-func (queue *connectionQueue) flush(ctx context.Context, control Control) (time.Duration, error) {
+func (queue *connectionQueue) flush(ctx context.Context, client *control.Client) (time.Duration, error) {
 	for {
 		next, ok := queue.head()
 		if !ok {
@@ -147,7 +145,7 @@ func (queue *connectionQueue) flush(ctx context.Context, control Control) (time.
 			return 0, nil
 		}
 		next.report.SentAt = time.Now().UTC()
-		err := control.ReportConnections(ctx, next.report)
+		err := reportConnections(ctx, client, next.report)
 		if err != nil && retryable(err) {
 			return queue.backoff.Next(), err
 		}

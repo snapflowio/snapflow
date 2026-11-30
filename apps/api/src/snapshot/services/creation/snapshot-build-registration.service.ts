@@ -9,20 +9,18 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
-import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
-import { MachineState } from '../../../machine/enums/machine-state.enum';
+import { buildContextObjectKey } from '../../../object-storage/constants/build-context.constants';
+import { ObjectStorageService } from '../../../object-storage/services/object-storage.service';
 import { CreateBuildInfoDto } from '../../dto/create-build-info.dto';
 import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,
 } from '../../entities/build-info.entity';
 import { Snapshot } from '../../entities/snapshot.entity';
-import { SnapshotMachineState } from '../../enums/snapshot-machine-state.enum';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
-
-const BUILD_INFO_TOUCH_LOCK_TTL_SECONDS = 60;
+import { imageHeldByReadyMachine } from '../../queries/snapshot-machine-holding.query';
 
 type BuildRegistration = Readonly<{
 	snapshot: Snapshot;
@@ -32,61 +30,56 @@ type BuildRegistration = Readonly<{
 @Injectable()
 export class SnapshotBuildRegistrationService {
 	constructor(
-		private readonly dockerRegistryService: DockerRegistryService,
-		private readonly redisLockProvider: RedisLockProvider
+		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
+		private readonly objectStorage: ObjectStorageService
 	) {}
 
 	async attachBuild(
 		manager: EntityManager,
 		{ snapshot, buildInfo }: BuildRegistration
 	): Promise<void> {
-		const buildSnapshotRef = generateBuildSnapshotRef(
+		const contextHashes = buildInfo.contextHashes ?? [];
+		const snapshotRef = generateBuildSnapshotRef(
 			buildInfo.dockerfileContent,
-			buildInfo.contextHashes
+			contextHashes
 		);
-		snapshot.buildInfo = await this.findOrCreateBuildInfo(
-			manager,
-			buildSnapshotRef,
-			buildInfo
+		const now = new Date();
+		snapshot.buildInfo = await manager.upsert(
+			BuildInfo,
+			{
+				snapshotRef,
+				dockerfileContent: buildInfo.dockerfileContent,
+				contextHashes: buildInfo.contextHashes ?? null,
+				lastUsedAt: now,
+				createdAt: now,
+				updatedAt: now,
+			},
+			{
+				onConflictFields: ['snapshotRef'],
+				onConflictMergeFields: ['lastUsedAt', 'updatedAt'],
+			}
 		);
+		snapshot.ref = `${registryRepositoryPrefix(this.snapshotManagerRegistry.internal())}/${snapshotRef}`;
 
-		const internalRegistry =
-			this.dockerRegistryService.getAvailableInternalRegistry();
-		snapshot.ref = `${registryRepositoryPrefix(internalRegistry)}/${buildSnapshotRef}`;
-
-		if (await this.heldByReadyMachine(manager, snapshot.ref)) {
+		if (
+			(await imageHeldByReadyMachine(manager, snapshot.ref)) &&
+			(await this.ownsBuildContexts(snapshot.organizationId, contextHashes))
+		) {
 			await this.reuseHeldImage(manager, snapshot);
 		}
 	}
 
-	private async findOrCreateBuildInfo(
-		manager: EntityManager,
-		snapshotRef: string,
-		buildInfo: CreateBuildInfoDto
-	): Promise<BuildInfo> {
-		const existing = await manager.findOne(BuildInfo, { snapshotRef });
-		if (existing) {
-			if (
-				await this.redisLockProvider.claim(
-					`build-info:${existing.snapshotRef}:update`,
-					BUILD_INFO_TOUCH_LOCK_TTL_SECONDS
-				)
-			) {
-				existing.lastUsedAt = new Date();
-			}
-			return existing;
-		}
-
-		const now = new Date();
-		const created = manager.create(BuildInfo, {
-			snapshotRef,
-			...buildInfo,
-			lastUsedAt: now,
-			createdAt: now,
-			updatedAt: now,
-		});
-		manager.persist(created);
-		return created;
+	private async ownsBuildContexts(
+		organizationId: string | null | undefined,
+		contextHashes: readonly string[]
+	): Promise<boolean> {
+		if (contextHashes.length === 0) return true;
+		if (!organizationId) return false;
+		const keys = contextHashes.map((hash) =>
+			buildContextObjectKey(organizationId, hash)
+		);
+		const existing = await this.objectStorage.existingObjects(keys);
+		return keys.every((key) => existing.has(key));
 	}
 
 	private async reuseHeldImage(
@@ -102,24 +95,5 @@ export class SnapshotBuildRegistrationService {
 		snapshot.size = existing.size;
 		snapshot.state = SnapshotState.ACTIVE;
 		snapshot.lastUsedAt = new Date();
-	}
-
-	private async heldByReadyMachine(
-		manager: EntityManager,
-		ref: string
-	): Promise<boolean> {
-		const rows = await manager.execute<{ exists: boolean }[]>(
-			`SELECT EXISTS (
-			   SELECT 1
-			   FROM snapshot_machine snapshot_machine
-			   INNER JOIN machine ON machine.id = snapshot_machine."machineId"
-			   WHERE snapshot_machine."snapshotRef" = ?
-			     AND snapshot_machine.state = ?
-			     AND machine.state = ?
-			     AND machine.unschedulable = false
-			 ) AS exists`,
-			[ref, SnapshotMachineState.PRESENT, MachineState.READY]
-		);
-		return rows[0]?.exists === true;
 	}
 }

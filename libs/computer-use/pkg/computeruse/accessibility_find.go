@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/godbus/dbus/v5"
+	"github.com/snapflowio/computer-use/plugin"
 )
 
 const (
@@ -27,7 +28,8 @@ const (
 	findCeilingLimit = 5000
 )
 
-func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, pid int, filter A11yFilter, limit int) ([]*A11yNode, bool, error) {
+func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, filter *plugin.FindAccessibilityNodesRequest) ([]plugin.AccessibilityNode, bool, error) {
+	limit := filter.Limit
 	if limit <= 0 {
 		limit = findDefaultLimit
 	}
@@ -44,12 +46,12 @@ func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, pid int, filter A1
 	if err != nil {
 		return nil, false, err
 	}
-	root, err := c.resolveScopeRoot(conn, scope, pid)
+	root, err := c.resolveScopeRoot(conn, scope, filter.PID)
 	if err != nil {
 		return nil, false, err
 	}
 
-	search := &nodeSearch{conn: conn, match: matcher, limit: limit, budget: walkBudget}
+	search := &nodeSearch{conn: conn, match: matcher, limit: limit, budget: walkBudget, matches: []plugin.AccessibilityNode{}}
 	truncated, err := search.walk(root.Sender, root.Path, false)
 	if err != nil {
 		return nil, false, err
@@ -59,10 +61,10 @@ func (c *ComputerUse) findAccessibilityNodes(scope A11yScope, pid int, filter A1
 
 type nodeSearch struct {
 	conn    *dbus.Conn
-	match   func(*A11yNode) bool
+	match   nodePredicate
 	limit   int
 	budget  int
-	matches []*A11yNode
+	matches []plugin.AccessibilityNode
 }
 
 func (s *nodeSearch) walk(sender string, path dbus.ObjectPath, ignoreMissing bool) (bool, error) {
@@ -84,10 +86,8 @@ func (s *nodeSearch) walk(sender string, path dbus.ObjectPath, ignoreMissing boo
 	return s.walkChildren(refs)
 }
 
-func (s *nodeSearch) record(node *A11yNode) bool {
-	flat := *node
-	flat.Children = nil
-	s.matches = append(s.matches, &flat)
+func (s *nodeSearch) record(node *plugin.AccessibilityNode) bool {
+	s.matches = append(s.matches, *node)
 	return len(s.matches) >= s.limit
 }
 
@@ -117,24 +117,24 @@ const (
 	nameMatchRegex     = "regex"
 )
 
-type nodePredicate func(*A11yNode) bool
+type nodePredicate func(*plugin.AccessibilityNode) bool
 
-func buildFilterMatcher(filter A11yFilter) (func(*A11yNode) bool, error) {
+func buildFilterMatcher(filter *plugin.FindAccessibilityNodesRequest) (nodePredicate, error) {
 	nameMatches, err := nameMatcher(filter.Name, filter.NameMatch)
 	if err != nil {
 		return nil, err
 	}
 	var predicates []nodePredicate
 	if role := strings.ToLower(filter.Role); role != "" {
-		predicates = append(predicates, func(node *A11yNode) bool { return strings.ToLower(node.Role) == role })
+		predicates = append(predicates, func(node *plugin.AccessibilityNode) bool { return strings.ToLower(node.Role) == role })
 	}
 	if filter.Name != "" {
 		predicates = append(predicates, nameMatches)
 	}
 	for _, want := range filter.States {
-		predicates = append(predicates, func(node *A11yNode) bool { return containsStr(node.States, want) })
+		predicates = append(predicates, func(node *plugin.AccessibilityNode) bool { return containsStr(node.States, want) })
 	}
-	return func(node *A11yNode) bool {
+	return func(node *plugin.AccessibilityNode) bool {
 		for _, predicate := range predicates {
 			if !predicate(node) {
 				return false
@@ -147,15 +147,15 @@ func buildFilterMatcher(filter A11yFilter) (func(*A11yNode) bool, error) {
 func nameMatcher(name, mode string) (nodePredicate, error) {
 	switch mode {
 	case nameMatchExact:
-		return func(node *A11yNode) bool { return node.Name == name }, nil
+		return func(node *plugin.AccessibilityNode) bool { return node.Name == name }, nil
 	case "", nameMatchSubstring:
-		return func(node *A11yNode) bool { return strings.Contains(node.Name, name) }, nil
+		return func(node *plugin.AccessibilityNode) bool { return strings.Contains(node.Name, name) }, nil
 	case nameMatchRegex:
 		pattern, err := regexp.Compile(name)
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid regex for name filter: %w", ErrInvalidRequest, err)
 		}
-		return func(node *A11yNode) bool { return pattern.MatchString(node.Name) }, nil
+		return func(node *plugin.AccessibilityNode) bool { return pattern.MatchString(node.Name) }, nil
 	default:
 		return nil, fmt.Errorf("%w: unknown nameMatch mode %q, want exact|substring|regex", ErrInvalidRequest, mode)
 	}

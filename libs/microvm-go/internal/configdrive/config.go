@@ -67,7 +67,6 @@ type Config struct {
 	GuestDNS         string             `json:"guestDns,omitempty"`
 	Hosts            []HostEntry        `json:"hosts,omitempty"`
 	GuestInit        guestconfig.Config `json:"guestInit"`
-	SkipKernelHeader bool               `json:"skipKernelHeader,omitempty"`
 	RequireCgroups   bool               `json:"requireCgroups,omitempty"`
 	RequireSecretEnv bool               `json:"requireSecretEnv,omitempty"`
 	DeferredWorkload bool               `json:"deferredWorkload,omitempty"`

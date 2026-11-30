@@ -44,11 +44,3 @@ tasks:
       - "prepare-development-tls"
     options:
       envFile: ".env"
-
-  speed:
-    script: |
-      set -euo pipefail
-      go test -run '^$' -bench '^BenchmarkTransport' -benchmem -benchtime=1s -count=5 ../../libs/tunnel-go/transport
-      go test -run '^$' -bench '^BenchmarkDatagramCodecAndReassembly$' -benchmem -benchtime=1s -count=5 ../../libs/tunnel-go/protocol
-    options:
-      cache: false

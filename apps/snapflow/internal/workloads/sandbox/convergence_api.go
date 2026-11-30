@@ -9,7 +9,6 @@ package sandbox
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math"
 
@@ -27,28 +26,9 @@ const (
 	reportStatusOperation = "report sandbox observed status"
 )
 
-type ConvergenceAPI interface {
-	SecretSource
-	ReportStatus(context.Context, *machinev1alpha1.SandboxObservedStatusReport) (*machinev1alpha1.SandboxObservedStatusReportResult, error)
-}
-
-type SecretSource interface {
-	Secrets(context.Context, sandboxruntime.Assignment, uint32) (*machinev1alpha1.SandboxSecrets, error)
-}
-
-type ControlPlane struct {
-	client *control.Client
-}
-
-func NewControlPlane(client *control.Client) (*ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("desired-state control-plane client is required")
-	}
-	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) Secrets(
+func fetchSecrets(
 	ctx context.Context,
+	client *control.Client,
 	assignment sandboxruntime.Assignment,
 	specGeneration uint32,
 ) (*machinev1alpha1.SandboxSecrets, error) {
@@ -60,7 +40,7 @@ func (api *ControlPlane) Secrets(
 	if err != nil {
 		return nil, err
 	}
-	response, err := api.client.GetMachineSandboxSecretsWithResponse(
+	response, err := client.GetMachineSandboxSecretsWithResponse(
 		ctx,
 		assignment.SandboxID,
 		&apiclient.GetMachineSandboxSecretsParams{
@@ -87,15 +67,16 @@ func (api *ControlPlane) Secrets(
 	return secrets, nil
 }
 
-func (api *ControlPlane) ReportStatus(
+func reportStatus(
 	ctx context.Context,
+	client *control.Client,
 	report *machinev1alpha1.SandboxObservedStatusReport,
 ) (*machinev1alpha1.SandboxObservedStatusReportResult, error) {
 	encoded, err := protojson.Marshal(report)
 	if err != nil {
 		return nil, fmt.Errorf("encode sandbox observed status report: %w", err)
 	}
-	response, err := api.client.ReportMachineObservedStatusWithResponse(
+	response, err := client.ReportMachineObservedStatusWithResponse(
 		ctx,
 		apiclient.MachineObservedStatusReportDto{Report: string(encoded)},
 	)

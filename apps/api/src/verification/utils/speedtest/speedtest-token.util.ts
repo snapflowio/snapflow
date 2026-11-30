@@ -13,13 +13,14 @@ import {
 	type KeyObject,
 	sign,
 } from 'node:crypto';
-import { parse as parseUuid } from 'uuid';
+import { isUUID } from 'class-validator';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { SPEEDTEST_TOKEN } from '../../constants/benchmark-policy.constants';
 import { uint64BigEndian } from '../nonce-stream.util';
 
 const PKCS8_PREFIX = Buffer.from(SPEEDTEST_TOKEN.ED25519_PKCS8_PREFIX, 'hex');
 const DOMAIN_SEPARATOR = Uint8Array.of(0);
+const UUID_HYPHENS = /-/g;
 
 export interface SpeedtestSigningKey {
 	keyId: string;
@@ -48,10 +49,17 @@ export function speedtestSigningKey(
 	return { keyId, privateKey, publicKey: createPublicKey(privateKey) };
 }
 
+function uuidBytes(uuid: string): Buffer {
+	if (!isUUID(uuid)) {
+		throw new Error('A speedtest benchmark id must be a UUID');
+	}
+	return Buffer.from(uuid.replace(UUID_HYPHENS, ''), 'hex');
+}
+
 function speedtestTokenPayload(claims: SpeedtestTokenClaims): Buffer {
 	return Buffer.concat([
 		Uint8Array.of(SPEEDTEST_TOKEN.VERSION),
-		Uint8Array.from(parseUuid(claims.benchmarkId)),
+		uuidBytes(claims.benchmarkId),
 		uint64BigEndian(
 			BigInt(Math.floor(claims.expiresAt.getTime() / MILLISECONDS_PER_SECOND))
 		),

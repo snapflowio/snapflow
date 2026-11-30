@@ -18,13 +18,13 @@ import {
 	IsInt,
 	IsNotEmpty,
 	IsNumber,
-	IsObject,
 	IsOptional,
 	IsString,
 	Max,
 	Min,
 	ValidateNested,
 } from 'class-validator';
+import { IsBoundedRecord } from '../../common/validators/is-bounded-record.validator';
 import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { SecretBindingDto } from '../../secrets/dto/secret.dto';
@@ -42,12 +42,14 @@ import {
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 	MAXIMUM_ARCHIVE_INTERVAL_MINUTES,
 	ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
+	SANDBOX_ENV_LIMITS,
+	SANDBOX_LABEL_LIMITS,
 	SANDBOX_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';
 import { SandboxCapability } from '../enums/sandbox-capability.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
-import { SandboxVolume } from './sandbox.dto';
 import { SandboxPlacementRequestDto } from './sandbox-placement.dto';
+import { SandboxVolume } from './sandbox-volume.dto';
 
 function optionalArray(value: unknown): unknown {
 	if (Array.isArray(value)) return value.length === 0 ? undefined : value;
@@ -116,7 +118,7 @@ export class CreateSandboxDto {
 		example: { NODE_ENV: 'production' },
 	})
 	@IsOptional()
-	@IsObject()
+	@IsBoundedRecord(SANDBOX_ENV_LIMITS)
 	env?: { [key: string]: string };
 
 	@ApiPropertyOptional({
@@ -137,7 +139,7 @@ export class CreateSandboxDto {
 		example: { environment: 'dev', team: 'backend' },
 	})
 	@IsOptional()
-	@IsObject()
+	@IsBoundedRecord(SANDBOX_LABEL_LIMITS)
 	labels?: { [key: string]: string };
 
 	@ApiPropertyOptional({
@@ -303,7 +305,8 @@ export class CreateSandboxDto {
 		type: CreateBuildInfoDto,
 	})
 	@IsOptional()
-	@IsObject()
+	@ValidateNested()
+	@Type(() => CreateBuildInfoDto)
 	buildInfo?: CreateBuildInfoDto;
 
 	@ApiPropertyOptional({

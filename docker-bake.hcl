@@ -14,17 +14,11 @@ variable "SOURCE_URL" {
   default = "https://github.com/snapflowio/snapflow"
 }
 
-variable "PUBLIC_SITE_URL" {
-  default = "https://snapflow.io"
-}
+variable "PUBLIC_SITE_URL" {}
 
-variable "POSTHOG_PROJECT_KEY" {
-  default = ""
-}
+variable "POSTHOG_PROJECT_KEY" {}
 
-variable "POSTHOG_HOST" {
-  default = ""
-}
+variable "POSTHOG_HOST" {}
 
 group "applications" {
   targets = ["marketing", "docs", "dashboard", "api", "snapshot-manager", "edge", "origin"]

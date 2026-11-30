@@ -7,45 +7,28 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode, RequestContext, sql } from '@mikro-orm/core';
-import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
-import { ApiIdempotencyRecord } from '../entities/api-idempotency-record.entity';
+import { pruneExpiredIdempotencyRecords } from '../queries/idempotency-retention.query';
 
 @Injectable()
 export class IdempotencyPrunerService {
 	private readonly logger = new Logger(IdempotencyPrunerService.name);
 
-	constructor(
-		private readonly orm: MikroORM,
-		private readonly entityManager: EntityManager
-	) {}
+	constructor(private readonly entityManager: EntityManager) {}
 
 	async prune(): Promise<void> {
-		const deleted = await RequestContext.create(this.orm.em, () =>
-			this.pruneInContext()
-		);
-		if (deleted > 0) this.logger.log(`Pruned ${deleted} idempotency records`);
-	}
-
-	private async pruneInContext(): Promise<number> {
-		return this.entityManager.transactional(async (manager) => {
-			const records = await manager.find(
-				ApiIdempotencyRecord,
-				{ expiresAt: { $lte: sql.now() } },
-				{
-					limit: RETENTION_POLICY.idempotencyPruneBatchSize,
-					lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE,
-					orderBy: { expiresAt: 'ASC' },
-				}
+		const manager = this.entityManager.fork();
+		let deleted = 0;
+		let batch: number;
+		do {
+			batch = await pruneExpiredIdempotencyRecords(
+				manager,
+				RETENTION_POLICY.idempotencyPruneBatchSize
 			);
-
-			if (records.length > 0) {
-				manager.remove(records);
-			}
-
-			return records.length;
-		});
+			deleted += batch;
+		} while (batch === RETENTION_POLICY.idempotencyPruneBatchSize);
+		if (deleted > 0) this.logger.log(`Pruned ${deleted} idempotency records`);
 	}
 }

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import type { JsonObject } from '@bufbuild/protobuf';
 import {
 	BigIntType,
@@ -28,15 +29,9 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
-import { v4 as uuidv4 } from 'uuid';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
-import {
-	CITY_COLUMN,
-	CONTINENT_COLUMN,
-	COUNTRY_COLUMN,
-	GEO_COORDINATE_COLUMN,
-} from '../../location/entities/location.columns';
+import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns';
 import type { Continent } from '../../location/enums/continent.enum';
 import { Machine } from '../../machine/entities/machine.entity';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
@@ -91,6 +86,19 @@ function paymentHoldLimitSql(
 	) END)`;
 }
 
+function placedMachineLocationSql(
+	column: keyof Pick<Machine, 'country' | 'continent' | 'city'>
+): (columns: FormulaColumns<Sandbox>, table: FormulaTable) => string {
+	return (_columns, table) => `(
+		SELECT located_machine."${column}"
+		FROM sandbox_placement location_placement
+		JOIN machine located_machine ON located_machine.id = location_placement."machineId"
+		WHERE location_placement."sandboxId" = ${table.alias}.id
+		ORDER BY location_placement."placedAt" DESC
+		LIMIT 1
+	)`;
+}
+
 @Entity({ tableName: 'sandbox' })
 @Unique({
 	name: 'UQ_sandbox_organization_name',
@@ -115,14 +123,9 @@ function paymentHoldLimitSql(
 	properties: ['machineId', 'state'],
 })
 @Index({
-	name: 'IDX_sandbox_organization',
-	properties: ['organizationId'],
-})
-@Index({
 	name: 'IDX_sandbox_organization_state_created',
 	properties: ['organizationId', 'state', 'createdAt', 'id'],
 })
-@Index({ name: 'sandbox_location_idx', properties: ['continent', 'country'] })
 @Index({
 	name: 'sandbox_resources_idx',
 	properties: ['cpu', 'mem', 'disk', 'gpu'],
@@ -265,28 +268,45 @@ export class Sandbox {
 	})
 	name: string;
 
-	@Property({ ...COUNTRY_COLUMN, fieldName: 'country' })
+	@Formula<Sandbox>(placedMachineLocationSql('country'), {
+		type: 'string',
+		nullable: true,
+	})
 	country: string | null = null;
 
-	@Enum({ ...CONTINENT_COLUMN, fieldName: 'continent' })
+	@Formula<Sandbox>(placedMachineLocationSql('continent'), {
+		type: 'string',
+		nullable: true,
+	})
 	continent: Continent | null = null;
 
-	@Property({ ...CITY_COLUMN, fieldName: 'city' })
+	@Formula<Sandbox>(placedMachineLocationSql('city'), {
+		type: 'string',
+		nullable: true,
+	})
 	city: string | null = null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'machineId',
 		columnType: 'uuid',
-		fieldName: 'machineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_sandbox_machine',
 	})
 	machineId: string | null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'prevMachineId',
 		columnType: 'uuid',
-		fieldName: 'prevMachineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_sandbox_prev_machine',
 	})
 	prevMachineId?: string | null;
 
@@ -801,7 +821,7 @@ export class Sandbox {
 	constructor(params?: { name?: string }) {
 		if (!params) return;
 
-		this.id = uuidv4();
+		this.id = randomUUID();
 		this.name = params.name || this.id;
 	}
 

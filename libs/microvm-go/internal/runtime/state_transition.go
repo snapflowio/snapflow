@@ -17,10 +17,10 @@ package runtime
 import (
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -30,7 +30,7 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
 		return errors.Join(
 			fmt.Errorf("write VMM pid: %w", err),
-			wrapOptionalError("terminate VMM after PID persistence failure", terminateErr),
+			resourcecleanup.Wrap("terminate VMM after PID persistence failure", terminateErr),
 		)
 	}
 
@@ -40,20 +40,16 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 	metadata.StoppedAt = nil
 	metadata.ExitCode = nil
 	metadata.ExitMessage = ""
-	metadata.HealthCheckRuntime = nil
 	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
 		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
-		removeErr := os.Remove(b.paths.InstancePID(metadata.ID))
-		if errors.Is(removeErr, os.ErrNotExist) {
-			removeErr = nil
-		}
+		removeErr := resourcecleanup.Remove(b.paths.InstancePID(metadata.ID), "VMM pid")
 		metadata.PID = 0
 		rollbackErr := b.persistRuntimeState(metadata, types.RuntimeStateError)
 		return errors.Join(
 			fmt.Errorf("persist started instance state: %w", err),
-			wrapOptionalError("terminate VMM after state failure", terminateErr),
-			wrapOptionalError("remove VMM pid after state failure", removeErr),
-			wrapOptionalError("persist instance rollback state", rollbackErr),
+			resourcecleanup.Wrap("terminate VMM after state failure", terminateErr),
+			resourcecleanup.Wrap("remove VMM pid after state failure", removeErr),
+			resourcecleanup.Wrap("persist instance rollback state", rollbackErr),
 		)
 	}
 	return nil
@@ -91,11 +87,4 @@ func (b *Backend) writeRuntimeState(metadata *state.InstanceMetadata,
 		return err
 	}
 	return nil
-}
-
-func wrapOptionalError(message string, err error) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf("%s: %w", message, err)
 }

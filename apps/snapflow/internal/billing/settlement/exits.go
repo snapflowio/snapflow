@@ -9,7 +9,6 @@ package settlement
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -27,21 +26,14 @@ type ExitSettler struct {
 	service *Service
 }
 
-func NewExitSettler(cfg ExitConfig, store Store, hostKey *state.HostKey, opts ...Option) (*ExitSettler, error) {
-	if store == nil || hostKey == nil {
-		return nil, errors.New("settlement store and host key are required")
-	}
-	if cfg.StateDirectory == "" {
-		return nil, errors.New("the settlement state directory is required")
-	}
-	configured := newOptions(opts)
+func NewExitSettler(cfg ExitConfig, store Store, hostKey *state.HostKey) *ExitSettler {
 	return &ExitSettler{service: &Service{
-		log:            configured.logger.With(slog.String("component", componentName)),
+		log:            slog.Default().With(slog.String("component", componentName)),
 		store:          store,
 		host:           hostKey,
 		stateDirectory: cfg.StateDirectory,
 		chainEndpoint:  cfg.ChainRPCURL,
-	}}, nil
+	}}
 }
 
 func (settler *ExitSettler) Run(ctx context.Context) {

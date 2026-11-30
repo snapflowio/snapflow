@@ -22,11 +22,6 @@ export type ClaimFailure =
 	| DecodeErrorResultReturnType<typeof snapflowEscrowAbi>['errorName']
 	| typeof UNDECODED_CLAIM_FAILURE;
 
-export const CLAIM_LIMIT_FAILURES: ReadonlySet<ClaimFailure> = new Set([
-	'GlobalClaimLimitReached',
-	'HostClaimLimitReached',
-]);
-
 export function claimFailureOf(reason: Hex): ClaimFailure | null {
 	if (size(reason) === 0) return null;
 	try {

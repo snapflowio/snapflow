@@ -15,11 +15,8 @@ export type PageBack =
 	| { label: string; href: string; onSelect?: undefined }
 	| { label: string; onSelect: () => void; href?: undefined };
 
-export type PageTitleSize = 'page' | 'detail';
-
 export interface PageHeaderBarProps {
 	title?: string;
-	titleSize?: PageTitleSize;
 	info?: string;
 	back?: PageBack;
 	leading?: Snippet;
@@ -39,15 +36,10 @@ import HeaderActionCluster from './header-action-cluster.svelte';
 import HeaderPendingBar from './header-pending-bar.svelte';
 import InfoTooltip from './info-tooltip.svelte';
 import { pageHeaderStart } from './page-header-start.svelte.ts';
-import {
-	PAGE_DETAIL_TITLE_CLASS,
-	PAGE_HEADER_ROW_CLASS,
-	PAGE_TITLE_CLASS,
-} from './page-layout.ts';
+import { PAGE_HEADER_ROW_CLASS, PAGE_TITLE_CLASS } from './page-layout.ts';
 
 let {
 	title,
-	titleSize = 'page',
 	info,
 	back,
 	leading,
@@ -55,11 +47,6 @@ let {
 	trailing,
 	pending = false,
 }: PageHeaderBarProps = $props();
-
-const TITLE_CLASS = {
-	page: PAGE_TITLE_CLASS,
-	detail: PAGE_DETAIL_TITLE_CLASS,
-} as const satisfies Record<PageTitleSize, string>;
 
 $effect(() => pageHeaderStart.claim());
 </script>
@@ -88,7 +75,7 @@ $effect(() => pageHeaderStart.claim());
 		<div class="flex min-w-0 max-w-full items-center gap-x-4">
 			{@render pageHeaderStart.content?.()}
 			{#if title}
-				<h1 class={TITLE_CLASS[titleSize]}>{title}</h1>
+				<h1 class={PAGE_TITLE_CLASS}>{title}</h1>
 			{/if}
 			{#if info}
 				<InfoTooltip content={info} />

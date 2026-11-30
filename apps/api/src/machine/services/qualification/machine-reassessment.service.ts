@@ -10,25 +10,9 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MACHINE_TRUST_POLICY } from '../../../billing/constants/machine-trust.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
-import { MachineState } from '../../enums/machine-state.enum';
+import { machinesDueForReassessment } from '../../queries/machine-reassessment.query';
 import { MachineAssessmentService } from './machine-assessment.service';
-
-const DUE_MACHINES_SQL = `SELECT machine.id
-	FROM machine
-	LEFT JOIN machine_assessment assessment ON assessment."machineId" = machine.id
-	WHERE machine.state <> ?
-		AND (
-			assessment."machineId" IS NULL
-			OR assessment."policyVersion" <> ?
-			OR assessment."assessedAt" < transaction_timestamp() - (? * interval '1 minute')
-			OR assessment."restrictedUntil" BETWEEN assessment."assessedAt" AND transaction_timestamp()
-			OR assessment."probationEndsAt" BETWEEN assessment."assessedAt" AND transaction_timestamp()
-			OR assessment."qualificationExpiresAt" BETWEEN assessment."assessedAt" AND transaction_timestamp()
-		)
-	ORDER BY assessment."assessedAt" ASC NULLS FIRST, machine.id ASC
-	LIMIT ?`;
 
 @Injectable()
 export class MachineReassessmentService {
@@ -41,16 +25,8 @@ export class MachineReassessmentService {
 
 	async reassessDue(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const rows = await this.entityManager.execute<{ id: string }[]>(
-				DUE_MACHINES_SQL,
-				[
-					MachineState.DECOMMISSIONED,
-					MACHINE_TRUST_POLICY.version,
-					MACHINE_TRUST_POLICY.reassessmentIntervalMinutes,
-					MACHINE_TRUST_POLICY.reassessmentBatchSize,
-				]
-			);
-			for (const { id } of rows) {
+			const machineIds = await machinesDueForReassessment(this.entityManager);
+			for (const id of machineIds) {
 				try {
 					await this.entityManager.transactional((manager) =>
 						this.assessments.assess(manager, id)

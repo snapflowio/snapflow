@@ -8,7 +8,6 @@
 package cli
 
 import (
-	"errors"
 	"io"
 	"os"
 )
@@ -26,14 +25,11 @@ type Console struct {
 	Interactive bool
 }
 
-func NewConsole(cfg ConsoleConfig) (*Console, error) {
-	if cfg.In == nil || cfg.Out == nil || cfg.Err == nil {
-		return nil, errors.New("console input, output, and error streams are required")
-	}
+func NewConsole(cfg ConsoleConfig) *Console {
 	return &Console{
 		In: cfg.In, Out: cfg.Out, Err: cfg.Err,
 		Interactive: isTerminal(cfg.In) && isTerminal(cfg.Out),
-	}, nil
+	}
 }
 
 func isTerminal(stream any) bool {

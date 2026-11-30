@@ -155,11 +155,13 @@ export class SecretController {
 		operationId: 'updateSecret',
 		summary: 'Update secret metadata',
 	})
+	@ApiHeader(CustomHeaders.IF_MATCH)
+	@ApiResponse({ status: HttpStatus.OK, type: SecretDto })
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Headers('if-match') ifMatch: string | undefined,
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Body() input: UpdateSecretDto
 	): Promise<SecretDto> {
 		const secret = await this.secrets.update(
@@ -176,6 +178,7 @@ export class SecretController {
 		operationId: 'listSecretVersions',
 		summary: 'List immutable secret versions',
 	})
+	@ApiResponse({ status: HttpStatus.OK, type: SecretVersionPageDto })
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	listVersions(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -197,6 +200,7 @@ export class SecretController {
 		operationId: 'createSecretVersion',
 		summary: 'Create a new immutable secret version',
 	})
+	@ApiResponse({ status: HttpStatus.CREATED, type: SecretVersionDto })
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async createVersion(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -232,16 +236,19 @@ export class SecretController {
 	}
 
 	@Post(':secretId/versions/:version/revoke')
+	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
 		operationId: 'revokeSecretVersion',
 		summary: 'Revoke a non-current secret version',
 	})
+	@ApiHeader(CustomHeaders.IF_MATCH)
+	@ApiResponse({ status: HttpStatus.OK, type: SecretVersionDto })
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async revokeVersion(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
 		@Param('version', ParseIntPipe) version: number,
-		@Headers('if-match') ifMatch: string | undefined
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined
 	): Promise<SecretVersionDto> {
 		const revoked = await this.secrets.revokeVersion(
 			context.organizationId,
@@ -257,6 +264,7 @@ export class SecretController {
 		operationId: 'getSandboxSecretBindings',
 		summary: 'Get pinned sandbox secret binding metadata',
 	})
+	@ApiResponse({ status: HttpStatus.OK, type: SandboxSecretBindingSetDto })
 	@RequiredOrganizationPermissions({ secrets: ['read'] })
 	getSandboxBindings(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -269,16 +277,19 @@ export class SecretController {
 	}
 
 	@Post('sandbox/:sandboxId/bindings')
+	@HttpCode(HttpStatus.OK)
 	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
+	@ApiHeader(CustomHeaders.IF_MATCH)
 	@ApiOperation({
 		operationId: 'replaceSandboxSecretBindings',
 		summary: 'Replace pinned bindings for a stopped sandbox',
 	})
+	@ApiResponse({ status: HttpStatus.OK, type: SandboxSecretBindingSetDto })
 	@RequiredOrganizationPermissions({ secrets: ['write'] })
 	async replaceSandboxBindings(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('sandboxId', ParseUUIDPipe) sandboxId: string,
-		@Headers('if-match') ifMatch: string | undefined,
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
 		@Body() input: ReplaceSandboxSecretBindingsDto,
 		@Res({ passthrough: true }) response: Response
@@ -315,11 +326,12 @@ export class SecretController {
 		operationId: 'deleteSecret',
 		summary: 'Delete an unreferenced secret',
 	})
+	@ApiHeader(CustomHeaders.IF_MATCH)
 	@RequiredOrganizationPermissions({ secrets: ['delete'] })
 	delete(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('secretId', ParseUUIDPipe) secretId: string,
-		@Headers('if-match') ifMatch: string | undefined
+		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined
 	): Promise<void> {
 		return this.secrets.delete(
 			context.organizationId,

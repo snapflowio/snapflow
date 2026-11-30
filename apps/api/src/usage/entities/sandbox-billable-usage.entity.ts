@@ -63,6 +63,10 @@ const usageEvidenceStatuses = Object.values(BillingEvidenceStatus)
 	properties: ['hostOrganizationId', 'endAt'],
 })
 @Index({
+	name: 'IDX_sandbox_billable_usage_sandbox',
+	properties: ['sandboxId'],
+})
+@Index({
 	name: 'IDX_sandbox_billable_usage_machine',
 	properties: ['machineId', 'endAt'],
 })

@@ -52,7 +52,9 @@ metadata:
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
-  replicas: {{ .Values.snapshotManager.replicas }}
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "snapflow.selectorLabels" (dict "root" . "component" "snapshot-manager") | nindent 6 }}

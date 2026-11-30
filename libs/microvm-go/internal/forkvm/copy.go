@@ -24,6 +24,7 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 var (
@@ -126,8 +127,8 @@ func copySymlink(path, dstPath string) error {
 	if err != nil {
 		return fmt.Errorf("read symlink %s: %w", path, err)
 	}
-	if err := os.Remove(dstPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove existing symlink destination %s: %w", dstPath, err)
+	if err := resourcecleanup.Remove(dstPath, "existing symlink destination "+dstPath); err != nil {
+		return err
 	}
 	if err := os.Symlink(target, dstPath); err != nil {
 		return fmt.Errorf("create symlink %s: %w", dstPath, err)
@@ -139,8 +140,8 @@ func linkRegularFile(srcPath, dstPath string) error {
 	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create destination parent: %w", err)
 	}
-	if err := os.Remove(dstPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove existing destination: %w", err)
+	if err := resourcecleanup.Remove(dstPath, "existing destination"); err != nil {
+		return err
 	}
 	if err := os.Link(srcPath, dstPath); err != nil {
 		if errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.EXDEV) || errors.Is(err, syscall.EMLINK) || errors.Is(err, syscall.ENOTSUP) {

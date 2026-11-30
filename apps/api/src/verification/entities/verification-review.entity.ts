@@ -15,6 +15,7 @@ import {
 	ManyToOne,
 	PrimaryKey,
 	Property,
+	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -25,6 +26,10 @@ import { VerificationReviewState } from '../enums/verification-review-state.enum
 @Index({
 	name: 'IDX_verification_review_queue',
 	properties: ['state', 'openedAt'],
+})
+@Unique({
+	name: 'UQ_verification_review_reference',
+	properties: ['machineId', 'kind', 'referenceId'],
 })
 @Index({
 	name: 'IDX_verification_review_opened',

@@ -7,17 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import {
 	Check,
 	Entity,
 	Enum,
 	Index,
+	ManyToOne,
 	PrimaryKey,
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { v4 } from 'uuid';
 import type { TraceContext } from '../../common/types/trace-context.types';
+import { Machine } from '../../machine/entities/machine.entity';
 import { JOB_DEFAULT_MAX_ATTEMPTS } from '../constants/job-execution.constants';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
 import { JobStatus } from '../enums/job-status.enum';
@@ -31,15 +33,8 @@ const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
 
 @Entity({ tableName: 'job' })
 @Index({
-	properties: ['machineId', 'status'],
-})
-@Index({
 	name: 'IDX_job_machine_status_created',
 	properties: ['machineId', 'status', 'createdAt', 'id'],
-})
-@Index({
-	name: 'IDX_job_machine_status_available',
-	properties: ['machineId', 'status', 'availableAt'],
 })
 @Index({
 	name: 'IDX_job_status_lease_expiry',
@@ -105,10 +100,14 @@ export class Job {
 	})
 	status: JobStatus;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'machineId',
 		columnType: 'uuid',
-		fieldName: 'machineId',
+		deleteRule: 'cascade',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_job_machine',
 	})
 	machineId: string;
 
@@ -336,7 +335,6 @@ export class Job {
 	updatedAt: Date;
 
 	constructor(params?: {
-		id?: string;
 		type: JobType;
 		status?: JobStatus;
 		machineId: string;
@@ -345,13 +343,9 @@ export class Job {
 		assignmentGeneration?: number | null;
 		payload?: string | null;
 		traceContext?: TraceContext | null;
-		errorMessage?: string | null;
-		startedAt?: Date | null;
-		completedAt?: Date | null;
-		maxAttempts?: number;
 	}) {
 		if (!params) return;
-		this.id = params.id || v4();
+		this.id = randomUUID();
 		this.version = 1;
 		this.type = params.type;
 		this.status = params.status || JobStatus.PENDING;
@@ -364,7 +358,7 @@ export class Job {
 		this.executionResult = null;
 		this.availableAt = new Date();
 		this.attempt = 0;
-		this.maxAttempts = params.maxAttempts ?? JOB_DEFAULT_MAX_ATTEMPTS;
+		this.maxAttempts = JOB_DEFAULT_MAX_ATTEMPTS;
 		this.leaseToken = null;
 		this.leaseExpiresAt = null;
 		this.leasedBySessionId = null;
@@ -379,34 +373,16 @@ export class Job {
 		this.projectionAttempts = 0;
 		this.projectionError = null;
 		this.traceContext = params.traceContext ?? null;
-		this.errorMessage = params.errorMessage || null;
-		this.startedAt = params.startedAt || null;
-		this.completedAt = params.completedAt || null;
+		this.errorMessage = null;
+		this.startedAt = null;
+		this.completedAt = null;
 		this.createdAt = new Date();
 		this.updatedAt = new Date();
 	}
 
-	getPayload<T = Record<string, unknown>>(): T | null {
-		if (!this.payload) {
-			return null;
-		}
-
-		try {
-			return JSON.parse(this.payload) as T;
-		} catch {
-			return null;
-		}
-	}
-
 	getResultMetadata(): Record<string, unknown> | null {
-		if (!this.resultMetadata) {
-			return null;
-		}
-
-		try {
-			return JSON.parse(this.resultMetadata) as Record<string, unknown>;
-		} catch {
-			return null;
-		}
+		return this.resultMetadata
+			? (JSON.parse(this.resultMetadata) as Record<string, unknown>)
+			: null;
 	}
 }

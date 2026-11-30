@@ -35,11 +35,6 @@ type filesystemQuiescer interface {
 	Thaw() error
 }
 
-type noOpFilesystemQuiescer struct{}
-
-func (noOpFilesystemQuiescer) Freeze() error { return nil }
-func (noOpFilesystemQuiescer) Thaw() error   { return nil }
-
 type pathFilesystemQuiescer struct {
 	path             string
 	separateFromRoot bool

@@ -48,7 +48,7 @@ func (reporter *Reporter) deliverPending(ctx context.Context, placements []apicl
 	groups := groupByPlacement(readings)
 	var settled atomic.Bool
 	settled.Store(ctx.Err() == nil)
-	forEachParallel(ctx, reporter.parallelism, slices.Collect(maps.Keys(groups)), func(key placementKey) {
+	forEachParallel(ctx, sampleParallelism, slices.Collect(maps.Keys(groups)), func(key placementKey) {
 		placement, found := reportable[key]
 		for _, reading := range groups[key] {
 			if !reporter.deliver(ctx, placement, found, reading) {
@@ -114,7 +114,7 @@ func (reporter *Reporter) deliver(
 	}
 	signed, err := reporter.sign(ctx, placement, reading)
 	if err == nil {
-		err = reporter.client.Submit(ctx, signed.receipt)
+		err = submitReceipt(ctx, reporter.client, signed.receipt)
 	}
 	if err == nil {
 		return reporter.accept(ctx, reading, signed)

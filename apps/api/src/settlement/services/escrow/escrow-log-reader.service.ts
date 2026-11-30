@@ -8,10 +8,10 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ESCROW_LOG_RANGE } from '../../constants/escrow.constants';
 import type { BlockRange } from '../../utils/escrow/block-range.util';
-import { minBigInt } from '../../utils/escrow/escrow-amount.util';
 import {
 	blockCount,
 	narrowedLogRange,

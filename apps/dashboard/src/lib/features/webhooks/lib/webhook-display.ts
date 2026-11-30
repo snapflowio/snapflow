@@ -23,6 +23,7 @@ import type {
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
 import { relativeTimeLabel } from '#lib/features/organizations/lib/relative-time.ts';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 import { WEBHOOK_EVENT_TYPES, webhookEventLabel } from './webhook-events.ts';
 
 const META_SEPARATOR = ' · ';
@@ -31,7 +32,6 @@ const STATUS_CLASS_DIVISOR = 100;
 const ROOT_PATH = '/';
 const NO_RESPONSE_LABEL = '—';
 const NO_DELIVERIES_LABEL = 'no deliveries yet';
-const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_FRACTION_DIGITS = 1;
 
 export const DELIVERY_PARAM = 'delivery';

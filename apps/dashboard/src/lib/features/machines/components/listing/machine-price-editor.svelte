@@ -195,7 +195,7 @@ function confirmPublish(event: SubmitEvent): void {
 								required
 								prefix=""
 								suffix="%"
-								inputmode="numeric"
+								inputmode="decimal"
 								error={interruptibleError !== null}
 								aria-invalid={interruptibleError !== null || undefined}
 								aria-describedby={interruptibleError

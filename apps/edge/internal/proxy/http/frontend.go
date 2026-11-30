@@ -80,7 +80,7 @@ type failureMetrics struct {
 	noReadyBackend atomic.Uint64
 }
 
-func New(config Config, dependencies Dependencies, opts ...Option) (*Frontend, error) {
+func New(config Config, dependencies Dependencies) (*Frontend, error) {
 	if config.HTTPAddress == "" || dependencies.HTTPSListener == nil || dependencies.TLS == nil ||
 		(len(dependencies.TLS.Certificates) == 0 && dependencies.TLS.GetCertificate == nil) {
 		return nil, errors.New("HTTP ingress requires HTTP and HTTPS listeners and a TLS certificate")
@@ -99,7 +99,7 @@ func New(config Config, dependencies Dependencies, opts ...Option) (*Frontend, e
 	return &Frontend{
 		config:      config,
 		tls:         dependencies.TLS,
-		logger:      newOptions(opts).logger,
+		logger:      slog.Default(),
 		routes:      dependencies.Routes,
 		streams:     dependencies.Streams,
 		meter:       dependencies.Meter,

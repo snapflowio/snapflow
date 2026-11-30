@@ -12,6 +12,7 @@ import (
 	"net"
 
 	"github.com/snapflowio/edge/internal/traffic"
+	"github.com/snapflowio/tunnel-go/streamio"
 )
 
 type MeteredConn struct {
@@ -43,5 +44,5 @@ func (conn *MeteredConn) Write(payload []byte) (int, error) {
 }
 
 func (conn *MeteredConn) CloseWrite() error {
-	return CloseWrite(conn.Conn)
+	return streamio.CloseWrite(conn.Conn)
 }

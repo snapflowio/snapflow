@@ -12,6 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts';
 import type { Address } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -35,7 +36,7 @@ import {
 } from '../../queries/host-payout-schedule.query';
 import { registeringHosts } from '../../queries/payout-registrations.query';
 import { activeBlockedAt } from '../../utils/escrow/account-block.util';
-import { maxBigInt, microUsd } from '../../utils/escrow/escrow-amount.util';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { machinePayoutState } from '../../utils/payouts/effective-payout.util';
 import {

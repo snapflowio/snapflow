@@ -13,15 +13,12 @@ import { renderSnippet } from '@tanstack/svelte-table';
 import { EMPTY_CELL_PLACEHOLDER } from '#lib/components/resource/table/resource-table.ts';
 import { resourceColumnHelper } from '#lib/components/resource/table/resource-table-model.ts';
 import { addressCell } from '#lib/components/resource/table/rich-cells.ts';
-import { formatRemaining } from '#lib/features/billing/lib/escrow-terms.ts';
-import { formatCountdown } from '#lib/features/billing/lib/format.ts';
 import {
 	type PendingEscrowRow,
 	PendingWithdrawalState,
 } from '#lib/features/billing/lib/pending-escrow.ts';
 
 const COUNTDOWN_REFRESH_MILLISECONDS = 30_000;
-const MILLISECONDS_PER_SECOND = 1_000;
 const STATUS_COLUMN_GROW = 2;
 const AMOUNT_COLUMN_WIDTH = 104;
 const EXPECTED_COLUMN_WIDTH = 160;
@@ -91,7 +88,12 @@ import StatusRing from '#lib/components/ui/status/status-ring.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
 import { pendingRowStatus } from '#lib/features/billing/lib/pending-escrow.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
-import { formatDateTime } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDateTime,
+	formatDuration,
+	MILLISECONDS_PER_SECOND,
+} from '#lib/utils/format.ts';
 
 let {
 	rows,
@@ -115,7 +117,7 @@ function countdown(row: PendingEscrowRow): string | null {
 	if (!row.availableAt) return null;
 	const seconds =
 		(new Date(row.availableAt).getTime() - now) / MILLISECONDS_PER_SECOND;
-	return `unlocks in ${formatCountdown(seconds)}`;
+	return `unlocks in ${formatDuration(seconds, DurationStyle.Compact)}`;
 }
 
 function expectation(row: PendingEscrowRow): string | null {
@@ -126,7 +128,7 @@ function expectation(row: PendingEscrowRow): string | null {
 	}
 	if (delayed) return DELAYED_LABEL;
 	if (row.etaSeconds === null || row.etaSeconds === 0) return WAITING_LABEL;
-	return `~${formatRemaining(row.etaSeconds)}`;
+	return `~${formatDuration(row.etaSeconds, DurationStyle.Compact)}`;
 }
 
 function actionsFor(row: PendingEscrowRow): ResourceRowAction[] {

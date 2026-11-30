@@ -55,16 +55,6 @@ function resolveVolumeReference(
 export class VolumeService {
 	constructor(private readonly entityManager: EntityManager) {}
 
-	async findOne(volumeId: string): Promise<Volume> {
-		const volume = await this.entityManager.findOne(Volume, { id: volumeId });
-
-		if (!volume) {
-			throw new VolumeNotFoundException(volumeId);
-		}
-
-		return volume;
-	}
-
 	async findAll(
 		organizationId: string,
 		includeDeleted: boolean,

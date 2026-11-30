@@ -67,11 +67,8 @@ func CheckRemoved(err error) error {
 	return err
 }
 
-func CreateSession(ctx context.Context, client *Client, machineID string, opts ...Option) (*Session, error) {
-	if client == nil {
-		return nil, errors.New("machine session control-plane client is required")
-	}
-	logger := newOptions(opts).logger
+func CreateSession(ctx context.Context, client *Client, machineID string) (*Session, error) {
+	logger := slog.Default()
 	if strings.TrimSpace(machineID) == "" {
 		return nil, errors.New("registered machine identity is required")
 	}
@@ -153,12 +150,8 @@ func createWithRetry(
 			"error", err,
 			"retry_in", delay,
 		)
-		timer := time.NewTimer(delay)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
+		if !reconnect.Wait(ctx, delay) {
 			return nil, ctx.Err()
-		case <-timer.C:
 		}
 	}
 }

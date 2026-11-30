@@ -7,13 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-const STORED_TRUE = 'true';
-
-export const BOOLEAN_SERIALIZER = {
-	serialize: String,
-	deserialize: (stored: string) => stored === STORED_TRUE,
-};
-
 export function numberSerializer(fallback: number) {
 	return {
 		serialize: String,

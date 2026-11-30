@@ -95,14 +95,6 @@ export class MachineAssessment {
 	@Property({
 		type: 'integer',
 		columnType: 'integer',
-		fieldName: 'historicalSampleSize',
-		default: 0,
-	})
-	historicalSampleSize: number;
-
-	@Property({
-		type: 'integer',
-		columnType: 'integer',
 		fieldName: 'successfulSamples',
 		default: 0,
 	})

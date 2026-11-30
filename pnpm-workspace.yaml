@@ -90,7 +90,6 @@ catalog:
   '@types/qrcode': 1.5.6
   'qrcode': 1.5.4
   'bits-ui': 2.21.0
-  'paneforge': 1.0.2
   'remark-parse': 11.0.0
   'remark-rehype': 11.1.2
   'runed': 0.38.0
@@ -165,7 +164,6 @@ catalog:
   '@types/inquirer': 8.2.12
   '@nestjs/cli': 12.0.12
   'webpack-node-externals': 3.0.0
-  '@types/webpack-node-externals': ^3.0.4
   'react-email': 6.11.16
   '@react-email/ui': 6.11.16
   'resend': 6.38.0
@@ -192,7 +190,6 @@ catalog:
   '@nestjs/config': ^12.1.1
   '@nestjs/event-emitter': ^12.0.2
   '@nestjs/schedule': ^12.0.3
-  '@nestjs/terminus': 12.1.0
   '@nestjs/throttler': ^6.7.1
   '@socket.io/redis-emitter': ^5.1.0
   'cacheable-lookup': ^7.0.0
@@ -207,8 +204,6 @@ catalog:
   'pino-http': ^11.0.0
   'reflect-metadata': 0.2.2
   'rxjs': ^7.8.2
-  'uuid': ^14.0.3
-  'envfile': 7.1.0
   '@astrojs/check': ^0.9.12
   'cookie': 2.0.2
   'disposable-email-domains-js': 2.0.0

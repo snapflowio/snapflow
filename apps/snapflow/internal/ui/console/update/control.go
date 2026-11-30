@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,12 +37,12 @@ type controlPlaneConnection struct {
 	session  *control.Session
 }
 
-func connectControlPlane(ctx context.Context, stateDirectory string) (*controlPlaneConnection, error) {
+func connectControlPlane(ctx context.Context, stateDirectory, version string) (*controlPlaneConnection, error) {
 	identity, err := state.LoadIdentity(ctx, stateDirectory)
 	if err != nil {
 		return nil, err
 	}
-	client, err := control.NewForIdentity(identity)
+	client, err := control.NewForIdentity(identity, http.DefaultTransport, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}

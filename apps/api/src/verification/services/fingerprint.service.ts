@@ -11,15 +11,11 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { Machine } from '../../machine/entities/machine.entity';
-import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineFingerprintComponent } from '../entities/machine-fingerprint-component.entity';
 import { VerificationReviewKind } from '../enums/verification-review-kind.enum';
+import { machinesSharingFingerprints } from '../queries/fingerprint.query';
 import type { FingerprintDigest } from '../utils/inventory-digest.util';
 import { VerificationReviewService } from './verification-review.service';
-
-interface ConflictRow {
-	machineId: string;
-}
 
 @Injectable()
 export class FingerprintService {
@@ -32,7 +28,7 @@ export class FingerprintService {
 		benchmarkId: string
 	): Promise<boolean> {
 		await this.replace(manager, machineId, fingerprints);
-		const conflicting = await this.conflictingMachines(
+		const conflicting = await machinesSharingFingerprints(
 			manager,
 			machineId,
 			fingerprints
@@ -77,28 +73,5 @@ export class FingerprintService {
 			})
 		);
 		await manager.flush();
-	}
-
-	private async conflictingMachines(
-		manager: EntityManager,
-		machineId: string,
-		fingerprints: readonly FingerprintDigest[]
-	): Promise<string[]> {
-		if (fingerprints.length === 0) return [];
-		const pairs = fingerprints.map(() => '(?, ?)').join(', ');
-		const rows = await manager.execute<ConflictRow[]>(
-			`SELECT DISTINCT component."machineId" AS "machineId"
-			   FROM "machine_fingerprint_component" component
-			   JOIN "machine" machine ON machine.id = component."machineId"
-			  WHERE (component.kind, component."valueDigest") IN (${pairs})
-			    AND component."machineId" <> ?
-			    AND machine.state <> ?`,
-			[
-				...fingerprints.flatMap(({ kind, valueDigest }) => [kind, valueDigest]),
-				machineId,
-				MachineState.DECOMMISSIONED,
-			]
-		);
-		return rows.map((row) => row.machineId);
 	}
 }

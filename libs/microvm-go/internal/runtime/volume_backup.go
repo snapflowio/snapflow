@@ -22,8 +22,8 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
@@ -51,49 +51,47 @@ type volumeBackupWork struct {
 	rawPath              string
 }
 
-func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
-	return runLifecycleOperation(b, instanceID, "", lifecycle.OperationBackupVolume, func() (results []types.InstanceVolumeBackupResult, returnErr error) {
-		work, err := b.prepareVolumeBackupWork(ctx, request.Items)
-		if err != nil {
-			return nil, err
-		}
-		defer func() {
-			returnErr = errors.Join(returnErr, cleanupVolumeBackupWork(work))
-		}()
-		reservation, err := b.reserveResources(
-			ctx,
-			"volume-backup:"+instanceID,
-			requestedResources(0, 0, backupScratchGiB(work), 0),
-		)
-		if err != nil {
-			return nil, fmt.Errorf("reserve volume backup scratch space: %w", err)
-		}
-		defer reservation.Finish()
-		if err := b.snapshotInstanceVolumeSet(ctx, instanceID, work); err != nil {
-			return nil, err
-		}
+func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request types.CreateInstanceVolumeBackup) (results []types.InstanceVolumeBackupResult, returnErr error) {
+	work, err := b.prepareVolumeBackupWork(ctx, request.Items)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, cleanupVolumeBackupWork(work))
+	}()
+	reservation, err := b.reserveResources(
+		ctx,
+		"volume-backup:"+instanceID,
+		requestedResources(0, 0, backupScratchGiB(work), 0),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("reserve volume backup scratch space: %w", err)
+	}
+	defer reservation.Finish()
+	if err := b.snapshotInstanceVolumeSet(ctx, instanceID, work); err != nil {
+		return nil, err
+	}
 
-		remote := volumeartifact.NewRemote(b.transfers)
-		results = make([]types.InstanceVolumeBackupResult, 0, len(work))
-		for _, item := range work {
-			published, err := remote.PublishBackup(ctx, item.publishRequest())
-			if err != nil {
-				return nil, fmt.Errorf("publish volume %s backup: %w", item.volumeID, err)
-			}
-			results = append(results, types.InstanceVolumeBackupResult{
-				VolumeID:         item.volumeID,
-				ArtifactID:       item.artifactID,
-				BackupGeneration: item.backupGeneration,
-				VolumeBackupResult: types.VolumeBackupResult{
-					PackSizeBytes:         published.PackSizeBytes,
-					ManifestSizeBytes:     published.ManifestSizeBytes,
-					ChangedBytes:          published.ChangedBytes,
-					ReferencedArtifactIDs: published.ReferencedArtifactIDs,
-				},
-			})
+	remote := volumeartifact.NewRemote(b.transfers)
+	results = make([]types.InstanceVolumeBackupResult, 0, len(work))
+	for _, item := range work {
+		published, err := remote.PublishBackup(ctx, item.publishRequest())
+		if err != nil {
+			return nil, fmt.Errorf("publish volume %s backup: %w", item.volumeID, err)
 		}
-		return results, nil
-	})
+		results = append(results, types.InstanceVolumeBackupResult{
+			VolumeID:         item.volumeID,
+			ArtifactID:       item.artifactID,
+			BackupGeneration: item.backupGeneration,
+			VolumeBackupResult: types.VolumeBackupResult{
+				PackSizeBytes:         published.PackSizeBytes,
+				ManifestSizeBytes:     published.ManifestSizeBytes,
+				ChangedBytes:          published.ChangedBytes,
+				ReferencedArtifactIDs: published.ReferencedArtifactIDs,
+			},
+		})
+	}
+	return results, nil
 }
 
 func (item volumeBackupWork) publishRequest() volumeartifact.PublishRequest {
@@ -205,7 +203,7 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 			return err
 		}
 		defer func() {
-			returnErr = errors.Join(returnErr, wrapOptionalError("thaw guest volumes after backup snapshot", thaw()))
+			returnErr = errors.Join(returnErr, resourcecleanup.Wrap("thaw guest volumes after backup snapshot", thaw()))
 		}()
 	}
 	for _, item := range work {

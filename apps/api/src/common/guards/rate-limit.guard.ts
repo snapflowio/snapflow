@@ -27,7 +27,6 @@ import {
 } from '../decorators/throttler-scope.decorator';
 import type { BaseAuthContext } from '../types/base-auth-context.types';
 import { isEdgeAuthContext } from '../types/edge-auth-context.types';
-import { isHealthCheckAuthContext } from '../types/health-check-auth-context.types';
 import { isMachineAuthContext } from '../types/machine-auth-context.types';
 import { isOrganizationAuthContext } from '../types/organization-auth-context.types';
 import {
@@ -134,7 +133,6 @@ function authenticatedTracker(user: unknown): string | null {
 	}
 	if (isMachineAuthContext(user)) return `auth:machine:${user.machineId}`;
 	if (isEdgeAuthContext(user)) return `auth:edge:${user.edgeId}`;
-	if (isHealthCheckAuthContext(user)) return `auth:${user.role}`;
 	return null;
 }
 

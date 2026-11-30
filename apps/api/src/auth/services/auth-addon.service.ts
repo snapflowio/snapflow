@@ -12,7 +12,6 @@ import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { parseOrganizationRoles } from '@snapflow/organization-access';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
-import type { HealthCheckAuthContext } from '../../common/types/health-check-auth-context.types';
 import {
 	AUTH_CREDENTIAL_TYPES,
 	type AuthCredential,
@@ -20,8 +19,6 @@ import {
 } from '../../common/types/organization-auth-context.types';
 import { PLATFORM_PRINCIPAL_TYPE } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
-import { secretsEqual } from '../../common/utils/secret-comparison.util';
-import { TypedConfigService } from '../../config/services/typed-config.service';
 import type { Member } from '../../organization/entities/member.entity';
 import { OrganizationService } from '../../organization/services/organization.service';
 import { toCredentialPermissions } from '../../organization/utils/organization-permissions.util';
@@ -43,10 +40,8 @@ import { hasVerifiedSecondFactor } from '../utils/second-factor.util';
 
 export type AuthSessionPayload = Auth['$Infer']['Session'];
 
-type PlatformAuthContext = OrganizationAuthContext | HealthCheckAuthContext;
-
 export type AuthenticationResult =
-	| { user: PlatformAuthContext; method: 'api-key' }
+	| { user: OrganizationAuthContext; method: 'api-key' }
 	| {
 			user: OrganizationAuthContext;
 			method: 'session';
@@ -61,8 +56,7 @@ export class AuthAddonService {
 	constructor(
 		@InjectBetterAuth() private readonly auth: Auth,
 		private readonly userService: UserService,
-		private readonly organizations: OrganizationService,
-		private readonly configService: TypedConfigService
+		private readonly organizations: OrganizationService
 	) {}
 
 	async authenticate(
@@ -83,13 +77,12 @@ export class AuthAddonService {
 		}
 
 		const token = apiKeyHeader ?? bearer;
-		if (methods.has('api-key') && token) {
-			if (this.isHealthCheckKey(token)) {
-				return { method: 'api-key', user: { role: 'health-check' } };
-			}
-			if (apiKeyHeader || isApiKeyToken(token)) {
-				return this.validateApiKey(token);
-			}
+		if (
+			methods.has('api-key') &&
+			token &&
+			(apiKeyHeader || isApiKeyToken(token))
+		) {
+			return this.validateApiKey(token);
 		}
 		if (methods.has('session')) {
 			return this.getSessionAuthContext(request.headers);
@@ -124,7 +117,7 @@ export class AuthAddonService {
 
 	async authenticateApiKeyToken(
 		token: string
-	): Promise<PlatformAuthContext | null> {
+	): Promise<OrganizationAuthContext | null> {
 		return (await this.validateApiKey(token))?.user ?? null;
 	}
 
@@ -164,11 +157,6 @@ export class AuthAddonService {
 						membership.organizationId !== activeOrganizationId,
 				}
 			: null;
-	}
-
-	private isHealthCheckKey(token: string): boolean {
-		const healthCheckKey = this.configService.get('healthCheck.apiKey');
-		return healthCheckKey ? secretsEqual(healthCheckKey, token) : false;
 	}
 
 	private async validateApiKey(

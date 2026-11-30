@@ -12,12 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
-import { MicroUsd } from '../../../common/values/micro-usd.value';
-import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
-import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
-import { SandboxNotFoundException } from '../../../sandbox/exceptions/sandbox-not-found.exception';
-import { SandboxBillingState } from '../../constants/billing.constants';
 import type {
 	BillingLineItemDto,
 	BillingLineItemPageDto,
@@ -26,13 +20,10 @@ import type {
 	ExportBillingQueryDto,
 	ListBillingSandboxUsageQueryDto,
 	ListBillingUsageQueryDto,
-	SandboxBillingSummaryDto,
 } from '../../dto/billing.dto';
 import { BillingLineAdjustment } from '../../entities/billing-line-adjustment.entity';
 import { BillingLineItem } from '../../entities/billing-line-item.entity';
-import { PlacementBillingAuthorization } from '../../entities/placement-billing-authorization.entity';
 import { BillingErrorCode } from '../../enums/billing-error-code.enum';
-import { liveAccrualByPlacement } from '../../queries/live-accrual.query';
 import {
 	SandboxUsageSort,
 	SandboxUsageSortDirection,
@@ -125,25 +116,6 @@ export class BillingLineQueryService {
 		return toSandboxUsageDto(row);
 	}
 
-	async line(
-		organizationId: string,
-		lineItemId: string
-	): Promise<BillingLineItemDto> {
-		const line = await this.entityManager.findOne(BillingLineItem, {
-			id: lineItemId,
-			customerOrganizationId: organizationId,
-		});
-		if (!line)
-			throw new NotFoundException(
-				apiError(
-					BillingErrorCode.LINE_ITEM_NOT_FOUND,
-					'The billing line was not found. Check the line ID and try again.'
-				)
-			);
-		const [dto] = await this.toLineDtos([line]);
-		return dto;
-	}
-
 	async exportUsage(
 		organizationId: string,
 		input: ExportBillingQueryDto
@@ -154,43 +126,6 @@ export class BillingLineQueryService {
 			{ orderBy: NEWEST_LINES_FIRST, limit: BILLING_EXPORT_MAXIMUM_LINES }
 		);
 		return this.toLineDtos(lines);
-	}
-
-	async sandboxSummary(
-		organizationId: string,
-		sandboxId: string
-	): Promise<SandboxBillingSummaryDto> {
-		const sandbox = await this.entityManager.findOne(Sandbox, {
-			id: sandboxId,
-			organizationId,
-		});
-		if (!sandbox) throw new SandboxNotFoundException();
-		const placement = await this.entityManager.findOne(SandboxPlacement, {
-			sandboxId: sandbox.id,
-			releasedAt: null,
-		});
-		if (!placement) return { state: SandboxBillingState.PENDING };
-		const authorization = await this.entityManager.findOne(
-			PlacementBillingAuthorization,
-			{ placementId: placement.id }
-		);
-		if (!authorization) return { state: SandboxBillingState.PENDING };
-		const liveAccrual = MicroUsd.sum(
-			(
-				await liveAccrualByPlacement(
-					this.entityManager,
-					{ placementId: placement.id, endAt: null },
-					await databaseNow(this.entityManager)
-				)
-			).values()
-		);
-		return {
-			state: SandboxBillingState.ACTIVE,
-			placementId: placement.id,
-			assignmentGeneration: placement.assignmentGeneration,
-			estimatedHourlyMicroUsd: authorization.estimatedHourlyMicroUsd,
-			liveAccrualMicroUsd: liveAccrual.toString(),
-		};
 	}
 
 	private async toLineDtos(

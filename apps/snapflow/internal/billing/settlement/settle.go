@@ -147,7 +147,7 @@ func (service *Service) submitSettlement(
 	if err != nil {
 		return fmt.Errorf("prepare the settlement: %w", err)
 	}
-	settlement, err := service.control.Settle(ctx, request)
+	settlement, err := settleChannels(ctx, service.client, request)
 	if errors.Is(err, errClaimLimitReached) {
 		service.settling.claimLimitReadyAt = nextClaimEpoch(service.chainNow())
 	}
@@ -217,7 +217,7 @@ func (service *Service) plan(ctx context.Context, candidates []claimable, everyt
 func (service *Service) drainReason(ctx context.Context) settleReason {
 	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
 	defer cancel()
-	draining, err := service.control.Draining(requestContext)
+	draining, err := machineDraining(requestContext, service.client)
 	if err != nil {
 		service.log.WarnContext(ctx, "Failed to check whether the machine is draining", "error", err)
 		return ""

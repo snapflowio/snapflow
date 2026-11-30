@@ -26,28 +26,25 @@ import (
 
 const datagramsRequiredCode quic.ApplicationErrorCode = 1
 
-func Dial(
+const disabledUniStreams int64 = -1
+
+func dial(
 	ctx context.Context,
 	address string,
 	tlsConfig *tls.Config,
 	config Config,
+	http2Only bool,
 ) (*Session, error) {
-	if err := config.validate(); err != nil {
-		return nil, err
-	}
 	secured, err := clientTLSConfig(tlsConfig)
 	if err != nil {
 		return nil, err
 	}
-	if config.DialMode == DialModeHTTP2Only {
+	if http2Only {
 		return dialHTTP2Session(ctx, address, secured, config)
 	}
 	connection, err := quic.DialAddr(ctx, address, secured, quicConfig(config))
 	if err != nil {
 		quicErr := fmt.Errorf("dial edge QUIC session: %w", err)
-		if config.DialMode == DialModeQUICOnly {
-			return nil, quicErr
-		}
 		session, http2Err := dialHTTP2Session(ctx, address, secured, config)
 		if http2Err != nil {
 			return nil, errors.Join(quicErr, http2Err)
@@ -60,7 +57,7 @@ func Dial(
 			connection.CloseWithError(datagramsRequiredCode, "QUIC datagrams required"),
 		)
 	}
-	return newQUICSession(connection, config), nil
+	return newQUICSession(connection), nil
 }
 
 func dialHTTP2Session(
@@ -73,23 +70,17 @@ func dialHTTP2Session(
 	if err != nil {
 		return nil, fmt.Errorf("dial edge HTTP/2 session: %w", err)
 	}
-	return newHTTP2Session(carrier, config), nil
+	return newHTTP2Session(carrier), nil
 }
 
-func Wrap(connection *quic.Conn, config Config) (*Session, error) {
-	if connection == nil {
-		return nil, errors.New("QUIC connection is required")
-	}
-	if err := config.validate(); err != nil {
-		return nil, err
-	}
+func wrapQUIC(connection *quic.Conn) (*Session, error) {
 	if !supportsDatagrams(connection) {
 		return nil, errors.New("peer did not negotiate QUIC datagram support")
 	}
-	return newQUICSession(connection, config), nil
+	return newQUICSession(connection), nil
 }
 
-func ServerTLSConfig(source *tls.Config) (*tls.Config, error) {
+func serverTLSConfig(source *tls.Config) (*tls.Config, error) {
 	if source == nil ||
 		(len(source.Certificates) == 0 && source.GetCertificate == nil) {
 		return nil, errors.New("server TLS certificate is required")
@@ -115,15 +106,15 @@ func clientTLSConfig(source *tls.Config) (*tls.Config, error) {
 
 func quicConfig(config Config) *quic.Config {
 	return &quic.Config{
-		HandshakeIdleTimeout:           config.HandshakeTimeout,
-		MaxIdleTimeout:                 config.MaxIdleTimeout,
-		KeepAlivePeriod:                config.KeepAlivePeriod,
-		InitialStreamReceiveWindow:     config.InitialStreamReceiveWindow,
-		MaxStreamReceiveWindow:         config.MaxStreamReceiveWindow,
-		InitialConnectionReceiveWindow: config.InitialConnectionReceiveWindow,
-		MaxConnectionReceiveWindow:     config.MaxConnectionReceiveWindow,
+		HandshakeIdleTimeout:           handshakeTimeout,
+		MaxIdleTimeout:                 maxIdleTimeout,
+		KeepAlivePeriod:                keepAlivePeriod,
+		InitialStreamReceiveWindow:     initialStreamReceiveWindow,
+		MaxStreamReceiveWindow:         maxStreamReceiveWindow,
+		InitialConnectionReceiveWindow: initialConnectionReceiveWindow,
+		MaxConnectionReceiveWindow:     maxConnectionReceiveWindow,
 		MaxIncomingStreams:             config.MaxIncomingStreams,
-		MaxIncomingUniStreams:          -1,
+		MaxIncomingUniStreams:          disabledUniStreams,
 		EnableDatagrams:                true,
 	}
 }

@@ -57,7 +57,6 @@ import { EscrowAttributionService } from './services/escrow/escrow-attribution.s
 import { EscrowIngestionService } from './services/escrow/escrow-ingestion.service';
 import { EscrowLedgerService } from './services/escrow/escrow-ledger.service';
 import { EscrowPendingService } from './services/escrow/escrow-pending.service';
-import { EscrowPolicyService } from './services/escrow/escrow-policy.service';
 import { EscrowProjectionService } from './services/escrow/escrow-projection.service';
 import { HostEarningsService } from './services/payouts/host-earnings.service';
 import { HostPayoutHistoryService } from './services/payouts/host-payout-history.service';
@@ -139,7 +138,6 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		EscrowIngestionService,
 		EscrowLedgerService,
 		EscrowPendingService,
-		EscrowPolicyService,
 		EscrowProjectionService,
 		HostEarningsService,
 		HostPayoutHistoryService,
@@ -172,7 +170,6 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		SettlementSignerModule,
 		EscrowAttributionService,
 		EscrowIngestionService,
-		EscrowPolicyService,
 		HostPayoutRegistrationService,
 		HostSettlementChainService,
 		HostSettlementOutcomeService,

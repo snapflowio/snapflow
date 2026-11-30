@@ -24,17 +24,13 @@ import {
 } from './consent-store.js';
 
 export type { AnalyticsConfig } from './analytics.js';
-export {
-	type ConsentState,
-	openConsentSettings,
-	readConsent,
-} from './consent-store.js';
+export { openConsentSettings } from './consent-store.js';
 
-export interface ConsentOptions {
+interface ConsentOptions {
 	readonly analytics?: AnalyticsConfig | undefined;
 }
 
-export const CONSENT_SETTINGS_ATTRIBUTE = 'data-consent-settings';
+const CONSENT_SETTINGS_ATTRIBUTE = 'data-consent-settings';
 
 let mounted = false;
 

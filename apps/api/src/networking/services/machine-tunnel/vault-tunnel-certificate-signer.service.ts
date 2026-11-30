@@ -18,7 +18,6 @@ import {
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { TUNNEL_CERTIFICATE_AUTHORITY } from '../../constants/machine-tunnel.constants';
 import type {
-	TunnelCertificateSigner,
 	TunnelCertificateSigningRequest,
 	TunnelCertificateSigningResult,
 } from '../../types/tunnel-certificate-signer.types';
@@ -39,7 +38,7 @@ const vaultSigningResponseSchema = z.object({
 type VaultSigningResponse = z.infer<typeof vaultSigningResponseSchema>;
 
 @Injectable()
-export class VaultTunnelCertificateSigner implements TunnelCertificateSigner {
+export class VaultTunnelCertificateSigner {
 	constructor(private readonly config: TypedConfigService) {}
 
 	async sign(

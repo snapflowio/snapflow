@@ -50,19 +50,18 @@ type http2StreamHeader struct {
 }
 
 type http2Carrier struct {
-	mux              *yamux.Session
-	pipe             *meteredPipe
-	sessionContext   context.Context
-	cancel           context.CancelFunc
-	client           bool
-	maxDatagramBytes int
-	datagramOnce     sync.Once
-	datagram         Stream
-	datagramErr      error
-	datagramSend     sync.Mutex
-	closeOnce        sync.Once
-	closeErr         error
-	tls              tls.ConnectionState
+	mux            *yamux.Session
+	pipe           *meteredPipe
+	sessionContext context.Context
+	cancel         context.CancelFunc
+	client         bool
+	datagramOnce   sync.Once
+	datagram       Stream
+	datagramErr    error
+	datagramSend   sync.Mutex
+	closeOnce      sync.Once
+	closeErr       error
+	tls            tls.ConnectionState
 }
 
 type meteredPipe struct {
@@ -131,7 +130,7 @@ func newHTTP2Carrier(
 	ctx, cancel := context.WithCancel(parent)
 	result := &http2Carrier{
 		mux: session, pipe: metered, sessionContext: ctx, cancel: cancel,
-		client: client, maxDatagramBytes: config.MaxDatagramBytes, tls: tlsState,
+		client: client, tls: tlsState,
 	}
 	go func() {
 		select {
@@ -147,12 +146,12 @@ func newYamuxConfig(client bool, config Config) *yamux.Config {
 	yamuxConfig := yamux.DefaultConfig()
 	yamuxConfig.AcceptBacklog = int(min(config.MaxIncomingStreams, http2MaximumAcceptBacklog))
 	yamuxConfig.EnableKeepAlive = true
-	yamuxConfig.KeepAliveInterval = config.KeepAlivePeriod
-	yamuxConfig.MeasureRTTInterval = config.KeepAlivePeriod
-	yamuxConfig.ConnectionWriteTimeout = config.OpenStreamTimeout
+	yamuxConfig.KeepAliveInterval = keepAlivePeriod
+	yamuxConfig.MeasureRTTInterval = keepAlivePeriod
+	yamuxConfig.ConnectionWriteTimeout = handshakeTimeout
 	yamuxConfig.LogOutput = io.Discard
-	yamuxConfig.InitialStreamWindowSize = uint32(min(config.InitialStreamReceiveWindow, uint64(math.MaxUint32)))
-	yamuxConfig.MaxStreamWindowSize = uint32(min(config.MaxStreamReceiveWindow, uint64(math.MaxUint32)))
+	yamuxConfig.InitialStreamWindowSize = initialStreamReceiveWindow
+	yamuxConfig.MaxStreamWindowSize = maxStreamReceiveWindow
 	yamuxConfig.MaxMessageSize = http2MaximumMessageBytes
 	yamuxConfig.MaxIncomingStreams = http2ServerIncomingStreams
 	if client {
@@ -221,7 +220,7 @@ func (carrier *http2Carrier) receiveDatagram(ctx context.Context) ([]byte, error
 		return nil, fmt.Errorf("read HTTP/2 datagram size: %w", err)
 	}
 	frameSize := int(binary.BigEndian.Uint16(size[:]))
-	if frameSize < 1 || frameSize > carrier.maxDatagramBytes {
+	if frameSize < 1 || frameSize > maxDatagramFrameBytes {
 		return nil, fmt.Errorf("HTTP/2 datagram frame has invalid size %d", frameSize)
 	}
 	frame := make([]byte, frameSize)

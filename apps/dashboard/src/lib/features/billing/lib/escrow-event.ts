@@ -171,18 +171,6 @@ export function escrowEventSigned(
 	return DIRECTIONS[party][event.kind] === Direction.In;
 }
 
-export function escrowEventSignedAmount(
-	event: EscrowEvent,
-	party: SettlementParty
-): string | null {
-	const amount = escrowEventSignedMicroUsd(event, party);
-	if (amount === null) return null;
-	const sign = escrowEventSigned(event, party) ? '+' : '';
-	return amount < 0n
-		? `-${formatUsd((-amount).toString())}`
-		: `${sign}${formatUsd(amount.toString())}`;
-}
-
 export function escrowEventReverted(event: EscrowEvent): boolean {
 	return event.kind === EscrowEventKind.WithdrawalCancelled;
 }
@@ -299,16 +287,4 @@ export function escrowEventDetail(event: EscrowEvent): string | null {
 
 export function escrowEventChannelId(event: EscrowEvent): string | undefined {
 	return argument(event, 'channelId');
-}
-
-export function escrowEventReference(event: EscrowEvent): string | undefined {
-	return escrowEventChannelId(event) ?? argument(event, 'signer');
-}
-
-const MONTH_DIGITS = 2;
-
-export function escrowEventMonth(event: EscrowEvent): string {
-	const date = new Date(event.blockTimestamp);
-	const month = String(date.getUTCMonth() + 1).padStart(MONTH_DIGITS, '0');
-	return `${date.getUTCFullYear()}-${month}`;
 }

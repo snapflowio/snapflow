@@ -27,8 +27,7 @@ const (
 	signPath            = "/v1/pki/sign/snapflow-tunnel-origin"
 	loginRole           = "snapflow-origin"
 	tokenHeader         = "X-Vault-Token"
-	proxyRequestHeader  = "X-Vault-Request"
-	proxyRequestValue   = "true"
+	contentTypeHeader   = "Content-Type"
 	certificateFormat   = "pem"
 	requestTimeout      = 15 * time.Second
 	maxResponseBytes    = 1 << 20
@@ -38,7 +37,6 @@ const (
 
 type Client struct {
 	address   string
-	auth      config.OpenBaoAuth
 	tokenFile string
 	http      *http.Client
 }
@@ -46,7 +44,6 @@ type Client struct {
 func New(settings config.Config) *Client {
 	return &Client{
 		address:   settings.OpenBaoAddress,
-		auth:      settings.OpenBaoAuth,
 		tokenFile: settings.OpenBaoTokenFile,
 		http:      &http.Client{Timeout: requestTimeout},
 	}
@@ -92,9 +89,6 @@ func (client *Client) Sign(ctx context.Context, csr, identityURI string, ttl tim
 }
 
 func (client *Client) token(ctx context.Context) (string, error) {
-	if client.auth == config.OpenBaoAuthProxy {
-		return "", nil
-	}
 	jwt, err := os.ReadFile(client.tokenFile)
 	if err != nil {
 		return "", fmt.Errorf("read the service account token: %w", err)
@@ -121,8 +115,7 @@ func (client *Client) post(ctx context.Context, path, token string, body, destin
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}
-	request.Header.Set("Content-Type", jsonContentType)
-	request.Header.Set(proxyRequestHeader, proxyRequestValue)
+	request.Header.Set(contentTypeHeader, jsonContentType)
 	if token != "" {
 		request.Header.Set(tokenHeader, token)
 	}

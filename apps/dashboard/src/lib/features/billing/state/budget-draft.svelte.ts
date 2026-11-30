@@ -11,11 +11,10 @@ import type {
 	BillingBudgetDto,
 	UpdateBillingBudgetDto,
 } from '@snapflow/api-client';
+import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 export type BudgetMode = UpdateBillingBudgetDto['mode'];
-
-const BASIS_POINTS_PER_PERCENT = 100;
 
 interface BudgetValues {
 	monthly: string;

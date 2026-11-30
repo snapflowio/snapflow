@@ -19,19 +19,7 @@ import (
 )
 
 func (daemon *Daemon) prepareSSHGateway(ctx context.Context, prepared *services) error {
-	if !daemon.cfg.SSH.Enabled {
-		daemon.logger.Info("Internal SSH gateway is disabled in Snapflow configuration")
-		return nil
-	}
-	accessControl, err := sshgateway.NewControlPlane(daemon.client)
-	if err != nil {
-		return fmt.Errorf("initialize SSH access control: %w", err)
-	}
-	gateway, err := sshgateway.New(
-		sshgateway.Config{Port: daemon.cfg.SSH.Port, HostKeyFile: daemon.cfg.SSH.HostKeyFile},
-		sshgateway.Dependencies{Runtime: prepared.runtime, Access: accessControl},
-		sshgateway.WithLogger(daemon.logger),
-	)
+	gateway, err := sshgateway.New(daemon.cfg.SSH.HostKeyFile, prepared.runtime, daemon.client)
 	if err != nil {
 		return fmt.Errorf("configure SSH gateway: %w", err)
 	}
@@ -53,24 +41,13 @@ func (daemon *Daemon) prepareTunnels(
 	if err != nil {
 		return fmt.Errorf("parse registered machine identity: %w", err)
 	}
-	tunnelControl, err := tunnel.NewControlPlane(daemon.client)
-	if err != nil {
-		return fmt.Errorf("initialize machine tunnel control: %w", err)
-	}
-	prepared.desiredState, err = control.NewDesiredState(daemon.client, control.WithLogger(daemon.logger))
-	if err != nil {
-		return err
-	}
-	deps := tunnel.ManagerDependencies{
-		Runtime: prepared.runtime, Control: tunnelControl, DesiredState: prepared.desiredState, BuildLogs: prepared.buildLogs,
-	}
-	if prepared.sshGateway != nil {
-		deps.SSHGateway = prepared.sshGateway
-	}
+	prepared.desiredState = control.NewDesiredState(daemon.client)
 	manager, err := tunnel.NewManager(
 		tunnel.ManagerConfig{Session: ready.session.Credentials(), MachineID: machineID},
-		deps,
-		tunnel.WithLogger(daemon.logger),
+		tunnel.ManagerDependencies{
+			Runtime: prepared.runtime, Client: daemon.client, DesiredState: prepared.desiredState,
+			BuildLogs: prepared.buildLogs, SSHGateway: prepared.sshGateway,
+		},
 	)
 	if err != nil {
 		return fmt.Errorf("initialize outbound machine tunnels: %w", err)
@@ -87,22 +64,12 @@ func (daemon *Daemon) prepareTunnels(
 }
 
 func (daemon *Daemon) prepareAPI(ctx context.Context, ready *foundation, prepared *services) error {
-	server, err := localapi.New(
-		localapi.Config{
-			Port:    daemon.cfg.API.Port,
-			Version: daemon.options.version,
-		},
-		localapi.Dependencies{
-			ConnectionToken: ready.policy.ConnectionToken,
-			Metrics:         prepared.metrics,
-			Registry:        prepared.registry,
-			Runtime:         prepared.runtime,
-		},
-		localapi.WithLogger(daemon.logger),
-	)
-	if err != nil {
-		return err
-	}
+	server := localapi.New(daemon.version, localapi.Dependencies{
+		ConnectionToken: ready.policy.ConnectionToken,
+		Metrics:         prepared.metrics,
+		Registry:        prepared.registry,
+		Runtime:         prepared.runtime,
+	})
 	if err := server.Prepare(ctx); err != nil {
 		return err
 	}

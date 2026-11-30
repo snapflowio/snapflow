@@ -15,6 +15,12 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 )
 
+const (
+	templateCacheEntries = 64
+	templateCacheBytes   = 128 << 30
+	templateBuildLimit   = 4
+)
+
 func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, prepared *services) error {
 	runtimeConfig := daemon.cfg.Runtime
 	buildLogs, err := telemetry.NewBuildLogStore(runtimeConfig.DataDirectory)
@@ -29,10 +35,10 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		DesktopEnabled:       ready.policy.DesktopEnabled,
 		SerialConsoleEnabled: ready.policy.SerialConsoleEnabled,
 		HostServicePorts:     runtimeConfig.HostServicePorts,
-		TemplateCacheEntries: runtimeConfig.Cache.MaximumEntries,
-		TemplateCacheBytes:   runtimeConfig.Cache.MaximumBytes,
-		TemplateMaxUnusedAge: runtimeConfig.Cache.MaximumUnusedAge,
-		TemplateBuildLimit:   runtimeConfig.Build.Parallelism,
+		TemplateCacheEntries: templateCacheEntries,
+		TemplateCacheBytes:   templateCacheBytes,
+		TemplateMaxUnusedAge: runtimeConfig.TemplateMaxUnusedAge,
+		TemplateBuildLimit:   templateBuildLimit,
 		Offer: microvm.Offer{
 			CPUVCPUs: runtimeConfig.OfferedVCPUs, MemoryGiB: runtimeConfig.OfferedMemoryGiB, DiskGiB: runtimeConfig.OfferedDiskGiB,
 		},
@@ -49,19 +55,6 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 	if err := daemon.bindHostNetwork(ctx, engine.Runtime); err != nil {
 		return err
 	}
-	metrics, err := telemetry.NewCollector(
-		telemetry.CollectorConfig{
-			DataDir:                            runtimeConfig.DataDirectory,
-			WindowSize:                         daemon.cfg.Metrics.WindowSize,
-			CPUUsageSnapshotInterval:           daemon.cfg.Metrics.CPUUsageInterval,
-			AllocatedResourcesSnapshotInterval: daemon.cfg.Metrics.AllocatedResourcesInterval,
-		},
-		prepared.runtime,
-		telemetry.WithLogger(daemon.logger),
-	)
-	if err != nil {
-		return fmt.Errorf("initialize host metrics: %w", err)
-	}
-	prepared.metrics = metrics
+	prepared.metrics = telemetry.NewCollector(runtimeConfig.DataDirectory, prepared.runtime)
 	return nil
 }

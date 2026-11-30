@@ -27,14 +27,13 @@ import (
 const (
 	LevelEnvironmentVariable = "SNAPFLOW_LOG_LEVEL"
 	consoleTimeFormat        = "2006-01-02T15:04:05.000Z07:00"
+	warningLevelAlias        = "warning"
 )
 
 type Options struct {
-	Level     slog.Leveler
-	Writer    io.Writer
-	JSON      bool
-	AddSource bool
-	NoColor   bool
+	Level   slog.Leveler
+	Writer  io.Writer
+	NoColor bool
 }
 
 func New(options Options) *slog.Logger {
@@ -46,14 +45,7 @@ func NewHandler(options Options) slog.Handler {
 	if writer == nil {
 		writer = os.Stderr
 	}
-	if options.JSON {
-		return slog.NewJSONHandler(writer, &slog.HandlerOptions{
-			AddSource: options.AddSource,
-			Level:     options.Level,
-		})
-	}
 	return tint.NewTextHandler(writer, &tint.Options{
-		AddSource:   options.AddSource,
 		Level:       options.Level,
 		NoColor:     options.NoColor,
 		TimeFormat:  consoleTimeFormat,
@@ -66,25 +58,12 @@ func EnvironmentLevel(fallback slog.Level) (slog.Level, error) {
 	if value == "" {
 		return fallback, nil
 	}
-	level, err := ParseLevel(value)
-	if err != nil {
-		return fallback, fmt.Errorf("%s: %w", LevelEnvironmentVariable, err)
+	if strings.EqualFold(value, warningLevelAlias) {
+		value = slog.LevelWarn.String()
 	}
-	return level, nil
-}
-
-func ParseLevel(value string) (slog.Level, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return slog.LevelInfo, nil
-	}
-	if strings.EqualFold(value, "warning") {
-		value = "WARN"
-	}
-
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(value)); err != nil {
-		return slog.LevelInfo, fmt.Errorf("parse log level %q: %w", value, err)
+		return fallback, fmt.Errorf("%s: parse log level %q: %w", LevelEnvironmentVariable, value, err)
 	}
 	return level, nil
 }

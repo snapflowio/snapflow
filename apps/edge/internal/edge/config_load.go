@@ -36,7 +36,6 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 		Site:  strings.TrimSpace(os.Getenv(OriginSiteEnvironmentVariable)),
 		Hosts: passthrough.ParseHosts(os.Getenv(OriginHostsEnvironmentVariable)),
 	}
-	result.Tunnel.OriginSite = result.Origin.Site
 	if err := result.Validate(); err != nil {
 		return Config{}, err
 	}
@@ -44,5 +43,5 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 }
 
 func normalizedURL(value string) string {
-	return strings.TrimRight(strings.TrimSpace(value), "/")
+	return strings.TrimRight(strings.TrimSpace(value), pathSeparator)
 }

@@ -12,10 +12,12 @@ import {
 	Entity,
 	Enum,
 	Index,
+	ManyToOne,
 	PrimaryKey,
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { Machine } from '../../machine/entities/machine.entity';
 import { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
 import { SnapshotMachineState } from '../enums/snapshot-machine-state.enum';
 
@@ -44,10 +46,14 @@ export class SnapshotMachine {
 	})
 	id: string;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'machineId',
 		columnType: 'uuid',
-		fieldName: 'machineId',
+		deleteRule: 'cascade',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_snapshot_machine_machine',
 	})
 	machineId: string;
 

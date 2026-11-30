@@ -17,7 +17,6 @@ package control
 import (
 	"crypto/ed25519"
 	"crypto/subtle"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -30,7 +29,6 @@ import (
 )
 
 type Server struct {
-	sessions         SessionResetter
 	config           *guestconfig.Store
 	secretPaths      secretEnvironmentPaths
 	workloadMu       sync.Mutex
@@ -47,18 +45,6 @@ type Server struct {
 	credentialRoot   string
 }
 
-type ServerOption func(*Server) error
-
-func withFilesystemQuiescer(quiescer filesystemQuiescer) ServerOption {
-	return func(server *Server) error {
-		if quiescer == nil {
-			return errors.New("filesystem quiescer is required")
-		}
-		server.filesystem = quiescer
-		return nil
-	}
-}
-
 type secretEnvironmentPaths struct {
 	pending string
 	applied string
@@ -73,10 +59,7 @@ func defaultSecretEnvironmentPaths() secretEnvironmentPaths {
 	}
 }
 
-func NewServer(sessions SessionResetter, config *guestconfig.Store, options ...ServerOption) (*Server, error) {
-	if sessions == nil {
-		return nil, fmt.Errorf("session resetter is required")
-	}
+func NewServer(config *guestconfig.Store) (*Server, error) {
 	if config == nil {
 		return nil, fmt.Errorf("guest init config store is required")
 	}
@@ -88,26 +71,16 @@ func NewServer(sessions SessionResetter, config *guestconfig.Store, options ...S
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{
+	return &Server{
 		buildDigest:     buildDigest,
-		sessions:        sessions,
 		config:          config,
 		secretPaths:     defaultSecretEnvironmentPaths(),
-		filesystem:      noOpFilesystemQuiescer{},
+		filesystem:      newRootFilesystemQuiescer(),
 		guestSessions:   make(map[string]guestSession),
 		guestPublicKey:  publicKey,
 		guestPrivateKey: privateKey,
 		credentialRoot:  guest.ServiceCredentialRoot,
-	}
-	for index, option := range options {
-		if option == nil {
-			return nil, fmt.Errorf("control server option %d is nil", index)
-		}
-		if err := option(server); err != nil {
-			return nil, fmt.Errorf("apply control server option %d: %w", index, err)
-		}
-	}
-	return server, nil
+	}, nil
 }
 
 func (s *Server) Handler() http.Handler {
@@ -126,7 +99,6 @@ func (s *Server) Handler() http.Handler {
 	e.POST(HostsApplyPath, s.applyHosts)
 	e.POST(VolumesFreezePath, s.freezeVolumes)
 	e.POST(VolumesThawPath, s.thawVolumes)
-	e.POST(HealthExecPath, s.execHealth)
 	e.GET(TelemetryPath, s.telemetry)
 	return e
 }

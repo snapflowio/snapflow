@@ -22,8 +22,4 @@ spec:
 {{ include "snapflow.probe" (dict "root" $root "component" "snapshot-manager" "name" "snapflow-registry" "job" "snapflow-registry" "module" .Values.probes.modules.registry "url" (printf "%s/v2/" (include "snapflow.https" (dict "root" $root "key" "registry"))) "labels" (dict "service" "registry")) }}
 ---
 {{ include "snapflow.alertRules" (dict "root" $root "component" "snapshot-manager") }}
-{{- with (include "snapflow.podDisruptionBudget" (dict "root" $root "component" "snapshot-manager" "replicas" .Values.snapshotManager.replicas)) }}
----
-{{ . }}
-{{- end }}
 {{- end }}

@@ -8,15 +8,14 @@
 package state
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const jsonIndent = "  "
@@ -32,23 +31,10 @@ func ReadJSONFile(path string, limit int, value any) (bool, error) {
 	if len(payload) > limit {
 		return false, fmt.Errorf("the file exceeds its %d byte limit", limit)
 	}
-	if err := DecodeStrictJSON(payload, value); err != nil {
-		return false, err
+	if err := canonicaljson.DecodeStrict(payload, value); err != nil {
+		return false, fmt.Errorf("decode: %w", err)
 	}
 	return true, nil
-}
-
-func DecodeStrictJSON(payload []byte, value any) error {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(value); err != nil {
-		return fmt.Errorf("decode: %w", err)
-	}
-	var trailing json.RawMessage
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return errors.New("the payload contains trailing JSON")
-	}
-	return nil
 }
 
 func WriteJSONFile(path string, value any, directoryMode, fileMode os.FileMode) error {

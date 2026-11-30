@@ -9,8 +9,6 @@
 
 import {
 	type GpuType,
-	ListingState,
-	ListingVisibility,
 	MachineCategory,
 	MachineTier,
 	MachineUnavailableReason,
@@ -78,17 +76,6 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.Offline]: 'Offline',
 	[MachineUnavailableReason.Paused]: 'Paused',
 	[MachineUnavailableReason.ExposureLimited]: 'At its exposure limit',
-};
-
-export const LISTING_STATE_LABELS: Record<ListingState, string> = {
-	[ListingState.Draft]: 'Draft',
-	[ListingState.Listed]: 'Listed',
-	[ListingState.Paused]: 'Paused',
-};
-
-export const LISTING_VISIBILITY_LABELS: Record<ListingVisibility, string> = {
-	[ListingVisibility.Private]: 'Private',
-	[ListingVisibility.Public]: 'Public',
 };
 
 export function tierBadgeVariant(tier: MachineTier): BadgeProps['variant'] {

@@ -25,10 +25,13 @@ import {
 	availableBreakdown,
 	hasMicroUsd,
 } from '#lib/features/billing/lib/escrow-balance.ts';
-import { formatRemaining } from '#lib/features/billing/lib/escrow-terms.ts';
 import { WELL_FOOTER_LINK_CLASS } from '#lib/features/billing/lib/well-footer-link.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
-import { formatDate } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDate,
+	formatDuration,
+} from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 import AskBillingManager from '../ask-billing-manager.svelte';
 
@@ -74,7 +77,7 @@ const withdrawingLine = $derived.by(() => {
 	if (remaining === 0) return `${amount} withdrawing, ready to complete`;
 	return remaining === null
 		? `${amount} withdrawing`
-		: `${amount} withdrawing, unlocks in ${formatRemaining(remaining)}`;
+		: `${amount} withdrawing, unlocks in ${formatDuration(remaining, DurationStyle.Long)}`;
 });
 const frozenLine = $derived.by(() => {
 	if (!hasMicroUsd(account.frozenMicroUsd)) return null;

@@ -45,10 +45,6 @@ export function isOrganizationResource(
 	return Object.hasOwn(ORGANIZATION_STATEMENT, resource);
 }
 
-export const ORGANIZATION_RESOURCES = Object.keys(
-	ORGANIZATION_STATEMENT
-).filter(isOrganizationResource);
-
 export function resourceLabel(resource: string): string {
 	return isOrganizationResource(resource)
 		? ORGANIZATION_RESOURCE_LABEL[resource]

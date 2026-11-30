@@ -70,7 +70,7 @@ type Router struct {
 	counters    counters
 }
 
-func New(address string, config Config, dependencies Dependencies, opts ...Option) (*Router, error) {
+func New(address string, config Config, dependencies Dependencies) (*Router, error) {
 	if err := config.Validate(); err != nil {
 		return nil, fmt.Errorf("origin passthrough: %w", err)
 	}
@@ -92,7 +92,7 @@ func New(address string, config Config, dependencies Dependencies, opts ...Optio
 		admission:   dependencies.Admission,
 		fallback:    newFallbackListener(resolved),
 		classifying: make(chan struct{}, maxClassifyingSessions),
-		logger:      newOptions(opts).logger,
+		logger:      slog.Default(),
 	}, nil
 }
 

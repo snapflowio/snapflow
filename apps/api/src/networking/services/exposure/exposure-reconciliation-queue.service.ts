@@ -23,6 +23,10 @@ import {
 } from '../../constants/networking.constants';
 import { NetworkingEvents } from '../../constants/networking-events.constants';
 import { ExposureReconciliation } from '../../entities/exposure-reconciliation.entity';
+import {
+	enqueueUnmaterializedExposures,
+	upsertExposureReconciliation,
+} from '../../queries/exposure-reconciliation.query';
 import { lockExposures } from '../../utils/network-lock.util';
 
 export interface ExposureReconciliationClaim {
@@ -42,42 +46,14 @@ export class ExposureReconciliationQueueService {
 	async enqueue(
 		manager: EntityManager,
 		exposureId: string,
-		requestedGeneration: number
+		requestedGeneration: number,
+		preserveClaim = false
 	): Promise<void> {
-		await manager.execute(
-			`INSERT INTO "sandbox_exposure_reconciliation"
-				("exposureId", "requestedGeneration", "attempt", "availableAt", "claimToken", "claimExpiresAt", "lastError")
-			 VALUES (?, ?, 0, transaction_timestamp(), NULL, NULL, NULL)
-			 ON CONFLICT ("exposureId") DO UPDATE SET
-				"requestedGeneration" = GREATEST("sandbox_exposure_reconciliation"."requestedGeneration", EXCLUDED."requestedGeneration"),
-				"attempt" = 0,
-				"availableAt" = transaction_timestamp(),
-				"claimToken" = NULL,
-				"claimExpiresAt" = NULL,
-				"lastError" = NULL,
-				"updatedAt" = transaction_timestamp()`,
-			[exposureId, requestedGeneration]
-		);
-		this.requestReconciliation(manager);
-	}
-
-	async wake(
-		manager: EntityManager,
-		exposureId: string,
-		requestedGeneration: number
-	): Promise<void> {
-		await manager.execute(
-			`INSERT INTO "sandbox_exposure_reconciliation"
-				("exposureId", "requestedGeneration", "attempt", "availableAt", "claimToken", "claimExpiresAt", "lastError")
-			 VALUES (?, ?, 0, transaction_timestamp(), NULL, NULL, NULL)
-			 ON CONFLICT ("exposureId") DO UPDATE SET
-				"requestedGeneration" = GREATEST("sandbox_exposure_reconciliation"."requestedGeneration", EXCLUDED."requestedGeneration"),
-				"attempt" = 0,
-				"availableAt" = transaction_timestamp(),
-				"lastError" = NULL,
-				"updatedAt" = transaction_timestamp()
-			 WHERE "sandbox_exposure_reconciliation"."claimToken" IS NULL`,
-			[exposureId, requestedGeneration]
+		await upsertExposureReconciliation(
+			manager,
+			exposureId,
+			requestedGeneration,
+			preserveClaim
 		);
 		this.requestReconciliation(manager);
 	}
@@ -188,40 +164,7 @@ export class ExposureReconciliationQueueService {
 	}
 
 	async enqueueUnmaterialized(): Promise<void> {
-		await this.entityManager.execute(
-			`INSERT INTO "sandbox_exposure_reconciliation"
-				("exposureId", "requestedGeneration", "attempt", "availableAt", "claimToken", "claimExpiresAt", "lastError")
-				 SELECT exposure."id", exposure."generation", 0, transaction_timestamp(), NULL, NULL, NULL
-				 FROM "sandbox_exposure" exposure
-				 WHERE (exposure."desiredState" <> 'deleted' OR exposure."observedState" <> 'deleted')
-				 AND NOT EXISTS (
-				SELECT 1 FROM "sandbox_exposure_reconciliation" work
-				WHERE work."exposureId" = exposure."id"
-			 )
-			 AND (
-				exposure."desiredState" = 'deleting'
-				OR NOT EXISTS (
-					SELECT 1 FROM "sandbox_exposure_backend" backend
-					WHERE backend."exposureId" = exposure."id"
-					  AND backend."exposureGeneration" = exposure."generation"
-					  AND backend."state" IN ('pending', 'active')
-					  AND backend."leaseExpiresAt" > transaction_timestamp() + (? * interval '1 millisecond')
-					  AND backend."machineSessionGeneration" = (
-						SELECT machine."sessionGeneration"
-						FROM "machine" machine
-						WHERE machine."id" = backend."machineId"
-					  )
-				)
-				OR EXISTS (
-					SELECT 1 FROM "sandbox_exposure_backend" draining
-					WHERE draining."exposureId" = exposure."id"
-					  AND draining."state" = 'draining'
-					  AND draining."drainDeadline" <= transaction_timestamp()
-				)
-			 )
-			 ON CONFLICT ("exposureId") DO NOTHING`,
-			[NETWORKING_RECONCILIATION.backendLeaseDurationMilliseconds / 2]
-		);
+		await enqueueUnmaterializedExposures(this.entityManager);
 	}
 
 	private truncatedError(error: unknown): string {

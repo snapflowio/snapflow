@@ -13,7 +13,6 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -82,5 +81,5 @@ func systemService(selection cli.ProfileFlags) (*local.ServiceManager, error) {
 	if profile == config.Development {
 		return nil, cli.Fail(cli.ExitConfigurationError, errors.New(text.DevelopmentService), text.DevelopmentHint)
 	}
-	return local.NewServiceManager(local.ServiceManagerConfig{Commands: local.ExecCommandRunner{}, Systemd: systemd.Bus{}, Profile: profile})
+	return local.NewServiceManager(profile)
 }

@@ -23,6 +23,7 @@ import {
 	type PublicClient,
 } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
@@ -47,7 +48,6 @@ import {
 	unprocessedDeposits,
 } from '../../queries/unprocessed-deposits.query';
 import type { EscrowIdentity } from '../../types/escrow.types';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { EscrowLogReaderService } from './escrow-log-reader.service';

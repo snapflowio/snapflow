@@ -28,6 +28,7 @@ import (
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
@@ -286,10 +287,7 @@ func removeRuntimeSocketPath(path string) error {
 	if strings.TrimSpace(path) == "" {
 		return nil
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	return resourcecleanup.Remove(path, "runtime socket")
 }
 
 func (b *Backend) releaseNetwork(ctx context.Context, metadata state.InstanceMetadata) error {

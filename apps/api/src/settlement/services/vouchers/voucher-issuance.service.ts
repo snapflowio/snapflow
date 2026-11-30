@@ -13,6 +13,7 @@ import { Injectable } from '@nestjs/common';
 import { escrowDomain, hashVoucher } from '@snapflow/contracts';
 import type { Hex } from 'viem';
 import { pricedPlacement } from '../../../billing/queries/placement-price.query';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { addMilliseconds, addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
@@ -40,11 +41,7 @@ import {
 	boundCharge,
 } from '../../utils/channels/channel-charge.util';
 import { accountBlocked } from '../../utils/escrow/account-block.util';
-import {
-	chainSeconds,
-	maxBigInt,
-	microUsd,
-} from '../../utils/escrow/escrow-amount.util';
+import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { receiptHeadsMetadata } from '../../utils/vouchers/receipt-chain.util';
 import {

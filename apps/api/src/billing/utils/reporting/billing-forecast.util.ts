@@ -12,23 +12,13 @@ import {
 	BASIS_POINTS_SCALE,
 } from '../../../common/constants/money.constants';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
-import {
-	BillingForecastConfidence,
-	type BillingForecastMethod,
-} from '../../constants/billing.constants';
 import type { BillingMoneyBreakdownDto } from '../../dto/billing.dto';
-
-const LIMITED_FORECAST_OBSERVATION_DAYS = 3;
-const MATURE_FORECAST_OBSERVATION_DAYS = 14;
 
 interface MoneyBreakdownInput {
 	actualMicroUsd: MicroUsd;
-	committedMicroUsd: MicroUsd;
 	forecastMicroUsd: MicroUsd;
 	limitMicroUsd: MicroUsd | null;
 	warningThresholdBasisPoints: number | undefined;
-	forecastMethod: BillingForecastMethod;
-	observationDays: number;
 }
 
 export function moneyBreakdown(
@@ -37,14 +27,10 @@ export function moneyBreakdown(
 	const hasLimit = input.limitMicroUsd !== null;
 	return {
 		actualMicroUsd: input.actualMicroUsd.toString(),
-		committedMicroUsd: input.committedMicroUsd.toString(),
 		forecastMicroUsd: input.forecastMicroUsd.toString(),
-		forecastMethod: input.forecastMethod,
-		forecastConfidence: forecastConfidence(input.observationDays),
-		forecastObservationDays: input.observationDays,
 		limitMicroUsd: input.limitMicroUsd?.toString(),
 		utilizationBasisPoints: budgetUtilizationBasisPoints(
-			input.committedMicroUsd,
+			input.actualMicroUsd,
 			input.limitMicroUsd
 		),
 		warningThresholdBasisPoints: hasLimit
@@ -53,25 +39,13 @@ export function moneyBreakdown(
 	};
 }
 
-function forecastConfidence(
-	observationDays: number
-): BillingForecastConfidence {
-	if (observationDays < LIMITED_FORECAST_OBSERVATION_DAYS) {
-		return BillingForecastConfidence.LIMITED;
-	}
-	if (observationDays < MATURE_FORECAST_OBSERVATION_DAYS) {
-		return BillingForecastConfidence.DEVELOPING;
-	}
-	return BillingForecastConfidence.MATURE;
-}
-
 function budgetUtilizationBasisPoints(
-	committed: MicroUsd,
+	actual: MicroUsd,
 	limit: MicroUsd | null
 ): number | undefined {
 	if (limit === null) return undefined;
-	if (limit.isZero()) return committed.isZero() ? 0 : BASIS_POINTS_SCALE;
+	if (limit.isZero()) return actual.isZero() ? 0 : BASIS_POINTS_SCALE;
 	return Number(
-		committed.nonnegative().multiply(BASIS_POINTS_DENOMINATOR).quotient(limit)
+		actual.nonnegative().multiply(BASIS_POINTS_DENOMINATOR).quotient(limit)
 	);
 }

@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 func preparationKey(repository, digest string) string {
@@ -135,9 +136,7 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 		return result, err
 	}
 	defer func() {
-		if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary rootfs disk: %w", err))
-		}
+		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary rootfs disk"))
 	}()
 	written, err := write(temporaryPath)
 	if err != nil {

@@ -7,12 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { formatBasisPointsPercent, formatMinutes } from '#lib/utils/format.ts';
 import {
-	formatMicroUsd,
-	formatUsd,
-	MICRO_USD_PER_CENT,
-} from '#lib/utils/usd.ts';
+	DurationStyle,
+	formatBasisPointsPercent,
+	formatDuration,
+	SECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
+import { centsToMicroUsd, formatMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 
 export interface SettingUnit {
 	readonly label: string;
@@ -20,10 +21,9 @@ export interface SettingUnit {
 }
 
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
-const SECONDS_PER_MINUTE = 60;
 
 function usdcFromCents(cents: number): string {
-	return `${formatUsd((BigInt(cents) * MICRO_USD_PER_CENT).toString())} USDC`;
+	return `${formatUsd(centsToMicroUsd(cents))} USDC`;
 }
 
 function percentOf(subject: string) {
@@ -32,9 +32,11 @@ function percentOf(subject: string) {
 }
 
 function secondsLabel(seconds: number): string {
-	return seconds % SECONDS_PER_MINUTE === 0
-		? formatMinutes(seconds / SECONDS_PER_MINUTE)
-		: `${seconds} s`;
+	return formatDuration(seconds, DurationStyle.Long);
+}
+
+function minutesLabel(minutes: number): string {
+	return formatDuration(minutes * SECONDS_PER_MINUTE, DurationStyle.Long);
 }
 
 const BASIS_POINTS_LABEL = 'bps';
@@ -54,7 +56,7 @@ export const SETTING_UNITS = {
 	iops: { label: 'IOPS' },
 	mibPerSecond: { label: 'MiB/s' },
 	voucherIntervals: { label: 'intervals' },
-	minutes: { label: 'min', format: formatMinutes },
+	minutes: { label: 'min', format: minutesLabel },
 	seconds: { label: 's', format: secondsLabel },
 	usdcCents: { label: 'cents', format: usdcFromCents },
 	usdcCentsPerHour: {

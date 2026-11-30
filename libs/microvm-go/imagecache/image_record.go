@@ -24,7 +24,6 @@ type ImageStatus string
 const (
 	ImageStatusResolved ImageStatus = "resolved"
 	ImageStatusReady    ImageStatus = "ready"
-	ImageStatusFailed   ImageStatus = "failed"
 )
 
 type ImageSource string

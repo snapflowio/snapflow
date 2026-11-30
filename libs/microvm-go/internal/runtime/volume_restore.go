@@ -25,7 +25,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
@@ -35,10 +34,7 @@ import (
 const fsckCorrectedExitCodes = 1 | 2
 
 func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) error {
-	_, err := runLifecycleOperation(b, request.InstanceID, volumeID, lifecycle.OperationRestoreVolume, func() (struct{}, error) {
-		return struct{}{}, b.restoreVolumeBackupArtifact(ctx, volumeID, request, true)
-	})
-	return err
+	return b.restoreVolumeBackupArtifact(ctx, volumeID, request, true)
 }
 
 func (b *Backend) restoreVolumeBackupArtifact(ctx context.Context, volumeID string, request types.RestoreVolumeBackup, validateInstanceState bool) (returnErr error) {

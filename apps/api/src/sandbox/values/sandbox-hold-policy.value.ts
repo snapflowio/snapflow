@@ -100,10 +100,3 @@ class SandboxHoldPolicy {
 export const CAPACITY_HOLD = new SandboxHoldPolicy(SANDBOX_CAPACITY_HOLD);
 
 export const BILLING_HOLD = new SandboxHoldPolicy(SANDBOX_BILLING_HOLD);
-
-export function sameHeldResources(
-	left: SandboxHeldResources,
-	right: SandboxHeldResources
-): boolean {
-	return left.compute === right.compute && left.disk === right.disk;
-}

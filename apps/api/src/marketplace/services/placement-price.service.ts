@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -14,7 +15,6 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import {
 	recordedPriceTerms,
 	repricedHourlyGross,
@@ -206,7 +206,7 @@ export class PlacementPriceService {
 		}
 		const startedAt = await databaseNow(manager);
 		const placementPrice = new PlacementPrice();
-		placementPrice.id = v4();
+		placementPrice.id = randomUUID();
 		placementPrice.sandboxId = template.sandboxId;
 		placementPrice.placementId = template.placementId;
 		placementPrice.customerOrganizationId = template.customerOrganizationId;

@@ -11,9 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/netip"
 
 	"github.com/snapflowio/edge/internal/admit"
+	"github.com/snapflowio/edge/internal/proxy"
 )
 
 type admissionListener struct {
@@ -37,15 +37,14 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		source, err := httpConnectionSource(connection.RemoteAddr())
-		if err != nil {
-			closeErr := connection.Close()
+		source, valid := proxy.SourceAddress(connection.RemoteAddr())
+		if !valid {
 			return nil, errors.Join(
-				fmt.Errorf("resolve HTTP connection source: %w", err),
-				closeErr,
+				errors.New("resolve HTTP connection source"),
+				connection.Close(),
 			)
 		}
-		permit, result := admitting.admission.AdmitHTTPConnection(source)
+		permit, result := admitting.admission.AdmitHTTPConnection(source.Addr())
 		if result == admit.ResultAllowed {
 			return &admittedConnection{
 				Conn:   connection,
@@ -59,14 +58,6 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 			)
 		}
 	}
-}
-
-func httpConnectionSource(address net.Addr) (netip.Addr, error) {
-	source, err := netip.ParseAddrPort(address.String())
-	if err != nil {
-		return netip.Addr{}, err
-	}
-	return source.Addr().Unmap(), nil
 }
 
 type admittedConnection struct {

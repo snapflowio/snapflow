@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/godbus/dbus/v5"
+	"github.com/snapflowio/computer-use/plugin"
 )
 
 func makeNodeID(sender string, path dbus.ObjectPath) string {
@@ -117,14 +118,14 @@ func containsStr(haystack []string, needle string) bool {
 	return false
 }
 
-func getExtents(obj dbus.BusObject) (A11yBounds, bool) {
+func getExtents(obj dbus.BusObject) (plugin.AccessibilityBounds, bool) {
 	var ext struct {
 		X, Y, W, H int32
 	}
 	if err := obj.Call(ifaceComponent+".GetExtents", 0, coordTypeScreen).Store(&ext); err != nil {
-		return A11yBounds{}, false
+		return plugin.AccessibilityBounds{}, false
 	}
-	return A11yBounds{X: int(ext.X), Y: int(ext.Y), Width: int(ext.W), Height: int(ext.H)}, true
+	return plugin.AccessibilityBounds{X: int(ext.X), Y: int(ext.Y), Width: int(ext.W), Height: int(ext.H)}, true
 }
 
 func getActionNames(obj dbus.BusObject) ([]string, error) {
@@ -147,7 +148,7 @@ func getActionNames(obj dbus.BusObject) ([]string, error) {
 	return out, nil
 }
 
-func fetchNodeMeta(conn *dbus.Conn, sender string, path dbus.ObjectPath) (*A11yNode, error) {
+func fetchNodeMeta(conn *dbus.Conn, sender string, path dbus.ObjectPath) (*plugin.AccessibilityNode, error) {
 	obj := conn.Object(sender, path)
 
 	var role string
@@ -157,7 +158,7 @@ func fetchNodeMeta(conn *dbus.Conn, sender string, path dbus.ObjectPath) (*A11yN
 
 	ifaces := getInterfaces(obj)
 
-	node := &A11yNode{
+	node := &plugin.AccessibilityNode{
 		ID:          makeNodeID(sender, path),
 		Role:        role,
 		Name:        getStringProp(obj, ifaceAccessible+".Name"),

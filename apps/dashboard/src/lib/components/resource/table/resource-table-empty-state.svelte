@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts">
-import type { Snippet } from 'svelte';
 import EmptyState from '#lib/components/empty-state.svelte';
 import FeedbackState from '#lib/components/feedback-state.svelte';
 import type { IconComponent } from '#lib/components/icons/icon-component.ts';
@@ -16,7 +15,6 @@ import type { IconComponent } from '#lib/components/icons/icon-component.ts';
 interface ResourceTableEmptyStateProps {
 	emptyMessage?: string;
 	emptyIcon?: IconComponent;
-	errorAction?: Snippet;
 	errorMessage?: string;
 	onRetry?: () => void;
 }
@@ -24,7 +22,6 @@ interface ResourceTableEmptyStateProps {
 let {
 	emptyMessage,
 	emptyIcon,
-	errorAction,
 	errorMessage,
 	onRetry,
 }: ResourceTableEmptyStateProps = $props();
@@ -35,8 +32,7 @@ let {
 		bordered={false}
 		tone="error"
 		message={errorMessage}
-		onRetry={errorAction ? undefined : onRetry}
-		action={errorAction}
+		{onRetry}
 	/>
 {:else}
 	<EmptyState

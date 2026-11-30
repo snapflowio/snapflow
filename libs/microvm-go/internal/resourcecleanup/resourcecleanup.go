@@ -34,6 +34,13 @@ func Remove(path, subject string) error {
 	return nil
 }
 
+func Wrap(message string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%s: %w", message, err)
+}
+
 func RemoveAll(path, subject string) error {
 	if err := os.RemoveAll(path); err != nil {
 		return fmt.Errorf("remove %s: %w", subject, err)

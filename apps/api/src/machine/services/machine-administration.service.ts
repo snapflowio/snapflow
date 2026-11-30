@@ -7,15 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode } from '@mikro-orm/core';
+import {
+	ForeignKeyConstraintViolationException,
+	LockMode,
+} from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
 	ConflictException,
-	Inject,
 	Injectable,
 } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
 import { errorDetail } from '../../common/utils/error/error.util';
@@ -23,13 +24,11 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { ListingState } from '../../marketplace/enums/listing-state.enum';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import {
 	JOB_MACHINE_API_VERSION,
 	MACHINE_IDENTITY_REVOKED_REASON,
 } from '../constants/machine.constants';
-import { MachineEvents } from '../constants/machine-events.constants';
 import {
 	MACHINE_NAME_MAX_LENGTH,
 	MACHINE_NAME_MIN_LENGTH,
@@ -41,7 +40,7 @@ import { Machine } from '../entities/machine.entity';
 import { MachineSession } from '../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../enums/machine-api-error-code.enum';
 import { MachineState } from '../enums/machine-state.enum';
-import { MachineDeletedEvent } from '../events/machine-deleted.event';
+import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
@@ -73,9 +72,7 @@ function assertValidMachineName(name: string): void {
 export class MachineAdministrationService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly machines: MachineService,
-		@Inject(EventEmitter2)
-		private eventEmitter: EventEmitter2
+		private readonly machines: MachineService
 	) {}
 
 	async create(
@@ -153,60 +150,47 @@ export class MachineAdministrationService {
 	}
 
 	async remove(id: string): Promise<void> {
-		const machine = await this.machines.findOne(id);
-		if (!machine) {
-			throw new MachineNotFoundException();
+		try {
+			await this.entityManager.transactional(async (manager) => {
+				const machine = await lockMachineForUpdate(manager, id);
+				if (!machine) throw new MachineNotFoundException();
+				if (!machine.unschedulable) {
+					throw new BadRequestException(
+						apiError(
+							MachineApiErrorCode.DELETE_BLOCKED,
+							'The machine still accepts sandboxes. Mark it unschedulable, then delete it.'
+						)
+					);
+				}
+				const sandbox = await manager.findOne(
+					Sandbox,
+					{
+						machineId: id,
+						state: { $nin: [SandboxState.ARCHIVED, SandboxState.DESTROYED] },
+					},
+					{ fields: ['id'], disableIdentityMap: true }
+				);
+				if (sandbox) {
+					throw new BadRequestException(
+						apiError(
+							MachineApiErrorCode.DELETE_BLOCKED,
+							'The machine still has sandboxes. Move or delete them, then delete the machine.'
+						)
+					);
+				}
+				await manager.nativeDelete(Machine, { id });
+			});
+		} catch (error) {
+			if (error instanceof ForeignKeyConstraintViolationException) {
+				throw new BadRequestException(
+					apiError(
+						MachineApiErrorCode.DELETE_BLOCKED,
+						'The machine has billing history and cannot be deleted. Decommission it instead.'
+					)
+				);
+			}
+			throw error;
 		}
-
-		if (!machine.unschedulable) {
-			throw new BadRequestException(
-				apiError(
-					MachineApiErrorCode.DELETE_BLOCKED,
-					'The machine still accepts sandboxes. Mark it unschedulable, then delete it.'
-				)
-			);
-		}
-
-		const sandbox = await this.entityManager.findOne(
-			Sandbox,
-			{
-				machineId: id,
-				state: { $nin: [SandboxState.ARCHIVED, SandboxState.DESTROYED] },
-			},
-			{ fields: ['id'], disableIdentityMap: true }
-		);
-		if (sandbox) {
-			throw new BadRequestException(
-				apiError(
-					MachineApiErrorCode.DELETE_BLOCKED,
-					'The machine still has sandboxes. Move or delete them, then delete the machine.'
-				)
-			);
-		}
-
-		const hasAuditHistory = Boolean(
-			await this.entityManager.findOne(
-				SandboxPlacement,
-				{ machineId: id },
-				{ fields: ['id'], disableIdentityMap: true }
-			)
-		);
-		if (hasAuditHistory) {
-			throw new BadRequestException(
-				apiError(
-					MachineApiErrorCode.DELETE_BLOCKED,
-					'The machine has billing history and cannot be deleted. Decommission it instead.'
-				)
-			);
-		}
-
-		await this.entityManager.transactional(async (em) => {
-			await em.nativeDelete(Machine, { id });
-			await this.eventEmitter.emitAsync(
-				MachineEvents.DELETED,
-				new MachineDeletedEvent(em, id)
-			);
-		});
 	}
 
 	async updateSchedulingStatus(
@@ -258,8 +242,16 @@ export class MachineAdministrationService {
 		status: MachineUpdateStatusDto
 	): Promise<Machine> {
 		const machine = await this.machines.findOneOrFail(id);
+		const abandonedDrain =
+			status.phase === MachineUpdatePhase.FAILED &&
+			machine.updateStatus?.phase === MachineUpdatePhase.DRAINING &&
+			machine.withdrawnAt === null;
 		machine.updateStatus = status;
 		if (releasesUpdateSlot(status.phase)) machine.updateSlotGrantedAt = null;
+		if (abandonedDrain) {
+			machine.unschedulable = false;
+			machine.draining = false;
+		}
 		await this.entityManager.flush();
 		return machine;
 	}

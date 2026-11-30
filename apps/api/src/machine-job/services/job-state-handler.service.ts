@@ -44,10 +44,6 @@ export class JobStateHandlerService implements OnModuleInit {
 		}
 	}
 
-	projectedTypes(): JobType[] {
-		return [...this.projections.keys()];
-	}
-
 	async handleJobCompletion(job: Job): Promise<void> {
 		if (!TERMINAL_JOB_STATUSES.has(job.status)) return;
 		return this.projections.get(job.type)?.(job);

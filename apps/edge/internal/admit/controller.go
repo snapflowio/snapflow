@@ -12,6 +12,8 @@ import (
 	"net/netip"
 	"sync/atomic"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/sourceip"
 )
 
 type Result uint8
@@ -55,75 +57,51 @@ type Controller struct {
 	capacityRejected atomic.Uint64
 	drainRejected    atomic.Uint64
 	draining         atomic.Bool
-	limits           Limits
 }
 
-func New() (*Controller, error) {
-	limits := ProductionLimits()
-	if err := limits.validate(); err != nil {
-		return nil, err
-	}
+func New() *Controller {
 	return &Controller{
-		limits: limits,
-		httpRate: newProtocolRate(
-			limits.HTTPSourceEntries,
-			limits.HTTPPerSourceRate,
-			limits.HTTPPerSourceBurst,
-			limits.HTTPGlobalRate,
-			limits.HTTPGlobalBurst,
-		),
-		tcpRate: newProtocolRate(
-			limits.TCPSourceEntries,
-			limits.TCPPerSourceRate,
-			limits.TCPPerSourceBurst,
-			limits.TCPGlobalRate,
-			limits.TCPGlobalBurst,
-		),
-		udpRate: newProtocolRate(
-			limits.UDPSourceEntries,
-			limits.UDPPerSourceRate,
-			limits.UDPPerSourceBurst,
-			limits.UDPGlobalRate,
-			limits.UDPGlobalBurst,
-		),
+		httpRate: newProtocolRate(httpSourceEntries, httpPerSourceRate, httpPerSourceBurst, httpGlobalRate, httpGlobalBurst),
+		tcpRate:  newProtocolRate(tcpSourceEntries, tcpPerSourceRate, tcpPerSourceBurst, tcpGlobalRate, tcpGlobalBurst),
+		udpRate:  newProtocolRate(udpSourceEntries, udpPerSourceRate, udpPerSourceBurst, udpGlobalRate, udpGlobalBurst),
 		httpRequest: newScopeLimiter(scopeLimits{
-			global:             limits.HTTPRequests,
-			interactiveReserve: limits.HTTPRequestsInteractiveReserve,
-			perSource:          limits.HTTPRequestsPerSource,
-			perOwner:           limits.HTTPRequestsPerOwner,
-			perRoute:           limits.HTTPRequestsPerRoute,
-			perBinding:         limits.HTTPRequestsPerBinding,
+			global:             maximumHTTPRequests,
+			interactiveReserve: httpRequestsInteractiveReserve,
+			perSource:          httpRequestsPerSource,
+			perOwner:           httpRequestsPerOwner,
+			perRoute:           httpRequestsPerRoute,
+			perBinding:         httpRequestsPerBinding,
 		}),
 		httpConnection: newScopeLimiter(scopeLimits{
-			global:     limits.HTTPConnections,
-			perSource:  limits.HTTPConnectionsPerSource,
-			perOwner:   limits.HTTPConnections,
-			perRoute:   limits.HTTPConnections,
-			perBinding: limits.HTTPConnections,
+			global:     maximumHTTPConnections,
+			perSource:  httpConnectionsPerSource,
+			perOwner:   maximumHTTPConnections,
+			perRoute:   maximumHTTPConnections,
+			perBinding: maximumHTTPConnections,
 		}),
 		httpStream: newScopeLimiter(scopeLimits{
-			global:             limits.HTTPStreams,
-			interactiveReserve: limits.HTTPStreamsInteractiveReserve,
-			perSource:          limits.HTTPStreamsPerSource,
-			perOwner:           limits.HTTPStreamsPerOwner,
-			perRoute:           limits.HTTPStreamsPerRoute,
-			perBinding:         limits.HTTPStreamsPerBinding,
+			global:             maximumHTTPStreams,
+			interactiveReserve: httpStreamsInteractiveReserve,
+			perSource:          httpStreamsPerSource,
+			perOwner:           httpStreamsPerOwner,
+			perRoute:           httpStreamsPerRoute,
+			perBinding:         httpStreamsPerBinding,
 		}),
 		tcp: newScopeLimiter(scopeLimits{
-			global:     limits.TCPConnections,
-			perSource:  limits.TCPPerSource,
-			perOwner:   limits.TCPPerOwner,
-			perRoute:   limits.TCPPerRoute,
-			perBinding: limits.TCPPerBinding,
+			global:     maximumTCPConnections,
+			perSource:  tcpConnectionsPerSource,
+			perOwner:   tcpConnectionsPerOwner,
+			perRoute:   tcpConnectionsPerRoute,
+			perBinding: tcpConnectionsPerBinding,
 		}),
 		udpFlow: newScopeLimiter(scopeLimits{
-			global:     limits.UDPFlows,
-			perSource:  limits.UDPFlowsPerSource,
-			perOwner:   limits.UDPFlowsPerOwner,
-			perRoute:   limits.UDPFlowsPerRoute,
-			perBinding: limits.UDPFlowsPerBinding,
+			global:     maximumUDPFlows,
+			perSource:  udpFlowsPerSource,
+			perOwner:   udpFlowsPerOwner,
+			perRoute:   udpFlowsPerRoute,
+			perBinding: udpFlowsPerBinding,
 		}),
-	}, nil
+	}
 }
 
 func (controller *Controller) Run(ctx context.Context) error {
@@ -178,7 +156,7 @@ func (controller *Controller) AllowUDP(source netip.Addr, newFlow bool) Result {
 	if newFlow && controller.rejectWhileDraining() {
 		return ResultDraining
 	}
-	if !controller.udpRate.allow(source.Unmap(), time.Now()) {
+	if !controller.udpRate.allow(sourceip.Key(source), time.Now()) {
 		controller.rateRejected.Add(1)
 		return ResultRateLimited
 	}
@@ -201,7 +179,7 @@ func (controller *Controller) admit(
 	if controller.rejectWhileDraining() {
 		return nil, ResultDraining
 	}
-	source = source.Unmap()
+	source = sourceip.Key(source)
 	if rate != nil && !rate.allow(source, time.Now()) {
 		controller.rateRejected.Add(1)
 		return nil, ResultRateLimited
@@ -233,10 +211,10 @@ func (controller *Controller) Snapshot() Counters {
 		DrainRejected:          controller.drainRejected.Load(),
 		SourceEntries:          controller.httpRate.size() + controller.tcpRate.size() + controller.udpRate.size(),
 		SourceEvictions:        controller.httpRate.evictions() + controller.tcpRate.evictions() + controller.udpRate.evictions(),
-		HTTPRequestHeadroom:    controller.httpRequest.headroom(controller.limits.HTTPRequests),
-		HTTPConnectionHeadroom: controller.httpConnection.headroom(controller.limits.HTTPConnections),
-		HTTPStreamHeadroom:     controller.httpStream.headroom(controller.limits.HTTPStreams),
-		TCPHeadroom:            controller.tcp.headroom(controller.limits.TCPConnections),
-		UDPFlowHeadroom:        controller.udpFlow.headroom(controller.limits.UDPFlows),
+		HTTPRequestHeadroom:    controller.httpRequest.headroom(),
+		HTTPConnectionHeadroom: controller.httpConnection.headroom(),
+		HTTPStreamHeadroom:     controller.httpStream.headroom(),
+		TCPHeadroom:            controller.tcp.headroom(),
+		UDPFlowHeadroom:        controller.udpFlow.headroom(),
 	}
 }

@@ -11,7 +11,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isValidUuid } from '../../../common/utils/uuid.util';
-import type { OrganizationLimits } from '../../../organization/entities/organization-limits.entity';
+import type { EffectiveOrganizationLimits } from '../../../organization/types/organization-limits.types';
 import {
 	applyPlacement,
 	type ResolvedPlacement,
@@ -22,7 +22,7 @@ import { VolumeErrorCode } from '../../../volume/enums/volume-error-code.enum';
 import { VolumeService } from '../../../volume/services/volume.service';
 import { MINIMUM_EGRESS_BANDWIDTH_BPS } from '../../constants/network.constants';
 import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
-import { SandboxVolume } from '../../dto/sandbox.dto';
+import { SandboxVolume } from '../../dto/sandbox-volume.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
@@ -173,7 +173,7 @@ export class SandboxAdmissionService {
 	async newSandbox(
 		createSandboxDto: CreateSandboxDto,
 		organizationLimits: Pick<
-			OrganizationLimits,
+			EffectiveOrganizationLimits,
 			'organizationId' | 'sandboxLimitedNetworkEgress'
 		>,
 		placement: Pick<ResolvedPlacement, 'request'>,
@@ -232,7 +232,10 @@ export class SandboxAdmissionService {
 function applyNetworkPolicy(
 	sandbox: Sandbox,
 	createSandboxDto: CreateSandboxDto,
-	organizationLimits: Pick<OrganizationLimits, 'sandboxLimitedNetworkEgress'>
+	organizationLimits: Pick<
+		EffectiveOrganizationLimits,
+		'sandboxLimitedNetworkEgress'
+	>
 ): void {
 	assertOrganizationEgressBandwidth(
 		organizationLimits.sandboxLimitedNetworkEgress,

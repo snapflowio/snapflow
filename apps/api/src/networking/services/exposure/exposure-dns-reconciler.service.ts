@@ -27,6 +27,7 @@ import { NetworkingEvents } from '../../constants/networking-events.constants';
 import { Edge } from '../../entities/edge.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { deletingExposureIdsWithDns } from '../../queries/exposure-dns.query';
 import { requiresExposureCutover } from '../../utils/exposure/exposure-cutover.util';
 import {
 	findLiveBackends,
@@ -98,31 +99,8 @@ export class ExposureDnsReconcilerService {
 	}
 
 	private async reconcileDeleting(): Promise<void> {
-		const liveStatePlaceholders = ACTIVE_BACKEND_STATES.map(() => '?').join(
-			', '
-		);
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT exposure.id
-				 FROM "sandbox_exposure" exposure
-				 WHERE exposure.protocol = ?
-				   AND exposure."desiredState" = ?
-				   AND exposure."managedDnsDeletedAt" IS NULL
-				   AND NOT EXISTS (
-					SELECT 1 FROM "sandbox_exposure_backend" backend
-					WHERE backend."exposureId" = exposure.id
-					  AND backend.state IN (${liveStatePlaceholders})
-				   )
-				 ORDER BY exposure."deletionRequestedAt" ASC
-				 LIMIT ?`,
-			[
-				NETWORK_PROTOCOL.HTTP,
-				EXPOSURE_DESIRED_STATE.DELETING,
-				...ACTIVE_BACKEND_STATES,
-				NETWORKING_RECONCILIATION.claimBatchSize,
-			]
-		);
 		const exposures = await this.entityManager.find(Exposure, {
-			id: { $in: rows.map(({ id }) => id) },
+			id: { $in: await deletingExposureIdsWithDns(this.entityManager) },
 		});
 		for (const exposure of exposures) {
 			try {

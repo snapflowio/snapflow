@@ -21,7 +21,6 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +31,8 @@ import (
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/firecracker"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
@@ -52,9 +53,6 @@ const dataDirMode = 0o755
 
 type Config struct {
 	Paths                layout.Paths
-	DefaultHypervisor    hypervisor.Hypervisor
-	EnabledHypervisors   []hypervisor.Hypervisor
-	Hypervisors          map[hypervisor.Hypervisor]HypervisorBackend
 	HostGPU              host.HostGPUInfo
 	KernelPath           string
 	InitrdPath           string
@@ -81,8 +79,6 @@ var _ builds.BuilderMachine = (*Backend)(nil)
 type Backend struct {
 	paths               layout.Paths
 	images              *imagecache.ImageStore
-	defaultHypervisor   hypervisor.Hypervisor
-	enabledHypervisors  map[hypervisor.Hypervisor]struct{}
 	hypervisors         map[hypervisor.Hypervisor]HypervisorBackend
 	hostGPU             host.HostGPUInfo
 	kernelPath          string
@@ -111,7 +107,6 @@ type Backend struct {
 	buildDiskMu         sync.Mutex
 	buildDiskHolds      map[string]int
 	background          sync.WaitGroup
-	events              *lifecycle.EventBus
 	guestBundleMu       sync.RWMutex
 	guestBundles        []guest.Bundle
 	guestBundleRegistry *types.Registry
@@ -127,9 +122,9 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	if err := os.MkdirAll(config.Paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	enabledHypervisors, hypervisorBackends, err := enabledHypervisorBackends(config)
-	if err != nil {
-		return nil, err
+	hypervisorBackends := map[hypervisor.Hypervisor]HypervisorBackend{
+		hypervisor.HypervisorFirecracker:     firecracker.NewBackend(),
+		hypervisor.HypervisorCloudHypervisor: cloudhypervisor.NewBackend(),
 	}
 	memoryPolicy := guestmemory.DefaultPolicy().Normalize()
 	images, err := newImageStore(ctx, config)
@@ -147,8 +142,6 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		prepareSnapshot:     prepareSnapshotDirectory,
 		paths:               config.Paths,
 		images:              images,
-		defaultHypervisor:   config.DefaultHypervisor,
-		enabledHypervisors:  enabledHypervisors,
 		hypervisors:         hypervisorBackends,
 		hostGPU:             config.HostGPU,
 		kernelPath:          strings.TrimSpace(config.KernelPath),
@@ -166,7 +159,6 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		restoreSlots:        restoreSlots(hypervisorBackends),
 		supportDiskSamples:  make(chan struct{}, 1),
 		buildDiskHolds:      make(map[string]int),
-		events:              lifecycle.NewEventBus(0),
 		guestBundles:        append([]guest.Bundle(nil), config.GuestBundles...),
 		guestBundleRegistry: cloneRegistry(config.GuestBundleRegistry),
 		pinnedImages:        append([]string(nil), config.PinnedImages...),
@@ -193,34 +185,6 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		return nil, err
 	}
 	return backend, nil
-}
-
-func enabledHypervisorBackends(
-	config Config,
-) (map[hypervisor.Hypervisor]struct{}, map[hypervisor.Hypervisor]HypervisorBackend, error) {
-	if !hypervisor.SupportedOnHost(config.DefaultHypervisor) {
-		return nil, nil, fmt.Errorf(
-			"hypervisor %q is not supported on %s; use %s",
-			config.DefaultHypervisor, runtime.GOOS, hypervisor.DefaultForHost(),
-		)
-	}
-	enabled := make(map[hypervisor.Hypervisor]struct{}, len(config.EnabledHypervisors))
-	backends := make(map[hypervisor.Hypervisor]HypervisorBackend, len(config.EnabledHypervisors))
-	for _, candidate := range config.EnabledHypervisors {
-		if !hypervisor.SupportedOnHost(candidate) {
-			return nil, nil, fmt.Errorf("enabled hypervisor %s is not supported on %s", candidate, runtime.GOOS)
-		}
-		backend, found := config.Hypervisors[candidate]
-		if !found || backend == nil {
-			return nil, nil, fmt.Errorf("enabled hypervisor %s has no backend", candidate)
-		}
-		enabled[candidate] = struct{}{}
-		backends[candidate] = backend
-	}
-	if _, found := enabled[config.DefaultHypervisor]; !found {
-		return nil, nil, fmt.Errorf("default hypervisor %s is not enabled", config.DefaultHypervisor)
-	}
-	return enabled, backends, nil
 }
 
 func (b *Backend) Recover(ctx context.Context) error {

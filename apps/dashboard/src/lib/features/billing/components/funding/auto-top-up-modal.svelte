@@ -24,13 +24,13 @@ import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import ChipModalReviewSection from '#lib/components/ui/chip-modal/chip-modal-review-section.svelte';
-import { formatSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
 import {
 	AutoTopUpDraft,
 	MAXIMUM_TIMES_PER_DAY,
 	MINIMUM_TIMES_PER_DAY,
 } from '#lib/features/billing/state/auto-top-up-draft.svelte.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 
 interface AutoTopUpModalProps {
@@ -170,7 +170,7 @@ function submit(event: SubmitEvent): void {
 			<KeyValueRow
 				align="end"
 				label="Gap between top-ups"
-				value={`at least ${formatSeconds(current.minInterval)}`}
+				value={`at least ${formatDuration(current.minInterval, DurationStyle.Long)}`}
 			/>
 		</ChipModalReviewSection>
 		<ChipModalError message={draft.error} />

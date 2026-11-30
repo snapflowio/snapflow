@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { type Address, type Hex, isAddressEqual } from 'viem';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { SETTLEMENT_WAKE_TOPIC } from '../../constants/payment-channel.constants';
 import { EscrowAccount } from '../../entities/escrow-account.entity';
@@ -35,7 +36,7 @@ import {
 	projectAutoTopUpSet,
 } from '../../utils/escrow/auto-top-up-projection.util';
 import { nextClaimsFreeze } from '../../utils/escrow/claims-freeze.util';
-import { microUsd, minBigInt } from '../../utils/escrow/escrow-amount.util';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import {
 	adjustAmount,

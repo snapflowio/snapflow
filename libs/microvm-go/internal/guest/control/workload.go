@@ -23,8 +23,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
-	"strings"
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
@@ -32,6 +30,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/filewait"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const workloadInitMode = 0o600
@@ -113,40 +112,12 @@ func publishWorkloadInitialization(ctx context.Context, data, digest []byte) err
 		}
 		return nil
 	}); err != nil {
-		removeErr := os.Remove(WorkloadInitPath)
-		if errors.Is(removeErr, os.ErrNotExist) {
-			removeErr = nil
-		}
-		return errors.Join(fmt.Errorf("wait for workload initialization acknowledgement: %w", err), removeErr)
+		return errors.Join(
+			fmt.Errorf("wait for workload initialization acknowledgement: %w", err),
+			resourcecleanup.Remove(WorkloadInitPath, "unacknowledged workload initialization"),
+		)
 	}
 	return nil
-}
-
-func (s *Server) execHealth(c *echo.Context) error {
-	request := ExecHealthRequest{}
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, maxHealthRequestBytes))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil || strings.TrimSpace(request.Command) == "" {
-		return writeProblem(c, http.StatusBadRequest, "HEALTH_COMMAND_INVALID", "Health command is required", false, nil)
-	}
-	cmd := exec.CommandContext(c.Request().Context(), "/bin/sh", "-c", request.Command)
-	if request.WorkingDir != "" {
-		cmd.Dir = request.WorkingDir
-	}
-	output, runErr := cmd.CombinedOutput()
-	if len(output) > 64*1024 {
-		output = output[len(output)-64*1024:]
-	}
-	exitCode := 0
-	if runErr != nil {
-		var exitErr *exec.ExitError
-		if errors.As(runErr, &exitErr) {
-			exitCode = exitErr.ExitCode()
-		} else {
-			return internalError(runErr)
-		}
-	}
-	return c.JSON(http.StatusOK, ExecHealthResponse{ExitCode: exitCode, Output: string(output)})
 }
 
 func (s *Server) telemetry(c *echo.Context) error {

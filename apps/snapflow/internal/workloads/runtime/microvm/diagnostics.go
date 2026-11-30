@@ -20,9 +20,9 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
-	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -140,7 +140,7 @@ func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (
 	}
 	readinessCtx, cancel := context.WithTimeout(ctx, runtime.toolboxReadinessTimeout)
 	defer cancel()
-	endpoint := target.URL.ResolveReference(&url.URL{Path: guestrelease.ToolboxVersionPath})
+	endpoint := target.URL.ResolveReference(&url.URL{Path: toolboxapi.VersionPath})
 	request, err := http.NewRequestWithContext(readinessCtx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
 		return "", fmt.Errorf("create toolbox version request: %w", err)
@@ -164,11 +164,11 @@ func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("toolbox version returned HTTP %d", response.StatusCode)
 	}
-	var payload map[string]string
+	var payload toolboxapi.VersionResponse
 	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
 		return "", fmt.Errorf("decode toolbox version response: %w", err)
 	}
-	version = strings.TrimSpace(payload[toolboxVersionKey])
+	version = strings.TrimSpace(payload.Version)
 	if version == "" {
 		return "", errors.New("toolbox version response is missing version")
 	}

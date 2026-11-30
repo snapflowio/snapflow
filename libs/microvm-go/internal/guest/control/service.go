@@ -55,11 +55,7 @@ func StartService(store *guestconfig.Store, listen ListenerFactory) (*Service, e
 	if listen == nil {
 		return nil, fmt.Errorf("guest init listener factory is required")
 	}
-	controlServer, err := NewServer(
-		NopSessionResetter{},
-		store,
-		withFilesystemQuiescer(newRootFilesystemQuiescer()),
-	)
+	controlServer, err := NewServer(store)
 	if err != nil {
 		return nil, fmt.Errorf("create sandbox control server: %w", err)
 	}

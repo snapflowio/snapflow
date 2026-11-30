@@ -19,13 +19,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/healthcheck"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
@@ -79,7 +78,7 @@ func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID st
 		if policyErr == nil {
 			policyErr = b.networks.ApplyEgressPolicy(context.WithoutCancel(ctx), instancePolicyBinding(previous, previousPolicy))
 		}
-		return errors.Join(err, wrapOptionalError("restore previous instance egress policy", policyErr))
+		return errors.Join(err, resourcecleanup.Wrap("restore previous instance egress policy", policyErr))
 	}
 	return nil
 }
@@ -198,7 +197,7 @@ func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.Ins
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(*metadata, policy)); err != nil {
 		releaseErr := b.networks.Release(context.WithoutCancel(ctx), allocation)
 		clearNetworkIdentity(metadata)
-		return false, errors.Join(fmt.Errorf("apply instance egress policy: %w", err), wrapOptionalError("release instance network", releaseErr))
+		return false, errors.Join(fmt.Errorf("apply instance egress policy: %w", err), resourcecleanup.Wrap("release instance network", releaseErr))
 	}
 	return true, nil
 }
@@ -234,14 +233,4 @@ func (b *Backend) releaseMeteredNetwork(ctx context.Context, metadata *state.Ins
 	}
 	metadata.NetworkMeter.ReleaseDevice()
 	return nil
-}
-
-func (b *Backend) guestDialer(metadata state.InstanceMetadata) healthcheck.GuestDialer {
-	allocation := metadata.Network
-	if allocation == nil {
-		return nil
-	}
-	return func(ctx context.Context, networkName string, port int) (net.Conn, error) {
-		return b.networks.DialGuest(ctx, *allocation, networkName, port)
-	}
 }

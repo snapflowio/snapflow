@@ -12,6 +12,7 @@ import { CloudflareModule } from '../cloudflare/cloudflare.module';
 import { IdempotencyModule } from '../idempotency/idempotency.module';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
 import { NetworkingModule } from '../networking/networking.module';
+import { SandboxModule } from '../sandbox/sandbox.module';
 import { CloudflareWebhookController } from './controllers/cloudflare-webhook.controller';
 import { CustomDomainController } from './controllers/custom-domain.controller';
 import { CloudflareWebhookService } from './services/cloudflare-webhook.service';
@@ -24,6 +25,7 @@ import { CustomDomainReconcilerService } from './services/custom-domain-reconcil
 		CloudflareModule,
 		NetworkingModule,
 		RedisConnectionModule,
+		SandboxModule,
 	],
 	controllers: [CloudflareWebhookController, CustomDomainController],
 	providers: [

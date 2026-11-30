@@ -18,7 +18,7 @@ import {
 	SnapshotRetention,
 } from '@snapflow/machine-proto';
 import type { DockerRegistry } from '../../../docker-registry/entities/docker-registry.entity';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import { findRegistryByUrlMatch } from '../../../docker-registry/utils/registry-match.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
@@ -48,7 +48,7 @@ type DesiredSnapshotSandbox = Pick<
 
 @Injectable()
 export class DesiredSnapshotSetService {
-	constructor(private readonly dockerRegistryService: DockerRegistryService) {}
+	constructor(private readonly registryLookup: DockerRegistryLookupService) {}
 
 	machineSandboxes(
 		manager: EntityManager,
@@ -111,7 +111,7 @@ export class DesiredSnapshotSetService {
 		const registries = targets.some(
 			({ reason }) => reason !== MachineSnapshotTargetReason.BUILD_CACHE
 		)
-			? await this.dockerRegistryService.internalRegistries()
+			? await this.registryLookup.internalRegistries()
 			: [];
 		const demands: SnapshotDemand[] = [];
 		for (const target of targets) {

@@ -30,7 +30,7 @@ COPY libs/api-client libs/api-client
 COPY libs/consent libs/consent
 COPY apps/marketing apps/marketing
 
-ARG PUBLIC_SITE_URL=https://snapflow.io
+ARG PUBLIC_SITE_URL
 ARG SNAPFLOW_RELEASE_VERSION=development
 ARG SNAPFLOW_SOURCE_REVISION=unknown
 

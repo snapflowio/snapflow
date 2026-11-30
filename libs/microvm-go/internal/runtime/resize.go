@@ -27,14 +27,12 @@ import (
 )
 
 func (b *Backend) Resize(ctx context.Context, instanceID string, request types.ResizeRequest) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationResize, func() error {
-		guard, err := b.lifecycle.Lock(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.resizeLocked(ctx, instanceID, request)
-	})
+	guard, err := b.lifecycle.Lock(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.resizeLocked(ctx, instanceID, request)
 }
 
 func (b *Backend) resizeLocked(ctx context.Context, instanceID string, request types.ResizeRequest) error {

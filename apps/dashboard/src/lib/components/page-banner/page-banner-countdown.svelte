@@ -8,9 +8,13 @@
 -->
 
 <script lang="ts" module>
-const TICK_MS = 1000;
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
+import {
+	MILLISECONDS_PER_SECOND,
+	MINUTES_PER_HOUR,
+	SECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
+
+const TICK_MS = MILLISECONDS_PER_SECOND;
 const PAD_LENGTH = 2;
 const PAD_CHARACTER = '0';
 
@@ -19,7 +23,10 @@ function pad(value: number): string {
 }
 
 function formatRemaining(milliseconds: number): string {
-	const totalSeconds = Math.max(0, Math.floor(milliseconds / TICK_MS));
+	const totalSeconds = Math.max(
+		0,
+		Math.floor(milliseconds / MILLISECONDS_PER_SECOND)
+	);
 	const seconds = totalSeconds % SECONDS_PER_MINUTE;
 	const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
 	const minutes = totalMinutes % MINUTES_PER_HOUR;

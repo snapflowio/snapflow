@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import {
 	BadRequestException,
 	Injectable,
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { HumanPrincipal } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import {
@@ -45,7 +45,7 @@ export class SecretVersionCipherService {
 
 	encryptVersion(input: SecretVersionInput): SecretVersion {
 		const { organizationId, versionNumber, principal } = input;
-		const id = v4();
+		const id = randomUUID();
 		const plaintext = Buffer.from(input.value, 'utf8');
 		if (plaintext.byteLength > SECRET_LIMITS.VALUE_MAX_BYTES) {
 			plaintext.fill(0);

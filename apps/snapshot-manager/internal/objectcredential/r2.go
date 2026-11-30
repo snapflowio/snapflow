@@ -43,25 +43,25 @@ const (
 
 var r2AccountID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-type r2Issuer struct {
+type Issuer struct {
 	credentials aws.CredentialsProvider
 	accountID   string
 	audience    string
 }
 
-func newR2Issuer(credentials aws.CredentialsProvider, host string) (*r2Issuer, error) {
+func newR2Issuer(credentials aws.CredentialsProvider, host string) (*Issuer, error) {
 	accountID, _, _ := strings.Cut(host, r2HostSeparator)
 	if !r2AccountID.MatchString(accountID) {
 		return nil, fmt.Errorf("%w: %s", ErrR2AccountID, host)
 	}
-	return &r2Issuer{credentials: credentials, accountID: accountID, audience: host}, nil
+	return &Issuer{credentials: credentials, accountID: accountID, audience: host}, nil
 }
 
 func r2UploadActions() []string {
 	return []string{r2ActionPut, r2ActionCreatePart, r2ActionUploadPart, r2ActionComplete, r2ActionAbortUpload}
 }
 
-func (issuer *r2Issuer) Issue(ctx context.Context, grant Grant) (Credential, error) {
+func (issuer *Issuer) Issue(ctx context.Context, grant Grant) (Credential, error) {
 	parent, err := issuer.credentials.Retrieve(ctx)
 	if err != nil {
 		return Credential{}, fmt.Errorf("retrieve parent object storage credential: %w", err)

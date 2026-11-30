@@ -37,54 +37,15 @@ import { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
 import { WebhookMessage } from '../entities/webhook-message.entity';
 import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
 import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
-import { WebhookEndpointDisabledReason } from '../enums/webhook-endpoint-disabled-reason.enum';
+import {
+	claimDueWebhookDeliveries,
+	recordWebhookEndpointFailure,
+	releaseWebhookDeliveryAfterFailure,
+} from '../queries/webhook-dispatch.query';
 import { WebhookHttpClientService } from './webhook-http-client.service';
 import { WebhookSecretService } from './webhook-secret.service';
 
 const ENDPOINT_DISABLED_ERROR = 'The endpoint is disabled';
-
-const CLAIM_SQL = `
-	WITH candidates AS (
-		SELECT id
-		FROM webhook_delivery
-		WHERE status = ?
-		  AND "nextAttemptAt" <= transaction_timestamp()
-		  AND ("lockedUntil" IS NULL OR "lockedUntil" <= transaction_timestamp())
-		ORDER BY "nextAttemptAt" ASC, id ASC
-		FOR UPDATE SKIP LOCKED
-		LIMIT ?
-	)
-	UPDATE webhook_delivery AS delivery
-	SET "lockId" = ?,
-		"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
-		"updatedAt" = transaction_timestamp()
-	FROM candidates
-	WHERE delivery.id = candidates.id
-	RETURNING delivery.id`;
-
-const RELEASE_AFTER_FAILURE_SQL = `
-	UPDATE webhook_delivery
-	SET "lockId" = NULL,
-		"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
-		"updatedAt" = transaction_timestamp()
-	WHERE id = ? AND "lockId" = ?`;
-
-const MARK_ENDPOINT_FAILING_SQL = `
-	UPDATE webhook_endpoint
-	SET "failingSince" = COALESCE("failingSince", ?),
-		"updatedAt" = ?
-	WHERE id = ?`;
-
-const DISABLE_FAILING_ENDPOINT_SQL = `
-	UPDATE webhook_endpoint
-	SET enabled = false,
-		"disabledReason" = ?,
-		"disabledAt" = ?,
-		"disabledNoticeSentAt" = NULL,
-		"updatedAt" = ?
-	WHERE id = ?
-	  AND enabled
-	  AND "failingSince" <= ?`;
 
 interface AttemptOutcome {
 	succeeded: boolean;
@@ -119,16 +80,13 @@ export class WebhookDispatcherService {
 	async dispatch(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const lockId = randomUUID();
-			const claimed = await this.entityManager.execute<{ id: string }[]>(
-				CLAIM_SQL,
-				[
-					WebhookDeliveryStatus.PENDING,
-					WEBHOOK_DISPATCH.batchSize,
-					lockId,
+			const claimed = await claimDueWebhookDeliveries(this.entityManager, {
+				batchSize: WEBHOOK_DISPATCH.batchSize,
+				lockId,
+				leaseSeconds:
 					this.http.leaseSeconds + WEBHOOK_DISPATCH.leaseMarginSeconds,
-				]
-			);
-			await Promise.all(claimed.map(({ id }) => this.deliverOne(id, lockId)));
+			});
+			await Promise.all(claimed.map((id) => this.deliverOne(id, lockId)));
 		});
 	}
 
@@ -157,11 +115,11 @@ export class WebhookDispatcherService {
 				`Webhook delivery ${deliveryId} could not be processed: ${errorMessage(error)}`,
 				errorStack(error)
 			);
-			await manager.execute(RELEASE_AFTER_FAILURE_SQL, [
-				WEBHOOK_DISPATCH.failureBackoffSeconds,
+			await releaseWebhookDeliveryAfterFailure(manager, {
 				deliveryId,
 				lockId,
-			]);
+				backoffSeconds: WEBHOOK_DISPATCH.failureBackoffSeconds,
+			});
 		}
 	}
 
@@ -283,18 +241,11 @@ export class WebhookDispatcherService {
 			);
 			return;
 		}
-		await transaction.execute(MARK_ENDPOINT_FAILING_SQL, [
-			now,
-			now,
+		await recordWebhookEndpointFailure(transaction, {
 			endpointId,
-		]);
-		await transaction.execute(DISABLE_FAILING_ENDPOINT_SQL, [
-			WebhookEndpointDisabledReason.FAILING,
 			now,
-			now,
-			endpointId,
-			addSeconds(now, -this.disableAfterSeconds),
-		]);
+			failingSinceCutoff: addSeconds(now, -this.disableAfterSeconds),
+		});
 	}
 }
 

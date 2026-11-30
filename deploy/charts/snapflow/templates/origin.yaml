@@ -43,8 +43,6 @@ spec:
               value: {{ required "origin.upstream is required" .Values.origin.upstream | quote }}
             - name: SNAPFLOW_ORIGIN_OPENBAO_ADDR
               value: {{ .Values.openbao.address | quote }}
-            - name: SNAPFLOW_ORIGIN_OPENBAO_AUTH
-              value: kubernetes
             - name: SNAPFLOW_ORIGIN_OPENBAO_TOKEN_FILE
               value: /var/run/secrets/openbao/token
             - name: SNAPFLOW_ORIGIN_HEALTH_ADDRESS

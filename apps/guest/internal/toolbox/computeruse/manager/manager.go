@@ -54,7 +54,7 @@ func Load(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, pa
 		loaded.Close()
 		return nil, err
 	}
-	if _, err := impl.Initialize(); err != nil {
+	if err := impl.Initialize(); err != nil {
 		loaded.Close()
 		return nil, fmt.Errorf("initialize the computer-use plugin: %w", err)
 	}

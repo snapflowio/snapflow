@@ -179,7 +179,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		if (machine) {
 			await this.snapshotRepository.update(snapshot.id, {
 				updateData: { initialMachineId: machine.id },
-				entity: snapshot,
 			});
 		}
 		return machine;
@@ -191,7 +190,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state },
-			entity: snapshot,
 		});
 	}
 
@@ -202,7 +200,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state, errorReason },
-			entity: snapshot,
 		});
 	}
 

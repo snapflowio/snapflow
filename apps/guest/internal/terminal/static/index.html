@@ -199,18 +199,22 @@
 
 		let socket = null;
 
+		const inputEncoder = new TextEncoder();
+
 		function send(message) {
 			if (socket?.readyState === WebSocket.OPEN) socket.send(message);
 		}
 
-		// Resize messages must be text frames: the guest reads JSON text frames
-		// as window sizes and forwards everything else to the shell.
+		function sendInput(data) {
+			send(inputEncoder.encode(data));
+		}
+
 		function sendSize(cols, rows) {
 			send(JSON.stringify({ rows, cols }));
 		}
 
 		const term = new WTerm(document.getElementById('terminal'), {
-			onData: send,
+			onData: sendInput,
 			onResize: sendSize,
 		});
 

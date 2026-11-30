@@ -304,22 +304,6 @@ export class Edge {
 	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
-		fieldName: 'lastFailureAt',
-		nullable: true,
-	})
-	lastFailureAt: Date | null;
-
-	@Property({
-		type: 'string',
-		columnType: `varchar(${NETWORKING_LIMITS.maximumErrorLength})`,
-		fieldName: 'lastFailureReason',
-		nullable: true,
-	})
-	lastFailureReason: string | null;
-
-	@Property({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
 		fieldName: 'createdAt',
 		defaultRaw: 'now()',
 		onCreate: () => new Date(),

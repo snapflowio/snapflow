@@ -12,7 +12,6 @@ const BAR_TOKEN = 'var(--chart-primary)';
 const HIGHLIGHT_TOKEN = 'var(--chart-highlight)';
 const AXIS_TOKEN = 'var(--text-subtle)';
 const GRID_TOKEN = 'var(--chart-axis)';
-const PALETTE_KEYS = ['bar', 'highlight', 'axis', 'grid'] as const;
 </script>
 
 <script lang="ts">
@@ -22,7 +21,7 @@ import {
 	type BarChartPoint,
 	buildBarChartOption,
 } from './bar-chart-option.ts';
-import { resolveChartPalette } from './chart-config.ts';
+import { readCssColor } from './chart-config.ts';
 import ChartGhostGrid from './chart-ghost-grid.svelte';
 import { CHART_HEIGHT_PX } from './chart-layout.ts';
 import EChart from './echart.svelte';
@@ -65,21 +64,11 @@ const option = $derived(
 );
 
 function resolvePalette(node: HTMLDivElement): void {
-	const resolved = resolveChartPalette(
-		node,
-		{
-			bar: { label: 'bar', color: BAR_TOKEN },
-			highlight: { label: 'highlight', color: HIGHLIGHT_TOKEN },
-			axis: { label: 'axis', color: AXIS_TOKEN },
-			grid: { label: 'grid', color: GRID_TOKEN },
-		},
-		PALETTE_KEYS
-	);
 	palette = {
-		bar: resolved.series.get('bar') ?? '',
-		highlight: resolved.series.get('highlight') ?? '',
-		axis: resolved.series.get('axis') ?? '',
-		grid: resolved.series.get('grid') ?? '',
+		bar: readCssColor(node, BAR_TOKEN),
+		highlight: readCssColor(node, HIGHLIGHT_TOKEN),
+		axis: readCssColor(node, AXIS_TOKEN),
+		grid: readCssColor(node, GRID_TOKEN),
 	};
 }
 

@@ -145,11 +145,10 @@ export class CustomDomainReconcilerService {
 			id: domainId,
 		});
 		if (!domain) return;
+		const generation = domain.desiredGeneration;
 		const exposure = await this.entityManager.findOne(Exposure, {
 			id: domain.exposureId,
 		});
-		if (!exposure) return;
-		const generation = domain.desiredGeneration;
 		if (domain.state === CUSTOM_DOMAIN_STATE.DELETING) {
 			await this.provider.remove(
 				domain.providerId,
@@ -160,8 +159,11 @@ export class CustomDomainReconcilerService {
 			await this.completeDeletion(domain.id, generation, exposure);
 			return;
 		}
-		const originHostname = exposure.originHostname;
-		if (!originHostname) return;
+		const originHostname = exposure?.originHostname;
+		if (!exposure || !originHostname) {
+			await this.deferDomain(domain.id, generation);
+			return;
+		}
 		const now = await databaseNow(this.entityManager);
 		const activeBackend = await this.entityManager.findOne(ExposureBackend, {
 			exposureId: domain.exposureId,
@@ -169,7 +171,10 @@ export class CustomDomainReconcilerService {
 			state: EXPOSURE_BACKEND_STATE.ACTIVE,
 			leaseExpiresAt: { $gt: now },
 		});
-		if (!activeBackend) return;
+		if (!activeBackend) {
+			await this.deferDomain(domain.id, generation);
+			return;
+		}
 		const managed = await this.provider.ensure(
 			domain.hostname,
 			originHostname,
@@ -207,7 +212,7 @@ export class CustomDomainReconcilerService {
 	private async completeDeletion(
 		domainId: string,
 		generation: number,
-		exposure: Exposure
+		exposure: Exposure | null
 	): Promise<void> {
 		await this.entityManager.transactional(
 			async (manager) => {
@@ -223,6 +228,7 @@ export class CustomDomainReconcilerService {
 				)
 					return;
 				manager.remove(domain);
+				if (!exposure) return;
 				await this.exposureQueue.enqueue(
 					manager,
 					exposure.id,
@@ -230,6 +236,17 @@ export class CustomDomainReconcilerService {
 				);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
+		);
+	}
+
+	private async deferDomain(
+		domainId: string,
+		generation: number
+	): Promise<void> {
+		await this.entityManager.nativeUpdate(
+			CustomDomain,
+			{ id: domainId, desiredGeneration: generation },
+			{ updatedAt: await databaseNow(this.entityManager) }
 		);
 	}
 

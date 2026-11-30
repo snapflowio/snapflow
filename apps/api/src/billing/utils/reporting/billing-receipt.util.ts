@@ -7,6 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	MICRO_USD_PER_CENT,
+	MICRO_USD_PER_USD,
+} from '../../../common/constants/money.constants';
 import type { CsvRow } from '../../../common/utils/csv.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { BillingLedgerSourceType } from '../../constants/billing.constants';
@@ -30,9 +34,8 @@ import type {
 import { parseStatementMonth } from './billing-statement.util';
 
 const SEQUENCE_PAD = '0';
-const MICRO_USD_PER_CENT = 10_000n;
 const HALF_CENT_MICRO_USD = MICRO_USD_PER_CENT / 2n;
-const CENTS_PER_USD = 100n;
+const CENTS_PER_USD = MICRO_USD_PER_USD / MICRO_USD_PER_CENT;
 const NEGATIVE_SIGN = '-';
 const DECIMAL_POINT = '.';
 const GROUPING_LOCALE = 'en-US';

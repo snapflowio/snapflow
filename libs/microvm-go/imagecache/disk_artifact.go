@@ -31,6 +31,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/partial"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/klauspost/compress/zstd"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -96,14 +97,14 @@ func compressDisk(diskPath, layerPath string) (layer *diskLayer, diskDigest gcr.
 		return nil, gcr.Hash{}, 0, fmt.Errorf("open EROFS filesystem: %w", err)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, wrapCloseError("close EROFS filesystem", source.Close()))
+		resultErr = errors.Join(resultErr, resourcecleanup.Wrap("close EROFS filesystem", source.Close()))
 	}()
 	target, err := os.Create(layerPath)
 	if err != nil {
 		return nil, gcr.Hash{}, 0, fmt.Errorf("create disk artifact layer: %w", err)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, wrapCloseError("close disk artifact layer", target.Close()))
+		resultErr = errors.Join(resultErr, resourcecleanup.Wrap("close disk artifact layer", target.Close()))
 	}()
 	layerHash := sha256.New()
 	encoder, err := zstd.NewWriter(

@@ -30,7 +30,6 @@ interface SandboxStateTransition {
 	machineId?: string | null;
 	prevMachineId?: string | null;
 	errorReason?: string;
-	backupState?: BackupState;
 	recoverable?: boolean;
 }
 
@@ -101,12 +100,6 @@ export abstract class SandboxAction {
 		}
 		if (transition.state === SandboxState.DESTROYED) {
 			updateData.backupState = BackupState.NONE;
-		}
-		if (transition.backupState !== undefined) {
-			Object.assign(
-				updateData,
-				Sandbox.getBackupStateUpdate(transition.backupState)
-			);
 		}
 		if (transition.recoverable !== undefined) {
 			updateData.recoverable = transition.recoverable;

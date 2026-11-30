@@ -49,7 +49,7 @@ func run() int {
 
 	logger := logging.SetDefault(logging.Options{Writer: os.Stdout, Level: config.LogLevel})
 	registry.BridgeLogs(logger)
-	server, err := manager.New(config, manager.WithLogger(logger), manager.WithVersion(version))
+	server, err := manager.New(config, logger, version)
 	if err != nil {
 		logger.Error("Failed to create server instance", "error", err)
 		return exitRuntimeError

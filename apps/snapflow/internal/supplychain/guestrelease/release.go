@@ -15,13 +15,13 @@ import (
 	"github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go/guest"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 )
 
 const (
 	BenchmarkArtifactName      = "benchmark"
-	ToolboxVersionPath         = "/version"
 	desktopAuthorizationHeader = "Authorization"
 	desktopProjectEnvironment  = "SNAPFLOW_DESKTOP_PROJECT_DIR"
 )
@@ -120,7 +120,7 @@ func coreBundle(version, releaseDigest, image, desktopImage string) guest.Bundle
 				{
 					Name: guestspec.ToolboxService, Port: guestspec.ToolboxPort,
 					AuthHeader: guestspec.AuthHeader, Credential: true,
-					HealthPath: ToolboxVersionPath,
+					HealthPath: toolboxapi.VersionPath,
 				},
 				{Name: guestspec.SSHService, Port: guestspec.SSHPort, Credential: true},
 				{

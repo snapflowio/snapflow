@@ -17,11 +17,13 @@ import { TrackJobExecution } from '../../common/decorators/track-job-execution.d
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MACHINE_SNAPSHOT_TARGETS } from '../../machine/constants/machine-snapshot.constants';
-import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
-import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
 import { SnapshotMachine } from '../entities/snapshot-machine.entity';
-import { SnapshotState } from '../enums/snapshot-state.enum';
+import {
+	decommissionedMachineIdsWithSnapshots,
+	staleBuildCacheTargetIds,
+	unusedPropagationTargetIds,
+} from '../queries/snapshot-maintenance.query';
 
 const RETENTION_LOCK_KEY = 'prune-machine-snapshot-targets-lock';
 const RETENTION_LOCK_TTL_MINUTES = 5;
@@ -53,14 +55,18 @@ export class SnapshotRetentionManager extends TrackedJobs {
 			RETENTION_LOCK_TTL_SECONDS,
 			async () => {
 				const removed =
-					(await this.removeTargets(this.unusedPropagationSql(), [
-						MachineSnapshotTargetReason.PROPAGATION,
-						SnapshotState.ACTIVE,
-					])) +
-					(await this.removeTargets(this.staleBuildCacheSql(), [
-						MachineSnapshotTargetReason.BUILD_CACHE,
-						RETENTION_POLICY.buildCacheIdleDays,
-					])) +
+					(await this.removeTargets(
+						await unusedPropagationTargetIds(
+							this.entityManager,
+							MACHINE_SNAPSHOT_TARGETS.retentionBatchSize
+						)
+					)) +
+					(await this.removeTargets(
+						await staleBuildCacheTargetIds(this.entityManager, {
+							idleDays: RETENTION_POLICY.buildCacheIdleDays,
+							limit: MACHINE_SNAPSHOT_TARGETS.retentionBatchSize,
+						})
+					)) +
 					(await this.removeDecommissioned());
 				if (removed > 0) {
 					this.logger.debug(`Stopped targeting ${removed} machine snapshots`);
@@ -69,46 +75,19 @@ export class SnapshotRetentionManager extends TrackedJobs {
 		);
 	}
 
-	private unusedPropagationSql(): string {
-		return `SELECT target.id FROM machine_snapshot_target target
-			WHERE target.reason = ?
-			  AND NOT EXISTS (
-			    SELECT 1 FROM snapshot
-			    WHERE snapshot.ref = target."snapshotRef" AND snapshot.state = ?
-			  )
-			LIMIT ?`;
-	}
-
-	private staleBuildCacheSql(): string {
-		return `SELECT target.id FROM machine_snapshot_target target
-			LEFT JOIN build_info ON build_info."snapshotRef" = target."snapshotRef"
-			WHERE target.reason = ?
-			  AND (build_info."snapshotRef" IS NULL
-			    OR build_info."lastUsedAt" < now() - (? * interval '1 day'))
-			LIMIT ?`;
-	}
-
-	private async removeTargets(
-		sql: string,
-		bindings: unknown[]
-	): Promise<number> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(sql, [
-			...bindings,
-			MACHINE_SNAPSHOT_TARGETS.retentionBatchSize,
-		]);
-		if (rows.length === 0) return 0;
+	private async removeTargets(ids: readonly string[]): Promise<number> {
+		if (ids.length === 0) return 0;
 		return this.entityManager.transactional((manager) =>
-			this.targets.remove(manager, { id: { $in: rows.map(({ id }) => id) } })
+			this.targets.remove(manager, { id: { $in: [...ids] } })
 		);
 	}
 
 	private async removeDecommissioned(): Promise<number> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			'SELECT machine.id FROM machine WHERE machine.state = ? LIMIT ?',
-			[MachineState.DECOMMISSIONED, MACHINE_SNAPSHOT_TARGETS.retentionBatchSize]
+		const machineIds = await decommissionedMachineIdsWithSnapshots(
+			this.entityManager,
+			MACHINE_SNAPSHOT_TARGETS.retentionBatchSize
 		);
-		if (rows.length === 0) return 0;
-		const machineIds = rows.map(({ id }) => id);
+		if (machineIds.length === 0) return 0;
 		return this.entityManager.transactional(async (manager) => {
 			await manager.nativeDelete(SnapshotMachine, {
 				machineId: { $in: machineIds },

@@ -7,11 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { HOURS_PER_DAY, MINUTES_PER_HOUR } from '#lib/utils/format.ts';
 import { MICRO_USD_PER_USD } from '#lib/utils/usd.ts';
 
-export const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
-export const MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
 const DEFAULT_WINDOW_START_HOUR = 4;
 const DEFAULT_WINDOW_HOURS = 2;
 const DEFAULT_UNCLAIMED_FLOAT_USDC = 25n;

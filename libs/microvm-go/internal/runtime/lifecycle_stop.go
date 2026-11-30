@@ -23,6 +23,7 @@ import (
 
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -37,14 +38,12 @@ const (
 )
 
 func (b *Backend) StopWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationStop, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.stopLockedWithOptions(ctx, instanceID, options)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.stopLockedWithOptions(ctx, instanceID, options)
 }
 
 func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
@@ -156,7 +155,7 @@ func (b *Backend) haltInstanceVMM(
 	if resumeErr == nil {
 		resumeErr = b.persistRuntimeState(metadata, types.RuntimeStateStarted)
 	}
-	return quiesced, nil, errors.Join(stopErr, wrapOptionalError("resume guest after failed stop", resumeErr))
+	return quiesced, nil, errors.Join(stopErr, resourcecleanup.Wrap("resume guest after failed stop", resumeErr))
 }
 
 func (b *Backend) resetStoppedInstance(metadata *state.InstanceMetadata) error {

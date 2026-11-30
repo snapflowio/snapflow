@@ -27,11 +27,3 @@ export function isMacPlatform(): boolean {
 		typeof navigator !== 'undefined' && MAC_PLATFORM.test(navigator.userAgent)
 	);
 }
-
-export function modKeyLabel(): string {
-	return isMacPlatform() ? '⌘' : 'Ctrl+';
-}
-
-export function shortcutLabel(key: string): string {
-	return `${modKeyLabel()}${key.toUpperCase()}`;
-}

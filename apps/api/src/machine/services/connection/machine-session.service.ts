@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -16,11 +16,12 @@ import {
 	UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { v4 } from 'uuid';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
+import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
+import { NETWORK_WAKE_TOPIC } from '../../../networking/constants/networking.constants';
 import {
 	MACHINE_AUTHORIZATION_SCHEME,
 	MACHINE_SESSION_DURATION_MS,
@@ -46,7 +47,8 @@ export class MachineSessionService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machineProofService: MachineProofService,
-		private readonly machineLocation: MachineLocationService
+		private readonly machineLocation: MachineLocationService,
+		private readonly wakes: ControlWakeService
 	) {}
 
 	async create(
@@ -72,13 +74,13 @@ export class MachineSessionService {
 				machine.readinessReason = null;
 				const expiresAt = addMilliseconds(now, MACHINE_SESSION_DURATION_MS);
 				machine.sessionExpiresAt = expiresAt;
-				this.advanceTunnelPlan(machine, now);
+				this.advanceTunnelPlan(manager, machine, now);
 
 				const token = randomBytes(MACHINE_SESSION_TOKEN_BYTES).toString(
 					'base64url'
 				);
 				const session = new MachineSession();
-				session.id = v4();
+				session.id = randomUUID();
 				session.machineId = machineId;
 				session.generation = machine.sessionGeneration;
 				session.tokenHash = this.hashToken(token);
@@ -101,20 +103,18 @@ export class MachineSessionService {
 	}
 
 	authenticate(
-		request: Request,
-		now?: Date
+		request: Request
 	): Promise<{ machine: Machine; session: MachineSession }> {
 		return observeOperation('machine.session.authenticate', {}, () =>
-			this.authenticateRequest(request, now)
+			this.authenticateRequest(request)
 		);
 	}
 
 	private async authenticateRequest(
-		request: Request,
-		now?: Date
+		request: Request
 	): Promise<{ machine: Machine; session: MachineSession }> {
 		const token = this.readAuthorization(request);
-		const observedAt = now ?? (await databaseNow(this.entityManager));
+		const observedAt = await databaseNow(this.entityManager);
 		const session = await this.entityManager.findOne(MachineSession, {
 			tokenHash: this.hashToken(token),
 		});
@@ -202,7 +202,7 @@ export class MachineSessionService {
 				}
 				current.expiresAt = addMilliseconds(now, MACHINE_SESSION_DURATION_MS);
 				machine.sessionExpiresAt = current.expiresAt;
-				this.advanceTunnelPlan(machine, now);
+				this.advanceTunnelPlan(manager, machine, now);
 				return { expiresAt: current.expiresAt.toISOString() };
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
@@ -239,7 +239,7 @@ export class MachineSessionService {
 				if (closedState.clearReadinessReason) {
 					machine.readinessReason = null;
 				}
-				this.advanceTunnelPlan(machine, now);
+				this.advanceTunnelPlan(manager, machine, now);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
@@ -251,11 +251,20 @@ export class MachineSessionService {
 			.digest('hex');
 	}
 
-	private advanceTunnelPlan(machine: Machine, generatedAt: Date): void {
+	private advanceTunnelPlan(
+		manager: EntityManager,
+		machine: Machine,
+		generatedAt: Date
+	): void {
 		machine.tunnelPlanVersion = (
 			BigInt(machine.tunnelPlanVersion) + 1n
 		).toString();
 		machine.tunnelPlanGeneratedAt = generatedAt;
+		this.wakes.notifyAfterCommit(
+			manager,
+			NETWORK_WAKE_TOPIC.MACHINE_TUNNEL_PLAN,
+			[machine.id]
+		);
 	}
 
 	private readAuthorization(request: Request): string {

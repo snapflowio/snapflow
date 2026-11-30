@@ -59,7 +59,7 @@ export class SpotCheckSchedulerService extends TrackedJobs {
 					);
 					check.scheduledAt = addMilliseconds(
 						now,
-						this.jitteredIntervalMillis(tier, settings)
+						this.jitteredIntervalMillis(tier)
 					);
 					return check;
 				})
@@ -87,14 +87,11 @@ export class SpotCheckSchedulerService extends TrackedJobs {
 		);
 	}
 
-	private jitteredIntervalMillis(
-		tier: MachineTier,
-		settings: SettingsSnapshot
-	): number {
+	private jitteredIntervalMillis(tier: MachineTier): number {
 		const hours =
 			tier === MachineTier.COMMUNITY
-				? settings.spotCheckIntervalHoursCommunity
-				: settings.spotCheckIntervalHoursVerified;
+				? SPOT_CHECK.INTERVAL_HOURS_COMMUNITY
+				: SPOT_CHECK.INTERVAL_HOURS_VERIFIED;
 		const jitter = randomInt(
 			SPOT_CHECK.INTERVAL_MINIMUM_BASIS_POINTS,
 			SPOT_CHECK.INTERVAL_MAXIMUM_BASIS_POINTS + 1

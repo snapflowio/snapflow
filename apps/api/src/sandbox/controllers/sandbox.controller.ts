@@ -212,11 +212,6 @@ export class SandboxController {
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxDto> {
 		this.validateCreateVariant(createSandboxDto);
-		await this.apiKeyBudgets.assertCreate(
-			authContext,
-			createSandboxDto,
-			request.ip
-		);
 		const managedSecretsAllowed = await canUseManagedSecrets(
 			this.organizationAccess,
 			authContext
@@ -231,6 +226,12 @@ export class SandboxController {
 				fingerprintInput: createSandboxDto,
 			},
 			async (manager) => {
+				await this.apiKeyBudgets.assertCreate(
+					manager,
+					authContext,
+					createSandboxDto,
+					request.ip
+				);
 				const sandbox = createSandboxDto.buildInfo
 					? await this.buildCreates.create(
 							createSandboxDto,

@@ -8,8 +8,8 @@
  */
 
 import type { FeeValuesEIP1559 } from 'viem';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { RELAYER_FEE_BUMP } from '../../constants/settlement.constants';
-import { maxBigInt } from './escrow-amount.util';
 
 function bumped(fee: bigint): bigint {
 	return (

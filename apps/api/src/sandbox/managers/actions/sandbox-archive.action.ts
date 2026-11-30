@@ -18,6 +18,7 @@ import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/ma
 import { MachineService } from '../../../machine/services/machine.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
+import { ARCHIVABLE_STATES } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
@@ -29,11 +30,6 @@ const ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES = 12;
 const ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS =
 	ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES * SECONDS_PER_MINUTE;
 const ARCHIVE_BACKUP_RETRIES_EXHAUSTED_REASON = `Failed to archive sandbox after ${ARCHIVE_BACKUP_RETRY_LIMIT} retries`;
-const ARCHIVABLE_STATES = new Set<SandboxState>([
-	SandboxState.STOPPED,
-	SandboxState.ARCHIVING,
-	SandboxState.ERROR,
-]);
 
 function archiveBackupRetryKey(sandboxId: string): string {
 	return `archive-error-retry-${sandboxId}`;
@@ -51,7 +47,7 @@ export class SandboxArchiveAction extends SandboxAction {
 	}
 
 	async run(sandbox: Sandbox): Promise<SyncState> {
-		if (!ARCHIVABLE_STATES.has(sandbox.state)) {
+		if (!ARCHIVABLE_STATES.includes(sandbox.state)) {
 			return DONT_SYNC_AGAIN;
 		}
 
@@ -107,11 +103,9 @@ export class SandboxArchiveAction extends SandboxAction {
 
 	private async retryBackup(sandbox: Sandbox): Promise<void> {
 		const retryKey = archiveBackupRetryKey(sandbox.id);
-		const retryCount = Number.parseInt(
-			(await this.redis.get(retryKey)) ?? '0',
-			10
-		);
-		if (retryCount >= ARCHIVE_BACKUP_RETRY_LIMIT) {
+		const attempt = await this.redis.incr(retryKey);
+		await this.redis.expire(retryKey, ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS);
+		if (attempt > ARCHIVE_BACKUP_RETRY_LIMIT) {
 			if (sandbox.state !== SandboxState.ERROR) {
 				await this.updateSandboxState(sandbox, {
 					state: SandboxState.ERROR,
@@ -123,11 +117,6 @@ export class SandboxArchiveAction extends SandboxAction {
 			return;
 		}
 
-		await this.redis.setex(
-			retryKey,
-			ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS,
-			String(retryCount + 1)
-		);
 		this.eventEmitter.emit(
 			SandboxEvents.BACKUP_CREATED,
 			new SandboxBackupCreatedEvent(sandbox)

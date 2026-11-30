@@ -54,10 +54,11 @@ type Client struct {
 
 type Config struct {
 	ServerURL string
+	Version   string
 	Identity  MachineIdentity
 }
 
-func New(cfg Config, opts ...Option) (*Client, error) {
+func New(cfg Config, transport http.RoundTripper) (*Client, error) {
 	normalizedServerURL, err := normalizeServerURL(cfg.ServerURL)
 	if err != nil {
 		return nil, err
@@ -65,25 +66,23 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	if err := cfg.Identity.validate(); err != nil {
 		return nil, err
 	}
-	transport := newProofTransport(
-		newOptions(opts).transport,
-		cfg.Identity.SigningKey,
-	)
-	api, err := newAPIClient(normalizedServerURL, &http.Client{Transport: transport}, setSourceHeader)
+	proof := newProofTransport(transport, cfg.Identity.SigningKey)
+	api, err := newAPIClient(normalizedServerURL, cfg.Version, &http.Client{Transport: proof}, setSourceHeader)
 	if err != nil {
 		return nil, err
 	}
-	return &Client{ClientWithResponses: api, proof: transport}, nil
+	return &Client{ClientWithResponses: api, proof: proof}, nil
 }
 
 func newAPIClient(
 	serverURL string,
+	version string,
 	httpClient *http.Client,
 	editors ...apiclient.RequestEditorFn,
 ) (*apiclient.ClientWithResponses, error) {
 	options := []apiclient.ClientOption{
 		apiclient.WithHTTPClient(httpClient),
-		apiclient.WithRequestEditorFn(useragent.RequestEditor(userAgentProduct)),
+		apiclient.WithRequestEditorFn(useragent.RequestEditor(userAgentProduct, version)),
 	}
 	for _, editor := range editors {
 		options = append(options, apiclient.WithRequestEditorFn(editor))
@@ -100,13 +99,10 @@ func setSourceHeader(ctx context.Context, request *http.Request) error {
 	return ctx.Err()
 }
 
-func NewForIdentity(identity *state.Identity, opts ...Option) (*Client, error) {
-	if identity == nil {
-		return nil, errors.New("registered machine identity is required")
-	}
-	return New(Config{ServerURL: identity.APIURL, Identity: MachineIdentity{
+func NewForIdentity(identity *state.Identity, transport http.RoundTripper, version string) (*Client, error) {
+	return New(Config{ServerURL: identity.APIURL, Version: version, Identity: MachineIdentity{
 		MachineID: identity.MachineID, KeyID: identity.KeyID, SigningKey: identity.SigningKey,
-	}}, opts...)
+	}}, transport)
 }
 
 func (client *Client) ActivateSession(token string) error {

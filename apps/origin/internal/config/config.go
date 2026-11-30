@@ -8,7 +8,6 @@
 package config
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -28,34 +27,24 @@ const (
 	EdgesEnvironmentVariable            = "SNAPFLOW_ORIGIN_EDGES"
 	UpstreamEnvironmentVariable         = "SNAPFLOW_ORIGIN_UPSTREAM"
 	OpenBaoAddressEnvironmentVariable   = "SNAPFLOW_ORIGIN_OPENBAO_ADDR"
-	OpenBaoAuthEnvironmentVariable      = "SNAPFLOW_ORIGIN_OPENBAO_AUTH"
 	OpenBaoTokenFileEnvironmentVariable = "SNAPFLOW_ORIGIN_OPENBAO_TOKEN_FILE"
-	EdgeCertificateAuthorityEnvVariable = "SNAPFLOW_ORIGIN_EDGE_CA_FILE"
 	HealthAddressEnvironmentVariable    = "SNAPFLOW_ORIGIN_HEALTH_ADDRESS"
 	environmentVariablePrefix           = "SNAPFLOW_ORIGIN_"
 	listSeparator                       = ","
+	urlPathSeparator                    = "/"
 	defaultOpenBaoTokenFile             = "/var/run/secrets/openbao/token"
 	defaultHealthAddress                = ":8080"
 	maxEdges                            = 64
 )
 
-type OpenBaoAuth string
-
-const (
-	OpenBaoAuthKubernetes OpenBaoAuth = "kubernetes"
-	OpenBaoAuthProxy      OpenBaoAuth = "proxy"
-)
-
 type Config struct {
-	LogLevel                 slog.Level
-	Site                     string
-	Edges                    []string
-	Upstream                 string
-	OpenBaoAddress           string
-	OpenBaoAuth              OpenBaoAuth
-	OpenBaoTokenFile         string
-	EdgeCertificateAuthority string
-	HealthAddress            string
+	LogLevel         slog.Level
+	Site             string
+	Edges            []string
+	Upstream         string
+	OpenBaoAddress   string
+	OpenBaoTokenFile string
+	HealthAddress    string
 }
 
 func environmentVariables() []string {
@@ -64,9 +53,7 @@ func environmentVariables() []string {
 		EdgesEnvironmentVariable,
 		UpstreamEnvironmentVariable,
 		OpenBaoAddressEnvironmentVariable,
-		OpenBaoAuthEnvironmentVariable,
 		OpenBaoTokenFileEnvironmentVariable,
-		EdgeCertificateAuthorityEnvVariable,
 		HealthAddressEnvironmentVariable,
 	}
 }
@@ -80,15 +67,13 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	loaded := Config{
-		LogLevel:                 level,
-		Site:                     strings.TrimSpace(os.Getenv(SiteEnvironmentVariable)),
-		Edges:                    parseList(os.Getenv(EdgesEnvironmentVariable)),
-		Upstream:                 strings.TrimSpace(os.Getenv(UpstreamEnvironmentVariable)),
-		OpenBaoAddress:           strings.TrimRight(strings.TrimSpace(os.Getenv(OpenBaoAddressEnvironmentVariable)), "/"),
-		OpenBaoAuth:              OpenBaoAuth(deployment.EnvironmentOr(OpenBaoAuthEnvironmentVariable, string(OpenBaoAuthKubernetes))),
-		OpenBaoTokenFile:         deployment.EnvironmentOr(OpenBaoTokenFileEnvironmentVariable, defaultOpenBaoTokenFile),
-		EdgeCertificateAuthority: strings.TrimSpace(os.Getenv(EdgeCertificateAuthorityEnvVariable)),
-		HealthAddress:            deployment.EnvironmentOr(HealthAddressEnvironmentVariable, defaultHealthAddress),
+		LogLevel:         level,
+		Site:             strings.TrimSpace(os.Getenv(SiteEnvironmentVariable)),
+		Edges:            parseList(os.Getenv(EdgesEnvironmentVariable)),
+		Upstream:         strings.TrimSpace(os.Getenv(UpstreamEnvironmentVariable)),
+		OpenBaoAddress:   strings.TrimRight(strings.TrimSpace(os.Getenv(OpenBaoAddressEnvironmentVariable)), urlPathSeparator),
+		OpenBaoTokenFile: deployment.EnvironmentOr(OpenBaoTokenFileEnvironmentVariable, defaultOpenBaoTokenFile),
+		HealthAddress:    deployment.EnvironmentOr(HealthAddressEnvironmentVariable, defaultHealthAddress),
 	}
 	return loaded, loaded.Validate()
 }
@@ -120,17 +105,8 @@ func (config Config) Validate() error {
 	if err != nil || !openBao.IsAbs() || openBao.Host == "" {
 		return fmt.Errorf("%s must be an absolute URL", OpenBaoAddressEnvironmentVariable)
 	}
-	switch config.OpenBaoAuth {
-	case OpenBaoAuthKubernetes:
-		if !filepath.IsAbs(config.OpenBaoTokenFile) {
-			return fmt.Errorf("%s must be an absolute path", OpenBaoTokenFileEnvironmentVariable)
-		}
-	case OpenBaoAuthProxy:
-	default:
-		return fmt.Errorf("%s must be %q or %q", OpenBaoAuthEnvironmentVariable, OpenBaoAuthKubernetes, OpenBaoAuthProxy)
-	}
-	if config.EdgeCertificateAuthority != "" && !filepath.IsAbs(config.EdgeCertificateAuthority) {
-		return errors.New(EdgeCertificateAuthorityEnvVariable + " must be an absolute path")
+	if !filepath.IsAbs(config.OpenBaoTokenFile) {
+		return fmt.Errorf("%s must be an absolute path", OpenBaoTokenFileEnvironmentVariable)
 	}
 	return nil
 }

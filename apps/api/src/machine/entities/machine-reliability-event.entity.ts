@@ -64,6 +64,16 @@ function sqlValues(values: Record<string, string>): string {
 	name: 'IDX_machine_reliability_event_observed',
 	properties: ['observedAt'],
 })
+@Index({
+	name: 'IDX_machine_reliability_event_job',
+	properties: ['jobId'],
+	where: '"jobId" is not null',
+})
+@Index({
+	name: 'IDX_machine_reliability_event_sandbox',
+	properties: ['sandboxId'],
+	where: '"sandboxId" is not null',
+})
 @Check({
 	name: 'CHK_machine_reliability_event_subject',
 	expression:

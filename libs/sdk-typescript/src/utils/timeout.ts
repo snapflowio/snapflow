@@ -25,6 +25,8 @@ export const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
 
 export const DEFAULT_SANDBOX_TIMEOUT_SECONDS = 60;
 
+export const NO_TIMEOUT_SECONDS = 0;
+
 const MINIMUM_REMAINING_TIMEOUT_SECONDS = 0.001;
 
 export function toMilliseconds(seconds: number): number {
@@ -37,17 +39,6 @@ export function assertNonNegativeTimeout(timeout: number): void {
 	}
 }
 
-export function remainingTimeoutSeconds(
-	timeout: number,
-	startTime: number
-): number {
-	if (timeout === 0) return 0;
-	return Math.max(
-		MINIMUM_REMAINING_TIMEOUT_SECONDS,
-		timeout - (Date.now() - startTime) / MILLISECONDS_PER_SECOND
-	);
-}
-
 export const DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS = 1800;
 
 export class Deadline {
@@ -55,7 +46,7 @@ export class Deadline {
 
 	static after(timeoutSeconds: number): Deadline {
 		return new Deadline(
-			timeoutSeconds === 0
+			timeoutSeconds === NO_TIMEOUT_SECONDS
 				? undefined
 				: Date.now() + toMilliseconds(timeoutSeconds)
 		);
@@ -72,6 +63,13 @@ export class Deadline {
 		return remaining === undefined
 			? undefined
 			: remaining / MILLISECONDS_PER_SECOND;
+	}
+
+	remainingTimeoutSeconds(): number {
+		const remaining = this.remainingSeconds();
+		return remaining === undefined
+			? NO_TIMEOUT_SECONDS
+			: Math.max(MINIMUM_REMAINING_TIMEOUT_SECONDS, remaining);
 	}
 
 	isExpired(): boolean {

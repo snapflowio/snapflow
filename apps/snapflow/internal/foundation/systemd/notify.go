@@ -35,23 +35,14 @@ func ExtendTimeout(timeout time.Duration) string {
 
 const keepEnvironment = false
 
-type Notifier interface {
-	Notify(state string) error
-	WatchdogInterval() (time.Duration, error)
-}
-
-type SocketNotifier struct{}
-
-var _ Notifier = SocketNotifier{}
-
-func (SocketNotifier) Notify(state string) error {
+func Notify(state string) error {
 	if _, err := sddaemon.SdNotify(keepEnvironment, state); err != nil {
 		return fmt.Errorf("notify systemd %q: %w", state, err)
 	}
 	return nil
 }
 
-func (SocketNotifier) WatchdogInterval() (time.Duration, error) {
+func WatchdogInterval() (time.Duration, error) {
 	interval, err := sddaemon.SdWatchdogEnabled(keepEnvironment)
 	if err != nil {
 		return 0, fmt.Errorf("read the systemd watchdog interval: %w", err)

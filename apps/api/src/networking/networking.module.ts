@@ -16,7 +16,6 @@ import { IdempotencyModule } from '../idempotency/idempotency.module';
 import { ControlWakeModule } from '../infra/control-wake/control-wake.module';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
 import { MachineModule } from '../machine/machine.module';
-import { NetworkUsageModule } from '../network-usage/network-usage.module';
 import { SandboxModule } from '../sandbox/sandbox.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AdminEdgeController } from './controllers/admin-edge.controller';
@@ -77,7 +76,6 @@ import { SandboxNetworkLifecycleService } from './services/sandbox-network-lifec
 import { SshRelayService } from './services/ssh-relay.service';
 import { SystemExposureLeaseService } from './services/system-exposure/system-exposure-lease.service';
 import { SystemExposureProvisionerService } from './services/system-exposure/system-exposure-provisioner.service';
-import { TUNNEL_CERTIFICATE_SIGNER } from './types/tunnel-certificate-signer.types';
 
 const NETWORKING_ENTITIES = [
 	Edge,
@@ -101,7 +99,6 @@ const NETWORKING_ENTITIES = [
 		SandboxModule,
 		MachineModule,
 		CloudflareModule,
-		NetworkUsageModule,
 		SettingsModule,
 	],
 	controllers: [
@@ -157,10 +154,6 @@ const NETWORKING_ENTITIES = [
 		MachineTunnelObservationService,
 		MachineTunnelCertificateService,
 		VaultTunnelCertificateSigner,
-		{
-			provide: TUNNEL_CERTIFICATE_SIGNER,
-			useExisting: VaultTunnelCertificateSigner,
-		},
 	],
 	exports: [
 		MachineTunnelPlanService,

@@ -34,22 +34,16 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import { MachineListQueryDto } from '../dto/machine.dto';
-import { MachineFullDto, MachineFullPageDto } from '../dto/machine-full.dto';
+import { MachineFullPageDto } from '../dto/machine-full.dto';
 import {
 	UpdateMachineDrainingDto,
 	UpdateMachineSchedulingDto,
 } from '../dto/machine-lifecycle.dto';
-import {
-	MachineReliabilityEventPageDto,
-	MachineTrustDto,
-} from '../dto/machine-trust.dto';
 import { MachineAdministrationService } from '../services/machine-administration.service';
 import { MachineDirectoryService } from '../services/machine-directory.service';
-import { MachineTrustService } from '../services/machine-trust.service';
 
 @Controller('admin/machines')
 @ApiTags(OpenApiTag.ADMIN)
@@ -59,59 +53,8 @@ import { MachineTrustService } from '../services/machine-trust.service';
 export class AdminMachineController {
 	constructor(
 		private readonly machineDirectory: MachineDirectoryService,
-		private readonly machineAdministration: MachineAdministrationService,
-		private readonly machineTrustService: MachineTrustService
+		private readonly machineAdministration: MachineAdministrationService
 	) {}
-
-	@Get(':id/trust')
-	@ApiOperation({
-		summary: 'Get machine qualification and reliability details',
-		operationId: 'adminGetMachineTrust',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineTrustDto })
-	getMachineTrust(
-		@Param('id', ParseUUIDPipe) id: string
-	): Promise<MachineTrustDto> {
-		return this.machineTrustService.getMachineTrust(id);
-	}
-
-	@Get(':id/reliability-events')
-	@ApiOperation({
-		summary: 'List evidence-linked machine reliability events',
-		operationId: 'adminListMachineReliabilityEvents',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineReliabilityEventPageDto })
-	listReliabilityEvents(
-		@Param('id', ParseUUIDPipe) id: string,
-		@Query() query: CursorPageQueryDto
-	): Promise<MachineReliabilityEventPageDto> {
-		return this.machineTrustService.listReliabilityEvents(
-			id,
-			query.limit,
-			query.cursor
-		);
-	}
-
-	@Get(':id')
-	@HttpCode(HttpStatus.OK)
-	@ApiOperation({
-		summary: 'Get machine by ID',
-		operationId: 'adminGetMachineById',
-	})
-	@ApiParam({
-		name: 'id',
-		description: 'Machine ID',
-		type: String,
-	})
-	@ApiResponse({
-		status: HttpStatus.OK,
-		type: MachineFullDto,
-	})
-	async getMachineById(
-		@Param('id', ParseUUIDPipe) id: string
-	): Promise<MachineFullDto> {
-		return this.machineDirectory.findOneFullOrFail(id);
-	}
 
 	@Get()
 	@HttpCode(HttpStatus.OK)

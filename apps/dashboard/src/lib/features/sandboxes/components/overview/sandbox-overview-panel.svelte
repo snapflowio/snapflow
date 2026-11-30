@@ -8,7 +8,11 @@
 -->
 
 <script lang="ts" module>
-import { formatMinutes } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDuration,
+	SECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
 
 const IMMEDIATE_INTERVAL_MINUTES = 0;
 const ASSIGNING_LABEL = 'Assigning';
@@ -21,7 +25,7 @@ function formatInterval(minutes?: number): string {
 		return DISABLED_LABEL;
 	}
 	if (minutes === IMMEDIATE_INTERVAL_MINUTES) return 'Immediately';
-	return formatMinutes(minutes);
+	return formatDuration(minutes * SECONDS_PER_MINUTE, DurationStyle.Long);
 }
 
 function formatStopInterval(minutes?: number): string {

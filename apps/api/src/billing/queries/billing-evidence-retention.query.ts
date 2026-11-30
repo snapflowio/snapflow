@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	BillingEvidenceStatus,
-	BillingLineSourceType,
-} from '../constants/billing.constants';
+import { BillingEvidenceStatus } from '../constants/billing.constants';
 
 interface EvidenceRetentionPredicate {
 	where: string;
@@ -40,34 +37,11 @@ export function postedEvidenceBundles(
 	};
 }
 
-export function ratedNetworkUsage(
-	retentionDays: number
-): EvidenceRetentionPredicate {
-	return {
-		where: `target."createdAt" < ${AUDIT_WINDOW_START_SQL}
-			AND target."periodId" IS NOT NULL
-			AND NOT EXISTS (
-				SELECT 1 FROM billing_line_item line
-				WHERE line."sourceType" = ? AND line."sourceId" = target."periodId"
-					AND ${OPEN_LINE_SQL}
-			)`,
-		bindings: [
-			retentionDays,
-			BillingLineSourceType.NETWORK_USAGE_PERIOD,
-			retentionDays,
-		],
-	};
-}
-
 export function supersededEdgeCheckpoints(
 	retentionDays: number
 ): EvidenceRetentionPredicate {
 	return {
 		where: `target."intervalEndedAt" < ${AUDIT_WINDOW_START_SQL}
-			AND NOT EXISTS (
-				SELECT 1 FROM exposure_network_usage metered
-				WHERE metered."edgeCheckpointId" = target.id
-			)
 			AND EXISTS (
 				SELECT 1 FROM edge_usage_checkpoint newer
 				WHERE newer."edgeId" = target."edgeId"

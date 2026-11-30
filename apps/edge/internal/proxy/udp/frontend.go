@@ -26,7 +26,7 @@ import (
 
 var (
 	ErrClosed            = errors.New("machine UDP proxy is closed")
-	ErrSenderUnavailable = errors.New("machine UDP sender is unavailable")
+	errSenderUnavailable = errors.New("machine UDP sender is unavailable")
 )
 
 type Sender interface {
@@ -60,20 +60,19 @@ func New(
 	snapshots proxy.Routes,
 	meter proxy.Meter,
 	admission admitter,
-	opts ...Option,
 ) (*Frontend, error) {
 	if snapshots == nil || meter == nil || admission == nil {
 		return nil, errors.New(
 			"UDP ingress requires a route store, usage metering, and admission",
 		)
 	}
-	configured := newOptions(opts)
+	logger := slog.Default()
 	frontend := &Frontend{
-		logger:    configured.logger,
+		logger:    logger,
 		routes:    snapshots,
 		meter:     meter,
 		admission: admission,
-		sockets:   sockets.NewMetrics(configured.logger),
+		sockets:   sockets.NewMetrics(logger),
 		flows:     make(map[flowKey]*peerFlow),
 	}
 	listeners, err := proxy.NewTable(proxy.TableSpec[routes.UDP, *listenerGroup]{
@@ -142,7 +141,7 @@ func (frontend *Frontend) send(route routes.Base, flowID uint64, payload []byte)
 	sender := frontend.sender
 	frontend.mu.RUnlock()
 	if sender == nil {
-		return ErrSenderUnavailable
+		return errSenderUnavailable
 	}
 	return sender.SendUDP(route, flowID, payload)
 }

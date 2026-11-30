@@ -15,8 +15,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	cmap "github.com/orcaman/concurrent-map/v2"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 const (
@@ -31,7 +31,7 @@ var errSessionStarting = errors.New("the session shell is still starting")
 type session struct {
 	id       string
 	dir      string
-	commands cmap.ConcurrentMap[string, *command]
+	commands *syncmap.Map[string, *command]
 	ended    <-chan struct{}
 	cancel   context.CancelFunc
 	mu       sync.Mutex

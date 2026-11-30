@@ -16,7 +16,9 @@ import (
 	"os"
 	"os/exec"
 	"sync"
+	"time"
 
+	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/sourcegraph/jsonrpc2"
 )
@@ -28,6 +30,7 @@ const (
 	lastSymbolKind     = 13
 	markdownFormat     = "markdown"
 	plainTextFormat    = "plaintext"
+	shutdownTimeout    = 5 * time.Second
 )
 
 type languageSpec struct {
@@ -46,6 +49,7 @@ type languageServer struct {
 	languageID string
 	spec       languageSpec
 	logger     *slog.Logger
+	reaper     *childreap.Reaper
 	mu         sync.Mutex
 	client     *Client
 	conn       *jsonrpc2.Conn
@@ -53,19 +57,35 @@ type languageServer struct {
 }
 
 type stdioStream struct {
-	io.Reader
-	io.WriteCloser
+	stdout io.ReadCloser
+	stdin  io.WriteCloser
+}
+
+func (s *stdioStream) Read(data []byte) (int, error) {
+	return s.stdout.Read(data)
+}
+
+func (s *stdioStream) Write(data []byte) (int, error) {
+	return s.stdin.Write(data)
 }
 
 func (s *stdioStream) Close() error {
-	return s.WriteCloser.Close()
+	return errors.Join(ignoreClosed(s.stdin.Close()), ignoreClosed(s.stdout.Close()))
 }
 
-func newLanguageServer(languageID string, spec languageSpec, logger *slog.Logger) *languageServer {
+func ignoreClosed(err error) error {
+	if errors.Is(err, os.ErrClosed) {
+		return nil
+	}
+	return err
+}
+
+func newLanguageServer(languageID string, spec languageSpec, logger *slog.Logger, reaper *childreap.Reaper) *languageServer {
 	return &languageServer{
 		languageID: languageID,
 		spec:       spec,
 		logger:     logger.With(slog.String("component", languageID+"_lsp_server")),
+		reaper:     reaper,
 	}
 }
 
@@ -105,7 +125,8 @@ func (s *languageServer) Initialize(ctx context.Context, pathToProject string) e
 		cancel()
 		return fmt.Errorf("start %s language server: %w", s.languageID, err)
 	}
-	conn := jsonrpc2.NewConn(processContext, jsonrpc2.NewBufferedStream(&stdioStream{Reader: stdout, WriteCloser: stdin}, jsonrpc2.VSCodeObjectCodec{}), jsonrpc2.HandlerWithError(s.handleServerRequest))
+	conn := jsonrpc2.NewConn(processContext, jsonrpc2.NewBufferedStream(&stdioStream{stdout: stdout, stdin: stdin}, jsonrpc2.VSCodeObjectCodec{}), jsonrpc2.HandlerWithError(s.handleServerRequest))
+	go s.awaitExit(cmd, conn)
 	client := &Client{conn: conn}
 	if err := client.Initialize(ctx, s.initializeParams(pathToProject)); err != nil {
 		cancel()
@@ -115,6 +136,22 @@ func (s *languageServer) Initialize(ctx context.Context, pathToProject string) e
 	s.conn = conn
 	s.cancel = cancel
 	return nil
+}
+
+func (s *languageServer) awaitExit(cmd *exec.Cmd, conn *jsonrpc2.Conn) {
+	exitCode, err := s.reaper.Reap(cmd)
+	s.logger.Debug("Language server exited", "exitCode", exitCode, "error", err)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.conn != conn {
+		return
+	}
+	s.cancel()
+	if closeErr := conn.Close(); closeErr != nil {
+		s.logger.Debug("Failed to close language server connection", "error", closeErr)
+	}
+	s.client = nil
+	s.conn = nil
 }
 
 func (s *languageServer) handleServerRequest(ctx context.Context, conn *jsonrpc2.Conn, request *jsonrpc2.Request) (any, error) {
@@ -162,7 +199,9 @@ func (s *languageServer) Shutdown(ctx context.Context) error {
 	if s.client == nil {
 		return nil
 	}
-	shutdownErr := s.client.Shutdown(ctx)
+	shutdownContext, cancel := context.WithTimeout(ctx, shutdownTimeout)
+	defer cancel()
+	shutdownErr := s.client.Shutdown(shutdownContext)
 	closeErr := s.conn.Close()
 	s.cancel()
 	s.client = nil

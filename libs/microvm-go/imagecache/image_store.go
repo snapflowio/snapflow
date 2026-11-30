@@ -83,18 +83,15 @@ func (s *ImageStore) Ensure(ctx context.Context, imageRef string, registry *type
 }
 
 func (s *ImageStore) ensure(imageRef, platform string, policy types.ImagePullPolicy, materialize func() (ImageRecord, error)) (ImageRecord, error) {
-	policy, err := normalizePullPolicy(imageRef, policy)
-	if err != nil {
+	if err := validatePullPolicy(policy); err != nil {
 		return ImageRecord{}, err
 	}
-	if policy != types.ImagePullAlways {
-		record, cacheErr := s.cachedReady(imageRef, platform)
-		if cacheErr == nil {
-			return record, nil
-		}
-		if policy == types.ImagePullNever {
-			return ImageRecord{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
-		}
+	record, cacheErr := s.cachedReady(imageRef, platform)
+	if cacheErr == nil {
+		return record, nil
+	}
+	if policy == types.ImagePullNever {
+		return ImageRecord{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
 	}
 	return materialize()
 }

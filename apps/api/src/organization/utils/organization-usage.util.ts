@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 
 export const SANDBOX_QUOTA_RESOURCES = [
@@ -17,15 +18,6 @@ export const SANDBOX_QUOTA_RESOURCES = [
 ] as const;
 
 export type SandboxQuotaResource = (typeof SANDBOX_QUOTA_RESOURCES)[number];
-export type OrganizationCountQuotaType = 'snapshot_count' | 'volume_count';
-export type OrganizationUsageQuotaType =
-	| SandboxQuotaResource
-	| OrganizationCountQuotaType;
-export type OrganizationUsageResourceType = 'sandbox' | 'snapshot' | 'volume';
-export type OrganizationCountResourceType = Exclude<
-	OrganizationUsageResourceType,
-	'sandbox'
->;
 
 export interface SandboxUsageScope {
 	organizationId: string;
@@ -33,3 +25,14 @@ export interface SandboxUsageScope {
 }
 
 export type SandboxResourceAmounts = Record<SandboxQuotaResource, number>;
+
+export function sandboxQuotaUsage(
+	sandbox: Pick<Sandbox, 'cpu' | 'mem' | 'disk' | 'gpu'>
+): SandboxResourceAmounts {
+	return {
+		cpu: sandbox.cpu,
+		memory: sandbox.mem,
+		disk: sandbox.disk,
+		gpu: sandbox.gpu,
+	};
+}

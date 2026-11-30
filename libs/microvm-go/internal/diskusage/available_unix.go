@@ -12,8 +12,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build linux || darwin
-
 package diskusage
 
 import "golang.org/x/sys/unix"

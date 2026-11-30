@@ -14,13 +14,13 @@ tasks:
     outputs: ["src/generated"]
 
   build:
-    script: "rm -rf ../../dist/libs/contracts && pnpm exec tsc -p tsconfig.lib.json --outDir ../../dist/libs/contracts && cp package.json ../../dist/libs/contracts/"
+    script: "rm -rf ../../dist/libs/contracts && pnpm exec tsc -p tsconfig.json --outDir ../../dist/libs/contracts && cp package.json ../../dist/libs/contracts/"
     inputs: ["src/**/*", "package.json", "tsconfig*.json"]
     outputs: ["/dist/libs/contracts"]
 
   typecheck:
     command: "tsc"
-    args: ["-p", "tsconfig.lib.json", "--noEmit"]
+    args: ["-p", "tsconfig.json", "--noEmit"]
 
   test:
     command: "vitest"
@@ -28,13 +28,3 @@ tasks:
     inputs:
       - "src/**/*"
       - "/apps/contracts/test/vectors/vouchers.json"
-
-  lint:
-    command: "biome"
-    args: ["ci", ".", "--error-on-warnings"]
-
-  format:
-    command: "biome"
-    args: ["check", ".", "--write"]
-    options:
-      cache: false

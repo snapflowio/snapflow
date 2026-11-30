@@ -32,6 +32,7 @@ import type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 } from './sandbox.types.js';
+import { SecretService } from './secret.js';
 import { SettlementService } from './settlement.js';
 import {
 	createApiClient,
@@ -66,10 +67,7 @@ import {
 	resolveIdempotencyKey,
 } from './utils/idempotency.js';
 import { toResourceRequest } from './utils/resources.js';
-import {
-	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-	remainingTimeoutSeconds,
-} from './utils/timeout.js';
+import { DEFAULT_SANDBOX_TIMEOUT_SECONDS, Deadline } from './utils/timeout.js';
 import { VolumeService } from './volume.js';
 
 export class Snapflow {
@@ -78,10 +76,12 @@ export class Snapflow {
 	public readonly snapshot: SnapshotService;
 	public readonly settlement: SettlementService;
 	public readonly budgets: BudgetService;
+	public readonly secrets: SecretService;
 
 	constructor(config?: SnapflowConfig) {
 		this.client = createApiClient(resolveClientConfig(config), SDK_VERSION);
 		this.volume = new VolumeService(this.client);
+		this.secrets = new SecretService(this.client);
 		this.snapshot = new SnapshotService(this.client);
 		this.settlement = new SettlementService(this.client);
 		this.budgets = new BudgetService(this.client);
@@ -116,9 +116,9 @@ export class Snapflow {
 		options: CreateSandboxOptions = {}
 	): Promise<Sandbox> {
 		options.signal?.throwIfAborted();
-		const startTime = Date.now();
-		const params = withCreateDefaults(requested);
 		const timeout = options.timeout ?? DEFAULT_SANDBOX_TIMEOUT_SECONDS;
+		const deadline = Deadline.after(timeout);
+		const params = withCreateDefaults(requested);
 		const labels = prepareCreateSandboxLabels(params, timeout);
 		const resources = toResourceRequest(params.resources);
 		const idempotencyKey = resolveIdempotencyKey(options.idempotencyKey);
@@ -141,7 +141,7 @@ export class Snapflow {
 				this.client,
 				sandboxInstance,
 				timeout,
-				startTime,
+				deadline,
 				options.signal
 			);
 			await forwardSandboxBuildLog(
@@ -157,7 +157,7 @@ export class Snapflow {
 
 		if (sandbox.state !== SandboxState.Started) {
 			await sandbox.waitUntilStarted(
-				remainingTimeoutSeconds(timeout, startTime),
+				deadline.remainingTimeoutSeconds(),
 				options.signal
 			);
 		}

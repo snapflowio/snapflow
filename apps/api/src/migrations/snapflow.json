@@ -1998,23 +1998,6 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "fingerprintSchemaVersion": {
-          "name": "fingerprintSchemaVersion",
-          "type": "smallint",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "smallint"
-        },
         "id": {
           "name": "id",
           "type": "uuid",
@@ -3332,13 +3315,13 @@
       "checks": [
         {
           "name": "CHK_audit_log_actor_type",
-          "expression": "\"actorType\" in ('human', 'machine', 'edge', 'health_check', 'system')",
-          "definition": "check (\"actorType\" in ('human', 'machine', 'edge', 'health_check', 'system'))"
+          "expression": "\"actorType\" in ('human', 'machine', 'edge', 'system')",
+          "definition": "check (\"actorType\" in ('human', 'machine', 'edge', 'system'))"
         },
         {
           "name": "CHK_audit_log_credential_type",
-          "expression": "\"credentialType\" in ('session', 'api_key', 'machine_dpop', 'edge_session', 'health_key', 'system')",
-          "definition": "check (\"credentialType\" in ('session', 'api_key', 'machine_dpop', 'edge_session', 'health_key', 'system'))"
+          "expression": "\"credentialType\" in ('session', 'api_key', 'machine_dpop', 'edge_session', 'system')",
+          "definition": "check (\"credentialType\" in ('session', 'api_key', 'machine_dpop', 'edge_session', 'system'))"
         }
       ],
       "triggers": [
@@ -7023,17 +7006,6 @@
           "keyName": "docker_registry_id_pk",
           "primary": true,
           "unique": true
-        },
-        {
-          "columnNames": [
-            "organizationId",
-            "registryType"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "docker_registry_organizationId_registryType_index",
-          "primary": false,
-          "unique": false
         }
       ],
       "checks": [],
@@ -9131,527 +9103,6 @@
       "comment": null
     },
     {
-      "name": "exposure_network_usage",
-      "schema": "public",
-      "columns": {
-        "assignmentGeneration": {
-          "name": "assignmentGeneration",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "backendId": {
-          "name": "backendId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "billable": {
-          "name": "billable",
-          "type": "boolean",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "boolean"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "edgeBytesIn": {
-          "name": "edgeBytesIn",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "edgeBytesOut": {
-          "name": "edgeBytesOut",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "edgeCheckpointId": {
-          "name": "edgeCheckpointId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": true,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "edgeId": {
-          "name": "edgeId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "edgePacketsIn": {
-          "name": "edgePacketsIn",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "edgePacketsOut": {
-          "name": "edgePacketsOut",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "exposureId": {
-          "name": "exposureId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "gen_random_uuid()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "intervalEndedAt": {
-          "name": "intervalEndedAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "intervalStartedAt": {
-          "name": "intervalStartedAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "machineId": {
-          "name": "machineId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "organizationId": {
-          "name": "organizationId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "periodId": {
-          "name": "periodId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "placementId": {
-          "name": "placementId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "protocol": {
-          "name": "protocol",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "sandboxId": {
-          "name": "sandboxId",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "periodId"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "IDX_exposure_network_usage_period",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "placementId",
-            "createdAt"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_exposure_network_usage_placement",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [],
-          "composite": false,
-          "constraint": false,
-          "keyName": "IDX_exposure_network_usage_unrated",
-          "primary": false,
-          "unique": false,
-          "expression": "create index \"IDX_exposure_network_usage_unrated\" on \"exposure_network_usage\" (\"createdAt\") where \"periodId\" is null"
-        },
-        {
-          "columnNames": [
-            "edgeCheckpointId",
-            "backendId"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "UQ_exposure_network_usage_edge_sample",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "id"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "exposure_network_usage_id_pk",
-          "primary": true,
-          "unique": true
-        }
-      ],
-      "checks": [
-        {
-          "name": "CHK_exposure_network_usage_assignment",
-          "expression": "\"assignmentGeneration\" > 0",
-          "definition": "check (\"assignmentGeneration\" > 0)"
-        },
-        {
-          "name": "CHK_exposure_network_usage_counters",
-          "expression": "\"edgeBytesIn\" >= 0 and \"edgeBytesOut\" >= 0 and \"edgePacketsIn\" >= 0 and \"edgePacketsOut\" >= 0",
-          "definition": "check (\"edgeBytesIn\" >= 0 and \"edgeBytesOut\" >= 0 and \"edgePacketsIn\" >= 0 and \"edgePacketsOut\" >= 0)"
-        },
-        {
-          "name": "CHK_exposure_network_usage_protocol",
-          "expression": "\"protocol\" IN ('http', 'tcp', 'udp')",
-          "definition": "check (\"protocol\" IN ('http', 'tcp', 'udp'))"
-        },
-        {
-          "name": "CHK_exposure_network_usage_window",
-          "expression": "\"intervalEndedAt\" > \"intervalStartedAt\"",
-          "definition": "check (\"intervalEndedAt\" > \"intervalStartedAt\")"
-        }
-      ],
-      "triggers": [],
-      "foreignKeys": {
-        "FK_exposure_network_usage_backend": {
-          "columnNames": [
-            "backendId"
-          ],
-          "constraintName": "FK_exposure_network_usage_backend",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.sandbox_exposure_backend",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_checkpoint": {
-          "columnNames": [
-            "edgeCheckpointId"
-          ],
-          "constraintName": "FK_exposure_network_usage_checkpoint",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.edge_usage_checkpoint",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_edge": {
-          "columnNames": [
-            "edgeId"
-          ],
-          "constraintName": "FK_exposure_network_usage_edge",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.network_edge",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_exposure": {
-          "columnNames": [
-            "exposureId"
-          ],
-          "constraintName": "FK_exposure_network_usage_exposure",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.sandbox_exposure",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_machine": {
-          "columnNames": [
-            "machineId"
-          ],
-          "constraintName": "FK_exposure_network_usage_machine",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.machine",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_organization": {
-          "columnNames": [
-            "organizationId"
-          ],
-          "constraintName": "FK_exposure_network_usage_organization",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.organization",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_period": {
-          "columnNames": [
-            "periodId"
-          ],
-          "constraintName": "FK_exposure_network_usage_period",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.network_usage_period",
-          "deleteRule": "restrict"
-        },
-        "FK_exposure_network_usage_placement": {
-          "columnNames": [
-            "placementId"
-          ],
-          "constraintName": "FK_exposure_network_usage_placement",
-          "localTableName": "public.exposure_network_usage",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.sandbox_placement",
-          "deleteRule": "restrict"
-        }
-      },
-      "comment": null
-    },
-    {
       "name": "host_payout_registration",
       "schema": "public",
       "columns": {
@@ -11154,7 +10605,6 @@
           "enumItems": [
             "sandbox",
             "snapshot",
-            "backup",
             "volume",
             "machine"
           ],
@@ -11335,18 +10785,6 @@
           "columnNames": [
             "machineId",
             "status",
-            "availableAt"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_job_machine_status_available",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "machineId",
-            "status",
             "createdAt",
             "id"
           ],
@@ -11390,17 +10828,6 @@
         },
         {
           "columnNames": [
-            "machineId",
-            "status"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "job_machineId_status_index",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "resourceType",
             "resourceId"
           ],
@@ -11440,7 +10867,20 @@
         }
       ],
       "triggers": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "FK_job_machine": {
+          "columnNames": [
+            "machineId"
+          ],
+          "constraintName": "FK_job_machine",
+          "localTableName": "public.job",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "cascade"
+        }
+      },
       "comment": null
     },
     {
@@ -12943,23 +12383,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "tierChangedAt": {
-          "name": "tierChangedAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
         "tierReasons": {
           "name": "tierReasons",
           "type": "text[]",
@@ -13186,16 +12609,6 @@
         },
         {
           "columnNames": [
-            "organizationId"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "IDX_machine_organization",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "organizationId",
             "createdAt",
             "id"
@@ -13232,17 +12645,6 @@
         },
         {
           "columnNames": [
-            "state",
-            "unschedulable"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_machine_state_unschedulable",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "tier",
             "category"
           ],
@@ -13260,6 +12662,15 @@
           "primary": false,
           "unique": false,
           "expression": "create index \"IDX_machine_unschedulable_worker\" on \"machine\" (\"id\") where \"unschedulable\" = true"
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_machine_withdrawn_worker",
+          "primary": false,
+          "unique": false,
+          "expression": "create index \"IDX_machine_withdrawn_worker\" on \"machine\" (\"id\") where \"withdrawnAt\" is not null and \"state\" <> 'decommissioned'"
         },
         {
           "columnNames": [
@@ -13438,23 +12849,6 @@
           "precision": null,
           "scale": null,
           "default": "10000",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "historicalSampleSize": {
-          "name": "historicalSampleSize",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "0",
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -17774,6 +17168,17 @@
       },
       "indexes": [
         {
+          "columnNames": [
+            "jobId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_machine_reliability_event_job",
+          "primary": false,
+          "unique": false,
+          "where": "\"jobId\" is not null"
+        },
+        {
           "columnNames": [],
           "composite": false,
           "constraint": false,
@@ -17812,6 +17217,17 @@
           "keyName": "IDX_machine_reliability_event_placement_outcome",
           "primary": false,
           "unique": false
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_machine_reliability_event_sandbox",
+          "primary": false,
+          "unique": false,
+          "where": "\"sandboxId\" is not null"
         },
         {
           "columnNames": [],
@@ -18292,7 +17708,20 @@
       ],
       "checks": [],
       "triggers": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "FK_machine_snapshot_target_machine": {
+          "columnNames": [
+            "machineId"
+          ],
+          "constraintName": "FK_machine_snapshot_target_machine",
+          "localTableName": "public.machine_snapshot_target",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "cascade"
+        }
+      },
       "comment": null
     },
     {
@@ -18332,40 +17761,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "canaryMeasuredEgressBytes": {
-          "name": "canaryMeasuredEgressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "canaryMeasuredIngressBytes": {
-          "name": "canaryMeasuredIngressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
         },
         "canaryStartedAt": {
           "name": "canaryStartedAt",
@@ -18581,6 +17976,16 @@
           "composite": true,
           "constraint": false,
           "keyName": "IDX_machine_spot_check_machine",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_machine_spot_check_sandbox",
           "primary": false,
           "unique": false
         },
@@ -19054,23 +18459,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "networkPeriodId": {
-          "name": "networkPeriodId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
         "payloadDigest": {
           "name": "payloadDigest",
           "type": "varchar(64)",
@@ -19348,16 +18736,6 @@
         },
         {
           "columnNames": [
-            "networkPeriodId"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "IDX_machine_usage_receipt_network_period",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "placementId",
             "sampledAt"
           ],
@@ -19388,13 +18766,14 @@
           "expression": "create unique index \"IDX_machine_usage_receipt_sequence\" on \"machine_usage_receipt\" (\"machineId\", \"placementId\", \"generationId\", \"sequence\")"
         },
         {
-          "columnNames": [],
+          "columnNames": [
+            "sessionId"
+          ],
           "composite": false,
           "constraint": false,
-          "keyName": "IDX_machine_usage_receipt_unrated_network",
+          "keyName": "IDX_machine_usage_receipt_session",
           "primary": false,
-          "unique": false,
-          "expression": "create index \"IDX_machine_usage_receipt_unrated_network\" on \"machine_usage_receipt\" (\"receivedAt\") where \"networkPeriodId\" is null"
+          "unique": false
         },
         {
           "columnNames": [
@@ -19446,18 +18825,6 @@
             "id"
           ],
           "referencedTableName": "public.machine",
-          "deleteRule": "restrict"
-        },
-        "FK_machine_usage_receipt_network_period": {
-          "columnNames": [
-            "networkPeriodId"
-          ],
-          "constraintName": "FK_machine_usage_receipt_network_period",
-          "localTableName": "public.machine_usage_receipt",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.network_usage_period",
           "deleteRule": "restrict"
         },
         "FK_machine_usage_receipt_placement": {
@@ -19956,40 +19323,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "text"
-        },
-        "lastFailureAt": {
-          "name": "lastFailureAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "lastFailureReason": {
-          "name": "lastFailureReason",
-          "type": "varchar(1000)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 1000,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
         },
         "lastHeartbeatAt": {
           "name": "lastHeartbeatAt",
@@ -20714,507 +20047,6 @@
       "comment": null
     },
     {
-      "name": "network_usage_period",
-      "schema": "public",
-      "columns": {
-        "assignmentGeneration": {
-          "name": "assignmentGeneration",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "clampedInternetEgressBytes": {
-          "name": "clampedInternetEgressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "customerOrganizationId": {
-          "name": "customerOrganizationId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "edgeEgressBytes": {
-          "name": "edgeEgressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "edgeIngressBytes": {
-          "name": "edgeIngressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "edgeSampleCount": {
-          "name": "edgeSampleCount",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "hostEgressBytes": {
-          "name": "hostEgressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "hostIngressBytes": {
-          "name": "hostIngressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "hostOrganizationId": {
-          "name": "hostOrganizationId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "gen_random_uuid()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "internetEgressBytes": {
-          "name": "internetEgressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "internetIngressBytes": {
-          "name": "internetIngressBytes",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "machineId": {
-          "name": "machineId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "periodEnd": {
-          "name": "periodEnd",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "periodStart": {
-          "name": "periodStart",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "placementId": {
-          "name": "placementId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "placementPriceId": {
-          "name": "placementPriceId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": true,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
-        "receiptCount": {
-          "name": "receiptCount",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "sandboxId": {
-          "name": "sandboxId",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "supplement": {
-          "name": "supplement",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "0",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "customerOrganizationId",
-            "periodStart"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_network_usage_period_customer",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "hostOrganizationId",
-            "periodStart"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_network_usage_period_host",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "placementId",
-            "periodStart"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "IDX_network_usage_period_placement",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "placementPriceId",
-            "periodStart",
-            "supplement"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "UQ_network_usage_period_price_start_supplement",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "id"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "network_usage_period_id_pk",
-          "primary": true,
-          "unique": true
-        }
-      ],
-      "checks": [
-        {
-          "name": "CHK_network_usage_period_amounts",
-          "expression": "\"edgeEgressBytes\" >= 0 and \"edgeIngressBytes\" >= 0 and \"internetEgressBytes\" >= 0 and \"internetIngressBytes\" >= 0 and \"hostEgressBytes\" >= 0 and \"hostIngressBytes\" >= 0 and \"clampedInternetEgressBytes\" >= 0",
-          "definition": "check (\"edgeEgressBytes\" >= 0 and \"edgeIngressBytes\" >= 0 and \"internetEgressBytes\" >= 0 and \"internetIngressBytes\" >= 0 and \"hostEgressBytes\" >= 0 and \"hostIngressBytes\" >= 0 and \"clampedInternetEgressBytes\" >= 0)"
-        },
-        {
-          "name": "CHK_network_usage_period_evidence",
-          "expression": "\"assignmentGeneration\" > 0 and \"supplement\" >= 0 and \"receiptCount\" >= 0 and \"edgeSampleCount\" >= 0",
-          "definition": "check (\"assignmentGeneration\" > 0 and \"supplement\" >= 0 and \"receiptCount\" >= 0 and \"edgeSampleCount\" >= 0)"
-        },
-        {
-          "name": "CHK_network_usage_period_window",
-          "expression": "\"periodEnd\" > \"periodStart\"",
-          "definition": "check (\"periodEnd\" > \"periodStart\")"
-        }
-      ],
-      "triggers": [],
-      "foreignKeys": {
-        "FK_network_usage_period_customer": {
-          "columnNames": [
-            "customerOrganizationId"
-          ],
-          "constraintName": "FK_network_usage_period_customer",
-          "localTableName": "public.network_usage_period",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.organization",
-          "deleteRule": "restrict"
-        },
-        "FK_network_usage_period_host": {
-          "columnNames": [
-            "hostOrganizationId"
-          ],
-          "constraintName": "FK_network_usage_period_host",
-          "localTableName": "public.network_usage_period",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.organization",
-          "deleteRule": "restrict"
-        },
-        "FK_network_usage_period_machine": {
-          "columnNames": [
-            "machineId"
-          ],
-          "constraintName": "FK_network_usage_period_machine",
-          "localTableName": "public.network_usage_period",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.machine",
-          "deleteRule": "restrict"
-        },
-        "FK_network_usage_period_placement": {
-          "columnNames": [
-            "placementId"
-          ],
-          "constraintName": "FK_network_usage_period_placement",
-          "localTableName": "public.network_usage_period",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.sandbox_placement",
-          "deleteRule": "restrict"
-        },
-        "FK_network_usage_period_price": {
-          "columnNames": [
-            "placementPriceId"
-          ],
-          "constraintName": "FK_network_usage_period_price",
-          "localTableName": "public.network_usage_period",
-          "referencedColumnNames": [
-            "id"
-          ],
-          "referencedTableName": "public.placement_price",
-          "deleteRule": "restrict"
-        }
-      },
-      "comment": null
-    },
-    {
       "name": "organization",
       "schema": "public",
       "columns": {
@@ -21370,23 +20202,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "integer"
-        },
-        "quotaTierChangedAt": {
-          "name": "quotaTierChangedAt",
-          "type": "timestamptz(3)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 3,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
         },
         "slug": {
           "name": "slug",
@@ -22011,7 +20826,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": null,
           "precision": null,
@@ -22028,7 +20843,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": null,
           "precision": null,
@@ -22045,7 +20860,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": null,
           "precision": null,
@@ -22079,7 +20894,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": null,
           "precision": null,
@@ -22153,23 +20968,6 @@
           "precision": null,
           "scale": null,
           "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "snapshot_deactivation_timeout_minutes": {
-          "name": "snapshot_deactivation_timeout_minutes",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "20160",
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -25277,6 +24075,16 @@
           ],
           "composite": false,
           "constraint": false,
+          "keyName": "IDX_placement_price_sandbox",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
           "keyName": "UQ_placement_price_open",
           "primary": false,
           "unique": true,
@@ -25479,23 +24287,6 @@
       "name": "realtime_outbox_event",
       "schema": "public",
       "columns": {
-        "aggregateId": {
-          "name": "aggregateId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
         "attempts": {
           "name": "attempts",
           "type": "int",
@@ -26078,23 +24869,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "paymentWalletId": {
-          "name": "paymentWalletId",
-          "type": "uuid",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "uuid"
-        },
         "purpose": {
           "name": "purpose",
           "type": "varchar",
@@ -26373,65 +25147,6 @@
           "enumItems": [],
           "mappedType": "json"
         },
-        "city": {
-          "name": "city",
-          "type": "varchar",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": -1,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "continent": {
-          "name": "continent",
-          "type": "continent_enum",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [
-            "africa",
-            "asia",
-            "europe",
-            "north-america",
-            "oceania",
-            "south-america"
-          ],
-          "mappedType": "enum",
-          "nativeEnumName": "continent_enum"
-        },
-        "country": {
-          "name": "country",
-          "type": "varchar(2)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 2,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "cpu": {
           "name": "cpu",
           "type": "int",
@@ -26501,7 +25216,6 @@
             "destroyed",
             "started",
             "stopped",
-            "resized",
             "archived",
             "paused"
           ],
@@ -27471,16 +26185,6 @@
         },
         {
           "columnNames": [
-            "organizationId"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "IDX_sandbox_organization",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "organizationId",
             "state",
             "createdAt",
@@ -27635,17 +26339,6 @@
         },
         {
           "columnNames": [
-            "continent",
-            "country"
-          ],
-          "composite": true,
-          "constraint": false,
-          "keyName": "sandbox_location_idx",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
             "machineId",
             "state",
             "desiredState"
@@ -27785,6 +26478,18 @@
           "referencedTableName": "public.apikey",
           "deleteRule": "set null"
         },
+        "FK_sandbox_machine": {
+          "columnNames": [
+            "machineId"
+          ],
+          "constraintName": "FK_sandbox_machine",
+          "localTableName": "public.sandbox",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "set null"
+        },
         "FK_sandbox_organization": {
           "columnNames": [
             "organizationId"
@@ -27808,6 +26513,18 @@
           ],
           "referencedTableName": "public.machine",
           "deleteRule": "restrict"
+        },
+        "FK_sandbox_prev_machine": {
+          "columnNames": [
+            "prevMachineId"
+          ],
+          "constraintName": "FK_sandbox_prev_machine",
+          "localTableName": "public.sandbox",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "set null"
         },
         "sandbox_buildInfoSnapshotRef_fk": {
           "columnNames": [
@@ -28493,6 +27210,16 @@
           "primary": false,
           "unique": false,
           "expression": "create unique index \"IDX_sandbox_billable_usage_period\" on \"sandbox_billable_usage\" (\"usagePeriodId\")"
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_sandbox_billable_usage_sandbox",
+          "primary": false,
+          "unique": false
         },
         {
           "columnNames": [
@@ -29224,6 +27951,16 @@
           "composite": true,
           "constraint": false,
           "keyName": "IDX_sandbox_custom_domain_organization_created",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_sandbox_custom_domain_sandbox",
           "primary": false,
           "unique": false
         },
@@ -31536,6 +30273,17 @@
           "expression": "create index \"IDX_sandbox_placement_machine_active\" on \"sandbox_placement\" (\"machineId\") where \"releasedAt\" is null"
         },
         {
+          "columnNames": [
+            "sandboxId",
+            "placedAt"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_sandbox_placement_sandbox_placed",
+          "primary": false,
+          "unique": false
+        },
+        {
           "columnNames": [],
           "composite": false,
           "constraint": false,
@@ -33353,6 +32101,26 @@
           "unique": false
         },
         {
+          "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_secret_delivery_event_sandbox",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "machineSessionId"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "IDX_secret_delivery_event_session",
+          "primary": false,
+          "unique": false
+        },
+        {
           "columnNames": [],
           "composite": false,
           "constraint": false,
@@ -34272,74 +33040,6 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "listingMinimumDiskRandomReadIops": {
-          "name": "listingMinimumDiskRandomReadIops",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "listingMinimumDiskSequentialMibps": {
-          "name": "listingMinimumDiskSequentialMibps",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "listingMinimumDownlinkMbps": {
-          "name": "listingMinimumDownlinkMbps",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "listingMinimumUplinkMbps": {
-          "name": "listingMinimumUplinkMbps",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "machineDesktopEnabled": {
           "name": "machineDesktopEnabled",
           "type": "boolean",
@@ -34748,40 +33448,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "spotCheckIntervalHoursCommunity": {
-          "name": "spotCheckIntervalHoursCommunity",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "spotCheckIntervalHoursVerified": {
-          "name": "spotCheckIntervalHoursVerified",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "spotCheckMonthlyBudgetCents": {
           "name": "spotCheckMonthlyBudgetCents",
           "type": "int",
@@ -34815,23 +33481,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "uuid"
-        },
-        "spotCheckToleranceBasisPoints": {
-          "name": "spotCheckToleranceBasisPoints",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "startWaitMinutes": {
           "name": "startWaitMinutes",
@@ -34918,57 +33567,6 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "verifiedMinimumListedDays": {
-          "name": "verifiedMinimumListedDays",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "verifiedMinimumSpotChecks": {
-          "name": "verifiedMinimumSpotChecks",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "verifiedMinimumUptimeBasisPoints": {
-          "name": "verifiedMinimumUptimeBasisPoints",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "voucherGraceIntervals": {
           "name": "voucherGraceIntervals",
           "type": "int",
@@ -35045,19 +33643,14 @@
           "definition": "check (\"archiveAfterStoppedDaysDefault\" between 0 and 30)"
         },
         {
-          "name": "CHK_settings_basis_points",
-          "expression": "\"verifiedMinimumUptimeBasisPoints\" <= 10000 and \"spotCheckToleranceBasisPoints\" <= 10000",
-          "definition": "check (\"verifiedMinimumUptimeBasisPoints\" <= 10000 and \"spotCheckToleranceBasisPoints\" <= 10000)"
-        },
-        {
           "name": "CHK_settings_draining_mode",
           "expression": "\"drainingMode\" in ('migrate', 'archive')",
           "definition": "check (\"drainingMode\" in ('migrate', 'archive'))"
         },
         {
           "name": "CHK_settings_non_negative",
-          "expression": "\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0",
-          "definition": "check (\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"listingMinimumDownlinkMbps\" >= 0 and \"listingMinimumUplinkMbps\" >= 0 and \"listingMinimumDiskRandomReadIops\" >= 0 and \"listingMinimumDiskSequentialMibps\" >= 0 and \"verifiedMinimumListedDays\" >= 0 and \"verifiedMinimumUptimeBasisPoints\" >= 0 and \"verifiedMinimumSpotChecks\" >= 0 and \"spotCheckIntervalHoursCommunity\" >= 0 and \"spotCheckIntervalHoursVerified\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"spotCheckToleranceBasisPoints\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0)"
+          "expression": "\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0",
+          "definition": "check (\"maxCpuPerSandbox\" >= 0 and \"maxMemoryPerSandbox\" >= 0 and \"maxDiskPerSandbox\" >= 0 and \"spotCheckMonthlyBudgetCents\" >= 0 and \"settlementConfirmations\" >= 0 and \"largeDepositConfirmations\" >= 0 and \"largeDepositThresholdCents\" >= 0 and \"hostPayoutMinimumCents\" >= 0 and \"minimumDepositCents\" >= 0 and \"storageMicroUsdPerGibMonth\" >= 0 and \"relayFeeMarginBasisPoints\" >= 0)"
         },
         {
           "name": "CHK_settings_positive",
@@ -35967,23 +34560,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "hideFromUsers": {
-          "name": "hideFromUsers",
-          "type": "boolean",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "false",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "boolean"
-        },
         "id": {
           "name": "id",
           "type": "uuid",
@@ -36265,19 +34841,15 @@
           "keyName": "snapshot_name_idx",
           "primary": false,
           "unique": false
-        },
-        {
-          "columnNames": [
-            "state"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "snapshot_state_idx",
-          "primary": false,
-          "unique": false
         }
       ],
-      "checks": [],
+      "checks": [
+        {
+          "name": "CHK_snapshot_size_non_negative",
+          "expression": "size >= 0",
+          "definition": "check (size >= 0)"
+        }
+      ],
       "triggers": [],
       "foreignKeys": {
         "FK_snapshot_organization": {
@@ -36505,7 +35077,20 @@
       ],
       "checks": [],
       "triggers": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "FK_snapshot_machine_machine": {
+          "columnNames": [
+            "machineId"
+          ],
+          "constraintName": "FK_snapshot_machine_machine",
+          "localTableName": "public.snapshot_machine",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "cascade"
+        }
+      },
       "comment": null
     },
     {
@@ -36514,7 +35099,7 @@
       "columns": {
         "createdAt": {
           "name": "createdAt",
-          "type": "timestamp(3)",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -36531,7 +35116,7 @@
         },
         "expiresAt": {
           "name": "expiresAt",
-          "type": "timestamp(3)",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -36563,6 +35148,23 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
+        "placementId": {
+          "name": "placementId",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
         "sandboxId": {
           "name": "sandboxId",
           "type": "varchar",
@@ -36570,7 +35172,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
+          "unique": true,
           "length": -1,
           "precision": null,
           "scale": null,
@@ -36587,7 +35189,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
+          "unique": true,
           "length": null,
           "precision": null,
           "scale": null,
@@ -36599,7 +35201,7 @@
         },
         "updatedAt": {
           "name": "updatedAt",
-          "type": "timestamp(3)",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -36618,6 +35220,26 @@
       "indexes": [
         {
           "columnNames": [
+            "sandboxId"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_ssh_access_sandbox",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "token"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "UQ_ssh_access_token",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
             "id"
           ],
           "composite": false,
@@ -36630,6 +35252,18 @@
       "checks": [],
       "triggers": [],
       "foreignKeys": {
+        "FK_ssh_access_placement": {
+          "columnNames": [
+            "placementId"
+          ],
+          "constraintName": "FK_ssh_access_placement",
+          "localTableName": "public.ssh_access",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.sandbox_placement",
+          "deleteRule": "cascade"
+        },
         "ssh_access_sandboxId_fk": {
           "columnNames": [
             "sandboxId"
@@ -37398,23 +36032,6 @@
           "enumItems": [],
           "mappedType": "text"
         },
-        "keyPair": {
-          "name": "keyPair",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "text"
-        },
         "lastActiveOrganizationId": {
           "name": "lastActiveOrganizationId",
           "type": "uuid",
@@ -37448,23 +36065,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        },
-        "publicKeys": {
-          "name": "publicKeys",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "'[]'",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "text"
         },
         "restrictedEvidenceAccess": {
           "name": "restrictedEvidenceAccess",
@@ -38013,7 +36613,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
+          "unique": true,
           "length": null,
           "precision": null,
           "scale": null,
@@ -38151,6 +36751,18 @@
         },
         {
           "columnNames": [
+            "machineId",
+            "kind",
+            "referenceId"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "UQ_verification_review_reference",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
             "id"
           ],
           "composite": false,
@@ -38163,8 +36775,8 @@
       "checks": [
         {
           "name": "CHK_verification_review_kind",
-          "expression": "\"kind\" in ('spot_check_failed', 'fingerprint_conflict', 'benchmark_regression', 'network_meter_inflated', 'network_meter_mismatch')",
-          "definition": "check (\"kind\" in ('spot_check_failed', 'fingerprint_conflict', 'benchmark_regression', 'network_meter_inflated', 'network_meter_mismatch'))"
+          "expression": "\"kind\" in ('spot_check_failed', 'fingerprint_conflict', 'benchmark_regression', 'network_meter_inflated')",
+          "definition": "check (\"kind\" in ('spot_check_failed', 'fingerprint_conflict', 'benchmark_regression', 'network_meter_inflated'))"
         },
         {
           "name": "CHK_verification_review_resolution",
@@ -38616,6 +37228,30 @@
       "checks": [],
       "triggers": [],
       "foreignKeys": {
+        "FK_volume_active_machine": {
+          "columnNames": [
+            "activeMachineId"
+          ],
+          "constraintName": "FK_volume_active_machine",
+          "localTableName": "public.volume",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "set null"
+        },
+        "FK_volume_home_machine": {
+          "columnNames": [
+            "homeMachineId"
+          ],
+          "constraintName": "FK_volume_home_machine",
+          "localTableName": "public.volume",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "public.machine",
+          "deleteRule": "set null"
+        },
         "FK_volume_organization": {
           "columnNames": [
             "organizationId"
@@ -38787,23 +37423,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "text"
-        },
-        "dataKeyEnvelopeVersion": {
-          "name": "dataKeyEnvelopeVersion",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "1",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "errorReason": {
           "name": "errorReason",
@@ -39067,13 +37686,7 @@
           "unique": true
         }
       ],
-      "checks": [
-        {
-          "name": "CHK_volume_backup_data_key_envelope_version",
-          "expression": "\"dataKeyEnvelopeVersion\" = 1",
-          "definition": "check (\"dataKeyEnvelopeVersion\" = 1)"
-        }
-      ],
+      "checks": [],
       "triggers": [],
       "foreignKeys": {
         "FK_volume_backup_organization": {
@@ -40714,7 +39327,6 @@
       "items": [
         "sandbox",
         "snapshot",
-        "backup",
         "volume",
         "machine"
       ]
@@ -40769,7 +39381,6 @@
         "destroyed",
         "started",
         "stopped",
-        "resized",
         "archived",
         "paused"
       ]

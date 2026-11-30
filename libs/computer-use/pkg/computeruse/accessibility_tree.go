@@ -19,6 +19,7 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
+	"github.com/snapflowio/computer-use/plugin"
 )
 
 func (c *ComputerUse) resolveScopeRoot(conn *dbus.Conn, scope A11yScope, pid int) (accessibleRef, error) {
@@ -100,7 +101,7 @@ func (c *ComputerUse) getAppRootByPID(conn *dbus.Conn, pid int) (accessibleRef, 
 	return accessibleRef{}, ErrNoAccessibleRoot
 }
 
-func (c *ComputerUse) getAccessibilityTree(scope A11yScope, pid, maxDepth int) (*A11yNode, bool, error) {
+func (c *ComputerUse) getAccessibilityTree(scope A11yScope, pid, maxDepth int) (*plugin.AccessibilityNode, bool, error) {
 	conn, err := c.connectA11y()
 	if err != nil {
 		return nil, false, err
@@ -122,7 +123,7 @@ type treeWalk struct {
 	budget int
 }
 
-func (w *treeWalk) node(sender string, path dbus.ObjectPath, maxDepth int) (*A11yNode, error) {
+func (w *treeWalk) node(sender string, path dbus.ObjectPath, maxDepth int) (*plugin.AccessibilityNode, error) {
 	if w.budget <= 0 {
 		return nil, nil
 	}
@@ -146,8 +147,8 @@ func childDepth(maxDepth int) int {
 	return maxDepth
 }
 
-func (w *treeWalk) children(refs []accessibleRef, depth int) ([]*A11yNode, error) {
-	var children []*A11yNode
+func (w *treeWalk) children(refs []accessibleRef, depth int) ([]*plugin.AccessibilityNode, error) {
+	var children []*plugin.AccessibilityNode
 	for _, ref := range refs {
 		if w.budget <= 0 {
 			break

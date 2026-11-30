@@ -11,7 +11,7 @@ set -euo pipefail
 readonly deploy_root="deploy"
 readonly chart="${deploy_root}/charts/snapflow"
 readonly cluster="${deploy_root}/clusters/production"
-readonly cluster_settings="${deploy_root}/clusters/production/cluster-settings.env"
+readonly cluster_settings="${cluster}/cluster-settings.env"
 readonly placeholder_digest="sha256:0000000000000000000000000000000000000000000000000000000000000000"
 readonly crd_schemas='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 readonly k3s_only_kinds="HelmChartConfig"
@@ -54,9 +54,6 @@ missing_dependencies() {
 	'
 }
 
-temporary=()
-trap 'rm -rf "${temporary[@]}"' EXIT
-
 export SNAPFLOW_CHART_DIGEST="${placeholder_digest}"
 
 set -a
@@ -96,7 +93,7 @@ done
 
 echo "Validating every stage and app of ${cluster}"
 stages="$(mktemp -d)"
-temporary+=("${stages}")
+trap 'rm -rf "${stages}"' EXIT
 cp -r "${cluster}/." "${stages}/"
 {
 	printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n'
@@ -113,8 +110,8 @@ cp -r "${cluster}/." "${stages}/"
 	done
 	printf '  - apps\ncomponents:\n  - %s\n' "$(realpath --relative-to="${stages}" "${deploy_root}/components/flux-kustomization-defaults")"
 } >"${stages}/kustomization.yaml"
-kubectl kustomize --load-restrictor LoadRestrictionsNone "${stages}" | kubeconform_strict
 rendered="$(kubectl kustomize --load-restrictor LoadRestrictionsNone "${stages}")"
+kubeconform_strict <<<"${rendered}"
 missing="$(missing_dependencies <<<"${rendered}")"
 if [[ -n "${missing}" ]]; then
 	echo "error: stages depend on Kustomizations that do not exist: ${missing}" >&2

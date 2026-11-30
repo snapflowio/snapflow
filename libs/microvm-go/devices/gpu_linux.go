@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/host"
@@ -122,7 +121,7 @@ func (m PassthroughGPUManager) eligibleDevices(
 			continue
 		}
 		inventoryDevice, known := m.inventory[normalizePCIAddress(device.PCIAddress)]
-		if !known || !gpuModelMatches(request.Model, inventoryDevice.Model) {
+		if !known {
 			continue
 		}
 		devices = append(devices, GPUDevice{
@@ -143,10 +142,6 @@ func gpuExcluded(excluded map[string]struct{}, identities ...string) bool {
 		}
 	}
 	return false
-}
-
-func gpuModelMatches(requested, available string) bool {
-	return strings.TrimSpace(requested) == "" || normalizeGPUModel(available) == normalizeGPUModel(requested)
 }
 
 func planDevices(selected []GPUDevice) ([]GPUDevice, error) {
@@ -315,12 +310,4 @@ func pciDriver(address string) string {
 		return ""
 	}
 	return filepath.Base(target)
-}
-
-func normalizeGPUModel(value string) string {
-	fields := strings.Fields(strings.ToLower(strings.TrimSpace(value)))
-	if len(fields) > 0 && fields[0] == "nvidia" {
-		fields = fields[1:]
-	}
-	return strings.Join(fields, " ")
 }

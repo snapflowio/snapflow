@@ -63,15 +63,15 @@ type Controller struct {
 }
 
 type CreateContextRequest struct {
-	Cwd      *string `json:"cwd" validate:"optional"`
-	Language *string `json:"language" validate:"optional"`
+	Cwd      *string `json:"cwd"`
+	Language *string `json:"language"`
 } //	@name	CreateContextRequest
 
 type ExecuteRequest struct {
 	Code      string             `json:"code" binding:"required"`
-	ContextID *string            `json:"contextId" validate:"optional"`
-	Timeout   *int64             `json:"timeout" validate:"optional"`
-	Envs      *map[string]string `json:"envs" validate:"optional"`
+	ContextID *string            `json:"contextId"`
+	Timeout   *int64             `json:"timeout"`
+	Envs      *map[string]string `json:"envs"`
 } //	@name	ExecuteRequest
 
 type ListContextsResponse struct {
@@ -94,7 +94,6 @@ type Context struct {
 	mu     sync.Mutex
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
-	stdout io.ReadCloser
 	cancel context.CancelFunc
 	done   chan struct{}
 	queue  chan execJob

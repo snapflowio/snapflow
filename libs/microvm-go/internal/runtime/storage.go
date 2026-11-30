@@ -26,6 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/hosttool"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -81,7 +82,7 @@ func formatOverlayDisk(ctx context.Context, path string, sizeBytes int64) error 
 	if err := file.Truncate(sizeBytes); err != nil {
 		return errors.Join(
 			fmt.Errorf("size overlay disk: %w", err),
-			closeFileError(file, "overlay disk"),
+			resourcecleanup.Close(file, "overlay disk"),
 		)
 	}
 	if err := file.Close(); err != nil {
@@ -99,8 +100,8 @@ func formatOverlayDisk(ctx context.Context, path string, sizeBytes int64) error 
 }
 
 func removeOverlayStaging(path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove overlay template staging file: %w", err)
+	if err := resourcecleanup.Remove(path, "overlay template staging file"); err != nil {
+		return err
 	}
 	return nil
 }
@@ -146,13 +147,6 @@ func growOverlayDisk(ctx context.Context, path string, targetGiB int64) error {
 
 func gibibytes(value int64) int64 {
 	return value * bytesPerGiB
-}
-
-func closeFileError(file *os.File, description string) error {
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close %s: %w", description, err)
-	}
-	return nil
 }
 
 func align(size int64) int64 {

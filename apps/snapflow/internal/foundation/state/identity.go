@@ -63,11 +63,8 @@ type StoreConfig struct {
 	Vault    Vault
 }
 
-func NewStore(cfg StoreConfig) (*Store, error) {
-	if cfg.Database == nil || cfg.Database.sql == nil || cfg.Vault == nil {
-		return nil, errors.New("machine identity database and key vault are required")
-	}
-	return &Store{database: cfg.Database, vault: cfg.Vault}, nil
+func NewStore(cfg StoreConfig) *Store {
+	return &Store{database: cfg.Database, vault: cfg.Vault}
 }
 
 type storedIdentity struct {

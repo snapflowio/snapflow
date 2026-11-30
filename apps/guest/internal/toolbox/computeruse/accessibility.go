@@ -115,17 +115,7 @@ func WrapGetAccessibilityTreeHandler(fn func(*plugin.GetAccessibilityTreeRequest
 // @Router			/computeruse/a11y/find [post]
 // @id				FindAccessibilityNodes
 func WrapFindAccessibilityNodesHandler(fn func(*plugin.FindAccessibilityNodesRequest) (*plugin.AccessibilityNodesResponse, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		var req plugin.FindAccessibilityNodesRequest
-		if err := httpx.BindBody(c, &req); err != nil {
-			return writeA11yInvalidRequest(c, err.Error())
-		}
-		response, err := fn(&req)
-		if err != nil {
-			return writeA11yError(c, err)
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+	return a11yBodyHandler(fn)
 }
 
 // @Summary		Focus an accessibility node
@@ -141,18 +131,8 @@ func WrapFindAccessibilityNodesHandler(fn func(*plugin.FindAccessibilityNodesReq
 // @Failure		503		{object}	map[string]string
 // @Router			/computeruse/a11y/node/focus [post]
 // @id				FocusAccessibilityNode
-func WrapFocusAccessibilityNodeHandler(fn func(*plugin.AccessibilityNodeRequest) (*plugin.Empty, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		var req plugin.AccessibilityNodeRequest
-		if err := httpx.BindBody(c, &req); err != nil {
-			return writeA11yInvalidRequest(c, err.Error())
-		}
-		response, err := fn(&req)
-		if err != nil {
-			return writeA11yError(c, err)
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+func WrapFocusAccessibilityNodeHandler(fn func(*plugin.AccessibilityNodeRequest) error) echo.HandlerFunc {
+	return a11yActionHandler(fn)
 }
 
 // @Summary		Invoke an action on an accessibility node
@@ -168,18 +148,8 @@ func WrapFocusAccessibilityNodeHandler(fn func(*plugin.AccessibilityNodeRequest)
 // @Failure		503		{object}	map[string]string
 // @Router			/computeruse/a11y/node/invoke [post]
 // @id				InvokeAccessibilityNode
-func WrapInvokeAccessibilityNodeHandler(fn func(*plugin.AccessibilityInvokeRequest) (*plugin.Empty, error)) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		var req plugin.AccessibilityInvokeRequest
-		if err := httpx.BindBody(c, &req); err != nil {
-			return writeA11yInvalidRequest(c, err.Error())
-		}
-		response, err := fn(&req)
-		if err != nil {
-			return writeA11yError(c, err)
-		}
-		return c.JSON(http.StatusOK, response)
-	}
+func WrapInvokeAccessibilityNodeHandler(fn func(*plugin.AccessibilityInvokeRequest) error) echo.HandlerFunc {
+	return a11yActionHandler(fn)
 }
 
 // @Summary		Set the value of an accessibility node
@@ -195,9 +165,13 @@ func WrapInvokeAccessibilityNodeHandler(fn func(*plugin.AccessibilityInvokeReque
 // @Failure		503		{object}	map[string]string
 // @Router			/computeruse/a11y/node/value [post]
 // @id				SetAccessibilityNodeValue
-func WrapSetAccessibilityNodeValueHandler(fn func(*plugin.AccessibilitySetValueRequest) (*plugin.Empty, error)) echo.HandlerFunc {
+func WrapSetAccessibilityNodeValueHandler(fn func(*plugin.AccessibilitySetValueRequest) error) echo.HandlerFunc {
+	return a11yActionHandler(fn)
+}
+
+func a11yBodyHandler[Request, Response any](fn func(*Request) (*Response, error)) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		var req plugin.AccessibilitySetValueRequest
+		var req Request
 		if err := httpx.BindBody(c, &req); err != nil {
 			return writeA11yInvalidRequest(c, err.Error())
 		}
@@ -207,4 +181,10 @@ func WrapSetAccessibilityNodeValueHandler(fn func(*plugin.AccessibilitySetValueR
 		}
 		return c.JSON(http.StatusOK, response)
 	}
+}
+
+func a11yActionHandler[Request any](fn func(*Request) error) echo.HandlerFunc {
+	return a11yBodyHandler(func(request *Request) (*plugin.Empty, error) {
+		return &plugin.Empty{}, fn(request)
+	})
 }

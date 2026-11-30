@@ -66,7 +66,6 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.MemoryDiffBase = nil
 	forked.OwnSnapshot = nil
 	forked.SnapshotGeneration = 0
-	forked.HealthCheckRuntime = nil
 	if request.Start || forked.RestartPolicy == nil {
 		forked.RestartStatus = restartpolicy.Status{}
 	} else {

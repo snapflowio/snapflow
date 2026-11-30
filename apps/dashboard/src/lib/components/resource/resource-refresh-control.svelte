@@ -19,13 +19,10 @@ const REFRESH_OPTIONS = REFRESH_INTERVALS.map(({ label, value }) => ({
 }));
 
 interface ResourceRefreshControlProps {
-	disabled?: boolean;
 	isRefreshing: boolean;
 	onIntervalChange: (interval: ResourceRefreshInterval) => void;
 	onRefresh: () => void;
 	value: ResourceRefreshInterval;
-	newCount?: number;
-	onShowNew?: () => void;
 }
 </script>
 
@@ -35,13 +32,10 @@ import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 
 let {
-	disabled = false,
 	isRefreshing,
 	onIntervalChange,
 	onRefresh,
 	value,
-	newCount = 0,
-	onShowNew,
 }: ResourceRefreshControlProps = $props();
 
 const selectedValue = $derived(
@@ -58,23 +52,17 @@ function selectInterval(nextValue: string) {
 </script>
 
 <div class="flex shrink-0 flex-nowrap items-center gap-2">
-	{#if newCount > 0 && onShowNew}
-		<Chip variant="secondary" size="compact" onclick={onShowNew}
-			>{`${newCount} new`}</Chip
-		>
-	{/if}
 	<Chip
 		size="compact"
 		loading={isRefreshing}
 		leftIcon={RefreshCw}
-		disabled={disabled || isRefreshing}
+		disabled={isRefreshing}
 		onclick={onRefresh}
 	>
 		Refresh
 	</Chip>
 	<ChipDropdown
 		aria-label="Automatic refresh interval"
-		{disabled}
 		matchTriggerWidth={false}
 		options={REFRESH_OPTIONS}
 		value={selectedValue}

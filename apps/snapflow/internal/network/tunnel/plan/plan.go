@@ -35,7 +35,6 @@ const (
 	maximumHostnameLength        = 253
 	maximumPlanLifetime          = time.Minute
 	maximumTargetReferenceLength = 512
-	javaScriptISOTime            = "2006-01-02T15:04:05.000Z"
 	minimumPort                  = 1
 	maximumPort                  = 65_535
 )

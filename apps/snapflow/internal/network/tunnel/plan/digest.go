@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
@@ -60,8 +59,8 @@ type planDigestTarget struct {
 func DocumentDigest(input *apiclient.MachineTunnelPlanDto) (string, error) {
 	document := planDigestDocument{
 		MachineID: input.MachineId.String(), MachineSessionGeneration: input.MachineSessionGeneration,
-		Version: input.Version, GeneratedAt: isoTime(input.GeneratedAt),
-		ExpiresAt: isoTime(input.ExpiresAt),
+		Version: input.Version, GeneratedAt: canonicaljson.ISOTime(input.GeneratedAt),
+		ExpiresAt: canonicaljson.ISOTime(input.ExpiresAt),
 		Bindings:  make([]planDigestBinding, len(input.Bindings)),
 	}
 	for bindingIndex, binding := range input.Bindings {
@@ -70,7 +69,7 @@ func DocumentDigest(input *apiclient.MachineTunnelPlanDto) (string, error) {
 			BindingID: binding.BindingId.String(), BindingRevision: binding.BindingRevision,
 			BindingDigest: binding.BindingDigest, DesiredState: binding.DesiredState,
 			TargetRevision: binding.TargetRevision, TargetDigest: binding.TargetDigest,
-			LeaseExpiresAt: isoTime(binding.LeaseExpiresAt),
+			LeaseExpiresAt: canonicaljson.ISOTime(binding.LeaseExpiresAt),
 			Targets:        make([]planDigestTarget, len(binding.Targets)),
 		}
 		for targetIndex, target := range binding.Targets {
@@ -83,7 +82,7 @@ func DocumentDigest(input *apiclient.MachineTunnelPlanDto) (string, error) {
 				TargetReference: optionalText(target.TargetReference),
 				GuestService:    optionalText(target.GuestService),
 				TargetPort:      target.TargetPort, State: target.State,
-				LeaseExpiresAt: isoTime(target.LeaseExpiresAt),
+				LeaseExpiresAt: canonicaljson.ISOTime(target.LeaseExpiresAt),
 			}
 		}
 		document.Bindings[bindingIndex] = digestBinding
@@ -147,8 +146,4 @@ func optionalText(value *string) string {
 		return ""
 	}
 	return *value
-}
-
-func isoTime(value time.Time) string {
-	return value.UTC().Format(javaScriptISOTime)
 }

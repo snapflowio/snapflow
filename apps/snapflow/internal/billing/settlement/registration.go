@@ -41,7 +41,7 @@ func (service *Service) registerPayout(
 	}
 	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
 	defer cancel()
-	registration, err := service.control.RegisterPayout(requestContext, request)
+	registration, err := registerPayout(requestContext, service.client, request)
 	if err != nil {
 		return err
 	}

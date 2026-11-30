@@ -12,7 +12,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install/edge"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
@@ -140,5 +139,5 @@ func newEdgeInstaller(profile cli.ProfileFlags) (*edge.Installer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return edge.NewInstaller(runtimeProfile, systemd.Bus{})
+	return edge.NewInstaller(runtimeProfile), nil
 }

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import {
 	DeleteObjectsCommand,
 	GetObjectCommand,
@@ -40,10 +40,8 @@ import type { ObjectStorageLocation } from '../types/object-storage-location.typ
 import { staticCredentials } from '../utils/s3-credentials.util';
 
 const maximumDeleteBatch = 1000;
-const IF_NONE_MATCH_ANY = '*';
 const S3_ERROR_NAME = {
 	NOT_FOUND: 'NotFound',
-	PRECONDITION_FAILED: 'PreconditionFailed',
 } as const;
 
 export interface StoredObjectPage {
@@ -58,46 +56,6 @@ export interface BuildLogUpload {
 @Injectable()
 export class ObjectStorageService {
 	constructor(private readonly configService: TypedConfigService) {}
-
-	async putImmutableJson(objectKey: string, body: Uint8Array): Promise<void> {
-		const { bucket, client } = this.storage();
-		const checksum = createHash('sha256').update(body).digest('base64');
-		try {
-			await client.send(
-				new PutObjectCommand({
-					Bucket: bucket,
-					Key: objectKey,
-					Body: body,
-					ContentType: OBJECT_CONTENT_TYPE.IMMUTABLE_JSON,
-					ChecksumSHA256: checksum,
-					IfNoneMatch: IF_NONE_MATCH_ANY,
-				})
-			);
-		} catch (error) {
-			if (
-				!hasS3Status(
-					error,
-					HttpStatus.PRECONDITION_FAILED,
-					S3_ERROR_NAME.PRECONDITION_FAILED
-				)
-			) {
-				throw error;
-			}
-			const existing = await client.send(
-				new GetObjectCommand({ Bucket: bucket, Key: objectKey })
-			);
-			if (!existing.Body) throw new Error('Immutable object has no body');
-			const bytes = await existing.Body.transformToByteArray();
-			if (
-				bytes.byteLength !== body.byteLength ||
-				!timingSafeEqual(Buffer.from(bytes), Buffer.from(body))
-			) {
-				throw new Error(`Immutable object key collision: ${objectKey}`, {
-					cause: error,
-				});
-			}
-		}
-	}
 
 	async createVolumeBackupUpload(objectKey: string): Promise<string> {
 		const { bucket, client } = this.storage();

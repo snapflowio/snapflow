@@ -19,7 +19,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/edge/internal/routes"
-	"github.com/snapflowio/tunnel-go/protocol"
 	"github.com/snapflowio/tunnel-go/transport"
 )
 
@@ -86,7 +85,6 @@ type Registry struct {
 	backendStreams         map[uuid.UUID]int64
 	negativeTargets        map[negativeTargetKey]time.Time
 	sessionNum             atomic.Int32
-	handshakes             *handshakeGate
 	datagrams              datagramMetrics
 	bindingFenceRejections atomic.Uint64
 	draining               atomic.Bool
@@ -96,27 +94,14 @@ type Registry struct {
 func New(
 	config Config,
 	dependencies Dependencies,
-	opts ...Option,
 ) (*Registry, error) {
 	if dependencies.EdgeID == uuid.Nil || config.ListenAddress == "" || dependencies.TLS == nil ||
 		dependencies.Routes == nil {
 		return nil, errors.New("tunnel registry requires edge identity, a listener, TLS, and routes")
 	}
-	if config.OriginSite != "" {
-		if err := protocol.ValidateOriginSite(config.OriginSite); err != nil {
-			return nil, fmt.Errorf("tunnel registry origin site: %w", err)
-		}
-	}
-	handshakes, err := newHandshakeGate(
-		maxConcurrentTunnelHandshakes,
-		maxTunnelHandshakesPerIP,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize tunnel handshake admission: %w", err)
-	}
 	return &Registry{
 		config:                 config,
-		logger:                 newOptions(opts).logger,
+		logger:                 slog.Default(),
 		edgeID:                 dependencies.EdgeID,
 		tls:                    dependencies.TLS,
 		serverKeys:             dependencies.ServerKeys,
@@ -124,7 +109,6 @@ func New(
 		sessions:               make(map[uuid.UUID]*sessionPool),
 		backendStreams:         make(map[uuid.UUID]int64),
 		negativeTargets:        make(map[negativeTargetKey]time.Time),
-		handshakes:             handshakes,
 		acknowledgementChanges: make(chan struct{}, 1),
 	}, nil
 }
@@ -132,7 +116,6 @@ func New(
 func (registry *Registry) Run(ctx context.Context) error {
 	runContext, cancel := context.WithCancel(ctx)
 	transportConfig := transport.DefaultServerConfig()
-	transportConfig.ServerAdmission = registry.handshakes.Admit
 	serverKeys := registry.serverKeys
 	transportConfig.ServerKeys = &serverKeys
 	listener, err := transport.Listen(

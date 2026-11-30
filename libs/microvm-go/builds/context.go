@@ -33,6 +33,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -284,15 +285,8 @@ func openArchiveStream(file *os.File) (io.Reader, func() error, error) {
 		return nil, nil, fmt.Errorf("open compressed build context stream: %w", err)
 	}
 	return gzipReader, func() error {
-		return wrapCloseError("close compressed build context stream", gzipReader.Close())
+		return resourcecleanup.Wrap("close compressed build context stream", gzipReader.Close())
 	}, nil
-}
-
-func wrapCloseError(message string, err error) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf("%s: %w", message, err)
 }
 
 type contextExtractor struct {

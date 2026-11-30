@@ -31,7 +31,6 @@
 		"@nestjs/platform-socket.io": "catalog:",
 		"@nestjs/schedule": "catalog:",
 		"@nestjs/swagger": "catalog:",
-		"@nestjs/terminus": "catalog:",
 		"@nestjs/throttler": "catalog:",
 		"@nestjs/websockets": "catalog:",
 		"@opentelemetry/api": "catalog:",
@@ -86,7 +85,6 @@
 		"socket.io": "catalog:",
 		"standardwebhooks": "catalog:",
 		"tldts": "catalog:",
-		"uuid": "catalog:",
 		"viem": "catalog:",
 		"zod": "catalog:"
 	},
@@ -100,7 +98,6 @@
 		"@types/pg": "catalog:",
 		"@types/react": "catalog:",
 		"@types/semver": "catalog:",
-		"@types/webpack-node-externals": "catalog:",
 		"pino-pretty": "catalog:",
 		"typescript": "catalog:",
 		"webpack-node-externals": "catalog:"

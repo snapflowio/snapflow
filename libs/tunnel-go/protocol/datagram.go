@@ -25,9 +25,9 @@ import (
 const (
 	datagramHeaderBytes           = 42
 	MaxUDPApplicationPayloadBytes = 65_507
-	MaxProxyV2HeaderBytes         = 52
-	MaxUDPMessageBytes            = MaxUDPApplicationPayloadBytes + MaxProxyV2HeaderBytes
-	MaxDatagramFragments          = 64
+	maxProxyV2HeaderBytes         = 52
+	MaxUDPMessageBytes            = MaxUDPApplicationPayloadBytes + maxProxyV2HeaderBytes
+	maxDatagramFragments          = 64
 )
 
 type DatagramDirection uint8
@@ -74,7 +74,7 @@ func FragmentDatagram(
 		return nil, fmt.Errorf("maximum frame size must exceed %d bytes", datagramHeaderBytes)
 	}
 	count := (len(payload) + maxPayload - 1) / maxPayload
-	if count > MaxDatagramFragments {
+	if count > maxDatagramFragments {
 		return nil, errors.New("UDP payload requires too many fragments")
 	}
 	fragments := make([]Datagram, 0, count)

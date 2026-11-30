@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 func (s *ImageStore) Tag(sourceRef, targetRef string) error {
@@ -74,9 +75,7 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 		return err
 	}
 	defer func() {
-		if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary image link: %w", err))
-		}
+		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary image link"))
 	}()
 	if err := os.Link(sourcePath, temporaryPath); err != nil {
 		return fmt.Errorf("link prepared image filesystem: %w", err)
@@ -96,18 +95,11 @@ func reserveTemporaryPath(dir, pattern string) (string, error) {
 	if err := temporary.Close(); err != nil {
 		return "", errors.Join(
 			fmt.Errorf("close temporary path reservation: %w", err),
-			wrapRemoveError("remove temporary path reservation", temporaryPath),
+			resourcecleanup.Remove(temporaryPath, "temporary path reservation"),
 		)
 	}
 	if err := os.Remove(temporaryPath); err != nil {
 		return "", fmt.Errorf("remove temporary path reservation: %w", err)
 	}
 	return temporaryPath, nil
-}
-
-func wrapRemoveError(operation, path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("%s: %w", operation, err)
-	}
-	return nil
 }

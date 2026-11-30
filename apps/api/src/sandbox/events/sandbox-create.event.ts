@@ -7,18 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Sandbox } from '../entities/sandbox.entity';
-import {
-	CAPACITY_HOLD,
-	type SandboxHeldResources,
-} from '../values/sandbox-hold-policy.value';
 import { SandboxEvent } from './sandbox.event';
 
-export class SandboxCreatedEvent extends SandboxEvent {
-	readonly held: SandboxHeldResources;
-
-	constructor(sandbox: Sandbox) {
-		super(sandbox);
-		this.held = CAPACITY_HOLD.held(sandbox);
-	}
-}
+export class SandboxCreatedEvent extends SandboxEvent {}

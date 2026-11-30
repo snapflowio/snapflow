@@ -22,12 +22,9 @@ const (
 )
 
 func (s *Service) SendInput(sessionID, commandID, data string) error {
-	found, target, err := s.lookupCommand(sessionID, commandID)
+	_, target, err := s.lookupCommand(sessionID, commandID)
 	if err != nil {
 		return err
-	}
-	if shell := found.process(); shell != nil && shell.ProcessState != nil && shell.ProcessState.Exited() {
-		return common_errors.NewGoneError(errors.New("session process has exited"))
 	}
 	if exitCode := target.recordedExitCode(); exitCode != nil {
 		return common_errors.NewGoneError(fmt.Errorf("command has already completed with exit code %d", *exitCode))

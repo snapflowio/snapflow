@@ -20,15 +20,15 @@ import (
 )
 
 const (
-	AccessTokenHeader         = "X-Snapflow-Access-Token"
-	AccessModeHeader          = "X-Snapflow-Access-Mode"
-	AccessModeToken           = "token"
+	accessTokenHeader         = "X-Snapflow-Access-Token"
+	accessModeHeader          = "X-Snapflow-Access-Mode"
+	accessModeToken           = "token"
 	AccessTokenProtocolPrefix = "snapflow.access-token."
 	WebSocketProtocolHeader   = "Sec-WebSocket-Protocol"
 	protocolListSeparator     = ","
 )
 
-type TokenRedemption struct {
+type tokenRedemption struct {
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }
@@ -46,7 +46,7 @@ func sessionCredentials(request *http.Request, backendID uuid.UUID) ([]string, b
 }
 
 func presentedToken(request *http.Request) string {
-	if token := strings.TrimSpace(request.Header.Get(AccessTokenHeader)); token != "" {
+	if token := strings.TrimSpace(request.Header.Get(accessTokenHeader)); token != "" {
 		return token
 	}
 	return strings.TrimPrefix(TokenProtocol(request), AccessTokenProtocolPrefix)
@@ -95,12 +95,12 @@ func StripCredentials(request *http.Request) {
 }
 
 func wantsTokenRedemption(request *http.Request) bool {
-	return strings.EqualFold(strings.TrimSpace(request.Header.Get(AccessModeHeader)), AccessModeToken)
+	return strings.EqualFold(strings.TrimSpace(request.Header.Get(accessModeHeader)), accessModeToken)
 }
 
 func writeTokenRedemption(writer http.ResponseWriter, token string, expiresAt time.Time) error {
 	writer.Header().Set(web.ContentType, web.JSONMediaType)
-	if err := json.NewEncoder(writer).Encode(TokenRedemption{Token: token, ExpiresAt: expiresAt}); err != nil {
+	if err := json.NewEncoder(writer).Encode(tokenRedemption{Token: token, ExpiresAt: expiresAt}); err != nil {
 		return fmt.Errorf("write protected access token: %w", err)
 	}
 	return nil

@@ -93,7 +93,7 @@ func prepareEnrollment(
 	if err != nil {
 		return enrollmentClient{}, err
 	}
-	api, err := newAPIClient(serverURL, &http.Client{Timeout: enrollmentHTTPTimeout})
+	api, err := newAPIClient(serverURL, version, &http.Client{Timeout: enrollmentHTTPTimeout})
 	if err != nil {
 		return enrollmentClient{}, err
 	}

@@ -13,6 +13,7 @@ import { ControlWakeService } from '../../infra/control-wake/services/control-wa
 import { lockMachinesForUpdate } from '../../machine/utils/machine-lock.util';
 import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
 import { NETWORK_WAKE_TOPIC } from '../constants/networking.constants';
+import { ExposureBackend } from '../entities/exposure-backend.entity';
 import { lockEdges } from '../utils/network-lock.util';
 
 @Injectable()
@@ -29,23 +30,12 @@ export class NetworkControlVersionService {
 		for (const edge of edges) {
 			edge.routeTableVersion = this.nextVersion(edge.routeTableVersion);
 			edge.routeTableGeneratedAt = generatedAt;
+			await manager.nativeUpdate(
+				ExposureBackend,
+				{ edgeId: edge.id, state: { $in: [...ACTIVE_BACKEND_STATES] } },
+				{ routeTableVersion: edge.routeTableVersion, updatedAt: generatedAt }
+			);
 		}
-		const cases = edges.map(() => 'WHEN ?::uuid THEN ?::bigint').join(' ');
-		const edgePlaceholders = edges.map(() => '?::uuid').join(', ');
-		const statePlaceholders = ACTIVE_BACKEND_STATES.map(() => '?').join(', ');
-		await manager.execute(
-			`UPDATE "sandbox_exposure_backend"
-			 SET "routeTableVersion" = CASE "edgeId" ${cases} ELSE "routeTableVersion" END,
-			     "updatedAt" = ?
-			 WHERE "edgeId" IN (${edgePlaceholders})
-			   AND state IN (${statePlaceholders})`,
-			[
-				...edges.flatMap((edge) => [edge.id, edge.routeTableVersion]),
-				generatedAt,
-				...edges.map((edge) => edge.id),
-				...ACTIVE_BACKEND_STATES,
-			]
-		);
 		this.wakes.notifyAfterCommit(
 			manager,
 			NETWORK_WAKE_TOPIC.EDGE_ROUTES,

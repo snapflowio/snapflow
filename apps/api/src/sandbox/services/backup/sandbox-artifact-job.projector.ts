@@ -16,6 +16,7 @@ import {
 	SnapshotSandboxPayloadSchema,
 	SnapshotSandboxResultSchema,
 } from '@snapflow/machine-proto';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { JobProjector } from '../../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../../machine-job/entities/job.entity';
@@ -25,6 +26,7 @@ import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../../machine-job/types/job-projection.types';
+import { BYTES_PER_GIBIBYTE } from '../../../marketplace/constants/pricing.constants';
 import { SNAPSHOT_CAPTURE } from '../../../snapshot/constants/snapshot-capture.constants';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
@@ -42,14 +44,16 @@ import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
 
 function capturedSnapshotOutcome(
 	job: Job,
-	reference: string
+	snapshot: Pick<Snapshot, 'ref' | 'disk'>
 ): Partial<Snapshot> {
 	if (job.status === JobStatus.COMPLETED && job.resultMetadata) {
 		const result = fromJsonString(
 			SnapshotSandboxResultSchema,
 			job.resultMetadata
 		);
-		if (result.ref === reference) return capturedSnapshotCompletion(result);
+		if (result.ref === snapshot.ref) {
+			return capturedSnapshotCompletion(result, snapshot);
+		}
 	}
 	return {
 		state: SnapshotState.ERROR,
@@ -59,15 +63,26 @@ function capturedSnapshotOutcome(
 	};
 }
 
-function backupSize(job: Job): Pick<Sandbox, 'backupSizeBytes'> | null {
+function maximumBackupBytes(sandbox: Pick<Sandbox, 'disk' | 'mem'>): bigint {
+	return BigInt(sandbox.disk + sandbox.mem) * BYTES_PER_GIBIBYTE;
+}
+
+function backupSize(
+	job: Job,
+	sandbox: Pick<Sandbox, 'disk' | 'mem'>
+): Pick<Sandbox, 'backupSizeBytes'> | null {
 	if (!job.resultMetadata) return null;
 	const { backupSizeBytes } = fromJsonString(
 		CreateBackupResultSchema,
 		job.resultMetadata
 	);
-	return backupSizeBytes > 0n
-		? { backupSizeBytes: backupSizeBytes.toString() }
-		: null;
+	if (backupSizeBytes <= 0n) return null;
+	return {
+		backupSizeBytes: minBigInt(
+			backupSizeBytes,
+			maximumBackupBytes(sandbox)
+		).toString(),
+	};
 }
 
 @JobProjector()
@@ -136,7 +151,7 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 				BackupState.COMPLETED,
 				sandbox.backupSnapshot ? undefined : jobSnapshot
 			),
-			...backupSize(job),
+			...backupSize(job, sandbox),
 		});
 	}
 
@@ -212,8 +227,7 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			return;
 		}
 		await this.snapshotRepository.update(snapshot.id, {
-			entity: snapshot,
-			updateData: capturedSnapshotOutcome(job, reference),
+			updateData: capturedSnapshotOutcome(job, snapshot),
 		});
 	}
 

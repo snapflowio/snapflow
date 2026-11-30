@@ -19,8 +19,8 @@ spec:
       replyTo: support@${PUBLIC_DOMAIN}
     analytics:
       posthog:
-        projectKey: "phc_zxix3uAdohTEgncke4FZUY78T6mXTQ5nXaDZ4dLvmonb"
-        host: "https://us.i.posthog.com"
+        projectKey: ${POSTHOG_PROJECT_KEY}
+        host: ${POSTHOG_HOST}
     humanVerification:
       turnstileSiteKey: "0x4AAAAAABl92nReFTA2vZuQ"
     receipts:

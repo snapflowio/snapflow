@@ -62,6 +62,7 @@ type StatusResult struct {
 type StatusConfig struct {
 	Config  *config.Config
 	Service *ServiceManager
+	Version string
 }
 
 func Status(ctx context.Context, cfg StatusConfig) StatusResult {
@@ -74,7 +75,7 @@ func Status(ctx context.Context, cfg StatusConfig) StatusResult {
 	result.inspectPaymentHolds(ctx, configuration)
 	result.inspectPayoutAddress(configuration)
 	result.inspectEscrowDomain(configuration)
-	result.inspectControlPlane(ctx, configuration)
+	result.inspectControlPlane(ctx, configuration, cfg.Version)
 	result.inspectDaemon(ctx, configuration)
 	result.inspectRelease(configuration)
 	result.inspectUpdate(configuration)

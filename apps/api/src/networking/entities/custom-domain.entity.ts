@@ -52,6 +52,10 @@ import { Exposure } from './exposure.entity';
 	name: 'IDX_sandbox_custom_domain_organization_created',
 	properties: ['organizationId', 'createdAt'],
 })
+@Index({
+	name: 'IDX_sandbox_custom_domain_sandbox',
+	properties: ['sandboxId'],
+})
 export class CustomDomain {
 	@PrimaryKey({
 		type: 'uuid',

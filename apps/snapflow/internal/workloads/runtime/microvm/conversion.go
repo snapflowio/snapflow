@@ -150,11 +150,10 @@ func modeRuntimePolicy(mode workload.SandboxMode) (hypervisor.Hypervisor, hyperv
 
 func sandboxRestartPolicy() *restartpolicy.Policy {
 	return &restartpolicy.Policy{
-		Mode:        restartpolicy.ModeOnFailure,
-		Backoff:     sandboxRestartBackoff.String(),
-		MaxBackoff:  sandboxRestartMaxBackoff.String(),
+		Backoff:     sandboxRestartBackoff,
+		MaxBackoff:  sandboxRestartMaxBackoff,
 		MaxAttempts: sandboxRestartMaxAttempts,
-		StableAfter: sandboxRestartStableAfter.String(),
+		StableAfter: sandboxRestartStableAfter,
 	}
 }
 

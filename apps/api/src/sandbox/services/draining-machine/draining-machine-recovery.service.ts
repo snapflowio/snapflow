@@ -13,11 +13,9 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
-import { errorMessage } from '../../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import { inPlaceRecoveryIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
-import { OrganizationUsageService } from '../../../organization/services/usage/organization-usage.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { DRAINING_MIGRATION_LOCK_TTL_SECONDS } from '../../constants/draining-machine.constants';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
@@ -48,7 +46,6 @@ export class DrainingMachineRecoveryService {
 		private readonly entityManager: EntityManager,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly organizationUsageService: OrganizationUsageService,
 		private readonly backupRequests: SandboxBackupRequestService,
 		@InjectRedis() private readonly redis: Redis
 	) {}
@@ -142,20 +139,7 @@ export class DrainingMachineRecoveryService {
 		sandbox: Sandbox,
 		machineId: string
 	): Promise<void> {
-		let diskIncremented = false;
 		try {
-			const reservation =
-				await this.organizationUsageService.incrementPendingSandboxUsage(
-					sandbox.organizationId,
-					sandbox.sandboxClass,
-					0,
-					0,
-					sandbox.disk,
-					0,
-					sandbox.id
-				);
-			diskIncremented = reservation.diskIncremented;
-
 			await this.sandboxRepository.updateWhere(sandbox.id, {
 				updateData: { desiredState: SandboxDesiredState.STOPPED },
 				whereCondition: { state: SandboxState.ERROR, machineId },
@@ -169,21 +153,6 @@ export class DrainingMachineRecoveryService {
 				`Failed to recover sandbox ${sandbox.id} on draining machine ${machineId}`,
 				error
 			);
-			if (diskIncremented) {
-				await this.organizationUsageService
-					.decrementPendingSandboxUsage(
-						sandbox.organizationId,
-						sandbox.sandboxClass,
-						undefined,
-						undefined,
-						sandbox.disk
-					)
-					.catch((rollbackError: unknown) =>
-						this.logger.error(
-							`Failed to release reserved disk for sandbox ${sandbox.id}: ${errorMessage(rollbackError)}`
-						)
-					);
-			}
 		}
 	}
 }

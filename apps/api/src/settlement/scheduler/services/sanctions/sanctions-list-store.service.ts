@@ -37,10 +37,9 @@ function queuePendingAlerts(
 	kind: SanctionsPendingAlertKind,
 	wallets: readonly ScreenedPaymentWallet[]
 ): void {
-	for (const { id, organizationId, purpose, address } of wallets) {
+	for (const { organizationId, purpose, address } of wallets) {
 		manager.create(SanctionsPendingAlert, {
 			kind,
-			paymentWalletId: id,
 			organizationId,
 			purpose,
 			address,

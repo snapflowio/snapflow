@@ -119,9 +119,6 @@ func (s *Server) newServer() *ssh.Server {
 		ReversePortForwardingCallback: func(ssh.Context, string, uint32) bool {
 			return true
 		},
-		SessionRequestCallback: func(ssh.Session, string) bool {
-			return true
-		},
 	}
 }
 
@@ -136,16 +133,6 @@ func (s *Server) authenticate(ctx ssh.Context, password string) bool {
 }
 
 func (s *Server) handleSession(session ssh.Session) {
-	switch subsystem := session.Subsystem(); subsystem {
-	case "":
-	case sftpSubsystem:
-		s.sftpHandler(session)
-		return
-	default:
-		s.logger.Error("Subsystem not supported", "subsystem", subsystem)
-		s.reportExit(session, genericFailureExitStatus)
-		return
-	}
 	user, err := sandbox.DefaultUser()
 	if err != nil {
 		s.logger.Error("Failed to resolve the sandbox user", "error", err)

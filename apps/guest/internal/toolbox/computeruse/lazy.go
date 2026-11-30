@@ -75,16 +75,6 @@ func (l *LazyComputerUse) Current() (plugin.ComputerUse, error) {
 	return l.impl, nil
 }
 
-func (l *LazyComputerUse) GetStatus() (*plugin.ComputerUseStatusResponse, error) {
-	l.mu.RLock()
-	impl, availability := l.impl, l.availability
-	l.mu.RUnlock()
-	if impl == nil {
-		return &plugin.ComputerUseStatusResponse{Status: string(availability)}, nil
-	}
-	return impl.GetStatus()
-}
-
 func Call[Response any](l *LazyComputerUse, operation func(plugin.ComputerUse) (*Response, error)) func() (*Response, error) {
 	return func() (*Response, error) {
 		impl, err := l.Current()
@@ -100,6 +90,16 @@ func CallWith[Request, Response any](l *LazyComputerUse, operation func(plugin.C
 		impl, err := l.Current()
 		if err != nil {
 			return nil, err
+		}
+		return operation(impl, request)
+	}
+}
+
+func RunWith[Request any](l *LazyComputerUse, operation func(plugin.ComputerUse, *Request) error) func(*Request) error {
+	return func(request *Request) error {
+		impl, err := l.Current()
+		if err != nil {
+			return err
 		}
 		return operation(impl, request)
 	}

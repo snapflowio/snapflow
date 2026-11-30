@@ -14,22 +14,20 @@
 
 package plugin
 
-import "errors"
-
 type RPCServer struct {
 	Impl ComputerUse
 }
 
 func (m *RPCServer) Initialize(arg any, resp *Empty) error {
-	return assignEmptyResponse(resp, m.Impl.Initialize)
+	return m.Impl.Initialize()
 }
 
 func (m *RPCServer) Start(arg any, resp *Empty) error {
-	return assignEmptyResponse(resp, m.Impl.Start)
+	return m.Impl.Start()
 }
 
 func (m *RPCServer) Stop(arg any, resp *Empty) error {
-	return assignEmptyResponse(resp, m.Impl.Stop)
+	return m.Impl.Stop()
 }
 
 func (m *RPCServer) GetProcessStatus(arg any, resp *map[string]ProcessStatus) error {
@@ -51,7 +49,7 @@ func (m *RPCServer) IsProcessRunning(arg *ProcessRequest, resp *bool) error {
 }
 
 func (m *RPCServer) RestartProcess(arg *ProcessRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.RestartProcess(arg) })
+	return m.Impl.RestartProcess(arg)
 }
 
 func (m *RPCServer) GetProcessLogs(arg *ProcessRequest, resp *string) error {
@@ -154,15 +152,15 @@ func (m *RPCServer) Scroll(arg *MouseScrollRequest, resp *ScrollResponse) error 
 }
 
 func (m *RPCServer) TypeText(arg *KeyboardTypeRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.TypeText(arg) })
+	return m.Impl.TypeText(arg)
 }
 
 func (m *RPCServer) PressKey(arg *KeyboardPressRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.PressKey(arg) })
+	return m.Impl.PressKey(arg)
 }
 
 func (m *RPCServer) PressHotkey(arg *KeyboardHotkeyRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.PressHotkey(arg) })
+	return m.Impl.PressHotkey(arg)
 }
 
 func (m *RPCServer) GetDisplayInfo(arg any, resp *DisplayInfoResponse) error {
@@ -211,25 +209,13 @@ func (m *RPCServer) FindAccessibilityNodes(arg *FindAccessibilityNodesRequest, r
 }
 
 func (m *RPCServer) FocusAccessibilityNode(arg *AccessibilityNodeRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.FocusAccessibilityNode(arg) })
+	return m.Impl.FocusAccessibilityNode(arg)
 }
 
 func (m *RPCServer) InvokeAccessibilityNode(arg *AccessibilityInvokeRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.InvokeAccessibilityNode(arg) })
+	return m.Impl.InvokeAccessibilityNode(arg)
 }
 
 func (m *RPCServer) SetAccessibilityNodeValue(arg *AccessibilitySetValueRequest, resp *Empty) error {
-	return assignEmptyResponse(resp, func() (*Empty, error) { return m.Impl.SetAccessibilityNodeValue(arg) })
-}
-
-func assignEmptyResponse(destination *Empty, operation func() (*Empty, error)) error {
-	response, err := operation()
-	if err != nil {
-		return err
-	}
-	if response == nil {
-		return errors.New("computer-use operation returned no response")
-	}
-	*destination = *response
-	return nil
+	return m.Impl.SetAccessibilityNodeValue(arg)
 }

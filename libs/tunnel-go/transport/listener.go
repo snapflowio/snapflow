@@ -30,12 +30,13 @@ const (
 	maximumEphemeralPortBindAttempts = 16
 )
 
+var errUnverifiedAddress = errors.New("tunnel client address is not verified")
+
 type Listener struct {
 	listener   *quic.Listener
 	transport  *quic.Transport
 	packetConn *net.UDPConn
 	http2      *http2Listener
-	config     Config
 	closeOnce  sync.Once
 	closeErr   error
 }
@@ -46,10 +47,7 @@ func Listen(
 	tlsConfig *tls.Config,
 	config Config,
 ) (*Listener, error) {
-	if err := config.validate(); err != nil {
-		return nil, err
-	}
-	secured, err := ServerTLSConfig(tlsConfig)
+	secured, err := serverTLSConfig(tlsConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +55,8 @@ func Listen(
 	if err != nil {
 		return nil, err
 	}
-	quicTransport := newQUICTransport(packetConn, config)
+	handshakes := newHandshakeLimiter()
+	quicTransport := newQUICTransport(packetConn, config, handshakes)
 	listener, err := quicTransport.Listen(secured, quicConfig(config))
 	if err != nil {
 		return nil, errors.Join(
@@ -67,48 +66,36 @@ func Listen(
 			packetConn.Close(),
 		)
 	}
-	http2Sessions, err := serveHTTP2(
-		tcpListener,
-		secured,
-		config,
-	)
-	if err != nil {
-		return nil, errors.Join(
-			err,
-			listener.Close(),
-			quicTransport.Close(),
-			packetConn.Close(),
-		)
-	}
 	return &Listener{
 		listener:   listener,
 		transport:  quicTransport,
 		packetConn: packetConn,
-		http2:      http2Sessions,
-		config:     config,
+		http2:      serveHTTP2(tcpListener, secured, config, handshakes),
 	}, nil
 }
 
-func newQUICTransport(packetConn *net.UDPConn, config Config) *quic.Transport {
-	quicTransport := &quic.Transport{Conn: packetConn}
+func newQUICTransport(
+	packetConn *net.UDPConn,
+	config Config,
+	handshakes *handshakeLimiter,
+) *quic.Transport {
+	quicTransport := &quic.Transport{
+		Conn: packetConn,
+		VerifySourceAddress: func(net.Addr) bool {
+			return true
+		},
+		ConnContext: func(ctx context.Context, info *quic.ClientInfo) (context.Context, error) {
+			if !info.AddrVerified {
+				return nil, errUnverifiedAddress
+			}
+			return handshakes.reserveContext(ctx, info.RemoteAddr.String())
+		},
+	}
 	if config.ServerKeys != nil {
 		statelessResetKey := quic.StatelessResetKey(config.ServerKeys.StatelessReset)
 		tokenGeneratorKey := quic.TokenGeneratorKey(config.ServerKeys.TokenGenerator)
 		quicTransport.StatelessResetKey = &statelessResetKey
 		quicTransport.TokenGeneratorKey = &tokenGeneratorKey
-	}
-	if config.RequireAddressValidation {
-		quicTransport.VerifySourceAddress = func(net.Addr) bool {
-			return true
-		}
-	}
-	if config.ServerAdmission != nil {
-		quicTransport.ConnContext = func(ctx context.Context, info *quic.ClientInfo) (context.Context, error) {
-			return config.ServerAdmission(ctx, ClientInfo{
-				RemoteAddr:      info.RemoteAddr,
-				AddressVerified: info.AddrVerified,
-			})
-		}
 	}
 	return quicTransport
 }
@@ -185,7 +172,7 @@ func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
 		if !open {
 			return nil, errors.New("HTTP/2 tunnel listener closed")
 		}
-		return newHTTP2Session(carrier, listener.config), nil
+		return newHTTP2Session(carrier), nil
 	case err := <-listener.http2.errs:
 		if err != nil {
 			return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
@@ -195,7 +182,7 @@ func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
 		if result.err != nil {
 			return nil, fmt.Errorf("accept QUIC session: %w", result.err)
 		}
-		return Wrap(result.connection, listener.config)
+		return wrapQUIC(result.connection)
 	}
 }
 

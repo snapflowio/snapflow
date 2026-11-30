@@ -89,3 +89,5 @@ export const EDGE_CONTROL_LIMITS = {
 	maximumUsageLatenessMilliseconds: 24 * 60 * 60 * 1_000,
 	maximumUsageClockSkewMilliseconds: 5 * 60 * 1_000,
 } as const;
+
+export const EDGE_USAGE_MAXIMUM_COUNTER = 9_223_372_036_854_775_807n;

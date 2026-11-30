@@ -50,7 +50,6 @@ const VALID_STATES_BY_DESIRED_STATE = {
 		SandboxState.PAUSING,
 		SandboxState.RESTORING
 	),
-	[SandboxDesiredState.RESIZED]: states(...Object.values(SandboxState)),
 	[SandboxDesiredState.ARCHIVED]: states(
 		SandboxState.ARCHIVED,
 		SandboxState.ARCHIVING,

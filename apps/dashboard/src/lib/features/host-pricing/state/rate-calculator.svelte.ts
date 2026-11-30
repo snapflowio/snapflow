@@ -24,8 +24,8 @@ import {
 } from '#lib/features/host-pricing/lib/calculator.ts';
 import {
 	computeHourMicroUsd,
+	DEFAULT_INTERRUPTIBLE_PERCENT,
 	type HostRates,
-	INTERRUPTIBLE_PERCENT,
 	initialInterruptiblePercent,
 	interruptibleRates,
 	machineShape,
@@ -56,7 +56,7 @@ export class RateCalculator {
 
 	machineId = $state<string>(CUSTOM_MACHINE);
 	rates = $state<RateInputs>(rateInputs(null));
-	interruptiblePercent = $state(String(INTERRUPTIBLE_PERCENT.DEFAULT));
+	interruptiblePercent = $state(DEFAULT_INTERRUPTIBLE_PERCENT);
 	customSpec = $state<CustomSpecInputs>({ ...CUSTOM_SPEC_DEFAULTS });
 
 	readonly machinesQuery = createQuery(() => ({

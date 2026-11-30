@@ -57,10 +57,6 @@ const (
 	defaultSandboxUser          = "root"
 )
 
-func requiredDesktopProcesses() []string {
-	return []string{kasmProcessName, desktopProcessName}
-}
-
 func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 	display := deployment.EnvironmentOr(displayEnvironment, defaultDesktopDisplay)
 	user := deployment.EnvironmentOr(sandboxUserEnvironment, defaultSandboxUser)
@@ -88,10 +84,8 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 			"-KasmPasswordFile", kasmPassword.PasswordFile(),
 			"-SecurityTypes", "None",
 		},
-		Priority:    kasmPriority,
-		AutoRestart: true,
-		Required:    true,
-		Ready:       httpReadyProbe(desktopWebPort, kasmPassword.Credential),
+		Priority: kasmPriority,
+		Ready:    httpReadyProbe(desktopWebPort, kasmPassword.Credential),
 		Env: map[string]string{
 			displayEnvironment: display,
 			homeEnvironment:    homeDir,
@@ -101,12 +95,10 @@ func desktopProcesses(homeDir, configDir string) (map[string]*Process, error) {
 		ErrFile: filepath.Join(configDir, kasmProcessName+errorSuffix),
 	}
 	processes[desktopProcessName] = &Process{
-		Name:        desktopProcessName,
-		Command:     desktopSessionCommand,
-		Priority:    desktopPriority,
-		AutoRestart: true,
-		Required:    true,
-		Ready:       desktopSessionReady,
+		Name:     desktopProcessName,
+		Command:  desktopSessionCommand,
+		Priority: desktopPriority,
+		Ready:    desktopSessionReady,
 		Env: map[string]string{
 			displayEnvironment: display,
 			homeEnvironment:    homeDir,

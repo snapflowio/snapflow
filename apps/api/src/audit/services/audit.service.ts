@@ -100,21 +100,19 @@ export class AuditService {
 		return auditLog;
 	}
 
-	getAllLogs(
-		limit: number,
-		filters?: AuditLogFilter,
-		cursor?: string
-	): Promise<CursorPage<AuditLog>> {
-		return this.findLogs(undefined, limit, filters, cursor);
-	}
-
 	getOrganizationLogs(
 		organizationId: string,
 		limit: number,
 		filters?: AuditLogFilter,
 		cursor?: string
 	): Promise<CursorPage<AuditLog>> {
-		return this.findLogs(organizationId, limit, filters, cursor);
+		const createdAt = createRangeFilter(filters?.from, filters?.to);
+		return findCursorPage(this.entityManager, AuditLog, {
+			where: { organizationId, ...(createdAt ? { createdAt } : {}) },
+			orderBy: { createdAt: 'DESC', id: 'DESC' },
+			limit,
+			cursor,
+		});
 	}
 
 	async resolveDanglingLogs(): Promise<void> {
@@ -160,23 +158,5 @@ export class AuditService {
 
 		await this.entityManager.flush();
 		this.logger.debug(`Resolved ${danglingLogs.length} dangling audit logs`);
-	}
-
-	private findLogs(
-		organizationId: string | undefined,
-		limit: number,
-		filters: AuditLogFilter | undefined,
-		cursor: string | undefined
-	): Promise<CursorPage<AuditLog>> {
-		const createdAt = createRangeFilter(filters?.from, filters?.to);
-		return findCursorPage(this.entityManager, AuditLog, {
-			where: {
-				...(organizationId ? { organizationId } : {}),
-				...(createdAt ? { createdAt } : {}),
-			},
-			orderBy: { createdAt: 'DESC', id: 'DESC' },
-			limit,
-			cursor,
-		});
 	}
 }

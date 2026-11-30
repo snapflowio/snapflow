@@ -17,7 +17,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
-	"github.com/snapflowio/snapflow/internal/ui/console/update"
 	"github.com/snapflowio/snapflow/internal/ui/console/view"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/spf13/cobra"
@@ -35,7 +34,7 @@ func newUpdateCommand(application *App) *cobra.Command {
 	help := text.HelpUpdate()
 	command := &cobra.Command{Use: help.Use, Short: help.Short, Hidden: true, Args: cobra.NoArgs}
 	command.RunE = application.action(command, func(console *cli.Console) error {
-		return runUpdate(command.Context(), console, options, application.cfg.ReleaseFilesInUse)
+		return runUpdate(command.Context(), console, options, application.cfg)
 	})
 	options.profile.Register(command)
 	command.Flags().StringVar(&options.channel, channelFlag, "", text.FlagUpdateChannel)
@@ -45,7 +44,7 @@ func newUpdateCommand(application *App) *cobra.Command {
 }
 
 func runUpdate(
-	ctx context.Context, console *cli.Console, options updateOptions, releaseFilesInUse update.ReleaseFilesInUse,
+	ctx context.Context, console *cli.Console, options updateOptions, application Config,
 ) error {
 	profile, err := options.profile.Name()
 	if err != nil {
@@ -54,11 +53,6 @@ func runUpdate(
 	channel, err := optionalChannel(options.channel)
 	if err != nil {
 		return err
-	}
-	if options.scheduled {
-		if skipped, err := skipUnlessAllowed(ctx, console, profile, options.json); skipped || err != nil {
-			return err
-		}
 	}
 	check, err := local.CheckUpdate(ctx, profile, channel)
 	if err != nil {
@@ -71,12 +65,18 @@ func runUpdate(
 		fmt.Fprintln(console.Out, view.Success(text.UpdateCurrent))
 		return nil
 	}
+	if options.scheduled {
+		if skipped, err := skipUnlessAllowed(ctx, console, profile, application.Version, options.json); skipped || err != nil {
+			return err
+		}
+	}
 	manager, err := systemService(options.profile)
 	if err != nil {
 		return err
 	}
 	result, err := local.ApplyUpdate(ctx, local.MaintenanceConfig{
-		Profile: profile, Channel: check.Channel, Service: manager, ReleaseFilesInUse: releaseFilesInUse, Log: console.Err,
+		Profile: profile, Channel: check.Channel, Service: manager, ReleaseFilesInUse: application.ReleaseFilesInUse,
+		Log: console.Err, Version: application.Version,
 	})
 	if err != nil {
 		return maintenanceError(err)
@@ -89,8 +89,10 @@ func runUpdate(
 	return nil
 }
 
-func skipUnlessAllowed(ctx context.Context, console *cli.Console, profile config.ProfileName, asJSON bool) (bool, error) {
-	decision, err := local.UpdateDecision(ctx, profile)
+func skipUnlessAllowed(
+	ctx context.Context, console *cli.Console, profile config.ProfileName, version string, asJSON bool,
+) (bool, error) {
+	decision, err := local.UpdateDecision(ctx, profile, version)
 	if err != nil {
 		return false, maintenanceError(err)
 	}

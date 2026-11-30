@@ -42,12 +42,6 @@ func (m *Manager) create(ctx context.Context, id, cwd, language string) (*Contex
 	if _, exists := m.contexts[id]; exists {
 		return nil, fmt.Errorf("context with ID '%s' already exists", id)
 	}
-	if language == "" {
-		language = LanguagePython
-	}
-	if language != LanguagePython {
-		return nil, fmt.Errorf("unsupported language: %s (only '%s' is supported)", language, LanguagePython)
-	}
 	if cwd == "" {
 		cwd = sandbox.WorkDir(m.defaultCwd)
 	}

@@ -20,15 +20,19 @@ import (
 	"github.com/snapflowio/common-go/pkg/logging"
 	"github.com/snapflowio/guest/cmd/snapflow-guest/config"
 	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/git"
 	"github.com/snapflowio/guest/internal/lifecycle"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/ssh"
 	"github.com/snapflowio/guest/internal/terminal"
 	"github.com/snapflowio/guest/internal/toolbox"
 	"github.com/snapflowio/guest/internal/util"
+	"github.com/snapflowio/microvm-go/guest"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
+
+var version = "v0.0.0-dev"
 
 const (
 	exitSuccess            = 0
@@ -102,6 +106,7 @@ func run() int {
 	slog.SetDefault(logger)
 	reaper := childreap.New()
 	reaper.Start()
+	git.ConfigureTransport()
 
 	if err := serve(ctx, logger, reaper, cfg, configDir, args); err != nil {
 		logger.Error("Guest daemon stopped", "error", err)
@@ -151,20 +156,21 @@ func serve(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, c
 	return supervise(ctx, []component{
 		{name: "lifecycle", run: lifecycle.New(logger, guestspec.LifecycleSocket).Run},
 		{name: "toolbox", run: toolbox.New(toolbox.Config{
+			Version:               version,
 			WorkDir:               workDir,
 			ComputerUsePluginPath: cfg.ComputerUsePluginPath,
-			AuthTokenFile:         guestspec.ToolboxCredentialFile,
+			AuthTokenFile:         guest.ServiceCredentialPath(guestspec.ToolboxService),
 			AuthHeader:            guestspec.AuthHeader,
 			BindAddress:           cfg.BindAddress,
 		}, toolbox.Dependencies{Logger: logger, Reaper: reaper, Sessions: sessions}).Run},
 		{name: "terminal", run: terminal.New(terminal.Config{
 			BindAddress:   cfg.BindAddress,
 			AuthHeader:    guestspec.AuthHeader,
-			AuthTokenFile: guestspec.TerminalCredentialFile,
+			AuthTokenFile: guest.ServiceCredentialPath(guestspec.TerminalService),
 		}, terminal.Dependencies{Logger: logger, Reaper: reaper}).Run},
 		{name: "ssh", run: ssh.New(ssh.Config{
 			WorkDir:       workDir,
-			AuthTokenFile: guestspec.SSHCredentialFile,
+			AuthTokenFile: guest.ServiceCredentialPath(guestspec.SSHService),
 			BindAddress:   cfg.BindAddress,
 		}, ssh.Dependencies{Logger: logger, Reaper: reaper}).Run},
 	})

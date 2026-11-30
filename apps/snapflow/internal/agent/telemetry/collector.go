@@ -30,6 +30,8 @@ const (
 	bytesPerMiB              = 1 << 20
 	bytesPerGiB              = 1 << 30
 	fullPercentage           = 100
+	cpuWindowSize            = 60
+	sampleInterval           = 5 * time.Second
 )
 
 func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float32 {
@@ -51,13 +53,6 @@ type RuntimeSource interface {
 	RuntimeInventory(context.Context) ([]microvmtypes.RuntimeObservation, error)
 }
 
-type CollectorConfig struct {
-	DataDir                            string
-	WindowSize                         int
-	CPUUsageSnapshotInterval           time.Duration
-	AllocatedResourcesSnapshotInterval time.Duration
-}
-
 var _ readiness.Collector = (*Collector)(nil)
 
 type Collector struct {
@@ -72,9 +67,6 @@ type Collector struct {
 	allocated           microvmtypes.AllocatedResources
 	support             microvmtypes.AllocatedResources
 	startedSandboxCount float32
-
-	cpuUsageSnapshotInterval           time.Duration
-	allocatedResourcesSnapshotInterval time.Duration
 }
 
 type CPUSnapshot struct {
@@ -82,21 +74,13 @@ type CPUSnapshot struct {
 	cpuPercent float64
 }
 
-func NewCollector(cfg CollectorConfig, runtime RuntimeSource, opts ...Option) (*Collector, error) {
-	if runtime == nil || cfg.DataDir == "" {
-		return nil, errors.New("machine metrics runtime and data directory are required")
-	}
-	if cfg.WindowSize <= 0 || cfg.CPUUsageSnapshotInterval <= 0 || cfg.AllocatedResourcesSnapshotInterval <= 0 {
-		return nil, errors.New("host metrics window size and snapshot intervals must be positive")
-	}
+func NewCollector(dataDir string, runtime RuntimeSource) *Collector {
 	return &Collector{
-		log:                                newOptions(opts).logger.With(slog.String("component", "metrics")),
-		runtime:                            runtime,
-		dataDir:                            cfg.DataDir,
-		cpuRing:                            ring.New(cfg.WindowSize),
-		cpuUsageSnapshotInterval:           cfg.CPUUsageSnapshotInterval,
-		allocatedResourcesSnapshotInterval: cfg.AllocatedResourcesSnapshotInterval,
-	}, nil
+		log:     slog.Default().With(slog.String("component", "metrics")),
+		runtime: runtime,
+		dataDir: dataDir,
+		cpuRing: ring.New(cpuWindowSize),
+	}
 }
 
 func (c *Collector) Run(ctx context.Context) error {
@@ -194,7 +178,7 @@ func (c *Collector) collect(ctx context.Context) (*readiness.HostMetrics, error)
 }
 
 func (c *Collector) snapshotCPUUsage(ctx context.Context) {
-	ticker := time.NewTicker(c.cpuUsageSnapshotInterval)
+	ticker := time.NewTicker(sampleInterval)
 	defer ticker.Stop()
 
 	for {
@@ -247,7 +231,7 @@ func (c *Collector) collectCPUUsageAverage() (float64, error) {
 }
 
 func (c *Collector) snapshotAllocatedResources(ctx context.Context) {
-	ticker := time.NewTicker(c.allocatedResourcesSnapshotInterval)
+	ticker := time.NewTicker(sampleInterval)
 	defer ticker.Stop()
 
 	for {

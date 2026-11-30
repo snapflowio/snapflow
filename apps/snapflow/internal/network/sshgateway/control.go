@@ -18,23 +18,8 @@ import (
 
 const resolveAccessOperation = "resolve SSH access grant"
 
-type AccessControl interface {
-	ResolveSSHAccess(context.Context, string) (string, error)
-}
-
-type ControlPlane struct {
-	client *control.Client
-}
-
-func NewControlPlane(client *control.Client) (*ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("SSH access control-plane client is required")
-	}
-	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) ResolveSSHAccess(ctx context.Context, token string) (string, error) {
-	response, err := api.client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelayDto{Token: token})
+func resolveSSHAccess(ctx context.Context, client *control.Client, token string) (string, error) {
+	response, err := client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelayDto{Token: token})
 	resolved, err := apierror.Decode(
 		resolveAccessOperation, response, err, (*apiclient.ResolveSshAccessRelayResult).GetJSON200,
 	)

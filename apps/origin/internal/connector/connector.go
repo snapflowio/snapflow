@@ -10,12 +10,10 @@ package connector
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
-	"os"
 	"sync"
 	"sync/atomic"
 
@@ -52,41 +50,18 @@ func New(settings config.Config, certificates Certificates, logger *slog.Logger)
 	if certificates == nil || logger == nil {
 		return nil, errors.New("origin connector requires certificates and a logger")
 	}
-	roots, err := edgeRoots(settings.EdgeCertificateAuthority)
-	if err != nil {
-		return nil, err
-	}
 	return &Connector{
 		site:     settings.Site,
 		edges:    settings.Edges,
 		upstream: settings.Upstream,
 		tls: &tls.Config{
 			MinVersion:           tls.VersionTLS13,
-			RootCAs:              roots,
 			GetClientCertificate: certificates.GetClientCertificate,
 		},
 		ready:   certificates.Ready(),
 		logger:  logger,
 		streams: make(chan struct{}, maxConcurrentStreams),
 	}, nil
-}
-
-func edgeRoots(extraAuthorityFile string) (*x509.CertPool, error) {
-	roots, err := x509.SystemCertPool()
-	if err != nil {
-		return nil, fmt.Errorf("load edge trust roots: %w", err)
-	}
-	if extraAuthorityFile == "" {
-		return roots, nil
-	}
-	authority, err := os.ReadFile(extraAuthorityFile)
-	if err != nil {
-		return nil, fmt.Errorf("read edge certificate authority: %w", err)
-	}
-	if !roots.AppendCertsFromPEM(authority) {
-		return nil, errors.New("edge certificate authority file holds no PEM certificate")
-	}
-	return roots, nil
 }
 
 func (connector *Connector) ConnectedEdges() int32 {

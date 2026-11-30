@@ -2,6 +2,10 @@ layer: "library"
 stack: "backend"
 tags: ["scope-sdk", "client-toolbox"]
 
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
 tasks:
   generate-api-client:
     command: "openapi-ts"
@@ -14,10 +18,10 @@ tasks:
     outputs: ["src"]
 
   build:
-    script: "rm -rf ../../dist/libs/toolbox-api-client && pnpm exec tsc -p tsconfig.lib.json --outDir ../../dist/libs/toolbox-api-client && cp package.json ../../dist/libs/toolbox-api-client/package.json"
+    script: "rm -rf ../../dist/libs/toolbox-api-client && pnpm exec tsc -p tsconfig.json --outDir ../../dist/libs/toolbox-api-client && cp package.json ../../dist/libs/toolbox-api-client/package.json"
     inputs: ["src/**/*", "package.json", "tsconfig*.json"]
     outputs: ["/dist/libs/toolbox-api-client"]
 
   typecheck:
     command: "tsc"
-    args: ["-p", "tsconfig.lib.json", "--noEmit"]
+    args: ["-p", "tsconfig.json", "--noEmit"]

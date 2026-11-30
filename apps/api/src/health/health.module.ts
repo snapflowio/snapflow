@@ -8,14 +8,9 @@
  */
 
 import { Module } from '@nestjs/common';
-import { TerminusModule } from '@nestjs/terminus';
-import { RedisModule } from '@nestjs-modules/ioredis';
 import { HealthController } from './controllers/health.controller';
-import { RedisHealthIndicator } from './services/redis-health.service';
 
 @Module({
-	imports: [TerminusModule, RedisModule],
 	controllers: [HealthController],
-	providers: [RedisHealthIndicator],
 })
 export class HealthModule {}

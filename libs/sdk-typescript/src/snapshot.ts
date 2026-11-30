@@ -42,7 +42,11 @@ import {
 	resolveIdempotencyKey,
 } from './utils/idempotency.js';
 import { toResourceRequest } from './utils/resources.js';
-import { assertNonNegativeTimeout, Deadline } from './utils/timeout.js';
+import {
+	assertNonNegativeTimeout,
+	Deadline,
+	NO_TIMEOUT_SECONDS,
+} from './utils/timeout.js';
 
 export type Snapshot = SnapshotDto & { __brand: 'Snapshot' };
 
@@ -63,7 +67,6 @@ export type CreateSnapshotOptions = {
 	timeout?: number;
 } & IdempotentOperationOptions;
 
-const NO_TIMEOUT_SECONDS = 0;
 const SNAPSHOT_POLL_INTERVAL_MILLISECONDS = 1000;
 const FAILED_SNAPSHOT_STATES: ReadonlySet<SnapshotState> = new Set([
 	SnapshotState.Error,
@@ -118,7 +121,7 @@ export class SnapshotService {
 					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
 				},
 				body: request,
-				signal: requestSignal(deadline.remainingSeconds()),
+				signal: requestSignal(deadline.remainingTimeoutSeconds()),
 			})
 		).data;
 		const snapshot = await this.waitForTerminalState(
@@ -195,7 +198,7 @@ export class SnapshotService {
 				await getSnapshot({
 					client: this.client,
 					path: { id: current.name },
-					signal: requestSignal(deadline.remainingSeconds()),
+					signal: requestSignal(deadline.remainingTimeoutSeconds()),
 				})
 			).data;
 			if (next.state !== current.state) {

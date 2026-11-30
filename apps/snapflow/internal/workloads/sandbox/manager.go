@@ -9,7 +9,6 @@ package sandbox
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"sync/atomic"
 	"time"
@@ -22,13 +21,8 @@ import (
 
 const drainTimeout = time.Minute
 
-type ManagerConfig struct {
-	ReportInterval time.Duration
-	RequestTimeout time.Duration
-}
-
 type ManagerDependencies struct {
-	Control       ConvergenceAPI
+	Client        *control.Client
 	DesiredState  *control.Section[apiclient.MachineSandboxDesiredStateDto]
 	Converger     *Converger
 	Runtime       sandboxruntime.Sandboxes
@@ -41,7 +35,7 @@ type ManagerDependencies struct {
 
 type Manager struct {
 	log       *slog.Logger
-	control   ConvergenceAPI
+	client    *control.Client
 	runtime   sandboxruntime.Sandboxes
 	converger *Converger
 	snapshots Snapshots
@@ -56,25 +50,18 @@ type Manager struct {
 	workers   *workerPool
 }
 
-func NewManager(cfg ManagerConfig, deps ManagerDependencies, opts ...Option) (*Manager, error) {
-	if deps.Control == nil || deps.DesiredState == nil || deps.Converger == nil || deps.Runtime == nil || deps.Records == nil ||
-		deps.LocalRuntimes == nil || deps.Snapshots == nil || deps.Meter == nil || deps.PaymentHolds == nil {
-		return nil, errors.New("convergence control plane, desired state, converger, runtime, records, local runtimes, snapshots, meter and payment holds are required")
-	}
-	if cfg.ReportInterval <= 0 || cfg.RequestTimeout <= 0 {
-		return nil, errors.New("convergence report interval and request timeout must be positive")
-	}
-	logger := newOptions(opts).logger.With(slog.String("component", "sandbox_convergence"))
+func NewManager(deps ManagerDependencies) *Manager {
+	logger := slog.Default().With(slog.String("component", "sandbox_convergence"))
 	service := &Manager{
-		log: logger, control: deps.Control, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
+		log: logger, client: deps.Client, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
 		records: newRecords(deps.Records), activity: newActivity(), local: deps.LocalRuntimes, holds: deps.PaymentHolds,
 	}
 	service.reporter = &statusReporter{
-		log: logger, control: deps.Control, runtime: deps.Runtime, records: service.records,
+		log: logger, client: deps.Client, runtime: deps.Runtime, records: service.records,
 		activity: service.activity, local: deps.LocalRuntimes, document: service.currentDocument,
-		interval: cfg.ReportInterval, timeout: cfg.RequestTimeout, trigger: make(chan struct{}, 1),
+		trigger: make(chan struct{}, 1),
 	}
-	return service, nil
+	return service
 }
 
 func (manager *Manager) Run(ctx context.Context) error {
@@ -106,7 +93,7 @@ func (manager *Manager) Run(ctx context.Context) error {
 	manager.workers.stop()
 	stopReporter()
 	<-reporterDone
-	finalContext, cancelFinal := context.WithTimeout(context.WithoutCancel(ctx), manager.reporter.timeout)
+	finalContext, cancelFinal := context.WithTimeout(context.WithoutCancel(ctx), control.RequestTimeout)
 	defer cancelFinal()
 	manager.reporter.reportLogged(finalContext)
 	manager.log.InfoContext(ctx, "Sandbox convergence stopped")

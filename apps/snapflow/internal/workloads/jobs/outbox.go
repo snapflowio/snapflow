@@ -44,16 +44,13 @@ type Outbox struct {
 	pending chan struct{}
 }
 
-func NewOutbox(client *control.Client, store ResultStore, opts ...Option) (*Outbox, error) {
-	if client == nil || store == nil {
-		return nil, errors.New("job result outbox control-plane client and store are required")
-	}
+func NewOutbox(client *control.Client, store ResultStore) *Outbox {
 	return &Outbox{
-		log:     newOptions(opts).logger.With(slog.String("component", "job_results")),
+		log:     slog.Default().With(slog.String("component", "job_results")),
 		client:  client,
 		store:   store,
 		pending: make(chan struct{}, 1),
-	}, nil
+	}
 }
 
 func (outbox *Outbox) Submit(ctx context.Context, result state.JobResult) error {
@@ -68,8 +65,7 @@ func (outbox *Outbox) Submit(ctx context.Context, result state.JobResult) error 
 
 func (outbox *Outbox) Delivered(ctx context.Context, jobID string, leaseToken uuid.UUID, attempt int32) (bool, error) {
 	result, found, err := outbox.store.LoadJobResult(ctx, jobID)
-	var quarantined *state.QuarantinedError
-	if errors.As(err, &quarantined) {
+	if quarantined, ok := errors.AsType[*state.QuarantinedError](err); ok {
 		state.LogDeadLetters(ctx, outbox.log, []state.DeadLetter{quarantined.DeadLetter})
 		return false, nil
 	}

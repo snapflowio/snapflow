@@ -16,8 +16,6 @@ import (
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
-const maximumReasonLength = 2048
-
 type entry struct {
 	state              machinev1alpha1.SnapshotInventoryState
 	record             state.SnapshotRecord
@@ -63,12 +61,4 @@ func templateMatches(prepared *machinev1alpha1.PreparedTemplate, preparation *ma
 		prepared.GetMemoryQuota() == preparation.GetMemoryQuota() &&
 		prepared.GetStorageQuota() == preparation.GetStorageQuota() &&
 		strings.Join(prepared.GetCapabilities(), ",") == strings.Join(preparation.GetCapabilities(), ",")
-}
-
-func boundedReason(reason string) string {
-	runes := []rune(strings.TrimSpace(reason))
-	if len(runes) <= maximumReasonLength {
-		return string(runes)
-	}
-	return string(runes[:maximumReasonLength])
 }

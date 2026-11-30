@@ -149,29 +149,6 @@ export class VolumeController {
 		return result.body;
 	}
 
-	@Get(':volumeId')
-	@ApiOperation({
-		summary: 'Get volume details',
-		description: 'Returns the volume with its current state.',
-		operationId: 'getVolume',
-	})
-	@ApiParam({
-		name: 'volumeId',
-		description: 'ID of the volume',
-		type: 'string',
-	})
-	@ApiResponse({
-		status: HttpStatus.OK,
-		description: 'Volume details',
-		type: VolumeDto,
-	})
-	@UseGuards(VolumeAccessGuard)
-	@RequiredOrganizationPermissions({ volumes: ['read'] })
-	async getVolume(@Param('volumeId') volumeId: string): Promise<VolumeDto> {
-		const volume = await this.volumeService.findOne(volumeId);
-		return VolumeDto.from(volume);
-	}
-
 	@Patch(':volumeId')
 	@ApiOperation({
 		summary: 'Grow a detached persistent volume',

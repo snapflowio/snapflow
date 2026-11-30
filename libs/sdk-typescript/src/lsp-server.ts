@@ -20,6 +20,7 @@ import {
 	didClose,
 	didOpen,
 	documentSymbols,
+	type LspPosition,
 	type LspServerRequest,
 	type LspSymbol,
 	start,
@@ -28,19 +29,15 @@ import {
 } from '@snapflow/toolbox-api-client';
 import type { ToolboxClientProvider } from './edge-toolbox-session.js';
 import { SnapflowValidationError } from './errors/snapflow-error.js';
+import { CodeLanguage } from './snapflow.types.js';
 
 const FILE_URI_SCHEME = 'file://';
 
-export enum LspLanguageId {
-	PYTHON = 'python',
-	TYPESCRIPT = 'typescript',
-	JAVASCRIPT = 'javascript',
-}
+export const LspLanguageId = CodeLanguage;
 
-export type Position = {
-	line: number;
-	character: number;
-};
+export type LspLanguageId = CodeLanguage;
+
+export type Position = LspPosition;
 
 export class LspServer {
 	constructor(
@@ -102,10 +99,7 @@ export class LspServer {
 			body: {
 				...this.serverRequest(),
 				uri: toFileUri(path),
-				position: {
-					line: position.line,
-					character: position.character,
-				},
+				position,
 			},
 		});
 		return response.data;

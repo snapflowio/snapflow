@@ -25,6 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/hosttool"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const ext4SizeHeadroomDivisor = 2
@@ -56,7 +57,7 @@ func createExt4Disk(ctx context.Context, sourceDir, diskPath string, diskBytes i
 	if err := file.Truncate(diskBytes); err != nil {
 		return 0, errors.Join(
 			fmt.Errorf("size ext4 disk: %w", err),
-			wrapCloseError("close ext4 disk", file.Close()),
+			resourcecleanup.Wrap("close ext4 disk", file.Close()),
 		)
 	}
 	if err := file.Close(); err != nil {
@@ -72,13 +73,6 @@ func createExt4Disk(ctx context.Context, sourceDir, diskPath string, diskBytes i
 		return 0, fmt.Errorf("mkfs.ext4: %w", hosttool.Failure(err, string(output)))
 	}
 	return alignDiskFile(diskPath)
-}
-
-func wrapCloseError(message string, err error) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf("%s: %w", message, err)
 }
 
 const sectorSize int64 = 4096

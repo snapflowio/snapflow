@@ -96,12 +96,11 @@ export class SandboxRepository {
 
 	async insert(
 		sandbox: Sandbox,
-		parentId?: string,
 		persistRelated?: (manager: EntityManager) => Promise<void>,
 		manager?: EntityManager
 	): Promise<Sandbox> {
 		this.prepareForInsert(sandbox);
-		const options = { parentId, persistRelated };
+		const options = { persistRelated };
 		if (manager) {
 			await this.persistInsert(manager, sandbox, options);
 		} else {
@@ -262,6 +261,7 @@ export class SandboxRepository {
 					const changes: Partial<Sandbox> = { ...updateData };
 					let locality: PlacementLocality | undefined;
 					let restoreFromBackup: string | undefined;
+					let reservedMachine: ReservedMachine['machine'] | undefined;
 					if (reserveMachine) {
 						await lockRowIdsForNoKeyUpdate(entityManager, Sandbox, [
 							sandbox.id,
@@ -276,9 +276,7 @@ export class SandboxRepository {
 							previousSandbox.machineId ? [previousSandbox.machineId] : []
 						);
 						changes.machineId = reserved.machine.id;
-						changes.country = reserved.machine.country;
-						changes.continent = reserved.machine.continent;
-						changes.city = reserved.machine.city;
+						reservedMachine = reserved.machine;
 						if (reserved.wholeMachineShape) {
 							changes.cpu = reserved.wholeMachineShape.cpu;
 							changes.mem = reserved.wholeMachineShape.memoryGiB;
@@ -306,6 +304,7 @@ export class SandboxRepository {
 						startsRuntime(previousSandbox, nextSandbox)
 					);
 					Object.assign(sandbox, persistedGuard, changes);
+					if (reservedMachine) sandbox.locateOn(reservedMachine);
 					await this.synchronizeUpdatedSandbox(
 						entityManager,
 						sandbox,

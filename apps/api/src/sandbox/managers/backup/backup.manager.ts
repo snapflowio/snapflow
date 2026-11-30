@@ -34,6 +34,12 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../../enums/sandbox-mode.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import {
+	ERRORED_DRAINING_BACKUP_CANDIDATES_SQL,
+	IN_PROGRESS_BACKUP_CANDIDATES_SQL,
+	PENDING_BACKUP_CANDIDATES_SQL,
+	STOP_STATE_BACKUP_CANDIDATES_SQL,
+} from '../../queries/sandbox-backup-candidates.query';
 import { SandboxBackupExecutionService } from '../../services/backup/sandbox-backup-execution.service';
 import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
@@ -83,14 +89,7 @@ export class BackupManager extends TrackedJobs {
 	async checkBackupStates(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_PENDING, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT DISTINCT ON (sandbox."machineId") sandbox.id
-				FROM sandbox JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox."backupState" = ?
-					AND sandbox."desiredState" <> ? AND machine.state = ?
-				ORDER BY sandbox."machineId",
-					CASE sandbox.state WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 ELSE 999 END,
-					sandbox."lastBackupAt" ASC NULLS FIRST
-				LIMIT ?`,
+				PENDING_BACKUP_CANDIDATES_SQL,
 				[
 					BACKUP_WORKER_STATES,
 					BackupState.PENDING,
@@ -113,12 +112,7 @@ export class BackupManager extends TrackedJobs {
 		await this.runWorker(BackupJobName.CHECK_IN_PROGRESS, async () => {
 			const cursor = await this.redis.get(BACKUP_PROGRESS_CURSOR_KEY);
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox."backupState" = ?
-					AND sandbox."desiredState" <> ? AND machine.state = ?
-					AND (?::varchar IS NULL OR sandbox.id > ?)
-				ORDER BY sandbox.id ASC LIMIT ?`,
+				IN_PROGRESS_BACKUP_CANDIDATES_SQL,
 				[
 					BACKUP_WORKER_STATES,
 					BackupState.IN_PROGRESS,
@@ -145,12 +139,7 @@ export class BackupManager extends TrackedJobs {
 	async checkBackupStatesForErroredDraining(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_ERRORED_DRAINING, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ? AND sandbox."backupState" = ANY(ARRAY[?]::sandbox_backupstate_enum[])
-					AND machine.state = ? AND machine.draining = true
-				ORDER BY sandbox."lastBackupAt" ASC NULLS FIRST, sandbox."createdAt" ASC
-				LIMIT ?`,
+				ERRORED_DRAINING_BACKUP_CANDIDATES_SQL,
 				[
 					SandboxState.ERROR,
 					[...PENDING_OR_IN_PROGRESS],
@@ -172,11 +161,7 @@ export class BackupManager extends TrackedJobs {
 	async syncStopStateCreateBackups(): Promise<void> {
 		await this.runWorker(BackupJobName.SYNC_STOP_STATE, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox.mode = ?
-					AND sandbox."backupState" = ? AND sandbox."desiredState" <> ?
-					AND machine.state = ? LIMIT ?`,
+				STOP_STATE_BACKUP_CANDIDATES_SQL,
 				[
 					STOPPED_STATES,
 					SandboxMode.STANDARD,
@@ -230,12 +215,11 @@ export class BackupManager extends TrackedJobs {
 		handledStates: ReadonlySet<BackupState>,
 		context: string
 	): Promise<void> {
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-		await settleSequentially(sandboxes, (candidate) =>
+		await settleSequentially(rows, ({ id }) =>
 			this.redisLockProvider.runExclusive(
-				sandboxBackupLockKey(candidate.id),
+				sandboxBackupLockKey(id),
 				SANDBOX_BACKUP_LOCK_TTL_SECONDS,
-				() => this.advanceBackup(candidate.id, handledStates, context)
+				() => this.advanceBackup(id, handledStates, context)
 			)
 		);
 	}

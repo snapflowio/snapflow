@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { BILLING_LEDGER_SOURCE_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { moneyToScaledInteger } from '../../../common/utils/fixed-point.util';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import {
 	BILLING_LEDGER_CURRENCY,
@@ -85,7 +85,7 @@ export class BillingLedgerService {
 			postedAt
 		);
 		const transaction = new BillingLedgerTransaction();
-		transaction.id = v4();
+		transaction.id = randomUUID();
 		transaction.sourceType = posting.sourceType;
 		transaction.sourceReference = posting.sourceReference;
 		transaction.sourceVersion = posting.sourceVersion;
@@ -103,7 +103,7 @@ export class BillingLedgerService {
 				throw new Error('Billing ledger account resolution failed');
 			}
 			const ledgerEntry = new BillingLedgerEntry();
-			ledgerEntry.id = v4();
+			ledgerEntry.id = randomUUID();
 			ledgerEntry.transactionId = transaction.id;
 			ledgerEntry.entryNumber = entryNumber;
 			ledgerEntry.accountId = accountId;
@@ -133,7 +133,11 @@ export class BillingLedgerService {
 		await manager
 			.createQueryBuilder(BillingLedgerAccount)
 			.insert(
-				references.map((reference) => ({ ...reference, id: v4(), createdAt }))
+				references.map((reference) => ({
+					...reference,
+					id: randomUUID(),
+					createdAt,
+				}))
 			)
 			.onConflict([...BILLING_LEDGER_ACCOUNT_IDENTITY])
 			.ignore()
@@ -198,9 +202,10 @@ export class BillingLedgerService {
 			posting.sourceReference,
 			posting.sourceVersion,
 		]);
-		await manager.execute(
-			'SELECT pg_advisory_xact_lock(hashtextextended(?, ?))',
-			[sourceKey, BILLING_LEDGER_SOURCE_LOCK_NAMESPACE]
+		await lockAdvisoryKey(
+			manager,
+			sourceKey,
+			BILLING_LEDGER_SOURCE_LOCK_NAMESPACE
 		);
 	}
 }

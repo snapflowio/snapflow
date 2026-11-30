@@ -16,6 +16,7 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
+import { Machine } from '../../machine/entities/machine.entity';
 import { Organization } from '../../organization/entities/organization.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { VolumeState } from '../enums/volume-state.enum';
@@ -108,19 +109,27 @@ export class Volume {
 	})
 	activeAttachmentId?: string | null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'activeMachineId',
 		columnType: 'uuid',
-		fieldName: 'activeMachineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_volume_active_machine',
 	})
 	activeMachineId?: string | null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'homeMachineId',
 		columnType: 'uuid',
-		fieldName: 'homeMachineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_volume_home_machine',
 	})
 	homeMachineId?: string | null;
 

@@ -9,21 +9,18 @@ package daemon
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"sync"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/network/control"
 )
 
 type Daemon struct {
 	cfg           *config.Config
-	options       options
+	version       string
 	logger        *slog.Logger
-	notifier      systemd.SocketNotifier
 	closers       closers
 	client        *control.Client
 	settingsMu    sync.Mutex
@@ -31,15 +28,8 @@ type Daemon struct {
 	trafficTarget hostNetworkApplier
 }
 
-func New(cfg *config.Config, opts ...Option) (*Daemon, error) {
-	if cfg == nil {
-		return nil, errors.New("the Snapflow configuration is required")
-	}
-	if err := cfg.Validate(); err != nil {
-		return nil, err
-	}
-	configured := newOptions(opts)
-	return &Daemon{cfg: cfg, options: configured, logger: configured.logger}, nil
+func New(cfg *config.Config, version string) *Daemon {
+	return &Daemon{cfg: cfg, version: version, logger: slog.Default()}
 }
 
 func (daemon *Daemon) Run(ctx context.Context) error {

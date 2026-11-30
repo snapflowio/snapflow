@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"net/netip"
 	"path/filepath"
+
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const (
@@ -72,7 +74,7 @@ func LoadHostSettings(stateDirectory string) (HostSettings, error) {
 		return HostSettings{}, nil
 	}
 	var settings HostSettings
-	if err := DecodeStrictJSON(stored.Settings, &settings); err != nil {
+	if err := canonicaljson.DecodeStrict(stored.Settings, &settings); err != nil {
 		return HostSettings{}, fmt.Errorf("load the host settings: %w", err)
 	}
 	return settings, nil

@@ -11,6 +11,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sync"
 
 	"github.com/distribution/distribution/v3/registry/auth"
 	"github.com/distribution/distribution/v3/registry/storage/driver/s3-aws"
@@ -29,16 +30,11 @@ const (
 	maximumBlobBytes = 512 << 30
 )
 
-type SharedGate interface {
-	RLock()
-	RUnlock()
-}
-
 type Config struct {
 	Storage  *s3.Driver
-	Issuer   objectcredential.Issuer
+	Issuer   *objectcredential.Issuer
 	Access   auth.AccessController
-	Gate     SharedGate
+	Gate     *sync.RWMutex
 	Endpoint string
 	Region   string
 	Bucket   string

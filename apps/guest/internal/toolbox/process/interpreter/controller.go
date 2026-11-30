@@ -74,14 +74,7 @@ func (c *Controller) CreateContext(ctx *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
-	info := iCtx.Info()
-	return ctx.JSON(http.StatusOK, ContextInfo{
-		ID:        info.ID,
-		Cwd:       info.Cwd,
-		CreatedAt: info.CreatedAt,
-		Active:    info.Active,
-		Language:  info.Language,
-	})
+	return ctx.JSON(http.StatusOK, iCtx.Info())
 }
 
 // @Summary		Execute code in an interpreter context

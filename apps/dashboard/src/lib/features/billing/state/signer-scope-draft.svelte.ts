@@ -10,9 +10,9 @@
 import type { SignerScope as SuggestedScope } from '@snapflow/api-client';
 import type { SignerScope } from '@snapflow/contracts';
 import { type Address, getAddress } from 'viem';
+import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
-const SECONDS_PER_DAY = 86_400;
 const MINIMUM_DAYS = 1;
 const MAXIMUM_DAYS = 365;
 const DAYS_PATTERN = /^\d+$/;

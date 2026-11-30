@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createPublicKey, verify } from 'node:crypto';
+import { createPublicKey, randomUUID, verify } from 'node:crypto';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -17,12 +17,12 @@ import {
 	Logger,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
+import { EDGE_USAGE_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachinePlatformObservationService } from '../../../machine/services/machine-platform-observation.service';
-import { NetworkUsageService } from '../../../network-usage/services/network-usage.service';
 import {
 	EDGE_CONTROL_LIMITS,
 	EDGE_USAGE_CHAIN_POSITION,
@@ -31,7 +31,6 @@ import {
 	EdgeUsageCheckpointAcknowledgementDto,
 	type EdgeUsageCheckpointDto,
 	type EdgeUsageEpochDto,
-	type EdgeUsageSampleDto,
 } from '../../dto/edge-usage.dto';
 import { Edge } from '../../entities/edge.entity';
 import { EdgeSession } from '../../entities/edge-session.entity';
@@ -58,7 +57,6 @@ export class EdgeUsageService {
 		private readonly entityManager: EntityManager,
 		private readonly sessions: EdgeSessionService,
 		private readonly edgeActivity: EdgeActivityService,
-		private readonly networkUsage: NetworkUsageService,
 		private readonly platformObservations: MachinePlatformObservationService
 	) {}
 
@@ -101,11 +99,11 @@ export class EdgeUsageService {
 				this.validateInterval(input, observedAt);
 				await this.validateMeteringSession(manager, edge, input);
 				this.validateCounters(input);
-				const { backends, samples, sandboxIds, servedPlacementIds } =
+				const { sandboxIds, servedPlacementIds } =
 					await this.attributableSamples(manager, edge.id, input);
 				this.verifyEvidence(edge.id, identityPublicKey, input);
 				const checkpoint = new EdgeUsageCheckpoint();
-				checkpoint.id = v4();
+				checkpoint.id = randomUUID();
 				checkpoint.edgeId = edge.id;
 				checkpoint.usageEpoch = input.usageEpoch;
 				checkpoint.sequence = input.sequence;
@@ -123,12 +121,6 @@ export class EdgeUsageService {
 				checkpoint.signerPublicKey = identityPublicKey;
 				checkpoint.acceptedAt = observedAt;
 				manager.persist(checkpoint);
-				await this.networkUsage.recordEdgeCheckpoint(
-					manager,
-					checkpoint,
-					samples,
-					backends
-				);
 				return {
 					acknowledgement:
 						EdgeUsageCheckpointAcknowledgementDto.from(checkpoint),
@@ -182,9 +174,7 @@ export class EdgeUsageService {
 			session.id,
 			observedAt
 		);
-		await manager.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [
-			`edge-usage:${session.edgeId}`,
-		]);
+		await lockAdvisoryKey(manager, session.edgeId, EDGE_USAGE_LOCK_NAMESPACE);
 		const edge = await manager.findOneOrFail(Edge, { id: session.edgeId });
 		return { edge, observedAt };
 	}
@@ -326,8 +316,6 @@ export class EdgeUsageService {
 		edgeId: string,
 		input: EdgeUsageCheckpointDto
 	): Promise<{
-		backends: Map<string, ExposureBackend>;
-		samples: EdgeUsageSampleDto[];
 		sandboxIds: string[];
 		servedPlacementIds: string[];
 	}> {
@@ -349,7 +337,7 @@ export class EdgeUsageService {
 		const intervalEndedAt = new Date(input.intervalEndedAt);
 		const sandboxIds = new Set<string>();
 		const servedPlacementIds = new Set<string>();
-		const samples = input.samples.filter((sample) => {
+		for (const sample of input.samples) {
 			const backend = byId.get(sample.backendId);
 			if (
 				backend === undefined ||
@@ -361,16 +349,13 @@ export class EdgeUsageService {
 				this.logger.warn(
 					`Dropped Edge usage for backend ${sample.backendId} not assigned to Edge ${edgeId} during sequence ${input.sequence}`
 				);
-				return false;
+				continue;
 			}
 			sandboxIds.add(backend.sandboxId);
 			if (BigInt(sample.bytesOut) > 0n)
 				servedPlacementIds.add(backend.placementId);
-			return true;
-		});
+		}
 		return {
-			backends: byId,
-			samples,
 			sandboxIds: [...sandboxIds],
 			servedPlacementIds: [...servedPlacementIds],
 		};

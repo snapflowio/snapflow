@@ -170,10 +170,7 @@ export class MachineMarketplaceService {
 		reasons: string[]
 	): Promise<Machine> {
 		const machine = await this.lock(manager, machineId);
-		if (machine.tier !== tier) {
-			machine.tier = tier;
-			machine.tierChangedAt = await databaseNow(manager);
-		}
+		machine.tier = tier;
 		machine.tierReasons = reasons;
 		await manager.flush();
 		return machine;

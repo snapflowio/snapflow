@@ -10,13 +10,14 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { IdempotencyModule } from '../idempotency/idempotency.module';
+import { EncryptionModule } from '../infra/encryption/encryption.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { AdminDockerRegistryController } from './controllers/admin-docker-registry.controller';
 import { DockerRegistryController } from './controllers/docker-registry.controller';
 import { RegistryTokenKeysController } from './controllers/registry-token-keys.controller';
-import { DockerRegistryPersistenceModule } from './docker-registry-persistence.module';
 import { DockerRegistry } from './entities/docker-registry.entity';
 import { EcrCredentialsService } from './services/access/ecr-credentials.service';
+import { RegistryPasswordCipher } from './services/access/registry-password-cipher.service';
 import { RegistryTokenService } from './services/access/registry-token.service';
 import { RegistryTokenSigner } from './services/access/registry-token-signer.service';
 import { DockerRegistryService } from './services/docker-registry.service';
@@ -28,7 +29,7 @@ import { SnapshotManagerRegistryService } from './services/snapshot-manager-regi
 @Module({
 	imports: [
 		MikroOrmModule.forFeature([DockerRegistry]),
-		DockerRegistryPersistenceModule,
+		EncryptionModule,
 		IdempotencyModule,
 		OrganizationModule,
 	],
@@ -43,10 +44,18 @@ import { SnapshotManagerRegistryService } from './services/snapshot-manager-regi
 		DockerRegistryLookupService,
 		DockerRegistrySourceService,
 		EcrCredentialsService,
+		RegistryPasswordCipher,
 		RegistryTokenService,
 		RegistryTokenSigner,
 		SnapshotManagerRegistryService,
 	],
-	exports: [DockerRegistryService, RegistryTokenService],
+	exports: [
+		DockerRegistryService,
+		DockerRegistryImageCleanupService,
+		DockerRegistryLookupService,
+		DockerRegistrySourceService,
+		RegistryTokenService,
+		SnapshotManagerRegistryService,
+	],
 })
 export class DockerRegistryModule {}

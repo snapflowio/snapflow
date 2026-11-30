@@ -35,8 +35,8 @@ import {
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
+import { RETRYABLE_BACKUP_CANDIDATES_SQL } from '../../queries/sandbox-backup-candidates.query';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
-import { hydrateSandboxes } from '../../utils/hydrate-sandboxes.util';
 
 @Injectable()
 export class BackupMaintenanceManager extends TrackedJobs {
@@ -129,11 +129,7 @@ export class BackupMaintenanceManager extends TrackedJobs {
 	private async resetRetryableBackups(cutoff: Date): Promise<void> {
 		const cursor = await this.redis.get(BACKUP_RETRY_CURSOR_KEY);
 		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT id FROM sandbox
-			WHERE "backupState" = ? AND "desiredState" <> ? AND "updatedAt" < ?
-				AND "backupErrorReason" ILIKE ANY(ARRAY[?]::text[])
-				AND (?::varchar IS NULL OR id > ?)
-			ORDER BY id ASC LIMIT ?`,
+			RETRYABLE_BACKUP_CANDIDATES_SQL,
 			[
 				BackupState.ERROR,
 				SandboxDesiredState.DESTROYED,
@@ -147,20 +143,18 @@ export class BackupMaintenanceManager extends TrackedJobs {
 		const nextCursor = rows.at(-1)?.id;
 		if (nextCursor) await this.redis.set(BACKUP_RETRY_CURSOR_KEY, nextCursor);
 		else await this.redis.del(BACKUP_RETRY_CURSOR_KEY);
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-
-		const results = await settleSequentially(sandboxes, (sandbox) =>
+		const results = await settleSequentially(rows, ({ id }) =>
 			this.redisLockProvider.runExclusive(
-				sandboxBackupLockKey(sandbox.id),
+				sandboxBackupLockKey(id),
 				SANDBOX_BACKUP_LOCK_TTL_SECONDS,
-				() => this.resetIfStillErrored(sandbox.id)
+				() => this.resetIfStillErrored(id)
 			)
 		);
 
 		results.forEach((result, index) => {
 			if (result.status === 'rejected') {
 				this.logger.error(
-					`Failed to reset backup state for sandbox ${sandboxes[index].id}:`,
+					`Failed to reset backup state for sandbox ${rows[index].id}:`,
 					result.reason
 				);
 			}

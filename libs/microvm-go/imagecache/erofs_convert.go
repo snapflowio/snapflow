@@ -28,6 +28,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/internal/hosttool"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -85,7 +86,7 @@ func (f *ErofsFormatter) Convert(ctx context.Context, request ConvertRequest) (C
 	startedAt := time.Now()
 	report := ConversionReport{}
 	report.Layers, err = streamLayers(stdin, layers, diffIDs)
-	err = errors.Join(err, wrapCloseError("close mkfs.erofs input", stdin.Close()))
+	err = errors.Join(err, resourcecleanup.Wrap("close mkfs.erofs input", stdin.Close()))
 	report.StreamDuration = time.Since(startedAt)
 	if err != nil {
 		cancel()

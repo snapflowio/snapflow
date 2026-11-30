@@ -12,7 +12,6 @@ import {
 	exportBillingUsage,
 	type ListBillingSandboxUsageData,
 	type ListBillingUsageData,
-	type ListHostNetworkUsageData,
 } from '@snapflow/api-client';
 import {
 	getBillingSandboxUsageOptions,
@@ -20,7 +19,6 @@ import {
 	listBillingSandboxUsageInfiniteOptions,
 	listBillingStatementsOptions,
 	listBillingUsageInfiniteOptions,
-	listHostNetworkUsageInfiniteOptions,
 } from '@snapflow/api-client/svelte-query';
 
 export function sandboxUsageInfiniteQueryOptions(
@@ -37,12 +35,6 @@ export function usageChargesInfiniteQueryOptions(
 	query: ListBillingUsageData['query']
 ) {
 	return listBillingUsageInfiniteOptions({ query });
-}
-
-export function hostNetworkUsageInfiniteQueryOptions(
-	query: ListHostNetworkUsageData['query']
-) {
-	return listHostNetworkUsageInfiniteOptions({ query });
 }
 
 export function billingStatementsQueryOptions() {

@@ -20,10 +20,6 @@ import { RegistryType } from '../enums/registry-type.enum';
 
 @Entity({ tableName: 'docker_registry' })
 @Index({
-	name: 'docker_registry_organizationId_registryType_index',
-	properties: ['organizationId', 'registryType'],
-})
-@Index({
 	name: 'IDX_docker_registry_organization_list',
 	properties: ['organizationId', 'registryType', 'createdAt', 'id'],
 })

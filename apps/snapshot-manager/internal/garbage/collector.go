@@ -9,22 +9,19 @@ package garbage
 
 import (
 	"context"
-	"errors"
+	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/distribution/distribution/v3/configuration"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
-
-type ExclusiveGate interface {
-	Lock()
-	Unlock()
-}
 
 type Collector struct {
 	storage  configuration.Storage
-	gate     ExclusiveGate
+	gate     *sync.RWMutex
 	schedule Schedule
-	options  options
+	logger   *slog.Logger
 }
 
 type report struct {
@@ -33,21 +30,12 @@ type report struct {
 	layerLinks int
 }
 
-func New(storageConfiguration configuration.Storage, gate ExclusiveGate, schedule Schedule, opts ...Option) (*Collector, error) {
-	if storageConfiguration.Type() == "" {
-		return nil, errors.New("registry garbage collector needs a storage driver")
-	}
-	if gate == nil {
-		return nil, errors.New("registry garbage collector needs the registry write gate")
-	}
-	if !schedule.Valid() {
-		return nil, errors.New("registry garbage collector needs a positive interval and grace period")
-	}
-	return &Collector{storage: storageConfiguration, gate: gate, schedule: schedule, options: newOptions(opts)}, nil
+func New(storageConfiguration configuration.Storage, gate *sync.RWMutex, schedule Schedule, logger *slog.Logger) *Collector {
+	return &Collector{storage: storageConfiguration, gate: gate, schedule: schedule, logger: logger}
 }
 
 func (collector *Collector) Run(ctx context.Context) error {
-	opened, err := openStore(ctx, collector.storage)
+	opened, err := registrystore.Open(ctx, collector.storage)
 	if err != nil {
 		return err
 	}
@@ -63,9 +51,14 @@ func (collector *Collector) Run(ctx context.Context) error {
 	}
 }
 
-func (collector *Collector) collectAndReport(ctx context.Context, opened store) {
+func (collector *Collector) collectAndReport(ctx context.Context, opened registrystore.Store) {
+	if !collector.gate.TryLock() {
+		collector.logger.InfoContext(ctx, "Registry garbage collection deferred while registry writes are in flight")
+		return
+	}
+	defer collector.gate.Unlock()
 	started := time.Now()
-	collected, err := collector.collect(ctx, opened, started.Add(-collector.schedule.GracePeriod))
+	collected, err := collect(ctx, opened, started.Add(-collector.schedule.GracePeriod))
 	attributes := []any{
 		"blobs_removed", collected.blobs,
 		"bytes_freed", collected.bytes,
@@ -73,15 +66,13 @@ func (collector *Collector) collectAndReport(ctx context.Context, opened store) 
 		"duration", time.Since(started),
 	}
 	if err != nil {
-		collector.options.logger.ErrorContext(ctx, "Registry garbage collection failed", append(attributes, "error", err)...)
+		collector.logger.ErrorContext(ctx, "Registry garbage collection failed", append(attributes, "error", err)...)
 		return
 	}
-	collector.options.logger.InfoContext(ctx, "Registry garbage collection finished", attributes...)
+	collector.logger.InfoContext(ctx, "Registry garbage collection finished", attributes...)
 }
 
-func (collector *Collector) collect(ctx context.Context, opened store, cutoff time.Time) (report, error) {
-	collector.gate.Lock()
-	defer collector.gate.Unlock()
+func collect(ctx context.Context, opened registrystore.Store, cutoff time.Time) (report, error) {
 	marked, err := mark(ctx, opened, cutoff)
 	if err != nil {
 		return report{}, err

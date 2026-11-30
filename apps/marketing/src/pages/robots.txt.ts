@@ -31,27 +31,13 @@ Allow: /
 Disallow: /api/
 Disallow: /dashboard/
 
-# Search crawlers
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-# AI search and citation crawlers
+# AI training and bulk-content crawlers
 User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
+Disallow: /
 
 User-agent: ClaudeBot
-Allow: /
+Disallow: /
 
-User-agent: PerplexityBot
-Allow: /
-
-# AI training and bulk-content crawlers
 User-agent: Amazonbot
 Disallow: /
 

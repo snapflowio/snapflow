@@ -27,32 +27,16 @@ const (
 
 var errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
 
-type ControlSource interface {
-	Settle(ctx context.Context, request apiclient.SettleMachineChannels) (*apiclient.HostSettlement, error)
-	RegisterPayout(ctx context.Context, request apiclient.RegisterPayoutAddress) (*apiclient.HostPayoutRegistration, error)
-	Draining(ctx context.Context) (bool, error)
-}
-
-type ControlPlane struct {
-	client *control.Client
-}
-
 type errorBody struct {
 	Code string `json:"code"`
 }
 
-func NewControlPlane(client *control.Client) (*ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("settlement control-plane client is required")
-	}
-	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) Settle(
+func settleChannels(
 	ctx context.Context,
+	client *control.Client,
 	request apiclient.SettleMachineChannels,
 ) (*apiclient.HostSettlement, error) {
-	response, err := api.client.SettleMachineChannelsWithResponse(ctx, request)
+	response, err := client.SettleMachineChannelsWithResponse(ctx, request)
 	settlement, err := apierror.Decode(settleOperation, response, err, (*apiclient.SettleMachineChannelsResult).GetJSON202)
 	if err == nil {
 		return settlement, nil
@@ -63,11 +47,12 @@ func (api *ControlPlane) Settle(
 	return nil, control.CheckRemoved(err)
 }
 
-func (api *ControlPlane) RegisterPayout(
+func registerPayout(
 	ctx context.Context,
+	client *control.Client,
 	request apiclient.RegisterPayoutAddress,
 ) (*apiclient.HostPayoutRegistration, error) {
-	response, err := api.client.RegisterMachinePayoutAddressWithResponse(ctx, request)
+	response, err := client.RegisterMachinePayoutAddressWithResponse(ctx, request)
 	registration, err := apierror.Decode(
 		registerPayoutOperation, response, err, (*apiclient.RegisterMachinePayoutAddressResult).GetJSON202,
 	)
@@ -77,8 +62,8 @@ func (api *ControlPlane) RegisterPayout(
 	return registration, nil
 }
 
-func (api *ControlPlane) Draining(ctx context.Context) (bool, error) {
-	response, err := api.client.GetInfoForAuthenticatedMachineWithResponse(ctx)
+func machineDraining(ctx context.Context, client *control.Client) (bool, error) {
+	response, err := client.GetInfoForAuthenticatedMachineWithResponse(ctx)
 	machine, err := apierror.Decode(
 		inspectDrainOperation, response, err, (*apiclient.GetInfoForAuthenticatedMachineResult).GetJSON200,
 	)

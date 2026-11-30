@@ -15,8 +15,8 @@ import {
 	durationMinuteOptions,
 	MINIMUM_DURATION_MINUTES,
 } from '#lib/features/admin/lib/admin-duration-options.ts';
+import { SECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
-const SECONDS_PER_MINUTE = 60;
 const BAN_DURATION_OPTIONS = durationMinuteOptions('Until unbanned');
 
 const banSchema = z.object({

@@ -471,25 +471,6 @@ definitions:
     - path
     - url
     type: object
-  GitCommitInfo:
-    properties:
-      author:
-        type: string
-      email:
-        type: string
-      hash:
-        type: string
-      message:
-        type: string
-      timestamp:
-        type: string
-    required:
-    - author
-    - email
-    - hash
-    - message
-    - timestamp
-    type: object
   GitCommitRequest:
     properties:
       allow_empty:
@@ -573,11 +554,6 @@ definitions:
     - id
     - language
     type: object
-  IsPortInUseResponse:
-    properties:
-      isInUse:
-        type: boolean
-    type: object
   KeyboardHotkeyRequest:
     properties:
       keys:
@@ -595,6 +571,7 @@ definitions:
   KeyboardTypeRequest:
     properties:
       delay:
+        maximum: 1000
         type: integer
       text:
         type: string
@@ -770,6 +747,7 @@ definitions:
     properties:
       amount:
         default: 1
+        maximum: 100
         minimum: 0
         type: integer
       direction:
@@ -778,13 +756,6 @@ definitions:
         type: integer
       "y":
         type: integer
-    type: object
-  PortList:
-    properties:
-      ports:
-        items:
-          type: integer
-        type: array
     type: object
   Position:
     properties:
@@ -835,6 +806,8 @@ definitions:
   PtyCreateRequest:
     properties:
       cols:
+        maximum: 1000
+        minimum: 1
         type: integer
       cwd:
         type: string
@@ -847,6 +820,8 @@ definitions:
       lazyStart:
         type: boolean
       rows:
+        maximum: 1000
+        minimum: 1
         type: integer
     type: object
   PtyCreateResponse:
@@ -1040,6 +1015,13 @@ definitions:
         type: string
     required:
     - dir
+    type: object
+  VersionResponse:
+    properties:
+      version:
+        type: string
+    required:
+    - version
     type: object
   WindowInfo:
     properties:
@@ -1803,20 +1785,6 @@ paths:
       summary: Start computer use processes
       tags:
       - Computer use
-  /computeruse/status:
-    get:
-      description: Get the current status of the computer use system
-      operationId: GetComputerUseSystemStatus
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/ComputerUseStatusResponse'
-      summary: Get computer use status
-      tags:
-      - Computer use
   /computeruse/stop:
     post:
       description: Stop all computer use processes and return their status
@@ -2272,28 +2240,6 @@ paths:
       summary: Commit changes
       tags:
       - Git
-  /git/history:
-    get:
-      description: Get the commit history of the Git repository
-      operationId: GetCommitHistory
-      parameters:
-      - description: Repository path
-        in: query
-        name: path
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/GitCommitInfo'
-            type: array
-      summary: Get commit history
-      tags:
-      - Git
   /git/pull:
     post:
       consumes:
@@ -2527,40 +2473,6 @@ paths:
       summary: Get workspace symbols
       tags:
       - Language servers
-  /port:
-    get:
-      description: Get a list of all currently active ports
-      operationId: GetPorts
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/PortList'
-      summary: Get active ports
-      tags:
-      - Ports
-  /port/{port}/in-use:
-    get:
-      description: Check if a specific port is currently in use
-      operationId: IsPortInUse
-      parameters:
-      - description: Port number (3000-9999)
-        in: path
-        name: port
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/IsPortInUseResponse'
-      summary: Check if port is in use
-      tags:
-      - Ports
   /process/code-run:
     post:
       consumes:
@@ -3083,9 +2995,7 @@ paths:
         "200":
           description: OK
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/VersionResponse'
       summary: Get version
       tags:
       - Sandbox info
@@ -3127,7 +3037,5 @@ tags:
 - description: Drive the sandbox desktop with the mouse, keyboard, screenshots and
     accessibility tree.
   name: Computer use
-- description: Ports listening inside the sandbox.
-  name: Ports
 - description: The sandbox's working directory, home directory and toolbox version.
   name: Sandbox info

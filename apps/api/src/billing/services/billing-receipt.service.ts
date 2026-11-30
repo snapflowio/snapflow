@@ -24,10 +24,7 @@ import {
 	RECEIPT_FILENAME_PREFIX,
 	ReceiptDocumentFormat,
 } from '../constants/billing-receipt.constants';
-import type {
-	BillingReceiptDto,
-	BillingReceiptSummaryDto,
-} from '../dto/billing-receipt.dto';
+import type { BillingReceiptDto } from '../dto/billing-receipt.dto';
 import { BillingProfile } from '../entities/billing-profile.entity';
 import { BillingReceipt } from '../entities/billing-receipt.entity';
 import {
@@ -45,7 +42,6 @@ import {
 	receiptContent,
 	receiptCsvRows,
 	receiptDto,
-	receiptSummary,
 } from '../utils/reporting/billing-receipt.util';
 import { parseStatementMonth } from '../utils/reporting/billing-statement.util';
 import { BillingStatementService } from './billing-statement.service';
@@ -67,29 +63,6 @@ export class BillingReceiptService {
 			});
 		}
 		return issuer;
-	}
-
-	async list(organizationId: string): Promise<BillingReceiptSummaryDto[]> {
-		const receipts = await this.entityManager
-			.fork()
-			.find(BillingReceipt, { organizationId }, { orderBy: { month: 'DESC' } });
-		return receipts.map(receiptSummary);
-	}
-
-	async get(
-		organizationId: string,
-		receiptId: string
-	): Promise<BillingReceiptDto> {
-		const receipt = await this.entityManager
-			.fork()
-			.findOne(BillingReceipt, { id: receiptId, organizationId });
-		if (!receipt) {
-			throw new NotFoundException({
-				code: BillingReceiptErrorCode.NOT_FOUND,
-				message: `Receipt ${receiptId} was not found`,
-			});
-		}
-		return receiptDto(receipt);
 	}
 
 	async issue(
@@ -155,6 +128,22 @@ export class BillingReceiptService {
 			contentType: RECEIPT_DOCUMENT_CONTENT_TYPE[format],
 			filename: `${RECEIPT_FILENAME_PREFIX}-${receipt.number}.${format}`,
 		};
+	}
+
+	private async get(
+		organizationId: string,
+		receiptId: string
+	): Promise<BillingReceiptDto> {
+		const receipt = await this.entityManager
+			.fork()
+			.findOne(BillingReceipt, { id: receiptId, organizationId });
+		if (!receipt) {
+			throw new NotFoundException({
+				code: BillingReceiptErrorCode.NOT_FOUND,
+				message: `Receipt ${receiptId} was not found`,
+			});
+		}
+		return receiptDto(receipt);
 	}
 
 	private async assertMonthIssuable(

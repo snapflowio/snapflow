@@ -33,7 +33,6 @@ const (
 	ForkPreparePath            = "/v1/fork/prepare"
 	ForkResumePath             = "/v1/fork/resume"
 	SecretsApplyPath           = "/v1/secrets/apply"
-	HealthExecPath             = "/v1/health/exec"
 	TelemetryPath              = "/v1/telemetry"
 	HostsApplyPath             = "/v1/hosts/apply"
 	VolumesFreezePath          = "/v1/volumes/freeze"
@@ -192,16 +191,6 @@ type InitializeWorkloadRequest struct {
 	Entrypoint   []string          `json:"entrypoint,omitempty"`
 }
 
-type ExecHealthRequest struct {
-	Command    string `json:"command"`
-	WorkingDir string `json:"workingDir,omitempty"`
-}
-
-type ExecHealthResponse struct {
-	ExitCode int    `json:"exitCode"`
-	Output   string `json:"output,omitempty"`
-}
-
 type TelemetrySnapshot struct {
 	BootID                string   `json:"bootId"`
 	CPUTotalTicks         uint64   `json:"cpuTotalTicks"`
@@ -280,11 +269,3 @@ func validateEnvironment(values map[string]string, requireValues bool) error {
 	}
 	return nil
 }
-
-type SessionResetter interface {
-	ResetSessions() error
-}
-
-type NopSessionResetter struct{}
-
-func (NopSessionResetter) ResetSessions() error { return nil }

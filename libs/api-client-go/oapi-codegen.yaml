@@ -5,5 +5,15 @@ generate:
   client: true
 output-options:
   response-type-suffix: Result
+  include-tags:
+    - Machines
+    - Machine jobs
+    - Machine sandbox control
+    - Machine snapshot control
+    - Machine settlement
+    - Machine tunnel control
+    - Edge control
+    - Development
+    - Public configuration
 compatibility:
   always-prefix-enum-values: true

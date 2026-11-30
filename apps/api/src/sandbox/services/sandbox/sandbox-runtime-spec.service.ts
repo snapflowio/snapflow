@@ -19,6 +19,7 @@ import {
 } from '@snapflow/machine-proto';
 import { entrypointFromDockerfile } from '../../../common/utils/docker/dockerfile.util';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import type { SandboxRuntimeIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
 import {
 	buildSandboxSpec,
@@ -48,6 +49,7 @@ export class SandboxRuntimeSpecService {
 		private readonly entityManager: EntityManager,
 		private readonly snapshotService: SnapshotService,
 		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly registryLookup: DockerRegistryLookupService,
 		private readonly volumeAttachmentService: VolumeAttachmentService
 	) {}
 
@@ -193,9 +195,7 @@ export class SandboxRuntimeSpecService {
 			throw new Error(`Snapshot ${snapshot.id} has not been published`);
 		}
 		const registry =
-			await this.dockerRegistryService.findInternalRegistryBySnapshotRef(
-				snapshot.ref
-			);
+			await this.registryLookup.findInternalRegistryBySnapshotRef(snapshot.ref);
 		if (!registry) {
 			throw new Error(
 				`No internal registry found for snapshot ${snapshot.ref}`

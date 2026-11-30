@@ -24,14 +24,8 @@ func (c Config) Validate() error {
 		!strings.HasPrefix(storage.S3RegionEndpoint, secureEndpointScheme) {
 		return ErrS3EndpointInsecure
 	}
-	if c.Registry.TLS.Enabled() && c.Registry.TLS.Key == "" {
-		return ErrTLSKeyRequired
-	}
 	if c.Registry.Auth.JWKSURL == "" {
 		return ErrAuthJWKSURLRequired
-	}
-	if c.Registry.DrainTimeout <= 0 {
-		return ErrDrainTimeoutInvalid
 	}
 	if !c.Garbage.Valid() {
 		return ErrGarbageScheduleInvalid

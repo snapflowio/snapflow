@@ -71,12 +71,6 @@ type EnrollObserver interface {
 	CheckCompleted(doctor.DiagnosticCheck)
 }
 
-type EnrollService interface {
-	InstallSystemFiles(context.Context, config.Profile, io.Writer) error
-	EnableAndStart(context.Context) error
-	EnableUpdates(context.Context) error
-}
-
 type EnrollConfig struct {
 	Profile config.ProfileName
 	Channel updates.Channel
@@ -84,7 +78,7 @@ type EnrollConfig struct {
 	Name    string
 	Token   string
 	Version string
-	Service EnrollService
+	Service *ServiceManager
 	Log     io.Writer
 }
 
@@ -117,12 +111,6 @@ type enrollRun struct {
 type enrollStep func(context.Context) (EnrollNote, error)
 
 func NewEnrollment(cfg EnrollConfig) (*Enrollment, error) {
-	if cfg.Log == nil {
-		return nil, errors.New("the Snapflow enrollment log output is required")
-	}
-	if cfg.Service == nil && cfg.Profile != config.Development {
-		return nil, errors.New("the Snapflow service manager is required")
-	}
 	profile, err := config.RuntimeProfile(cfg.Profile)
 	if err != nil {
 		return nil, err
@@ -137,9 +125,6 @@ func NewEnrollment(cfg EnrollConfig) (*Enrollment, error) {
 func (enrollment *Enrollment) Run(ctx context.Context, observer EnrollObserver) (EnrollResult, error) {
 	result := EnrollResult{
 		Profile: enrollment.cfg.Profile, DashboardURL: enrollment.profile.DashboardURL, Completed: []EnrollPhase{},
-	}
-	if observer == nil {
-		return result, errors.New("the Snapflow enrollment observer is required")
 	}
 	run := &enrollRun{Enrollment: enrollment, observer: observer, result: &result}
 	steps := map[EnrollPhase]enrollStep{
@@ -184,7 +169,7 @@ func (run *enrollRun) inspect(ctx context.Context) (EnrollNote, error) {
 	if err != nil {
 		return "", fmt.Errorf("load this machine's identity from %s: %w", directory, err)
 	}
-	_, err = fetchIdentityStatus(ctx, identity)
+	_, err = fetchIdentityStatus(ctx, identity, run.cfg.Version)
 	switch {
 	case identityRevoked(err):
 		return "", run.reenroll(fmt.Errorf("%w: %w", ErrMachineRevoked, err))

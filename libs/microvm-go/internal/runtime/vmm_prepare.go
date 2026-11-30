@@ -21,17 +21,11 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
-func (b *Backend) PrepareHypervisors(ctx context.Context, values ...hypervisor.Hypervisor) (map[hypervisor.Hypervisor]string, error) {
-	prepared := make(map[hypervisor.Hypervisor]string, len(values))
-	for _, value := range values {
-		if _, enabled := b.enabledHypervisors[value]; !enabled {
-			return nil, fmt.Errorf("hypervisor %s is not enabled", value)
+func (b *Backend) PrepareHypervisors(ctx context.Context) error {
+	for _, value := range hypervisor.SupportedHypervisors() {
+		if _, err := b.vmmBinaries.Resolve(ctx, value); err != nil {
+			return fmt.Errorf("prepare hypervisor %s: %w", value, err)
 		}
-		path, err := b.vmmBinaries.Resolve(ctx, value)
-		if err != nil {
-			return nil, fmt.Errorf("prepare hypervisor %s: %w", value, err)
-		}
-		prepared[value] = path
 	}
-	return prepared, nil
+	return nil
 }

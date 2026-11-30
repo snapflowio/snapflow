@@ -19,7 +19,6 @@ import { ObjectStorageModule } from '../object-storage/object-storage.module';
 import { OrganizationModule } from '../organization/organization.module';
 import { PlacementModule } from '../placement/placement.module';
 import { SettingsModule } from '../settings/settings.module';
-import { AdminSnapshotController } from './controllers/admin-snapshot.controller';
 import { SnapshotController } from './controllers/snapshot.controller';
 import { BuildInfo } from './entities/build-info.entity';
 import { Snapshot } from './entities/snapshot.entity';
@@ -59,7 +58,7 @@ import { SnapshotStateService } from './services/snapshot-state.service';
 		MachineModule,
 		SettingsModule,
 	],
-	controllers: [SnapshotController, AdminSnapshotController],
+	controllers: [SnapshotController],
 	providers: [
 		MachineSnapshotInventoryService,
 		SandboxSnapshotLookupService,

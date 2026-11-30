@@ -68,15 +68,6 @@ export class WebhookEndpointService {
 		return { ...page, items: page.items.map(WebhookEndpointDto.from) };
 	}
 
-	async get(
-		organizationId: string,
-		endpointId: string
-	): Promise<WebhookEndpointDto> {
-		return WebhookEndpointDto.from(
-			await this.requireEndpoint(this.entityManager, organizationId, endpointId)
-		);
-	}
-
 	async create(
 		organizationId: string,
 		input: CreateWebhookEndpointDto
@@ -258,12 +249,17 @@ export class WebhookEndpointService {
 		manager: EntityManager,
 		organizationId: string,
 		endpointId: string,
-		withSecret = false
+		lockSecret = false
 	): Promise<WebhookEndpoint> {
 		const endpoint = await manager.findOne(
 			WebhookEndpoint,
 			{ id: endpointId, organizationId },
-			withSecret ? { populate: ['encryptedSecret'] } : {}
+			lockSecret
+				? {
+						populate: ['encryptedSecret'],
+						lockMode: LockMode.PESSIMISTIC_WRITE,
+					}
+				: {}
 		);
 		if (!endpoint) throw this.endpointNotFound();
 		return endpoint;

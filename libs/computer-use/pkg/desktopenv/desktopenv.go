@@ -14,8 +14,4 @@
 
 package desktopenv
 
-import "github.com/snapflowio/common-go/pkg/guestspec"
-
 const SandboxRoot = "/mnt/sandbox"
-
-const CredentialFile = SandboxRoot + guestspec.DesktopCredentialFile

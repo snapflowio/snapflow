@@ -25,16 +25,16 @@ import (
 )
 
 const (
-	TLSExporterLabel       = "EXPORTER-snapflow-tunnel-client-hello-v1"
-	OriginTLSExporterLabel = "EXPORTER-snapflow-tunnel-origin-hello-v1"
+	clientTLSExporterLabel = "EXPORTER-snapflow-tunnel-client-hello-v1"
+	originTLSExporterLabel = "EXPORTER-snapflow-tunnel-origin-hello-v1"
 	TLSExporterBindingSize = 32
 )
 
 func (hello ClientHello) TLSExporterLabel() string {
 	if hello.PrincipalKind() == PrincipalOrigin {
-		return OriginTLSExporterLabel
+		return originTLSExporterLabel
 	}
-	return TLSExporterLabel
+	return clientTLSExporterLabel
 }
 
 func (hello ClientHello) TLSExporterContext() ([]byte, error) {
@@ -90,7 +90,7 @@ func EncodeTLSExporterBinding(binding []byte) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(binding), nil
 }
 
-func DecodeTLSExporterBinding(encoded string) ([]byte, error) {
+func decodeTLSExporterBinding(encoded string) ([]byte, error) {
 	binding, err := base64.RawURLEncoding.DecodeString(encoded)
 	if err != nil {
 		return nil, fmt.Errorf("decode TLS exporter binding: %w", err)
@@ -106,6 +106,6 @@ func DecodeTLSExporterBinding(encoded string) ([]byte, error) {
 }
 
 func ValidateTLSExporterBinding(encoded string) error {
-	_, err := DecodeTLSExporterBinding(encoded)
+	_, err := decodeTLSExporterBinding(encoded)
 	return err
 }

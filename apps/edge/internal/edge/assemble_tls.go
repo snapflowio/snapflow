@@ -20,12 +20,12 @@ func (server *Server) ensureTLSBundle(ctx context.Context) error {
 	if tlsbundle.Present(server.config.TLS) {
 		return nil
 	}
-	server.options.logger.Info("no cached TLS bundle; fetching it from the control plane before serving")
+	server.logger.Info("no cached TLS bundle; fetching it from the control plane before serving")
 	edgeIdentity, err := identity.LoadOrCreate(server.config.StateDir, server.config.EdgeID)
 	if err != nil {
 		return err
 	}
-	api, err := control.NewAPIClient(server.config.Control.APIURL)
+	api, err := control.NewAPIClient(server.config.Control.APIURL, server.version)
 	if err != nil {
 		return err
 	}
@@ -44,7 +44,7 @@ func (server *Server) ensureTLSBundle(ctx context.Context) error {
 }
 
 func (server *Server) openTLSSync(assembled *assembly) error {
-	syncer, err := tlsbundle.NewSyncer(server.config.TLS, assembled.client, server.options.logger)
+	syncer, err := tlsbundle.NewSyncer(server.config.TLS, assembled.client, server.logger)
 	if err != nil {
 		return err
 	}

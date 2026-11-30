@@ -35,13 +35,12 @@ type Store struct {
 func NewStore(
 	edgeID string,
 	sessionGeneration SessionGeneration,
-	opts ...Option,
 ) (*Store, error) {
 	if edgeID == "" || sessionGeneration == nil {
 		return nil, errors.New("edge route store requires Edge identity and session generation")
 	}
 	store := &Store{
-		logger:            newOptions(opts).logger,
+		logger:            slog.Default(),
 		updates:           make(chan struct{}, 1),
 		edgeID:            edgeID,
 		sessionGeneration: sessionGeneration,

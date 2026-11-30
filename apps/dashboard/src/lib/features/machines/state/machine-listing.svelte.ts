@@ -27,19 +27,17 @@ import {
 	requestBenchmarkMutationOptions,
 	updateListingMutationOptions,
 } from '#lib/api/listings.ts';
-import { hostNetworkUsageSinceQueryOptions } from '#lib/api/machines/machine-egress.ts';
 import { getPublicConfig } from '#lib/api/public-config.ts';
 import { hostEscrowBalanceQueryOptions } from '#lib/api/settlement/escrow.ts';
-import { egressBytes } from '#lib/features/billing/lib/transfer.ts';
-import { hostMachineSpec } from '#lib/features/host-pricing/lib/host-rates.ts';
 import {
 	type PriceSplit,
-	wholeMachinePriceSplit,
+	priceSplit,
 } from '#lib/features/host-pricing/lib/price-split.ts';
 import {
 	parseTrafficCap,
 	TRAFFIC_CAP_ERROR,
 	trafficCapInput,
+	trafficThisMonth,
 } from '#lib/features/machines/lib/host-listing.ts';
 import {
 	ratesEditRequested,
@@ -67,12 +65,6 @@ type ListingPatch = Omit<
 > &
 	Partial<Pick<UpdateMachineListing, 'state' | 'visibility'>>;
 
-function monthStart(now: Date): string {
-	return new Date(
-		Date.UTC(now.getUTCFullYear(), now.getUTCMonth())
-	).toISOString();
-}
-
 export class MachineListingState {
 	readonly #detail = getMachineDetail();
 	readonly #permission = getOrganizationPermission();
@@ -98,9 +90,6 @@ export class MachineListingState {
 		...hostEscrowBalanceQueryOptions(),
 		enabled: this.#permission.can({ payouts: ['read'] }),
 	}));
-	readonly #egress = createQuery(() =>
-		hostNetworkUsageSinceQueryOptions(monthStart(new Date()))
-	);
 
 	#ratesOpen = $state(false);
 	publishing = $state(false);
@@ -145,19 +134,13 @@ export class MachineListingState {
 	readonly payoutMinimumMicroUsd = $derived(
 		this.#balance.data?.payoutMinimumMicroUsd ?? null
 	);
-	readonly egressBytes: string | null = $derived.by(() => {
-		const periods = this.#egress.data;
-		if (!periods) return null;
-		return periods
-			.filter((period) => period.machineId === this.#detail.machine.id)
-			.reduce((total, period) => total + BigInt(egressBytes(period)), 0n)
-			.toString();
-	});
+	readonly egressBytes: string | null = $derived(
+		this.host ? trafficThisMonth(this.host.listing, new Date()) : null
+	);
 	readonly split: PriceSplit | null = $derived.by(() => {
 		const card = this.host?.currentPriceCard;
-		const spec = this.host ? hostMachineSpec(this.host) : null;
-		if (!(card && spec) || this.markupBasisPoints === null) return null;
-		return wholeMachinePriceSplit(card, spec, this.markupBasisPoints);
+		if (!card || this.markupBasisPoints === null) return null;
+		return priceSplit(BigInt(card.machineHourMicroUsd), this.markupBasisPoints);
 	});
 	readonly trafficCapText: string = $derived(
 		this.trafficCapDraft ??

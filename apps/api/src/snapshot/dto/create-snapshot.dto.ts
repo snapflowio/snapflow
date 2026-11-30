@@ -8,18 +8,18 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
 	ArrayMaxSize,
 	ArrayMinSize,
 	IsArray,
 	IsEnum,
 	IsNumber,
-	IsObject,
 	IsOptional,
 	IsString,
 	Max,
 	Min,
+	ValidateNested,
 } from 'class-validator';
 import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
@@ -126,7 +126,8 @@ export class CreateSnapshotDto {
 		type: CreateBuildInfoDto,
 	})
 	@IsOptional()
-	@IsObject()
+	@ValidateNested()
+	@Type(() => CreateBuildInfoDto)
 	buildInfo?: CreateBuildInfoDto;
 
 	@ApiPropertyOptional({

@@ -13,7 +13,7 @@ import { JobType } from '../enums/job-type.enum';
 
 export const JOB_POLL_DEFAULT_LIMIT = 10;
 export const JOB_POLL_MAX_LIMIT = 100;
-export const JOB_COMPLETION_POLL_INTERVAL_MS = 100;
+export const JOB_COMPLETION_POLL_INTERVAL_MS = 500;
 
 export const JOB_DEFAULT_MAX_ATTEMPTS = 3;
 export const JOB_LEASE_EXPIRY_BATCH_SIZE = 500;
@@ -31,6 +31,7 @@ export const JOB_LEASE_DURATION_MILLISECONDS = 10 * MILLISECONDS_PER_MINUTE;
 export const JOB_CONTROLLER_PATH = 'jobs';
 export const JOB_STATUS_ROUTE = ':jobId/status';
 export const JOB_STATUS_REQUEST_BODY_LIMIT = '4mb';
+export const JOB_RESULT_METADATA_MAX_LENGTH = 1_048_576;
 
 export const UNFINISHED_JOB_STATUSES: readonly JobStatus[] = [
 	JobStatus.PENDING,

@@ -23,6 +23,7 @@ const (
 	defaultMouseButton  = "left"
 	middleMouseButton   = "middle"
 	defaultScrollAmount = 1
+	maximumScrollAmount = 100
 	scrollDirectionUp   = "up"
 	scrollDirectionDown = "down"
 )
@@ -60,8 +61,8 @@ func normalizeScrollDirection(direction string) (string, error) {
 }
 
 func normalizeScrollAmount(amount int) (int, error) {
-	if amount < 0 {
-		return 0, fmt.Errorf("scroll amount must be greater than or equal to 0")
+	if amount < 0 || amount > maximumScrollAmount {
+		return 0, fmt.Errorf("scroll amount must be between 0 and %d", maximumScrollAmount)
 	}
 
 	if amount == 0 {

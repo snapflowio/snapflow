@@ -20,7 +20,9 @@ export type {
 	AutoTopUp,
 	CustomDomainDto,
 	EscrowAccount,
+	ExposureDto,
 	HostEscrowBalance,
+	HttpExposurePolicyDto,
 	Location,
 	MoveSandbox,
 	PaymentChannel,
@@ -29,10 +31,15 @@ export type {
 	PaymentWallet,
 	PublicSettlementConfig,
 	RecoveryOwner,
+	ResizeVolumeDto,
 	SandboxPlacementAlternative,
 	SandboxPrice,
 	SandboxQuote,
+	SecretBindingDto,
+	SecretDto,
 	SiweNonce,
+	TcpExposurePolicyDto,
+	UdpExposurePolicyDto,
 	UpdateApiKeyBudget,
 	UpdateAutoTopUp,
 	UserWallet,
@@ -43,13 +50,20 @@ export {
 	ApiErrorCode,
 	AutoTopUpStatus,
 	Continent,
+	ExposureDesiredState,
+	ExposureKind,
+	ExposureObservedState,
+	ExposureVisibility,
 	GpuType,
+	HttpUpstreamProtocol,
 	MachineCategory,
 	MachineTier,
 	MachineUnavailableReason,
+	NetworkProtocol,
 	PaymentChannelKind,
 	PaymentWalletPurpose,
 	PlacementKind,
+	ProxyProtocol,
 	RecoveryOwnerKind,
 	RecoveryStatus,
 	SandboxCapability,
@@ -158,11 +172,21 @@ export { LspLanguageId, LspServer } from './lsp-server.js';
 export { Process } from './process.js';
 export * from './process.types.js';
 export * from './pty-handle.js';
+export type {
+	CreateExposureParams,
+	ExposurePolicy,
+	UpdateExposureParams,
+} from './sandbox/sandbox-exposures.js';
+export { SandboxExposures } from './sandbox/sandbox-exposures.js';
+export type { SandboxSecretBindingSet } from './sandbox/sandbox-secret-bindings.js';
+export { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 export { Sandbox } from './sandbox.js';
 export type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 } from './sandbox.types.js';
+export type { SecretVersion, SecretVersionPage } from './secret.js';
+export { SecretService } from './secret.js';
 export type { SignedDepositAuthorization } from './settlement/deposit-authorization.js';
 export { DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS } from './settlement/deposit-authorization.js';
 export type {

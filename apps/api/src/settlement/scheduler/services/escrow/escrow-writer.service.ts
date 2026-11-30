@@ -18,6 +18,7 @@ import {
 	type Hex,
 	type PublicClient,
 } from 'viem';
+import { maxBigInt } from '../../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { CLAIM_BATCH_OVERHEAD_GAS } from '../../../constants/host-settlement.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../../constants/settlement.constants';
@@ -26,7 +27,6 @@ import type {
 	ClaimBatchCall,
 	OperatorCall,
 } from '../../../types/operator-transaction.types';
-import { maxBigInt } from '../../../utils/escrow/escrow-amount.util';
 import { claimBatchGasFloor } from '../../../utils/settlements/claim-batch-gas.util';
 
 @Injectable()

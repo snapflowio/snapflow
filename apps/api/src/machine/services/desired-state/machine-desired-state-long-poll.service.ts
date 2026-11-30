@@ -9,6 +9,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import {
 	controlWaitMilliseconds,
@@ -88,7 +89,20 @@ export class MachineDesiredStateLongPollService {
 		let sections = await this.buildSections(builders, SECTION_KEYS, {});
 		const waitMilliseconds = controlWaitMilliseconds(read.requestedWaitSeconds);
 		if (held && unchanged(sections, held) && waitMilliseconds > 0) {
-			await this.waitForChange(machineId, versions, waitMilliseconds);
+			const disconnected = new AbortController();
+			const onClose = () => disconnected.abort();
+			response.once('close', onClose);
+			try {
+				await this.waitForChange(
+					machineId,
+					versions,
+					waitMilliseconds,
+					disconnected.signal
+				);
+			} finally {
+				response.off('close', onClose);
+			}
+			if (disconnected.signal.aborted) return;
 			if (this.wakes.isStopping()) {
 				sendControlUnavailable(response, UNAVAILABLE_MESSAGE);
 				return;
@@ -134,8 +148,7 @@ export class MachineDesiredStateLongPollService {
 		}
 		for (const failure of failures) {
 			this.logger.warn(
-				'Could not build the machine desired-state section ',
-				failure.reason
+				`Could not build the machine desired-state section ${failure.key}: ${errorMessage(failure.reason)}`
 			);
 		}
 		return next;
@@ -166,9 +179,11 @@ export class MachineDesiredStateLongPollService {
 	private async waitForChange(
 		machineId: string,
 		versions: WakeVersions,
-		timeoutMilliseconds: number
+		timeoutMilliseconds: number,
+		disconnected: AbortSignal
 	): Promise<void> {
 		const settled = new AbortController();
+		const signal = AbortSignal.any([settled.signal, disconnected]);
 		await Promise.race(
 			SECTION_KEYS.map((key) =>
 				this.wakes.waitForChange(
@@ -176,7 +191,7 @@ export class MachineDesiredStateLongPollService {
 					machineId,
 					versions[key],
 					timeoutMilliseconds,
-					settled.signal
+					signal
 				)
 			)
 		);

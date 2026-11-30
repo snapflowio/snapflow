@@ -16,17 +16,12 @@ import {
 export const authenticationEnvironment = defineEnvironment(
 	{
 		title: 'Authentication',
-		description:
-			'Session signing secrets, the health check principal and sign-in bot protection',
+		description: 'Session signing secrets and sign-in bot protection',
 	},
 	{
 		BETTER_AUTH_SECRETS: environmentVariable(betterAuthSecretsText(), {
 			description:
 				'Better Auth signing secrets as <version>:<secret>, newest first.',
-			secret: true,
-		}),
-		HEALTH_CHECK_API_KEY: environmentVariable(text().optional(), {
-			description: 'Bearer key of the health check principal.',
 			secret: true,
 		}),
 		TURNSTILE_SITE_KEY: environmentVariable(text(), {

@@ -14,24 +14,20 @@ import (
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
 )
 
-func (daemon *Daemon) settleExitsUntilSession(ctx context.Context, ready *foundation) (func(), error) {
-	settler, err := settlement.NewExitSettler(
+func (daemon *Daemon) settleExitsUntilSession(ctx context.Context, ready *foundation) func() {
+	settler := settlement.NewExitSettler(
 		settlement.ExitConfig{
 			StateDirectory: daemon.cfg.Machine.StateDirectory,
 			ChainRPCURL:    daemon.cfg.Settlement.ChainRPCURL,
 		},
 		ready.database,
 		ready.identity.HostKey,
-		settlement.WithLogger(daemon.logger),
 	)
-	if err != nil {
-		return nil, err
-	}
 	exitContext, cancel := context.WithCancel(ctx)
 	var running sync.WaitGroup
 	running.Go(func() { settler.Run(exitContext) })
 	return func() {
 		cancel()
 		running.Wait()
-	}, nil
+	}
 }

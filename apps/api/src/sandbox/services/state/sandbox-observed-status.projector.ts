@@ -36,7 +36,6 @@ import {
 	cooldownNoticeKey,
 	enqueueFundingNotice,
 } from '../../../notification/utils/notice-outbox.util';
-import { OrganizationUsageService } from '../../../organization/services/usage/organization-usage.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import {
@@ -60,8 +59,6 @@ const RESETTABLE_BACKUP_STATES: ReadonlySet<BackupState> = new Set([
 	BackupState.ERROR,
 	BackupState.COMPLETED,
 ]);
-
-const RESIZE_USAGE_DELTA = { cpu: 0, memory: 0, gpu: 0 } as const;
 
 const STOPPED_INTENT: SandboxRuntimeIntent = {
 	lifecycle: SandboxLifecycle.STOPPED,
@@ -131,16 +128,15 @@ export class SandboxObservedStatusProjector {
 				machineId: null,
 				prevMachineId: null,
 			}),
-		[OBSERVED_TRANSITION.RESIZE_FAILED]: (context) =>
-			this.resizeFailed(context),
+		[OBSERVED_TRANSITION.RESIZE_FAILED]: ({ sandbox }) =>
+			this.apply(sandbox, { state: SandboxState.STOPPED }),
 		[OBSERVED_TRANSITION.RECOVERY_FAILED]: (context) =>
-			this.recoveryFailed(context),
+			this.apply(context.sandbox, this.failure(context)),
 	};
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly sandboxRepository: SandboxRepository,
-		private readonly organizationUsageService: OrganizationUsageService,
 		private readonly committedEvents: CommittedEventPublisher,
 		private readonly networkControls: SandboxNetworkControlService,
 		private readonly startWaits: SandboxStartWaitService
@@ -283,31 +279,11 @@ export class SandboxObservedStatusProjector {
 		);
 	}
 
-	private async resized({ sandbox }: ProjectionContext): Promise<Sandbox> {
-		const resources = this.requestedResources(sandbox);
-		await this.organizationUsageService.applyResizeUsageChange(
-			sandbox.organizationId,
-			sandbox.sandboxClass,
-			RESIZE_USAGE_DELTA.cpu,
-			RESIZE_USAGE_DELTA.memory,
-			resources.disk - sandbox.disk,
-			RESIZE_USAGE_DELTA.gpu
-		);
-		return this.apply(sandbox, { ...resources, state: SandboxState.STOPPED });
-	}
-
-	private async resizeFailed({ sandbox }: ProjectionContext): Promise<Sandbox> {
-		const diskDelta = this.requestedResources(sandbox).disk - sandbox.disk;
-		if (diskDelta !== 0) {
-			await this.organizationUsageService.decrementPendingSandboxUsage(
-				sandbox.organizationId,
-				sandbox.sandboxClass,
-				undefined,
-				undefined,
-				diskDelta
-			);
-		}
-		return this.apply(sandbox, { state: SandboxState.STOPPED });
+	private resized({ sandbox }: ProjectionContext): Promise<Sandbox> {
+		return this.apply(sandbox, {
+			...this.requestedResources(sandbox),
+			state: SandboxState.STOPPED,
+		});
 	}
 
 	private async recovered({ sandbox }: ProjectionContext): Promise<Sandbox> {
@@ -324,20 +300,6 @@ export class SandboxObservedStatusProjector {
 			);
 		}
 		return updated;
-	}
-
-	private async recoveryFailed(context: ProjectionContext): Promise<Sandbox> {
-		const { sandbox } = context;
-		const startRequested = sandbox.desiredState === SandboxDesiredState.STARTED;
-		await this.organizationUsageService.decrementPendingSandboxUsage(
-			sandbox.organizationId,
-			sandbox.sandboxClass,
-			startRequested ? sandbox.cpu : undefined,
-			startRequested ? sandbox.mem : undefined,
-			sandbox.disk,
-			startRequested ? sandbox.gpu : undefined
-		);
-		return this.apply(sandbox, this.failure(context));
 	}
 
 	private heldForPayment({ sandbox }: ProjectionContext): Promise<Sandbox> {

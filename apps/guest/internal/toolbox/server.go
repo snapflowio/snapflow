@@ -24,8 +24,6 @@
 //	@tag.description	Start language servers and ask them for completions and symbols.
 //	@tag.name			Computer use
 //	@tag.description	Drive the sandbox desktop with the mouse, keyboard, screenshots and accessibility tree.
-//	@tag.name			Ports
-//	@tag.description	Ports listening inside the sandbox.
 //	@tag.name			Sandbox info
 //	@tag.description	The sandbox's working directory, home directory and toolbox version.
 
@@ -47,20 +45,19 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/computer-use/plugin"
+	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/credentials"
-	"github.com/snapflowio/guest/internal/serve"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse/manager"
-	"github.com/snapflowio/guest/internal/toolbox/port"
 	"github.com/snapflowio/guest/internal/toolbox/process/interpreter"
 )
 
 const listenNetwork = "tcp"
 
 type Config struct {
+	Version               string
 	WorkDir               string
 	ComputerUsePluginPath string
 	AuthTokenFile         string
@@ -109,19 +106,16 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 
 	interpreterController := interpreter.NewInterpreterController(s.logger, s.reaper, s.cfg.WorkDir)
-	portDetector := port.NewDetector()
 	router := s.newRouter(routerDeps{ //nolint:contextcheck // registers echo handlers, which take their context from the request at serve time
 		ComputerUse: s.computerUse,
 		Interpreter: interpreterController,
-		Ports:       portDetector,
 	})
 	interpreterController.PrewarmDefaultContext(ctx)
-	go portDetector.Run(ctx)
 	loaded := make(chan *manager.Plugin, 1)
 	go func() { loaded <- s.loadComputerUse(ctx) }()
 
 	s.logger.Info("Starting toolbox server", "address", address)
-	serveErr := serve.HTTP(ctx, &http.Server{Handler: router}, listener)
+	serveErr := httpserver.Serve(ctx, &http.Server{Handler: router}, listener)
 	s.stopComputerUse(<-loaded)
 	return serveErr
 }
@@ -139,21 +133,10 @@ func (s *Server) loadComputerUse(ctx context.Context) *manager.Plugin {
 		return nil
 	}
 	s.computerUse.Set(loaded.ComputerUse)
-	if err := startDesktop(loaded.ComputerUse); err != nil {
+	if err := loaded.ComputerUse.Start(); err != nil {
 		s.logger.Error("Failed to start the desktop; it can still be started on demand", "error", err)
 	}
 	return loaded
-}
-
-func startDesktop(computerUse plugin.ComputerUse) error {
-	started, err := computerUse.Start()
-	if err != nil {
-		return fmt.Errorf("start computer use: %w", err)
-	}
-	if started == nil {
-		return errors.New("start computer use: the plugin returned no response")
-	}
-	return nil
 }
 
 func (s *Server) stopComputerUse(loaded *manager.Plugin) {
@@ -162,7 +145,7 @@ func (s *Server) stopComputerUse(loaded *manager.Plugin) {
 	}
 	defer loaded.Close()
 	s.logger.Info("Stopping computer use")
-	if _, err := loaded.ComputerUse.Stop(); err != nil {
+	if err := loaded.ComputerUse.Stop(); err != nil {
 		s.logger.Error("Failed to stop computer use", "error", err)
 	}
 }

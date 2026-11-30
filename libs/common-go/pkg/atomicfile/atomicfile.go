@@ -23,7 +23,20 @@ import (
 
 const temporaryPattern = ".%s.*.tmp"
 
-func WriteFile(path string, data []byte, mode os.FileMode) (resultErr error) {
+func WriteFile(path string, data []byte, mode os.FileMode) error {
+	return install(path, data, mode, os.Rename)
+}
+
+func Create(path string, data []byte, mode os.FileMode) error {
+	return install(path, data, mode, os.Link)
+}
+
+func install(
+	path string,
+	data []byte,
+	mode os.FileMode,
+	place func(temporaryPath, path string) error,
+) (resultErr error) {
 	directory := filepath.Dir(path)
 	file, err := os.CreateTemp(directory, fmt.Sprintf(temporaryPattern, filepath.Base(path)))
 	if err != nil {
@@ -38,7 +51,7 @@ func WriteFile(path string, data []byte, mode os.FileMode) (resultErr error) {
 	if err := writeAndClose(file, data, mode); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
-	if err := os.Rename(temporaryPath, path); err != nil {
+	if err := place(temporaryPath, path); err != nil {
 		return fmt.Errorf("install %s: %w", path, err)
 	}
 	return SyncDirectory(directory)

@@ -12,6 +12,7 @@ import {
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import type { EdgeAuthContext } from '../../common/types/edge-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -38,7 +39,7 @@ export class EdgeSessionGuard {
 		const request = context.switchToHttp().getRequest<EdgeSessionRequest>();
 		const session = await this.failedAuthentication.guard(request, () =>
 			this.edgeSessionService.authenticate(
-				this.readHeader(request, EDGE_SESSION_HEADER.id),
+				this.readSessionId(request),
 				this.readHeader(request, EDGE_SESSION_HEADER.token)
 			)
 		);
@@ -46,6 +47,19 @@ export class EdgeSessionGuard {
 		const user: EdgeAuthContext = { role: 'edge', edgeId: session.edgeId };
 		request.user = user;
 		return true;
+	}
+
+	private readSessionId(request: Request): string {
+		const id = this.readHeader(request, EDGE_SESSION_HEADER.id);
+		if (!isUUID(id)) {
+			throw new UnauthorizedException(
+				apiError(
+					NetworkingErrorCode.EDGE_SESSION_INVALID,
+					`The Edge session header ${EDGE_SESSION_HEADER.id} is not a session id. Open a new Edge session.`
+				)
+			);
+		}
+		return id;
 	}
 
 	private readHeader(request: Request, name: string): string {

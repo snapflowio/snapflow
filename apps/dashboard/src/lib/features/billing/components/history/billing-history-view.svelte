@@ -36,10 +36,10 @@ import {
 	HistoryView,
 	historySearchSchema,
 } from '#lib/features/billing/lib/billing-history.ts';
+import { monthKey } from '#lib/features/billing/lib/billing-usage-period.ts';
 import {
 	CUSTOMER_MONEY_EVENT_KINDS,
 	escrowEventLabel,
-	escrowEventMonth,
 } from '#lib/features/billing/lib/escrow-event.ts';
 import {
 	CURSOR_PAGE_SIZE,
@@ -90,7 +90,7 @@ const panel = new OpenRowParam(
 
 function rowActions(event: EscrowEvent): ResourceRowAction[] {
 	const href = explorerTransactionUrl(chainId, event.transactionHash);
-	const month = escrowEventMonth(event);
+	const month = monthKey(new Date(event.blockTimestamp));
 	return [
 		{
 			label: 'Copy hash',

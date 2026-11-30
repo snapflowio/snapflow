@@ -8,7 +8,6 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
@@ -18,9 +17,11 @@ import {
 } from '@nestjs/common';
 import { VOLUME_CREATION_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { OrganizationService } from '../../organization/services/organization.service';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
+import { VOLUME_LIMITS } from '../constants/volume.constants';
 import { CreateVolumeDto } from '../dto/create-volume.dto';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
@@ -43,55 +44,61 @@ export class VolumeProvisioningService {
 	async create(
 		organizationId: string,
 		createVolumeDto: CreateVolumeDto,
-		manager?: EntityManager
+		manager: EntityManager
 	): Promise<Volume> {
-		const persist = async (entityManager: EntityManager): Promise<Volume> => {
-			await entityManager.execute(
-				'SELECT pg_advisory_xact_lock(hashtextextended(?, ?))',
-				[organizationId, VOLUME_CREATION_LOCK_NAMESPACE]
+		await lockAdvisoryKey(
+			manager,
+			organizationId,
+			VOLUME_CREATION_LOCK_NAMESPACE
+		);
+		await this.organizations.assertActive(organizationId);
+		const volumeCount = await manager.count(Volume, {
+			organizationId,
+			state: { $ne: VolumeState.DELETED },
+		});
+		if (volumeCount >= VOLUME_LIMITS.MAXIMUM_PER_ORGANIZATION) {
+			throw new BadRequestException(
+				apiError(
+					VolumeErrorCode.LIMIT_REACHED,
+					`An organization can have at most ${VOLUME_LIMITS.MAXIMUM_PER_ORGANIZATION} volumes. Delete a volume you no longer use, then try again.`
+				)
 			);
-			await this.organizations.assertActive(organizationId);
-			const volume = new Volume();
+		}
+		const volume = new Volume();
 
-			volume.id = randomUUID();
+		volume.id = randomUUID();
 
-			volume.name = createVolumeDto.name || volume.id;
+		volume.name = createVolumeDto.name || volume.id;
 
-			const existingVolume = await entityManager.findOne(Volume, {
-				organizationId,
-				name: volume.name,
-				state: { $ne: VolumeState.DELETED },
-			});
+		const existingVolume = await manager.findOne(Volume, {
+			organizationId,
+			name: volume.name,
+			state: { $ne: VolumeState.DELETED },
+		});
 
-			if (existingVolume) {
-				throw new BadRequestException(
-					apiError(
-						VolumeErrorCode.NAME_TAKEN,
-						`A volume named ${volume.name} already exists. Choose another name.`
-					)
-				);
-			}
-
-			volume.organizationId = organizationId;
-			volume.sizeGiB = createVolumeDto.sizeGiB;
-			volume.filesystem = DEFAULT_VOLUME_FILESYSTEM;
-			volume.generation = 1;
-			volume.attachmentGeneration = 0;
-			volume.state = VolumeState.READY;
-			volume.createdAt = new Date();
-			volume.updatedAt = volume.createdAt;
-
-			entityManager.persist(volume);
-			this.logger.debug(
-				`Created volume ${volume.id} for organization ${organizationId}`
+		if (existingVolume) {
+			throw new BadRequestException(
+				apiError(
+					VolumeErrorCode.NAME_TAKEN,
+					`A volume named ${volume.name} already exists. Choose another name.`
+				)
 			);
-			return volume;
-		};
-		return manager
-			? persist(manager)
-			: this.entityManager.transactional(persist, {
-					propagation: TransactionPropagation.REQUIRED,
-				});
+		}
+
+		volume.organizationId = organizationId;
+		volume.sizeGiB = createVolumeDto.sizeGiB;
+		volume.filesystem = DEFAULT_VOLUME_FILESYSTEM;
+		volume.generation = 1;
+		volume.attachmentGeneration = 0;
+		volume.state = VolumeState.READY;
+		volume.createdAt = new Date();
+		volume.updatedAt = volume.createdAt;
+
+		manager.persist(volume);
+		this.logger.debug(
+			`Created volume ${volume.id} for organization ${organizationId}`
+		);
+		return volume;
 	}
 
 	async delete(volumeId: string): Promise<void> {

@@ -7,12 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OrganizationLimitsService } from '../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../organization/services/organization-quota.service';
 import { OrganizationQuotaTierService } from '../../organization/services/organization-quota-tier.service';
 import { OrganizationStorageCapService } from '../../organization/services/organization-storage-cap.service';
-import { OrganizationUsageService } from '../../organization/services/usage/organization-usage.service';
 import { getEffectivePerSandboxLimits } from '../../organization/utils/sandbox-limits.util';
 import {
 	GPU_SNAPSHOT_NOT_ALLOWED_MESSAGE,
@@ -33,20 +32,16 @@ type SnapshotResourceRequest = Readonly<{
 
 @Injectable()
 export class SnapshotQuotaService {
-	private readonly logger = new Logger(SnapshotQuotaService.name);
-
 	constructor(
 		private readonly organizationLimitsService: OrganizationLimitsService,
 		private readonly quotas: OrganizationQuotaService,
-		private readonly organizationUsageService: OrganizationUsageService,
 		private readonly storageCap: OrganizationStorageCapService,
 		private readonly quotaTiers: OrganizationQuotaTierService
 	) {}
 
-	async reserve(
+	async assertAllowed(
 		organizationId: string,
 		sandboxClass: SandboxClass,
-		addedSnapshotCount: number,
 		{ cpu, memory, disk, gpu }: SnapshotResourceRequest
 	): Promise<void> {
 		const organizationLimits =
@@ -85,27 +80,5 @@ export class SnapshotQuotaService {
 		}
 
 		await this.storageCap.assertAvailable(organizationId);
-		await this.organizationUsageService.incrementPendingSnapshotUsage(
-			organizationId,
-			addedSnapshotCount
-		);
-	}
-
-	async release(
-		organizationId: string,
-		reservedSnapshotCount: number | undefined
-	): Promise<void> {
-		if (!reservedSnapshotCount) {
-			return;
-		}
-
-		try {
-			await this.organizationUsageService.decrementPendingSnapshotUsage(
-				organizationId,
-				reservedSnapshotCount
-			);
-		} catch (error) {
-			this.logger.error(`Error rolling back pending snapshot usage: ${error}`);
-		}
 	}
 }
