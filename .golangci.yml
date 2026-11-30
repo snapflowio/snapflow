@@ -140,7 +140,7 @@ linters:
               desc: "daemon components are composed only by the daemon"
             - &snapflow-daemon
               pkg: "github.com/snapflowio/snapflow/internal/agent/daemon"
-              desc: "only snapflowd depends on the daemon product"
+              desc: "only the snapflow command depends on the daemon product"
             - &snapflow-console
               pkg: "github.com/snapflowio/snapflow/internal/ui/console"
               desc: "only snapflow and the console subtree depend on the console product"

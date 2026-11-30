@@ -24,7 +24,7 @@ import (
 const (
 	healthcheckOperation = "publish machine healthcheck"
 	readinessOperation   = "publish machine readiness"
-	agentServiceName     = "snapflowd"
+	agentServiceName     = "snapflow"
 )
 
 type Config struct {

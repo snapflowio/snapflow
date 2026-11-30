@@ -19,6 +19,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
 	"github.com/snapflowio/snapflow/internal/billing/meter"
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/network/sshgateway"
 	"github.com/snapflowio/snapflow/internal/network/tunnel"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs"
@@ -34,6 +35,7 @@ type services struct {
 	metrics         *telemetry.Collector
 	registry        *prometheus.Registry
 	sshGateway      *sshgateway.Service
+	desiredState    *control.DesiredState
 	tunnels         *tunnel.Manager
 	api             *localapi.Server
 	usage           *meter.Reporter
@@ -90,6 +92,7 @@ func (daemon *Daemon) assemble(
 func (prepared *services) register(ready *foundation) {
 	prepared.dataplane.register("machine session", ready.session)
 	prepared.dataplane.register("control policy", ready.policies)
+	prepared.dataplane.register("desired state", prepared.desiredState)
 	prepared.dataplane.register("Edge tunnels", prepared.tunnels)
 	if prepared.sshGateway != nil {
 		prepared.dataplane.register("SSH gateway", prepared.sshGateway)

@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	requestDrainOperation     = "request Snapflow update drain"
 	inspectDrainOperation     = "inspect Snapflow update drain"
 	inspectReadinessOperation = "inspect updated machine readiness"
 	drainTimeoutMessage       = "Snapflow update drain did not reach zero allocated work"
@@ -77,30 +78,30 @@ func (connection *controlPlaneConnection) close(ctx context.Context) error {
 	return err
 }
 
-func (connection *controlPlaneConnection) finish(ctx context.Context, cfg Config, resultErr error) error {
+func (connection *controlPlaneConnection) finish(ctx context.Context, profile config.Profile, resultErr error) error {
 	if resultErr != nil && connection.session != nil {
-		reportContext, cancelReport := context.WithTimeout(context.WithoutCancel(ctx), cfg.PollInterval)
+		reportContext, cancelReport := context.WithTimeout(context.WithoutCancel(ctx), pollInterval)
 		defer cancelReport()
-		resultErr = errors.Join(resultErr, connection.publishStatus(reportContext, cfg.Profile, install.UpdatePhaseFailed, nil, resultErr.Error()))
+		resultErr = errors.Join(resultErr, connection.publishStatus(reportContext, profile, install.UpdatePhaseFailed, nil, resultErr.Error()))
 	}
 	return errors.Join(resultErr, connection.close(context.WithoutCancel(ctx)))
 }
 
-func (connection *controlPlaneConnection) drain(ctx context.Context, cfg Config, change activation) error {
+func (connection *controlPlaneConnection) drain(ctx context.Context, profile config.Profile, candidate *install.ReleaseRecord) error {
 	response, err := connection.client.RequestAuthenticatedMachineUpdateDrainWithResponse(ctx)
 	requested, err := apierror.Decode(
-		change.drainOperation, response, err,
+		requestDrainOperation, response, err,
 		(*apiclient.RequestAuthenticatedMachineUpdateDrainResult).GetJSON200,
 	)
 	if err != nil {
 		return err
 	}
-	if err := connection.publishStatus(ctx, cfg.Profile, install.UpdatePhaseDraining, change.candidate, ""); err != nil {
+	if err := connection.publishStatus(ctx, profile, install.UpdatePhaseDraining, candidate, ""); err != nil {
 		return err
 	}
-	drainContext, cancelDrain := context.WithTimeout(ctx, cfg.DrainTimeout)
+	drainContext, cancelDrain := context.WithTimeout(ctx, drainTimeout)
 	defer cancelDrain()
-	return waitForNoWork(drainContext, connection.client, requested, cfg.PollInterval)
+	return waitForNoWork(drainContext, connection.client, requested)
 }
 
 func (connection *controlPlaneConnection) publishStatus(
@@ -110,7 +111,7 @@ func (connection *controlPlaneConnection) publishStatus(
 	candidate *install.ReleaseRecord,
 	failure string,
 ) error {
-	if err := install.SaveUpdateStatus(selectedProfile, phase, candidate, failure); err != nil {
+	if err := install.RecordUpdate(selectedProfile, phase, candidate, failure); err != nil {
 		return err
 	}
 	status, err := install.InspectUpdateStatus(selectedProfile)
@@ -120,12 +121,12 @@ func (connection *controlPlaneConnection) publishStatus(
 	return connection.client.ReportUpdateStatus(ctx, status)
 }
 
-func waitForNoWork(ctx context.Context, client *control.Client, initial *apiclient.Machine, interval time.Duration) error {
+func waitForNoWork(ctx context.Context, client *control.Client, initial *apiclient.Machine) error {
 	if noAllocatedWork(initial.CurrentStartedSandboxes, initial.CurrentAllocatedCpu,
 		initial.CurrentAllocatedMemoryMiB, initial.CurrentAllocatedDiskGiB) {
 		return nil
 	}
-	return poll(ctx, interval, func() (bool, error) {
+	return poll(ctx, func() (bool, error) {
 		response, err := client.GetInfoForAuthenticatedMachineWithResponse(ctx)
 		machine, err := apierror.Decode(
 			inspectDrainOperation, response, err, (*apiclient.GetInfoForAuthenticatedMachineResult).GetJSON200,
@@ -146,18 +147,13 @@ func unallocated[T float32 | int](allocation *T) bool {
 	return allocation == nil || *allocation == 0
 }
 
-func waitForReadiness(
-	ctx context.Context,
-	client *control.Client,
-	machineID string,
-	interval time.Duration,
-) error {
+func waitForReadiness(ctx context.Context, client *control.Client, machineID string) error {
 	machineUUID, err := uuid.Parse(machineID)
 	if err != nil {
 		return fmt.Errorf("parse machine ID: %w", err)
 	}
 	requestBody := apiclient.CreateMachineSessionDto{MachineId: machineUUID}
-	return poll(ctx, interval, func() (bool, error) {
+	return poll(ctx, func() (bool, error) {
 		response, err := client.GetMachineIdentityStatusWithResponse(ctx, requestBody)
 		if err := apierror.CheckResponse(inspectReadinessOperation, response, err); err != nil {
 			if apierror.IsRetryable(err) {
@@ -183,13 +179,13 @@ func readinessReason(machine *apiclient.MachineIdentityStatus) string {
 	return *machine.ReadinessReason
 }
 
-func poll(ctx context.Context, interval time.Duration, check func() (bool, error), timeoutMessage string) error {
+func poll(ctx context.Context, check func() (bool, error), timeoutMessage string) error {
 	for {
 		complete, err := check()
 		if err != nil || complete {
 			return err
 		}
-		timer := time.NewTimer(interval)
+		timer := time.NewTimer(pollInterval)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

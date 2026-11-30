@@ -16,12 +16,12 @@ func SelectChannel(profile config.Profile, requested updates.Channel) (updates.C
 	if requested != "" {
 		return requested, nil
 	}
-	journal, err := InspectJournal(profile.ReleaseStateRoot)
+	current, err := InspectState(profile)
 	if err != nil {
 		return "", err
 	}
-	if journal.Active != nil {
-		return journal.Active.Channel, nil
+	if current.Active != nil {
+		return current.Active.Channel, nil
 	}
 	return profile.Channel, nil
 }

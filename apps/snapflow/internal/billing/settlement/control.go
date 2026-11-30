@@ -12,8 +12,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
@@ -21,19 +19,15 @@ import (
 )
 
 const (
-	fetchChannelsOperation  = "fetch machine settlement channels"
 	settleOperation         = "settle machine channels"
 	registerPayoutOperation = "register the machine's payout address"
 	inspectDrainOperation   = "inspect whether the machine is draining"
 	claimLimitReachedCode   = "claim_limit_reached"
-	entityTagQuote          = `"`
-	documentWait            = control.LongPollWait
 )
 
 var errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
 
 type ControlSource interface {
-	FetchChannels(ctx context.Context, digest string) (document *apiclient.MachineSettlementDocument, changed bool, err error)
 	Settle(ctx context.Context, request apiclient.SettleMachineChannels) (*apiclient.HostSettlement, error)
 	RegisterPayout(ctx context.Context, request apiclient.RegisterPayoutAddress) (*apiclient.HostPayoutRegistration, error)
 	Draining(ctx context.Context) (bool, error)
@@ -52,29 +46,6 @@ func NewControlPlane(client *control.Client) (*ControlPlane, error) {
 		return nil, errors.New("settlement control-plane client is required")
 	}
 	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) FetchChannels(
-	ctx context.Context,
-	digest string,
-) (*apiclient.MachineSettlementDocument, bool, error) {
-	params := &apiclient.GetMachineSettlementChannelsParams{}
-	if digest != "" {
-		waitSeconds := int(documentWait / time.Second)
-		entityTag := entityTagQuote + digest + entityTagQuote
-		params.WaitSeconds, params.IfNoneMatch = &waitSeconds, &entityTag
-	}
-	response, err := api.client.GetMachineSettlementChannelsWithResponse(ctx, params)
-	if err == nil && response.StatusCode() == http.StatusNotModified {
-		return nil, false, nil
-	}
-	document, err := apierror.Decode(
-		fetchChannelsOperation, response, err, (*apiclient.GetMachineSettlementChannelsResult).GetJSON200,
-	)
-	if err != nil {
-		return nil, false, control.CheckRemoved(err)
-	}
-	return document, true, nil
 }
 
 func (api *ControlPlane) Settle(

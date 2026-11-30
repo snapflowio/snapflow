@@ -104,9 +104,13 @@ func (service *Service) reportUnsettledOnRemoval(ctx context.Context) {
 func (service *Service) settleThroughAPI(ctx context.Context, everything settleReason) error {
 	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
 	defer cancel()
-	document, _, err := service.control.FetchChannels(requestContext, "")
+	desired, err := service.desired.Read(requestContext)
 	if err != nil {
 		return fmt.Errorf("read the settlement document: %w", err)
+	}
+	document := desired.Settlement
+	if document == nil {
+		return errors.New("read the settlement document: the desired state carries none")
 	}
 	if err := service.merge(ctx, document); err != nil {
 		return err

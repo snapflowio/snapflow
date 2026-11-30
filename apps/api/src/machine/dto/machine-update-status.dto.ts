@@ -52,11 +52,6 @@ export class MachineUpdateStatusDto implements MachineUpdateStatus {
 	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
 	channel: string;
 
-	@ApiProperty()
-	@IsString()
-	@MaxLength(MAX_UPDATE_TEXT_LENGTH)
-	maintenanceWindow: string;
-
 	@ApiProperty({ enum: MachineUpdatePhase, enumName: 'MachineUpdatePhase' })
 	@IsEnum(MachineUpdatePhase)
 	phase: MachineUpdatePhase;

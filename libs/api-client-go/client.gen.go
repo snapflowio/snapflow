@@ -3562,6 +3562,30 @@ func (e MachineUnavailableReason) Valid() bool {
 	}
 }
 
+// Defines values for MachineUpdateDecisionReason.
+const (
+	MachineUpdateDecisionReasonOutsideWindow MachineUpdateDecisionReason = "outside_window"
+	MachineUpdateDecisionReasonRequired      MachineUpdateDecisionReason = "required"
+	MachineUpdateDecisionReasonRolloutBusy   MachineUpdateDecisionReason = "rollout_busy"
+	MachineUpdateDecisionReasonWindowOpen    MachineUpdateDecisionReason = "window_open"
+)
+
+// Valid indicates whether the value is a known member of the MachineUpdateDecisionReason enum.
+func (e MachineUpdateDecisionReason) Valid() bool {
+	switch e {
+	case MachineUpdateDecisionReasonOutsideWindow:
+		return true
+	case MachineUpdateDecisionReasonRequired:
+		return true
+	case MachineUpdateDecisionReasonRolloutBusy:
+		return true
+	case MachineUpdateDecisionReasonWindowOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MachineUpdatePhase.
 const (
 	MachineUpdatePhaseActivating MachineUpdatePhase = "activating"
@@ -8439,7 +8463,7 @@ type Machine struct {
 	// EnrollmentKeyId The enrollment key that last enrolled the machine; it stays set after the key is revoked
 	EnrollmentKeyId *openapi_types.UUID `json:"enrollmentKeyId"`
 
-	// HostSettings The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+	// HostSettings The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
 	HostSettings MachineHostSettings `json:"hostSettings"`
 
 	// Id The ID of the machine
@@ -8639,13 +8663,22 @@ type MachineControlPolicyDto struct {
 	SerialConsoleEnabled bool      `json:"serialConsoleEnabled"`
 }
 
-// MachineDesiredStateDocumentDto defines model for MachineDesiredStateDocumentDto.
-type MachineDesiredStateDocumentDto struct {
-	// Digest Lowercase hexadecimal SHA-256 of the document
-	Digest string `json:"digest"`
+// MachineDesiredState defines model for MachineDesiredState.
+type MachineDesiredState struct {
+	// HostSettings The settings the host set for the machine in the dashboard; omitted when unchanged since the revision sent in If-None-Match
+	HostSettings *MachineHostSettingsDocument `json:"hostSettings,omitempty"`
 
-	// Document Proto3 JSON of machine.v1alpha1.MachineDesiredState
-	Document string `json:"document"`
+	// Revision Revision of the whole desired state, also sent as the ETag; send it back in If-None-Match to wait for the next change
+	Revision string `json:"revision"`
+
+	// Sandboxes The sandboxes and snapshots the machine runs; omitted when unchanged since the revision sent in If-None-Match
+	Sandboxes *MachineSandboxDesiredStateDto `json:"sandboxes,omitempty"`
+
+	// Settlement The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote; omitted when unchanged since the revision sent in If-None-Match
+	Settlement *MachineSettlementDocument `json:"settlement,omitempty"`
+
+	// TunnelPlan The immutable machine tunnel plan; omitted when unchanged since the revision sent in If-None-Match
+	TunnelPlan *MachineTunnelPlanDto `json:"tunnelPlan,omitempty"`
 }
 
 // MachineDetail defines model for MachineDetail.
@@ -8911,7 +8944,7 @@ type MachineFull struct {
 	// EnrollmentPhase Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
 	EnrollmentPhase MachineEnrollmentPhase `json:"enrollmentPhase"`
 
-	// HostSettings The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+	// HostSettings The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
 	HostSettings MachineHostSettings `json:"hostSettings"`
 
 	// Id The ID of the machine
@@ -9110,7 +9143,7 @@ type MachineHealthcheck struct {
 
 // MachineHostSettings defines model for MachineHostSettings.
 type MachineHostSettings struct {
-	// MaintenanceWindow The daily UTC window the machine applies release updates in; null keeps its default, 04:00 to 06:00 UTC
+	// MaintenanceWindow The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC
 	MaintenanceWindow *MachineMaintenanceWindow `json:"maintenanceWindow"`
 
 	// MaxUnclaimedFloat Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of 25 USDC
@@ -9126,9 +9159,6 @@ type MachineHostSettings struct {
 type MachineHostSettingsDocument struct {
 	// Digest Lowercase hexadecimal SHA-256 of the document
 	Digest string `json:"digest"`
-
-	// MaintenanceWindow The daily UTC window the machine applies release updates in; null keeps its default, 04:00 to 06:00 UTC
-	MaintenanceWindow *MachineMaintenanceWindow `json:"maintenanceWindow"`
 
 	// MaxUnclaimedFloat Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of 25 USDC
 	//
@@ -9233,7 +9263,7 @@ type MachineIdentityStatus struct {
 	// EnrollmentPhase Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
 	EnrollmentPhase MachineEnrollmentPhase `json:"enrollmentPhase"`
 
-	// HostSettings The settings the host manages for the machine; the machine applies them, and updateStatus.maintenanceWindow shows the window in effect
+	// HostSettings The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window
 	HostSettings MachineHostSettings `json:"hostSettings"`
 
 	// Id The ID of the machine
@@ -9677,7 +9707,7 @@ type MachineRuntimeCapabilities struct {
 	KernelIdentity     *string             `json:"kernelIdentity,omitempty"`
 	KvmAvailable       bool                `json:"kvmAvailable"`
 
-	// MachineIdentity Verified SHA-256 identity of snapflowd
+	// MachineIdentity Verified SHA-256 identity of the snapflow binary
 	MachineIdentity string `json:"machineIdentity"`
 
 	// MachineReleaseDigest SHA-256 identity of the signed Snapflow release
@@ -9704,6 +9734,15 @@ type MachineSandboxConnections struct {
 	// Overflowed The workload reached more destinations than the machine records in one report, so some of its flows are missing
 	Overflowed bool               `json:"overflowed"`
 	SandboxId  openapi_types.UUID `json:"sandboxId"`
+}
+
+// MachineSandboxDesiredStateDto defines model for MachineSandboxDesiredStateDto.
+type MachineSandboxDesiredStateDto struct {
+	// Digest Lowercase hexadecimal SHA-256 of the document
+	Digest string `json:"digest"`
+
+	// Document Proto3 JSON of machine.v1alpha1.MachineDesiredState
+	Document string `json:"document"`
 }
 
 // MachineSandboxSecretsDto defines model for MachineSandboxSecretsDto.
@@ -10091,19 +10130,33 @@ type MachineUnavailableError struct {
 // MachineUnavailableReason defines model for MachineUnavailableReason.
 type MachineUnavailableReason string
 
+// MachineUpdateDecision defines model for MachineUpdateDecision.
+type MachineUpdateDecision struct {
+	// MaintenanceWindow The maintenance window in effect for the machine
+	MaintenanceWindow MachineMaintenanceWindow `json:"maintenanceWindow"`
+
+	// Reason required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+	Reason MachineUpdateDecisionReason `json:"reason"`
+
+	// UpdateNow Whether the machine may start a release update now
+	UpdateNow bool `json:"updateNow"`
+}
+
+// MachineUpdateDecisionReason required: the release is older than the oldest that may take sandboxes, so the window is skipped; window_open: inside the window with a rollout slot free; outside_window: wait for the window; rollout_busy: other machines are updating, retry shortly
+type MachineUpdateDecisionReason string
+
 // MachineUpdatePhase defines model for MachineUpdatePhase.
 type MachineUpdatePhase string
 
 // MachineUpdateStatusDto defines model for MachineUpdateStatusDto.
 type MachineUpdateStatusDto struct {
-	Active            *MachineReleaseSummaryDto `json:"active,omitempty"`
-	Candidate         *MachineReleaseSummaryDto `json:"candidate,omitempty"`
-	Channel           string                    `json:"channel"`
-	LastFailure       *string                   `json:"lastFailure,omitempty"`
-	MaintenanceWindow string                    `json:"maintenanceWindow"`
-	Phase             MachineUpdatePhase        `json:"phase"`
-	Previous          *MachineReleaseSummaryDto `json:"previous,omitempty"`
-	UpdatedAt         time.Time                 `json:"updatedAt"`
+	Active      *MachineReleaseSummaryDto `json:"active,omitempty"`
+	Candidate   *MachineReleaseSummaryDto `json:"candidate,omitempty"`
+	Channel     string                    `json:"channel"`
+	LastFailure *string                   `json:"lastFailure,omitempty"`
+	Phase       MachineUpdatePhase        `json:"phase"`
+	Previous    *MachineReleaseSummaryDto `json:"previous,omitempty"`
+	UpdatedAt   time.Time                 `json:"updatedAt"`
 }
 
 // MachineUsageReceiptDto defines model for MachineUsageReceiptDto.
@@ -13510,7 +13563,7 @@ type ListMachinesParams struct {
 type GetMachineDesiredStateParams struct {
 	WaitSeconds *int `form:"waitSeconds,omitempty" json:"waitSeconds,omitempty"`
 
-	// IfNoneMatch Digest of the desired-state document the machine holds
+	// IfNoneMatch Revision of the desired state the machine holds
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
 }
 
@@ -13523,28 +13576,9 @@ type GetMachineSandboxSecretsParams struct {
 	SpecGeneration int `form:"specGeneration" json:"specGeneration"`
 }
 
-// GetMachineHostSettingsParams defines parameters for GetMachineHostSettings.
-type GetMachineHostSettingsParams struct {
-	WaitSeconds *int `form:"waitSeconds,omitempty" json:"waitSeconds,omitempty"`
-
-	// IfNoneMatch Digest of the settings document the machine holds
-	IfNoneMatch *string `json:"If-None-Match,omitempty"`
-}
-
-// GetMachineSettlementChannelsParams defines parameters for GetMachineSettlementChannels.
-type GetMachineSettlementChannelsParams struct {
-	WaitSeconds *int `form:"waitSeconds,omitempty" json:"waitSeconds,omitempty"`
-
-	// IfNoneMatch Digest of the settlement document the machine holds
-	IfNoneMatch *string `json:"If-None-Match,omitempty"`
-}
-
-// GetMachineTunnelPlanParams defines parameters for GetMachineTunnelPlan.
-type GetMachineTunnelPlanParams struct {
-	WaitSeconds *int `form:"waitSeconds,omitempty" json:"waitSeconds,omitempty"`
-
-	// IfNoneMatch Previously installed tunnel-plan digest
-	IfNoneMatch *string `json:"If-None-Match,omitempty"`
+// GetMachineUpdateDecisionParams defines parameters for GetMachineUpdateDecision.
+type GetMachineUpdateDecisionParams struct {
+	MachineId openapi_types.UUID `form:"machineId" json:"machineId"`
 }
 
 // ListMachineUsagePlacementsParams defines parameters for ListMachineUsagePlacements.
@@ -16713,6 +16747,9 @@ type ClientInterface interface {
 	// GetMachineControlPolicy performs a GET /machines/control-policy (the `GetMachineControlPolicy` operationId) request.
 	GetMachineControlPolicy(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMachineDesiredState performs a GET /machines/desired-state (the `GetMachineDesiredState` operationId) request.
+	GetMachineDesiredState(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListMachineEnrollmentKeys List the active organization's enrollment keys, newest first
 	//
 	// Corresponds with GET /machines/enrollment-keys (the `ListMachineEnrollmentKeys` operationId).
@@ -16823,9 +16860,6 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	ReportMachineTraffic(ctx context.Context, body ReportMachineTrafficJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetMachineDesiredState performs a GET /machines/sandboxes/desired-state (the `GetMachineDesiredState` operationId) request.
-	GetMachineDesiredState(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// ReportMachineObservedStatusWithBody performs a POST /machines/sandboxes/observed-status (the `ReportMachineObservedStatus` operationId) request,
 	// with any type of body and a specified content type.
 	ReportMachineObservedStatusWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16850,12 +16884,6 @@ type ClientInterface interface {
 
 	// RenewMachineSession performs a POST /machines/session/renew (the `RenewMachineSession` operationId) request.
 	RenewMachineSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetMachineHostSettings performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
-	GetMachineHostSettings(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetMachineSettlementChannels performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
-	GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RegisterMachinePayoutAddressWithBody performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 	// with any type of body and a specified content type.
@@ -16900,9 +16928,6 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	IssueMachineTunnelCertificate(ctx context.Context, body IssueMachineTunnelCertificateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetMachineTunnelPlan performs a GET /machines/tunnels/plan (the `GetMachineTunnelPlan` operationId) request.
-	GetMachineTunnelPlan(ctx context.Context, params *GetMachineTunnelPlanParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// AcknowledgeMachineTunnelTargetPlanWithBody performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request,
 	// with any type of body and a specified content type.
 	AcknowledgeMachineTunnelTargetPlanWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16910,6 +16935,9 @@ type ClientInterface interface {
 	// AcknowledgeMachineTunnelTargetPlan performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request.
 	// Takes a body of the `application/json` content type.
 	AcknowledgeMachineTunnelTargetPlan(ctx context.Context, body AcknowledgeMachineTunnelTargetPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMachineUpdateDecision performs a GET /machines/updates/v1/decision (the `GetMachineUpdateDecision` operationId) request.
+	GetMachineUpdateDecision(ctx context.Context, params *GetMachineUpdateDecisionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListMachineUsagePlacements performs a GET /machines/usage/placements (the `ListMachineUsagePlacements` operationId) request.
 	ListMachineUsagePlacements(ctx context.Context, params *ListMachineUsagePlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -20738,6 +20766,19 @@ func (c *Client) GetMachineControlPolicy(ctx context.Context, reqEditors ...Requ
 	return c.Client.Do(req)
 }
 
+// GetMachineDesiredState performs a GET /machines/desired-state (the `GetMachineDesiredState` operationId) request.
+func (c *Client) GetMachineDesiredState(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMachineDesiredStateRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListMachineEnrollmentKeys List the active organization's enrollment keys, newest first
 //
 // Corresponds with GET /machines/enrollment-keys (the `ListMachineEnrollmentKeys` operationId).
@@ -21108,19 +21149,6 @@ func (c *Client) ReportMachineTraffic(ctx context.Context, body ReportMachineTra
 	return c.Client.Do(req)
 }
 
-// GetMachineDesiredState performs a GET /machines/sandboxes/desired-state (the `GetMachineDesiredState` operationId) request.
-func (c *Client) GetMachineDesiredState(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetMachineDesiredStateRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // ReportMachineObservedStatusWithBody performs a POST /machines/sandboxes/observed-status (the `ReportMachineObservedStatus` operationId) request,
 // with any type of body and a specified content type.
 func (c *Client) ReportMachineObservedStatusWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -21206,32 +21234,6 @@ func (c *Client) CreateMachineSession(ctx context.Context, body CreateMachineSes
 // RenewMachineSession performs a POST /machines/session/renew (the `RenewMachineSession` operationId) request.
 func (c *Client) RenewMachineSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRenewMachineSessionRequest(c.Server)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetMachineHostSettings performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
-func (c *Client) GetMachineHostSettings(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetMachineHostSettingsRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// GetMachineSettlementChannels performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
-func (c *Client) GetMachineSettlementChannels(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetMachineSettlementChannelsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -21395,19 +21397,6 @@ func (c *Client) IssueMachineTunnelCertificate(ctx context.Context, body IssueMa
 	return c.Client.Do(req)
 }
 
-// GetMachineTunnelPlan performs a GET /machines/tunnels/plan (the `GetMachineTunnelPlan` operationId) request.
-func (c *Client) GetMachineTunnelPlan(ctx context.Context, params *GetMachineTunnelPlanParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetMachineTunnelPlanRequest(c.Server, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // AcknowledgeMachineTunnelTargetPlanWithBody performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request,
 // with any type of body and a specified content type.
 func (c *Client) AcknowledgeMachineTunnelTargetPlanWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -21426,6 +21415,19 @@ func (c *Client) AcknowledgeMachineTunnelTargetPlanWithBody(ctx context.Context,
 // Takes a body of the `application/json` content type.
 func (c *Client) AcknowledgeMachineTunnelTargetPlan(ctx context.Context, body AcknowledgeMachineTunnelTargetPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAcknowledgeMachineTunnelTargetPlanRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMachineUpdateDecision performs a GET /machines/updates/v1/decision (the `GetMachineUpdateDecision` operationId) request.
+func (c *Client) GetMachineUpdateDecision(ctx context.Context, params *GetMachineUpdateDecisionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMachineUpdateDecisionRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -30728,6 +30730,75 @@ func NewGetMachineControlPolicyRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetMachineDesiredStateRequest constructs an http.Request for the GetMachineDesiredState method
+func NewGetMachineDesiredStateRequest(server string, params *GetMachineDesiredStateParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/machines/desired-state")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.WaitSeconds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "waitSeconds", *params.WaitSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.IfNoneMatch != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("If-None-Match", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewListMachineEnrollmentKeysRequest constructs an http.Request for the ListMachineEnrollmentKeys method
 func NewListMachineEnrollmentKeysRequest(server string) (*http.Request, error) {
 	var err error
@@ -31283,75 +31354,6 @@ func NewReportMachineTrafficRequestWithBody(server string, contentType string, b
 	return req, nil
 }
 
-// NewGetMachineDesiredStateRequest constructs an http.Request for the GetMachineDesiredState method
-func NewGetMachineDesiredStateRequest(server string, params *GetMachineDesiredStateParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/machines/sandboxes/desired-state")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.WaitSeconds != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "waitSeconds", *params.WaitSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-
-		if params.IfNoneMatch != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("If-None-Match", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
 // NewReportMachineObservedStatusRequest calls the generic ReportMachineObservedStatus builder with application/json body
 func NewReportMachineObservedStatusRequest(server string, body ReportMachineObservedStatusJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -31546,144 +31548,6 @@ func NewRenewMachineSessionRequest(server string) (*http.Request, error) {
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewGetMachineHostSettingsRequest constructs an http.Request for the GetMachineHostSettings method
-func NewGetMachineHostSettingsRequest(server string, params *GetMachineHostSettingsParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/machines/settings/v1")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.WaitSeconds != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "waitSeconds", *params.WaitSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-
-		if params.IfNoneMatch != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("If-None-Match", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
-// NewGetMachineSettlementChannelsRequest constructs an http.Request for the GetMachineSettlementChannels method
-func NewGetMachineSettlementChannelsRequest(server string, params *GetMachineSettlementChannelsParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/machines/settlement/v1/channels")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.WaitSeconds != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "waitSeconds", *params.WaitSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-
-		if params.IfNoneMatch != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("If-None-Match", headerParam0)
-		}
-
 	}
 
 	return req, nil
@@ -31923,75 +31787,6 @@ func NewIssueMachineTunnelCertificateRequestWithBody(server string, contentType 
 	return req, nil
 }
 
-// NewGetMachineTunnelPlanRequest constructs an http.Request for the GetMachineTunnelPlan method
-func NewGetMachineTunnelPlanRequest(server string, params *GetMachineTunnelPlanParams) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/machines/tunnels/plan")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.WaitSeconds != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "waitSeconds", *params.WaitSeconds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
-		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
-
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-
-		if params.IfNoneMatch != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "If-None-Match", *params.IfNoneMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("If-None-Match", headerParam0)
-		}
-
-	}
-
-	return req, nil
-}
-
 // NewAcknowledgeMachineTunnelTargetPlanRequest calls the generic AcknowledgeMachineTunnelTargetPlan builder with application/json body
 func NewAcknowledgeMachineTunnelTargetPlanRequest(server string, body AcknowledgeMachineTunnelTargetPlanJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -32028,6 +31823,56 @@ func NewAcknowledgeMachineTunnelTargetPlanRequestWithBody(server string, content
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetMachineUpdateDecisionRequest constructs an http.Request for the GetMachineUpdateDecision method
+func NewGetMachineUpdateDecisionRequest(server string, params *GetMachineUpdateDecisionParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/machines/updates/v1/decision")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "machineId", params.MachineId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -39536,6 +39381,11 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetMachineControlPolicyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMachineControlPolicyResult, error)
 
+	// GetMachineDesiredStateWithResponse performs a GET /machines/desired-state (the `GetMachineDesiredState` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetMachineDesiredStateWithResponse(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*GetMachineDesiredStateResult, error)
+
 	// ListMachineEnrollmentKeysWithResponse List the active organization's enrollment keys, newest first
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -39674,11 +39524,6 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	ReportMachineTrafficWithResponse(ctx context.Context, body ReportMachineTrafficJSONRequestBody, reqEditors ...RequestEditorFn) (*ReportMachineTrafficResult, error)
 
-	// GetMachineDesiredStateWithResponse performs a GET /machines/sandboxes/desired-state (the `GetMachineDesiredState` operationId) request.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetMachineDesiredStateWithResponse(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*GetMachineDesiredStateResult, error)
-
 	// ReportMachineObservedStatusWithBodyWithResponse performs a POST /machines/sandboxes/observed-status (the `ReportMachineObservedStatus` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -39713,16 +39558,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	RenewMachineSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*RenewMachineSessionResult, error)
-
-	// GetMachineHostSettingsWithResponse performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetMachineHostSettingsWithResponse(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*GetMachineHostSettingsResult, error)
-
-	// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error)
 
 	// RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
 	// with any type of body and a specified content type.
@@ -39779,11 +39614,6 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	IssueMachineTunnelCertificateWithResponse(ctx context.Context, body IssueMachineTunnelCertificateJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueMachineTunnelCertificateResult, error)
 
-	// GetMachineTunnelPlanWithResponse performs a GET /machines/tunnels/plan (the `GetMachineTunnelPlan` operationId) request.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	GetMachineTunnelPlanWithResponse(ctx context.Context, params *GetMachineTunnelPlanParams, reqEditors ...RequestEditorFn) (*GetMachineTunnelPlanResult, error)
-
 	// AcknowledgeMachineTunnelTargetPlanWithBodyWithResponse performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request,
 	// with any type of body and a specified content type.
 	//
@@ -39793,6 +39623,11 @@ type ClientWithResponsesInterface interface {
 	// AcknowledgeMachineTunnelTargetPlanWithResponse performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	AcknowledgeMachineTunnelTargetPlanWithResponse(ctx context.Context, body AcknowledgeMachineTunnelTargetPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*AcknowledgeMachineTunnelTargetPlanResult, error)
+
+	// GetMachineUpdateDecisionWithResponse performs a GET /machines/updates/v1/decision (the `GetMachineUpdateDecision` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetMachineUpdateDecisionWithResponse(ctx context.Context, params *GetMachineUpdateDecisionParams, reqEditors ...RequestEditorFn) (*GetMachineUpdateDecisionResult, error)
 
 	// ListMachineUsagePlacementsWithResponse performs a GET /machines/usage/placements (the `ListMachineUsagePlacements` operationId) request.
 	//
@@ -46320,6 +46155,47 @@ func (r GetMachineControlPolicyResult) ContentType() string {
 	return ""
 }
 
+type GetMachineDesiredStateResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MachineDesiredState
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMachineDesiredStateResult) GetJSON200() *MachineDesiredState {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMachineDesiredStateResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMachineDesiredStateResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMachineDesiredStateResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMachineDesiredStateResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListMachineEnrollmentKeysResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -46879,47 +46755,6 @@ func (r ReportMachineTrafficResult) ContentType() string {
 	return ""
 }
 
-type GetMachineDesiredStateResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineDesiredStateDocumentDto
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineDesiredStateResult) GetJSON200() *MachineDesiredStateDocumentDto {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetMachineDesiredStateResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetMachineDesiredStateResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetMachineDesiredStateResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetMachineDesiredStateResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type ReportMachineObservedStatusResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -47112,88 +46947,6 @@ func (r RenewMachineSessionResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RenewMachineSessionResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetMachineHostSettingsResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineHostSettingsDocument
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineHostSettingsResult) GetJSON200() *MachineHostSettingsDocument {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetMachineHostSettingsResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetMachineHostSettingsResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetMachineHostSettingsResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetMachineHostSettingsResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type GetMachineSettlementChannelsResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineSettlementDocument
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineSettlementChannelsResult) GetJSON200() *MachineSettlementDocument {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetMachineSettlementChannelsResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetMachineSettlementChannelsResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetMachineSettlementChannelsResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetMachineSettlementChannelsResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -47439,47 +47192,6 @@ func (r IssueMachineTunnelCertificateResult) ContentType() string {
 	return ""
 }
 
-type GetMachineTunnelPlanResult struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *MachineTunnelPlanDto
-}
-
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetMachineTunnelPlanResult) GetJSON200() *MachineTunnelPlanDto {
-	return r.JSON200
-}
-
-// GetBody returns the raw response body bytes
-func (r GetMachineTunnelPlanResult) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r GetMachineTunnelPlanResult) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetMachineTunnelPlanResult) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetMachineTunnelPlanResult) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type AcknowledgeMachineTunnelTargetPlanResult struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -47515,6 +47227,47 @@ func (r AcknowledgeMachineTunnelTargetPlanResult) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r AcknowledgeMachineTunnelTargetPlanResult) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetMachineUpdateDecisionResult struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *MachineUpdateDecision
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMachineUpdateDecisionResult) GetJSON200() *MachineUpdateDecision {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMachineUpdateDecisionResult) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMachineUpdateDecisionResult) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMachineUpdateDecisionResult) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMachineUpdateDecisionResult) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -55488,6 +55241,17 @@ func (c *ClientWithResponses) GetMachineControlPolicyWithResponse(ctx context.Co
 	return ParseGetMachineControlPolicyResult(rsp)
 }
 
+// GetMachineDesiredStateWithResponse performs a GET /machines/desired-state (the `GetMachineDesiredState` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetMachineDesiredStateWithResponse(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*GetMachineDesiredStateResult, error) {
+	rsp, err := c.GetMachineDesiredState(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMachineDesiredStateResult(rsp)
+}
+
 // ListMachineEnrollmentKeysWithResponse List the active organization's enrollment keys, newest first
 //
 // Returns a wrapper object for the known response body format(s).
@@ -55782,17 +55546,6 @@ func (c *ClientWithResponses) ReportMachineTrafficWithResponse(ctx context.Conte
 	return ParseReportMachineTrafficResult(rsp)
 }
 
-// GetMachineDesiredStateWithResponse performs a GET /machines/sandboxes/desired-state (the `GetMachineDesiredState` operationId) request.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetMachineDesiredStateWithResponse(ctx context.Context, params *GetMachineDesiredStateParams, reqEditors ...RequestEditorFn) (*GetMachineDesiredStateResult, error) {
-	rsp, err := c.GetMachineDesiredState(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetMachineDesiredStateResult(rsp)
-}
-
 // ReportMachineObservedStatusWithBodyWithResponse performs a POST /machines/sandboxes/observed-status (the `ReportMachineObservedStatus` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -55868,28 +55621,6 @@ func (c *ClientWithResponses) RenewMachineSessionWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseRenewMachineSessionResult(rsp)
-}
-
-// GetMachineHostSettingsWithResponse performs a GET /machines/settings/v1 (the `GetMachineHostSettings` operationId) request.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetMachineHostSettingsWithResponse(ctx context.Context, params *GetMachineHostSettingsParams, reqEditors ...RequestEditorFn) (*GetMachineHostSettingsResult, error) {
-	rsp, err := c.GetMachineHostSettings(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetMachineHostSettingsResult(rsp)
-}
-
-// GetMachineSettlementChannelsWithResponse performs a GET /machines/settlement/v1/channels (the `GetMachineSettlementChannels` operationId) request.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetMachineSettlementChannelsWithResponse(ctx context.Context, params *GetMachineSettlementChannelsParams, reqEditors ...RequestEditorFn) (*GetMachineSettlementChannelsResult, error) {
-	rsp, err := c.GetMachineSettlementChannels(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetMachineSettlementChannelsResult(rsp)
 }
 
 // RegisterMachinePayoutAddressWithBodyWithResponse performs a POST /machines/settlement/v1/payout-address (the `RegisterMachinePayoutAddress` operationId) request,
@@ -56013,17 +55744,6 @@ func (c *ClientWithResponses) IssueMachineTunnelCertificateWithResponse(ctx cont
 	return ParseIssueMachineTunnelCertificateResult(rsp)
 }
 
-// GetMachineTunnelPlanWithResponse performs a GET /machines/tunnels/plan (the `GetMachineTunnelPlan` operationId) request.
-//
-// Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetMachineTunnelPlanWithResponse(ctx context.Context, params *GetMachineTunnelPlanParams, reqEditors ...RequestEditorFn) (*GetMachineTunnelPlanResult, error) {
-	rsp, err := c.GetMachineTunnelPlan(ctx, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetMachineTunnelPlanResult(rsp)
-}
-
 // AcknowledgeMachineTunnelTargetPlanWithBodyWithResponse performs a POST /machines/tunnels/target-plan-acknowledgements (the `AcknowledgeMachineTunnelTargetPlan` operationId) request,
 // with any type of body and a specified content type.
 //
@@ -56044,6 +55764,17 @@ func (c *ClientWithResponses) AcknowledgeMachineTunnelTargetPlanWithResponse(ctx
 		return nil, err
 	}
 	return ParseAcknowledgeMachineTunnelTargetPlanResult(rsp)
+}
+
+// GetMachineUpdateDecisionWithResponse performs a GET /machines/updates/v1/decision (the `GetMachineUpdateDecision` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetMachineUpdateDecisionWithResponse(ctx context.Context, params *GetMachineUpdateDecisionParams, reqEditors ...RequestEditorFn) (*GetMachineUpdateDecisionResult, error) {
+	rsp, err := c.GetMachineUpdateDecision(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMachineUpdateDecisionResult(rsp)
 }
 
 // ListMachineUsagePlacementsWithResponse performs a GET /machines/usage/placements (the `ListMachineUsagePlacements` operationId) request.
@@ -61689,6 +61420,38 @@ func ParseGetMachineControlPolicyResult(rsp *http.Response) (*GetMachineControlP
 	return response, nil
 }
 
+// ParseGetMachineDesiredStateResult parses an HTTP response from a GetMachineDesiredStateWithResponse call
+func ParseGetMachineDesiredStateResult(rsp *http.Response) (*GetMachineDesiredStateResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMachineDesiredStateResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MachineDesiredState
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 304:
+		break // No content-type
+
+	case rsp.StatusCode == 503:
+		break // No content-type
+
+	}
+
+	return response, nil
+}
+
 // ParseListMachineEnrollmentKeysResult parses an HTTP response from a ListMachineEnrollmentKeysWithResponse call
 func ParseListMachineEnrollmentKeysResult(rsp *http.Response) (*ListMachineEnrollmentKeysResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -62005,38 +61768,6 @@ func ParseReportMachineTrafficResult(rsp *http.Response) (*ReportMachineTrafficR
 	return response, nil
 }
 
-// ParseGetMachineDesiredStateResult parses an HTTP response from a GetMachineDesiredStateWithResponse call
-func ParseGetMachineDesiredStateResult(rsp *http.Response) (*GetMachineDesiredStateResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetMachineDesiredStateResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineDesiredStateDocumentDto
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 304:
-		break // No content-type
-
-	case rsp.StatusCode == 503:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
 // ParseReportMachineObservedStatusResult parses an HTTP response from a ReportMachineObservedStatusWithResponse call
 func ParseReportMachineObservedStatusResult(rsp *http.Response) (*ReportMachineObservedStatusResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -62154,70 +61885,6 @@ func ParseRenewMachineSessionResult(rsp *http.Response) (*RenewMachineSessionRes
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseGetMachineHostSettingsResult parses an HTTP response from a GetMachineHostSettingsWithResponse call
-func ParseGetMachineHostSettingsResult(rsp *http.Response) (*GetMachineHostSettingsResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetMachineHostSettingsResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineHostSettingsDocument
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 304:
-		break // No content-type
-
-	case rsp.StatusCode == 503:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
-// ParseGetMachineSettlementChannelsResult parses an HTTP response from a GetMachineSettlementChannelsWithResponse call
-func ParseGetMachineSettlementChannelsResult(rsp *http.Response) (*GetMachineSettlementChannelsResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetMachineSettlementChannelsResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineSettlementDocument
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 304:
-		break // No content-type
-
-	case rsp.StatusCode == 503:
-		break // No content-type
 
 	}
 
@@ -62397,38 +62064,6 @@ func ParseIssueMachineTunnelCertificateResult(rsp *http.Response) (*IssueMachine
 	return response, nil
 }
 
-// ParseGetMachineTunnelPlanResult parses an HTTP response from a GetMachineTunnelPlanWithResponse call
-func ParseGetMachineTunnelPlanResult(rsp *http.Response) (*GetMachineTunnelPlanResult, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetMachineTunnelPlanResult{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest MachineTunnelPlanDto
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case rsp.StatusCode == 304:
-		break // No content-type
-
-	case rsp.StatusCode == 503:
-		break // No content-type
-
-	}
-
-	return response, nil
-}
-
 // ParseAcknowledgeMachineTunnelTargetPlanResult parses an HTTP response from a AcknowledgeMachineTunnelTargetPlanWithResponse call
 func ParseAcknowledgeMachineTunnelTargetPlanResult(rsp *http.Response) (*AcknowledgeMachineTunnelTargetPlanResult, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -62445,6 +62080,32 @@ func ParseAcknowledgeMachineTunnelTargetPlanResult(rsp *http.Response) (*Acknowl
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest MachineTunnelTargetPlanAcknowledgementResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMachineUpdateDecisionResult parses an HTTP response from a GetMachineUpdateDecisionWithResponse call
+func ParseGetMachineUpdateDecisionResult(rsp *http.Response) (*GetMachineUpdateDecisionResult, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMachineUpdateDecisionResult{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest MachineUpdateDecision
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

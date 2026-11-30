@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
 	IsDefined,
@@ -116,7 +116,7 @@ export class MachineHostSettingsDto {
 		type: MachineMaintenanceWindowDto,
 		nullable: true,
 		description:
-			'The daily UTC window the machine applies release updates in; null keeps its default, 04:00 to 06:00 UTC',
+			'The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC',
 	})
 	@IsDefined()
 	@ValidateIf(isSet)
@@ -223,7 +223,10 @@ export class MachineTrafficPolicyDto {
 }
 
 @ApiSchema({ name: 'MachineHostSettingsDocument' })
-export class MachineHostSettingsDocumentDto extends MachineHostSettingsDto {
+export class MachineHostSettingsDocumentDto extends OmitType(
+	MachineHostSettingsDto,
+	['maintenanceWindow'] as const
+) {
 	@ApiProperty({ type: 'integer', minimum: 1 })
 	schemaVersion: number;
 

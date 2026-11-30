@@ -14,7 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
@@ -27,6 +29,7 @@ type ManagerConfig struct {
 
 type ManagerDependencies struct {
 	Control       ConvergenceAPI
+	DesiredState  *control.Section[apiclient.MachineSandboxDesiredStateDto]
 	Converger     *Converger
 	Runtime       sandboxruntime.Sandboxes
 	Records       RecordStore
@@ -37,33 +40,33 @@ type ManagerDependencies struct {
 }
 
 type Manager struct {
-	log            *slog.Logger
-	control        ConvergenceAPI
-	runtime        sandboxruntime.Sandboxes
-	converger      *Converger
-	snapshots      Snapshots
-	meter          UsageMeter
-	records        *records
-	activity       *activity
-	local          *LocalRuntimes
-	holds          *PaymentHolds
-	reporter       *statusReporter
-	current        atomic.Pointer[machinev1alpha1.MachineDesiredState]
-	observedDigest string
-	workers        *workerPool
+	log       *slog.Logger
+	control   ConvergenceAPI
+	runtime   sandboxruntime.Sandboxes
+	converger *Converger
+	snapshots Snapshots
+	meter     UsageMeter
+	records   *records
+	activity  *activity
+	local     *LocalRuntimes
+	holds     *PaymentHolds
+	reporter  *statusReporter
+	current   atomic.Pointer[machinev1alpha1.MachineDesiredState]
+	desired   *control.Section[apiclient.MachineSandboxDesiredStateDto]
+	workers   *workerPool
 }
 
 func NewManager(cfg ManagerConfig, deps ManagerDependencies, opts ...Option) (*Manager, error) {
-	if deps.Control == nil || deps.Converger == nil || deps.Runtime == nil || deps.Records == nil ||
+	if deps.Control == nil || deps.DesiredState == nil || deps.Converger == nil || deps.Runtime == nil || deps.Records == nil ||
 		deps.LocalRuntimes == nil || deps.Snapshots == nil || deps.Meter == nil || deps.PaymentHolds == nil {
-		return nil, errors.New("convergence control plane, converger, runtime, records, local runtimes, snapshots, meter and payment holds are required")
+		return nil, errors.New("convergence control plane, desired state, converger, runtime, records, local runtimes, snapshots, meter and payment holds are required")
 	}
 	if cfg.ReportInterval <= 0 || cfg.RequestTimeout <= 0 {
 		return nil, errors.New("convergence report interval and request timeout must be positive")
 	}
 	logger := newOptions(opts).logger.With(slog.String("component", "sandbox_convergence"))
 	service := &Manager{
-		log: logger, control: deps.Control, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
+		log: logger, control: deps.Control, desired: deps.DesiredState, runtime: deps.Runtime, converger: deps.Converger, snapshots: deps.Snapshots, meter: deps.Meter,
 		records: newRecords(deps.Records), activity: newActivity(), local: deps.LocalRuntimes, holds: deps.PaymentHolds,
 	}
 	service.reporter = &statusReporter{
@@ -97,7 +100,7 @@ func (manager *Manager) Run(ctx context.Context) error {
 		manager.followHolds(lifecycleContext)
 	}()
 
-	watchErr := manager.watch(lifecycleContext)
+	manager.watch(lifecycleContext)
 	stopLifecycle()
 	<-holdsDone
 	manager.workers.stop()
@@ -107,7 +110,7 @@ func (manager *Manager) Run(ctx context.Context) error {
 	defer cancelFinal()
 	manager.reporter.reportLogged(finalContext)
 	manager.log.InfoContext(ctx, "Sandbox convergence stopped")
-	return watchErr
+	return nil
 }
 
 func (manager *Manager) followHolds(ctx context.Context) {

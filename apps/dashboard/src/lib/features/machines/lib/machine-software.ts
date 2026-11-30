@@ -13,6 +13,7 @@ import {
 	type MachineUpdateStatusDto,
 } from '@snapflow/api-client';
 import { joinFacts } from '#lib/features/earnings/lib/earnings-copy.ts';
+import { maintenanceWindowLabel } from './host-settings.ts';
 
 const UNKNOWN_VERSION = 'Unknown version';
 const LINE_BREAK = /\r?\n/;
@@ -35,11 +36,14 @@ export function releaseSummary(machine: Machine): string {
 	]);
 }
 
-export function releaseDetails(status: MachineUpdateStatusDto): string {
+export function releaseDetails(
+	machine: Machine,
+	status: MachineUpdateStatusDto
+): string {
 	return joinFacts([
 		status.candidate ? `Staged ${status.candidate.version}` : null,
 		status.previous ? `Previous ${status.previous.version}` : null,
-		`Window ${status.maintenanceWindow}`,
+		`Window ${maintenanceWindowLabel(machine.hostSettings)}`,
 	]);
 }
 

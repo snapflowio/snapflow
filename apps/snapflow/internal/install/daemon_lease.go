@@ -8,7 +8,10 @@
 package install
 
 import (
+	"errors"
 	"fmt"
+	"path/filepath"
+	"strings"
 
 	"github.com/snapflowio/common-go/pkg/processlock"
 )
@@ -18,15 +21,11 @@ type MachineLease struct {
 }
 
 func AcquireMachineLease(runtimeRoot string) (*MachineLease, error) {
-	configuration, err := (Config{
-		InstallationRoot: "/unused",
-		StateRoot:        "/unused",
-		RuntimeRoot:      runtimeRoot,
-	}).validate()
-	if err != nil {
-		return nil, err
+	root := filepath.Clean(strings.TrimSpace(runtimeRoot))
+	if !filepath.IsAbs(root) {
+		return nil, errors.New("runtime root must be absolute")
 	}
-	lock, err := processlock.Acquire(configuration.RuntimeRoot, DaemonLockName)
+	lock, err := processlock.Acquire(root, daemonLockName)
 	if err != nil {
 		return nil, fmt.Errorf("acquire Snapflow process lease: %w", err)
 	}

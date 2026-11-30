@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"golang.org/x/sync/errgroup"
@@ -35,11 +36,12 @@ type Holds interface {
 }
 
 type Dependencies struct {
-	Control ControlSource
-	Store   Store
-	Runtime sandboxruntime.Inventory
-	Holds   Holds
-	HostKey *state.HostKey
+	Control      ControlSource
+	DesiredState *control.DesiredState
+	Store        Store
+	Runtime      sandboxruntime.Inventory
+	Holds        Holds
+	HostKey      *state.HostKey
 }
 
 type Config struct {
@@ -62,13 +64,14 @@ type Service struct {
 	chain          *escrowChain
 	accepted       chan struct{}
 	watchdog       *watchdog
-	observedDigest string
+	desired        *control.DesiredState
+	pending        pendingDocument
 	settling       settleState
 }
 
 func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
-	if deps.Control == nil || deps.Store == nil || deps.Runtime == nil || deps.Holds == nil || deps.HostKey == nil {
-		return nil, errors.New("settlement control source, store, runtime, holds and host key are required")
+	if deps.Control == nil || deps.DesiredState == nil || deps.Store == nil || deps.Runtime == nil || deps.Holds == nil || deps.HostKey == nil {
+		return nil, errors.New("settlement control source, desired state, store, runtime, holds and host key are required")
 	}
 	if cfg.MaxUnclaimedFloat == nil || cfg.MaxUnclaimedFloat.Sign() <= 0 {
 		return nil, errors.New("the maximum unclaimed float must be positive")
@@ -80,6 +83,7 @@ func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
 	return &Service{
 		log:            configured.logger.With(slog.String("component", componentName)),
 		control:        deps.Control,
+		desired:        deps.DesiredState,
 		store:          deps.Store,
 		runtime:        deps.Runtime,
 		holds:          deps.Holds,

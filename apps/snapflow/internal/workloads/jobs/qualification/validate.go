@@ -39,8 +39,8 @@ func validate(cfg Config, request Request, now time.Time) error {
 }
 
 func (cfg Config) validate() error {
-	if cfg.Runtime == nil || cfg.LocalRuntimes == nil || cfg.Converger == nil || cfg.Identity == nil {
-		return errors.New("machine qualification runtime, local runtimes, converger and identity are required")
+	if cfg.Runtime == nil || cfg.LocalRuntimes == nil || cfg.Converger == nil || cfg.Identity == nil || cfg.Logger == nil {
+		return errors.New("machine qualification runtime, local runtimes, converger, identity and logger are required")
 	}
 	if err := cfg.Identity.Validate(); err != nil {
 		return fmt.Errorf("validate machine qualification identity: %w", err)

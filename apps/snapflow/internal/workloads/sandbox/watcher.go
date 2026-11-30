@@ -9,85 +9,44 @@ package sandbox
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
+	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
-const (
-	desiredStateReadMargin          = 10 * time.Second
-	desiredStateReadTimeout         = desiredStateWait + desiredStateReadMargin
-	minimumDesiredStateReadInterval = time.Second
-)
+const desiredStateResyncInterval = control.LongPollWait
 
-type rejectedDocumentError struct {
-	cause error
-}
-
-func (failure *rejectedDocumentError) Error() string {
-	return fmt.Sprintf("reject machine desired state: %v", failure.cause)
-}
-
-func (failure *rejectedDocumentError) Unwrap() error { return failure.cause }
-
-func (manager *Manager) watch(ctx context.Context) error {
-	failures := reconnect.DefaultBackoff()
+func (manager *Manager) watch(ctx context.Context) {
+	resync := time.NewTicker(desiredStateResyncInterval)
+	defer resync.Stop()
 	for {
-		startedAt := time.Now()
-		previousDigest := manager.observedDigest
-		err := manager.refresh(ctx)
-		if ctx.Err() != nil {
-			return nil
+		select {
+		case <-ctx.Done():
+			return
+		case <-manager.desired.Changed():
+			manager.accept(ctx, manager.desired.Latest())
+		case <-resync.C:
 		}
-		delay := minimumDesiredStateReadInterval - time.Since(startedAt)
-		var rejected *rejectedDocumentError
-		switch {
-		case err == nil && manager.observedDigest != previousDigest:
-			failures.Reset()
-			delay = 0
-		case err == nil:
-			failures.Reset()
-		case errors.As(err, &rejected):
-			manager.log.WarnContext(ctx, "Rejected machine desired state; keeping the last valid document", "error", err)
-		case apierror.IsPermanent(err):
-			return err
-		default:
-			manager.log.WarnContext(ctx, "Machine desired state refresh failed", "error", err)
-			delay = failures.Next()
-		}
-		if !reconnect.Wait(ctx, delay) {
-			return nil
-		}
+		manager.dispatch(ctx)
 	}
 }
 
-func (manager *Manager) refresh(ctx context.Context) error {
-	readContext, cancel := context.WithTimeout(ctx, desiredStateReadTimeout)
-	defer cancel()
-	response, changed, err := manager.control.FetchDesiredState(readContext, manager.observedDigest)
+func (manager *Manager) accept(ctx context.Context, section *apiclient.MachineSandboxDesiredStateDto) {
+	parsed, err := manager.parse(section.Digest, section.Document, time.Now())
 	if err != nil {
-		return err
+		manager.log.WarnContext(ctx, "Rejected machine desired state; keeping the last valid document", "error", err)
+		return
 	}
-	if changed {
-		manager.observedDigest = response.Digest
-		parsed, err := manager.accept(response.Digest, response.Document, time.Now())
-		if err != nil {
-			return &rejectedDocumentError{cause: err}
-		}
-		manager.current.Store(parsed)
-		manager.snapshots.Apply(parsed.GetRevision(), parsed.GetSnapshots())
-		manager.log.DebugContext(ctx, "Accepted machine desired state", "revision", parsed.GetRevision(), "sandboxes", len(parsed.GetSandboxes()))
-	}
-	manager.dispatch(ctx)
-	return nil
+	manager.current.Store(parsed)
+	manager.snapshots.Apply(parsed.GetRevision(), parsed.GetSnapshots())
+	manager.log.DebugContext(ctx, "Accepted machine desired state", "revision", parsed.GetRevision(), "sandboxes", len(parsed.GetSandboxes()))
 }
 
-func (manager *Manager) accept(digest, encoded string, now time.Time) (*machinev1alpha1.MachineDesiredState, error) {
+func (manager *Manager) parse(digest, encoded string, now time.Time) (*machinev1alpha1.MachineDesiredState, error) {
 	parsed := &machinev1alpha1.MachineDesiredState{}
 	if err := workload.Decode(encoded, parsed); err != nil {
 		return nil, err

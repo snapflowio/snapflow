@@ -70,7 +70,6 @@ type Executor struct {
 	hostInventory          func(context.Context) (*machinev1alpha1.HostInventory, error)
 	inFlightMu             sync.Mutex
 	inFlight               map[string]*execution
-	lease                  leaseTiming
 }
 
 func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies, opts ...Option) (*Executor, error) {
@@ -104,7 +103,6 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies, opts ...Option) 
 		qualificationDirectory: cfg.QualificationDirectory,
 		hostInventory:          deps.HostInventory,
 		inFlight:               make(map[string]*execution),
-		lease:                  defaultLeaseTiming(),
 	}, nil
 }
 

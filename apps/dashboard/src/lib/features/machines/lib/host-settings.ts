@@ -115,6 +115,12 @@ export const DEFAULT_MAINTENANCE_WINDOW_LABEL = formatMaintenanceWindow(
 	DEFAULT_MAINTENANCE_WINDOW
 );
 
+export function maintenanceWindowLabel(settings: MachineHostSettings): string {
+	return formatMaintenanceWindow(
+		settings.maintenanceWindow ?? DEFAULT_MAINTENANCE_WINDOW
+	);
+}
+
 export const DEFAULT_WINDOW_START_LABEL = formatTimeLabel(
 	minutesToClock(DEFAULT_MAINTENANCE_WINDOW.startMinuteUtc)
 );

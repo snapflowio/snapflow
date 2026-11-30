@@ -51,11 +51,11 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 	if err != nil {
 		return err
 	}
-	identity, err := stage(ctx, client, selected)
+	record, err := stage(ctx, client, settings.Channel, selected)
 	if err != nil {
 		return err
 	}
-	if err := activate(identity); err != nil {
+	if err := releases().Activate(record.Digest); err != nil {
 		return err
 	}
 	if err := writeSystemFiles(settings); err != nil {
@@ -76,51 +76,51 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 	if !waitHealthy(ctx) {
 		return errors.New("the edge did not start serving HTTPS; check journalctl -u " + ServiceUnit)
 	}
-	if err := writeState(installedRelease{Channel: settings.Channel, Version: selected.Version, Identity: identity}); err != nil {
+	if err := writeState(installedRelease{Active: record}); err != nil {
 		return err
 	}
-	return prune(identity)
+	return releases().Prune(nil, record.Digest)
 }
 
 func (installer *Installer) Update(ctx context.Context) (bool, error) {
-	state, err := readState()
+	current, err := readState()
 	if err != nil {
 		return false, err
 	}
+	active := current.Active
 	client, err := installer.client()
 	if err != nil {
 		return false, err
 	}
-	selected, err := client.Resolve(ctx, updates.ProductEdge, state.Channel)
+	selected, err := client.Resolve(ctx, updates.ProductEdge, active.Channel)
 	if err != nil {
 		return false, err
 	}
-	if updates.CompareVersions(selected.Version, state.Version) <= 0 {
+	if updates.CompareVersions(selected.Version, active.Version) <= 0 {
 		return false, nil
 	}
-	identity, err := stage(ctx, client, selected)
+	record, err := stage(ctx, client, active.Channel, selected)
 	if err != nil {
 		return false, err
 	}
-	if err := activate(identity); err != nil {
+	if err := releases().Activate(record.Digest); err != nil {
 		return false, err
 	}
 	if err := installer.restart(ctx); err != nil || !waitHealthy(ctx) {
 		return false, errors.Join(
-			fmt.Errorf("edge %s did not come up healthy; rolled back to %s", selected.Version, state.Version),
+			fmt.Errorf("edge %s did not come up healthy; rolled back to %s", selected.Version, active.Version),
 			err,
-			installer.rollback(ctx, state.Identity),
+			installer.rollback(ctx, active.Digest),
 		)
 	}
-	updated := installedRelease{Channel: state.Channel, Version: selected.Version, Identity: identity, Previous: state.Identity}
-	if err := writeState(updated); err != nil {
+	if err := writeState(installedRelease{Active: record, Previous: &active}); err != nil {
 		return false, err
 	}
-	return true, prune(identity, state.Identity)
+	return true, releases().Prune(nil, record.Digest, active.Digest)
 }
 
 func (installer *Installer) Status(ctx context.Context) (Status, error) {
-	state, err := readState()
+	current, err := readState()
 	if err != nil {
 		return Status{}, err
 	}
@@ -128,7 +128,7 @@ func (installer *Installer) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, fmt.Errorf("read the edge service state: %w", err)
 	}
-	return Status{Channel: state.Channel, Version: state.Version, Service: service}, nil
+	return Status{Channel: current.Active.Channel, Version: current.Active.Version, Service: service}, nil
 }
 
 func (installer *Installer) client() (*updates.Client, error) {
@@ -151,7 +151,7 @@ func (installer *Installer) restart(ctx context.Context) error {
 }
 
 func (installer *Installer) rollback(ctx context.Context, identity string) error {
-	if err := activate(identity); err != nil {
+	if err := releases().Activate(identity); err != nil {
 		return err
 	}
 	return installer.restart(ctx)

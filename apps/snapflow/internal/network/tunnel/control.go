@@ -23,17 +23,14 @@ import (
 )
 
 type tunnelControl interface {
-	FetchPlan(context.Context, string) (*apiclient.MachineTunnelPlanDto, bool, error)
 	AcknowledgeBinding(context.Context, plan.Binding, uuid.UUID, *transport.Session) error
 	AcknowledgeTargetPlan(context.Context, plan.Binding) error
 }
 
 const (
-	fetchPlanOperation          = "fetch machine tunnel plan"
 	issueCertificateOperation   = "issue machine tunnel certificate"
 	acknowledgeBindingOperation = "acknowledge machine tunnel binding"
 	acknowledgeTargetOperation  = "acknowledge machine tunnel target plan"
-	entityTagQuote              = `"`
 )
 
 type ControlPlane struct {
@@ -45,30 +42,6 @@ func NewControlPlane(client *control.Client) (*ControlPlane, error) {
 		return nil, errors.New("machine tunnel control-plane client is required")
 	}
 	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) FetchPlan(
-	ctx context.Context,
-	digest string,
-) (*apiclient.MachineTunnelPlanDto, bool, error) {
-	waitSeconds := int(tunnelPlanWait / time.Second)
-	params := &apiclient.GetMachineTunnelPlanParams{WaitSeconds: &waitSeconds}
-	if digest != "" {
-		entityTag := entityTagQuote + digest + entityTagQuote
-		params.IfNoneMatch = &entityTag
-	}
-	response, err := api.client.GetMachineTunnelPlanWithResponse(ctx, params)
-	if err == nil && response.StatusCode() == http.StatusNotModified {
-		return nil, false, nil
-	}
-	if err := apierror.CheckResponse(fetchPlanOperation, response, err); err != nil {
-		return nil, false, control.CheckRemoved(err)
-	}
-	document, err := plan.Decode(response.Body)
-	if err != nil {
-		return nil, false, fmt.Errorf("%s: %w", fetchPlanOperation, err)
-	}
-	return document, true, nil
 }
 
 func (api *ControlPlane) IssueCertificate(

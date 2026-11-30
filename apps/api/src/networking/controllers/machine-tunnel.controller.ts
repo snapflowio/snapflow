@@ -7,39 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	Body,
-	Controller,
-	Get,
-	Headers,
-	HttpCode,
-	HttpStatus,
-	Post,
-	Query,
-	Res,
-} from '@nestjs/common';
-import {
-	ApiHeader,
-	ApiOperation,
-	ApiQuery,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
-import type { Response } from 'express';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
-import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
-import {
-	CONTROL_DOCUMENT_WAIT_QUERY,
-	sendControlDocument,
-} from '../../infra/control-wake/utils/control-document-long-poll.util';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
-import { NETWORK_WAKE_TOPIC } from '../constants/networking.constants';
 import {
 	IssueMachineTunnelCertificateDto,
 	MachineTunnelCertificateDto,
@@ -50,12 +27,8 @@ import {
 	MachineTunnelTargetPlanAcknowledgementDto,
 	MachineTunnelTargetPlanAcknowledgementResponseDto,
 } from '../dto/machine-tunnel-observation.dto';
-import { MachineTunnelPlanDto } from '../dto/machine-tunnel-plan.dto';
 import { MachineTunnelCertificateService } from '../services/machine-tunnel/machine-tunnel-certificate.service';
 import { MachineTunnelObservationService } from '../services/machine-tunnel/machine-tunnel-observation.service';
-import { MachineTunnelPlanService } from '../services/machine-tunnel/machine-tunnel-plan.service';
-
-const IF_NONE_MATCH_HEADER = 'if-none-match';
 
 @Controller('machines/tunnels')
 @ApiTags(OpenApiTag.MACHINE_TUNNEL_CONTROL)
@@ -63,10 +36,8 @@ const IF_NONE_MATCH_HEADER = 'if-none-match';
 @SessionGuarded(MachineSessionGuard)
 export class MachineTunnelController {
 	constructor(
-		private readonly plans: MachineTunnelPlanService,
 		private readonly observations: MachineTunnelObservationService,
-		private readonly certificates: MachineTunnelCertificateService,
-		private readonly wakes: ControlWakeService
+		private readonly certificates: MachineTunnelCertificateService
 	) {}
 
 	@Post('certificates')
@@ -129,45 +100,5 @@ export class MachineTunnelController {
 			session,
 			input
 		);
-	}
-
-	@Get('plan')
-	@ApiHeader({
-		name: 'If-None-Match',
-		description: 'Previously installed tunnel-plan digest',
-		required: false,
-	})
-	@ApiOperation({
-		summary: 'Read the complete immutable machine tunnel plan',
-		operationId: 'getMachineTunnelPlan',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineTunnelPlanDto })
-	@ApiResponse({
-		status: HttpStatus.NOT_MODIFIED,
-		description: 'Tunnel plan is unchanged',
-	})
-	@ApiResponse({
-		status: HttpStatus.SERVICE_UNAVAILABLE,
-		description: 'The API is shutting down; retry after the advertised delay',
-	})
-	@ApiQuery(CONTROL_DOCUMENT_WAIT_QUERY)
-	getPlan(
-		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@ActiveMachineSession() session: MachineSession,
-		@Headers(IF_NONE_MATCH_HEADER) ifNoneMatch: string | undefined,
-		@Query(CONTROL_DOCUMENT_WAIT_QUERY.name)
-		requestedWaitSeconds: string | undefined,
-		@Res() response: Response
-	): Promise<void> {
-		return sendControlDocument(response, {
-			wakes: this.wakes,
-			topic: NETWORK_WAKE_TOPIC.MACHINE_TUNNEL_PLAN,
-			subjectId: machineContext.machineId,
-			ifNoneMatch,
-			requestedWaitSeconds,
-			unavailableMessage:
-				'Machine tunnel plan polling is temporarily unavailable',
-			build: () => this.plans.build(machineContext.machineId, session),
-		});
 	}
 }

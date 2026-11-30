@@ -16,7 +16,7 @@ const (
 	FlagName           = "machine name shown in the dashboard; defaults to the hostname"
 	FlagChannel        = "release channel to install: stable or beta; defaults to stable"
 	FlagUpdateChannel  = "release channel to follow: stable or beta; defaults to the installed release's channel"
-	FlagScheduled      = "apply only inside the machine's maintenance window, as the update timer does"
+	FlagScheduled      = "apply only when the control plane allows it, as the update timer does"
 	FlagPurge          = "also erase the machine's identity, keys and workloads"
 	FlagSamples        = "benchmark sample count from 5 through 100"
 	FlagBenchmark      = "also measure release verification, storage and API latency"

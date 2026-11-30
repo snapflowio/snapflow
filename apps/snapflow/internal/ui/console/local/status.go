@@ -96,14 +96,14 @@ func (result *StatusResult) inspectRegistration(ctx context.Context, cfg *config
 }
 
 func (result *StatusResult) inspectRelease(cfg *config.Config) {
-	journal, err := install.InspectJournal(cfg.Profile.ReleaseStateRoot)
+	current, err := install.InspectState(cfg.Profile)
 	if err != nil {
 		result.Release.VerificationError = err.Error()
 		result.fail(err)
 		return
 	}
-	result.Release.Active = journal.Active
-	result.Release.Previous = journal.Previous
+	result.Release.Active = current.Active
+	result.Release.Previous = current.Previous
 	verified, verifyErr := release.LoadActive(cfg.Profile.InstallationRoot, true)
 	if verifyErr != nil {
 		result.Release.VerificationError = verifyErr.Error()

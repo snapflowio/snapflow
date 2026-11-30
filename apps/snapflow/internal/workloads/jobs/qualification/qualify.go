@@ -44,6 +44,7 @@ type Config struct {
 	SessionGeneration int
 	ReleaseDigest     string
 	WorkDirectory     string
+	Logger            *slog.Logger
 }
 
 type checkResult struct {
@@ -78,8 +79,7 @@ type Evidence struct {
 	Signature string          `json:"signature"`
 }
 
-func Run(ctx context.Context, cfg Config, payload string, opts ...Option) (Evidence, error) {
-	logger := newOptions(opts).logger
+func Run(ctx context.Context, cfg Config, payload string) (Evidence, error) {
 	request, err := decodeRequest(payload)
 	if err != nil {
 		return Evidence{}, err
@@ -99,7 +99,7 @@ func Run(ctx context.Context, cfg Config, payload string, opts ...Option) (Evide
 		checkErr := executeCheck(qualificationContext, cfg, request, checkID, metrics)
 		if checkErr != nil {
 			advice := guidance(checkID)
-			logger.ErrorContext(ctx, "Machine qualification check failed",
+			cfg.Logger.ErrorContext(ctx, "Machine qualification check failed",
 				slog.String("check_id", checkID), slog.String("requirement", advice.requirement),
 				slog.Any("error", checkErr), slog.String("fix", advice.fix),
 				slog.String("challenge_id", request.ChallengeID))

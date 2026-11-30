@@ -24,9 +24,9 @@ import { AdminMachineController } from './controllers/admin-machine.controller';
 import { MachineController } from './controllers/machine.controller';
 import { MachineEnrollmentController } from './controllers/machine-enrollment.controller';
 import { MachineEnrollmentKeyController } from './controllers/machine-enrollment-key.controller';
-import { MachineHostSettingsController } from './controllers/machine-host-settings.controller';
 import { MachineReportController } from './controllers/machine-report.controller';
 import { MachineSessionController } from './controllers/machine-session.controller';
+import { MachineUpdateController } from './controllers/machine-update.controller';
 import { Machine } from './entities/machine.entity';
 import { MachineAssessment } from './entities/machine-assessment.entity';
 import { MachineHealthGap } from './entities/machine-health-gap.entity';
@@ -70,6 +70,7 @@ import { MachineReliabilityService } from './services/qualification/machine-reli
 import { MachineReliabilityRetentionService } from './services/qualification/machine-reliability-retention.service';
 import { MachineHostReportService } from './services/reports/machine-host-report.service';
 import { MachineTrafficService } from './services/reports/machine-traffic.service';
+import { MachineUpdateDecisionService } from './services/updates/machine-update-decision.service';
 import { MachineUsageService } from './services/usage/machine-usage.service';
 
 @Module({
@@ -104,7 +105,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineEnrollmentKeyController,
 		MachineEnrollmentController,
 		MachineReportController,
-		MachineHostSettingsController,
+		MachineUpdateController,
 		MachineController,
 		MachineSessionController,
 		AdminMachineController,
@@ -141,6 +142,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineSnapshotCredentialsService,
 		MachineSnapshotTargetService,
 		MachineTrustService,
+		MachineUpdateDecisionService,
 		MachineUsageService,
 	],
 	exports: [
@@ -153,6 +155,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineHealthService,
 		MachineJobNotificationService,
 		MachineDirectoryService,
+		MachineHostSettingsService,
 		MachinePlatformObservationService,
 		MachineQualificationAppraisalService,
 		MachineQualificationService,

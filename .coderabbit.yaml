@@ -77,7 +77,6 @@ reviews:
     - "!libs/contracts/src/generated/**"
     - "!libs/contracts-go/escrow/*.gen.go"
     - "!apps/guest/internal/toolbox/docs/**"
-    - "!apps/snapflow/internal/agent/localapi/docs/**"
     - "!apps/api/src/migrations/snapflow.json"
     - "!.tmp/**"
   path_instructions:

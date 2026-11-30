@@ -11,7 +11,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
@@ -20,6 +19,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
 	"github.com/snapflowio/snapflow/internal/ui/console/update"
 	"github.com/snapflowio/snapflow/internal/ui/console/view"
+	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/spf13/cobra"
 )
 
@@ -28,11 +28,6 @@ type updateOptions struct {
 	channel   string
 	json      bool
 	scheduled bool
-}
-
-type updateSkipped struct {
-	MaintenanceWindow string `json:"maintenanceWindow"`
-	Skipped           bool   `json:"skipped"`
 }
 
 func newUpdateCommand(application *App) *cobra.Command {
@@ -61,7 +56,7 @@ func runUpdate(
 		return err
 	}
 	if options.scheduled {
-		if skipped, err := skipOutsideWindow(console, profile, options.json); skipped || err != nil {
+		if skipped, err := skipUnlessAllowed(ctx, console, profile, options.json); skipped || err != nil {
 			return err
 		}
 	}
@@ -94,18 +89,22 @@ func runUpdate(
 	return nil
 }
 
-func skipOutsideWindow(console *cli.Console, profile config.ProfileName, asJSON bool) (bool, error) {
-	open, window, err := local.MaintenanceWindowOpen(profile, time.Now())
+func skipUnlessAllowed(ctx context.Context, console *cli.Console, profile config.ProfileName, asJSON bool) (bool, error) {
+	decision, err := local.UpdateDecision(ctx, profile)
 	if err != nil {
 		return false, maintenanceError(err)
 	}
-	if open {
+	if decision.UpdateNow {
 		return false, nil
 	}
 	if asJSON {
-		return true, writeJSON(console.Out, updateSkipped{MaintenanceWindow: window.String(), Skipped: true})
+		return true, writeJSON(console.Out, decision)
 	}
-	fmt.Fprintln(console.Out, view.Row(text.UpdateOutsideWindow, window.String()))
+	detail := text.UpdateRolloutBusy
+	if decision.Reason == apiclient.MachineUpdateDecisionReasonOutsideWindow {
+		detail = text.UpdateOutsideWindow(decision.MaintenanceWindow.StartMinuteUtc, decision.MaintenanceWindow.DurationMinutes)
+	}
+	fmt.Fprintln(console.Out, view.Row(text.UpdateDeferred, detail))
 	return true, nil
 }
 

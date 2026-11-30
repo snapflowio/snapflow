@@ -7,10 +7,13 @@
 
 package console
 
+import "github.com/spf13/cobra"
+
 const defaultVersion = "v0.0.0-dev"
 
 type options struct {
-	version string
+	version  string
+	commands []*cobra.Command
 }
 
 type Option func(*options)
@@ -18,6 +21,12 @@ type Option func(*options)
 func WithVersion(version string) Option {
 	return func(configured *options) {
 		configured.version = version
+	}
+}
+
+func WithCommands(commands ...*cobra.Command) Option {
+	return func(configured *options) {
+		configured.commands = append(configured.commands, commands...)
 	}
 }
 

@@ -15,8 +15,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/abuse"
 	"github.com/snapflowio/snapflow/internal/agent/inventory"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
-	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/network/tunnel"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -34,20 +32,6 @@ type Runtime interface {
 }
 
 type HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
-
-type ServiceRetirer func(context.Context, config.ProfileName) error
-
-type platform struct {
-	retire   ServiceRetirer
-	notifier systemd.Notifier
-}
-
-func hostPlatform() platform {
-	return platform{
-		retire:   disableServices(systemd.Bus{}),
-		notifier: systemd.SocketNotifier{},
-	}
-}
 
 func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error) {
 	return release.LoadActive(installationRoot, true)

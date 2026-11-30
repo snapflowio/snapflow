@@ -27,55 +27,53 @@ func (daemon *Daemon) run(ctx context.Context) error {
 		return daemon.startupFailed(ctx, err)
 	}
 	dataplaneContext, stopDataplane := context.WithCancel(context.WithoutCancel(ctx))
-	dataplane := newStage(dataplaneContext, stopDataplane)
+	defer stopDataplane()
 	preparationContext, cancelPreparation := context.WithTimeout(ctx, daemon.cfg.Runtime.PreparationTimeout)
 	defer cancelPreparation()
 	daemon.notify(systemd.ExtendTimeout(daemon.cfg.Runtime.PreparationTimeout + startupFailureGrace))
 	prepared, err := daemon.assemble(preparationContext, dataplaneContext, ready)
 	if err != nil {
-		return daemon.abortStartup(ctx, dataplane, err)
+		stopDataplane()
+		return daemon.startupFailed(ctx, err)
 	}
-	dataplane.start(prepared.dataplane)
+	dataplane := startStage(dataplaneContext, prepared.dataplane)
 	if err := prepared.health.ReportReady(preparationContext); err != nil {
 		return daemon.abortStartup(ctx, dataplane, phaseError(PhasePublishReady, err))
 	}
 	cancelPreparation()
 	daemon.notify(systemd.Status(servingStatus))
-	intake := newStage(context.WithCancel(dataplaneContext))
-	intake.start(prepared.intake)
-	signaled := daemon.supervise(ctx, dataplane, intake, prepared.runtime)
+	intake := startStage(dataplaneContext, prepared.intake)
+	daemon.supervise(ctx, dataplane, intake, prepared.runtime)
 	daemon.notifyStopping()
-	return daemon.drained(ctx, daemon.drain(ctx, dataplane, intake), signaled)
+	return daemon.drained(ctx, daemon.drain(ctx, dataplane, intake))
 }
 
-func (daemon *Daemon) drained(ctx context.Context, failure error, signaled bool) error {
+func (daemon *Daemon) drained(ctx context.Context, failure error) error {
 	switch {
 	case errors.Is(failure, control.ErrMachineRemoved):
 		daemon.retire(ctx)
-		return failure
+	case errors.Is(failure, control.ErrRestartRequired):
+		daemon.logger.Info("Restarting the Snapflow service to apply new settings", "reason", failure)
 	case failure != nil:
 		daemon.logger.Error("Snapflow service ended", "error", failure)
-		return failure
+	default:
+		daemon.logger.Info("Shutdown complete")
 	}
-	daemon.logger.Info("Shutdown complete")
-	if signaled {
-		return nil
-	}
-	return ErrStopped
+	return failure
 }
 
-func (daemon *Daemon) supervise(ctx context.Context, dataplane, intake *stage, probe healthProbe) bool {
+func (daemon *Daemon) supervise(ctx context.Context, dataplane, intake *stage, probe healthProbe) {
 	dog := daemon.startWatchdog()
 	defer dog.stop()
 	for {
 		select {
 		case <-ctx.Done():
 			daemon.logger.Info("Signal received, shutting down")
-			return true
+			return
 		case <-dataplane.Done():
-			return false
+			return
 		case <-intake.Done():
-			return false
+			return
 		case <-dog.ticks():
 			daemon.ping(ctx, dog, probe)
 		}

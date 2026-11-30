@@ -15,7 +15,7 @@ import (
 
 const (
 	Binary = "snapflow"
-	Daemon = "snapflowd"
+	Daemon = "daemon"
 )
 
 const (

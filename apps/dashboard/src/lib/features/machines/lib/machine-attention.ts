@@ -16,6 +16,7 @@ import {
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import type { NoticeTone } from '#lib/components/ui/notice.svelte';
 import { pluralize, sentenceCase } from '#lib/utils/text.ts';
+import { maintenanceWindowLabel } from './host-settings.ts';
 import { failedDiagnostics } from './machine-health.ts';
 
 export const MachineAttentionKind = {
@@ -111,7 +112,7 @@ function update(machine: Machine): MachineAttention | null {
 		kind: MachineAttentionKind.Update,
 		tone: 'info',
 		title: `Update ${status.candidate.version} is staged`,
-		info: `It installs in the maintenance window, ${status.maintenanceWindow}.`,
+		info: `It installs in the maintenance window, ${maintenanceWindowLabel(machine.hostSettings)}.`,
 	};
 }
 

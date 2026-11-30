@@ -17,16 +17,16 @@ type MachineMetrics struct {
 	CurrentAllocatedDiskGiB      float64 `json:"currentAllocatedDiskGiB"`
 	CurrentSnapshotCount         int     `json:"currentSnapshotCount"`
 	CurrentStartedSandboxes      int64   `json:"currentStartedSandboxes"`
-} //	@name	MachineMetrics
+}
 
 type MachineServiceInfo struct {
-	ServiceName string  `json:"serviceName" validate:"required"`
-	Healthy     bool    `json:"healthy" validate:"required"`
+	ServiceName string  `json:"serviceName"`
+	Healthy     bool    `json:"healthy"`
 	ErrorReason *string `json:"errorReason,omitempty"`
-} //	@name	MachineServiceInfo
+}
 
-type MachineInfoResponseDTO struct {
+type MachineInfoResponse struct {
 	ServiceHealth []*MachineServiceInfo `json:"serviceHealth,omitempty"`
 	Metrics       *MachineMetrics       `json:"metrics,omitempty"`
 	AppVersion    string                `json:"appVersion"`
-} //	@name	MachineInfoResponseDTO
+}

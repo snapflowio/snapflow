@@ -109,7 +109,7 @@ func Open(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 		MachineReleaseVersion:   manifest.Version,
 		MachineReleaseDigest:    cfg.Release.BundleDigest,
 		ControlProtocolVersion:  manifest.Guest.ControlProtocolVersion,
-		MachineIdentity:         manifest.FileIdentity(release.RoleSnapflowd),
+		MachineIdentity:         manifest.FileIdentity(release.RoleSnapflow),
 		FirecrackerIdentity:     manifest.FileIdentity(release.RoleFirecracker),
 		CloudHypervisorIdentity: manifest.FileIdentity(release.RoleCloudHypervisor),
 		GuestPlatforms:          []string{platform},

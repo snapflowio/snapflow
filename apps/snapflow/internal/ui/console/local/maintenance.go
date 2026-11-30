@@ -12,13 +12,19 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"time"
 
+	"github.com/google/uuid"
+	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/install"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/console/update"
+	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
+
+const updateDecisionRequest = "ask the control plane whether this machine may update now"
 
 var ErrDevelopmentMaintenance = errors.New("the development profile is updated with Moon tasks")
 
@@ -37,16 +43,36 @@ type MaintenanceConfig struct {
 	Log               io.Writer
 }
 
-func MaintenanceWindowOpen(profileName config.ProfileName, at time.Time) (bool, install.MaintenanceWindow, error) {
-	profile, err := maintenanceProfile(profileName)
-	if err != nil {
-		return false, install.MaintenanceWindow{}, err
+func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apiclient.MachineUpdateDecision, error) {
+	if _, err := maintenanceProfile(profileName); err != nil {
+		return nil, err
 	}
-	window, err := install.EffectiveMaintenanceWindow(profile)
+	configuration, err := config.Load(profileName)
 	if err != nil {
-		return false, install.MaintenanceWindow{}, err
+		return nil, fmt.Errorf("load Snapflow configuration: %w", err)
 	}
-	return window.Contains(at), window, nil
+	identity, err := state.LoadIdentity(ctx, configuration.Machine.StateDirectory)
+	if err != nil {
+		return nil, err
+	}
+	client, err := control.NewForIdentity(identity)
+	if err != nil {
+		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
+	}
+	machineID, err := uuid.Parse(identity.MachineID)
+	if err != nil {
+		return nil, fmt.Errorf("parse machine ID: %w", err)
+	}
+	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
+	defer cancel()
+	response, err := client.GetMachineUpdateDecisionWithResponse(
+		requestContext, &apiclient.GetMachineUpdateDecisionParams{MachineId: machineID},
+	)
+	decision, err := apierror.Decode(updateDecisionRequest, response, err, (*apiclient.GetMachineUpdateDecisionResult).GetJSON200)
+	if err != nil {
+		return nil, control.CheckRemoved(err)
+	}
+	return decision, nil
 }
 
 func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested updates.Channel) (UpdateCheck, error) {
@@ -71,12 +97,12 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
 	}
 	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true}
-	journal, err := install.InspectJournal(profile.ReleaseStateRoot)
+	current, err := install.InspectState(profile)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("inspect the installed release: %w", err)
 	}
-	if journal.Active != nil {
-		check.InstalledVersion = journal.Active.Version
+	if current.Active != nil {
+		check.InstalledVersion = current.Active.Version
 		check.UpdateAvailable = updates.CompareVersions(check.AvailableVersion, check.InstalledVersion) > 0
 	}
 	return check, nil
@@ -105,7 +131,7 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 	return update.Config{
 		Profile: profile, Channel: cfg.Channel, StateDirectory: configuration.Machine.StateDirectory,
 		WorkloadDataDirectory: configuration.Runtime.DataDirectory, ReleaseFilesInUse: cfg.ReleaseFilesInUse,
-		Service: cfg.Service, Stdout: cfg.Log, Stderr: cfg.Log,
+		Service: cfg.Service, Stderr: cfg.Log,
 		SystemFiles: func(ctx context.Context) error {
 			return SyncActiveSystemFiles(ctx, profile, cfg.Service.commands, cfg.Log)
 		},

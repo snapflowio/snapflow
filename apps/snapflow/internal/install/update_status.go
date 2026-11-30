@@ -8,24 +8,13 @@
 package install
 
 import (
-	"errors"
-	"fmt"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/state"
 )
 
-const (
-	updateStatusSchema        = "snapflow.machine-update-status.v1"
-	updateStatusFilename      = "update-status.json"
-	maximumUpdateStatusBytes  = 1024 * 1024
-	updateStatusDirectoryMode = 0o700
-	updateStatusFileMode      = 0o600
-	maximumFailureRunes       = 2048
-)
+const maximumFailureRunes = 2048
 
 type UpdatePhase string
 
@@ -38,72 +27,67 @@ const (
 	UpdatePhaseFailed     UpdatePhase = "failed"
 )
 
+type UpdateAttempt struct {
+	Phase       UpdatePhase    `json:"phase"`
+	Candidate   *ReleaseRecord `json:"candidate,omitempty"`
+	LastFailure string         `json:"lastFailure,omitempty"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
+}
+
 type UpdateStatus struct {
-	Schema            string             `json:"schema"`
-	Profile           config.ProfileName `json:"profile"`
-	Channel           string             `json:"channel"`
-	MaintenanceWindow string             `json:"maintenanceWindow"`
-	Phase             UpdatePhase        `json:"phase"`
-	Candidate         *ReleaseRecord     `json:"candidate,omitempty"`
-	Active            *ReleaseRecord     `json:"active,omitempty"`
-	Previous          *ReleaseRecord     `json:"previous,omitempty"`
-	LastFailure       string             `json:"lastFailure,omitempty"`
-	UpdatedAt         time.Time          `json:"updatedAt"`
+	Channel     string         `json:"channel"`
+	Phase       UpdatePhase    `json:"phase"`
+	Candidate   *ReleaseRecord `json:"candidate,omitempty"`
+	Active      *ReleaseRecord `json:"active,omitempty"`
+	Previous    *ReleaseRecord `json:"previous,omitempty"`
+	LastFailure string         `json:"lastFailure,omitempty"`
+	UpdatedAt   time.Time      `json:"updatedAt"`
 }
 
-func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
-	var status UpdateStatus
-	path := filepath.Join(profile.ReleaseStateRoot, updateStatusFilename)
-	found, err := state.ReadJSONFile(path, maximumUpdateStatusBytes, &status)
-	if err != nil {
-		return UpdateStatus{}, fmt.Errorf("load Snapflow update status: %w", err)
-	}
-	if !found {
-		return releaseUpdateStatus(profile, UpdatePhaseIdle, nil, "")
-	}
-	if status.Schema != updateStatusSchema || status.Profile != profile.Name {
-		return UpdateStatus{}, errors.New("the Snapflow update status does not belong to the selected profile")
-	}
-	return status, nil
-}
-
-func SaveUpdateStatus(profile config.Profile, phase UpdatePhase, candidate *ReleaseRecord, failure string) error {
-	failure = strings.TrimSpace(failure)
-	failureRunes := []rune(failure)
-	if len(failureRunes) > maximumFailureRunes {
-		failure = string(failureRunes[:maximumFailureRunes])
-	}
-	status, err := releaseUpdateStatus(profile, phase, candidate, failure)
+func RecordUpdate(profile config.Profile, phase UpdatePhase, candidate *ReleaseRecord, failure string) error {
+	manager, err := New(ProfileConfig(profile))
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(profile.ReleaseStateRoot, updateStatusFilename)
-	if err := state.WriteJSONFile(path, status, updateStatusDirectoryMode, updateStatusFileMode); err != nil {
-		return fmt.Errorf("save Snapflow update status: %w", err)
-	}
-	return nil
+	return manager.locked(func() error {
+		current, err := manager.load()
+		if err != nil {
+			return err
+		}
+		current.Update = UpdateAttempt{
+			Phase: phase, Candidate: candidate, LastFailure: truncateFailure(failure), UpdatedAt: time.Now().UTC(),
+		}
+		return manager.save(current)
+	})
 }
 
-func releaseUpdateStatus(profile config.Profile, phase UpdatePhase, candidate *ReleaseRecord, failure string) (UpdateStatus, error) {
-	journal, err := InspectJournal(profile.ReleaseStateRoot)
+func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
+	current, err := InspectState(profile)
 	if err != nil {
 		return UpdateStatus{}, err
 	}
-	window, err := EffectiveMaintenanceWindow(profile)
-	if err != nil {
-		return UpdateStatus{}, err
+	attempt := current.Update
+	if attempt.Phase == "" {
+		attempt = UpdateAttempt{Phase: UpdatePhaseIdle, UpdatedAt: time.Now().UTC()}
 	}
 	channel := profile.Channel
 	switch {
-	case candidate != nil:
-		channel = candidate.Channel
-	case journal.Active != nil:
-		channel = journal.Active.Channel
+	case attempt.Candidate != nil:
+		channel = attempt.Candidate.Channel
+	case current.Active != nil:
+		channel = current.Active.Channel
 	}
 	return UpdateStatus{
-		Schema: updateStatusSchema, Profile: profile.Name, Channel: string(channel),
-		MaintenanceWindow: window.String(), Phase: phase, Candidate: candidate,
-		Active: journal.Active, Previous: journal.Previous,
-		LastFailure: failure, UpdatedAt: time.Now().UTC(),
+		Channel: string(channel), Phase: attempt.Phase,
+		Candidate: attempt.Candidate, Active: current.Active, Previous: current.Previous,
+		LastFailure: attempt.LastFailure, UpdatedAt: attempt.UpdatedAt,
 	}, nil
+}
+
+func truncateFailure(failure string) string {
+	runes := []rune(strings.TrimSpace(failure))
+	if len(runes) > maximumFailureRunes {
+		runes = runes[:maximumFailureRunes]
+	}
+	return string(runes)
 }

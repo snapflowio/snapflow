@@ -14,76 +14,50 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
+	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
-func (manager *Manager) refreshUntilAccepted(
+func (manager *Manager) acceptFirstPlan(
 	preparationContext context.Context,
 	lifecycleContext context.Context,
 ) error {
 	failures := reconnect.DefaultBackoff()
 	for {
-		err := manager.refresh(preparationContext, lifecycleContext)
-		if err == nil || permanentControlError(err) {
+		err := manager.desired.Refresh(preparationContext)
+		if err == nil {
+			document, changed := manager.desired.TunnelPlan.Next()
+			if !changed {
+				continue
+			}
+			if err = manager.apply(preparationContext, lifecycleContext, document); err == nil {
+				return nil
+			}
+		}
+		if permanentControlError(err) {
 			return err
 		}
-		manager.log.WarnContext(preparationContext, "Machine tunnel plan read failed during startup; retrying", "error", err)
+		manager.log.WarnContext(preparationContext, "Machine tunnel plan was not accepted during startup; retrying", "error", err)
 		if !reconnect.Wait(preparationContext, failures.Next()) {
 			return errors.Join(err, preparationContext.Err())
 		}
 	}
 }
 
-func (manager *Manager) watchPlans(ctx context.Context) error {
-	failures := reconnect.DefaultBackoff()
-	for {
-		startedAt := time.Now()
-		err := manager.refresh(ctx, ctx)
-		if ctx.Err() != nil {
-			return nil
-		}
-		delay := minimumTunnelPlanReadInterval - time.Since(startedAt)
-		var rejected *rejectedPlanError
-		switch {
-		case err == nil:
-			failures.Reset()
-		case errors.As(err, &rejected):
-			manager.log.WarnContext(ctx, "Rejected machine tunnel plan; retained last-known-good plan", "error", err)
-		case permanentControlError(err):
-			return err
-		default:
-			manager.log.WarnContext(ctx, "Machine tunnel plan refresh failed", "error", err)
-			delay = failures.Next()
-		}
-		if !reconnect.Wait(ctx, delay) {
-			return nil
-		}
+func (manager *Manager) follow(ctx context.Context) {
+	if err := manager.apply(ctx, ctx, manager.desired.TunnelPlan.Latest()); err != nil {
+		manager.log.WarnContext(ctx, "Machine tunnel plan was not accepted; retained last-known-good plan", "error", err)
 	}
 }
 
-func (manager *Manager) refresh(
+func (manager *Manager) apply(
 	requestContext context.Context,
 	tunnelContext context.Context,
+	document *apiclient.MachineTunnelPlanDto,
 ) error {
-	current := manager.current.Load()
-	if current != nil && manager.acknowledgementPending {
-		if err := manager.acknowledge(requestContext, *current); err != nil {
-			return err
-		}
-	}
-	controlContext, cancel := context.WithTimeout(requestContext, tunnelPlanReadTimeout)
-	document, changed, err := manager.control.FetchPlan(controlContext, manager.observedDigest)
-	cancel()
-	if err != nil {
-		return err
-	}
-	if !changed {
-		return nil
-	}
-	manager.observedDigest = document.Digest
 	tunnelPlan, err := plan.Parse(document, manager.machineID, manager.credentials.Generation, time.Now())
 	if err != nil {
-		return &rejectedPlanError{cause: err}
+		return fmt.Errorf("validate machine tunnel plan: %w", err)
 	}
 	if err := manager.install(tunnelContext, tunnelPlan); err != nil {
 		return err
@@ -95,15 +69,15 @@ func (manager *Manager) refresh(
 	return nil
 }
 
-type rejectedPlanError struct {
-	cause error
+func (manager *Manager) retryAcknowledgement(ctx context.Context) {
+	current := manager.current.Load()
+	if current == nil || !manager.acknowledgementPending {
+		return
+	}
+	if err := manager.acknowledge(ctx, *current); err != nil {
+		manager.log.WarnContext(ctx, "Machine tunnel plan acknowledgement failed; retrying", "error", err)
+	}
 }
-
-func (failure *rejectedPlanError) Error() string {
-	return fmt.Sprintf("validate machine tunnel plan: %v", failure.cause)
-}
-
-func (failure *rejectedPlanError) Unwrap() error { return failure.cause }
 
 func (manager *Manager) acknowledge(ctx context.Context, tunnelPlan plan.Plan) error {
 	err := manager.acknowledgeTargetPlans(ctx, tunnelPlan)

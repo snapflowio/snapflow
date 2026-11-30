@@ -15,7 +15,7 @@ import { MACHINE_OBSERVED_STATUS_LIMITS } from '../constants/machine-desired-sta
 const MINIMUM_ASSIGNMENT_GENERATION = 1;
 const MINIMUM_SPEC_GENERATION = 1;
 
-export class MachineDesiredStateDocumentDto {
+export class MachineSandboxDesiredStateDto {
 	@ApiProperty({
 		description: 'Lowercase hexadecimal SHA-256 of the document',
 	})

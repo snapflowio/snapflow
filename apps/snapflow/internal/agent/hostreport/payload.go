@@ -27,7 +27,7 @@ func apiDiagnosticStatuses() map[doctor.CheckStatus]apiclient.MachineDiagnosticS
 	}
 }
 
-func DiagnosticsReport(diagnosis doctor.Diagnosis, checkedAt time.Time) (apiclient.MachineDiagnostics, error) {
+func diagnosticsReport(diagnosis doctor.Diagnosis, checkedAt time.Time) (apiclient.MachineDiagnostics, error) {
 	statuses := apiDiagnosticStatuses()
 	checks := make([]apiclient.MachineDiagnosticCheck, 0, len(diagnosis.Checks))
 	for _, check := range diagnosis.Checks {
@@ -47,7 +47,7 @@ func DiagnosticsReport(diagnosis doctor.Diagnosis, checkedAt time.Time) (apiclie
 	return apiclient.MachineDiagnostics{Ready: diagnosis.Ready, Checks: checks, CheckedAt: checkedAt.UTC()}, nil
 }
 
-func PaymentHoldsReport(holds []state.SandboxPaymentHold, observedAt time.Time) (apiclient.MachinePaymentHolds, error) {
+func paymentHoldsReport(holds []state.SandboxPaymentHold, observedAt time.Time) (apiclient.MachinePaymentHolds, error) {
 	reported := make([]apiclient.MachinePaymentHold, 0, len(holds))
 	for _, hold := range holds {
 		reason := apiclient.MachinePaymentHoldReason(hold.Reason)
@@ -65,7 +65,7 @@ func PaymentHoldsReport(holds []state.SandboxPaymentHold, observedAt time.Time) 
 	return apiclient.MachinePaymentHolds{Holds: reported, ObservedAt: observedAt.UTC()}, nil
 }
 
-func BenchmarkReport(report doctor.BenchmarkReport) apiclient.MachineLocalBenchmark {
+func benchmarkReport(report doctor.BenchmarkReport) apiclient.MachineLocalBenchmark {
 	return apiclient.MachineLocalBenchmark{
 		Schema:                     report.Schema,
 		RecordedAt:                 report.RecordedAt.UTC(),

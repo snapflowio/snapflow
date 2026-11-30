@@ -54,7 +54,6 @@ export interface MachineReleaseSummary {
 
 export interface MachineUpdateStatus {
 	channel: string;
-	maintenanceWindow: string;
 	phase: MachineUpdatePhase;
 	candidate?: MachineReleaseSummary;
 	active?: MachineReleaseSummary;

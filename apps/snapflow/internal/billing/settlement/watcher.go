@@ -15,20 +15,16 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
-	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
-	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
-	documentSchemaVersion       = 1
-	documentReadMargin          = 10 * time.Second
-	documentReadTimeout         = documentWait + documentReadMargin
-	minimumDocumentReadInterval = time.Second
-	escrowRecheckInterval       = time.Minute
+	documentSchemaVersion = 1
+	settleCheckInterval   = 5 * time.Second
+	escrowRecheckInterval = time.Minute
 )
 
 type acceptedDocument struct {
@@ -36,6 +32,11 @@ type acceptedDocument struct {
 	domain    escrowhash.Domain
 	markupBps uint16
 	credited  *big.Int
+}
+
+type pendingDocument struct {
+	document *apiclient.MachineSettlementDocument
+	retryAt  time.Time
 }
 
 type rejectedDocumentError struct {
@@ -48,62 +49,57 @@ func (failure *rejectedDocumentError) Error() string {
 
 func (failure *rejectedDocumentError) Unwrap() error { return failure.cause }
 
-func (failure *rejectedDocumentError) retryDelay(delay time.Duration) time.Duration {
-	if errors.Is(failure.cause, errEscrowUnapproved) {
-		return escrowRecheckInterval
-	}
-	return delay
-}
-
 func (service *Service) watch(ctx context.Context) error {
-	failures := reconnect.DefaultBackoff()
+	ticker := time.NewTicker(settleCheckInterval)
+	defer ticker.Stop()
 	for {
-		startedAt := time.Now()
-		err := service.refresh(ctx)
-		if ctx.Err() != nil {
-			return nil
+		select {
+		case <-ctx.Done():
+			return service.stopWatching(ctx)
+		case <-service.desired.Removed():
+			return service.stopWatching(ctx)
+		case <-service.desired.Settlement.Changed():
+			service.pending = pendingDocument{document: service.desired.Settlement.Latest()}
+		case <-ticker.C:
 		}
-		if errors.Is(err, control.ErrMachineRemoved) {
-			service.reportUnsettledOnRemoval(ctx)
-			return err
-		}
+		service.mergePending(ctx)
 		service.settleWhenDue(ctx)
-		delay := minimumDocumentReadInterval - time.Since(startedAt)
-		var rejected *rejectedDocumentError
-		switch {
-		case err == nil:
-			failures.Reset()
-		case errors.As(err, &rejected):
-			service.log.WarnContext(ctx, "Rejected machine settlement document; keeping the accepted vouchers", "error", err)
-			delay = rejected.retryDelay(delay)
-		case apierror.IsPermanent(err):
-			return err
-		default:
-			service.log.WarnContext(ctx, "Machine settlement refresh failed", "error", err)
-			delay = failures.Next()
-		}
-		if !reconnect.Wait(ctx, delay) {
-			return nil
-		}
 	}
 }
 
-func (service *Service) refresh(ctx context.Context) error {
-	readContext, cancel := context.WithTimeout(ctx, documentReadTimeout)
-	defer cancel()
-	document, changed, err := service.control.FetchChannels(readContext, service.observedDigest)
-	if err != nil || !changed {
-		return err
+func (service *Service) stopWatching(ctx context.Context) error {
+	select {
+	case <-service.desired.Removed():
+		service.reportUnsettledOnRemoval(context.WithoutCancel(ctx))
+		return control.ErrMachineRemoved
+	default:
+		return nil
 	}
-	return service.merge(ctx, document)
+}
+
+func (service *Service) mergePending(ctx context.Context) {
+	if service.pending.document == nil || time.Now().Before(service.pending.retryAt) {
+		return
+	}
+	err := service.merge(ctx, service.pending.document)
+	var rejected *rejectedDocumentError
+	switch {
+	case err == nil:
+		service.pending = pendingDocument{}
+	case errors.As(err, &rejected) && errors.Is(err, errEscrowUnapproved):
+		service.log.WarnContext(ctx, "Rejected machine settlement document; keeping the accepted vouchers", "error", err)
+		service.pending.retryAt = time.Now().Add(escrowRecheckInterval)
+	case errors.As(err, &rejected):
+		service.log.WarnContext(ctx, "Rejected machine settlement document; keeping the accepted vouchers", "error", err)
+		service.pending = pendingDocument{}
+	default:
+		service.log.WarnContext(ctx, "Failed to store the machine settlement document; retrying", "error", err)
+	}
 }
 
 func (service *Service) merge(ctx context.Context, document *apiclient.MachineSettlementDocument) error {
 	accepted, err := service.validateDocument(ctx, document)
 	if err != nil {
-		if !errors.Is(err, errEscrowUnapproved) {
-			service.observedDigest = document.Digest
-		}
 		return &rejectedDocumentError{cause: err}
 	}
 	service.observeChainTime(document)
@@ -115,7 +111,6 @@ func (service *Service) merge(ctx context.Context, document *apiclient.MachineSe
 	if err := service.store.ReplaceSettlement(ctx, accepted.escrow, channels); err != nil {
 		return err
 	}
-	service.observedDigest = document.Digest
 	service.settling.document, service.settling.credited, service.settling.markupBps =
 		document, accepted.credited, accepted.markupBps
 	service.observeClaimLimit(document.LatestSettlement)

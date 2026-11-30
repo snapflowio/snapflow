@@ -8,93 +8,48 @@
 package control
 
 import (
-	"context"
 	"fmt"
 	"math"
-	"net/http"
 	"net/netip"
 	"slices"
 	"strconv"
-	"time"
 
-	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	"github.com/snapflowio/snapflow/internal/install"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
 const (
-	fetchHostSettingsOperation = "fetch the machine's host settings"
-	HostSettingsSchemaVersion  = 4
-	entityTagQuote             = `"`
-	decimalBase                = 10
-	int64Bits                  = 64
-	kilobitsPerMegabit         = 1000
-	bitsPerKilobit             = 1000
+	HostSettingsSchemaVersion = 5
+	decimalBase               = 10
+	int64Bits                 = 64
+	kilobitsPerMegabit        = 1000
+	bitsPerKilobit            = 1000
 )
 
-type HostSettings struct {
-	MaintenanceWindow *install.MaintenanceWindow
-	Daemon            state.HostSettings
-}
-
-func (client *Client) FetchHostSettings(
-	ctx context.Context,
-	digest string,
-) (*apiclient.MachineHostSettingsDocument, bool, error) {
-	waitSeconds := int(LongPollWait / time.Second)
-	params := &apiclient.GetMachineHostSettingsParams{WaitSeconds: &waitSeconds}
-	if digest != "" {
-		entityTag := entityTagQuote + digest + entityTagQuote
-		params.IfNoneMatch = &entityTag
-	}
-	response, err := client.GetMachineHostSettingsWithResponse(ctx, params)
-	if err == nil && response.StatusCode() == http.StatusNotModified {
-		return nil, false, nil
-	}
-	document, err := apierror.Decode(
-		fetchHostSettingsOperation, response, err, (*apiclient.GetMachineHostSettingsResult).GetJSON200,
-	)
-	if err != nil {
-		return nil, false, CheckRemoved(err)
-	}
-	return document, true, nil
-}
-
-func HostSettingsFromDocument(document *apiclient.MachineHostSettingsDocument) (HostSettings, error) {
+func HostSettingsFromDocument(document *apiclient.MachineHostSettingsDocument) (state.HostSettings, error) {
 	if document.SchemaVersion != HostSettingsSchemaVersion {
-		return HostSettings{}, fmt.Errorf("unsupported host settings schema %d", document.SchemaVersion)
+		return state.HostSettings{}, fmt.Errorf("unsupported host settings schema %d", document.SchemaVersion)
 	}
-	settings := HostSettings{Daemon: state.HostSettings{
+	settings := state.HostSettings{
 		OfferedVCPUs:     optionalCount(document.Offer.Vcpus),
 		OfferedMemoryGiB: optionalCount(document.Offer.MemoryGiB),
 		OfferedDiskGiB:   optionalCount(document.Offer.DiskGiB),
-	}}
+	}
 	if document.MaxUnclaimedFloat != nil {
 		float, err := strconv.ParseInt(*document.MaxUnclaimedFloat, decimalBase, int64Bits)
 		if err != nil {
-			return HostSettings{}, fmt.Errorf("invalid maximum unclaimed float %q: %w", *document.MaxUnclaimedFloat, err)
+			return state.HostSettings{}, fmt.Errorf("invalid maximum unclaimed float %q: %w", *document.MaxUnclaimedFloat, err)
 		}
-		settings.Daemon.MaxUnclaimedFloat = &float
+		settings.MaxUnclaimedFloat = &float
 	}
 	traffic, err := trafficSettings(document.Traffic)
 	if err != nil {
-		return HostSettings{}, err
+		return state.HostSettings{}, err
 	}
-	settings.Daemon.Traffic = &traffic
-	if settings.Daemon.PublicAddresses, err = publicAddresses(document.PublicAddresses); err != nil {
-		return HostSettings{}, err
-	}
-	if document.MaintenanceWindow != nil {
-		window := install.MaintenanceWindow{
-			StartMinuteUTC:  document.MaintenanceWindow.StartMinuteUtc,
-			DurationMinutes: document.MaintenanceWindow.DurationMinutes,
-		}
-		if err := window.Validate(); err != nil {
-			return HostSettings{}, err
-		}
-		settings.MaintenanceWindow = &window
+	settings.Traffic = &traffic
+	if settings.PublicAddresses, err = publicAddresses(document.PublicAddresses); err != nil {
+		return state.HostSettings{}, err
 	}
 	return settings, nil
 }

@@ -36,7 +36,6 @@ header:
       - "**/go.sum"
       - "**/*.pb.go"
       - "apps/guest/internal/toolbox/docs/**"
-      - "apps/snapflow/internal/agent/localapi/docs/**"
       - "apps/guest/internal/terminal/static/**"
       - "apps/marketing/.astro/**"
       - "apps/docs/.astro/**"

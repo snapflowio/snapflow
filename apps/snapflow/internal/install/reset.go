@@ -22,31 +22,22 @@ func (manager *Manager) Reset() (ResetResult, error) {
 	if !manager.cfg.AllowReset {
 		return ResetResult{}, errors.New("this Snapflow profile does not permit release-state reset")
 	}
-	result := ResetResult{}
-	lock, err := manager.acquire()
+	roots := []string{manager.cfg.InstallationRoot, manager.cfg.StateRoot}
+	err := manager.exclusive(func() error {
+		for _, root := range roots {
+			if err := removeContents(root); err != nil {
+				return fmt.Errorf("remove development runtime root %q: %w", root, err)
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return ResetResult{}, err
-	}
-	if err := manager.requireMachineStopped(); err != nil {
-		return ResetResult{}, errors.Join(err, lock.Close())
-	}
-	for _, root := range []string{manager.cfg.InstallationRoot, manager.cfg.StateRoot} {
-		if err := removeContents(root); err != nil {
-			return ResetResult{}, errors.Join(
-				fmt.Errorf("remove development runtime root %q: %w", root, err),
-				lock.Close(),
-			)
-		}
-		result.Removed = append(result.Removed, root)
-	}
-	if err := lock.Close(); err != nil {
-		return ResetResult{}, fmt.Errorf("release management lock: %w", err)
 	}
 	if err := os.RemoveAll(manager.cfg.RuntimeRoot); err != nil {
 		return ResetResult{}, fmt.Errorf("remove development management runtime %q: %w", manager.cfg.RuntimeRoot, err)
 	}
-	result.Removed = append(result.Removed, manager.cfg.RuntimeRoot)
-	return result, nil
+	return ResetResult{Removed: append(roots, manager.cfg.RuntimeRoot)}, nil
 }
 
 func removeContents(root string) error {

@@ -8,10 +8,8 @@
 package plan
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -24,19 +22,6 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/protocol"
 )
-
-func Decode(payload []byte) (*apiclient.MachineTunnelPlanDto, error) {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	var document apiclient.MachineTunnelPlanDto
-	if err := decoder.Decode(&document); err != nil {
-		return nil, fmt.Errorf("decode machine tunnel plan: %w", err)
-	}
-	if decoder.More() {
-		return nil, errors.New("machine tunnel plan contains trailing data")
-	}
-	return &document, nil
-}
 
 func Parse(
 	input *apiclient.MachineTunnelPlanDto,

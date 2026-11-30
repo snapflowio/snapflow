@@ -8,16 +8,11 @@
 package main
 
 import (
-	"fmt"
 	"log/slog"
 	"os"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/logging"
-	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/snapflow/internal/agent/daemon"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -26,8 +21,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"github.com/spf13/cobra"
 )
-
-var version = "v0.0.0-dev"
 
 const (
 	daemonShort        = "Run the private Snapflow service"
@@ -38,26 +31,15 @@ const (
 	templateUnusedFlag = "template-max-unused-age"
 )
 
-func main() {
-	jail.Init()
-	devices.Init()
-	if err := newDaemonCommand().Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(cli.ExitCode(err))
-	}
-}
-
 func newDaemonCommand() *cobra.Command {
 	selection := cli.ProfileFlags{}
 	var offeredVCPUs, offeredMemoryGiB, offeredDiskGiB, maxUnclaimedFloat int64
 	var templateMaxUnusedAge time.Duration
 	command := &cobra.Command{
-		Use:           text.Daemon,
-		Short:         daemonShort,
-		Version:       version,
-		Args:          cobra.NoArgs,
-		SilenceErrors: true,
-		SilenceUsage:  true,
+		Use:    text.Daemon,
+		Short:  daemonShort,
+		Hidden: true,
+		Args:   cobra.NoArgs,
 	}
 	command.RunE = func(*cobra.Command, []string) error {
 		if err := cli.BindEnvironment(command, os.LookupEnv); err != nil {
@@ -83,9 +65,7 @@ func newDaemonCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		ctx, stop := signal.NotifyContext(command.Context(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		return cli.ExitWith(daemon.ExitCode(machine.Run(ctx)))
+		return cli.ExitWith(daemon.ExitCode(machine.Run(command.Context())))
 	}
 	selection.Register(command)
 	command.Flags().Int64Var(&offeredVCPUs, offeredVCPUsFlag, microvm.AllAdmittable, text.FlagOfferedVCPUs)

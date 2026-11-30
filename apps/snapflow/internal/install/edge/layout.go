@@ -15,7 +15,6 @@ import (
 	"io/fs"
 	"net"
 	"net/url"
-	"path"
 	"strings"
 	"time"
 
@@ -29,8 +28,6 @@ const (
 	UpdateTimerUnit = "snapflow-edge-update.timer"
 
 	installationRoot    = "/opt/snapflow-edge"
-	releasesDirectory   = "releases"
-	currentLinkName     = "current"
 	stateFileName       = "release.json"
 	releaseStateRoot    = "/var/lib/snapflow-edge-release"
 	environmentFile     = "/etc/snapflow-edge/edge.env"
@@ -39,6 +36,7 @@ const (
 	privateDirectory    = fs.FileMode(0o700)
 	binaryMode          = fs.FileMode(0o755)
 	unitMode            = fs.FileMode(0o644)
+	stateFileMode       = fs.FileMode(0o644)
 	secretMode          = fs.FileMode(0o600)
 	healthAddress       = "127.0.0.1:443"
 	healthTimeout       = 90 * time.Second
@@ -97,10 +95,6 @@ func (settings Settings) environment() string {
 		)
 	}
 	return strings.Join(lines, "\n") + "\n"
-}
-
-func releaseDirectory(identity string) string {
-	return path.Join(installationRoot, releasesDirectory, identity)
 }
 
 func healthy(ctx context.Context, address string, timeout time.Duration) bool {

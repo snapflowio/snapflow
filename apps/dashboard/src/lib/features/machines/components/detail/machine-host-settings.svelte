@@ -43,7 +43,6 @@ const machineCapacity = $derived({
 	memoryGiB: machineLargestGuestMemoryGiB(machine),
 	diskGiB: machine.disk,
 });
-const windowInEffect = $derived(machine.updateStatus?.maintenanceWindow);
 
 detail.usePageActions(() =>
 	editor.canWrite
@@ -81,9 +80,6 @@ function submit(event: SubmitEvent): void {
 		<SettingsSection
 			title="Maintenance window"
 			description="Updates install inside this daily window."
-			info={windowInEffect
-				? `The machine reports ${windowInEffect}.`
-				: undefined}
 		>
 			<SettingsRow
 				label="Custom window"
