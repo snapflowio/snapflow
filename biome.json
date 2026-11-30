@@ -23,6 +23,7 @@
 			"!apps/api/src/migrations/*-migration.ts",
 			"!apps/api/src/migrations/snapflow.json",
 			"!apps/guest/internal/toolbox/docs",
+			"!apps/guest/internal/terminal/static/wterm*",
 			"!**/*-lock.json"
 		],
 		"ignoreUnknown": true
