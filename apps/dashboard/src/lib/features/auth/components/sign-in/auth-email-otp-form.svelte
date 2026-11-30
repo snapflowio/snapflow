@@ -194,6 +194,13 @@ function useDifferentEmail() {
 }
 </script>
 
+{#snippet verification()}
+	<div
+		class={humanVerification.interactive ? 'mb-6' : undefined}
+		{@attach humanVerification.widget}
+	></div>
+{/snippet}
+
 {#if stage === 'email'}
 	<form novalidate onsubmit={submit} class="space-y-6">
 		<div class="space-y-5">
@@ -235,9 +242,12 @@ function useDifferentEmail() {
 		{/if}
 		<div class="space-y-6">
 			{@render legal?.()}
-			<AuthSubmitButton loading={pending} disabled={disabled || !canSubmit}>
-				{submitLabel}
-			</AuthSubmitButton>
+			<div>
+				{@render verification()}
+				<AuthSubmitButton loading={pending} disabled={disabled || !canSubmit}>
+					{submitLabel}
+				</AuthSubmitButton>
+			</div>
 		</div>
 	</form>
 {:else if stage === 'code'}
@@ -261,12 +271,15 @@ function useDifferentEmail() {
 				</AuthFormMessage>
 			{/if}
 		</div>
-		<AuthSubmitButton
-			loading={pending || resending}
-			disabled={disabled || !codeComplete}
-		>
-			Verify email
-		</AuthSubmitButton>
+		<div>
+			{@render verification()}
+			<AuthSubmitButton
+				loading={pending || resending}
+				disabled={disabled || !codeComplete}
+			>
+				Verify email
+			</AuthSubmitButton>
+		</div>
 		<p class="text-center text-(--text-muted) text-sm">
 			Didn't receive a code?
 			{#if countdown > 0}

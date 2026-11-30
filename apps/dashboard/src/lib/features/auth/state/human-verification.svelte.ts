@@ -16,12 +16,14 @@ const VERIFICATION_FAILED_MESSAGE =
 	"We couldn't confirm you're human. Refresh the page and try again.";
 const VERIFICATION_UNAVAILABLE_MESSAGE =
 	'Bot protection could not load. Allow challenges.cloudflare.com and refresh the page.';
+const VERIFICATION_CANCELLED_MESSAGE =
+	'The verification check was interrupted. Try again.';
 
 export class HumanVerification {
 	readonly #config: PublicConfig['humanVerification'];
 	#widgetId: string | null = null;
 	#token: string | null = null;
-	#waiter: PromiseWithResolvers<string> | null = null;
+	readonly #waiters: PromiseWithResolvers<string>[] = [];
 	#failure: SnapflowError | null = null;
 	interactive = $state(false);
 
@@ -63,6 +65,7 @@ export class HumanVerification {
 			this.#widgetId = null;
 			this.#token = null;
 			this.interactive = false;
+			this.#rejectWaiters(new SnapflowError(VERIFICATION_CANCELLED_MESSAGE));
 		};
 	};
 
@@ -78,14 +81,14 @@ export class HumanVerification {
 			this.#failure = null;
 			return Promise.reject(failure);
 		}
-		this.#waiter ??= Promise.withResolvers<string>();
-		return this.#waiter.promise;
+		const waiter = Promise.withResolvers<string>();
+		this.#waiters.push(waiter);
+		return waiter.promise;
 	}
 
 	#accept(token: string): void {
 		this.#failure = null;
-		const waiter = this.#waiter;
-		this.#waiter = null;
+		const waiter = this.#waiters.shift();
 		if (!waiter) {
 			this.#token = token;
 			return;
@@ -95,12 +98,14 @@ export class HumanVerification {
 	}
 
 	#fail(failure: SnapflowError): void {
-		const waiter = this.#waiter;
-		this.#waiter = null;
-		if (waiter) {
-			waiter.reject(failure);
+		if (this.#waiters.length > 0) {
+			this.#rejectWaiters(failure);
 			return;
 		}
 		this.#failure = failure;
+	}
+
+	#rejectWaiters(failure: SnapflowError): void {
+		for (const waiter of this.#waiters.splice(0)) waiter.reject(failure);
 	}
 }

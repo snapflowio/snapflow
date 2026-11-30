@@ -9,6 +9,7 @@
 
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
+import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
 
 export const PageBannerKind = {
 	Impersonation: 'impersonation',
@@ -29,8 +30,6 @@ const PRIORITY: readonly PageBannerKind[] = [
 	PageBannerKind.PayoutsBlocked,
 ];
 
-export type PageBannerVariant = 'default' | 'destructive';
-
 export type PageBannerAction =
 	| { label: string; href: string }
 	| {
@@ -47,7 +46,7 @@ export interface PageBannerCountdown {
 
 export interface PageBannerItem {
 	kind: PageBannerKind;
-	variant: PageBannerVariant;
+	tone: NoticeTone;
 	message: string;
 	description?: string;
 	countdown?: PageBannerCountdown;

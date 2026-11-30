@@ -15,7 +15,7 @@ usePageBanner(() =>
 	online.current === false
 		? {
 				kind: PageBannerKind.Offline,
-				variant: 'default',
+				tone: 'warning',
 				message: "You're offline",
 				description: 'Snapflow reconnects when your connection returns.',
 			}

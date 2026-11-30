@@ -39,7 +39,7 @@ let { countdown }: { countdown: PageBannerCountdown } = $props();
 const clock = new Clock(TICK_MS);
 </script>
 
-<span class="font-mono text-(--text-secondary) text-xs tabular-nums">
+<span class="font-mono text-xs tabular-nums">
 	{formatRemaining(countdown.endsAt - clock.now)}
 	{countdown.suffix}
 </span>

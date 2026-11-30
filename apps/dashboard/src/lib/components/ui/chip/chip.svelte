@@ -14,6 +14,7 @@ import type {
 	HTMLAnchorAttributes,
 	HTMLButtonAttributes,
 } from 'svelte/elements';
+import type { NoticeTone } from '#lib/components/ui/notice-tone.ts';
 import {
 	chipActiveSurfaceClass,
 	chipContentIconClass,
@@ -115,11 +116,19 @@ const INVERSE_VARIANTS: ReadonlySet<ChipVariant> = new Set([
 	'destructive',
 ]);
 const NO_PROPS: Record<string, unknown> = {};
+const NOTICE_ACTION_GEOMETRY = 'h-7 px-3 text-xs border-0';
+const NOTICE_ACTION_CLASS = {
+	info: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
+	success: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-(--text-primary) hover-hover:bg-surface-5`,
+	warning: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-warning-text hover-hover:bg-warning-soft`,
+	error: `${NOTICE_ACTION_GEOMETRY} bg-transparent text-error-text hover-hover:bg-error-soft`,
+} as const satisfies Record<NoticeTone, string>;
 </script>
 
 <script lang="ts">
 import { mergeProps } from 'bits-ui';
 import Kbd from '#lib/components/ui/kbd.svelte';
+import { getNoticeTone } from '#lib/components/ui/notice-tone.ts';
 import { overflowFade } from '#lib/components/ui/overflow/overflow-fade.ts';
 import Spinner from '#lib/components/ui/spinner.svelte';
 import Tooltip from '#lib/components/ui/tooltip/tooltip.svelte';
@@ -150,6 +159,12 @@ let {
 	...rest
 }: ChipProps = $props();
 
+const readNoticeTone = getNoticeTone();
+const noticeToneClass = $derived.by(() => {
+	const tone = readNoticeTone?.();
+	return tone ? NOTICE_ACTION_CLASS[tone] : undefined;
+});
+
 const isInverse = $derived(
 	variant !== undefined && INVERSE_VARIANTS.has(variant)
 );
@@ -160,6 +175,7 @@ const blocked = $derived(Boolean(disabledReason));
 const classes = $derived(
 	cn(
 		chipVariants({ variant, size, active, fullWidth }),
+		noticeToneClass,
 		mobileIconOnly && MOBILE_ICON_ONLY_CLASS,
 		className
 	)

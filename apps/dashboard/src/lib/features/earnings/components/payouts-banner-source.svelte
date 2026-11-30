@@ -44,7 +44,7 @@ usePageBanner(() =>
 		? null
 		: {
 				kind: PageBannerKind.PayoutChangeUnapproved,
-				variant: 'destructive',
+				tone: 'error',
 				message: 'Unexpected payout change scheduled',
 				description:
 					"A machine's earnings will go to an address that is not your payout wallet. Cancel it from the current payout wallet before it takes effect.",
@@ -63,7 +63,7 @@ usePageBanner(() =>
 	payout.readiness === PayoutReadiness.Blocked
 		? {
 				kind: PageBannerKind.PayoutsBlocked,
-				variant: 'destructive',
+				tone: 'error',
 				message: 'Payouts blocked',
 				description:
 					'Your payout wallet failed sanctions screening, so public listings are paused.',

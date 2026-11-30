@@ -98,6 +98,14 @@
 	--color-success: var(--success);
 	--color-warning: var(--warning);
 	--color-caution: var(--caution);
+	--color-warning-surface: var(--warning-surface);
+	--color-warning-border: var(--warning-border);
+	--color-warning-text: var(--warning-text);
+	--color-warning-soft: var(--warning-soft);
+	--color-error-surface: var(--error-surface);
+	--color-error-border: var(--error-border);
+	--color-error-text: var(--error-text);
+	--color-error-soft: var(--error-soft);
 
 	--animate-collapsible-down: collapsible-down var(--motion-standard)
 		var(--ease-standard);
@@ -176,6 +184,15 @@
 	--success: #22c55e;
 	--warning: #f6ad45;
 	--caution: #e7bd67;
+
+	--warning-surface: color-mix(in srgb, var(--warning) 6%, var(--surface-1));
+	--warning-border: color-mix(in srgb, var(--warning) 24%, transparent);
+	--warning-text: var(--badge-amber-text);
+	--warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+	--error-surface: color-mix(in srgb, var(--error) 6%, var(--surface-1));
+	--error-border: color-mix(in srgb, var(--error) 24%, transparent);
+	--error-text: var(--badge-error-text);
+	--error-soft: color-mix(in srgb, var(--error) 16%, transparent);
 
 	--badge-success-bg: rgb(34 197 94 / 13%);
 	--badge-success-text: #8be7aa;

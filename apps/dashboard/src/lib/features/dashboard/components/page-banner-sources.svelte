@@ -46,7 +46,7 @@ usePageBanner(() =>
 	impersonating
 		? {
 				kind: PageBannerKind.Impersonation,
-				variant: 'default',
+				tone: 'info',
 				message: `Impersonating ${subject}`,
 				countdown:
 					endsAt === null ? undefined : { endsAt, suffix: COUNTDOWN_SUFFIX },
