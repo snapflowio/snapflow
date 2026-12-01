@@ -12,7 +12,10 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import Redis from 'ioredis';
-import { REDIS_SUBSCRIBER_OPTIONS } from '../../infra/redis/constants/redis.constants';
+import {
+	REDIS_FAN_OUT_OPTIONS,
+	REDIS_SUBSCRIBER_OPTIONS,
+} from '../../infra/redis/constants/redis.constants';
 
 const NOTIFICATION_REDIS_CHANNEL_PREFIX = 'snapflow:notifications';
 
@@ -51,7 +54,11 @@ export class NotificationRedisService implements OnApplicationShutdown {
 		role: string,
 		overrides?: Parameters<Redis['duplicate']>[0]
 	): Promise<Redis> {
-		const client = this.redis.duplicate({ ...overrides, lazyConnect: true });
+		const client = this.redis.duplicate({
+			...REDIS_FAN_OUT_OPTIONS,
+			...overrides,
+			lazyConnect: true,
+		});
 		const handleError = (error: Error) =>
 			this.logger.warn(`Notification Redis ${role} error: ${error.message}`);
 		client.on('error', handleError);

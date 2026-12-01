@@ -23,9 +23,12 @@ import { isAPIError } from 'better-auth/api';
 import { Request, Response } from 'express';
 import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../infra/database/constants/transaction-retry.constants';
 import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
+import { REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS } from '../../infra/redis/constants/redis.constants';
+import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailable.util';
 import { COMMON_ERROR_MESSAGES } from '../constants/api-error-code.constants';
 import { RETRY_AFTER_HEADER } from '../constants/header.constants';
 import { CommonErrorCode } from '../enums/common-error-code.enum';
+import { errorMessage } from '../utils/error/error.util';
 import {
 	apiErrorBody,
 	type NormalizedErrorResponse,
@@ -47,6 +50,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		if (response.headersSent) {
 			this.logger.error(exception);
 			response.end();
+			return;
+		}
+		if (request.socket.destroyed) {
+			this.logger.warn(
+				`${request.method} ${request.originalUrl} ended after the client disconnected: ${errorMessage(exception)}`
+			);
 			return;
 		}
 
@@ -81,6 +90,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
 			response.setHeader(
 				RETRY_AFTER_HEADER,
 				TRANSIENT_DATABASE_RETRY_AFTER_SECONDS
+			);
+		} else if (isRedisUnavailableError(exception)) {
+			this.logger.warn(errorMessage(exception));
+			statusCode = HttpStatus.SERVICE_UNAVAILABLE;
+			normalized = commonError(CommonErrorCode.SERVICE_UNAVAILABLE);
+			response.setHeader(
+				RETRY_AFTER_HEADER,
+				REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS
 			);
 		} else {
 			this.logger.error(exception);

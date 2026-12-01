@@ -61,6 +61,7 @@
 		"class-transformer": "catalog:",
 		"class-validator": "catalog:",
 		"cloudflare": "catalog:",
+		"cron": "catalog:",
 		"disposable-email-domains-js": "catalog:",
 		"express": "catalog:",
 		"ioredis": "catalog:",

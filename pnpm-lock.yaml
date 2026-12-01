@@ -345,6 +345,9 @@ catalogs:
     cookie:
       specifier: 2.0.2
       version: 2.0.2
+    cron:
+      specifier: 4.4.0
+      version: 4.4.0
     disposable-email-domains-js:
       specifier: 2.4.0
       version: 2.4.0
@@ -759,6 +762,9 @@ importers:
       cloudflare:
         specifier: 'catalog:'
         version: 7.3.0
+      cron:
+        specifier: 'catalog:'
+        version: 4.4.0
       disposable-email-domains-js:
         specifier: 'catalog:'
         version: 2.4.0

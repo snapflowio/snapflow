@@ -93,9 +93,7 @@ func (manager *Manager) Run(ctx context.Context) error {
 	manager.workers.stop()
 	stopReporter()
 	<-reporterDone
-	finalContext, cancelFinal := context.WithTimeout(context.WithoutCancel(ctx), control.RequestTimeout)
-	defer cancelFinal()
-	manager.reporter.reportLogged(finalContext)
+	manager.reporter.reportLogged(context.WithoutCancel(ctx))
 	manager.log.InfoContext(ctx, "Sandbox convergence stopped")
 	return nil
 }

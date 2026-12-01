@@ -14,5 +14,4 @@ const (
 	longPollReadMargin = 10 * time.Second
 	LongPollTimeout    = LongPollWait + longPollReadMargin
 	ReportInterval     = 30 * time.Second
-	RequestTimeout     = 10 * time.Second
 )

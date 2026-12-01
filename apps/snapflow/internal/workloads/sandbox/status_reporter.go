@@ -81,9 +81,7 @@ func (reporter *statusReporter) report(ctx context.Context) error {
 		return err
 	}
 	for _, report := range reports {
-		requestContext, cancel := context.WithTimeout(ctx, control.RequestTimeout)
-		result, err := reportStatus(requestContext, reporter.client, report)
-		cancel()
+		result, err := reportStatus(ctx, reporter.client, report)
 		if err != nil {
 			return err
 		}

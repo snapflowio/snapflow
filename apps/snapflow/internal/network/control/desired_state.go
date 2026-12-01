@@ -88,15 +88,13 @@ func (desired *DesiredState) Read(ctx context.Context) (*apiclient.MachineDesire
 }
 
 func (desired *DesiredState) Refresh(ctx context.Context) error {
-	readContext, cancel := context.WithTimeout(ctx, LongPollTimeout)
-	defer cancel()
 	params := &apiclient.GetMachineDesiredStateParams{}
 	if desired.revision != "" {
 		waitSeconds := int(LongPollWait / time.Second)
 		entityTag := entityTagQuote + desired.revision + entityTagQuote
 		params.WaitSeconds, params.IfNoneMatch = &waitSeconds, &entityTag
 	}
-	document, changed, err := desired.fetch(readContext, params)
+	document, changed, err := desired.fetch(ctx, params)
 	if err != nil || !changed {
 		return err
 	}

@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -101,9 +100,7 @@ func (store *Store) credentials(ctx context.Context, source pullSource) (*machin
 	if source.registryID == "" {
 		return nil, nil
 	}
-	requestContext, cancel := context.WithTimeout(ctx, control.RequestTimeout)
-	defer cancel()
-	registry, err := registryCredentials(requestContext, store.client, source.registryID)
+	registry, err := registryCredentials(ctx, store.client, source.registryID)
 	if err != nil {
 		return nil, fmt.Errorf("fetch credentials of registry %s: %w", source.registryID, err)
 	}

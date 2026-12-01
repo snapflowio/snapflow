@@ -140,9 +140,7 @@ func (daemon *Daemon) openSession(ctx context.Context, ready *foundation) error 
 	daemon.client, ready.session = client, machineSession
 	closeContext := context.WithoutCancel(ctx)
 	daemon.closers.push("machine session", func() error {
-		revokeContext, cancel := context.WithTimeout(closeContext, control.RequestTimeout)
-		defer cancel()
-		return machineSession.Close(revokeContext)
+		return machineSession.Close(closeContext)
 	})
 	return nil
 }

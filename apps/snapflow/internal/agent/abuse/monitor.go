@@ -39,15 +39,11 @@ const (
 )
 
 func reportAbuseSignals(ctx context.Context, client *control.Client, report apiclient.MachineAbuseReport) error {
-	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
-	defer cancel()
 	response, err := client.ReportMachineAbuseSignalsWithResponse(ctx, report)
 	return apierror.CheckResponse(reportAbuseOperation, response, err)
 }
 
 func reportConnections(ctx context.Context, client *control.Client, report apiclient.MachineConnectionReport) error {
-	ctx, cancel := context.WithTimeout(ctx, control.RequestTimeout)
-	defer cancel()
 	response, err := client.ReportMachineConnectionsWithResponse(ctx, report)
 	return apierror.CheckResponse(reportConnectionsOperation, response, err)
 }

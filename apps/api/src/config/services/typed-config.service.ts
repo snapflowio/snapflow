@@ -11,7 +11,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService, type Path, type PathValue } from '@nestjs/config';
 import type { RedisOptions } from 'ioredis';
 import type { Configuration } from '../configuration.config';
-import { REDIS_MAXIMUM_RETRIES_PER_REQUEST } from '../constants/redis-connection.constants';
+import { redisConnectionOptions } from '../utils/redis-connection-options.util';
 
 @Injectable()
 export class TypedConfigService {
@@ -40,8 +40,7 @@ export class TypedConfigService {
 		return {
 			url: this.getOrThrow('redis.url'),
 			options: {
-				commandTimeout: this.get('redis.commandTimeoutMilliseconds'),
-				maxRetriesPerRequest: REDIS_MAXIMUM_RETRIES_PER_REQUEST,
+				...redisConnectionOptions(this.get('redis.stallTimeoutMilliseconds')),
 				...options,
 			},
 		};

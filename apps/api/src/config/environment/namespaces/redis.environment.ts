@@ -27,11 +27,11 @@ export const redisEnvironment = defineEnvironment(
 				'Redis URL redis://[user:password@]host:port (rediss:// for TLS), without a database index: the API uses databases 0 and 1.',
 			secret: true,
 		}),
-		REDIS_COMMAND_TIMEOUT_MS: environmentVariable(
+		REDIS_STALL_TIMEOUT_MS: environmentVariable(
 			positiveIntegerText().prefault('2000'),
 			{
 				description:
-					'Milliseconds a Redis command may take before it fails, so a Redis outage fails requests fast instead of queueing them.',
+					'Milliseconds a connection with a command in flight may receive no bytes before it is treated as dead, dropped and reconnected. It catches a silently dead peer long before TCP keepalive would; while disconnected, request-path commands fail at once instead of queueing.',
 			}
 		),
 	}

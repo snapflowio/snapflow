@@ -96,14 +96,13 @@ database:
   connectionTimeoutMs: 30000
   migrationLockTimeoutMs: 5000
   migrationStatementTimeoutMs: 300000
-  statementTimeoutMs: 30000
   idleInTransactionTimeoutMs: 60000
   lockTimeoutMs: 10000
 
 redis:
   service: snapflow-redis
   secret: snapflow-redis
-  commandTimeoutMs: 2000
+  stallTimeoutMs: 2000
 
 objectStorage:
   endpoint: ""

@@ -197,6 +197,7 @@ catalog:
   '@socket.io/redis-emitter': ^5.1.0
   'class-transformer': ^0.5.1
   'class-validator': ^0.15.1
+  'cron': 4.4.0
   'express': ^5.3.0
   'ioredis': ^6.0.0
   'nanoid': ^6.0.2

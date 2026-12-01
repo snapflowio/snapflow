@@ -13,6 +13,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ReactElement } from 'react';
 import { render, toPlainText } from 'react-email';
 import type { CreateEmailResponse } from 'resend';
+import {
+	scopedAbortSignal,
+	withScopedAbortSignal,
+} from '../../../common/utils/concurrency/abort-scope.util';
 import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { measureEmailSend } from '../../metrics/utils/email-metrics.util';
 import {
@@ -247,7 +251,9 @@ export class EmailService {
 		for (let attempt = 1; ; attempt += 1) {
 			const response = await emails.send(payload, {
 				idempotencyKey: email.idempotencyKey,
-				signal: AbortSignal.timeout(requestTimeoutMilliseconds),
+				signal: withScopedAbortSignal(
+					AbortSignal.timeout(requestTimeoutMilliseconds)
+				),
 			});
 			if (response.error === null) {
 				this.logger.log(
@@ -268,7 +274,9 @@ export class EmailService {
 				fullJitterBackoffMilliseconds(
 					attempt - 1,
 					EMAIL_DELIVERY_POLICY.backoff
-				)
+				),
+				undefined,
+				{ signal: scopedAbortSignal() }
 			);
 		}
 	}

@@ -9,6 +9,10 @@
 
 import { applyDecorators, SetMetadata } from '@nestjs/common';
 import { Cron, type CronOptions } from '@nestjs/schedule';
+import {
+	runWithStatementBudget,
+	scheduledJobStatementBudgetMilliseconds,
+} from '../../infra/database/utils/statement-budget.util';
 import { measureScheduledJob } from '../../infra/metrics/utils/scheduled-job-metrics.util';
 import {
 	SCHEDULED_JOB_METADATA,
@@ -27,13 +31,18 @@ type MaintenancePolicy =
 
 type ScheduledJobOptions = CronJobOptions & MaintenancePolicy;
 
-function MeasuredJob(name: string | undefined): MethodDecorator {
+function MeasuredJob(
+	name: string | undefined,
+	statementBudgetMilliseconds: number
+): MethodDecorator {
 	return (target, propertyKey, descriptor: PropertyDescriptor) => {
 		const original: unknown = descriptor.value;
 		if (typeof original !== 'function') return;
 		const jobName = name ?? `${target.constructor.name}.${String(propertyKey)}`;
 		descriptor.value = function measured(this: unknown, ...args: unknown[]) {
-			return measureScheduledJob(jobName, () => original.apply(this, args));
+			return runWithStatementBudget(statementBudgetMilliseconds, () =>
+				measureScheduledJob(jobName, () => original.apply(this, args))
+			);
 		};
 	};
 }
@@ -48,7 +57,10 @@ export function ScheduledJob(
 		maintenanceExempt,
 	};
 	return applyDecorators(
-		MeasuredJob(cronOptions.name),
+		MeasuredJob(
+			cronOptions.name,
+			scheduledJobStatementBudgetMilliseconds(expression)
+		),
 		Cron(expression, {
 			waitForCompletion: true,
 			...cronOptions,

@@ -78,7 +78,7 @@ func (s *Reporter) Run(ctx context.Context) error {
 }
 
 func (s *Reporter) ReportReady(ctx context.Context) error {
-	requestContext, cancel := context.WithTimeout(ctx, control.RequestTimeout)
+	requestContext, cancel := context.WithTimeout(ctx, control.ReportInterval)
 	defer cancel()
 	healthcheck, collectErr := s.collect(requestContext)
 	if collectErr != nil {

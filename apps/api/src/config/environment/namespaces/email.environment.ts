@@ -54,7 +54,7 @@ export const emailEnvironment = defineEnvironment(
 			positiveIntegerText().prefault('10000'),
 			{
 				description:
-					'Milliseconds one Resend send attempt may take before it is aborted and retried.',
+					'Upper bound in milliseconds on one Resend send attempt; a send for a leased outbox event is aborted earlier when its lease runs out.',
 			}
 		),
 	}

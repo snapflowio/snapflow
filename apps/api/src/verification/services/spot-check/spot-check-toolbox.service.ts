@@ -26,6 +26,7 @@ import {
 	type HumanPrincipal,
 	PLATFORM_PRINCIPAL_TYPE,
 } from '../../../common/types/platform-principal.types';
+import { withScopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { SYSTEM_EXPOSURE_SERVICE } from '../../../networking/constants/exposure.constants';
 import { ProtectedAccessGrantService } from '../../../networking/services/protected-access/protected-access-grant.service';
 import { SystemExposureLeaseService } from '../../../networking/services/system-exposure/system-exposure-lease.service';
@@ -50,9 +51,11 @@ function commandSignal(): AbortSignal {
 	);
 }
 
-function toolboxRequestSignal(): AbortSignal {
-	return AbortSignal.timeout(
-		SPOT_CHECK.TOOLBOX_REQUEST_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND
+function toolboxSessionSignal(): AbortSignal {
+	return withScopedAbortSignal(
+		AbortSignal.timeout(
+			SPOT_CHECK.TOOLBOX_SESSION_SECONDS * MILLISECONDS_PER_SECOND
+		)
 	);
 }
 
@@ -120,10 +123,11 @@ export class SpotCheckToolboxService {
 		credential: SpotCheckCredential,
 		{ command, envs }: ToolboxCommand
 	): Promise<ExecuteResponse> {
+		const session = toolboxSessionSignal();
 		const { data } = await executeCommand({
-			...(await this.connect(sandboxId, credential)),
+			...(await this.connect(sandboxId, credential, session)),
 			body: { command, envs, timeout: SPOT_CHECK.COMMAND_TIMEOUT_SECONDS },
-			signal: commandSignal(),
+			signal: AbortSignal.any([session, commandSignal()]),
 			throwOnError: true,
 		});
 		return data;
@@ -135,18 +139,20 @@ export class SpotCheckToolboxService {
 		path: string,
 		file: Blob
 	): Promise<void> {
+		const session = toolboxSessionSignal();
 		await uploadFile({
-			...(await this.connect(sandboxId, credential)),
+			...(await this.connect(sandboxId, credential, session)),
 			query: { path },
 			body: { file },
-			signal: toolboxRequestSignal(),
+			signal: session,
 			throwOnError: true,
 		});
 	}
 
 	private async connect(
 		sandboxId: string,
-		{ requester }: SpotCheckCredential
+		{ requester }: SpotCheckCredential,
+		session: AbortSignal
 	): Promise<ToolboxConnection> {
 		const exposure = await this.exposures.request(
 			requester.organizationId,
@@ -162,14 +168,14 @@ export class SpotCheckToolboxService {
 		);
 		return {
 			baseUrl: new URL(grant.url).origin,
-			headers: { [COOKIE_HEADER]: await this.redeem(grant.url) },
+			headers: { [COOKIE_HEADER]: await this.redeem(grant.url, session) },
 		};
 	}
 
-	private async redeem(url: string): Promise<string> {
+	private async redeem(url: string, session: AbortSignal): Promise<string> {
 		const response = await fetch(url, {
 			redirect: MANUAL_REDIRECT,
-			signal: toolboxRequestSignal(),
+			signal: session,
 		});
 		await response.body?.cancel();
 		const cookie = response.headers

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DATABASE_TCP_KEEPALIVE } from '../constants/database-connection.constants';
 import { ObjectStorageProvider } from '../enums/object-storage-provider.enum';
 import type { databaseEnvironment } from '../environment/namespaces/database.environment';
 import { LOG_LEVELS } from '../environment/namespaces/observability.environment';
@@ -41,8 +42,8 @@ export function createDatabaseConfig(
 		driverOptions: {
 			connectionString: values.DATABASE_URL,
 			connectionTimeoutMillis: values.DATABASE_CONNECTION_TIMEOUT_MS,
+			...DATABASE_TCP_KEEPALIVE,
 			options: postgresSessionOptions({
-				statement_timeout: values.DATABASE_STATEMENT_TIMEOUT_MS,
 				idle_in_transaction_session_timeout:
 					values.DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS,
 				lock_timeout: values.DATABASE_LOCK_TIMEOUT_MS,
@@ -126,7 +127,7 @@ export function createInfrastructureConfig(input: ConfigurationInput) {
 		database: createDatabaseConfig(input, values.DATABASE_POOL_MAX),
 		redis: {
 			url: values.REDIS_URL,
-			commandTimeoutMilliseconds: values.REDIS_COMMAND_TIMEOUT_MS,
+			stallTimeoutMilliseconds: values.REDIS_STALL_TIMEOUT_MS,
 		},
 		email: createEmailConfig(values),
 		s3: {

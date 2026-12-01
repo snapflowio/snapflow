@@ -15,6 +15,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FundingEvents } from '../../billing/constants/funding.constants';
 import { ApiKeyBudgetExhaustedEvent } from '../../billing/events/api-key-budget-exhausted.event';
 import { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
+import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { runWithAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -70,11 +72,16 @@ export class RealtimeOutboxDispatcherService {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.failAbandoned();
 			const lockId = randomUUID();
+			const lease = AbortSignal.timeout(
+				REALTIME_OUTBOX.claimSeconds * MILLISECONDS_PER_SECOND
+			);
 			const claimed = await this.claim(lockId);
 
-			for (const event of claimed) {
-				await this.dispatchOne(event, lockId);
-			}
+			await runWithAbortSignal(lease, async () => {
+				for (const event of claimed) {
+					await this.dispatchOne(event, lockId);
+				}
+			});
 		});
 	}
 

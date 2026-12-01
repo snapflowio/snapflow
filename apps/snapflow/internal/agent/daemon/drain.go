@@ -54,9 +54,7 @@ func (daemon *Daemon) publishFinalReadiness(ctx context.Context, state apiclient
 	if daemon.client == nil {
 		return
 	}
-	reportContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), control.RequestTimeout)
-	defer cancel()
-	if err := health.ReportReadiness(reportContext, daemon.client, daemon.version, state, reason); err != nil {
+	if err := health.ReportReadiness(context.WithoutCancel(ctx), daemon.client, daemon.version, state, reason); err != nil {
 		daemon.logger.Warn("Failed to publish final machine readiness", "state", state, "error", err)
 	}
 }
