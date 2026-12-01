@@ -73,25 +73,38 @@ export class EarlySessionFailureService {
 	}
 
 	async detectOpen(): Promise<void> {
-		const manager = this.entityManager.fork();
-		for (const { id } of await openEarlyFailures(manager)) {
-			await manager.transactional(async (transaction) => {
-				const period = await transaction.findOneOrFail(SandboxUsagePeriod, {
-					id,
-				});
-				const machine = await transaction.findOneOrFail(
-					Machine,
-					{ id: period.machineId },
-					{ fields: ['lastHealthyAt'] }
+		const candidates = await openEarlyFailures(this.entityManager.fork());
+		for (const { id } of candidates) {
+			try {
+				await this.detect(id);
+			} catch (error) {
+				this.logger.error(
+					`Checking usage period ${id} for an early session failure failed`,
+					error
 				);
-				await this.covers(
-					transaction,
-					period,
-					machine.lastHealthyAt,
-					await databaseNow(transaction)
-				);
-			});
+			}
 		}
+	}
+
+	private detect(periodId: string): Promise<void> {
+		return this.entityManager.fork().transactional(async (transaction) => {
+			const period = await transaction.findOne(SandboxUsagePeriod, {
+				id: periodId,
+			});
+			if (!period) return;
+			const machine = await transaction.findOne(
+				Machine,
+				{ id: period.machineId },
+				{ fields: ['lastHealthyAt'] }
+			);
+			if (!machine) return;
+			await this.covers(
+				transaction,
+				period,
+				machine.lastHealthyAt,
+				await databaseNow(transaction)
+			);
+		});
 	}
 
 	private async record(

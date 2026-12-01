@@ -127,12 +127,18 @@ func (router *Router) Run(ctx context.Context) error {
 	defer stop()
 	var connections sync.WaitGroup
 	var acceptErr error
+	var retry proxy.AcceptRetry
 	for {
 		connection, err := listener.Accept()
 		if err != nil {
+			if retry.Wait(ctx, err) {
+				router.logger.Warn("edge HTTPS router accept failed; retrying", "error", err)
+				continue
+			}
 			acceptErr = err
 			break
 		}
+		retry.Reset()
 		select {
 		case router.classifying <- struct{}{}:
 		default:

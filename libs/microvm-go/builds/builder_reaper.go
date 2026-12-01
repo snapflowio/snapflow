@@ -50,11 +50,13 @@ func (pool *builderPool) stopIdle(ctx context.Context, usedBefore time.Time) {
 	pool.mu.Lock()
 	var idle []*warmBuilder
 	for key, builder := range pool.builders {
-		if builder.active > 0 || (!usedBefore.IsZero() && builder.lastUsed.After(usedBefore)) {
+		if builder.active > 0 || (!usedBefore.IsZero() && (!builder.started || builder.lastUsed.After(usedBefore))) {
 			continue
 		}
 		delete(pool.builders, key)
-		idle = append(idle, builder)
+		if builder.started {
+			idle = append(idle, builder)
+		}
 	}
 	pool.mu.Unlock()
 	for _, builder := range idle {

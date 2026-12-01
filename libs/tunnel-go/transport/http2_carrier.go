@@ -74,6 +74,10 @@ type multiplexedPipe struct {
 	*meteredPipe
 }
 
+type writeDeadliner interface {
+	SetWriteDeadline(time.Time) error
+}
+
 type http2Address string
 
 func (address http2Address) Network() string { return http2AddressNetwork }
@@ -84,11 +88,18 @@ func (pipe *multiplexedPipe) LocalAddr() net.Addr { return http2LocalAddress }
 
 func (pipe *multiplexedPipe) RemoteAddr() net.Addr { return http2RemoteAddress }
 
-func (pipe *multiplexedPipe) SetDeadline(time.Time) error { return nil }
+func (pipe *multiplexedPipe) SetDeadline(deadline time.Time) error {
+	return pipe.SetWriteDeadline(deadline)
+}
 
 func (pipe *multiplexedPipe) SetReadDeadline(time.Time) error { return nil }
 
-func (pipe *multiplexedPipe) SetWriteDeadline(time.Time) error { return nil }
+func (pipe *multiplexedPipe) SetWriteDeadline(deadline time.Time) error {
+	if deadliner, ok := pipe.ReadWriteCloser.(writeDeadliner); ok {
+		return deadliner.SetWriteDeadline(deadline)
+	}
+	return nil
+}
 
 func (pipe *meteredPipe) Read(payload []byte) (int, error) {
 	read, err := pipe.ReadWriteCloser.Read(payload)

@@ -23,6 +23,8 @@ export const WEBHOOK_LIMITS = {
 	SECRET_BYTES: 24,
 } as const;
 
+export const WEBHOOK_UNSTORABLE_CHARACTER = '\u0000';
+
 export const WEBHOOK_RETRY_DELAYS_SECONDS: readonly number[] = [
 	5,
 	5 * SECONDS_PER_MINUTE,

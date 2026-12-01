@@ -24,9 +24,10 @@ interface ChipOptionListProps<T extends string = string> {
 
 <script lang="ts" generics="T extends string = string">
 import Check from '@lucide/svelte/icons/check';
-import { getDropdownMenuRoot } from '#lib/components/ui/dropdown-menu/dropdown-menu-context.ts';
 import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-item.svelte';
-import DropdownMenuSearchInput from '#lib/components/ui/dropdown-menu/dropdown-menu-search-input.svelte';
+import DropdownMenuSearchInput, {
+	SEARCH_RESULT_PROPS,
+} from '#lib/components/ui/dropdown-menu/dropdown-menu-search-input.svelte';
 import { filterOptions } from './chip-selection.ts';
 
 let {
@@ -40,15 +41,10 @@ let {
 	searchPlaceholder = 'Search...',
 }: ChipOptionListProps<T> = $props();
 
-const root = getDropdownMenuRoot();
 let search = $state('');
 const visibleOptions = $derived(
 	searchable ? filterOptions(options, search) : options
 );
-
-function handleSearchKeydown(event: KeyboardEvent): void {
-	if (event.key === 'Escape') root.close();
-}
 </script>
 
 {#snippet selectedCheck()}
@@ -59,7 +55,6 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 	<DropdownMenuSearchInput
 		placeholder={searchPlaceholder}
 		bind:value={search}
-		onkeydown={handleSearchKeydown}
 	/>
 {/if}
 
@@ -79,6 +74,7 @@ function handleSearchKeydown(event: KeyboardEvent): void {
 		shortcut={option.shortcut}
 		class={option.description ? 'h-auto py-1' : undefined}
 		onSelect={(event: Event) => onSelect(option, event)}
+		{...SEARCH_RESULT_PROPS}
 	>
 		{#if option.icon}
 			<option.icon />

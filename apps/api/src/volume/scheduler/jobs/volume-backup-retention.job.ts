@@ -21,7 +21,6 @@ export class VolumeBackupRetentionJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: VolumeBackupJobName.PRUNE,
-		waitForCompletion: true,
 	})
 	pruneVolumeBackups(): Promise<void> {
 		return this.retentionManager.pruneVolumeBackups();

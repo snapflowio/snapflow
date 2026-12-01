@@ -96,9 +96,9 @@ export function applyCompletedBackup(
 ): void {
 	const { request, backup, volume } = settled;
 	if (!fenceMatches(settled)) {
-		throw new Error(
-			`Volume ${volume.id} attachment changed before backup completion`
-		);
+		backup.state = VolumeBackupState.ERROR;
+		backup.errorReason = VOLUME_BACKUP.DETACHED_REASON;
+		return;
 	}
 	if (!result) {
 		throw new Error(

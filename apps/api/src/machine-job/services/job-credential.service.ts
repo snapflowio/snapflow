@@ -13,7 +13,9 @@ import {
 	BackupVolumesPayloadSchema,
 	BenchmarkMachinePayloadSchema,
 	BuildContextSchema,
+	type BuildSnapshotPayload,
 	BuildSnapshotPayloadSchema,
+	type CreateBackupPayload,
 	CreateBackupPayloadSchema,
 	InspectSnapshotPayloadSchema,
 	PublishSnapshotPayloadSchema,
@@ -88,6 +90,17 @@ export class JobCredentialService {
 		],
 	]);
 
+	private readonly registryRefreshes: ReadonlyMap<JobType, JobHydration> =
+		new Map<JobType, JobHydration>([
+			[JobType.CREATE_BACKUP, (...args) => this.refreshBackupRegistry(...args)],
+			[
+				JobType.BUILD_SNAPSHOT,
+				(...args) => this.refreshBuildRegistries(...args),
+			],
+			[JobType.PUBLISH_SNAPSHOT, (...args) => this.publishSnapshot(...args)],
+			[JobType.SNAPSHOT_SANDBOX, (...args) => this.snapshotSandbox(...args)],
+		]);
+
 	constructor(
 		private readonly registries: MachineRegistryCredentialService,
 		private readonly objectStorage: ObjectStorageService,
@@ -95,7 +108,20 @@ export class JobCredentialService {
 	) {}
 
 	async hydrate(job: Job): Promise<string | null> {
-		const hydration = this.hydrations.get(job.type);
+		return this.apply(this.hydrations, job);
+	}
+
+	async refreshRegistries(job: Job): Promise<string | null> {
+		return this.registryRefreshes.has(job.type)
+			? this.apply(this.registryRefreshes, job)
+			: null;
+	}
+
+	private async apply(
+		hydrations: ReadonlyMap<JobType, JobHydration>,
+		job: Job
+	): Promise<string | null> {
+		const hydration = hydrations.get(job.type);
 		if (!job.payload || !hydration) return job.payload;
 		return hydration(
 			job,
@@ -113,16 +139,34 @@ export class JobCredentialService {
 	): Promise<string> {
 		const payload = fromJsonString(CreateBackupPayloadSchema, raw);
 		[payload.registry, payload.volumeBackups] = await Promise.all([
-			this.optionalRegistry(
-				job,
-				payload.registry,
-				sources?.registry,
-				[repositoryAccess(payload.snapshot, PUSH_ACTIONS)],
-				REGISTRY_TOKEN.PUSH_TTL_SECONDS
-			),
+			this.backupRegistry(job, payload, sources),
 			this.volumeBackups.backupRequests(payload.volumeBackups),
 		]);
 		return encodeMachineMessage(CreateBackupPayloadSchema, payload);
+	}
+
+	private async refreshBackupRegistry(
+		job: Job,
+		raw: string,
+		sources: JobRegistrySources | undefined
+	): Promise<string> {
+		const payload = fromJsonString(CreateBackupPayloadSchema, raw);
+		payload.registry = await this.backupRegistry(job, payload, sources);
+		return encodeMachineMessage(CreateBackupPayloadSchema, payload);
+	}
+
+	private backupRegistry(
+		job: Job,
+		payload: CreateBackupPayload,
+		sources: JobRegistrySources | undefined
+	): Promise<Registry | undefined> {
+		return this.optionalRegistry(
+			job,
+			payload.registry,
+			sources?.registry,
+			[repositoryAccess(payload.snapshot, PUSH_ACTIONS)],
+			REGISTRY_TOKEN.PUSH_TTL_SECONDS
+		);
 	}
 
 	private async backupVolumes(raw: string): Promise<string> {
@@ -139,7 +183,7 @@ export class JobCredentialService {
 		sources: JobRegistrySources | undefined
 	): Promise<string> {
 		const payload = fromJsonString(BuildSnapshotPayloadSchema, raw);
-		const [contexts, buildLog, sourceRegistries, registry, cacheRegistry] =
+		const [contexts, buildLog, sourceRegistries, [registry, cacheRegistry]] =
 			await Promise.all([
 				this.objectStorage.getBuildContextDownloads(
 					payload.ownerId,
@@ -154,33 +198,7 @@ export class JobCredentialService {
 					payload.sourceRegistries,
 					sources?.sourceRegistries
 				),
-				this.optionalRegistry(
-					job,
-					payload.registry,
-					sources?.registry,
-					payload.registry
-						? [
-								repositoryAccess(
-									`${registryRepositoryPrefix({
-										url: payload.registry.url,
-										project: payload.registry.project ?? '',
-									})}/${payload.snapshot}`,
-									PUSH_ACTIONS
-								),
-							]
-						: [],
-					REGISTRY_TOKEN.PUSH_TTL_SECONDS
-				),
-				this.optionalRegistry(
-					job,
-					payload.cacheRegistry,
-					sources?.cacheRegistry,
-					[
-						namespaceAccess(payload.cacheRegistry?.project ?? '', PUSH_ACTIONS),
-						namespaceAccess(REGISTRY_REPOSITORY.MIRROR_NAMESPACE, PULL_ACTIONS),
-					],
-					REGISTRY_TOKEN.PUSH_TTL_SECONDS
-				),
+				this.buildRegistries(job, payload, sources),
 			]);
 		payload.contexts = contexts.map((context) =>
 			create(BuildContextSchema, context)
@@ -190,6 +208,56 @@ export class JobCredentialService {
 		payload.registry = registry;
 		payload.cacheRegistry = cacheRegistry;
 		return encodeMachineMessage(BuildSnapshotPayloadSchema, payload);
+	}
+
+	private async refreshBuildRegistries(
+		job: Job,
+		raw: string,
+		sources: JobRegistrySources | undefined
+	): Promise<string> {
+		const payload = fromJsonString(BuildSnapshotPayloadSchema, raw);
+		[payload.registry, payload.cacheRegistry] = await this.buildRegistries(
+			job,
+			payload,
+			sources
+		);
+		return encodeMachineMessage(BuildSnapshotPayloadSchema, payload);
+	}
+
+	private buildRegistries(
+		job: Job,
+		payload: BuildSnapshotPayload,
+		sources: JobRegistrySources | undefined
+	): Promise<[Registry | undefined, Registry | undefined]> {
+		return Promise.all([
+			this.optionalRegistry(
+				job,
+				payload.registry,
+				sources?.registry,
+				payload.registry
+					? [
+							repositoryAccess(
+								`${registryRepositoryPrefix({
+									url: payload.registry.url,
+									project: payload.registry.project ?? '',
+								})}/${payload.snapshot}`,
+								PUSH_ACTIONS
+							),
+						]
+					: [],
+				REGISTRY_TOKEN.PUSH_TTL_SECONDS
+			),
+			this.optionalRegistry(
+				job,
+				payload.cacheRegistry,
+				sources?.cacheRegistry,
+				[
+					namespaceAccess(payload.cacheRegistry?.project ?? '', PUSH_ACTIONS),
+					namespaceAccess(REGISTRY_REPOSITORY.MIRROR_NAMESPACE, PULL_ACTIONS),
+				],
+				REGISTRY_TOKEN.PUSH_TTL_SECONDS
+			),
+		]);
 	}
 
 	private async publishSnapshot(

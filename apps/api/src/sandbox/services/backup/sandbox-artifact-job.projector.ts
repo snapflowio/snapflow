@@ -119,9 +119,15 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 	}
 
 	async projectBackup(job: Job): Promise<void> {
-		const sandbox = await this.findSandbox(job);
-		if (!sandbox || !job.payload) return;
+		if (!job.payload) return;
 		const payload = fromJsonString(CreateBackupPayloadSchema, job.payload);
+		await this.volumeBackupService.applyJobCompletion(
+			job,
+			payload.volumeBackups,
+			completedVolumeBackupResults(job, CreateBackupResultSchema)
+		);
+		const sandbox = await this.findSandbox(job);
+		if (!sandbox) return;
 		const jobSnapshot = payload.snapshot;
 		if (!jobSnapshot) {
 			throw new Error(`CREATE_BACKUP job ${job.id} has no snapshot payload`);
@@ -133,12 +139,6 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			);
 			return;
 		}
-
-		await this.volumeBackupService.applyJobCompletion(
-			job,
-			payload.volumeBackups,
-			completedVolumeBackupResults(job, CreateBackupResultSchema)
-		);
 
 		if (job.status !== JobStatus.COMPLETED) {
 			await this.applyBackupFailure(job, sandbox);

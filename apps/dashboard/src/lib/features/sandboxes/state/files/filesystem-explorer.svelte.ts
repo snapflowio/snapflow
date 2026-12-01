@@ -12,6 +12,7 @@ import {
 	createQueries,
 	createQuery,
 } from '@tanstack/svelte-query';
+import { Debounced } from 'runed';
 import {
 	FILE_SEARCH_MINIMUM_CHARACTERS,
 	type FilesystemNode,
@@ -21,6 +22,7 @@ import {
 } from '#lib/api/sandboxes/files.ts';
 import type { SandboxToolboxClient } from '#lib/api/sandboxes/toolbox.ts';
 import { VirtualList } from '#lib/components/ui/virtual-list.svelte.ts';
+import { SEARCH_DEBOUNCE_MILLISECONDS } from '#lib/routing/search-params.svelte.ts';
 import {
 	FILE_TREE_OVERSCAN,
 	FILE_TREE_ROW_HEIGHT,
@@ -31,40 +33,54 @@ const SCROLL_ALIGNMENT = 'auto';
 
 const estimateRowSize = () => FILE_TREE_ROW_HEIGHT;
 
-type SearchNodeDetails = readonly (FilesystemNode | undefined)[];
+type SearchNodeDetails = ReadonlyMap<string, FilesystemNode>;
 
 function combineNodeDetails(
 	results: readonly { data: FilesystemNode | undefined }[]
 ): SearchNodeDetails {
-	return results.map((result) => result.data);
+	return new Map(
+		results.flatMap(({ data }) => (data ? [[data.path, data] as const] : []))
+	);
 }
 
 export class FilesystemSearch {
 	value = $state('');
 	readonly #client: () => SandboxToolboxClient;
+	readonly #term = new Debounced(
+		() => this.value.trim(),
+		SEARCH_DEBOUNCE_MILLISECONDS
+	);
 	readonly query: CreateQueryResult<string[]>;
 	readonly enabled = $derived(
-		this.value.trim().length >= FILE_SEARCH_MINIMUM_CHARACTERS
+		this.#term.current.length >= FILE_SEARCH_MINIMUM_CHARACTERS
 	);
 	readonly tooShort = $derived(
 		this.value.length > 0 && this.value.length < FILE_SEARCH_MINIMUM_CHARACTERS
 	);
 	readonly #paths = $derived.by(() => this.query.data ?? []);
+	readonly #visiblePaths: readonly string[];
 	readonly #nodeDetails: SearchNodeDetails;
 	readonly nodes: readonly FilesystemNode[] = $derived.by(() =>
 		this.#paths.map(
-			(path, index) =>
-				this.#nodeDetails[index] ?? toFallbackFilesystemNode(path)
+			(path) => this.#nodeDetails.get(path) ?? toFallbackFilesystemNode(path)
 		)
 	);
 
-	constructor(client: () => SandboxToolboxClient) {
+	constructor(
+		client: () => SandboxToolboxClient,
+		visibleIndexes: () => readonly number[]
+	) {
 		this.#client = client;
+		this.#visiblePaths = $derived(
+			this.enabled
+				? visibleIndexes().flatMap((index) => this.#paths[index] ?? [])
+				: []
+		);
 		this.query = createQuery(() =>
-			fileSearchQueryOptions(this.#client(), this.value)
+			fileSearchQueryOptions(this.#client(), this.#term.current)
 		);
 		this.#nodeDetails = createQueries(() => ({
-			queries: (this.enabled ? this.#paths : []).map((path) =>
+			queries: this.#visiblePaths.map((path) =>
 				fileDetailsQueryOptions(this.#client(), path)
 			),
 			combine: combineNodeDetails,
@@ -95,7 +111,10 @@ export class FilesystemExplorer {
 
 	constructor(options: () => FilesystemExplorerOptions) {
 		this.#options = options;
-		this.search = new FilesystemSearch(() => this.#options().client);
+		this.search = new FilesystemSearch(
+			() => this.#options().client,
+			() => this.#list.items.map((row) => row.index)
+		);
 		this.tree = new FilesystemTree(() => ({
 			client: this.#options().client,
 			onMove: this.#options().onMove,

@@ -27,6 +27,7 @@ import {
 	type SearchParamsValues,
 	searchParamArray,
 } from '#lib/routing/search-params.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import { machineNeedsAttention, machineOnline } from './machine-attention.ts';
 import {
 	MachineListingStatus,
@@ -185,7 +186,6 @@ export function filterMachines(
 	params: MachineListParams,
 	hosts: ReadonlyMap<string, HostMachine>
 ): Machine[] {
-	const query = params.search.trim().toLowerCase();
 	const inView = VIEW_MATCHERS[params.view];
 	return machines.filter(
 		(machine) =>
@@ -195,10 +195,11 @@ export function filterMachines(
 			(params.scheduling.length === 0 ||
 				params.scheduling.includes(machineScheduling(machine))) &&
 			matchesListed(machine, params, hosts) &&
-			(!query ||
-				machine.id.toLowerCase().includes(query) ||
-				machine.name.toLowerCase().includes(query) ||
-				locationLabel(machine.location).toLowerCase().includes(query))
+			matchesSearch(params.search, [
+				machine.id,
+				machine.name,
+				locationLabel(machine.location),
+			])
 	);
 }
 

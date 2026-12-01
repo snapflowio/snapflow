@@ -25,6 +25,11 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
+const (
+	operationPauseVolumes  = "pause"
+	operationResumeVolumes = "resume"
+)
+
 func (b *Backend) Pause(ctx context.Context, instanceID string) error {
 	guard, err := b.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
@@ -48,13 +53,19 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 	if !b.processRunning(ctx, metadata) {
 		return stateConflict("instance must be running before it can be paused", "MICROVM_PAUSE_REQUIRES_RUNNING_STATE")
 	}
+	b.flushGuestVolumesBestEffort(ctx, metadata, metadata.State, operationPauseVolumes)
 	if err := b.pauseVM(ctx, metadata); err != nil {
+		b.thawGuestVolumesBestEffort(context.WithoutCancel(ctx), metadata, operationPauseVolumes)
 		return fmt.Errorf("pause instance vCPUs: %w", err)
 	}
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStatePaused); err != nil {
+		resumeErr := b.resumeVM(context.WithoutCancel(ctx), metadata)
+		if resumeErr == nil {
+			b.thawGuestVolumesBestEffort(context.WithoutCancel(ctx), metadata, operationPauseVolumes)
+		}
 		return errors.Join(
 			fmt.Errorf("persist paused instance state: %w", err),
-			resourcecleanup.Wrap("resume instance after pause persistence failure", b.resumeVM(context.WithoutCancel(ctx), metadata)),
+			resourcecleanup.Wrap("resume instance after pause persistence failure", resumeErr),
 		)
 	}
 	return nil
@@ -107,5 +118,6 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 			resourcecleanup.Wrap("pause instance after state persistence failure", pauseErr),
 		)
 	}
+	b.thawGuestVolumesBestEffort(ctx, metadata, operationResumeVolumes)
 	return nil
 }

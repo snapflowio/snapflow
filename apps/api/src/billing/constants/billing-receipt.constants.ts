@@ -11,6 +11,7 @@ export const BillingReceiptErrorCode = {
 	PROFILE_REQUIRED: 'billing_profile_required',
 	PROFILE_NOT_FOUND: 'billing_profile_not_found',
 	MONTH_OPEN: 'billing_receipt_month_open',
+	MONTH_SETTLING: 'billing_receipt_month_settling',
 	MONTH_WITHOUT_ACTIVITY: 'billing_receipt_month_without_activity',
 	NOT_FOUND: 'billing_receipt_not_found',
 	NOT_CONFIGURED: 'billing_receipts_not_configured',

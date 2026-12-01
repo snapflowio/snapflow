@@ -29,6 +29,7 @@ import { UserAuthorizationChangedEvent } from '../../user/events/user-authorizat
 import { UserBannedEvent } from '../../user/events/user-banned.event';
 import { OrganizationEvents } from '../constants/organization-events.constants';
 import {
+	AUTO_LIFTED_SUSPENSION_REASONS,
 	ORGANIZATION_SUSPENSION,
 	ORGANIZATION_SUSPENSION_REASON,
 } from '../constants/organization-suspension.constants';
@@ -124,7 +125,13 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		suspension: OrganizationSuspensionDto
 	): Promise<boolean> {
 		const suspended = await this.suspendWhere(
-			(now) => ({ id: organizationId, ...inactiveSuspensionFilter(now) }),
+			(now) => ({
+				id: organizationId,
+				$or: [
+					...inactiveSuspensionFilter(now).$or,
+					{ suspensionReason: { $in: [...AUTO_LIFTED_SUSPENSION_REASONS] } },
+				],
+			}),
 			suspension
 		);
 		if (suspended.length === 0) return false;
@@ -184,17 +191,30 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		if (ownedIds.length === 0) return;
 		const organizationIds = await this.suspendWhere(
 			(now) => ({ id: { $in: ownedIds }, ...inactiveSuspensionFilter(now) }),
-			{ reason: ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED }
+			{
+				reason: ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
+				until: event.banExpires ?? undefined,
+			}
+		);
+		await this.entityManager.transactional((manager) =>
+			manager.nativeUpdate(
+				Organization,
+				{
+					id: { $in: ownedIds },
+					suspended: true,
+					suspensionReason: ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
+				},
+				{ suspendedUntil: event.banExpires }
+			)
 		);
 		for (const organizationId of organizationIds) {
 			this.emitAuthorizationChanged(organizationId);
 		}
 		await RequestContext.create(this.orm.em, () =>
-			this.stopSandboxesOf(ownedIds)
+			this.stopSandboxesOf(organizationIds)
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution(ORGANIZATION_SUSPENSION.STOP_SANDBOXES_LOCK_KEY)
 	async stopSuspendedOrganizationSandboxes(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -209,7 +229,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution(ORGANIZATION_SUSPENSION.DEACTIVATE_SNAPSHOTS_LOCK_KEY)
 	async deactivateSuspendedOrganizationSnapshots(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -240,21 +259,30 @@ export class OrganizationSuspensionService extends TrackedJobs {
 	private async stopSandboxesOf(organizationIds: string[]): Promise<void> {
 		if (organizationIds.length === 0) return;
 
-		const sandboxes = await this.entityManager.find(
-			Sandbox,
-			{ organizationId: { $in: organizationIds }, ...STOPPABLE_SANDBOX_FILTER },
-			{
-				fields: ['id'],
-				orderBy: { id: 'ASC' },
-				limit: ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE,
-			}
-		);
-		for (const sandbox of sandboxes) {
-			await this.eventEmitter.emitAsync(
-				OrganizationEvents.SUSPENDED_SANDBOX_STOPPED,
-				new OrganizationSuspendedSandboxStoppedEvent(sandbox.id)
+		let lastId: string | undefined;
+		let sandboxes: Pick<Sandbox, 'id'>[];
+		do {
+			sandboxes = await this.entityManager.find(
+				Sandbox,
+				{
+					organizationId: { $in: organizationIds },
+					...STOPPABLE_SANDBOX_FILTER,
+					...(lastId && { id: { $gt: lastId } }),
+				},
+				{
+					fields: ['id'],
+					orderBy: { id: 'ASC' },
+					limit: ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE,
+				}
 			);
-		}
+			for (const sandbox of sandboxes) {
+				await this.eventEmitter.emitAsync(
+					OrganizationEvents.SUSPENDED_SANDBOX_STOPPED,
+					new OrganizationSuspendedSandboxStoppedEvent(sandbox.id)
+				);
+			}
+			lastId = sandboxes.at(-1)?.id;
+		} while (sandboxes.length === ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE);
 	}
 
 	private async deactivateSnapshotsOf(

@@ -17,11 +17,7 @@ import {
 } from '#lib/api/admin/cutovers.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
 import { adminFilter } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	copyId,
-	matchesFilter,
-	matchesSearch,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { copyId, matchesFilter } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	CUTOVER_ACTION_COPY,
 	CUTOVER_ACTION_ICONS,
@@ -33,6 +29,7 @@ import {
 } from '#lib/features/admin/lib/cutovers-list.ts';
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 export class CutoversList {
 	readonly #params = new SearchParams(cutoversSearchSchema);

@@ -92,9 +92,7 @@ export class ApiKeysPage {
 	readonly query = $derived(this.search.value.trim());
 	readonly allKeys = $derived(this.apiKeysQuery.data ?? []);
 	readonly apiKeys = $derived(
-		this.allKeys.filter((apiKey) =>
-			matchesApiKey(apiKey, this.query.toLowerCase())
-		)
+		this.allKeys.filter((apiKey) => matchesApiKey(apiKey, this.query))
 	);
 	readonly activeKeys = $derived(
 		this.apiKeys.filter((apiKey) => apiKeyStatus(apiKey) !== 'expired')

@@ -16,6 +16,7 @@ package host
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os/exec"
@@ -64,13 +65,17 @@ func DetectHostGPUs(ctx context.Context) HostGPUInfo {
 		"--format=csv,noheader,nounits",
 	)
 	output, err := cmd.Output()
+	if errors.Is(err, exec.ErrNotFound) {
+		slog.Info("nvidia-smi is not installed; this host offers no NVIDIA GPUs")
+		return HostGPUInfo{}
+	}
 	if err != nil {
-		slog.Info("no NVIDIA GPUs detected", "error", err)
+		slog.Warn("nvidia-smi failed; this host offers no GPUs until snapflowd restarts",
+			"error", err, "stderr", commandStderr(err))
 		return HostGPUInfo{}
 	}
 
 	devices := make([]HostGPUDevice, 0)
-	uniqueNames := make([]string, 0)
 	for _, line := range strings.Split(string(output), "\n") {
 		device, err := parseHostGPUDevice(line)
 		if err != nil {
@@ -84,13 +89,27 @@ func DetectHostGPUs(ctx context.Context) HostGPUInfo {
 		device.Name = name
 		device.Vendor, device.Model = splitGPUVendorModel(name)
 		devices = append(devices, device)
-		if !slices.Contains(uniqueNames, name) {
-			uniqueNames = append(uniqueNames, name)
-		}
 	}
+	return summarizeGPUs(devices)
+}
 
+func commandStderr(err error) string {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return strings.TrimSpace(string(exitErr.Stderr))
+	}
+	return ""
+}
+
+func summarizeGPUs(devices []HostGPUDevice) HostGPUInfo {
 	if len(devices) == 0 {
 		return HostGPUInfo{}
+	}
+	uniqueNames := make([]string, 0, len(devices))
+	for _, device := range devices {
+		if !slices.Contains(uniqueNames, device.Name) {
+			uniqueNames = append(uniqueNames, device.Name)
+		}
 	}
 
 	gpuType := uniqueNames[0]

@@ -13,6 +13,7 @@ import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { allHostMachinesQueryOptions } from '#lib/api/listings.ts';
 import {
 	allMachinesQueryOptions,
+	bulkDeleteMachinesMutationOptions,
 	deleteMachineMutationOptions,
 	organizationMachineOperations,
 	revokeMachineIdentityMutationOptions,
@@ -59,6 +60,7 @@ import {
 import { getOrganizationPermission } from '#lib/features/organizations/state/organization-permission.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { pluralize } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
@@ -75,6 +77,9 @@ export class MachinesList {
 	);
 	readonly deleteMutation = createMutation(() =>
 		deleteMachineMutationOptions(organizationMachineOperations)
+	);
+	readonly bulkDeleteMutation = createMutation(() =>
+		bulkDeleteMachinesMutationOptions(organizationMachineOperations)
 	);
 	readonly revokeMutation = createMutation(() =>
 		revokeMachineIdentityMutationOptions()
@@ -310,15 +315,29 @@ export class MachinesList {
 		else this.startingDrain = machine;
 	};
 
-	deleteMachines = async (targets: readonly Machine[]): Promise<void> => {
-		await Promise.allSettled(
-			targets.map((machine) => this.deleteMutation.mutateAsync(machine))
-		);
-		this.selectedIds = this.selectedIds.filter(
-			(id) => !targets.some((machine) => machine.id === id)
-		);
-		this.deleting = null;
-		this.bulkDeleting = [];
+	deleteMachine = (machine: Machine): void => {
+		this.deleteMutation.mutate(machine, {
+			onSuccess: () => {
+				this.selectedIds = this.selectedIds.filter((id) => id !== machine.id);
+			},
+			onSettled: () => {
+				this.deleting = null;
+			},
+		});
+	};
+
+	deleteMachines = (targets: readonly Machine[]): void => {
+		this.bulkDeleteMutation.mutate(targets, {
+			onSuccess: ({ failed, succeeded }) => {
+				const deleted = new Set(succeeded.map((machine) => machine.id));
+				this.selectedIds = this.selectedIds.filter((id) => !deleted.has(id));
+				this.bulkDeleting = [];
+				const message = `${pluralize(succeeded.length, 'machine')} deleted`;
+				if (failed.length > 0) {
+					toast.error(`${message}; ${failed.length} failed`);
+				} else toast.success(message);
+			},
+		});
 	};
 
 	revokeIdentity = (machine: Machine): void => {

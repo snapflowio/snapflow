@@ -27,7 +27,9 @@ import (
 )
 
 const (
-	volumeFreezeSafetyTimeout   = 30 * time.Second
+	VolumeFreezeLease           = 30 * time.Second
+	VolumeFreezeLapsedCode      = "VOLUME_FREEZE_LAPSED"
+	volumeFreezeLeaseTick       = time.Second
 	maxVolumeFreezeRequestBytes = 16 * 1024
 )
 
@@ -35,7 +37,9 @@ type volumeFreeze struct {
 	mu         sync.Mutex
 	frozen     []filesystemQuiescer
 	generation uint64
-	autoThaw   *time.Timer
+	leaseAge   time.Duration
+	stopLease  chan struct{}
+	lapsed     bool
 }
 
 func (s *Server) freezeVolumes(c *echo.Context) error {
@@ -53,7 +57,8 @@ func (s *Server) freezeVolumes(c *echo.Context) error {
 	if err := s.thawVolumesLocked(); err != nil {
 		return internalError(fmt.Errorf("thaw previously frozen volumes: %w", err))
 	}
-	s.armVolumeAutoThawLocked()
+	s.volumes.lapsed = false
+	s.armVolumeLeaseLocked()
 	for _, path := range request.MountPaths {
 		quiescer := newVolumeFilesystemQuiescer(path)
 		if err := quiescer.Freeze(); err != nil {
@@ -61,37 +66,86 @@ func (s *Server) freezeVolumes(c *echo.Context) error {
 		}
 		s.volumes.frozen = append(s.volumes.frozen, quiescer)
 	}
+	s.volumes.leaseAge = 0
 	if err := writeReceipt(c, "frozen", request); err != nil {
 		return errors.Join(err, s.thawVolumesLocked())
 	}
 	return nil
 }
 
+func (s *Server) renewVolumeFreeze(c *echo.Context) error {
+	s.volumes.mu.Lock()
+	defer s.volumes.mu.Unlock()
+	if s.volumes.lapsed || len(s.volumes.frozen) == 0 {
+		return writeVolumeFreezeLapsed(c)
+	}
+	s.volumes.leaseAge = 0
+	return writeReceipt(c, "renewed", nil)
+}
+
 func (s *Server) thawVolumes(c *echo.Context) error {
 	s.volumes.mu.Lock()
 	defer s.volumes.mu.Unlock()
+	lapsed := s.volumes.lapsed
+	s.volumes.lapsed = false
 	if err := s.thawVolumesLocked(); err != nil {
 		return internalError(fmt.Errorf("thaw volumes: %w", err))
+	}
+	if lapsed {
+		return writeVolumeFreezeLapsed(c)
 	}
 	return writeReceipt(c, "thawed", nil)
 }
 
-func (s *Server) armVolumeAutoThawLocked() {
-	s.volumes.generation++
-	generation := s.volumes.generation
-	s.volumes.autoThaw = time.AfterFunc(volumeFreezeSafetyTimeout, func() {
-		s.autoThawVolumes(generation)
-	})
+func writeVolumeFreezeLapsed(c *echo.Context) error {
+	return writeProblem(c, http.StatusConflict, VolumeFreezeLapsedCode, "Volume freeze lease lapsed before the host thawed it", false, nil)
 }
 
-func (s *Server) autoThawVolumes(generation uint64) {
+func (s *Server) armVolumeLeaseLocked() {
+	s.stopVolumeLeaseLocked()
+	s.volumes.generation++
+	s.volumes.leaseAge = 0
+	stop := make(chan struct{})
+	s.volumes.stopLease = stop
+	go s.watchVolumeLease(s.volumes.generation, stop)
+}
+
+func (s *Server) stopVolumeLeaseLocked() {
+	if s.volumes.stopLease != nil {
+		close(s.volumes.stopLease)
+		s.volumes.stopLease = nil
+	}
+}
+
+func (s *Server) watchVolumeLease(generation uint64, stop <-chan struct{}) {
+	ticker := time.NewTicker(volumeFreezeLeaseTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+		if s.ageVolumeLease(generation) {
+			return
+		}
+	}
+}
+
+func (s *Server) ageVolumeLease(generation uint64) bool {
 	s.volumes.mu.Lock()
 	defer s.volumes.mu.Unlock()
-	if generation != s.volumes.generation || len(s.volumes.frozen) == 0 {
-		return
+	if generation != s.volumes.generation {
+		return true
 	}
+	s.volumes.leaseAge += volumeFreezeLeaseTick
+	if s.volumes.leaseAge < VolumeFreezeLease {
+		return false
+	}
+	s.volumes.lapsed = true
 	err := s.thawVolumesLocked()
-	slog.Warn("guest volumes thawed by the safety timer; the host never thawed them", "error", err)
+	slog.Warn("guest volume freeze lease lapsed; thawed the volumes the host stopped renewing", "error", err)
+	return len(s.volumes.frozen) == 0
 }
 
 func (s *Server) thawVolumesLocked() error {
@@ -104,9 +158,8 @@ func (s *Server) thawVolumesLocked() error {
 		}
 	}
 	s.volumes.frozen = remaining
-	if len(remaining) == 0 && s.volumes.autoThaw != nil {
-		s.volumes.autoThaw.Stop()
-		s.volumes.autoThaw = nil
+	if len(remaining) == 0 {
+		s.stopVolumeLeaseLocked()
 	}
 	return errors.Join(thawErrors...)
 }

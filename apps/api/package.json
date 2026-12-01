@@ -64,6 +64,7 @@
 		"cron": "catalog:",
 		"disposable-email-domains-js": "catalog:",
 		"express": "catalog:",
+		"import-in-the-middle": "catalog:",
 		"ioredis": "catalog:",
 		"jose": "catalog:",
 		"kysely": "catalog:",

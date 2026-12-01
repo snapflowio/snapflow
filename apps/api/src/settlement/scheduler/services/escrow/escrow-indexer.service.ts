@@ -12,9 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PublicClient } from 'viem';
 import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../../common/decorators/track-job-execution.decorator';
 import { fullJitterBackoffMilliseconds } from '../../../../common/utils/concurrency/full-jitter-backoff.util';
-import { TrackedJobs } from '../../../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
@@ -41,8 +39,8 @@ import { chainTimestamp } from '../../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 
 @Injectable()
-export class EscrowIndexerService extends TrackedJobs {
-	protected readonly logger = new Logger(EscrowIndexerService.name);
+export class EscrowIndexerService {
+	private readonly logger = new Logger(EscrowIndexerService.name);
 	private failedRuns = 0;
 	private retryAtMilliseconds = 0;
 
@@ -55,15 +53,12 @@ export class EscrowIndexerService extends TrackedJobs {
 		private readonly ingestion: EscrowIngestionService,
 		private readonly alerts: SettlementAlertService,
 		private readonly logs: EscrowLogReaderService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(ESCROW_INDEXER.JOB)
 	@CreateRequestContext()
 	async indexConfirmedEvents(): Promise<void> {

@@ -82,6 +82,7 @@ func (e AbuseReportStatus) Valid() bool {
 const (
 	AbuseSignalKindBruteForce           AbuseSignalKind = "brute_force"
 	AbuseSignalKindConnectionFlood      AbuseSignalKind = "connection_flood"
+	AbuseSignalKindDnsFlood             AbuseSignalKind = "dns_flood"
 	AbuseSignalKindFailedConnections    AbuseSignalKind = "failed_connections"
 	AbuseSignalKindHorizontalScan       AbuseSignalKind = "horizontal_scan"
 	AbuseSignalKindMiningPoolConnection AbuseSignalKind = "mining_pool_connection"
@@ -101,6 +102,8 @@ func (e AbuseSignalKind) Valid() bool {
 	case AbuseSignalKindBruteForce:
 		return true
 	case AbuseSignalKindConnectionFlood:
+		return true
+	case AbuseSignalKindDnsFlood:
 		return true
 	case AbuseSignalKindFailedConnections:
 		return true

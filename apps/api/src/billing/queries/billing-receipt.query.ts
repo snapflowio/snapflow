@@ -8,6 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { BillingEvidenceStatus } from '../constants/billing.constants';
 import { RECEIPT_ISSUE_LOCK_KEY } from '../constants/billing-receipt.constants';
 
 export async function lockReceiptIssuing(
@@ -26,4 +27,40 @@ export async function nextReceiptSequence(
 	);
 	if (!row) throw new Error('The receipt sequence query returned no row');
 	return Number(row.next);
+}
+
+export async function receiptMonthSettling(
+	manager: EntityManager,
+	organizationId: string,
+	periodEnd: Date
+): Promise<boolean> {
+	const [row] = await manager.execute<{ settling: boolean }[]>(
+		`SELECT EXISTS (
+				SELECT 1 FROM sandbox_billable_usage usage
+				WHERE usage."customerOrganizationId" = ?
+				  AND usage."evidenceStatus" = ?
+				  AND usage."startAt" < ?
+			) OR EXISTS (
+				SELECT 1 FROM sandbox_usage_periods period
+				WHERE period."customerOrganizationId" = ?
+				  AND period."endAt" IS NULL
+				  AND period."startAt" < ?
+			) OR EXISTS (
+				SELECT 1 FROM escrow_event event
+				WHERE event."customerOrganizationId" = ?
+				  AND event."processedAt" IS NULL
+				  AND event."blockTimestamp" < ?
+			) AS settling`,
+		[
+			organizationId,
+			BillingEvidenceStatus.PENDING,
+			periodEnd,
+			organizationId,
+			periodEnd,
+			organizationId,
+			periodEnd,
+		]
+	);
+	if (!row) throw new Error('The receipt settling query returned no row');
+	return row.settling;
 }

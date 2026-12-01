@@ -19,6 +19,7 @@ import TerminalWindow from '#lib/components/icons/terminal-window.svelte';
 import type { OrganizationPermission } from '#lib/features/organizations/lib/organization-permission.ts';
 import { SNAPSHOT_PANEL_PARAM } from '#lib/features/snapshots/lib/snapshots-list.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import { resolve } from '$app/paths';
 
 export const PALETTE_SEARCH_LIMIT = 5;
@@ -107,8 +108,7 @@ export function namedMatching<TItem extends { name: string }>(
 	items: readonly TItem[],
 	search: string
 ): TItem[] {
-	const query = search.trim().toLowerCase();
 	return items
-		.filter((item) => item.name.toLowerCase().includes(query))
+		.filter((item) => matchesSearch(search, [item.name]))
 		.slice(0, PALETTE_SEARCH_LIMIT);
 }

@@ -16,6 +16,11 @@ export const AUTH_ERROR = {
 		message:
 			'API key metadata is set by Snapflow and cannot be changed. Update only the name or enabled state.',
 	},
+	MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED: {
+		code: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
+		message:
+			'Enrollment keys cannot be changed. Revoke the key and create a new one instead.',
+	},
 	API_KEY_DELETE_BUSY: {
 		code: 'API_KEY_DELETE_BUSY',
 		message:

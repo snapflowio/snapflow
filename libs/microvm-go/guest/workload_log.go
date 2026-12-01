@@ -14,6 +14,13 @@
 
 package guest
 
+import (
+	"errors"
+	"io"
+	"os"
+	"sync"
+)
+
 const (
 	WorkloadLogDirectory = "/run/snapflow/workload"
 	LogOutputFile        = "output.log"
@@ -21,3 +28,62 @@ const (
 	LogStdoutMarker      = "\x01\x01\x01"
 	LogStderrMarker      = "\x02\x02\x02"
 )
+
+type MarkedLog struct {
+	mu        sync.Mutex
+	file      *os.File
+	limit     int
+	written   int
+	truncated bool
+	closed    bool
+	writeErr  error
+}
+
+type markedLogStream struct {
+	log    *MarkedLog
+	marker string
+}
+
+func NewMarkedLog(file *os.File, limit int) *MarkedLog {
+	return &MarkedLog{file: file, limit: limit}
+}
+
+func (l *MarkedLog) Stream(marker string) io.Writer {
+	return markedLogStream{log: l, marker: marker}
+}
+
+func (stream markedLogStream) Write(data []byte) (int, error) {
+	stream.log.append(stream.marker, data)
+	return len(data), nil
+}
+
+func (l *MarkedLog) append(marker string, data []byte) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.closed || l.truncated || l.writeErr != nil || len(data) == 0 {
+		return
+	}
+	if l.written+len(marker)+len(data) > l.limit {
+		l.truncated = true
+		return
+	}
+	written, err := l.file.Write(append([]byte(marker), data...))
+	l.written += written
+	l.writeErr = err
+}
+
+func (l *MarkedLog) Truncated() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.truncated
+}
+
+func (l *MarkedLog) Close() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.closed {
+		return nil
+	}
+	l.closed = true
+	return errors.Join(l.writeErr, l.file.Close())
+}

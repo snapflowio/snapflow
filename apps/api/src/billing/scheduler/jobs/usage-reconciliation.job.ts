@@ -20,7 +20,6 @@ export class UsageReconciliationJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'reconcile-host-usage-evidence',
-		waitForCompletion: true,
 	})
 	reconcilePending(): Promise<void> {
 		return this.usageReconciliationService.reconcilePending();

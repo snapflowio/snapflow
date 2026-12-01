@@ -15,6 +15,7 @@ const ORGANIZATIONS_ROUTE_ID = '/(app)/(dashboard)/admin/organizations';
 import type { AdminOrganization } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminOrganizationQueryOptions } from '#lib/api/admin/organizations.ts';
+import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import SectionError from '#lib/components/app/section-error.svelte';
 import ContextCard from '#lib/components/detail/context-card.svelte';
 import StatisticCard from '#lib/components/detail/statistic-card.svelte';
@@ -32,10 +33,7 @@ import OrganizationLimitsTab from '#lib/features/admin/components/organizations/
 import OrganizationOverviewTab from '#lib/features/admin/components/organizations/organization-overview-tab.svelte';
 import OrganizationQuotasTab from '#lib/features/admin/components/organizations/organization-quotas-tab.svelte';
 import AdminMoreMenu from '#lib/features/admin/components/shared/admin-more-menu.svelte';
-import {
-	adminLoadErrorMessage,
-	isAdminNotFound,
-} from '#lib/features/admin/lib/admin-load-error.ts';
+import { adminLoadErrorMessage } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
 	type OrganizationDetailChrome,
 	organizationDetailSearchSchema,
@@ -178,7 +176,7 @@ const listCrumb = $derived({ label: 'Organizations', href: listHref });
 {:else}
 	<Resource>
 		<ResourceHeader breadcrumbs={[listCrumb]} />
-		{#if isAdminNotFound(organizationQuery.error)}
+		{#if isNotFoundError(organizationQuery.error)}
 			<SectionError
 				title="Organization not found"
 				backHref={listHref}

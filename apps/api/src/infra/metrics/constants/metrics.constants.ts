@@ -17,6 +17,8 @@ export const SNAPFLOW_METER_NAME = 'snapflow';
 export const METRIC_NAME = {
 	SCHEDULED_JOB_RUNS: 'snapflow.scheduled_job.runs',
 	SCHEDULED_JOB_DURATION: 'snapflow.scheduled_job.duration',
+	SCHEDULED_JOB_IN_FLIGHT_AGE: 'snapflow.scheduled_job.in_flight_age',
+	SCHEDULED_JOB_STALL_AFTER: 'snapflow.scheduled_job.stall_after',
 	EMAIL_SENDS: 'snapflow.email.sends',
 	REALTIME_OUTBOX_EVENTS: 'snapflow.realtime_outbox.events',
 	REALTIME_OUTBOX_OLDEST_PENDING_AGE:

@@ -7,6 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxEvent } from './sandbox.event';
+import { startTelemetry } from './telemetry';
 
-export class SandboxBackupCreatedEvent extends SandboxEvent {}
+startTelemetry();

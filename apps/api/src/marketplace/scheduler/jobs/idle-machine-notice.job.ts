@@ -19,7 +19,6 @@ export class IdleMachineNoticeJob {
 
 	@ScheduledJob(CronExpression.EVERY_WEEK, {
 		name: IDLE_MACHINE_NOTICE.JOB,
-		waitForCompletion: true,
 	})
 	scan(): Promise<void> {
 		return this.notices.scan();

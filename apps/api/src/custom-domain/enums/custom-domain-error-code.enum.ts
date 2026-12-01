@@ -12,6 +12,7 @@ export enum CustomDomainErrorCode {
 	APEX_NOT_SUPPORTED = 'custom_domain_apex_not_supported',
 	HOSTNAME_RESERVED = 'custom_domain_hostname_reserved',
 	ALREADY_RESERVED = 'custom_domain_already_reserved',
+	LIMIT_REACHED = 'custom_domain_limit_reached',
 	NOT_FOUND = 'custom_domain_not_found',
 	HTTP_EXPOSURE_NOT_FOUND = 'http_exposure_not_found',
 }

@@ -30,11 +30,6 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const (
-	reconcileInFlightReadinessTimeout = 10 * time.Second
-	reconcileQuiescedRecoveryTimeout  = 45 * time.Second
-)
-
 type reconcileReport struct {
 	Failed map[string]error
 }
@@ -227,14 +222,12 @@ func (b *Backend) terminateInterruptedSeed(
 }
 
 func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {
-	readinessCtx, cancel := context.WithTimeout(ctx, reconcileInFlightReadinessTimeout)
-	defer cancel()
-	readinessErr := b.waitForGuestReady(readinessCtx, metadata)
+	readinessErr := b.waitForGuestReady(ctx, metadata)
 	if readinessErr == nil {
-		readinessErr = b.waitForGuestServicesReady(readinessCtx, metadata)
+		readinessErr = b.waitForGuestServicesReady(ctx, metadata, process)
 	}
 	if readinessErr == nil {
-		readinessErr = b.waitForWorkloadReady(readinessCtx, metadata)
+		readinessErr = b.waitForWorkloadReady(ctx, metadata)
 	}
 	if readinessErr == nil {
 		return process, nil
@@ -247,9 +240,7 @@ func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.I
 }
 
 func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {
-	recoverCtx, cancel := context.WithTimeout(ctx, reconcileQuiescedRecoveryTimeout)
-	recoverErr := b.recoverQuiescedSnapshotSource(recoverCtx, metadata)
-	cancel()
+	recoverErr := b.recoverQuiescedSnapshotSource(ctx, metadata)
 	if recoverErr == nil {
 		return b.runningProcess(ctx, *metadata), nil
 	}
@@ -307,6 +298,9 @@ func (b *Backend) reconcileExitedProcess(
 		}
 	}
 	if nextState == types.RuntimeStateStopped && unplannedStop(metadata.State) {
+		if err := b.readWorkloadExit(&metadata); err != nil {
+			slog.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
+		}
 		recordUnplannedStop(&metadata, interruptedByRestartReason, metadata.State == types.RuntimeStateStarted, now)
 	}
 	return metadata, b.persistRuntimeState(&metadata, nextState)

@@ -8,11 +8,10 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { listedMachinesHref } from '#lib/features/machines/lib/machine-listing-link.ts';
 import type { PageLoad } from './$types';
 
-const TEMPORARY_REDIRECT = 307;
-
 export const load: PageLoad = () => {
-	redirect(TEMPORARY_REDIRECT, listedMachinesHref());
+	redirect(HttpStatus.TEMPORARY_REDIRECT, listedMachinesHref());
 };

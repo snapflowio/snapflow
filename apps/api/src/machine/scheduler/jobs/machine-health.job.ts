@@ -19,7 +19,6 @@ export class MachineHealthJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: MACHINE_HEALTH_CHECK.JOB_NAME,
-		waitForCompletion: true,
 	})
 	handleCheckMachines(): Promise<void> {
 		return this.machineHealthService.handleCheckMachines();

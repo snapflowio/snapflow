@@ -21,7 +21,6 @@ export class SpotCheckSchedulerJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: SPOT_CHECK_JOB.SCHEDULE,
-		waitForCompletion: true,
 	})
 	schedule(): Promise<void> {
 		return this.spotCheckSchedulerService.schedule();

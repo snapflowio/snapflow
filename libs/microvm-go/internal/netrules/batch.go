@@ -104,9 +104,20 @@ func (batch *rulesetBatch) replaceSetElements(set *nftables.Set, elements []nfta
 	if len(elements) == 0 {
 		return
 	}
+	batch.addSetElements(set, elements)
+}
+
+func (batch *rulesetBatch) addSetElements(set *nftables.Set, elements []nftables.SetElement) {
 	batch.messages++
 	if err := batch.connection.SetAddElements(set, elements); err != nil {
 		batch.failures = append(batch.failures, fmt.Errorf("fill set %s: %w", set.Name, err))
+	}
+}
+
+func (batch *rulesetBatch) deleteSetElements(set *nftables.Set, elements []nftables.SetElement) {
+	batch.messages++
+	if err := batch.connection.SetDeleteElements(set, elements); err != nil {
+		batch.failures = append(batch.failures, fmt.Errorf("delete from set %s: %w", set.Name, err))
 	}
 }
 

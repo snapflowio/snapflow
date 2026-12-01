@@ -44,10 +44,26 @@ export class IdleMachineNoticeService {
 
 	async scan(): Promise<void> {
 		const manager = this.entityManager.fork();
-		const ids = await publicListedMachineIds(manager, {
-			listedForDays: IDLE_MACHINE_NOTICE.MINIMUM_LISTED_DAYS,
-			limit: IDLE_MACHINE_NOTICE.BATCH_SIZE,
-		});
+		let after: string | null = null;
+		for (;;) {
+			const ids = await publicListedMachineIds(manager, {
+				listedForDays: IDLE_MACHINE_NOTICE.MINIMUM_LISTED_DAYS,
+				after,
+				limit: IDLE_MACHINE_NOTICE.BATCH_SIZE,
+			});
+			await this.noticeIdle(manager, ids);
+			manager.clear();
+			const last = ids.at(-1);
+			if (ids.length < IDLE_MACHINE_NOTICE.BATCH_SIZE || !last) return;
+			after = last;
+		}
+	}
+
+	private async noticeIdle(
+		manager: EntityManager,
+		ids: readonly string[]
+	): Promise<void> {
+		if (ids.length === 0) return;
 		const utilization = await machineUtilization(manager, ids);
 		const idle = ids.filter((id) => {
 			const lastWeek = utilizationOf(utilization, id).lastWeekBasisPoints;

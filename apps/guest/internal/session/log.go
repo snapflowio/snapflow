@@ -33,7 +33,7 @@ func (s *Service) CommandLog(sessionID, commandID string) ([]byte, bool, error) 
 	if err != nil {
 		return nil, false, logFileError(err)
 	}
-	return output, truncated, nil
+	return output, truncated || target.truncated(), nil
 }
 
 type LogStream struct {

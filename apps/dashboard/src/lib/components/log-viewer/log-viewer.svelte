@@ -46,7 +46,7 @@ let {
 
 let query = $state('');
 let wrap = $state(false);
-let body = $state<HTMLDivElement | null>(null);
+let body = $state<HTMLElement | null>(null);
 const clipboard = new CopyToClipboard();
 
 const parsed = $derived(parseLogLines(lines));
@@ -82,10 +82,9 @@ function jumpTo(position: 'top' | 'bottom'): void {
 		onJumpTop={() => jumpTo('top')}
 		onJumpBottom={() => jumpTo('bottom')}
 	/>
-	<div
+	<section
 		bind:this={body}
-		role="log"
-		aria-live="polite"
+		aria-label="Log output"
 		class="min-h-0 flex-1 overflow-auto py-2 font-mono text-(--text-body) text-xs leading-5"
 	>
 		{#if status === 'error'}
@@ -121,5 +120,5 @@ function jumpTo(position: 'top' | 'bottom'): void {
 				</div>
 			{/each}
 		{/if}
-	</div>
+	</section>
 </div>

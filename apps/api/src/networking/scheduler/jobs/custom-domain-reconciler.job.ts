@@ -20,7 +20,6 @@ export class CustomDomainReconcilerJob {
 
 	@ScheduledJob(CUSTOM_DOMAIN_RECONCILER.expression, {
 		name: CUSTOM_DOMAIN_RECONCILER.name,
-		waitForCompletion: true,
 	})
 	reconcileDue(): Promise<void> {
 		return this.customDomainReconcilerService.reconcileDue();

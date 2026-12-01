@@ -8,16 +8,15 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SECRET_PANEL_PARAM } from '#lib/features/secrets/lib/secrets-list.ts';
 import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
-const PERMANENT_REDIRECT_STATUS = 308;
-
 export const load: PageLoad = ({ params }) => {
 	const search = new URLSearchParams({ [SECRET_PANEL_PARAM]: params.secretId });
 	redirect(
-		PERMANENT_REDIRECT_STATUS,
+		HttpStatus.PERMANENT_REDIRECT,
 		`${resolve('/(app)/(dashboard)/secrets')}?${search}`
 	);
 };

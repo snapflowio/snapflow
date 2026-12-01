@@ -43,18 +43,18 @@ function progressToast({ completed, total }: FileUploadProgress): ToastInput {
 	};
 }
 
-function resultToast({ failed, uploaded }: FileUploadResult): ToastInput {
-	const total = uploaded.length + failed.length;
+function resultToast({ failed, succeeded }: FileUploadResult): ToastInput {
+	const total = succeeded.length + failed.length;
 	if (failed.length === 0) {
-		const [only] = uploaded;
+		const [only] = succeeded;
 		return {
-			message: `Uploaded ${uploaded.length === 1 && only ? only.name : pluralize(total, 'file')}`,
+			message: `Uploaded ${succeeded.length === 1 && only ? only.name : pluralize(total, 'file')}`,
 			variant: 'success',
 		};
 	}
 	return {
-		message: `Uploaded ${uploaded.length} of ${pluralize(total, 'file')}`,
-		description: `Failed: ${failed.map(({ file }) => file.name).join(LIST_SEPARATOR)}`,
+		message: `Uploaded ${succeeded.length} of ${pluralize(total, 'file')}`,
+		description: `Failed: ${failed.map(({ item }) => item.name).join(LIST_SEPARATOR)}`,
 		variant: 'warning',
 	};
 }

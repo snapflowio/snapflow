@@ -41,12 +41,12 @@ let { list }: { list: MachinesList } = $props();
 	{...deleteMachineCopy(list.deleting)}
 	pending={list.deleteMutation.isPending}
 	onCancel={() => (list.deleting = null)}
-	onConfirm={(machine) => void list.deleteMachines([machine])}
+	onConfirm={list.deleteMachine}
 />
 <ChipModalConfirmTarget
 	target={list.bulkDeleting.length > 0 ? list.bulkDeleting : null}
 	{...deleteMachinesCopy(list.bulkDeleting)}
-	pending={list.deleteMutation.isPending}
+	pending={list.bulkDeleteMutation.isPending}
 	onCancel={() => (list.bulkDeleting = [])}
-	onConfirm={(targets) => void list.deleteMachines(targets)}
+	onConfirm={list.deleteMachines}
 />

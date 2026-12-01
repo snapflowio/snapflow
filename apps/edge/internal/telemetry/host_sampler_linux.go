@@ -8,60 +8,48 @@
 package telemetry
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/prometheus/procfs"
 )
 
-const (
-	cpuStatPath            = "/proc/stat"
-	memoryInfoPath         = "/proc/meminfo"
-	aggregateCPULabel      = "cpu"
-	memoryTotalLabel       = "MemTotal:"
-	memoryAvailableLabel   = "MemAvailable:"
-	bytesPerKiB            = 1024
-	loadDecayCurrentWeight = 0.25
-	cpuStatMinimumFields   = 6
-	cpuIdleCounter         = 3
-	cpuIOWaitCounter       = 4
-	memoryInfoMinFields    = 2
-	memoryInfoValueField   = 1
-)
+const loadDecayCurrentWeight = 0.25
 
 type hostCounters struct {
 	observedAt time.Time
-	cpuTotal   uint64
-	cpuIdle    uint64
+	cpuTotal   float64
+	cpuIdle    float64
 	network    networkCounters
 }
 
 type HostSampler struct {
 	mu                sync.Mutex
+	proc              procfs.FS
 	networkInterfaces map[string]struct{}
 	previous          hostCounters
 	smoothed          HostSample
 }
 
 func NewHostSampler() (*HostSampler, error) {
+	proc, err := procfs.NewDefaultFS()
+	if err != nil {
+		return nil, fmt.Errorf("open procfs: %w", err)
+	}
 	networkInterfaces, err := resolveNetworkInterfaces()
 	if err != nil {
 		return nil, err
 	}
-	if _, err := readNetwork(networkInterfaces); err != nil {
+	if _, err := readNetwork(proc, networkInterfaces); err != nil {
 		return nil, err
 	}
-	return &HostSampler{networkInterfaces: networkInterfaces}, nil
+	return &HostSampler{proc: proc, networkInterfaces: networkInterfaces}, nil
 }
 
 func (sampler *HostSampler) Sample() (HostSample, error) {
-	current, memoryUtilization, err := readHostCounters(
-		sampler.networkInterfaces,
-	)
+	current, memoryUtilization, err := sampler.readHostCounters()
 	if err != nil {
 		return HostSample{}, err
 	}
@@ -81,9 +69,7 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 	if current.cpuTotal > previous.cpuTotal && current.cpuIdle >= previous.cpuIdle {
 		totalDelta := current.cpuTotal - previous.cpuTotal
 		idleDelta := current.cpuIdle - previous.cpuIdle
-		result.CPUUtilization = float32(
-			1 - float64(idleDelta)/float64(totalDelta),
-		)
+		result.CPUUtilization = float32(1 - idleDelta/totalDelta)
 	}
 	result.PacketDrops = rate(current.network.drops, previous.network.drops, elapsed)
 	result.BytesPerSecondIn = retainLoad(
@@ -110,90 +96,41 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 	return result, nil
 }
 
-func readHostCounters(
-	networkInterfaces map[string]struct{},
-) (hostCounters, float32, error) {
-	cpuTotal, cpuIdle, err := readCPU()
+func (sampler *HostSampler) readHostCounters() (hostCounters, float32, error) {
+	stat, err := sampler.proc.Stat()
+	if err != nil {
+		return hostCounters{}, 0, fmt.Errorf("read host CPU counters: %w", err)
+	}
+	memoryUtilization, err := readMemoryUtilization(sampler.proc)
 	if err != nil {
 		return hostCounters{}, 0, err
 	}
-	totalMemory, availableMemory, err := readMemory()
+	network, err := readNetwork(sampler.proc, sampler.networkInterfaces)
 	if err != nil {
 		return hostCounters{}, 0, err
 	}
-	network, err := readNetwork(networkInterfaces)
-	if err != nil {
-		return hostCounters{}, 0, err
-	}
+	cpu := stat.CPUTotal
 	return hostCounters{
 		observedAt: time.Now(),
-		cpuTotal:   cpuTotal,
-		cpuIdle:    cpuIdle,
+		cpuTotal:   cpu.User + cpu.Nice + cpu.System + cpu.Idle + cpu.Iowait + cpu.IRQ + cpu.SoftIRQ + cpu.Steal,
+		cpuIdle:    cpu.Idle + cpu.Iowait,
 		network:    network,
-	}, float32(
-		float64(totalMemory-availableMemory) / float64(totalMemory),
-	), nil
+	}, memoryUtilization, nil
 }
 
-func readCPU() (uint64, uint64, error) {
-	data, err := os.ReadFile(cpuStatPath)
+func readMemoryUtilization(proc procfs.FS) (float32, error) {
+	memory, err := proc.Meminfo()
 	if err != nil {
-		return 0, 0, fmt.Errorf("read %s: %w", cpuStatPath, err)
+		return 0, fmt.Errorf("read host memory counters: %w", err)
 	}
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	if !scanner.Scan() {
-		return 0, 0, errors.New("read aggregate CPU counters")
+	if memory.MemTotalBytes == nil || memory.MemAvailableBytes == nil {
+		return 0, errors.New("host memory counters are missing")
 	}
-	fields := strings.Fields(scanner.Text())
-	if len(fields) < cpuStatMinimumFields || fields[0] != aggregateCPULabel {
-		return 0, 0, errors.New("invalid aggregate CPU counters")
-	}
-	values := make([]uint64, 0, len(fields)-1)
-	for index, field := range fields[1:] {
-		value, err := strconv.ParseUint(field, decimalBase, counterBits)
-		if err != nil {
-			return 0, 0, fmt.Errorf("parse CPU counter %d: %w", index, err)
-		}
-		values = append(values, value)
-	}
-	var total uint64
-	for _, value := range values {
-		total += value
-	}
-	return total, values[cpuIdleCounter] + values[cpuIOWaitCounter], scanner.Err()
-}
-
-func readMemory() (uint64, uint64, error) {
-	data, err := os.ReadFile(memoryInfoPath)
-	if err != nil {
-		return 0, 0, fmt.Errorf("read %s: %w", memoryInfoPath, err)
-	}
-	var total, available uint64
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < memoryInfoMinFields {
-			continue
-		}
-		switch fields[0] {
-		case memoryTotalLabel:
-			total, err = strconv.ParseUint(fields[memoryInfoValueField], decimalBase, counterBits)
-		case memoryAvailableLabel:
-			available, err = strconv.ParseUint(fields[memoryInfoValueField], decimalBase, counterBits)
-		}
-		if err != nil {
-			return 0, 0, fmt.Errorf("parse host memory: %w", err)
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		return 0, 0, fmt.Errorf("scan %s: %w", memoryInfoPath, err)
-	}
-	total *= bytesPerKiB
-	available *= bytesPerKiB
+	total, available := *memory.MemTotalBytes, *memory.MemAvailableBytes
 	if total == 0 || available > total {
-		return 0, 0, errors.New("invalid host memory counters")
+		return 0, errors.New("invalid host memory counters")
 	}
-	return total, available, nil
+	return float32(float64(total-available) / float64(total)), nil
 }
 
 func rate(current, previous uint64, elapsed float64) int64 {

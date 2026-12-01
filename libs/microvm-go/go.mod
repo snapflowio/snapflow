@@ -13,6 +13,7 @@ require (
 	github.com/docker/cli v29.9.3+incompatible
 	github.com/ebitengine/purego v0.11.3
 	github.com/florianl/go-nfqueue/v2 v2.1.0
+	github.com/fsnotify/fsnotify v1.10.1
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/google/go-containerregistry v0.22.1
 	github.com/google/nftables v0.3.0

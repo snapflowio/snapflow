@@ -70,10 +70,7 @@ export class JobPollService {
 		abortSignal: AbortSignal
 	): Promise<JobDto[]> {
 		if (!abortSignal.aborted) return claimed.jobs;
-		await this.jobLeaseService.releaseUndelivered(
-			machineSessionId,
-			claimed.leased
-		);
+		await this.jobLeaseService.returnUndelivered(machineSessionId, claimed);
 		return [];
 	}
 

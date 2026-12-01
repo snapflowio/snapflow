@@ -31,7 +31,9 @@ import { Job } from '../entities/job.entity';
 import { JobStatus } from '../enums/job-status.enum';
 import { abandonJobLease } from '../utils/abandoned-job-lease.util';
 import { assertActiveLease } from '../utils/active-job-lease.util';
+import { transientCredentialRetryAt } from '../utils/job-credential-retry.util';
 import { jobNotFound } from '../utils/job-error.util';
+import { isTransientPlatformError } from '../utils/transient-error.util';
 import { JobCredentialService } from './job-credential.service';
 
 interface ExpiredLeaseResult {
@@ -39,19 +41,33 @@ interface ExpiredLeaseResult {
 	failed: Job[];
 }
 
+interface HandedOverJob {
+	job: Job;
+	previousSessionId: string;
+}
+
+export type HandedOverLease = Pick<Job, 'id' | 'leaseToken'> &
+	Pick<HandedOverJob, 'previousSessionId'>;
+
 interface ClaimedLeases {
-	handedOver: Job[];
+	handedOver: HandedOverJob[];
 	leased: Job[];
+}
+
+interface CredentialFailure {
+	reason: string;
+	transient: boolean;
 }
 
 interface CredentialedJobs {
 	delivered: JobDto[];
-	undeliverable: Map<string, string>;
+	undeliverable: Map<string, CredentialFailure>;
 }
 
 export interface ClaimedJobs {
 	jobs: JobDto[];
 	leased: JobDto[];
+	handedOver: HandedOverLease[];
 }
 
 const NO_CLAIMED_LEASES: ClaimedLeases = { handedOver: [], leased: [] };
@@ -111,8 +127,9 @@ export class JobLeaseService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+		const handedOverJobs = claimed.handedOver.map(({ job }) => job);
 		const observedAt = Date.now();
-		for (const job of [...claimed.handedOver, ...claimed.leased]) {
+		for (const job of [...handedOverJobs, ...claimed.leased]) {
 			recordOperationDuration(
 				'machine.job.claim_delay',
 				Math.max(0, observedAt - job.createdAt.getTime()),
@@ -120,19 +137,63 @@ export class JobLeaseService {
 			);
 		}
 		const [handedOver, leased] = await Promise.all([
-			this.withCredentials(claimed.handedOver),
+			this.withCredentials(handedOverJobs),
 			this.withCredentials(claimed.leased),
 		]);
-		if (leased.undeliverable.size > 0) {
-			await this.abandonUncredentialed(
-				claimed.leased.filter(({ id }) => leased.undeliverable.has(id)),
-				leased.undeliverable
-			);
-		}
+		const handedOverLeases = claimed.handedOver.map(
+			({ job, previousSessionId }): HandedOverLease => ({
+				id: job.id,
+				leaseToken: job.leaseToken,
+				previousSessionId,
+			})
+		);
+		await this.settleUndeliverable(
+			machineSessionId,
+			[...handedOverJobs, ...claimed.leased],
+			handedOverLeases,
+			handedOver.undeliverable,
+			leased.undeliverable
+		);
 		return {
 			jobs: [...handedOver.delivered, ...leased.delivered],
 			leased: leased.delivered,
+			handedOver: handedOverLeases.filter(
+				({ id }) => !handedOver.undeliverable.has(id)
+			),
 		};
+	}
+
+	async returnUndelivered(
+		machineSessionId: string,
+		claimed: ClaimedJobs
+	): Promise<void> {
+		await this.releaseUndelivered(machineSessionId, claimed.leased);
+		await this.revertHandover(machineSessionId, claimed.handedOver);
+	}
+
+	private async settleUndeliverable(
+		machineSessionId: string,
+		claimed: readonly Job[],
+		handedOverLeases: readonly HandedOverLease[],
+		handedOverFailures: ReadonlyMap<string, CredentialFailure>,
+		leasedFailures: ReadonlyMap<string, CredentialFailure>
+	): Promise<void> {
+		const abandoned = new Map<string, CredentialFailure>(leasedFailures);
+		for (const [id, failure] of handedOverFailures) {
+			if (!failure.transient) abandoned.set(id, failure);
+		}
+		if (abandoned.size > 0) {
+			await this.abandonUncredentialed(
+				claimed.filter(({ id }) => abandoned.has(id)),
+				abandoned
+			);
+		}
+		await this.revertHandover(
+			machineSessionId,
+			handedOverLeases.filter(
+				({ id }) => handedOverFailures.get(id)?.transient === true
+			)
+		);
 	}
 
 	private async withCredentials(
@@ -142,7 +203,7 @@ export class JobLeaseService {
 			jobs.map((job) => this.credentials.hydrate(job))
 		);
 		const delivered: JobDto[] = [];
-		const undeliverable = new Map<string, string>();
+		const undeliverable = new Map<string, CredentialFailure>();
 		hydrated.forEach((result, index) => {
 			const job = jobs[index];
 			if (result.status === 'fulfilled') {
@@ -153,14 +214,17 @@ export class JobLeaseService {
 			this.logger.error(
 				`Failed to issue credentials for ${job.type} job ${job.id}: ${reason}`
 			);
-			undeliverable.set(job.id, reason);
+			undeliverable.set(job.id, {
+				reason,
+				transient: isTransientPlatformError(result.reason),
+			});
 		});
 		return { delivered, undeliverable };
 	}
 
 	private async abandonUncredentialed(
 		jobs: readonly Job[],
-		reasons: ReadonlyMap<string, string>
+		failures: ReadonlyMap<string, CredentialFailure>
 	): Promise<void> {
 		await this.entityManager.transactional(
 			async (manager) => {
@@ -174,10 +238,22 @@ export class JobLeaseService {
 					{ lockMode: LockMode.PESSIMISTIC_WRITE }
 				);
 				for (const job of locked) {
+					const failure = failures.get(job.id);
+					const message = `${JOB_CREDENTIALS_UNAVAILABLE_MESSAGE}: ${failure?.reason}`;
+					if (failure?.transient) {
+						job.attempt -= 1;
+						abandonJobLease(
+							job,
+							now,
+							message,
+							transientCredentialRetryAt(job, now)
+						);
+						continue;
+					}
 					abandonJobLease(
 						job,
 						now,
-						`${JOB_CREDENTIALS_UNAVAILABLE_MESSAGE}: ${reasons.get(job.id)}`,
+						message,
 						addMilliseconds(now, JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS)
 					);
 				}
@@ -186,7 +262,7 @@ export class JobLeaseService {
 		);
 	}
 
-	async releaseUndelivered(
+	private async releaseUndelivered(
 		machineSessionId: string,
 		jobs: readonly JobDto[]
 	): Promise<number> {
@@ -212,13 +288,37 @@ export class JobLeaseService {
 		return released;
 	}
 
+	private async revertHandover(
+		machineSessionId: string,
+		leases: readonly HandedOverLease[]
+	): Promise<void> {
+		if (leases.length === 0) return;
+		await this.entityManager.fork().transactional(async (manager) => {
+			for (const { id, leaseToken, previousSessionId } of leases) {
+				await manager.nativeUpdate(
+					Job,
+					{
+						id,
+						leaseToken,
+						leasedBySessionId: machineSessionId,
+						status: JobStatus.IN_PROGRESS,
+					},
+					{ leasedBySessionId: previousSessionId }
+				);
+			}
+		});
+		this.logger.debug(
+			`Returned ${leases.length} undelivered handed-over jobs from session ${machineSessionId}`
+		);
+	}
+
 	private async handOverSessionLeases(
 		manager: EntityManager,
 		machineId: string,
 		machineSessionId: string,
 		limit: number,
 		now: Date
-	): Promise<Job[]> {
+	): Promise<HandedOverJob[]> {
 		const jobs = await manager
 			.createQueryBuilder(Job, 'job')
 			.select('*')
@@ -232,11 +332,13 @@ export class JobLeaseService {
 			.limit(limit)
 			.setLockMode(LockMode.PESSIMISTIC_PARTIAL_WRITE)
 			.getResultList();
-		for (const job of jobs) {
+		return jobs.flatMap((job) => {
+			const previousSessionId = job.leasedBySessionId;
+			if (!previousSessionId) return [];
 			job.leasedBySessionId = machineSessionId;
 			job.leaseExpiresAt = this.leaseExpiry(now);
-		}
-		return jobs;
+			return [{ job, previousSessionId }];
+		});
 	}
 
 	private async leasePendingJobs(
@@ -347,7 +449,18 @@ export class JobLeaseService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-		return new JobDto(job);
+		return new JobDto(job, await this.refreshedPayload(job));
+	}
+
+	private async refreshedPayload(job: Job): Promise<string | null> {
+		try {
+			return (await this.credentials.refreshRegistries(job)) ?? job.payload;
+		} catch (error) {
+			this.logger.warn(
+				`Kept the current registry credentials of ${job.type} job ${job.id}: ${errorMessage(error)}`
+			);
+			return job.payload;
+		}
 	}
 
 	private leaseExpiry(now: Date): Date {

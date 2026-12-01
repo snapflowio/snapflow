@@ -98,10 +98,9 @@ export class AuditList {
 		return [...seen].map(([value, label]) => ({ value, label }));
 	});
 	readonly events: readonly AuditLog[] = $derived.by(() => {
-		const query = this.search.value.trim().toLowerCase();
 		return this.#loadedEvents.filter(
 			(event) =>
-				matchesAuditSearch(event, query) &&
+				matchesAuditSearch(event, this.search.value) &&
 				(this.actors.length === 0 ||
 					auditActorIds(event).some((id) => this.actors.includes(id))) &&
 				(this.categories.length === 0 ||

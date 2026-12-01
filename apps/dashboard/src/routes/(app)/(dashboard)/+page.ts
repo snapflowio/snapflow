@@ -8,12 +8,11 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
-const TEMPORARY_REDIRECT = 307;
-
 export const load: PageLoad = () => {
-	redirect(TEMPORARY_REDIRECT, resolve(Path.SANDBOXES));
+	redirect(HttpStatus.TEMPORARY_REDIRECT, resolve(Path.SANDBOXES));
 };

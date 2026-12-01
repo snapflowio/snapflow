@@ -13,7 +13,10 @@ import {
 	BaseError,
 	ContractFunctionRevertedError,
 	decodeErrorResult,
+	ExecutionRevertedError,
 	HttpRequestError,
+	InternalRpcError,
+	LimitExceededRpcError,
 	RawContractError,
 	TimeoutError,
 } from 'viem';
@@ -26,6 +29,23 @@ export function isChainUnreachable(error: unknown): boolean {
 			(cause) =>
 				cause instanceof HttpRequestError || cause instanceof TimeoutError
 		) !== null
+	);
+}
+
+export function isDefinitiveRevert(error: unknown): error is BaseError {
+	return (
+		error instanceof BaseError &&
+		error.walk(
+			(cause) =>
+				cause instanceof ContractFunctionRevertedError ||
+				cause instanceof ExecutionRevertedError ||
+				cause instanceof RawContractError
+		) !== null &&
+		error.walk(
+			(cause) =>
+				cause instanceof InternalRpcError ||
+				cause instanceof LimitExceededRpcError
+		) === null
 	);
 }
 

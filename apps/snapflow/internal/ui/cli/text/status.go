@@ -75,7 +75,7 @@ const (
 	DevelopmentHint       = "use the Moon task " + DevelopmentServeTask + "; it installs the release and enrolls the machine when needed"
 	UninstallDoneTitle    = "Snapflow services stopped and disabled"
 	UninstallPurged       = "Snapflow state erased"
-	UnclaimedVouchersHint = "run `sudo snapflow payout export` and keep its output, then repeat with --discard-unclaimed"
+	UnclaimedVouchersHint = "Snapflow is stopped and nothing was erased; run `sudo snapflow payout export` and keep its output, then repeat with --discard-unclaimed"
 	UpdateCurrent         = "This machine is up to date"
 	UpdateDeferred        = "Update deferred by the control plane"
 	UpdateRolloutBusy     = "other machines are updating; the update timer retries shortly"

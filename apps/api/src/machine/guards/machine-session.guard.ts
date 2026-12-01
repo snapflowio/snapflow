@@ -12,6 +12,7 @@ import type { Request } from 'express';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { FailedAuthenticationLimiter } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import type { MachineSession } from '../entities/machine-session.entity';
+import { MachineSessionExpiry } from '../enums/machine-session-expiry.enum';
 import { MachineSessionService } from '../services/connection/machine-session.service';
 
 export const MACHINE_SESSION_REQUEST_PROPERTY = 'machineSession' as const;
@@ -23,6 +24,9 @@ export type MachineSessionRequest = Request & {
 
 @Injectable()
 export class MachineSessionGuard {
+	protected readonly expiry: MachineSessionExpiry =
+		MachineSessionExpiry.ENFORCED;
+
 	constructor(
 		private readonly machineSessionService: MachineSessionService,
 		private readonly failedAuthentication: FailedAuthenticationLimiter
@@ -31,7 +35,7 @@ export class MachineSessionGuard {
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		const request = context.switchToHttp().getRequest<MachineSessionRequest>();
 		const authenticated = await this.failedAuthentication.guard(request, () =>
-			this.machineSessionService.authenticate(request)
+			this.machineSessionService.authenticate(request, this.expiry)
 		);
 		request[MACHINE_SESSION_REQUEST_PROPERTY] = authenticated.session;
 		request.user = {
@@ -41,4 +45,9 @@ export class MachineSessionGuard {
 		};
 		return true;
 	}
+}
+
+@Injectable()
+export class MachineSessionRenewalGuard extends MachineSessionGuard {
+	protected override readonly expiry = MachineSessionExpiry.RENEWABLE;
 }

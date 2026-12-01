@@ -48,7 +48,7 @@ func (b *Backend) waitForGuestReadyWithClient(
 		readinessCtx,
 		process,
 		func() error { return client.Ready(readinessCtx) },
-		retryEveryError,
+		retryableGuestError,
 	); err != nil {
 		return fmt.Errorf("wait for instance guest readiness: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
 	}

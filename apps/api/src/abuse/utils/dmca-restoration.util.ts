@@ -7,27 +7,38 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BUSINESS_DAY_TIME_ZONE } from '../../common/constants/business-day.constants';
-import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
+import {
+	BUSINESS_DAY_TIME_ZONE,
+	UTC_TIME_ZONE,
+} from '../../common/constants/business-day.constants';
 import {
 	addBusinessDays,
 	calendarDateIn,
 } from '../../common/utils/business-day.util';
-import { addDays, addMilliseconds } from '../../common/utils/time.util';
 import { DMCA_RESTORATION } from '../constants/abuse-report.constants';
 import type { AbuseReport } from '../entities/abuse-report.entity';
 
 const NEXT_DAY = 1;
-const LAST_MILLISECOND = -1;
+const LAST_MILLISECOND = 1;
 const RESTORATION_WINDOW_BUSINESS_DAYS =
 	DMCA_RESTORATION.maximumBusinessDays - DMCA_RESTORATION.minimumBusinessDays;
 
-function businessDate(instant: Date): Date {
+function businessDate(instant: Date): Temporal.PlainDate {
 	return calendarDateIn(instant, BUSINESS_DAY_TIME_ZONE);
 }
 
-function endOfDay(day: Date): Date {
-	return addMilliseconds(addDays(day, NEXT_DAY), LAST_MILLISECOND);
+function toDate(instant: Temporal.Instant): Date {
+	return new Date(instant.epochMilliseconds);
+}
+
+function endOfDay(day: Temporal.PlainDate): Date {
+	return toDate(
+		day
+			.add({ days: NEXT_DAY })
+			.toZonedDateTime(BUSINESS_DAY_TIME_ZONE)
+			.toInstant()
+			.subtract({ milliseconds: LAST_MILLISECOND })
+	);
 }
 
 function endOfBusinessDaysAfter(instant: Date, count: number): Date {
@@ -63,12 +74,17 @@ export function forwardedCounterNotice(receivedAt: Date, forwardedAt: Date) {
 	const received = businessDate(receivedAt);
 	const forwarded = businessDate(forwardedAt);
 	const earliest = addBusinessDays(
-		new Date(Math.max(received.getTime(), forwarded.getTime())),
+		Temporal.PlainDate.compare(received, forwarded) >= 0 ? received : forwarded,
 		DMCA_RESTORATION.minimumBusinessDays
 	);
-	const restoreAfter = addMilliseconds(
-		addDays(earliest, NEXT_DAY),
-		DMCA_RESTORATION.restoreAfterHourUtc * MILLISECONDS_PER_HOUR
+	const restoreAfter = toDate(
+		earliest
+			.add({ days: NEXT_DAY })
+			.toZonedDateTime({
+				timeZone: UTC_TIME_ZONE,
+				plainTime: { hour: DMCA_RESTORATION.restoreAfterHourUtc },
+			})
+			.toInstant()
 	);
 	const statutory = statutoryRestoreBy(receivedAt);
 	return {

@@ -69,7 +69,6 @@ import Plus from '@lucide/svelte/icons/plus';
 import Search from '@lucide/svelte/icons/search';
 import X from '@lucide/svelte/icons/x';
 import { Command, Dialog } from 'bits-ui';
-import { watch } from 'runed';
 import {
 	DOUBLE_FRAME_INNER_CLASS,
 	DOUBLE_FRAME_OUTER_CLASS,
@@ -82,11 +81,6 @@ import {
 	createCommandHref,
 } from '#lib/features/dashboard/lib/create-commands.ts';
 import {
-	type PaletteRecent,
-	readPaletteRecents,
-	rememberPaletteRecent,
-} from '#lib/features/dashboard/lib/palette-recents.ts';
-import {
 	PALETTE_SCOPES,
 	type PaletteScopeItem,
 } from '#lib/features/dashboard/lib/palette-scopes.ts';
@@ -96,6 +90,10 @@ import {
 	getDashboardNavigation,
 } from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
 import { getGlobalCommands } from '#lib/features/dashboard/state/global-commands.svelte.ts';
+import {
+	getPaletteRecents,
+	type PaletteRecent,
+} from '#lib/features/dashboard/state/palette-recents.svelte.ts';
 import { PaletteSearch } from '#lib/features/dashboard/state/palette-search.svelte.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { resolvePath } from '#lib/routing/paths.ts';
@@ -112,19 +110,11 @@ const otherMode = $derived(
 const commands = getGlobalCommands();
 const sidebar = getSidebar();
 const palette = new PaletteSearch();
-let recents = $state<readonly PaletteRecent[]>(readPaletteRecents());
-
-watch(
-	() => commands.paletteOpen,
-	(open) => {
-		if (open) recents = readPaletteRecents();
-	},
-	{ lazy: true }
-);
+const recents = getPaletteRecents();
 
 function visit(recent: PaletteRecent): () => void {
 	return () => {
-		recents = rememberPaletteRecent(recent);
+		recents.remember(recent);
 		void goto(recent.href);
 	};
 }
@@ -246,7 +236,7 @@ const pageIcons = $derived(
 );
 
 const recentCommands: readonly PaletteCommand[] = $derived(
-	recents.map((recent) => ({
+	recents.current.map((recent) => ({
 		id: `recent-${recent.href}`,
 		label: recent.label,
 		group: RECENT_GROUP,

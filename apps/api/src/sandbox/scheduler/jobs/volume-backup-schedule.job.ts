@@ -19,7 +19,6 @@ export class VolumeBackupScheduleJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: VolumeBackupJobName.SCHEDULE_RUNNING,
-		waitForCompletion: true,
 	})
 	scheduleRunningVolumeBackups(): Promise<void> {
 		return this.scheduleManager.scheduleRunningVolumeBackups();

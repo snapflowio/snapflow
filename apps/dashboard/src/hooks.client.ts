@@ -14,9 +14,19 @@ import {
 	isUnreachableError,
 	SnapflowError,
 } from '#lib/api/errors/snapflow-error.ts';
+import { updated } from '$app/state';
+
+const PRELOAD_ERROR_EVENT = 'vite:preloadError';
+
+async function reloadIfUpdated(): Promise<void> {
+	if (await updated.check()) location.reload();
+}
 
 export const init: ClientInit = () => {
 	configureApiClient(notifySessionChanged);
+	window.addEventListener(PRELOAD_ERROR_EVENT, () => {
+		void reloadIfUpdated();
+	});
 };
 
 export const handleError: HandleClientError = ({ error, kind }) => {

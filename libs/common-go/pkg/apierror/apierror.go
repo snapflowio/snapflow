@@ -61,16 +61,12 @@ func (err *Error) Permanent() bool {
 
 func RetryableStatus(statusCode int) bool {
 	switch statusCode {
-	case http.StatusRequestTimeout,
-		http.StatusTooEarly,
-		http.StatusTooManyRequests,
-		http.StatusInternalServerError,
-		http.StatusBadGateway,
-		http.StatusServiceUnavailable,
-		http.StatusGatewayTimeout:
+	case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests:
 		return true
+	case http.StatusNotImplemented, http.StatusHTTPVersionNotSupported:
+		return false
 	}
-	return false
+	return statusCode >= http.StatusInternalServerError
 }
 
 func CheckResponse(operation string, result Result, cause error) error {

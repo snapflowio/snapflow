@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/exitinfo"
 	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/socketdial"
@@ -36,7 +37,7 @@ const (
 	guestConsoleLinePrefix = "guest> "
 )
 
-func (b *Backend) waitForGuestServicesReady(ctx context.Context, metadata state.InstanceMetadata) error {
+func (b *Backend) waitForGuestServicesReady(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) error {
 	services := healthCheckedServices(metadata.GuestServices)
 	if len(services) == 0 {
 		return nil
@@ -44,10 +45,11 @@ func (b *Backend) waitForGuestServicesReady(ctx context.Context, metadata state.
 	readinessCtx, cancel := context.WithTimeout(ctx, guestServiceReadinessTimeout)
 	defer cancel()
 
-	if err := retryGuestOperation(
+	if err := retryWhileRunning(
 		readinessCtx,
+		process,
 		func() error { return probeGuestServices(readinessCtx, metadata, services) },
-		retryEveryError,
+		retryableGuestError,
 	); err != nil {
 		return fmt.Errorf("wait for guest service readiness: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
 	}

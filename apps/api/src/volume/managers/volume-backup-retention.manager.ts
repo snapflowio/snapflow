@@ -12,14 +12,13 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
 import {
+	VOLUME_BACKUP,
 	VOLUME_BACKUP_RETENTION,
 	VolumeBackupJobName,
 } from '../constants/volume-backup.constants';
@@ -27,7 +26,11 @@ import { Volume } from '../entities/volume.entity';
 import { VolumeBackup } from '../entities/volume-backup.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
 import { VolumeState } from '../enums/volume-state.enum';
-import { volumesWithPrunableBackups } from '../queries/volume-backup-retention.query';
+import {
+	orphanedPendingBackupIds,
+	volumesWithPrunableBackups,
+} from '../queries/volume-backup-retention.query';
+import { VolumeBackupService } from '../services/volume-backup.service';
 import {
 	volumeBackupObjectKeys,
 	volumeBackupPrefix,
@@ -42,22 +45,20 @@ type RetentionWork =
 	| { plan: VolumeBackupRetentionPlan };
 
 @Injectable()
-export class VolumeBackupRetentionManager extends TrackedJobs {
-	protected readonly logger = new Logger(VolumeBackupRetentionManager.name);
+export class VolumeBackupRetentionManager {
+	private readonly logger = new Logger(VolumeBackupRetentionManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly objectStorageService: ObjectStorageService
-	) {
-		super();
-	}
+		private readonly objectStorageService: ObjectStorageService,
+		private readonly volumeBackups: VolumeBackupService
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(VolumeBackupJobName.PRUNE)
 	@CreateRequestContext()
 	async pruneVolumeBackups(): Promise<void> {
@@ -124,6 +125,26 @@ export class VolumeBackupRetentionManager extends TrackedJobs {
 		);
 	}
 
+	private async settleOrphanedBackups(
+		manager: EntityManager,
+		volume: Volume,
+		backups: readonly VolumeBackup[]
+	): Promise<void> {
+		const orphaned = new Set(
+			await orphanedPendingBackupIds(manager, volume.id)
+		);
+		if (orphaned.size === 0) return;
+		for (const backup of backups) {
+			if (!orphaned.has(backup.artifactId)) continue;
+			backup.state = VolumeBackupState.ERROR;
+			backup.errorReason = VOLUME_BACKUP.ORPHANED_REASON;
+		}
+		await this.volumeBackups.reconcileBackupStates(manager, [volume]);
+		this.logger.warn(
+			`Settled ${orphaned.size} orphaned pending backups of volume ${volume.id}`
+		);
+	}
+
 	private async planVolume(volumeId: string): Promise<RetentionWork | null> {
 		return this.entityManager.transactional(
 			async (manager): Promise<RetentionWork | null> => {
@@ -139,6 +160,7 @@ export class VolumeBackupRetentionManager extends TrackedJobs {
 				if (volume.state === VolumeState.DELETED) {
 					return { deletedVolumePrefix: volumeBackupPrefix(backups[0]) };
 				}
+				await this.settleOrphanedBackups(manager, volume, backups);
 				return { plan: planVolumeBackupRetention(volume, backups) };
 			},
 			{ propagation: TransactionPropagation.REQUIRED }

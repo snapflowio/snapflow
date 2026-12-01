@@ -13,9 +13,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { LogExecution } from '../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineService } from '../../../machine/services/machine.service';
@@ -30,8 +28,8 @@ const DRAINING_MACHINE_LOCK_KEY = 'draining-machine-sandboxes-check';
 const DRAINING_MACHINE_LOCK_TTL_SECONDS = 10 * 60;
 
 @Injectable()
-export class DrainingMachineManager extends TrackedJobs {
-	protected readonly logger = new Logger(DrainingMachineManager.name);
+export class DrainingMachineManager {
+	private readonly logger = new Logger(DrainingMachineManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -41,15 +39,12 @@ export class DrainingMachineManager extends TrackedJobs {
 		private readonly eviction: DrainingMachineEvictionService,
 		private readonly recovery: DrainingMachineRecoveryService,
 		@InjectRedis() private readonly redis: Redis
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('draining-machine-sandboxes-check')
 	@CreateRequestContext()
 	async drainingMachineSandboxesCheck(): Promise<void> {

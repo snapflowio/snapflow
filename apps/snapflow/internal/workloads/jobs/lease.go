@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
@@ -26,10 +27,11 @@ const (
 var errLeaseLost = errors.New("job lease was lost")
 
 func (e *Executor) executeWithLeaseRenewal(ctx context.Context, running *execution, job *apiclient.Job) (any, error) {
+	ctx, credentials := e.trackRegistryCredentials(ctx, job)
 	renewalDone := make(chan struct{})
 	go func() {
 		defer close(renewalDone)
-		e.maintainLease(ctx, job, running.cancel)
+		e.maintainLease(ctx, job, credentials, running.cancel)
 	}()
 
 	result, executionErr := e.executeJob(ctx, job)
@@ -41,7 +43,12 @@ func (e *Executor) executeWithLeaseRenewal(ctx context.Context, running *executi
 	return result, executionErr
 }
 
-func (e *Executor) maintainLease(ctx context.Context, job *apiclient.Job, cancel context.CancelCauseFunc) {
+func (e *Executor) maintainLease(
+	ctx context.Context,
+	job *apiclient.Job,
+	credentials *workload.RegistryCredentials,
+	cancel context.CancelCauseFunc,
+) {
 	timer := time.NewTimer(jobLeaseRenewalInterval)
 	defer timer.Stop()
 	for {
@@ -50,9 +57,10 @@ func (e *Executor) maintainLease(ctx context.Context, job *apiclient.Job, cancel
 			return
 		case <-timer.C:
 		}
-		err := e.renewJobLease(ctx, job)
+		renewed, err := e.renewJobLease(ctx, job)
 		switch {
 		case err == nil:
+			e.rotateRegistryCredentials(ctx, credentials, renewed)
 			timer.Reset(jobLeaseRenewalInterval)
 		case ctx.Err() != nil:
 			return
@@ -71,10 +79,13 @@ func leaseLost(err error) bool {
 	return apierror.HasStatus(err, http.StatusConflict) || apierror.HasStatus(err, http.StatusNotFound)
 }
 
-func (e *Executor) renewJobLease(ctx context.Context, job *apiclient.Job) error {
+func (e *Executor) renewJobLease(ctx context.Context, job *apiclient.Job) (*apiclient.Job, error) {
 	result, err := e.client.RenewJobLeaseWithResponse(ctx, job.Id, apiclient.RenewJobLease{
 		LeaseToken: *job.LeaseToken,
 		Attempt:    job.Attempt,
 	})
-	return apierror.CheckResponse(fmt.Sprintf("renew lease for job %s", job.Id), result, err)
+	if err := apierror.CheckResponse(fmt.Sprintf("renew lease for job %s", job.Id), result, err); err != nil {
+		return nil, err
+	}
+	return result.JSON200, nil
 }

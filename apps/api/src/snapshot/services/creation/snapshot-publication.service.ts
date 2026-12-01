@@ -17,6 +17,7 @@ import { SnapshotManagerRegistryService } from '../../../docker-registry/service
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../../machine/constants/machine-snapshot.constants';
 import { Machine } from '../../../machine/entities/machine.entity';
+import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotState } from '../../enums/snapshot-state.enum';
@@ -52,38 +53,53 @@ export class SnapshotPublicationService {
 		private readonly machineJobDispatch: MachineJobDispatchService
 	) {}
 
-	async inspect(snapshot: Snapshot, machine: Machine): Promise<boolean> {
+	async inspect(snapshot: Snapshot, machine: Machine): Promise<void> {
 		const registry = await this.registrySources.findRegistryByImageName(
 			snapshot.imageName,
 			snapshot.organizationId ?? undefined
 		);
-		const internalRegistry = this.snapshotManagerRegistry.internal();
-		const inspected = await this.machineJobDispatch.inspectSnapshotInRegistry(
-			machine,
-			ImageReference.parse(snapshot.imageName).toString(),
-			registry ?? undefined
+		await this.unlessInProgress(() =>
+			this.machineJobDispatch.inspectSnapshotInRegistry(
+				machine,
+				snapshot,
+				ImageReference.parse(snapshot.imageName).toString(),
+				registry ?? undefined
+			)
 		);
+	}
+
+	async recordInspection(
+		snapshot: Snapshot,
+		inspected: PublishedImage
+	): Promise<Snapshot | null> {
+		const internalRegistry = this.snapshotManagerRegistry.internal();
 		return this.record(snapshot, inspected, {
 			ref: `${registryRepositoryPrefix(internalRegistry)}/${SNAPSHOT_IMAGE_PREFIX}${inspected.hash}:${SNAPSHOT_IMAGE_TAG}`,
 		});
 	}
 
-	async publish(snapshot: Snapshot, machine: Machine): Promise<void> {
-		if (!snapshot.ref) {
+	async publish(
+		snapshot: Snapshot,
+		machine: Pick<Machine, 'id'>
+	): Promise<void> {
+		const ref = snapshot.ref;
+		if (!ref) {
 			throw new Error(`Snapshot ${snapshot.id} has no published reference`);
 		}
-		const sourceRef = snapshot.imageName.trim() || snapshot.ref;
+		const sourceRef = snapshot.imageName.trim() || ref;
 		const sourceRegistry =
 			(await this.registrySources.findSourceRegistryBySnapshotImageName(
 				sourceRef,
 				snapshot.organizationId ?? undefined
 			)) ?? (await this.registryLookup.getDefaultDockerHubRegistry());
-		await this.machineJobDispatch.publishSnapshot(
-			machine,
-			sourceRef,
-			sourceRegistry ?? undefined,
-			snapshot.ref,
-			this.snapshotManagerRegistry.internal()
+		await this.unlessInProgress(() =>
+			this.machineJobDispatch.publishSnapshot(
+				machine,
+				sourceRef,
+				sourceRegistry ?? undefined,
+				ref,
+				this.snapshotManagerRegistry.internal()
+			)
 		);
 	}
 
@@ -98,15 +114,26 @@ export class SnapshotPublicationService {
 				dockerfileContent,
 				organizationId
 			);
-		await this.machineJobDispatch.buildSnapshot(
-			machine,
-			snapshot.buildInfo,
-			organizationId,
-			this.registrySources.getBuildCacheRegistry(organizationId),
-			sourceRegistries.length > 0 ? sourceRegistries : undefined,
-			this.snapshotManagerRegistry.internal(),
-			true
+		const buildInfo = snapshot.buildInfo;
+		await this.unlessInProgress(() =>
+			this.machineJobDispatch.buildSnapshot(
+				machine,
+				buildInfo,
+				organizationId,
+				this.registrySources.getBuildCacheRegistry(organizationId),
+				sourceRegistries.length > 0 ? sourceRegistries : undefined,
+				this.snapshotManagerRegistry.internal(),
+				true
+			)
 		);
+	}
+
+	private async unlessInProgress(dispatch: () => Promise<void>): Promise<void> {
+		try {
+			await dispatch();
+		} catch (error) {
+			if (!(error instanceof JobConflictException)) throw error;
+		}
 	}
 
 	async recordPublishedImage(
@@ -119,14 +146,14 @@ export class SnapshotPublicationService {
 		if (recorded && !snapshot.buildInfo) {
 			await this.releasePushedSource(snapshot);
 		}
-		return recorded;
+		return recorded !== null;
 	}
 
 	private async record(
 		snapshot: Snapshot,
 		image: PublishedImage,
 		identity: Pick<Partial<Snapshot>, 'ref' | 'digest'>
-	): Promise<boolean> {
+	): Promise<Snapshot | null> {
 		if (identity.digest && digestMismatch(snapshot.ref, image.hash)) {
 			await this.snapshotRepository.update(snapshot.id, {
 				updateData: {
@@ -138,7 +165,7 @@ export class SnapshotPublicationService {
 			this.logger.warn(
 				`Snapshot ${snapshot.id} was published as ${image.hash}, not as ${snapshot.ref}`
 			);
-			return false;
+			return null;
 		}
 		const updateData: Partial<Snapshot> = {
 			...(identity.digest && { digest: identity.digest }),
@@ -149,12 +176,8 @@ export class SnapshotPublicationService {
 		if (snapshot.size == null && snapshot.organizationId) {
 			updateData.size = image.sizeGB;
 		}
-		if (Object.keys(updateData).length > 0) {
-			await this.snapshotRepository.update(snapshot.id, {
-				updateData,
-			});
-		}
-		return updateData.state !== SnapshotState.ERROR;
+		if (Object.keys(updateData).length === 0) return snapshot;
+		return this.snapshotRepository.update(snapshot.id, { updateData });
 	}
 
 	private async releasePushedSource(snapshot: Snapshot): Promise<void> {

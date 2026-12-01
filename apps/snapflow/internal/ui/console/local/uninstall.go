@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/snapflowio/snapflow/internal/billing/settlement"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/foundation/system"
@@ -46,15 +47,15 @@ func softwarePaths(cfg *config.Config) []string {
 }
 
 func Uninstall(ctx context.Context, cfg UninstallConfig) (UninstallResult, error) {
-	if cfg.Purge && !cfg.DiscardUnclaimed {
-		if err := requireNoVouchers(ctx, cfg.Config.Machine.StateDirectory); err != nil {
-			return UninstallResult{}, err
-		}
-	}
 	if err := cfg.Service.Disable(ctx); err != nil {
 		return UninstallResult{}, fmt.Errorf("disable Snapflow services: %w", err)
 	}
 	result := UninstallResult{ServiceDisabled: true, Removed: []string{}}
+	if cfg.Purge && !cfg.DiscardUnclaimed {
+		if err := requireNoVouchers(ctx, cfg.Config.Machine.StateDirectory); err != nil {
+			return result, err
+		}
+	}
 	removed, err := system.Remove(ctx)
 	result.Removed = append(result.Removed, removed...)
 	if err != nil {
@@ -109,11 +110,9 @@ func requireNoVouchers(ctx context.Context, stateDirectory string) error {
 	if err != nil {
 		return fmt.Errorf("inspect unclaimed earnings before purging: %w", err)
 	}
-	vouchers := 0
-	for _, channel := range channels {
-		if channel.Channel.Voucher != nil {
-			vouchers++
-		}
+	vouchers, err := settlement.UnclaimedChannels(channels)
+	if err != nil {
+		return fmt.Errorf("inspect unclaimed earnings before purging: %w", err)
 	}
 	if vouchers > 0 {
 		return fmt.Errorf("%w: %d payment channels", ErrUnclaimedVouchers, vouchers)

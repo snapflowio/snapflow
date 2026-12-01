@@ -157,16 +157,8 @@ func (c *Client) ThawVolumes(ctx context.Context) error {
 	return c.post(ctx, control.VolumesThawPath, nil)
 }
 
-func (c *Client) Telemetry(ctx context.Context) (control.TelemetrySnapshot, error) {
-	var snapshot control.TelemetrySnapshot
-	if err := c.get(ctx, control.TelemetryPath, &snapshot); err != nil {
-		return control.TelemetrySnapshot{}, err
-	}
-	return snapshot, nil
-}
-
-func (c *Client) get(ctx context.Context, path string, destination any) error {
-	return c.requestAndDecode(ctx, http.MethodGet, path, nil, destination)
+func (c *Client) RenewVolumeFreeze(ctx context.Context) error {
+	return c.post(ctx, control.VolumesFreezeRenewPath, nil)
 }
 
 func (c *Client) post(ctx context.Context, path string, body any) error {
@@ -174,14 +166,10 @@ func (c *Client) post(ctx context.Context, path string, body any) error {
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body any) error {
-	return c.requestAndDecode(ctx, method, path, body, nil)
-}
-
-func (c *Client) requestAndDecode(ctx context.Context, method, path string, body, destination any) error {
 	if err := c.ensureSession(ctx); err != nil {
 		return err
 	}
-	return c.send(ctx, method, path, body, destination, true)
+	return c.send(ctx, method, path, body, nil, true)
 }
 
 func (c *Client) ensureSession(ctx context.Context) error {

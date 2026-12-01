@@ -59,6 +59,7 @@ import {
 } from '@tanstack/svelte-query';
 import type { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { collectCursorPages } from '#lib/api/client/cursor-pagination.ts';
+import { type SettledEach, settleEach } from '#lib/api/client/settle-each.ts';
 
 const SANDBOX_REFRESH_INTERVAL_MILLISECONDS = 15_000;
 const SANDBOX_QUOTE_QUERY_SCOPE = 'sandbox-quote';
@@ -74,11 +75,8 @@ export type SandboxBulkAction = SandboxLifecycleAction | 'delete';
 
 export type SandboxReference = Pick<SandboxListItem, 'id' | 'name'>;
 
-export interface SandboxBulkResult {
+export interface SandboxBulkResult extends SettledEach<SandboxReference> {
 	action: SandboxBulkAction;
-	failed: number;
-	succeeded: number;
-	failedTargets: SandboxReference[];
 }
 
 const LIFECYCLE_REQUESTS = {
@@ -405,18 +403,10 @@ export function sandboxBulkMutationOptions() {
 			action: SandboxBulkAction;
 			sandboxes: readonly SandboxReference[];
 		}): Promise<SandboxBulkResult> => {
-			const results = await Promise.allSettled(
-				sandboxes.map((sandbox) => runBulkAction(action, sandbox.id))
+			const settled = await settleEach(sandboxes, (sandbox) =>
+				runBulkAction(action, sandbox.id)
 			);
-			const failedTargets = sandboxes.filter(
-				(_, index) => results[index]?.status === 'rejected'
-			);
-			return {
-				action,
-				failed: failedTargets.length,
-				succeeded: results.length - failedTargets.length,
-				failedTargets,
-			};
+			return { action, ...settled };
 		},
 		meta: {
 			invalidates: [listSandboxesQueryKey()],

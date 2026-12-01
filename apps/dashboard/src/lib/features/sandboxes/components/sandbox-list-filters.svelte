@@ -75,6 +75,7 @@ function parseBooleanFilter(value: string): boolean | undefined {
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { createQuery } from '@tanstack/svelte-query';
+import { Collapsible } from 'bits-ui';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import { allSnapshotsQueryOptions } from '#lib/api/snapshots.ts';
 import ResourceFilterField from '#lib/components/resource/filter/resource-filter-field.svelte';
@@ -186,83 +187,82 @@ function filter(patch: Partial<SandboxListValues>): void {
 {/snippet}
 
 <ResourceFilterPanel {quickFields}>
-	<div class="-mx-2 flex flex-col">
-		<button
-			type="button"
-			aria-expanded={moreOpen}
-			class={cn(
-				MENU_ROW_BASE_CLASS,
-				MENU_ROW_SIZES.md,
-				'w-full hover-hover:bg-surface-hover focus-visible:bg-surface-hover'
-			)}
-			onclick={() => (moreOpen = !moreOpen)}
-		>
-			<span>More filters</span>
-			<ChevronRight
+	<Collapsible.Root bind:open={moreOpen} class="flex flex-col gap-3">
+		<div class="-mx-2 flex flex-col">
+			<Collapsible.Trigger
 				class={cn(
-					'ml-auto transition-transform duration-(--motion-quick)',
-					moreOpen && 'rotate-90'
+					MENU_ROW_BASE_CLASS,
+					MENU_ROW_SIZES.md,
+					'w-full hover-hover:bg-surface-hover focus-visible:bg-surface-hover'
 				)}
+			>
+				<span>More filters</span>
+				<ChevronRight
+					class={cn(
+						'ml-auto transition-transform duration-(--motion-quick)',
+						moreOpen && 'rotate-90'
+					)}
+				/>
+			</Collapsible.Trigger>
+		</div>
+		<Collapsible.Content class="flex flex-col gap-3">
+			<ResourceFilterField label="Snapshot">
+				<ChipDropdown
+					multiple
+					searchable
+					fullWidth
+					align="start"
+					aria-label="Filter by snapshot"
+					options={snapshotOptions}
+					value={params.current.snapshot}
+					onChange={(snapshot) => filter({ snapshot })}
+				/>
+			</ResourceFilterField>
+			<ResourceFilterField label="Recoverable">
+				<ChipDropdown
+					fullWidth
+					align="start"
+					aria-label="Filter by recoverability"
+					options={BOOLEAN_OPTIONS}
+					value={booleanFilterValue(params.current.recoverable)}
+					onChange={(value: string) =>
+						filter({ recoverable: parseBooleanFilter(value) })}
+				/>
+			</ResourceFilterField>
+			<ResourceFilterField label="Resources">
+				<div class="grid grid-cols-2 gap-2">
+					{#each RESOURCE_RANGE_FIELDS as field (field.key)}
+						<ChipInput
+							aria-label={field.label}
+							min={MINIMUM_RESOURCE_FILTER}
+							type="number"
+							placeholder={field.placeholder}
+							bind:value={texts[field.key].value}
+						/>
+					{/each}
+				</div>
+			</ResourceFilterField>
+			<ResourceFilterField label="Created">
+				{@render dateRange('createdAtAfter', 'createdAtBefore')}
+			</ResourceFilterField>
+			<ResourceFilterField label="Last event">
+				{@render dateRange('lastEventAfter', 'lastEventBefore')}
+			</ResourceFilterField>
+			<ResourceFilterField label="Labels">
+				<ChipTextarea
+					aria-label="Filter by labels"
+					placeholder={LABELS_PLACEHOLDER}
+					bind:value={texts.labels.value}
+				/>
+			</ResourceFilterField>
+			<ResourceFilterToggle
+				label="Include errored deletions"
+				checked={params.current.includeErroredDeleted}
+				onCheckedChange={(includeErroredDeleted) =>
+					filter({ includeErroredDeleted })}
 			/>
-		</button>
-	</div>
-	{#if moreOpen}
-		<ResourceFilterField label="Snapshot">
-			<ChipDropdown
-				multiple
-				searchable
-				fullWidth
-				align="start"
-				aria-label="Filter by snapshot"
-				options={snapshotOptions}
-				value={params.current.snapshot}
-				onChange={(snapshot) => filter({ snapshot })}
-			/>
-		</ResourceFilterField>
-		<ResourceFilterField label="Recoverable">
-			<ChipDropdown
-				fullWidth
-				align="start"
-				aria-label="Filter by recoverability"
-				options={BOOLEAN_OPTIONS}
-				value={booleanFilterValue(params.current.recoverable)}
-				onChange={(value: string) =>
-					filter({ recoverable: parseBooleanFilter(value) })}
-			/>
-		</ResourceFilterField>
-		<ResourceFilterField label="Resources">
-			<div class="grid grid-cols-2 gap-2">
-				{#each RESOURCE_RANGE_FIELDS as field (field.key)}
-					<ChipInput
-						aria-label={field.label}
-						min={MINIMUM_RESOURCE_FILTER}
-						type="number"
-						placeholder={field.placeholder}
-						bind:value={texts[field.key].value}
-					/>
-				{/each}
-			</div>
-		</ResourceFilterField>
-		<ResourceFilterField label="Created">
-			{@render dateRange('createdAtAfter', 'createdAtBefore')}
-		</ResourceFilterField>
-		<ResourceFilterField label="Last event">
-			{@render dateRange('lastEventAfter', 'lastEventBefore')}
-		</ResourceFilterField>
-		<ResourceFilterField label="Labels">
-			<ChipTextarea
-				aria-label="Filter by labels"
-				placeholder={LABELS_PLACEHOLDER}
-				bind:value={texts.labels.value}
-			/>
-		</ResourceFilterField>
-		<ResourceFilterToggle
-			label="Include errored deletions"
-			checked={params.current.includeErroredDeleted}
-			onCheckedChange={(includeErroredDeleted) =>
-				filter({ includeErroredDeleted })}
-		/>
-	{/if}
+		</Collapsible.Content>
+	</Collapsible.Root>
 	{#if hasActiveSandboxFilters(params.current)}
 		<button
 			type="button"

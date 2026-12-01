@@ -35,6 +35,7 @@ const ABUSE_SIGNAL_LABEL = {
 	[AbuseSignalKind.SmtpAttempts]: 'Direct mail',
 	[AbuseSignalKind.ConnectionFlood]: 'Connection flood',
 	[AbuseSignalKind.PacketFlood]: 'Packet flood',
+	[AbuseSignalKind.DnsFlood]: 'DNS flood',
 	[AbuseSignalKind.ReflectionAttempts]: 'Reflection traffic',
 	[AbuseSignalKind.ProxyRelay]: 'Proxy relay',
 } as const satisfies Record<AbuseSignalKind, string>;

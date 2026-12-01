@@ -21,7 +21,6 @@ export class AbuseRetentionJob {
 
 	@ScheduledJob(ABUSE_HOSTNAME_RELEASE_JOB.expression, {
 		name: ABUSE_HOSTNAME_RELEASE_JOB.name,
-		waitForCompletion: true,
 	})
 	releaseHostnames(): Promise<void> {
 		return this.retention.releaseHostnames();
@@ -29,7 +28,6 @@ export class AbuseRetentionJob {
 
 	@ScheduledJob(ABUSE_EVIDENCE_CLEANUP_JOB.expression, {
 		name: ABUSE_EVIDENCE_CLEANUP_JOB.name,
-		waitForCompletion: true,
 	})
 	expire(): Promise<void> {
 		return this.retention.expire();

@@ -8,6 +8,8 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { millisecondsBetween } from '../../../common/utils/time.util';
+import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineService } from '../../../machine/services/machine.service';
 import type { PriceEndReason } from '../../../marketplace/enums/price-end-reason.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
@@ -27,6 +29,7 @@ export type SyncState = typeof SYNC_AGAIN | typeof DONT_SYNC_AGAIN;
 
 interface SandboxStateTransition {
 	state: SandboxState;
+	desiredState?: SandboxDesiredState;
 	machineId?: string | null;
 	prevMachineId?: string | null;
 	errorReason?: string;
@@ -40,6 +43,17 @@ interface SandboxTransitionOptions {
 }
 
 const ERROR_STATE_FALLBACK_REASON = 'Sandbox is in error state during update';
+
+export function machineSilent(
+	machine: Pick<Machine, 'lastHealthyAt'> | null,
+	graceMilliseconds: number
+): boolean {
+	return (
+		machine === null ||
+		machine.lastHealthyAt === null ||
+		millisecondsBetween(machine.lastHealthyAt, new Date()) > graceMilliseconds
+	);
+}
 
 @Injectable()
 export abstract class SandboxAction {
@@ -81,6 +95,10 @@ export abstract class SandboxAction {
 		transition: SandboxStateTransition
 	): Partial<Sandbox> {
 		const updateData: Partial<Sandbox> = { state: transition.state };
+
+		if (transition.desiredState !== undefined) {
+			updateData.desiredState = transition.desiredState;
+		}
 
 		if (transition.machineId !== undefined) {
 			updateData.machineId = transition.machineId;

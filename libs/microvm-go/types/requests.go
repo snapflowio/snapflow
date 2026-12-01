@@ -17,6 +17,7 @@ package types
 import (
 	"time"
 
+	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 )
@@ -26,6 +27,8 @@ type Registry struct {
 	Project  *string `json:"project"`
 	Username string  `json:"username" validate:"required"`
 	Password string  `json:"password" validate:"required"`
+
+	Authenticator authn.Authenticator `json:"-"`
 }
 
 type (

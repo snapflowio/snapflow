@@ -23,7 +23,6 @@ export class EscrowIndexerJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_SECONDS, {
 		name: ESCROW_INDEXER.JOB,
-		waitForCompletion: true,
 	})
 	async indexConfirmedEvents(): Promise<void> {
 		if (!this.chainIdentity.verified) return;

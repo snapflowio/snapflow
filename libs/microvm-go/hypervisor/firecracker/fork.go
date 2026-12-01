@@ -19,10 +19,12 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"hash/crc64"
 	"os"
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 )
 
@@ -67,23 +69,15 @@ func (Backend) PrepareFork(ctx context.Context, request hypervisor.ForkPrepareRe
 	if snapshotCRC64(out) != 0 {
 		return hypervisor.ForkPrepareResult{}, fmt.Errorf("firecracker snapshot CRC64 validation failed after fork rewrite")
 	}
-	if err := os.WriteFile(statePath, out, filemode.SharedFile); err != nil {
+	if err := atomicfile.Replace(statePath, out, filemode.SharedFile); err != nil {
 		return hypervisor.ForkPrepareResult{}, fmt.Errorf("write Firecracker fork snapshot state: %w", err)
+	}
+	if err := atomicfile.Commit(statePath); err != nil {
+		return hypervisor.ForkPrepareResult{}, fmt.Errorf("commit Firecracker fork snapshot state: %w", err)
 	}
 	return hypervisor.ForkPrepareResult{Prepared: true}, nil
 }
 
 func snapshotCRC64(data []byte) uint64 {
-	crc := uint64(0)
-	for _, value := range data {
-		crc ^= uint64(value)
-		for range 8 {
-			if crc&1 != 0 {
-				crc = (crc >> 1) ^ snapshotCRC64JonesReversedPolynomial
-			} else {
-				crc >>= 1
-			}
-		}
-	}
-	return crc
+	return ^crc64.Update(^uint64(0), crc64.MakeTable(snapshotCRC64JonesReversedPolynomial), data)
 }

@@ -7,22 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { error } from '@sveltejs/kit';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import { loadOrNotFound } from '#lib/api/client/load-or-not-found.ts';
 import { machineQueryOptions } from '#lib/api/machines/machines.ts';
 import type { LayoutLoad } from './$types';
 
-const NOT_FOUND_STATUS = 404;
-
-function isNotFound(cause: unknown): boolean {
-	return cause instanceof SnapflowError && cause.status === NOT_FOUND_STATUS;
-}
-
 export const load: LayoutLoad = async ({ params, parent }) => {
 	const { queryClient } = await parent();
-	try {
-		await queryClient.query(machineQueryOptions(params.machineId));
-	} catch (cause) {
-		if (isNotFound(cause)) error(NOT_FOUND_STATUS, 'Machine not found');
-	}
+	await loadOrNotFound(
+		queryClient,
+		machineQueryOptions(params.machineId),
+		'Machine not found'
+	);
 };

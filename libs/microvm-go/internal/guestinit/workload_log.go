@@ -22,7 +22,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"sync"
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
@@ -32,15 +31,7 @@ import (
 const workloadLogLimitBytes = 16 << 20
 
 type workloadLog struct {
-	mu      sync.Mutex
-	file    *os.File
-	written int
-	stopped bool
-}
-
-type workloadLogStream struct {
-	log    *workloadLog
-	marker string
+	log *guest.MarkedLog
 }
 
 func attachWorkloadLog(cmd *exec.Cmd) *workloadLog {
@@ -53,42 +44,22 @@ func attachWorkloadLog(cmd *exec.Cmd) *workloadLog {
 		Log("workload log unavailable: open file: %v", err)
 		return nil
 	}
-	output := &workloadLog{file: file}
-	cmd.Stdout = io.MultiWriter(os.Stdout, workloadLogStream{log: output, marker: guest.LogStdoutMarker})
-	cmd.Stderr = io.MultiWriter(os.Stderr, workloadLogStream{log: output, marker: guest.LogStderrMarker})
+	output := &workloadLog{log: guest.NewMarkedLog(file, workloadLogLimitBytes)}
+	cmd.Stdout = io.MultiWriter(os.Stdout, output.log.Stream(guest.LogStdoutMarker))
+	cmd.Stderr = io.MultiWriter(os.Stderr, output.log.Stream(guest.LogStderrMarker))
 	cmd.WaitDelay = processTerminationTimeout
 	return output
-}
-
-func (stream workloadLogStream) Write(data []byte) (int, error) {
-	stream.log.mu.Lock()
-	defer stream.log.mu.Unlock()
-	if stream.log.stopped || len(data) == 0 {
-		return len(data), nil
-	}
-	if stream.log.written+len(stream.marker)+len(data) > workloadLogLimitBytes {
-		stream.log.stopped = true
-		Log("workload log reached %d bytes; further output goes to the console only", workloadLogLimitBytes)
-		return len(data), nil
-	}
-	written, err := stream.log.file.Write(append([]byte(stream.marker), data...))
-	stream.log.written += written
-	if err != nil {
-		stream.log.stopped = true
-		Log("workload log write failed; further output goes to the console only: %v", err)
-	}
-	return len(data), nil
 }
 
 func (output *workloadLog) close() {
 	if output == nil {
 		return
 	}
-	output.mu.Lock()
-	defer output.mu.Unlock()
-	output.stopped = true
-	if err := output.file.Close(); err != nil {
-		Log("close workload log: %v", err)
+	if err := output.log.Close(); err != nil {
+		Log("workload log incomplete; output went to the console only: %v", err)
+	}
+	if output.log.Truncated() {
+		Log("workload log reached %d bytes; later output went to the console only", workloadLogLimitBytes)
 	}
 }
 

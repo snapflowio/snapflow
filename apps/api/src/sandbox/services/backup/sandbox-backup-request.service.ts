@@ -35,7 +35,6 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../../events/sandbox-archived.event';
 import { SandboxBackupCompletedEvent } from '../../events/sandbox-backup-completed.event';
-import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
 import { SandboxDestroyedEvent } from '../../events/sandbox-destroyed.event';
 import {
 	backupRepository,
@@ -113,18 +112,6 @@ export class SandboxBackupRequestService extends TrackedJobs {
 	async handleSandboxArchivedEvent(event: SandboxArchivedEvent): Promise<void> {
 		const sandbox = await this.currentSandbox(event.sandbox.id);
 		if (sandbox) await this.setBackupPending(sandbox);
-	}
-
-	@OnEvent(SandboxEvents.BACKUP_CREATED)
-	@TrackJobExecution()
-	@IsolatedEntityManagerContext()
-	async handleSandboxBackupCreatedEvent(
-		event: SandboxBackupCreatedEvent
-	): Promise<void> {
-		const sandbox = await this.currentSandbox(event.sandbox.id);
-		if (sandbox) {
-			await this.setBackupPending(sandbox, { replaceCompleted: true });
-		}
 	}
 
 	@OnEvent(SandboxEvents.BACKUP_COMPLETED)

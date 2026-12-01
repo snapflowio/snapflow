@@ -21,7 +21,10 @@ import {
 	listInterpreterContexts,
 } from '@snapflow/toolbox-api-client';
 import type WebSocket from 'isomorphic-ws';
-import type { ToolboxAccess } from './edge-toolbox-session.js';
+import {
+	type ToolboxAccess,
+	withToolboxWebSocket,
+} from './edge-toolbox-session.js';
 import {
 	SnapflowConnectionError,
 	SnapflowError,
@@ -37,8 +40,6 @@ import { isRecord, optionalString } from './utils/record.js';
 import { assertNonNegativeTimeout, toMilliseconds } from './utils/timeout.js';
 import {
 	closeWebSocket,
-	createSandboxWebSocket,
-	createSandboxWebSocketUrl,
 	describeWebSocketClose,
 	listenWebSocket,
 	WEB_SOCKET_NORMAL_CLOSURE,
@@ -238,15 +239,12 @@ export class CodeInterpreter {
 		const timeout = options.timeout ?? DEFAULT_RUN_CODE_TIMEOUT_SECONDS;
 		assertNonNegativeTimeout(timeout);
 
-		const connection = await this.toolbox.connect();
-		const ws = createSandboxWebSocket(
-			createSandboxWebSocketUrl(connection.baseUrl, EXECUTE_PATH),
-			connection.headers
-		);
-		return await runExecution(
-			ws,
-			executeRequest(code, options, timeout),
-			options
+		const request = executeRequest(code, options, timeout);
+		return await withToolboxWebSocket(
+			this.toolbox,
+			EXECUTE_PATH,
+			(ws) => runExecution(ws, request, options),
+			options.signal
 		);
 	}
 

@@ -19,3 +19,8 @@ export const ORGANIZATION_SUSPENSION_REASON = {
 	OWNER_BANNED: 'The organization owner account is suspended',
 	ABUSE: 'A sandbox broke the acceptable use policy and is under review',
 } as const;
+
+export const AUTO_LIFTED_SUSPENSION_REASONS = [
+	ORGANIZATION_SUSPENSION_REASON.EMAIL_UNVERIFIED,
+	ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
+] as const;

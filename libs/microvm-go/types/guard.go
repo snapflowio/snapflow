@@ -85,6 +85,7 @@ type GuardReading struct {
 }
 
 type ResolverReading struct {
-	BlockedQueries  uint64
-	DistinctDomains int
+	BlockedQueries   uint64
+	ThrottledQueries uint64
+	DistinctDomains  int
 }

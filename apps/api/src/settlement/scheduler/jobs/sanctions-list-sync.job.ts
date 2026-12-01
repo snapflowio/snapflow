@@ -19,7 +19,6 @@ export class SanctionsListSyncJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: SANCTIONS_LIST_SYNC.JOB,
-		waitForCompletion: true,
 	})
 	tick(): Promise<void> {
 		return this.sanctionsList.tick();

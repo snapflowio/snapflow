@@ -13,27 +13,30 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import {
-	mapSequentially,
-	settleSequentially,
-} from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
+	SECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '../../common/constants/time.constants';
+import { LogExecution } from '../../common/decorators/log-execution.decorator';
+import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { MachineService } from '../../machine/services/machine.service';
 import { BackupState } from '../../volume/enums/backup-state.enum';
-import { SANDBOX_WORKER_LIMITS } from '../constants/sandbox.constants';
+import {
+	MACHINE_UNAVAILABLE_GRACE_MINUTES,
+	SANDBOX_WORKER_LIMITS,
+} from '../constants/sandbox.constants';
 import {
 	ARCHIVABLE_STATES,
 	ARCHIVE_ACTIONABLE_BACKUP_STATES,
+	SYNCHRONIZATION_TERMINAL_STATES,
 } from '../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
-import { RESTORING_ON_UNAVAILABLE_MACHINE_SQL } from '../queries/sandbox-sync.query';
+import { PENDING_ON_UNAVAILABLE_MACHINE_SQL } from '../queries/sandbox-sync.query';
 import { SandboxManager } from './sandbox.manager';
 
 const STATE_SYNC_MACHINE_CURSOR_KEY = 'sync-states-machine-cursor';
@@ -45,14 +48,21 @@ const STATE_SYNC_MACHINE_LOCK_TTL_SECONDS =
 const RESTORING_SYNC_MACHINE_LOCK_TTL_SECONDS = 60;
 const ARCHIVED_SYNC_LOCK_TTL_SECONDS = 30;
 const ARCHIVED_SYNC_LOCK_KEY = 'sync-archived-states';
-const UNAVAILABLE_MACHINE_MIGRATION_SWEEP_LOCK_KEY =
-	'sweep-migrations-on-unavailable-machines';
-const UNAVAILABLE_MACHINE_MIGRATION_SWEEP_LOCK_TTL_SECONDS = 60;
+const UNAVAILABLE_MACHINE_SYNC_LOCK_KEY =
+	'sync-pending-on-unavailable-machines';
+const UNAVAILABLE_MACHINE_SYNC_LOCK_TTL_SECONDS = 60;
 const UNASSIGNED_MACHINE_LOCK_SUFFIX = 'unassigned';
+const SANDBOX_CURSOR_KEY_SUFFIX = ':sandbox-cursor';
+const SANDBOX_CURSOR_TTL_SECONDS = SECONDS_PER_DAY;
+const FIRST_SANDBOX_CURSOR = '';
+const STATE_SYNC_EXCLUDED_STATES: readonly SandboxState[] = [
+	SandboxState.RESTORING,
+	...SYNCHRONIZATION_TERMINAL_STATES,
+];
 
 @Injectable()
-export class SandboxSyncScheduler extends TrackedJobs {
-	protected readonly logger = new Logger(SandboxSyncScheduler.name);
+export class SandboxSyncScheduler {
+	private readonly logger = new Logger(SandboxSyncScheduler.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -60,15 +70,12 @@ export class SandboxSyncScheduler extends TrackedJobs {
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly sandboxManager: SandboxManager,
 		@InjectRedis() private readonly redis: Redis
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('sync-states-per-machine-locked')
 	@CreateRequestContext()
 	async syncStates(): Promise<void> {
@@ -77,19 +84,25 @@ export class SandboxSyncScheduler extends TrackedJobs {
 			...(await this.readyMachineIdsPage(STATE_SYNC_MACHINE_CURSOR_KEY)),
 		];
 
-		await mapSequentially(machineIds, (machineId) =>
-			this.syncMachineSandboxes(
-				`sync-states:${machineId ?? UNASSIGNED_MACHINE_LOCK_SUFFIX}`,
-				STATE_SYNC_MACHINE_LOCK_TTL_SECONDS,
-				{ machineId, state: { $ne: SandboxState.RESTORING }, pending: true },
-				machineId === null
-					? SANDBOX_WORKER_LIMITS.unassignedStateSyncBatchSize
-					: SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize
-			)
+		await this.settleEach(
+			machineIds,
+			(machineId) => `machine ${machineId ?? UNASSIGNED_MACHINE_LOCK_SUFFIX}`,
+			(machineId) =>
+				this.syncMachineSandboxes(
+					`sync-states:${machineId ?? UNASSIGNED_MACHINE_LOCK_SUFFIX}`,
+					STATE_SYNC_MACHINE_LOCK_TTL_SECONDS,
+					{
+						machineId,
+						state: { $nin: STATE_SYNC_EXCLUDED_STATES },
+						pending: true,
+					},
+					machineId === null
+						? SANDBOX_WORKER_LIMITS.unassignedStateSyncBatchSize
+						: SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize
+				)
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('sync-restoring-states')
 	@CreateRequestContext()
 	async syncRestoringStates(): Promise<void> {
@@ -97,39 +110,48 @@ export class SandboxSyncScheduler extends TrackedJobs {
 			RESTORING_STATE_SYNC_MACHINE_CURSOR_KEY
 		);
 
-		await mapSequentially(machineIds, (machineId) =>
-			this.syncMachineSandboxes(
-				`sync-restoring-states:${machineId}`,
-				RESTORING_SYNC_MACHINE_LOCK_TTL_SECONDS,
-				{ machineId, state: SandboxState.RESTORING, pending: true },
-				SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize
-			)
+		await this.settleEach(
+			machineIds,
+			(machineId) => `machine ${machineId}`,
+			(machineId) =>
+				this.syncMachineSandboxes(
+					`sync-restoring-states:${machineId}`,
+					RESTORING_SYNC_MACHINE_LOCK_TTL_SECONDS,
+					{ machineId, state: SandboxState.RESTORING, pending: true },
+					SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize
+				)
 		);
 	}
 
-	@TrackJobExecution()
-	@LogExecution('sweep-migrations-on-unavailable-machines')
+	@LogExecution('sync-pending-on-unavailable-machines')
 	@CreateRequestContext()
-	async sweepMigrationsOnUnavailableMachines(): Promise<void> {
+	async syncPendingOnUnavailableMachines(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
-			UNAVAILABLE_MACHINE_MIGRATION_SWEEP_LOCK_KEY,
-			UNAVAILABLE_MACHINE_MIGRATION_SWEEP_LOCK_TTL_SECONDS,
+			UNAVAILABLE_MACHINE_SYNC_LOCK_KEY,
+			UNAVAILABLE_MACHINE_SYNC_LOCK_TTL_SECONDS,
 			async () => {
-				const rows = await this.entityManager.execute<{ id: string }[]>(
-					RESTORING_ON_UNAVAILABLE_MACHINE_SQL,
-					[
-						MachineState.READY,
-						SandboxState.RESTORING,
-						SandboxDesiredState.STOPPED,
-						SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize,
-					]
+				const limit = SANDBOX_WORKER_LIMITS.stateSyncPerMachineBatchSize;
+				const rows = await this.pageAfterCursor(
+					UNAVAILABLE_MACHINE_SYNC_LOCK_KEY,
+					limit,
+					(after) =>
+						this.entityManager.execute<{ id: string }[]>(
+							PENDING_ON_UNAVAILABLE_MACHINE_SQL,
+							[
+								MachineState.READY,
+								after ?? FIRST_SANDBOX_CURSOR,
+								SandboxState.RESTORING,
+								SandboxDesiredState.STOPPED,
+								MACHINE_UNAVAILABLE_GRACE_MINUTES,
+								limit,
+							]
+						)
 				);
 				await this.syncAll(rows);
 			}
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('sync-archived-states')
 	@CreateRequestContext()
 	async syncArchivedStates(): Promise<void> {
@@ -154,9 +176,7 @@ export class SandboxSyncScheduler extends TrackedJobs {
 						orderBy: { updatedAt: QueryOrder.ASC, id: QueryOrder.ASC },
 					}
 				);
-				await settleSequentially(sandboxes, ({ id }) =>
-					this.sandboxManager.syncInstanceState(id)
-				);
+				await this.syncAll(sandboxes);
 			}
 		);
 	}
@@ -179,6 +199,29 @@ export class SandboxSyncScheduler extends TrackedJobs {
 		return machineIds;
 	}
 
+	private async pageAfterCursor<Row extends { id: string }>(
+		bucketKey: string,
+		limit: number,
+		fetch: (after: string | null) => Promise<Row[]>
+	): Promise<Row[]> {
+		const cursorKey = `${bucketKey}${SANDBOX_CURSOR_KEY_SUFFIX}`;
+		const cursor = await this.redis.get(cursorKey);
+		let page = await fetch(cursor);
+		if (page.length === 0 && cursor) page = await fetch(null);
+		const last = page.at(-1);
+		if (last && page.length >= limit) {
+			await this.redis.set(
+				cursorKey,
+				last.id,
+				'EX',
+				SANDBOX_CURSOR_TTL_SECONDS
+			);
+		} else {
+			await this.redis.del(cursorKey);
+		}
+		return page;
+	}
+
 	private async syncMachineSandboxes(
 		machineLockKey: string,
 		lockTtlSeconds: number,
@@ -189,19 +232,48 @@ export class SandboxSyncScheduler extends TrackedJobs {
 			machineLockKey,
 			lockTtlSeconds,
 			async () => {
-				const sandboxes = await this.entityManager.find(Sandbox, where, {
-					fields: ['id'],
-					orderBy: { updatedAt: QueryOrder.ASC, id: QueryOrder.ASC },
+				const sandboxes = await this.pageAfterCursor(
+					machineLockKey,
 					limit,
-				});
+					(after) =>
+						this.entityManager.find(
+							Sandbox,
+							after === null
+								? where
+								: { $and: [where, { id: { $gt: after } }] },
+							{
+								fields: ['id'],
+								orderBy: { id: QueryOrder.ASC },
+								limit,
+							}
+						)
+				);
 				await this.syncAll(sandboxes);
 			}
 		);
 	}
 
 	private async syncAll(sandboxes: readonly { id: string }[]): Promise<void> {
-		await mapSequentially(sandboxes, ({ id }) =>
-			this.sandboxManager.syncInstanceState(id)
+		await this.settleEach(
+			sandboxes,
+			({ id }) => `sandbox ${id}`,
+			({ id }) => this.sandboxManager.syncInstanceState(id)
 		);
+	}
+
+	private async settleEach<Item>(
+		items: readonly Item[],
+		describe: (item: Item) => string,
+		operation: (item: Item) => Promise<void>
+	): Promise<void> {
+		const results = await settleSequentially(items, operation);
+		for (const [index, item] of items.entries()) {
+			const result = results[index];
+			if (result?.status === 'rejected') {
+				this.logger.error(
+					`State sync of ${describe(item)} failed: ${errorMessage(result.reason)}`
+				);
+			}
+		}
 	}
 }

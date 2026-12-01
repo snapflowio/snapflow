@@ -19,6 +19,11 @@ export const CUSTOM_DOMAIN_OWNERSHIP_DAYS = 2;
 
 export const CUSTOM_DOMAIN_VERIFICATION_DAYS = 7;
 
+export const CUSTOM_DOMAIN_LIMITS = {
+	perOrganization: 200,
+	unverifiedPerOrganization: 25,
+} as const;
+
 export const CUSTOM_DOMAIN_VERIFICATION_EXPIRED =
 	'The domain was not verified in time and was released; add it again once its DNS records are in place';
 

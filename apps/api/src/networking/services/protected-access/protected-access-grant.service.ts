@@ -28,7 +28,6 @@ import {
 	EXPOSURE_VISIBILITY,
 	SYSTEM_EXPOSURE_SERVICE,
 } from '../../constants/exposure.constants';
-import { NETWORK_WAKE_TOPIC } from '../../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../../constants/protected-access.constants';
 import {
 	CreateProtectedAccessGrantDto,
@@ -40,6 +39,7 @@ import { EdgeSession } from '../../entities/edge-session.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
+import { waitForExposureActivation } from '../../utils/exposure/exposure-activation-wait.util';
 import { buildPlatformExposureUrl } from '../../utils/exposure/platform-exposure-url.util';
 import {
 	ACCESS_GRANT_INVALID,
@@ -61,6 +61,15 @@ import {
 } from '../../utils/protected-access-session.util';
 import { SystemExposureLeaseService } from '../system-exposure/system-exposure-lease.service';
 import { ProtectedAccessSessionService } from './protected-access-session.service';
+
+function exposureNotReady(): GatewayTimeoutException {
+	return new GatewayTimeoutException(
+		apiError(
+			NetworkingErrorCode.EXPOSURE_NOT_READY,
+			'The exposure did not become live in time. Try again in a few seconds.'
+		)
+	);
+}
 
 const CONSUME_GRANT_KEY_COUNT = 3;
 const consumeGrantScript = `
@@ -125,7 +134,12 @@ export class ProtectedAccessGrantService {
 				)
 			);
 		}
-		const backend = await this.waitForActiveBackend(exposure);
+		const backend = await waitForExposureActivation(
+			this.wakes,
+			exposure.id,
+			() => this.findActiveBackend(exposure),
+			exposureNotReady
+		);
 		const now = new Date();
 		const grantExpiresAt = addSeconds(
 			now,
@@ -199,39 +213,6 @@ export class ProtectedAccessGrantService {
 			},
 			{ orderBy: { activatedAt: 'DESC' } }
 		);
-	}
-
-	private async waitForActiveBackend(
-		exposure: Exposure
-	): Promise<ExposureBackend> {
-		const deadline =
-			Date.now() + PROTECTED_ACCESS.backendActivationTimeoutMilliseconds;
-		for (;;) {
-			const wakeVersion = this.wakes.capture(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id
-			);
-			const backend = await this.findActiveBackend(exposure);
-			if (backend) return backend;
-			const remaining = deadline - Date.now();
-			if (remaining <= 0 || this.wakes.isStopping()) {
-				throw new GatewayTimeoutException(
-					apiError(
-						NetworkingErrorCode.EXPOSURE_NOT_READY,
-						'The exposure did not become live in time. Try again in a few seconds.'
-					)
-				);
-			}
-			await this.wakes.waitForChange(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id,
-				wakeVersion,
-				Math.min(
-					remaining,
-					PROTECTED_ACCESS.backendActivationRecheckMilliseconds
-				)
-			);
-		}
 	}
 
 	async revoke(

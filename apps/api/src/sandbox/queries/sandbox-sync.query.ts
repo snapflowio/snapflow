@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const RESTORING_ON_UNAVAILABLE_MACHINE_SQL = `SELECT sandbox.id FROM sandbox
+export const PENDING_ON_UNAVAILABLE_MACHINE_SQL = `SELECT sandbox.id FROM sandbox
 	JOIN machine ON machine.id = sandbox."machineId" AND machine.state <> ?
-	WHERE sandbox.state = ? AND sandbox."desiredState" = ? AND sandbox.pending = true
-	ORDER BY sandbox."updatedAt" ASC, sandbox.id ASC LIMIT ?`;
+	WHERE sandbox.pending = true AND sandbox.id > ?
+		AND ((sandbox.state = ? AND sandbox."desiredState" = ?)
+			OR machine."lastHealthyAt" IS NULL
+			OR machine."lastHealthyAt" < NOW() - make_interval(mins => ?))
+	ORDER BY sandbox.id ASC LIMIT ?`;

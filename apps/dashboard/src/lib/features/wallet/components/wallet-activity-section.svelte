@@ -53,6 +53,7 @@ interface WalletActivitySectionProps {
 let { settlement }: WalletActivitySectionProps = $props();
 
 const transactions = createQuery(() => walletTransactionsQueryOptions());
+const listId = $props.id();
 let expanded = $state(false);
 const all = $derived(transactions.data ?? []);
 const shown = $derived(expanded ? all : all.slice(0, RECENT_LIMIT));
@@ -65,6 +66,7 @@ const shown = $derived(expanded ? all : all.slice(0, RECENT_LIMIT));
 				class="flex flex-col overflow-hidden rounded-2xl border border-border"
 			>
 				<ul
+					id={listId}
 					class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
 				>
 					{#each shown as transaction (transaction.id)}
@@ -108,6 +110,8 @@ const shown = $derived(expanded ? all : all.slice(0, RECENT_LIMIT));
 				{#if all.length > RECENT_LIMIT}
 					<button
 						type="button"
+						aria-expanded={expanded}
+						aria-controls={listId}
 						class="flex h-11 cursor-pointer items-center justify-center border-border border-t text-(--text-muted) text-sm outline-none transition-colors hover-hover:text-(--text-primary) focus-visible:focus-ring-inset"
 						onclick={() => (expanded = !expanded)}
 					>

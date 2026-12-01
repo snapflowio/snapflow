@@ -304,14 +304,15 @@ export class SandboxesList {
 		this.#bulkMutation.mutate(
 			{ action, sandboxes: targets },
 			{
-				onSuccess: ({ failed, succeeded, failedTargets }) => {
+				onSuccess: ({ failed, succeeded }) => {
 					this.request = null;
+					const failedTargets = failed.map(({ item }) => item);
 					this.selectedRowIds = failedTargets.map((target) => target.id);
-					if (failed === 0) {
-						toast.success(bulkResultMessage(action, succeeded));
+					if (failed.length === 0) {
+						toast.success(bulkResultMessage(action, succeeded.length));
 						return;
 					}
-					toast.error(bulkFailureMessage(failed, targets.length), {
+					toast.error(bulkFailureMessage(failed.length, targets.length), {
 						action: {
 							label: 'Retry',
 							onClick: () => {

@@ -98,18 +98,23 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	if err != nil {
 		return microvmruntime.Config{}, err
 	}
-	passthroughGPUs, err := host.PassthroughGPUCount(config.HostGPU)
+	paths := layout.NewPaths(filepath.Clean(dataDir))
+	leased, err := leasedGPUs(paths)
+	if err != nil {
+		return microvmruntime.Config{}, err
+	}
+	hostGPU := host.IncludeLeasedGPUs(config.HostGPU, leased)
+	passthroughGPUs, err := host.PassthroughGPUCount(hostGPU)
 	if err != nil {
 		return microvmruntime.Config{}, fmt.Errorf("detect host GPU capacity: %w", err)
 	}
-	paths := layout.NewPaths(filepath.Clean(dataDir))
 	quarantine := devices.NewGPUQuarantine(paths.SystemGPUQuarantineDir())
 	detect := func() (Capacity, error) { return defaultCapacity(dataDir) }
 	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), config.Offered)
 	return microvmruntime.Config{
 		Paths:         paths,
 		GPUQuarantine: quarantine,
-		HostGPU:       config.HostGPU,
+		HostGPU:       hostGPU,
 		KernelPath:    filepath.Clean(config.HostAssets.KernelPath),
 		InitrdPath:    filepath.Clean(config.HostAssets.InitrdPath),
 		VMMAssets: vmm.HostAssets{

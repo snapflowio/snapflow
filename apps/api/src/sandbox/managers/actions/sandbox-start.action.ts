@@ -307,17 +307,20 @@ export class SandboxStartAction extends SandboxAction {
 		) {
 			return DONT_SYNC_AGAIN;
 		}
-		if (sandbox.machineId) {
-			await this.platformObservations.observeSandbox(
-				MACHINE_RELIABILITY_EVENT_KIND.CONVERGENCE_DEADLINE_MISSED,
-				sandbox.id,
-				sandbox.machineId
-			);
-		}
-		await this.updateSandboxState(sandbox, {
-			state: SandboxState.ERROR,
-			errorReason: timeout.reason,
-			recoverable: false,
+		const { machineId } = sandbox;
+		await this.entityManager.transactional(async () => {
+			if (machineId) {
+				await this.platformObservations.observeSandbox(
+					MACHINE_RELIABILITY_EVENT_KIND.CONVERGENCE_DEADLINE_MISSED,
+					sandbox.id,
+					machineId
+				);
+			}
+			await this.updateSandboxState(sandbox, {
+				state: SandboxState.ERROR,
+				errorReason: timeout.reason,
+				recoverable: false,
+			});
 		});
 		return DONT_SYNC_AGAIN;
 	}

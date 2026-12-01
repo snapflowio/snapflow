@@ -14,7 +14,6 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
@@ -28,15 +27,14 @@ import { SnapshotQuotaService } from '../../../snapshot/services/snapshot-quota.
 import { newCapturedSnapshot } from '../../../snapshot/utils/captured-snapshot.util';
 import { persistUniquelyNamed } from '../../../snapshot/utils/unique-snapshot-name.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
-import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import { assertSandboxCopyAllowed } from '../../utils/state/abuse-hold.util';
+import { SandboxBackupRequestService } from '../backup/sandbox-backup-request.service';
 import { SandboxService } from '../sandbox/sandbox.service';
 
 const BACKUP_IDLE_STATES: readonly BackupState[] = [
@@ -56,7 +54,7 @@ export class SandboxCaptureService {
 		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
 		private readonly snapshotQuota: SnapshotQuotaService,
 		private readonly snapshotRepository: SnapshotRepository,
-		private readonly eventEmitter: EventEmitter2
+		private readonly backupRequests: SandboxBackupRequestService
 	) {}
 
 	async createBackup(
@@ -100,10 +98,9 @@ export class SandboxCaptureService {
 			);
 		}
 
-		await this.eventEmitter.emitAsync(
-			SandboxEvents.BACKUP_CREATED,
-			new SandboxBackupCreatedEvent(sandbox)
-		);
+		await this.backupRequests.setBackupPending(sandbox, {
+			replaceCompleted: true,
+		});
 
 		return this.entityManager.findOneOrFail(
 			Sandbox,

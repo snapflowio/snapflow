@@ -66,17 +66,17 @@ func (b *Backend) bootInstance(
 		return err
 	}
 	if err := timer.time(guestServicesPhase, func() error {
-		return b.waitForGuestServicesReady(ctx, *metadata)
+		return b.waitForGuestServicesReady(ctx, *metadata, process)
 	}); err != nil {
 		return err
 	}
 	if err := timer.time(secretInjectionPhase, func() error {
-		return b.injectRuntimeSecretsWithClient(ctx, *metadata, secretEnv, guestClient)
+		return b.injectRuntimeSecretsWithClient(ctx, *metadata, process, secretEnv, guestClient)
 	}); err != nil {
 		return err
 	}
 	if err := timer.time(workloadReadyPhase, func() error {
-		return b.waitForWorkloadReadyWithClient(ctx, *metadata, guestClient)
+		return b.waitForWorkloadReadyWithClient(ctx, *metadata, process, guestClient)
 	}); err != nil {
 		return mvmerrors.NewWithCause(
 			http.StatusUnprocessableEntity,

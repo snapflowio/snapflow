@@ -12,8 +12,6 @@ import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineCheck } from '../../../machine/constants/machine-check.constants';
 import { MachineEvents } from '../../../machine/constants/machine-events.constants';
@@ -70,8 +68,8 @@ function isJsonObject(value: unknown): value is JsonObject {
 }
 
 @Injectable()
-export class BenchmarkAppraisalService extends TrackedJobs {
-	protected readonly logger = new Logger(BenchmarkAppraisalService.name);
+export class BenchmarkAppraisalService {
+	private readonly logger = new Logger(BenchmarkAppraisalService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -83,11 +81,8 @@ export class BenchmarkAppraisalService extends TrackedJobs {
 		private readonly reviews: VerificationReviewService,
 		private readonly benchmarkReleases: BenchmarkReleaseService,
 		private readonly events: EventEmitter2
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async appraiseSettled(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			for (const id of await settledBenchmarkIds(this.entityManager)) {

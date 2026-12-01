@@ -9,12 +9,20 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
+import { SandboxState } from '../enums/sandbox-state.enum';
 
 const ACTIVE_FORK_CHILD_SQL = `SELECT EXISTS (
 	SELECT 1
 	FROM sandbox_fork fork
 	INNER JOIN sandbox child ON child.id = fork."childId"
 	WHERE fork."parentId" = ? AND child."desiredState" <> ?
+) AS exists`;
+
+const CREATING_FORK_CHILD_SQL = `SELECT EXISTS (
+	SELECT 1
+	FROM sandbox_fork fork
+	INNER JOIN sandbox child ON child.id = fork."childId"
+	WHERE fork."parentId" = ? AND child.state = ?
 ) AS exists`;
 
 const FORK_ANCESTRY_SQL = `WITH RECURSIVE ancestry AS (
@@ -40,15 +48,41 @@ const FORK_ANCESTRY_SQL = `WITH RECURSIVE ancestry AS (
 )
 SELECT id FROM ancestry ORDER BY depth DESC`;
 
-export async function hasActiveForkChild(
+async function forkChildExists(
+	manager: EntityManager,
+	sql: string,
+	sandboxId: string,
+	childFilter: string
+): Promise<boolean> {
+	const [row] = await manager.execute<{ exists: boolean }[]>(sql, [
+		sandboxId,
+		childFilter,
+	]);
+	return row?.exists === true;
+}
+
+export function hasActiveForkChild(
 	manager: EntityManager,
 	sandboxId: string
 ): Promise<boolean> {
-	const [row] = await manager.execute<{ exists: boolean }[]>(
+	return forkChildExists(
+		manager,
 		ACTIVE_FORK_CHILD_SQL,
-		[sandboxId, SandboxDesiredState.DESTROYED]
+		sandboxId,
+		SandboxDesiredState.DESTROYED
 	);
-	return row?.exists === true;
+}
+
+export function hasCreatingForkChild(
+	manager: EntityManager,
+	sandboxId: string
+): Promise<boolean> {
+	return forkChildExists(
+		manager,
+		CREATING_FORK_CHILD_SQL,
+		sandboxId,
+		SandboxState.CREATING
+	);
 }
 
 export async function forkAncestorIds(

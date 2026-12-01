@@ -24,6 +24,9 @@ const (
 	outputFileName   = guest.LogOutputFile
 	exitCodeFileName = guest.LogExitCodeFile
 	inputPipeName    = "input.pipe"
+	stdoutPipeName   = "stdout.pipe"
+	stderrPipeName   = "stderr.pipe"
+	statusPipeName   = "status.pipe"
 	commandFileName  = "cmd.sh"
 )
 
@@ -71,6 +74,7 @@ type command struct {
 	dir               string
 	mu                sync.Mutex
 	exitCode          *int
+	log               *guest.MarkedLog
 }
 
 func (c *command) outputPath() string {
@@ -87,6 +91,46 @@ func (c *command) inputPath() string {
 
 func (c *command) scriptPath() string {
 	return filepath.Join(c.dir, commandFileName)
+}
+
+func (c *command) stdoutPath() string {
+	return filepath.Join(c.dir, stdoutPipeName)
+}
+
+func (c *command) stderrPath() string {
+	return filepath.Join(c.dir, stderrPipeName)
+}
+
+func (c *command) statusPath() string {
+	return filepath.Join(c.dir, statusPipeName)
+}
+
+func (c *command) pipePaths() []string {
+	return []string{c.stdoutPath(), c.stderrPath(), c.statusPath(), c.inputPath()}
+}
+
+func (c *command) attachLog(log *guest.MarkedLog) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.log = log
+}
+
+func (c *command) echo(data string) error {
+	c.mu.Lock()
+	log := c.log
+	c.mu.Unlock()
+	if log == nil {
+		return nil
+	}
+	_, err := io.WriteString(log.Stream(stdoutMarker), data)
+	return err
+}
+
+func (c *command) truncated() bool {
+	c.mu.Lock()
+	log := c.log
+	c.mu.Unlock()
+	return log != nil && log.Truncated()
 }
 
 func (c *command) recordedExitCode() *int {

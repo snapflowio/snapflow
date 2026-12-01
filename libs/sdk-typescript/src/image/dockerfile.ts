@@ -19,7 +19,15 @@ import * as pathe from 'pathe';
 import { parse as parseShellQuote, quote as quoteShell } from 'shell-quote';
 import type { Context } from '../image.types.js';
 
-const COPY_INSTRUCTION = 'COPY';
+const LOCAL_SOURCE_INSTRUCTION = /^\s*(?:COPY|ADD)\s+(?!.*--from=)/i;
+const INSTRUCTION_KEYWORD = /^\s*\S+\s*/;
+const LEADING_FLAGS = /^(?:--\S+\s+)*/;
+const LINE_CONTINUATION = /\\\r?\n/g;
+const LINE_SEPARATOR = /\r?\n/;
+const HEREDOC_MARKER = '<<';
+const COMMENT_MARKER = '#';
+const EXEC_FORM_START = '[';
+const REMOTE_SOURCE = /^(?:[a-z][a-z\d+.-]*:\/\/|git@)/i;
 const LEADING_SEPARATORS = /^[/\\]+/;
 const DEBIAN_SLIM_SETUP_COMMANDS = [
 	'RUN apt-get update',
@@ -70,10 +78,10 @@ export function collectCopyContexts(
 
 function isLocalCopyInstruction(line: string): boolean {
 	const trimmed = line.trim();
-	if (!trimmed || trimmed.startsWith('#')) {
+	if (!trimmed || trimmed.startsWith(COMMENT_MARKER)) {
 		return false;
 	}
-	return /^\s*COPY\s+(?!.*--from=)/i.test(line) && !line.includes('<<');
+	return LOCAL_SOURCE_INSTRUCTION.test(line) && !line.includes(HEREDOC_MARKER);
 }
 
 function extractCopySources(
@@ -81,13 +89,16 @@ function extractCopySources(
 	pathPrefix: string
 ): [string, string][] {
 	const sources: [string, string][] = [];
+	const lines = dockerfileContent
+		.replace(LINE_CONTINUATION, ' ')
+		.split(LINE_SEPARATOR);
 
-	for (const line of dockerfileContent.split('\n')) {
+	for (const line of lines) {
 		if (!isLocalCopyInstruction(line)) {
 			continue;
 		}
 
-		for (const source of parseCopyCommand(line)?.sources ?? []) {
+		for (const source of copySources(line)) {
 			const fullPathPattern = pathe.isAbsolute(source)
 				? source
 				: pathe.join(pathPrefix, source);
@@ -107,55 +118,29 @@ function extractCopySources(
 	return sources;
 }
 
-function parseCopyCommand(
-	line: string
-): { sources: string[]; dest: string } | null {
-	const parts = line.trim().substring(COPY_INSTRUCTION.length).trim();
-
-	if (parts.startsWith('[')) {
-		return parseJsonArrayCopyArgs(parts);
-	}
-
-	const splitParts = parseShellQuote(parts).filter(
-		(x): x is string => typeof x === 'string'
+function copySources(line: string): string[] {
+	const args = copyArguments(
+		line.replace(INSTRUCTION_KEYWORD, '').replace(LEADING_FLAGS, '').trim()
 	);
-	return copyTarget(splitParts.slice(skipCopyFlags(splitParts)));
+	return args.slice(0, -1).filter((source) => !REMOTE_SOURCE.test(source));
 }
 
-function parseJsonArrayCopyArgs(
-	parts: string
-): { sources: string[]; dest: string } | null {
+function copyArguments(parts: string): string[] {
+	return (
+		(parts.startsWith(EXEC_FORM_START) && parseExecForm(parts)) ||
+		parseShellQuote(parts).filter((x): x is string => typeof x === 'string')
+	);
+}
+
+function parseExecForm(parts: string): string[] | null {
+	let parsed: unknown;
 	try {
-		const elements = parseShellQuote(
-			parts.replace('[', '').replace(']', '')
-		).filter((x): x is string => typeof x === 'string');
-		return copyTarget(elements);
-	} catch {
-		return null;
+		parsed = JSON.parse(parts);
+	} catch (error) {
+		if (error instanceof SyntaxError) {
+			return null;
+		}
+		throw error;
 	}
-}
-
-function copyTarget(
-	args: readonly string[]
-): { sources: string[]; dest: string } | null {
-	const dest = args.at(-1);
-	if (args.length < 2 || dest === undefined) {
-		return null;
-	}
-	return { sources: args.slice(0, -1), dest };
-}
-
-function skipCopyFlags(splitParts: readonly string[]): number {
-	let index = 0;
-	for (
-		let part = splitParts[index];
-		part?.startsWith('--');
-		part = splitParts[index]
-	) {
-		const next = splitParts[index + 1];
-		const hasSeparateValue =
-			!part.includes('=') && next !== undefined && !next.startsWith('--');
-		index += hasSeparateValue ? 2 : 1;
-	}
-	return index;
+	return isStringList(parsed) ? parsed : null;
 }

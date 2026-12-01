@@ -11,6 +11,7 @@ import { APIError } from 'better-auth/api';
 import {
 	ACCOUNT_HAS_LIVE_RESOURCES_CODE,
 	ACCOUNT_OWNS_SHARED_ORGANIZATIONS_CODE,
+	type LiveOrganizationResource,
 } from '../../../organization/constants/live-organization-resource.constants';
 import type { OrganizationOwnershipService } from '../../../organization/services/organization-ownership.service';
 import {
@@ -83,6 +84,16 @@ export async function accountDeletionBlockers(
 	};
 }
 
+export function assertNoAccountLiveResources(
+	liveResources: readonly LiveOrganizationResource[]
+): void {
+	if (liveResources.length === 0) return;
+	throw APIError.from('CONFLICT', {
+		code: ACCOUNT_HAS_LIVE_RESOURCES_CODE,
+		message: `The account still owns ${liveResources.join(', ')}. Delete them before deleting the account.`,
+	});
+}
+
 export async function assertAccountDeletable(
 	dependencies: AccountDeletionDependencies,
 	userId: string
@@ -95,12 +106,7 @@ export async function assertAccountDeletable(
 			message: `The account is the only owner of ${sharedOrganizations.join(', ')}. Transfer ownership or delete those organizations before deleting the account.`,
 		});
 	}
-	if (liveResources.length > 0) {
-		throw APIError.from('CONFLICT', {
-			code: ACCOUNT_HAS_LIVE_RESOURCES_CODE,
-			message: `The account still owns ${liveResources.join(', ')}. Delete them before deleting the account.`,
-		});
-	}
+	assertNoAccountLiveResources(liveResources);
 	if (heldFunds.length === 0) return;
 	throw APIError.from('CONFLICT', {
 		code: HeldFundsErrorCode.ACCOUNT_HOLDS_FUNDS,

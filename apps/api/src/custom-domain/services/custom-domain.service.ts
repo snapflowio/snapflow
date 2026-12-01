@@ -32,8 +32,12 @@ import {
 import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
+import { Organization } from '../../organization/entities/organization.entity';
 import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
-import { CUSTOM_DOMAIN_OWNERSHIP_DAYS } from '../constants/custom-domain.constants';
+import {
+	CUSTOM_DOMAIN_LIMITS,
+	CUSTOM_DOMAIN_OWNERSHIP_DAYS,
+} from '../constants/custom-domain.constants';
 import type {
 	CreateCustomDomainDto,
 	CustomDomainDto,
@@ -106,6 +110,7 @@ export class CustomDomainService {
 							`HTTP exposure ${exposureId} was not found on this sandbox. Expose an HTTP port on the sandbox first, then attach the domain to it.`
 						)
 					);
+				await this.assertWithinLimits(entityManager, organizationId);
 				const now = await databaseNow(entityManager);
 				const domain = entityManager.create(CustomDomain, {
 					id: randomUUID(),
@@ -151,6 +156,40 @@ export class CustomDomainService {
 				);
 			}
 			throw error;
+		}
+	}
+
+	private async assertWithinLimits(
+		manager: EntityManager,
+		organizationId: string
+	): Promise<void> {
+		await manager.findOneOrFail(
+			Organization,
+			{ id: organizationId },
+			{ fields: ['id'], lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		const [total, unverified] = await Promise.all([
+			manager.count(CustomDomain, { organizationId }),
+			manager.count(CustomDomain, {
+				organizationId,
+				ownershipVerifiedAt: null,
+			}),
+		]);
+		if (total >= CUSTOM_DOMAIN_LIMITS.perOrganization) {
+			throw new ConflictException(
+				apiError(
+					CustomDomainErrorCode.LIMIT_REACHED,
+					`An organization can have at most ${CUSTOM_DOMAIN_LIMITS.perOrganization} custom domains. Remove unused domains first.`
+				)
+			);
+		}
+		if (unverified >= CUSTOM_DOMAIN_LIMITS.unverifiedPerOrganization) {
+			throw new ConflictException(
+				apiError(
+					CustomDomainErrorCode.LIMIT_REACHED,
+					`An organization can have at most ${CUSTOM_DOMAIN_LIMITS.unverifiedPerOrganization} custom domains awaiting ownership verification. Publish their TXT records or remove them first.`
+				)
+			);
 		}
 	}
 

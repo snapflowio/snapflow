@@ -24,6 +24,8 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
 const (
@@ -73,17 +75,23 @@ func (pipe *clientPipe) Close() error {
 }
 
 type serverPipe struct {
-	reader io.ReadCloser
-	writer http.ResponseWriter
-	flush  http.Flusher
-	mu     sync.Mutex
-	once   sync.Once
-	closed bool
-	err    error
+	reader        io.ReadCloser
+	writer        http.ResponseWriter
+	controller    *http.ResponseController
+	writeDeadline atomic.Pointer[time.Time]
+	mu            sync.Mutex
+	once          sync.Once
+	closed        bool
+	err           error
 }
 
 func (pipe *serverPipe) Read(payload []byte) (int, error) {
 	return pipe.reader.Read(payload)
+}
+
+func (pipe *serverPipe) SetWriteDeadline(deadline time.Time) error {
+	pipe.writeDeadline.Store(&deadline)
+	return nil
 }
 
 func (pipe *serverPipe) Write(payload []byte) (int, error) {
@@ -92,18 +100,37 @@ func (pipe *serverPipe) Write(payload []byte) (int, error) {
 	if pipe.closed {
 		return 0, net.ErrClosed
 	}
-	written, err := pipe.writer.Write(payload)
-	if err == nil {
-		pipe.flush.Flush()
+	deadline := pipe.writeDeadline.Load()
+	if deadline == nil || deadline.IsZero() {
+		return pipe.flushedWrite(payload)
+	}
+	if err := pipe.controller.SetWriteDeadline(*deadline); err != nil {
+		return 0, err
+	}
+	written, err := pipe.flushedWrite(payload)
+	if clearErr := pipe.controller.SetWriteDeadline(time.Time{}); clearErr != nil {
+		return written, errors.Join(err, clearErr)
 	}
 	return written, err
 }
 
+func (pipe *serverPipe) flushedWrite(payload []byte) (int, error) {
+	written, err := pipe.writer.Write(payload)
+	if err != nil {
+		return written, err
+	}
+	return written, pipe.controller.Flush()
+}
+
 func (pipe *serverPipe) Close() error {
 	pipe.once.Do(func() {
-		pipe.mu.Lock()
+		var abortErr error
+		if !pipe.mu.TryLock() {
+			abortErr = pipe.controller.SetWriteDeadline(time.Unix(0, 0))
+			pipe.mu.Lock()
+		}
 		pipe.closed = true
-		pipe.err = pipe.reader.Close()
+		pipe.err = errors.Join(abortErr, pipe.reader.Close())
 		pipe.mu.Unlock()
 	})
 	return pipe.err
@@ -224,7 +251,7 @@ func (listener *http2Listener) handle(
 	config Config,
 	handshakes *handshakeLimiter,
 ) {
-	flusher, streaming := duplexStream(writer, request)
+	controller, streaming := duplexStream(writer, request)
 	if !streaming {
 		return
 	}
@@ -239,11 +266,13 @@ func (listener *http2Listener) handle(
 	}
 	writer.Header().Set(contentTypeHeader, http2ContentType)
 	writer.WriteHeader(http.StatusOK)
-	flusher.Flush()
+	if err := controller.Flush(); err != nil {
+		return
+	}
 	if request.TLS == nil {
 		return
 	}
-	pipe := &serverPipe{reader: request.Body, writer: writer, flush: flusher}
+	pipe := &serverPipe{reader: request.Body, writer: writer, controller: controller}
 	carrier, err := newHTTP2Carrier(sessionContext, pipe, false, config, *request.TLS) //nolint:contextcheck // the handshake limiter derives the session context from request.Context()
 	if err != nil {
 		return
@@ -261,21 +290,17 @@ func (listener *http2Listener) handle(
 	}
 }
 
-func duplexStream(writer http.ResponseWriter, request *http.Request) (http.Flusher, bool) {
+func duplexStream(writer http.ResponseWriter, request *http.Request) (*http.ResponseController, bool) {
 	if request.Method != http.MethodPost || request.ProtoMajor != http2ProtocolMajor || request.Body == nil {
 		http.Error(writer, "HTTP/2 tunnel stream required", http.StatusBadRequest)
 		return nil, false
 	}
-	flusher, supportsFlush := writer.(http.Flusher)
-	if !supportsFlush {
-		http.Error(writer, "streaming response unsupported", http.StatusInternalServerError)
-		return nil, false
-	}
-	if err := http.NewResponseController(writer).EnableFullDuplex(); err != nil {
+	controller := http.NewResponseController(writer)
+	if err := controller.EnableFullDuplex(); err != nil {
 		http.Error(writer, "full-duplex response unsupported", http.StatusInternalServerError)
 		return nil, false
 	}
-	return flusher, true
+	return controller, true
 }
 
 func (listener *http2Listener) close() error {

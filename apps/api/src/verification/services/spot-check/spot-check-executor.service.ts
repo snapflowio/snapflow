@@ -10,8 +10,6 @@
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -23,8 +21,8 @@ import { SpotCheckRunService } from './spot-check-run.service';
 import { SpotCheckSchedulerService } from './spot-check-scheduler.service';
 
 @Injectable()
-export class SpotCheckExecutorService extends TrackedJobs {
-	protected readonly logger = new Logger(SpotCheckExecutorService.name);
+export class SpotCheckExecutorService {
+	private readonly logger = new Logger(SpotCheckExecutorService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -33,11 +31,8 @@ export class SpotCheckExecutorService extends TrackedJobs {
 		private readonly launches: SpotCheckLaunchService,
 		private readonly runs: SpotCheckRunService,
 		private readonly locks: RedisLockProvider
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async execute(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const settings = await this.settings.get();

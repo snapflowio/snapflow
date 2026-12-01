@@ -42,11 +42,13 @@ type Manager struct {
 	slots    *slotRegistry
 	firewall firewallIntegration
 
-	applyMu sync.Mutex
+	applyMu    sync.Mutex
+	resolverMu sync.Mutex
 
 	mu            sync.Mutex
 	bindings      map[string]PolicyBinding
-	domains       map[string]domainCache
+	transits      map[netip.Addr]string
+	resolved      map[string]*resolvedState
 	denied        []netip.Prefix
 	public        []netip.Addr
 	traffic       TrafficPolicy
@@ -66,7 +68,8 @@ func NewManager(config Config) *Manager {
 		slots:      newSlotRegistry(slotCapacity(transit)),
 		firewall:   firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
 		bindings:   make(map[string]PolicyBinding),
-		domains:    make(map[string]domainCache),
+		transits:   make(map[netip.Addr]string),
+		resolved:   make(map[string]*resolvedState),
 		inspectors: make(map[string]*stratumInspector),
 		resolvers:  publicResolverAddresses(),
 	}
@@ -117,12 +120,12 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 	binding, bound := m.binding(id)
 	if !bound {
 		binding = PolicyBinding{
-			InstanceID: id, Namespace: allocation.Namespace, DNS: allocation.DNS,
+			InstanceID: id, Namespace: allocation.Namespace,
 			TransitSandbox: allocation.TransitSandbox, TransitHost: allocation.TransitHost,
 			Policy: EgressPolicy{BlockAll: true},
 		}
 	}
-	return m.applySandboxRules(ns, binding, nil)
+	return m.applySandboxRules(ns, binding)
 }
 
 func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
@@ -133,8 +136,8 @@ func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
 	err := errors.Join(m.stopInspector(id), deleteNamespace(allocation.Namespace), deleteLink(allocation.HostVeth))
 	m.slots.release(id)
 	m.mu.Lock()
-	delete(m.bindings, id)
-	delete(m.domains, id)
+	m.unbindLocked(id)
+	delete(m.resolved, id)
 	resolver := m.resolver
 	m.mu.Unlock()
 	if resolver != nil {
@@ -234,7 +237,7 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	m.mu.Unlock()
 	failures := []error{firewallErr}
 	for _, binding := range bindings {
-		if err := m.applyBinding(ctx, binding); err != nil {
+		if err := m.applyBinding(binding.InstanceID); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -369,12 +372,9 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 	return slices.Compact(denied), nil
 }
 
-func (m *Manager) ReadMeter(ctx context.Context, allocation *Allocation) (MeterReading, error) {
+func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterReading, error) {
 	if allocation == nil || allocation.Namespace == "" {
 		return MeterReading{}, nil
-	}
-	if err := m.refreshDomains(ctx, strings.TrimPrefix(allocation.Namespace, namespacePrefix)); err != nil {
-		return MeterReading{}, err
 	}
 	ns, err := netns.GetFromName(allocation.Namespace)
 	if errors.Is(err, os.ErrNotExist) {
@@ -443,7 +443,21 @@ func isLinkNotFound(err error) bool {
 	return errors.As(err, &notFound) || errors.Is(err, unix.ENODEV)
 }
 
-type domainCache struct {
-	prefixes    []netip.Prefix
-	nextRefresh time.Time
+func (m *Manager) bindLocked(binding PolicyBinding) {
+	m.unbindLocked(binding.InstanceID)
+	m.bindings[binding.InstanceID] = binding
+	if transit, err := netip.ParseAddr(binding.TransitSandbox); err == nil {
+		m.transits[transit] = binding.InstanceID
+	}
+}
+
+func (m *Manager) unbindLocked(id string) {
+	previous, bound := m.bindings[id]
+	if !bound {
+		return
+	}
+	delete(m.bindings, id)
+	if transit, err := netip.ParseAddr(previous.TransitSandbox); err == nil && m.transits[transit] == id {
+		delete(m.transits, transit)
+	}
 }

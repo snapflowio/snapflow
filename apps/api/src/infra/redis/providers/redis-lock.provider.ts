@@ -13,9 +13,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { runWithAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { REDIS_LOCK } from '../constants/redis.constants';
-import { RedisLease } from '../types/redis-lease.types';
+import { RedisLeaseLostError } from '../exceptions/redis-lease-lost.exception';
+import type { RedisLease } from '../types/redis-lease.types';
 
 @Injectable()
 export class RedisLockProvider {
@@ -62,8 +64,15 @@ export class RedisLockProvider {
 	): Promise<Result | undefined> {
 		const lease = await this.tryAcquire(key, ttlSeconds);
 		if (!lease) return undefined;
+		return this.holding(lease, task);
+	}
+
+	async holding<Result>(
+		lease: RedisLease,
+		task: () => Promise<Result>
+	): Promise<Result> {
 		try {
-			return await task();
+			return await runWithAbortSignal(lease.signal, task);
 		} finally {
 			await lease.release();
 		}
@@ -92,16 +101,38 @@ export class RedisLockProvider {
 		const acquired = await this.redis.set(key, owner, 'EX', ttlSeconds, 'NX');
 		if (acquired === null) return null;
 		const ttlMilliseconds = ttlSeconds * MILLISECONDS_PER_SECOND;
+		const lost = new AbortController();
+		let released = false;
+		let confirmedAt = Date.now();
 		const renewal = setInterval(() => {
-			this.renew(key, owner, ttlMilliseconds).catch((error: unknown) =>
-				this.logger.warn(
-					`Renewing lock '${key}' failed: ${errorMessage(error)}`
-				)
-			);
+			const sentAt = Date.now();
+			this.renew(key, owner, ttlMilliseconds)
+				.then((renewed) => {
+					if (renewed) {
+						confirmedAt = sentAt;
+						return;
+					}
+					loseLease();
+				})
+				.catch((error: unknown) => {
+					this.logger.warn(
+						`Renewing lock '${key}' failed: ${errorMessage(error)}`
+					);
+					if (Date.now() - confirmedAt >= ttlMilliseconds) loseLease();
+				});
 		}, ttlMilliseconds / REDIS_LOCK.renewalsPerTtl);
 		renewal.unref();
+		const loseLease = () => {
+			clearInterval(renewal);
+			if (released || lost.signal.aborted) return;
+			const error = new RedisLeaseLostError(key);
+			this.logger.warn(error.message);
+			lost.abort(error);
+		};
 		return {
+			signal: lost.signal,
 			release: async () => {
+				released = true;
 				clearInterval(renewal);
 				await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
 			},
@@ -112,7 +143,7 @@ export class RedisLockProvider {
 		key: string,
 		owner: string,
 		ttlMilliseconds: number
-	): Promise<void> {
+	): Promise<boolean> {
 		const renewed = await this.redis.eval(
 			REDIS_LOCK.renewOwnedScript,
 			1,
@@ -120,10 +151,6 @@ export class RedisLockProvider {
 			owner,
 			ttlMilliseconds
 		);
-		if (renewed === 0) {
-			this.logger.warn(
-				`Lock '${key}' expired before it was renewed; another worker may hold it`
-			);
-		}
+		return renewed !== 0;
 	}
 }

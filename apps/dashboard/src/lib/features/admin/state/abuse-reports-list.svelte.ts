@@ -23,13 +23,10 @@ import {
 	reportTarget,
 } from '#lib/features/admin/lib/abuse-reports-list.ts';
 import { adminFilter } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	copyId,
-	matchesFilter,
-	matchesSearch,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { copyId, matchesFilter } from '#lib/features/admin/lib/admin-list.ts';
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 

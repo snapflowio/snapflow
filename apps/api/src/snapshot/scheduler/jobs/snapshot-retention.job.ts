@@ -29,7 +29,6 @@ export class SnapshotRetentionJob {
 
 	@ScheduledJob(CronExpression.EVERY_DAY_AT_3AM, {
 		name: 'prune-build-data',
-		waitForCompletion: true,
 	})
 	pruneBuildData(): Promise<void> {
 		return this.buildDataRetentionManager.prune();

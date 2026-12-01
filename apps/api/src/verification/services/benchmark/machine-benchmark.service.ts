@@ -11,8 +11,6 @@ import { randomBytes } from 'node:crypto';
 import { LockMode, QueryOrder, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { addMinutes } from '../../../common/utils/time.util';
 import type { ResourceShape } from '../../../common/values/resource-shape.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -51,19 +49,16 @@ type BenchmarkReadiness =
 	| { blocker: null; shape: ResourceShape; speedtestUrl: string };
 
 @Injectable()
-export class MachineBenchmarkService extends TrackedJobs {
-	protected readonly logger = new Logger(MachineBenchmarkService.name);
+export class MachineBenchmarkService {
+	private readonly logger = new Logger(MachineBenchmarkService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly jobs: JobService,
 		private readonly speedtests: SpeedtestReceiptService,
 		private readonly speedtestTokens: SpeedtestTokenService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async issueDue(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const now = await databaseNow(this.entityManager);

@@ -17,6 +17,7 @@ import (
 	"sync"
 
 	"github.com/distribution/distribution/v3/configuration"
+	"github.com/distribution/distribution/v3/registry/auth"
 	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/snapshot-manager/internal/access"
 	"github.com/snapflowio/snapshot-manager/internal/directupload"
@@ -33,6 +34,7 @@ type Server struct {
 	mirror       *configuration.Configuration
 	mirrorTags   *mirrorTags
 	uploads      *directupload.Service
+	access       auth.AccessController
 	http         *http.Server
 	stopKeys     context.CancelFunc
 	drainOnce    sync.Once
@@ -74,6 +76,10 @@ func (server *Server) configure(keysContext context.Context) error {
 	if err != nil {
 		return err
 	}
+	server.access, err = auth.GetAccessController(access.Name, access.Parameters(verifier))
+	if err != nil {
+		return fmt.Errorf("create registry access controller: %w", err)
+	}
 	server.distribution, err = distributionConfiguration(server.config, verifier)
 	if err != nil {
 		return err
@@ -83,7 +89,7 @@ func (server *Server) configure(keysContext context.Context) error {
 		return err
 	}
 	if server.config.Storage.DirectUploads() {
-		server.uploads, err = server.newDirectUploads(keysContext, verifier)
+		server.uploads, err = server.newDirectUploads(keysContext)
 	}
 	return err
 }

@@ -51,13 +51,14 @@ import { CounterNoticeForwardEvent } from '../events/counter-notice-forward.even
 import { HostNoticeEvent } from '../events/host-notice.event';
 import { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
+import { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
 import { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
 const ABANDONED_EVENT_ERROR =
 	'The worker stopped during the last delivery attempt';
 
-type ClaimedOutboxEvent = Pick<RealtimeOutboxEvent, 'id' | 'attempts'>;
+type StartedOutboxEvent = Pick<RealtimeOutboxEvent, 'attempts' | 'payload'>;
 
 @Injectable()
 export class RealtimeOutboxDispatcherService {
@@ -72,16 +73,10 @@ export class RealtimeOutboxDispatcherService {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.failAbandoned();
 			const lockId = randomUUID();
-			const lease = AbortSignal.timeout(
-				REALTIME_OUTBOX.claimSeconds * MILLISECONDS_PER_SECOND
-			);
 			const claimed = await this.claim(lockId);
-
-			await runWithAbortSignal(lease, async () => {
-				for (const event of claimed) {
-					await this.dispatchOne(event, lockId);
-				}
-			});
+			for (const { id } of claimed) {
+				await this.dispatchOne(id, lockId);
+			}
 		});
 	}
 
@@ -104,8 +99,8 @@ export class RealtimeOutboxDispatcherService {
 		);
 	}
 
-	private claim(lockId: string): Promise<ClaimedOutboxEvent[]> {
-		return this.entityManager.execute<ClaimedOutboxEvent[]>(
+	private claim(lockId: string): Promise<Pick<RealtimeOutboxEvent, 'id'>[]> {
+		return this.entityManager.execute<Pick<RealtimeOutboxEvent, 'id'>[]>(
 			`WITH candidates AS (
 				SELECT id
 				FROM realtime_outbox_event
@@ -124,13 +119,12 @@ export class RealtimeOutboxDispatcherService {
 			)
 			UPDATE realtime_outbox_event AS event
 			SET status = ?,
-				attempts = event.attempts + 1,
 				"lockId" = ?,
 				"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
 				"updatedAt" = transaction_timestamp()
 			FROM candidates
 			WHERE event.id = candidates.id
-			RETURNING event.id, event.attempts`,
+			RETURNING event.id`,
 			[
 				REALTIME_OUTBOX.maximumAttempts,
 				RealtimeOutboxStatus.PENDING,
@@ -143,27 +137,51 @@ export class RealtimeOutboxDispatcherService {
 		);
 	}
 
-	private async dispatchOne(
-		claimed: ClaimedOutboxEvent,
+	private async startAttempt(
+		eventId: string,
 		lockId: string
-	): Promise<void> {
-		try {
-			const outboxEvent = await this.entityManager.findOne(
-				RealtimeOutboxEvent,
-				{
-					id: claimed.id,
-					lockId,
-					status: RealtimeOutboxStatus.PROCESSING,
-				}
-			);
-			if (!outboxEvent) return;
+	): Promise<StartedOutboxEvent | undefined> {
+		const [started] = await this.entityManager.execute<StartedOutboxEvent[]>(
+			`UPDATE realtime_outbox_event
+			SET attempts = attempts + 1,
+				"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
+				"updatedAt" = transaction_timestamp()
+			WHERE id = ? AND "lockId" = ? AND status = ?
+			RETURNING attempts, payload`,
+			[
+				REALTIME_OUTBOX.claimSeconds,
+				eventId,
+				lockId,
+				RealtimeOutboxStatus.PROCESSING,
+			]
+		);
+		return started;
+	}
 
-			await this.publish(outboxEvent.payload);
+	private async dispatchOne(eventId: string, lockId: string): Promise<void> {
+		const started = await this.startAttempt(eventId, lockId).catch(
+			(error: unknown) => {
+				this.logger.error(
+					`Realtime outbox event ${eventId} could not start: ${errorMessage(error)}`,
+					errorStack(error)
+				);
+				return undefined;
+			}
+		);
+		if (!started) return;
+		const { attempts, payload } = started;
+		try {
+			await runWithAbortSignal(
+				AbortSignal.timeout(
+					REALTIME_OUTBOX.claimSeconds * MILLISECONDS_PER_SECOND
+				),
+				() => this.publish(payload)
+			);
 			const publishedAt = await databaseNow(this.entityManager);
 			await this.entityManager.nativeUpdate(
 				RealtimeOutboxEvent,
 				{
-					id: claimed.id,
+					id: eventId,
 					lockId,
 					status: RealtimeOutboxStatus.PROCESSING,
 				},
@@ -177,9 +195,9 @@ export class RealtimeOutboxDispatcherService {
 				}
 			);
 		} catch (error) {
-			await this.releaseAfterFailure(claimed, lockId, error);
+			await this.releaseAfterFailure(eventId, lockId, attempts, error);
 			this.logger.error(
-				`Realtime outbox event ${claimed.id} failed: ${errorMessage(error)}`,
+				`Realtime outbox event ${eventId} failed: ${errorMessage(error)}`,
 				errorStack(error)
 			);
 		}
@@ -295,6 +313,19 @@ export class RealtimeOutboxDispatcherService {
 					)
 				);
 				return;
+			case SandboxNoticeEvents.PRICE_INCREASE:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new SandboxPriceIncreaseNoticeEvent(
+						payload.organizationId,
+						payload.sandboxId,
+						payload.placementPriceId,
+						new Date(payload.priceIncreaseAt),
+						payload.currentHourlyMicroUsd,
+						payload.newHourlyMicroUsd
+					)
+				);
+				return;
 			case HostNoticeEvents.MACHINE_CHECK:
 				await this.eventEmitter.emitAsync(
 					payload.topic,
@@ -361,14 +392,15 @@ export class RealtimeOutboxDispatcherService {
 	}
 
 	private async releaseAfterFailure(
-		claimed: ClaimedOutboxEvent,
+		eventId: string,
 		lockId: string,
+		attempts: number,
 		error: unknown
 	): Promise<void> {
-		const exhausted = claimed.attempts >= REALTIME_OUTBOX.maximumAttempts;
+		const exhausted = attempts >= REALTIME_OUTBOX.maximumAttempts;
 		const backoffSeconds = Math.min(
 			REALTIME_OUTBOX.maximumBackoffSeconds,
-			REALTIME_OUTBOX.backoffBaseSeconds ** claimed.attempts
+			REALTIME_OUTBOX.backoffBaseSeconds ** attempts
 		);
 		const now = await databaseNow(this.entityManager);
 		const availableAt = addSeconds(now, backoffSeconds);
@@ -376,7 +408,7 @@ export class RealtimeOutboxDispatcherService {
 		await this.entityManager.nativeUpdate(
 			RealtimeOutboxEvent,
 			{
-				id: claimed.id,
+				id: eventId,
 				lockId,
 				status: RealtimeOutboxStatus.PROCESSING,
 			},

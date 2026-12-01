@@ -11,37 +11,38 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"golang.org/x/sync/errgroup"
 )
 
-type componentResult struct {
-	name string
-	err  error
-}
+var errUnexpectedExit = errors.New("component stopped unexpectedly")
 
 func supervise(parent context.Context, components componentSet) error {
 	runContext, cancel := context.WithCancel(context.WithoutCancel(parent))
 	defer cancel()
-	results := make(chan componentResult, len(components))
+	group, groupContext := errgroup.WithContext(runContext)
 	for _, registered := range components {
-		go func() {
-			results <- componentResult{name: registered.name, err: registered.component.Run(runContext)}
-		}()
+		group.Go(func() error { return runComponent(groupContext, registered) })
 	}
-
-	completed := 0
-	var resultErr error
+	var drainErr error
 	select {
-	case first := <-results:
-		completed = 1
-		resultErr = componentError(first, nil)
+	case <-groupContext.Done():
 	case <-parent.Done():
-		resultErr = drain(context.WithoutCancel(parent), components)
+		drainErr = drain(context.WithoutCancel(parent), components)
 	}
 	cancel()
-	for ; completed < len(components); completed++ {
-		resultErr = errors.Join(resultErr, componentError(<-results, parent.Err()))
+	return errors.Join(drainErr, group.Wait())
+}
+
+func runComponent(ctx context.Context, registered registration) error {
+	err := registered.component.Run(ctx)
+	if ctx.Err() != nil {
+		return nil
 	}
-	return resultErr
+	if err == nil {
+		err = errUnexpectedExit
+	}
+	return fmt.Errorf("%s: %w", registered.name, err)
 }
 
 func drain(ctx context.Context, components componentSet) error {
@@ -56,17 +57,4 @@ func drain(ctx context.Context, components componentSet) error {
 		}
 	}
 	return drainErr
-}
-
-func componentError(result componentResult, parentErr error) error {
-	if result.err != nil {
-		if parentErr != nil && errors.Is(result.err, context.Canceled) {
-			return nil
-		}
-		return fmt.Errorf("%s: %w", result.name, result.err)
-	}
-	if parentErr == nil {
-		return fmt.Errorf("%s stopped unexpectedly", result.name)
-	}
-	return nil
 }

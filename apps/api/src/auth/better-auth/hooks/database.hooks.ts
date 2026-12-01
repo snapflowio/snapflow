@@ -7,10 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { MikroORM } from '@mikro-orm/postgresql';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { BetterAuthOptions } from 'better-auth';
 import type { AuditService } from '../../../audit/services/audit.service';
-import { softDeleteOrganization } from '../../../organization/better-auth/organization-deletion';
+import { softDeleteOrganizationLocked } from '../../../organization/better-auth/organization-deletion';
 import type { OrganizationService } from '../../../organization/services/organization.service';
 import type { OrganizationSuspensionService } from '../../../organization/services/organization-suspension.service';
 import type { PersonalOrganizationService } from '../../../organization/services/personal-organization.service';
@@ -22,6 +23,10 @@ import { isBanActive } from '../../../user/utils/user-ban.util';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import { AUTH_PATH } from '../../constants/auth-paths.constants';
 import { SessionRevokedEvent } from '../../events/session-revoked.event';
+import {
+	type AccountDeletionDependencies,
+	assertNoAccountLiveResources,
+} from '../account/account-deletion';
 import { assertPermanentEmail } from '../account/disposable-email';
 import { releaseRestrictedEvidenceOnDemotion } from '../account/restricted-evidence';
 import {
@@ -41,9 +46,11 @@ import { auditImpersonation } from './impersonation-audit.hook';
 
 export interface AuthDatabaseHookDependencies
 	extends SanctionedRegionDependencies,
-		UserAccessDependencies {
+		UserAccessDependencies,
+		AccountDeletionDependencies {
 	auditService: AuditService;
 	eventEmitter: EventEmitter2;
+	orm: MikroORM;
 	organizations: Pick<
 		OrganizationService,
 		'resolveInitialActiveOrganizationId'
@@ -60,7 +67,9 @@ export function createAuthDatabaseHooks({
 	auditService,
 	eventEmitter,
 	geoIp,
+	orm,
 	organizations,
+	ownership,
 	personalOrganizations,
 	suspensions,
 	userAccess,
@@ -143,10 +152,11 @@ export function createAuthDatabaseHooks({
 							user.id
 						);
 					}
-					if (isBanActive(toBanState(user))) {
+					const ban = toBanState(user);
+					if (isBanActive(ban)) {
 						await eventEmitter.emitAsync(
 							UserEvents.BANNED,
-							new UserBannedEvent(user.id)
+							new UserBannedEvent(user.id, ban.banExpires)
 						);
 						return;
 					}
@@ -162,10 +172,11 @@ export function createAuthDatabaseHooks({
 							'Account deletion must run inside a Better Auth endpoint'
 						);
 					}
-					await softDeleteOrganization(
+					await softDeleteOrganizationLocked(
+						{ entityManager: orm.em.fork(), eventEmitter, ownership },
 						context.context,
-						eventEmitter,
-						personal.id
+						personal.id,
+						assertNoAccountLiveResources
 					);
 				},
 				after: async (user) => userService.notifyAuthenticationDeleted(user.id),

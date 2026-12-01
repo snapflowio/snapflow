@@ -27,40 +27,23 @@ const (
 	exitPollInterval = 50 * time.Millisecond
 	scriptFileMode   = 0o600
 	cancelledExit    = 1
-	pendingSuffix    = ".pending"
 	syncInputHolder  = `cat /dev/null > "$ip" &`
 	asyncInputHolder = `while :; do sleep 3600; done > "$ip" &`
 )
 
 const wrapperFormat = `
 {
-	log=%s
-	dir=%s
-	sp="$dir/stdout.pipe"
-	ep="$dir/stderr.pipe"
 	ip=%s
-
-	rm -f "$sp" "$ep" "$ip" && mkfifo "$sp" "$ep" "$ip" || exit 1
-
-	cleanup() { rm -f "$sp" "$ep" "$ip"; }
-	trap 'cleanup' EXIT HUP INT TERM
-
-	( while IFS= read -r line || [ -n "$line" ]; do printf '%s%%s\n' "$line"; done < "$sp" ) >> "$log" & r1=$!
-	( while IFS= read -r line || [ -n "$line" ]; do printf '%s%%s\n' "$line"; done < "$ep" ) >> "$log" & r2=$!
 
 	%s
 	ip_pid=$!
 
-	{ . %s; } < "$ip" > "$sp" 2> "$ep"
+	{ . %s; } < "$ip" > %s 2> %s
 	_ec=$?
 
 	kill "$ip_pid" 2>/dev/null; wait "$ip_pid" 2>/dev/null
 
-	wait "$r1" "$r2"
-
-	echo "$_ec" > %s && mv %s %s
-
-	cleanup
+	echo "$_ec" > %s
 }
 `
 
@@ -83,14 +66,16 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 	if !found.commands.SetIfAbsent(commandID, created) {
 		return nil, common_errors.NewConflictError(errors.New("command with the given ID already exists"))
 	}
-	if err := prepareCommand(created, found.user); err != nil {
+	output, err := startRelay(created, found.user, s.logger)
+	if err != nil {
 		found.commands.Pop(commandID)
 		return nil, common_errors.NewBadRequestError(err)
 	}
 	if err := found.write(wrapCommand(created, async)); err != nil {
 		found.commands.Pop(commandID)
-		return nil, common_errors.NewBadRequestError(fmt.Errorf("write command: %w", err))
+		return nil, common_errors.NewBadRequestError(errors.Join(fmt.Errorf("write command: %w", err), output.release()))
 	}
+	go output.finish(found.ended)
 	if async {
 		return &Execution{CommandID: commandID}, nil
 	}
@@ -124,20 +109,14 @@ func wrapCommand(created *command, async bool) string {
 	if async {
 		inputHolder = asyncInputHolder
 	}
-	exitCodePath := created.exitCodePath()
-	pendingExitCodePath := exitCodePath + pendingSuffix
 	return fmt.Sprintf(
 		wrapperFormat,
-		util.ShellQuote(created.outputPath()),
-		util.ShellQuote(created.dir),
 		util.ShellQuote(created.inputPath()),
-		octalEscapes(stdoutMarker),
-		octalEscapes(stderrMarker),
 		inputHolder,
 		util.ShellQuote(created.scriptPath()),
-		util.ShellQuote(pendingExitCodePath),
-		util.ShellQuote(pendingExitCodePath),
-		util.ShellQuote(exitCodePath),
+		util.ShellQuote(created.stdoutPath()),
+		util.ShellQuote(created.stderrPath()),
+		util.ShellQuote(created.statusPath()),
 	)
 }
 
@@ -176,7 +155,7 @@ func collectExecution(created *command, exitCode int) (*Execution, error) {
 		Stdout:    string(stdout),
 		Stderr:    string(stderr),
 		ExitCode:  exitCode,
-		Truncated: truncated,
+		Truncated: truncated || created.truncated(),
 	}, nil
 }
 
@@ -197,12 +176,4 @@ func readExitCode(path string) (int, bool, error) {
 		return 0, false, fmt.Errorf("parse exit code %q: %w", trimmed, err)
 	}
 	return exitCode, true, nil
-}
-
-func octalEscapes(marker string) string {
-	var escaped strings.Builder
-	for _, character := range []byte(marker) {
-		fmt.Fprintf(&escaped, `\%03o`, character)
-	}
-	return escaped.String()
 }

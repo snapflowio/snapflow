@@ -20,7 +20,6 @@ export class MachineReassessmentJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'reassess-due-machines',
-		waitForCompletion: true,
 	})
 	reassessDue(): Promise<void> {
 		return this.machineReassessmentService.reassessDue();

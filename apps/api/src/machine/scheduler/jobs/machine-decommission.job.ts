@@ -21,7 +21,6 @@ export class MachineDecommissionJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: MACHINE_DECOMMISSION_CHECK.JOB_NAME,
-		waitForCompletion: true,
 	})
 	handleCheckDecommissionMachines(): Promise<void> {
 		return this.machineDecommissionService.handleCheckDecommissionMachines();

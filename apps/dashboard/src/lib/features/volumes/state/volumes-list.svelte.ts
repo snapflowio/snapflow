@@ -194,11 +194,12 @@ export class VolumesList {
 	removeSelected = (): void => {
 		this.bulkDeleteMutation.mutate(this.selection.selected, {
 			onSuccess: ({ failed, succeeded }) => {
-				this.selection.clear();
+				this.selection.ids = failed.map(({ item }) => item.id);
 				this.bulkDeleteOpen = false;
-				const message = `${pluralize(succeeded, 'volume')} deleted`;
-				if (failed > 0) toast.error(`${message}; ${failed} failed`);
-				else toast.success(message);
+				const message = `${pluralize(succeeded.length, 'volume')} deleted`;
+				if (failed.length > 0) {
+					toast.error(`${message}; ${failed.length} failed`);
+				} else toast.success(message);
 			},
 		});
 	};

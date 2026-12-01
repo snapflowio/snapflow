@@ -19,7 +19,6 @@ export class BackupJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: BackupJobName.CHECK_PENDING,
-		waitForCompletion: true,
 	})
 	checkBackupStates(): Promise<void> {
 		return this.backupManager.checkBackupStates();
@@ -27,7 +26,6 @@ export class BackupJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: BackupJobName.CHECK_IN_PROGRESS,
-		waitForCompletion: true,
 	})
 	checkBackupStatesInProgress(): Promise<void> {
 		return this.backupManager.checkBackupStatesInProgress();

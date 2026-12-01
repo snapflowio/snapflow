@@ -14,9 +14,7 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
@@ -39,8 +37,8 @@ const SCALE_DOWN_OFFSET_KEY = 'scale-down-machine-snapshots-skip';
 type ActiveSnapshotPass = (snapshot: Snapshot) => Promise<void>;
 
 @Injectable()
-export class SnapshotPropagationManager extends TrackedJobs {
-	protected readonly logger = new Logger(SnapshotPropagationManager.name);
+export class SnapshotPropagationManager {
+	private readonly logger = new Logger(SnapshotPropagationManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -48,15 +46,12 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly selection: SnapshotMachineSelectionService,
 		private readonly targets: MachineSnapshotTargetService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('propagate-machine-snapshots')
 	@CreateRequestContext()
 	async propagateSnapshots(): Promise<void> {
@@ -69,7 +64,6 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('scale-down-machine-snapshots')
 	@CreateRequestContext()
 	async scaleDownSnapshots(): Promise<void> {

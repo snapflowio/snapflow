@@ -18,7 +18,6 @@ export class SignerNoticeScanJob {
 
 	@ScheduledJob(SIGNER_NOTICE_SCAN.expression, {
 		name: SIGNER_NOTICE_SCAN.jobName,
-		waitForCompletion: true,
 	})
 	scan(): Promise<void> {
 		return this.signerNotices.scan();

@@ -99,7 +99,7 @@ func (s *Server) Handler() http.Handler {
 	e.POST(HostsApplyPath, s.applyHosts)
 	e.POST(VolumesFreezePath, s.freezeVolumes)
 	e.POST(VolumesThawPath, s.thawVolumes)
-	e.GET(TelemetryPath, s.telemetry)
+	e.POST(VolumesFreezeRenewPath, s.renewVolumeFreeze)
 	return e
 }
 

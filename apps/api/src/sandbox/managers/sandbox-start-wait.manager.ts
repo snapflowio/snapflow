@@ -11,9 +11,7 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
 	SANDBOX_PRICE_BATCH_SIZE,
@@ -23,21 +21,18 @@ import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxStartWaitService } from '../services/lifecycle/sandbox-start-wait.service';
 
 @Injectable()
-export class SandboxStartWaitManager extends TrackedJobs {
-	protected readonly logger = new Logger(SandboxStartWaitManager.name);
+export class SandboxStartWaitManager {
+	private readonly logger = new Logger(SandboxStartWaitManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly startWaits: SandboxStartWaitService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(SANDBOX_PRICE_JOB.START_WAIT)
 	@CreateRequestContext()
 	async settleStartWaits(): Promise<void> {

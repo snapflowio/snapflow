@@ -8,9 +8,9 @@
  */
 
 import type { ApiError } from '@snapflow/api-client';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from './snapflow-error.ts';
 
-const CONFLICT_STATUS = 409;
 const PROPERTY_PATH_SEPARATOR = '.';
 const ARRAY_INDEX_PATTERN = /\.\d+(?=\.|$)/g;
 const VALIDATION_PROPERTIES = [
@@ -63,7 +63,7 @@ export function apiFieldErrors<Field extends string>(
 ): ApiFieldErrors<Field> {
 	const apiError = SnapflowError.fromUnknown(error);
 	const errors: ApiFieldErrors<Field> = {};
-	if (apiError.status === CONFLICT_STATUS && mapping.conflict) {
+	if (apiError.status === HttpStatus.CONFLICT && mapping.conflict) {
 		errors[mapping.conflict] = apiError.message;
 		return errors;
 	}

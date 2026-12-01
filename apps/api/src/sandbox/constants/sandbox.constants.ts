@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
+import {
+	MILLISECONDS_PER_MINUTE,
+	MINUTES_PER_DAY,
+} from '../../common/constants/time.constants';
 import {
 	type BoundedRecordLimits,
 	isStringOfMaxLength,
@@ -26,6 +29,8 @@ export const DEFAULT_SANDBOX_STOP_INTERVAL_MINUTES = 15;
 export const ORGANIZATION_ARCHIVE_INTERVAL_MINUTES = 0;
 
 export const MACHINE_UNAVAILABLE_GRACE_MINUTES = 10;
+export const MACHINE_UNAVAILABLE_GRACE_MILLISECONDS =
+	MACHINE_UNAVAILABLE_GRACE_MINUTES * MILLISECONDS_PER_MINUTE;
 export const MAXIMUM_ARCHIVE_INTERVAL_MINUTES =
 	ARCHIVE_AFTER_STOPPED_DAYS.MAXIMUM * MINUTES_PER_DAY;
 export const DEFAULT_SANDBOX_DELETE_INTERVAL_MINUTES = -1;

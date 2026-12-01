@@ -20,7 +20,6 @@ export class SnapshotPropagationJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_SECONDS, {
 		name: 'propagate-machine-snapshots',
-		waitForCompletion: true,
 	})
 	propagateSnapshots(): Promise<void> {
 		return this.snapshotPropagationManager.propagateSnapshots();
@@ -28,7 +27,6 @@ export class SnapshotPropagationJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'scale-down-machine-snapshots',
-		waitForCompletion: true,
 	})
 	scaleDownSnapshots(): Promise<void> {
 		return this.snapshotPropagationManager.scaleDownSnapshots();

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { QueryOrder, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
@@ -76,47 +76,53 @@ export class SandboxBackupExecutionService {
 			MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS
 		);
 		if (!lease) return;
-		try {
-			const machine = await this.machineService.findOneOrFail(machineId);
-			const backupsInProgress = await this.entityManager.count(Sandbox, {
-				machineId,
-				backupState: BackupState.IN_PROGRESS,
-			});
-			if (backupsInProgress >= concurrentBackupLimit(machine.cpu)) {
-				return;
-			}
+		await this.redisLockProvider.holding(lease, async () => {
+			try {
+				const machine = await this.machineService.findOneOrFail(machineId);
+				const backupsInProgress = await this.entityManager.count(Sandbox, {
+					machineId,
+					backupState: BackupState.IN_PROGRESS,
+				});
+				if (backupsInProgress >= concurrentBackupLimit(machine.cpu)) {
+					return;
+				}
 
-			const registry =
-				await this.dockerRegistryService.findOne(backupRegistryId);
-			if (!registry) {
-				throw new Error('Registry not found');
-			}
+				const registry =
+					await this.dockerRegistryService.findOne(backupRegistryId);
+				if (!registry) {
+					throw new Error('Registry not found');
+				}
 
-			const volumeBackups = await this.volumeBackupService.prepareForSandbox(
-				sandbox.id,
-				machine.id,
-				sandbox.organizationId,
-				sandbox.volumes.map((volume) => volume.volumeId)
-			);
-			await this.machineJobDispatch.createBackup(
-				machine,
-				sandbox,
-				backupSnapshot,
-				registry,
-				volumeBackups
-			);
+				await this.entityManager.transactional(
+					async () => {
+						const volumeBackups =
+							await this.volumeBackupService.prepareForSandbox(
+								sandbox.id,
+								machine.id,
+								sandbox.organizationId,
+								sandbox.volumes.map((volume) => volume.volumeId)
+							);
+						await this.machineJobDispatch.createBackup(
+							machine,
+							sandbox,
+							backupSnapshot,
+							registry,
+							volumeBackups
+						);
+					},
+					{ propagation: TransactionPropagation.REQUIRED }
+				);
 
-			await this.backupState.markInProgressIfPending(sandbox.id);
-		} catch (error) {
-			if (error instanceof JobConflictException) {
 				await this.backupState.markInProgressIfPending(sandbox.id);
-				return;
+			} catch (error) {
+				if (error instanceof JobConflictException) {
+					await this.backupState.markInProgressIfPending(sandbox.id);
+					return;
+				}
+				await this.backupState.recordFailure(sandbox, error);
+				throw error;
 			}
-			await this.backupState.recordFailure(sandbox, error);
-			throw error;
-		} finally {
-			await lease.release();
-		}
+		});
 	}
 
 	private async volumeBackupInFlight(sandboxId: string): Promise<boolean> {

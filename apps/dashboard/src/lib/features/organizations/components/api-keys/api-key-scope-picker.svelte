@@ -32,6 +32,7 @@ interface ApiKeyScopePickerProps {
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import Search from '@lucide/svelte/icons/search';
+import { Collapsible } from 'bits-ui';
 import { SvelteSet } from 'svelte/reactivity';
 import Checkbox from '#lib/components/ui/checkbox/checkbox.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -40,6 +41,7 @@ import ChipSwitch from '#lib/components/ui/chip/chip-switch.svelte';
 import IconButton from '#lib/components/ui/icon-button.svelte';
 import Label from '#lib/components/ui/label.svelte';
 import { permissionKey } from '#lib/features/organizations/lib/organization-resources.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let {
@@ -55,13 +57,9 @@ const expanded = new SvelteSet<string>();
 let search = $state('');
 
 const selected = $derived(new Set(value));
-const query = $derived(search.trim().toLowerCase());
 const shownResources = $derived(
-	resources.filter(
-		(entry) =>
-			!query ||
-			entry.label.toLowerCase().includes(query) ||
-			entry.actions.some((action) => action.includes(query))
+	resources.filter((entry) =>
+		matchesSearch(search, [entry.label, ...entry.actions])
 	)
 );
 
@@ -168,72 +166,88 @@ function toggleExpanded(resource: string): void {
 	<ul class="divide-y divide-border">
 		{#each shownResources as entry (entry.resource)}
 			{const grantable = $derived(grantableActions(entry))}
-			{const open = $derived(expanded.has(entry.resource) || query.length > 0)}
+			{const open = $derived(
+				expanded.has(entry.resource) || search.trim().length > 0
+			)}
 			{const rowId = $derived(`${pickerId}-${entry.resource}`)}
-			<li class="flex flex-col">
-				<div class="flex min-h-12 items-center gap-2 px-4 py-2">
-					<IconButton
-						variant="ghost"
-						icon={ChevronRight}
-						label={open ? `Collapse ${entry.label}` : `Expand ${entry.label}`}
-						tooltip={false}
-						aria-expanded={open}
-						class={cn(
-							'shrink-0 [&_svg]:transition-transform [&_svg]:duration-(--motion-quick)',
-							open && '[&_svg]:rotate-90'
-						)}
-						onclick={() => toggleExpanded(entry.resource)}
-					/>
-					<Checkbox
-						id={rowId}
-						checked={checkedState(entry)}
-						disabled={grantable.length === 0}
-						aria-label={`Grant every ${entry.label} permission`}
-						onCheckedChange={() => toggleResource(entry)}
-					/>
-					<Label for={rowId} class="min-w-0 truncate">{entry.label}</Label>
-					<span class="shrink-0 font-mono text-(--text-muted) text-xs">
-						{selectedActions(entry).length}/{entry.actions.length}
-					</span>
-					{#if hasLevels(entry)}
-						<ChipSwitch
-							size="compact"
-							class="ml-auto"
-							aria-label={`${entry.label} access`}
-							options={LEVEL_OPTIONS}
-							value={accessLevel(entry)}
-							onChange={(level) => setLevel(entry, level)}
-						/>
-					{/if}
-				</div>
-				{#if open}
-					<div class="flex flex-wrap gap-x-5 gap-y-2 pr-4 pb-3 pl-18">
-						{#each entry.actions as action (action)}
-							{const actionId = $derived(`${rowId}-${action}`)}
-							{const granted = $derived(isGrantable(entry.resource, action))}
-							<span class="inline-flex items-center gap-1.5">
-								<Checkbox
-									id={actionId}
-									size="sm"
-									checked={selected.has(permissionKey(entry.resource, action))}
-									disabled={!granted || readLocked(entry, action)}
-									onCheckedChange={(checked) =>
-										toggleAction(entry, action, checked === true)}
-								/>
-								<Label
-									for={actionId}
-									class={cn(
-										'font-mono text-xs',
-										!granted && 'text-(--text-disabled)'
-									)}
-								>
-									{action}
-								</Label>
+			<Collapsible.Root
+				{open}
+				onOpenChange={() => toggleExpanded(entry.resource)}
+			>
+				{#snippet child({ props })}
+					<li {...props} class="flex flex-col">
+						<div class="flex min-h-12 items-center gap-2 px-4 py-2">
+							<Collapsible.Trigger>
+								{#snippet child({ props: triggerProps })}
+									<IconButton
+										{...triggerProps}
+										variant="ghost"
+										icon={ChevronRight}
+										label={open
+											? `Collapse ${entry.label}`
+											: `Expand ${entry.label}`}
+										tooltip={false}
+										class={cn(
+											'shrink-0 [&_svg]:transition-transform [&_svg]:duration-(--motion-quick)',
+											open && '[&_svg]:rotate-90'
+										)}
+									/>
+								{/snippet}
+							</Collapsible.Trigger>
+							<Checkbox
+								id={rowId}
+								checked={checkedState(entry)}
+								disabled={grantable.length === 0}
+								aria-label={`Grant every ${entry.label} permission`}
+								onCheckedChange={() => toggleResource(entry)}
+							/>
+							<Label for={rowId} class="min-w-0 truncate">{entry.label}</Label>
+							<span class="shrink-0 font-mono text-(--text-muted) text-xs">
+								{selectedActions(entry).length}/{entry.actions.length}
 							</span>
-						{/each}
-					</div>
-				{/if}
-			</li>
+							{#if hasLevels(entry)}
+								<ChipSwitch
+									size="compact"
+									class="ml-auto"
+									aria-label={`${entry.label} access`}
+									options={LEVEL_OPTIONS}
+									value={accessLevel(entry)}
+									onChange={(level) => setLevel(entry, level)}
+								/>
+							{/if}
+						</div>
+						<Collapsible.Content
+							class="flex flex-wrap gap-x-5 gap-y-2 pr-4 pb-3 pl-18"
+						>
+							{#each entry.actions as action (action)}
+								{const actionId = $derived(`${rowId}-${action}`)}
+								{const granted = $derived(isGrantable(entry.resource, action))}
+								<span class="inline-flex items-center gap-1.5">
+									<Checkbox
+										id={actionId}
+										size="sm"
+										checked={selected.has(
+											permissionKey(entry.resource, action)
+										)}
+										disabled={!granted || readLocked(entry, action)}
+										onCheckedChange={(checked) =>
+											toggleAction(entry, action, checked === true)}
+									/>
+									<Label
+										for={actionId}
+										class={cn(
+											'font-mono text-xs',
+											!granted && 'text-(--text-disabled)'
+										)}
+									>
+										{action}
+									</Label>
+								</span>
+							{/each}
+						</Collapsible.Content>
+					</li>
+				{/snippet}
+			</Collapsible.Root>
 		{:else}
 			<li class="px-4 py-6 text-center text-(--text-muted) text-sm">
 				No permissions match "{search.trim()}"

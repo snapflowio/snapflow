@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
@@ -138,8 +139,14 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 	if err != nil {
 		return result, err
 	}
+	if err := atomicfile.Commit(temporaryPath); err != nil {
+		return result, fmt.Errorf("sync prepared rootfs disk: %w", err)
+	}
 	if err := os.Rename(temporaryPath, diskPath); err != nil {
 		return result, fmt.Errorf("install prepared rootfs disk: %w", err)
+	}
+	if err := atomicfile.Commit(diskPath); err != nil {
+		return result, fmt.Errorf("commit prepared rootfs disk: %w", err)
 	}
 	return written, nil
 }

@@ -107,7 +107,7 @@ func (client *Client) Download(ctx context.Context, selected ChannelRelease) (Do
 	if err := os.MkdirAll(client.downloads, downloadDirectoryMode); err != nil {
 		return Download{}, fmt.Errorf("create Snapflow release download directory: %w", err)
 	}
-	lock, err := client.lockDownloads(selected.Product)
+	lock, err := client.LockDownloads(selected.Product)
 	if err != nil {
 		return Download{}, err
 	}

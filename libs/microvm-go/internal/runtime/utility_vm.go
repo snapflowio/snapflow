@@ -146,7 +146,7 @@ func (b *Backend) dialUtilityVM(ctx context.Context, metadata state.InstanceMeta
 			conn, dialErr = vsock.DialContext(readinessCtx, metadata.VsockSocket, port)
 			return dialErr
 		},
-		retryEveryError,
+		retryableGuestError,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("wait for the utility VM: %w%s", err, b.guestConsoleExcerpt(metadata.ID))

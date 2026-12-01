@@ -8,6 +8,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
@@ -101,54 +102,62 @@ export class VolumeProvisioningService {
 	}
 
 	async delete(volumeId: string): Promise<void> {
-		const volume = await this.entityManager.findOne(Volume, {
-			id: volumeId,
-		});
+		await this.entityManager.transactional(
+			async (manager) => {
+				const volume = await manager.findOne(
+					Volume,
+					{ id: volumeId },
+					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+				);
 
-		if (!volume) {
-			throw new VolumeNotFoundException(volumeId);
-		}
+				if (!volume) {
+					throw new VolumeNotFoundException(volumeId);
+				}
 
-		if (
-			volume.state !== VolumeState.READY &&
-			volume.state !== VolumeState.ERROR
-		) {
-			throw new BadRequestException(
-				apiError(
-					VolumeErrorCode.NOT_READY,
-					`The volume is busy and can only be deleted when it is ${VolumeState.READY} or ${VolumeState.ERROR}. Wait for its current operation to finish, then try again.`
-				)
-			);
-		}
+				if (
+					volume.state !== VolumeState.READY &&
+					volume.state !== VolumeState.ERROR
+				) {
+					throw new BadRequestException(
+						apiError(
+							VolumeErrorCode.NOT_READY,
+							`The volume is busy and can only be deleted when it is ${VolumeState.READY} or ${VolumeState.ERROR}. Wait for its current operation to finish, then try again.`
+						)
+					);
+				}
 
-		const sandboxUsingVolume = await this.entityManager
-			.createQueryBuilder(Sandbox, 'sandbox')
-			.where({ organizationId: volume.organizationId })
-			.andWhere('sandbox.volumes @> ?::jsonb', [JSON.stringify([{ volumeId }])])
-			.andWhere({ desiredState: { $ne: SandboxDesiredState.DESTROYED } })
-			.select(['sandbox.id', 'sandbox.name'])
-			.getSingleResult();
+				const sandboxUsingVolume = await manager
+					.createQueryBuilder(Sandbox, 'sandbox')
+					.where({ organizationId: volume.organizationId })
+					.andWhere('sandbox.volumes @> ?::jsonb', [
+						JSON.stringify([{ volumeId }]),
+					])
+					.andWhere({ desiredState: { $ne: SandboxDesiredState.DESTROYED } })
+					.select(['sandbox.id', 'sandbox.name'])
+					.getSingleResult();
 
-		if (sandboxUsingVolume) {
-			throw new ConflictException(
-				apiError(
-					VolumeErrorCode.IN_USE,
-					`The volume is used by sandbox ${sandboxUsingVolume.name}. Detach it from every sandbox, then delete it.`
-				)
-			);
-		}
+				if (sandboxUsingVolume) {
+					throw new ConflictException(
+						apiError(
+							VolumeErrorCode.IN_USE,
+							`The volume is used by sandbox ${sandboxUsingVolume.name}. Detach it from every sandbox, then delete it.`
+						)
+					);
+				}
 
-		if (volume.activeAttachmentId) {
-			throw new ConflictException(
-				apiError(
-					VolumeErrorCode.IN_USE,
-					'The volume is still attached to a sandbox that is shutting down. Wait for the sandbox to stop, then delete the volume.'
-				)
-			);
-		}
+				if (volume.activeAttachmentId) {
+					throw new ConflictException(
+						apiError(
+							VolumeErrorCode.IN_USE,
+							'The volume is still attached to a sandbox that is shutting down. Wait for the sandbox to stop, then delete the volume.'
+						)
+					);
+				}
 
-		volume.state = VolumeState.PENDING_DELETE;
-		await this.entityManager.flush();
+				volume.state = VolumeState.PENDING_DELETE;
+			},
+			{ propagation: TransactionPropagation.REQUIRED }
+		);
 		this.logger.debug(`Marked volume ${volumeId} for deletion`);
 		await this.volumeManager.scheduleDeletion(volumeId);
 	}

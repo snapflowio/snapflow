@@ -82,6 +82,6 @@ func (s *Service) start(ctx context.Context, reserved *session) error {
 		return fmt.Errorf("start session shell: %w", err)
 	}
 	reserved.attach(cmd, stdinWriter)
-	go s.reap(reserved.id, cmd)
+	go s.reap(reserved, cmd)
 	return nil
 }

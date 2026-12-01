@@ -14,16 +14,21 @@ import type { FundingNoticeEvent } from '../../billing/events/funding-notice.eve
 import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { addSeconds } from '../../common/utils/time.util';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
+import { Machine } from '../../machine/entities/machine.entity';
 import type { MachineCheckFailedEvent } from '../../machine/events/machine-check-failed.event';
 import {
 	LimitsNoticeEvents,
 	QuotaTierEvents,
 } from '../../organization/constants/organization-quota-tier.constants';
 import type { LimitsNoticeEvent } from '../../organization/events/limits-notice.event';
+import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
+import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
 import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
 	NOTICE_KEY_SEPARATOR,
+	SANDBOX_NOTICE_BATCH_SECONDS,
 	SandboxNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
@@ -36,7 +41,6 @@ import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpo
 import type {
 	MachineNoticeCheckOutboxPayload,
 	RealtimeOutboxPayload,
-	SandboxMachineUnavailableCheckOutboxPayload,
 } from '../types/realtime-outbox.types';
 
 async function enqueue(
@@ -202,20 +206,60 @@ export function machineUnavailableNoticeKey(
 	);
 }
 
-export function enqueueSandboxMachineUnavailableCheck(
+export async function enqueueSandboxMachineUnavailableNotice(
 	manager: EntityManager,
-	payload: Omit<SandboxMachineUnavailableCheckOutboxPayload, 'topic'>,
-	delaySeconds: number
+	sandbox: Pick<Sandbox, 'organizationId' | 'machineId' | 'state'>
+): Promise<void> {
+	if (
+		sandbox.state !== SandboxState.MACHINE_UNAVAILABLE ||
+		!sandbox.machineId
+	) {
+		return;
+	}
+	const machine = await manager.findOne(
+		Machine,
+		{ id: sandbox.machineId },
+		{ fields: ['lastHealthyAt', 'createdAt'] }
+	);
+	if (!machine) return;
+	const unavailableSince = machine.lastHealthyAt ?? machine.createdAt;
+	await enqueue(
+		manager,
+		{
+			topic: SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK,
+			organizationId: sandbox.organizationId,
+			machineId: machine.id,
+			unavailableSince: unavailableSince.toISOString(),
+		},
+		machineUnavailableNoticeKey(
+			sandbox.organizationId,
+			machine.id,
+			unavailableSince
+		),
+		SANDBOX_NOTICE_BATCH_SECONDS
+	);
+}
+
+export function enqueueSandboxPriceIncreaseNotice(
+	manager: EntityManager,
+	event: SandboxPriceIncreaseScheduledEvent
 ): Promise<void> {
 	return enqueue(
 		manager,
-		{ topic: SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK, ...payload },
-		machineUnavailableNoticeKey(
-			payload.organizationId,
-			payload.machineId,
-			new Date(payload.unavailableSince)
-		),
-		delaySeconds
+		{
+			topic: SandboxNoticeEvents.PRICE_INCREASE,
+			organizationId: event.sandbox.organizationId,
+			sandboxId: event.sandbox.id,
+			placementPriceId: event.placementPriceId,
+			priceIncreaseAt: event.priceIncreaseAt.toISOString(),
+			currentHourlyMicroUsd: event.currentHourlyMicroUsd,
+			newHourlyMicroUsd: event.newHourlyMicroUsd,
+		},
+		noticeKey(
+			SandboxNoticeEvents.PRICE_INCREASE,
+			event.placementPriceId,
+			event.priceIncreaseAt.getTime()
+		)
 	);
 }
 

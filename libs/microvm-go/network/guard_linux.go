@@ -56,7 +56,7 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) er
 	m.mu.Unlock()
 	failures := []error{m.applyHost()}
 	for _, binding := range bindings {
-		if err := m.applyBinding(ctx, binding); err != nil {
+		if err := m.applyBinding(binding.InstanceID); err != nil {
 			failures = append(failures, fmt.Errorf("instance %s: %w", binding.InstanceID, err))
 		}
 	}
@@ -64,23 +64,33 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) er
 }
 
 func (m *Manager) ensureResolver(ctx context.Context) error {
+	started, err := m.startResolver(ctx)
+	if err != nil || !started {
+		return err
+	}
+	return m.applyHost()
+}
+
+func (m *Manager) startResolver(ctx context.Context) (bool, error) {
+	m.resolverMu.Lock()
+	defer m.resolverMu.Unlock()
 	m.mu.Lock()
 	running := m.resolver != nil
 	m.mu.Unlock()
 	if running {
-		return nil
+		return false, nil
 	}
-	resolver, err := newResolverGuard(defaultResolver, m.identify)
+	resolver, err := newResolverGuard(upstreamResolverAddresses(), m.identify, m.allowResolved)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := resolver.start(ctx); err != nil {
-		return err
+		return false, err
 	}
 	m.mu.Lock()
 	m.resolver = resolver
 	m.mu.Unlock()
-	return m.applyHost()
+	return true, nil
 }
 
 func (m *Manager) resolverPort() uint16 {
@@ -93,12 +103,8 @@ func (m *Manager) resolverPort() uint16 {
 func (m *Manager) identify(source netip.Addr) (string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for id, binding := range m.bindings {
-		if transit, err := netip.ParseAddr(binding.TransitSandbox); err == nil && transit == source {
-			return id, true
-		}
-	}
-	return "", false
+	id, known := m.transits[source]
+	return id, known
 }
 
 func (m *Manager) refreshPool(ctx context.Context) bool {

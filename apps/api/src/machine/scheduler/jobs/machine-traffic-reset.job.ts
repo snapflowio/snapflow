@@ -18,7 +18,6 @@ export class MachineTrafficResetJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: 'reset-machine-traffic-caps',
-		waitForCompletion: true,
 	})
 	reset(): Promise<void> {
 		return this.traffic.resetMonthly();

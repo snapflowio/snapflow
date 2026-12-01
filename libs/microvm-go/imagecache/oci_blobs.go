@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 
 	gcr "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"golang.org/x/sync/errgroup"
@@ -131,6 +132,9 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	if _, err := io.Copy(io.MultiWriter(temporary, hash), content); err != nil {
 		return errors.Join(fmt.Errorf("write blob: %w", err), resourcecleanup.Wrap("close temporary blob", temporary.Close()))
 	}
+	if err := temporary.Sync(); err != nil {
+		return errors.Join(fmt.Errorf("sync temporary blob: %w", err), resourcecleanup.Wrap("close temporary blob", temporary.Close()))
+	}
 	if err := temporary.Close(); err != nil {
 		return fmt.Errorf("close temporary blob: %w", err)
 	}
@@ -139,6 +143,9 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	}
 	if err := os.Rename(temporaryPath, target); err != nil {
 		return fmt.Errorf("install blob: %w", err)
+	}
+	if err := atomicfile.Commit(target); err != nil {
+		return fmt.Errorf("commit blob: %w", err)
 	}
 	return nil
 }

@@ -16,17 +16,24 @@ const IDLE_CANDIDATES_SQL = `SELECT machine.id FROM machine
 	JOIN machine_listing listing ON listing."machineId" = machine.id
 	WHERE listing.state = ? AND listing.visibility = ? AND machine.state = ?
 	  AND machine."listedSince" < now() - make_interval(days => ?)
+	  AND (?::uuid IS NULL OR machine.id > ?::uuid)
 	ORDER BY machine.id LIMIT ?`;
 
 export async function publicListedMachineIds(
 	manager: EntityManager,
-	params: Readonly<{ listedForDays: number; limit: number }>
+	params: Readonly<{
+		listedForDays: number;
+		after: string | null;
+		limit: number;
+	}>
 ): Promise<string[]> {
 	const rows = await manager.execute<{ id: string }[]>(IDLE_CANDIDATES_SQL, [
 		ListingState.LISTED,
 		ListingVisibility.PUBLIC,
 		MachineState.READY,
 		params.listedForDays,
+		params.after,
+		params.after,
 		params.limit,
 	]);
 	return rows.map(({ id }) => id);

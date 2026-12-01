@@ -40,6 +40,8 @@ const (
 	socketProbeTimeout      = 100 * time.Millisecond
 )
 
+var errVMMExitedBeforeSocket = errors.New("the VMM exited before its API socket was ready")
+
 type LaunchSpec struct {
 	Name       string
 	Arguments  []string
@@ -70,22 +72,27 @@ func LaunchVMM(ctx context.Context, cfg VM, spec LaunchSpec) (Process, error) {
 		return Process{}, WithLogTail(fmt.Errorf("start %s: %w", spec.Name, err), cfg.VMMLogPath)
 	}
 	process, err := IdentifyProcess(command.Process.Pid)
+	exited := make(chan struct{})
+	var waitErr error
+	go func() {
+		waitErr = command.Wait()
+		close(exited)
+		logVMMExit(spec.Name, waitErr)
+	}()
 	if err == nil {
-		err = WaitForSocket(ctx, cfg.SocketPath)
+		err = WaitForSocket(ctx, cfg.SocketPath, exited)
 	}
 	if err == nil {
 		err = spec.Initialize()
 	}
 	if err != nil {
-		return Process{}, abortVMMLaunch(command, spec.Name, cfg.VMMLogPath, err)
+		err = abortVMMLaunch(command.Process.Pid, spec.Name, err, exited)
+		if errors.Is(err, errVMMExitedBeforeSocket) && waitErr != nil {
+			err = fmt.Errorf("%w: %w", err, waitErr)
+		}
+		return Process{}, WithLogTail(err, cfg.VMMLogPath)
 	}
-	exited := make(chan struct{})
 	process.exited = exited
-	go func() {
-		waitErr := command.Wait()
-		close(exited)
-		logVMMExit(spec.Name, waitErr)
-	}()
 	return process, nil
 }
 
@@ -108,15 +115,13 @@ func prepareVMMLaunch(ctx context.Context, cfg VM, spec LaunchSpec) error {
 	return nil
 }
 
-func abortVMMLaunch(command *exec.Cmd, name, logPath string, cause error) error {
-	if signalErr := signalProcessGroup(command.Process.Pid, syscall.SIGKILL); signalErr != nil &&
+func abortVMMLaunch(pid int, name string, cause error, exited <-chan struct{}) error {
+	if signalErr := signalProcessGroup(pid, syscall.SIGKILL); signalErr != nil &&
 		!errors.Is(signalErr, syscall.ESRCH) {
 		cause = errors.Join(cause, fmt.Errorf("terminate failed %s process group: %w", name, signalErr))
 	}
-	if waitErr := command.Wait(); waitErr != nil {
-		slog.Debug("failed VMM process reaped after termination", "name", name, "error", waitErr)
-	}
-	return WithLogTail(cause, logPath)
+	<-exited
+	return cause
 }
 
 func logVMMExit(name string, waitErr error) {
@@ -166,7 +171,7 @@ func socketAcceptsConnections(ctx context.Context, path string) bool {
 	return connection.Close() == nil
 }
 
-func WaitForSocket(ctx context.Context, path string) error {
+func WaitForSocket(ctx context.Context, path string, exited <-chan struct{}) error {
 	readinessCtx, cancel := context.WithTimeout(ctx, socketReadyTimeout)
 	defer cancel()
 	ticker := time.NewTicker(socketReadyPollInterval)
@@ -181,6 +186,8 @@ func WaitForSocket(ctx context.Context, path string) error {
 		select {
 		case <-readinessCtx.Done():
 			return fmt.Errorf("wait for VMM API socket %s: %w", path, readinessCtx.Err())
+		case <-exited:
+			return fmt.Errorf("wait for VMM API socket %s: %w", path, errVMMExitedBeforeSocket)
 		case <-ticker.C:
 		}
 	}

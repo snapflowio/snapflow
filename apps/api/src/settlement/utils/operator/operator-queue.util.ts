@@ -9,21 +9,18 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from '@nestjs/common';
-import { BaseError } from 'viem';
 import { RelayRefusedException } from '../../exceptions/relay-refused.exception';
-import { isChainUnreachable } from '../chain-error.util';
-
-const RELAY_FAILURE_UNEXPECTED = 'the relayer could not send it';
+import { isChainUnreachable, isDefinitiveRevert } from '../chain-error.util';
 
 export interface QueuedRelay<T> {
 	relay(item: T): Promise<void>;
 	fail(item: T, reason: string): Promise<void>;
 }
 
-function relayFailureReason(error: unknown): string {
-	if (error instanceof BaseError) return error.shortMessage;
+function relayFailureReason(error: unknown): string | null {
+	if (isDefinitiveRevert(error)) return error.shortMessage;
 	if (error instanceof RelayRefusedException) return error.message;
-	return RELAY_FAILURE_UNEXPECTED;
+	return null;
 }
 
 export async function relayEach<T>(
@@ -36,8 +33,16 @@ export async function relayEach<T>(
 			await relay(item);
 		} catch (error) {
 			if (isChainUnreachable(error)) throw error;
+			const reason = relayFailureReason(error);
+			if (reason === null) {
+				logger.error(
+					'Relaying a queued item failed; it stays queued for the next run',
+					error
+				);
+				continue;
+			}
 			logger.error('Relaying a queued item failed', error);
-			await fail(item, relayFailureReason(error));
+			await fail(item, reason);
 		}
 	}
 }

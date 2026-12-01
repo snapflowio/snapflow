@@ -9,6 +9,11 @@
 
 <script lang="ts" module>
 import type { Snippet } from 'svelte';
+import {
+	formatUsdcInput,
+	MICRO_USD_DECIMALS,
+	parseUsdcInput,
+} from '#lib/utils/usd.ts';
 import type { ChipInputProps } from './chip-input.svelte';
 
 export interface ChipMoneyInputProps
@@ -23,38 +28,7 @@ export interface ChipMoneyInputProps
 	trailing?: Snippet;
 }
 
-const DEFAULT_DECIMALS = 6;
-const DISPLAY_DECIMALS = 2;
 const DEFAULT_UNIT = 'USDC';
-const DECIMAL_BASE = 10n;
-
-function inputPattern(decimals: number): RegExp {
-	return new RegExp(String.raw`^(\d*)(?:\.(\d{0,${decimals}}))?$`);
-}
-
-export function parseMoneyInput(text: string, decimals: number): bigint | null {
-	const match = inputPattern(decimals).exec(text.trim().replaceAll(',', ''));
-	if (!match) return null;
-	const whole = match[1] ?? '';
-	const fraction = match[2] ?? '';
-	if (whole === '' && fraction === '') return null;
-	const scale = DECIMAL_BASE ** BigInt(decimals);
-	return (
-		BigInt(whole || '0') * scale + BigInt(fraction.padEnd(decimals, '0') || '0')
-	);
-}
-
-export function formatMoneyInput(value: bigint, decimals: number): string {
-	const scale = DECIMAL_BASE ** BigInt(decimals);
-	const whole = value / scale;
-	const fraction = (value % scale).toString().padStart(decimals, '0');
-	const trimmed = fraction.replace(/0+$/, '');
-	const shown =
-		trimmed.length > DISPLAY_DECIMALS
-			? trimmed
-			: fraction.slice(0, Math.min(DISPLAY_DECIMALS, decimals));
-	return shown.length > 0 ? `${whole}.${shown}` : whole.toString();
-}
 </script>
 
 <script lang="ts">
@@ -64,7 +38,7 @@ import ChipInputSuffix from './chip-input-suffix.svelte';
 
 let {
 	value = $bindable(null),
-	decimals = DEFAULT_DECIMALS,
+	decimals = MICRO_USD_DECIMALS,
 	unit = DEFAULT_UNIT,
 	onValueChange,
 	trailing,
@@ -79,13 +53,13 @@ let lastValue: bigint | null | undefined;
 $effect.pre(() => {
 	if (value === lastValue) return;
 	lastValue = value;
-	if (parseMoneyInput(text, decimals) === value) return;
-	text = value === null ? '' : formatMoneyInput(value, decimals);
+	if (parseUsdcInput(text, decimals) === value) return;
+	text = value === null ? '' : formatUsdcInput(value, decimals);
 });
 
 function handleInput(next: string): void {
 	text = next;
-	const parsed = parseMoneyInput(next, decimals);
+	const parsed = parseUsdcInput(next, decimals);
 	lastValue = parsed;
 	value = parsed;
 	onValueChange?.(parsed);
@@ -111,7 +85,7 @@ function handleInput(next: string): void {
 	endAdornment={suffix}
 	oninput={(event) => handleInput(event.currentTarget.value)}
 	onblur={(event) => {
-		if (value !== null) text = formatMoneyInput(value, decimals);
+		if (value !== null) text = formatUsdcInput(value, decimals);
 		onblur?.(event);
 	}}
 	{...rest}

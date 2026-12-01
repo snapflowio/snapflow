@@ -37,6 +37,7 @@ import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import {
 	MACHINE_DELETE_REQUIRES_PAUSE,
+	MACHINE_ID_LABEL,
 	machineDeletable,
 	machineSchedulingActionLabel,
 	machineWithdrawalMessage,
@@ -47,8 +48,6 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
 type MachineConfirm = 'delete' | 'drain' | 'revoke';
-
-const MACHINE_ID_LABEL = 'machine ID';
 
 export class MachineDetail {
 	readonly query;

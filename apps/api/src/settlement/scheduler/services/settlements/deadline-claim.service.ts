@@ -31,6 +31,7 @@ import type { ClaimBatchCall } from '../../../types/operator-transaction.types';
 import {
 	contractRevertReason,
 	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { EscrowWriterService } from '../escrow/escrow-writer.service';
@@ -142,7 +143,7 @@ export class DeadlineClaimService {
 		try {
 			simulated = await this.writer.claimBatch(items);
 		} catch (error) {
-			if (isChainUnreachable(error)) throw error;
+			if (!isDefinitiveRevert(error)) throw error;
 			await this.alerts.raise(
 				SettlementAlertKind.DEADLINE_CLAIM_FAILED,
 				`Claiming ${batch.length} host channels whose deadline comes before ${cutoff.toISOString()} failed; retrying on the next run: ${contractRevertReason(error)}`

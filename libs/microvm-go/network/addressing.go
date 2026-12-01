@@ -35,12 +35,18 @@ const (
 	namespacePrefix  = "sf-"
 	namespaceUplink  = "uplink"
 	defaultResolver  = "1.1.1.1"
+	googleResolver   = "8.8.8.8"
+	quad9Resolver    = "9.9.9.9"
 	defaultTransit   = "100.79.0.0/16"
 	transitPairBits  = 31
 	slotBase         = 16
 	ipv4Bits         = 32
 	addressesPerSlot = 2
 )
+
+func upstreamResolverAddresses() []string {
+	return []string{defaultResolver, googleResolver, quad9Resolver}
+}
 
 func NamespaceName(instanceID string) string { return namespacePrefix + instanceID }
 

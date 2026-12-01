@@ -8,8 +8,7 @@
 package http
 
 import (
-	"errors"
-	"fmt"
+	"log/slog"
 	"net"
 
 	"github.com/snapflowio/edge/internal/admit"
@@ -19,15 +18,18 @@ import (
 type admissionListener struct {
 	net.Listener
 	admission admitter
+	logger    *slog.Logger
 }
 
 func newAdmissionListener(
 	listener net.Listener,
 	admissionController admitter,
+	logger *slog.Logger,
 ) net.Listener {
 	return &admissionListener{
 		Listener:  listener,
 		admission: admissionController,
+		logger:    logger,
 	}
 }
 
@@ -39,10 +41,8 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 		}
 		source, valid := proxy.SourceAddress(connection.RemoteAddr())
 		if !valid {
-			return nil, errors.Join(
-				errors.New("resolve HTTP connection source"),
-				connection.Close(),
-			)
+			proxy.CloseAndLog(admitting.logger, "HTTP connection without a valid source", connection)
+			continue
 		}
 		permit, result := admitting.admission.AdmitHTTPConnection(source.Addr())
 		if result == admit.ResultAllowed {
@@ -51,12 +51,7 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 				permit: permit,
 			}, nil
 		}
-		if err := connection.Close(); err != nil {
-			return nil, fmt.Errorf(
-				"close rejected HTTP connection: %w",
-				err,
-			)
-		}
+		proxy.CloseAndLog(admitting.logger, "admission-rejected HTTP connection", connection)
 	}
 }
 

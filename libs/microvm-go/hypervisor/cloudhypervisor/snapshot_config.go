@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 )
 
 const (
@@ -46,8 +48,11 @@ func editSnapshotConfig(snapshotPath string, edit func(map[string]any) (map[stri
 	if err != nil {
 		return fmt.Errorf("encode Cloud Hypervisor snapshot configuration: %w", err)
 	}
-	if err := os.WriteFile(configPath, updated, snapshotConfigFileMode); err != nil {
+	if err := atomicfile.Replace(configPath, updated, snapshotConfigFileMode); err != nil {
 		return fmt.Errorf("write Cloud Hypervisor snapshot configuration: %w", err)
+	}
+	if err := atomicfile.Commit(configPath); err != nil {
+		return fmt.Errorf("commit Cloud Hypervisor snapshot configuration: %w", err)
 	}
 	return nil
 }

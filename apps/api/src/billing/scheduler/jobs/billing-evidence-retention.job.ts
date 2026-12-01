@@ -20,7 +20,6 @@ export class BillingEvidenceRetentionJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: 'prune-posted-billing-evidence',
-		waitForCompletion: true,
 	})
 	prune(): Promise<void> {
 		return this.billingEvidenceRetentionService.prune();

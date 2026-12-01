@@ -120,14 +120,6 @@ func publishWorkloadInitialization(ctx context.Context, data, digest []byte) err
 	return nil
 }
 
-func (s *Server) telemetry(c *echo.Context) error {
-	snapshot, err := collectTelemetry(c.Request().Context())
-	if err != nil {
-		return internalError(fmt.Errorf("collect instance telemetry: %w", err))
-	}
-	return c.JSON(http.StatusOK, snapshot)
-}
-
 func (s *Server) applySecrets(c *echo.Context) error {
 	request := ApplySecretsRequest{}
 	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, maxSecretEnvironmentPayloadBytes))

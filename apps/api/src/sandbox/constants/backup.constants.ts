@@ -31,13 +31,6 @@ export const RETRYABLE_BACKUP_ERROR_CODES: readonly JobErrorCode[] = [
 	JobErrorCode.RUNTIME_UNAVAILABLE,
 ];
 
-export const TRANSIENT_NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
-	'ECONNREFUSED',
-	'ECONNRESET',
-	'ETIMEDOUT',
-	'EAI_AGAIN',
-]);
-
 export const BACKUP_MAX_WORKER_ERRORS = 10;
 export const BACKUP_WORKER_ERROR_WINDOW_SECONDS = 5 * SECONDS_PER_MINUTE;
 

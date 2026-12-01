@@ -186,9 +186,29 @@ export class VolumeBackupService {
 						);
 					}
 				}
+				await this.reconcileBackupStates(manager, volumes);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+	}
+
+	async reconcileBackupStates(
+		manager: EntityManager,
+		volumes: readonly Volume[]
+	): Promise<void> {
+		await manager.flush();
+		const pending = await manager.find(VolumeBackup, {
+			volumeId: { $in: volumes.map(({ id }) => id) },
+			state: VolumeBackupState.PENDING,
+		});
+		const stillPending = new Set(pending.map(({ volumeId }) => volumeId));
+		for (const volume of volumes) {
+			if (stillPending.has(volume.id)) {
+				volume.backupState = VolumeBackupState.PENDING;
+			} else if (volume.backupState === VolumeBackupState.PENDING) {
+				volume.backupState = VolumeBackupState.ERROR;
+			}
+		}
 	}
 
 	async createRestoreRequest(volumeId: string): Promise<RestoreVolumeBackup> {

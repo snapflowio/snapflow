@@ -11,10 +11,16 @@ import { Injectable } from '@nestjs/common';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
+import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { DONT_SYNC_AGAIN, SandboxAction, SyncState } from './sandbox.action';
+import {
+	DONT_SYNC_AGAIN,
+	machineSilent,
+	SandboxAction,
+	SyncState,
+} from './sandbox.action';
 
 @Injectable()
 export class SandboxDestroyAction extends SandboxAction {
@@ -26,10 +32,7 @@ export class SandboxDestroyAction extends SandboxAction {
 	}
 
 	async run(sandbox: Sandbox): Promise<SyncState> {
-		if (
-			sandbox.state === SandboxState.DESTROYED ||
-			sandbox.state === SandboxState.DESTROYING
-		) {
+		if (sandbox.state === SandboxState.DESTROYED) {
 			return DONT_SYNC_AGAIN;
 		}
 
@@ -41,9 +44,23 @@ export class SandboxDestroyAction extends SandboxAction {
 		}
 
 		const machine = await this.machineService.findOneOrFail(sandbox.machineId);
+		const ready = machine.state === MachineState.READY;
 		if (
-			machine.state !== MachineState.READY &&
-			sandbox.state !== SandboxState.MACHINE_UNAVAILABLE
+			!ready &&
+			machineSilent(machine, MACHINE_UNAVAILABLE_GRACE_MILLISECONDS)
+		) {
+			this.logger.warn(
+				`Machine ${machine.id} is silent; destroying sandbox ${sandbox.id} without it`
+			);
+			await this.updateSandboxState(sandbox, {
+				state: SandboxState.DESTROYED,
+			});
+			return DONT_SYNC_AGAIN;
+		}
+
+		if (
+			sandbox.state === SandboxState.DESTROYING ||
+			(!ready && sandbox.state !== SandboxState.MACHINE_UNAVAILABLE)
 		) {
 			return DONT_SYNC_AGAIN;
 		}

@@ -13,7 +13,6 @@ import { JobType } from '../enums/job-type.enum';
 
 export const JOB_POLL_DEFAULT_LIMIT = 10;
 export const JOB_POLL_MAX_LIMIT = 100;
-export const JOB_COMPLETION_POLL_INTERVAL_MS = 500;
 
 export const JOB_DEFAULT_MAX_ATTEMPTS = 3;
 export const JOB_LEASE_EXPIRY_BATCH_SIZE = 500;
@@ -28,6 +27,8 @@ export const JOB_SUPERSEDED_MESSAGE = 'Superseded by job';
 
 export const JOB_LEASE_DURATION_MILLISECONDS = 10 * MILLISECONDS_PER_MINUTE;
 export const JOB_CREDENTIAL_RETRY_DELAY_MILLISECONDS = MILLISECONDS_PER_MINUTE;
+export const JOB_CREDENTIAL_RETRY_MAX_DELAY_MILLISECONDS =
+	15 * MILLISECONDS_PER_MINUTE;
 export const JOB_CREDENTIALS_UNAVAILABLE_MESSAGE =
 	'Snapflow could not issue the credentials this job needs';
 
@@ -46,3 +47,12 @@ export const VERIFICATION_JOB_TYPES: ReadonlySet<JobType> = new Set([
 	JobType.QUALIFY_MACHINE,
 	JobType.BENCHMARK_MACHINE,
 ]);
+
+export const TRANSIENT_NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
+	'ECONNREFUSED',
+	'ECONNRESET',
+	'ETIMEDOUT',
+	'EAI_AGAIN',
+]);
+
+export const AWS_SERVER_FAULT = 'server';

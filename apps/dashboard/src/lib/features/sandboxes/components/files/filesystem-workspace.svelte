@@ -103,8 +103,8 @@ const moveMutation = createMutation(() =>
 const uploads = new FileUploads(() => ({
 	client,
 	queryClient,
-	onUploaded: async ({ parentPath, uploaded }) => {
-		const [firstFile] = uploaded;
+	onUploaded: async ({ parentPath, succeeded }) => {
+		const [firstFile] = succeeded;
 		if (!firstFile) return;
 		const firstPath = joinFilesystemPath(parentPath, firstFile.name);
 		await explorer.refreshPath(parentPath);

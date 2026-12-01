@@ -52,10 +52,14 @@ import {
 } from '../../utils/vouchers/voucher-limit.util';
 import { voucherMessage } from '../../utils/vouchers/voucher-message.util';
 import { DelegatedSignerService } from '../delegated-signer/delegated-signer.service';
-import { ChainClockService } from '../escrow/chain-clock.service';
 import { VoucherSignerScopeService } from './voucher-signer-scope.service';
 
 export type VoucherSettings = Pick<SettingsSnapshot, 'voucherIntervalSeconds'>;
+
+export interface VoucherChainClock {
+	now: Date;
+	reachedSeconds: bigint;
+}
 
 function totalCharged(charges: PriceCharges): bigint {
 	return MicroUsd.sum([
@@ -74,14 +78,14 @@ export class VoucherIssuanceService {
 	constructor(
 		private readonly delegatedSigners: DelegatedSignerService,
 		private readonly signerScopes: VoucherSignerScopeService,
-		private readonly wakes: ControlWakeService,
-		private readonly chainClock: ChainClockService
+		private readonly wakes: ControlWakeService
 	) {}
 
 	async evaluate(
 		manager: EntityManager,
 		paymentChannelId: string,
-		settings: VoucherSettings
+		settings: VoucherSettings,
+		chainClock: VoucherChainClock
 	): Promise<void> {
 		const channel = await manager.findOneOrFail(
 			PaymentChannel,
@@ -94,8 +98,7 @@ export class VoucherIssuanceService {
 			VOUCHER_CUSTOMER_LOCK_NAMESPACE
 		);
 		const now = await databaseNow(manager);
-		const chainNow = await this.chainClock.now();
-		const chainReachedSeconds = await this.chainClock.reachedSeconds();
+		const { now: chainNow, reachedSeconds: chainReachedSeconds } = chainClock;
 		const charges =
 			channel.kind === PaymentChannelKind.SANDBOX
 				? await this.meterCharges(manager, channel, now)

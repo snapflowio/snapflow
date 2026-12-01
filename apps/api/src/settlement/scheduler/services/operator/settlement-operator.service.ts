@@ -11,8 +11,6 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { SETTLEMENT_OPERATOR } from '../../../constants/host-settlement.constants';
 import { isChainUnreachable } from '../../../utils/chain-error.util';
@@ -27,8 +25,8 @@ import { OperatorTransactionService } from './operator-transaction.service';
 import { RelayerHealthService } from './relayer-health.service';
 
 @Injectable()
-export class SettlementOperatorService extends TrackedJobs {
-	protected readonly logger = new Logger(SettlementOperatorService.name);
+export class SettlementOperatorService {
+	private readonly logger = new Logger(SettlementOperatorService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -42,15 +40,12 @@ export class SettlementOperatorService extends TrackedJobs {
 		private readonly deadlineClaims: DeadlineClaimService,
 		private readonly autoTopUps: AutoTopUpKeeperService,
 		private readonly relayerHealth: RelayerHealthService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(SETTLEMENT_OPERATOR.JOB)
 	@CreateRequestContext()
 	async operate(): Promise<void> {

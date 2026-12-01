@@ -56,7 +56,7 @@ func (store *LocalBlockStore) Ensure(ctx context.Context, request EnsureRequest)
 		if info.Size() != expectedBytes {
 			return fmt.Errorf("local volume size is %d bytes, expected %d", info.Size(), expectedBytes)
 		}
-		return resourcecleanup.Remove(restoreStaging(diskPath), "interrupted local volume restore")
+		return removeInterruptedStaging(diskPath)
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect local volume: %w", err)
@@ -80,16 +80,25 @@ func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (stri
 	return path, nil
 }
 
-func (store *LocalBlockStore) Detach(context.Context, string, string) error { return nil }
+func (store *LocalBlockStore) Detach(_ context.Context, _, diskPath string) error {
+	if err := atomicfile.Commit(diskPath); err != nil {
+		return fmt.Errorf("sync detached local volume: %w", err)
+	}
+	return nil
+}
 
 func (store *LocalBlockStore) Delete(ctx context.Context, volumeID string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	current := store.paths.VolumeData(volumeID)
+	return errors.Join(resourcecleanup.Remove(current, "local volume data"), removeInterruptedStaging(current))
+}
+
+func removeInterruptedStaging(current string) error {
 	return errors.Join(
-		resourcecleanup.Remove(current, "local volume data"),
 		resourcecleanup.Remove(restoreStaging(current), "interrupted local volume restore"),
+		resourcecleanup.Remove(ext4.MaintenanceStaging(current), "interrupted local volume maintenance"),
 	)
 }
 
@@ -122,7 +131,7 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 	defer func() {
 		returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "replaced local volume image"))
 	}()
-	if err := forkvm.CopyFile(source, staging); err != nil {
+	if err := moveFile(source, staging); err != nil {
 		return fmt.Errorf("stage restored local volume: %w", err)
 	}
 	if err := atomicfile.Commit(staging); err != nil {
@@ -135,6 +144,17 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 		return fmt.Errorf("sync restored local volume: %w", err)
 	}
 	return nil
+}
+
+func moveFile(source, destination string) error {
+	err := os.Rename(source, destination)
+	if !errors.Is(err, unix.EXDEV) {
+		return err
+	}
+	if err := forkvm.CopyFile(source, destination); err != nil {
+		return err
+	}
+	return resourcecleanup.Remove(source, "restored local volume source")
 }
 
 func swapIntoPlace(staging, current string) error {

@@ -17,9 +17,7 @@ import {
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -54,8 +52,8 @@ const CREATING_STATES = [
 ];
 
 @Injectable()
-export class SnapshotLifecycleManager extends TrackedJobs {
-	protected readonly logger = new Logger(SnapshotLifecycleManager.name);
+export class SnapshotLifecycleManager {
+	private readonly logger = new Logger(SnapshotLifecycleManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -65,15 +63,12 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		private readonly publication: SnapshotPublicationService,
 		private readonly activation: SnapshotActivationService,
 		private readonly redisLockProvider: RedisLockProvider
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('check-snapshot-state')
 	@CreateRequestContext()
 	async checkSnapshotState(): Promise<void> {
@@ -161,11 +156,12 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 			}
 			return;
 		}
-		if (!snapshot.ref && !(await this.publication.inspect(snapshot, machine))) {
+		await this.updateState(snapshot, SnapshotState.PULLING);
+		if (snapshot.ref) {
+			await this.publication.publish(snapshot, machine);
 			return;
 		}
-		await this.updateState(snapshot, SnapshotState.PULLING);
-		await this.publication.publish(snapshot, machine);
+		await this.publication.inspect(snapshot, machine);
 	}
 
 	private async awaitPlacement(snapshot: Snapshot): Promise<void> {

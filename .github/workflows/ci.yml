@@ -216,6 +216,11 @@ jobs:
           golangci-lint run "${modules[@]}"
       - name: Build the Go workspace
         run: go build work
+      - name: Reject go.mod drift in the module builds
+        run: |
+          go list -m -f '{{.Dir}}' | while read -r module; do
+            (cd "$module" && GOWORK=off go mod tidy -diff)
+          done
       - name: Check the Go escrow hashing against the contract vectors
         run: go test ./libs/contracts-go/...
       - name: Validate GitHub workflows

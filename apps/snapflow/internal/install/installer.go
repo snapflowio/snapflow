@@ -25,16 +25,19 @@ type Candidate struct {
 	download updates.Download
 }
 
-func Download(ctx context.Context, profile config.Profile, channel updates.Channel) (Candidate, error) {
-	source, err := profile.UpdateConfig(nil)
+func Resolve(ctx context.Context, profile config.Profile, channel updates.Channel) (updates.ChannelRelease, error) {
+	client, err := releaseClient(profile)
 	if err != nil {
-		return Candidate{}, err
+		return updates.ChannelRelease{}, err
 	}
-	client, err := updates.NewClient(source)
-	if err != nil {
-		return Candidate{}, err
+	return client.Resolve(ctx, updates.ProductRuntime, channel)
+}
+
+func Download(ctx context.Context, profile config.Profile, selected updates.ChannelRelease) (Candidate, error) {
+	if selected.Product != updates.ProductRuntime {
+		return Candidate{}, fmt.Errorf("the selected %s release is not a Snapflow runtime release", selected.Product)
 	}
-	selected, err := client.Resolve(ctx, updates.ProductRuntime, channel)
+	client, err := releaseClient(profile)
 	if err != nil {
 		return Candidate{}, err
 	}
@@ -43,8 +46,16 @@ func Download(ctx context.Context, profile config.Profile, channel updates.Chann
 		return Candidate{}, err
 	}
 	return Candidate{InstallationRequest: InstallationRequest{
-		BundlePath: download.Path, Channel: channel, Digest: selected.SHA256, Version: selected.Version,
+		BundlePath: download.Path, Channel: selected.Channel, Digest: selected.SHA256, Version: selected.Version,
 	}, download: download}, nil
+}
+
+func releaseClient(profile config.Profile) (*updates.Client, error) {
+	source, err := profile.UpdateConfig(nil)
+	if err != nil {
+		return nil, err
+	}
+	return updates.NewClient(source)
 }
 
 func (candidate Candidate) Cleanup() error {
@@ -68,7 +79,11 @@ func Activate(ctx context.Context, profile config.Profile, record ReleaseRecord)
 }
 
 func Install(ctx context.Context, profile config.Profile, channel updates.Channel) (record ReleaseRecord, resultErr error) {
-	candidate, err := Download(ctx, profile, channel)
+	selected, err := Resolve(ctx, profile, channel)
+	if err != nil {
+		return ReleaseRecord{}, err
+	}
+	candidate, err := Download(ctx, profile, selected)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}

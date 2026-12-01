@@ -13,9 +13,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { LogExecution } from '../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { incrementInSlidingWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
@@ -66,8 +64,8 @@ const SANDBOX_CONTEXT = 'sandbox';
 type IdRow = { id: string };
 
 @Injectable()
-export class BackupManager extends TrackedJobs {
-	protected readonly logger = new Logger(BackupManager.name);
+export class BackupManager {
+	private readonly logger = new Logger(BackupManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -76,15 +74,12 @@ export class BackupManager extends TrackedJobs {
 		private readonly backupRequests: SandboxBackupRequestService,
 		private readonly backupExecution: SandboxBackupExecutionService,
 		private readonly backupState: SandboxBackupStateService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(BackupJobName.CHECK_PENDING)
 	@CreateRequestContext()
 	async checkBackupStates(): Promise<void> {
@@ -106,7 +101,6 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
 	@LogExecution(BackupJobName.CHECK_IN_PROGRESS)
 	@CreateRequestContext()
 	async checkBackupStatesInProgress(): Promise<void> {
@@ -134,7 +128,6 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
 	@LogExecution(BackupJobName.CHECK_ERRORED_DRAINING)
 	@CreateRequestContext()
 	async checkBackupStatesForErroredDraining(): Promise<void> {
@@ -156,7 +149,6 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
 	@LogExecution(BackupJobName.SYNC_STOP_STATE)
 	@CreateRequestContext()
 	async syncStopStateCreateBackups(): Promise<void> {

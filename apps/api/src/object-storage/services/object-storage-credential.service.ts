@@ -12,7 +12,7 @@ import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
 import {
 	Injectable,
 	Logger,
-	type OnModuleDestroy,
+	type OnApplicationShutdown,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -44,7 +44,7 @@ const assumedRoleCredentialsSchema = z.object({
 });
 
 @Injectable()
-export class ObjectStorageCredentialService implements OnModuleDestroy {
+export class ObjectStorageCredentialService implements OnApplicationShutdown {
 	private readonly logger = new Logger(ObjectStorageCredentialService.name);
 	private stsClient: STSClient | undefined;
 
@@ -53,7 +53,7 @@ export class ObjectStorageCredentialService implements OnModuleDestroy {
 		private readonly objectStorage: ObjectStorageService
 	) {}
 
-	onModuleDestroy(): void {
+	onApplicationShutdown(): void {
 		this.stsClient?.destroy();
 	}
 

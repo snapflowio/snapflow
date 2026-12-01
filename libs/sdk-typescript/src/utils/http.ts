@@ -28,13 +28,13 @@ export function ifMatchHeaders(resourceVersion: number) {
 
 export function requestSignal(
 	timeoutSeconds?: number,
-	signal?: AbortSignal
+	...callerSignals: (AbortSignal | undefined)[]
 ): AbortSignal | undefined {
 	const signals = [
 		...(timeoutSeconds
 			? [AbortSignal.timeout(toMilliseconds(timeoutSeconds))]
 			: []),
-		...(signal ? [signal] : []),
+		...callerSignals.filter((signal) => signal !== undefined),
 	];
 	if (signals.length === 0) {
 		return undefined;

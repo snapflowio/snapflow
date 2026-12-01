@@ -73,7 +73,7 @@ func New(signer Signer, keys KeySource) (*Handler, error) {
 		transfers: make(chan struct{}, maximumTransfers),
 		mux:       http.NewServeMux(),
 	}
-	handler.keys = &keyring{source: keys}
+	handler.keys = &keyring{source: keys, logger: logger}
 	handler.mux.HandleFunc(http.MethodGet+" "+downloadPath, handler.download)
 	handler.mux.HandleFunc(http.MethodPost+" "+uploadPath, handler.upload)
 	return handler, nil
@@ -92,7 +92,6 @@ func (handler *Handler) admit(writer http.ResponseWriter, request *http.Request)
 	}
 	claims, err := handler.verifyToken(request.Context(), token)
 	if errors.Is(err, errKeysUnavailable) {
-		handler.logger.Warn("speedtest token keys are unavailable", "error", err)
 		http.Error(writer, "the speedtest cannot verify tokens right now", http.StatusServiceUnavailable)
 		return admission{}, false
 	}

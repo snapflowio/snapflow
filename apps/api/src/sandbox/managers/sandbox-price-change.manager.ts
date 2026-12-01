@@ -19,9 +19,7 @@ import {
 	repricedHourlyGross,
 } from '../../billing/utils/placement-pricing.util';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { addDays, addMilliseconds } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
@@ -32,6 +30,7 @@ import { MachinePriceCard } from '../../marketplace/entities/machine-price-card.
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
 import { runningHourlyPrice } from '../../marketplace/utils/pricing/pricing.util';
 import { shapeFits } from '../../marketplace/utils/pricing/slice-pricing.util';
+import { enqueueSandboxPriceIncreaseNotice } from '../../notification/utils/notice-outbox.util';
 import { SandboxPlacementControlService } from '../../placement/services/sandbox-placement-control.service';
 import { SettingsService } from '../../settings/services/settings.service';
 import { SandboxEvents } from '../constants/sandbox-events.constants';
@@ -71,8 +70,8 @@ interface PriceReview {
 }
 
 @Injectable()
-export class SandboxPriceChangeManager extends TrackedJobs {
-	protected readonly logger = new Logger(SandboxPriceChangeManager.name);
+export class SandboxPriceChangeManager {
+	private readonly logger = new Logger(SandboxPriceChangeManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -82,15 +81,12 @@ export class SandboxPriceChangeManager extends TrackedJobs {
 		private readonly settings: SettingsService,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly committedEvents: CommittedEventPublisher
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(SANDBOX_PRICE_JOB.PRICE_CHANGE)
 	@CreateRequestContext()
 	async applyPriceChanges(): Promise<void> {
@@ -216,13 +212,15 @@ export class SandboxPriceChangeManager extends TrackedJobs {
 		placementPrice.priceIncreaseAt = priceIncreaseAt;
 		placementPrice.priceIncreaseCardId = review.nextCard.id;
 		await manager.flush();
-		return new SandboxPriceIncreaseScheduledEvent(
+		const event = new SandboxPriceIncreaseScheduledEvent(
 			review.sandbox,
 			placementPrice.id,
 			priceIncreaseAt,
 			review.current,
 			review.next
 		);
+		await enqueueSandboxPriceIncreaseNotice(manager, event);
+		return event;
 	}
 
 	private async load(

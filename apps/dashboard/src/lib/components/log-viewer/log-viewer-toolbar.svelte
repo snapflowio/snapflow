@@ -49,6 +49,12 @@ let {
 	onJumpTop,
 	onJumpBottom,
 }: LogViewerToolbarProps = $props();
+
+const matchLabel = $derived(
+	query.trim()
+		? `${formatCount(matchCount)} ${matchCount === 1 ? 'match' : 'matches'}`
+		: ''
+);
 </script>
 
 <div
@@ -63,12 +69,10 @@ let {
 		aria-label="Search logs"
 		oninput={(event) => onQueryChange(event.currentTarget.value)}
 	/>
-	{#if query.trim()}
-		<span class="text-(--text-muted) text-xs tabular-nums">
-			{formatCount(matchCount)}
-			{matchCount === 1 ? 'match' : 'matches'}
-		</span>
+	{#if matchLabel}
+		<span class="text-(--text-muted) text-xs tabular-nums">{matchLabel}</span>
 	{/if}
+	<span class="sr-only" aria-live="polite">{matchLabel}</span>
 	<div class="ml-auto flex items-center gap-2">
 		{#if errorCount > 0}
 			<Badge variant="error" size="sm">{formatCount(errorCount)}</Badge>

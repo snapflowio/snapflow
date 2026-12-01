@@ -21,7 +21,6 @@ export class UsageDriftReconcilerJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: USAGE_JOB.LIFECYCLE_RECONCILIATION,
-		waitForCompletion: true,
 	})
 	reconcileUsageLifecycle(): Promise<void> {
 		return this.usageDriftReconcilerService.reconcileUsageLifecycle();

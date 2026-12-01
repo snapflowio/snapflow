@@ -190,7 +190,7 @@ func (b *Backend) runRestore(
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
-	if timings.guest, err = b.completeRestoredGuest(ctx, &attempt.metadata, guestClient); err != nil {
+	if timings.guest, err = b.completeRestoredGuest(ctx, &attempt.metadata, attempt.process, guestClient); err != nil {
 		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
 	}
 	committed := attempt.metadata

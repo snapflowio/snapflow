@@ -20,7 +20,6 @@ export class RealtimeOutboxDispatcherJob {
 
 	@ScheduledJob(REALTIME_OUTBOX.pollExpression, {
 		name: 'dispatch-realtime-outbox',
-		waitForCompletion: true,
 	})
 	dispatch(): Promise<void> {
 		return this.realtimeOutboxDispatcherService.dispatch();

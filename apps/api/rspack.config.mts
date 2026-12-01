@@ -117,6 +117,7 @@ function migrationEntries(): Record<string, string> {
 function applicationEntries(): Record<string, string> {
 	const entries = {
 		main: join(sourceDirectory, 'main.ts'),
+		instrumentation: join(sourceDirectory, 'instrumentation.ts'),
 		cli: join(sourceDirectory, 'cli.ts'),
 		'generate-openapi': join(sourceDirectory, 'generate-openapi.ts'),
 		'migrations/data-source': join(migrationDirectory, 'data-source.ts'),

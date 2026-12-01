@@ -25,6 +25,9 @@ linters:
     - revive
     - staticcheck
   settings:
+    errcheck:
+      check-blank: true
+      check-type-assertions: true
     staticcheck:
       checks:
         - all

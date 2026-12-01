@@ -43,7 +43,7 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 		return common_errors.NewInternalServerError(fmt.Errorf("write to input pipe: %w", err))
 	}
 	if !target.suppressInputEcho {
-		if err := appendTo(target.outputPath(), stdoutMarker+data, 0); err != nil {
+		if err := target.echo(data); err != nil {
 			s.logger.Debug("Failed to echo input to the command log", "error", err)
 		}
 	}
@@ -53,7 +53,7 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 func writeInput(target *command, data string) error {
 	deadline := time.Now().Add(inputReaderWaitTimeout)
 	for {
-		err := appendTo(target.inputPath(), data, syscall.O_NONBLOCK)
+		err := writePipe(target.inputPath(), data)
 		if !errors.Is(err, syscall.ENXIO) || !time.Now().Before(deadline) {
 			return err
 		}
@@ -68,8 +68,8 @@ func writeInput(target *command, data string) error {
 	}
 }
 
-func appendTo(path, data string, extraFlags int) error {
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|extraFlags, inputPipeMode)
+func writePipe(path, data string) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|syscall.O_NONBLOCK, inputPipeMode)
 	if err != nil {
 		return err
 	}

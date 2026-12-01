@@ -20,7 +20,6 @@ export class ControlSnapshotRefreshJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: 'refresh-network-control-snapshots',
-		waitForCompletion: true,
 		maintenanceExempt: true,
 	})
 	refresh(): Promise<void> {

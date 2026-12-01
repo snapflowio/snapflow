@@ -39,7 +39,7 @@ func (download Download) Close() error {
 	return removeErr
 }
 
-func (client *Client) lockDownloads(product Product) (*processlock.Lock, error) {
+func (client *Client) LockDownloads(product Product) (*processlock.Lock, error) {
 	lock, err := processlock.Acquire(client.downloads, string(product)+downloadLockSuffix)
 	if errors.Is(err, processlock.ErrHeld) {
 		return nil, fmt.Errorf("another Snapflow %s update is downloading or applying a release: %w", product, err)

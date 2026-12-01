@@ -10,11 +10,9 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BASIS_POINTS_SCALE } from '../../../common/constants/money.constants';
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -34,17 +32,12 @@ const NONCE_ENCODING = 'hex';
 const QUERY_RESULT_RUN = 'run';
 
 @Injectable()
-export class SpotCheckSchedulerService extends TrackedJobs {
-	protected readonly logger = new Logger(SpotCheckSchedulerService.name);
-
+export class SpotCheckSchedulerService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly settings: SettingsService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async schedule(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const settings = await this.settings.get();

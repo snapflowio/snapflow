@@ -34,7 +34,10 @@ func (frontend *Frontend) proxy(
 	route := selection.route
 	tokenProtocol := access.TokenProtocol(request)
 	access.StripCredentials(request)
-	request.Body = http.MaxBytesReader(writer, request.Body, route.Policy.MaxBodyBytes)
+	controller := http.NewResponseController(writer)
+	guardedBody := &stallGuardedBody{ReadCloser: request.Body, controller: controller}
+	defer guardedBody.release()
+	request.Body = http.MaxBytesReader(writer, guardedBody, route.Policy.MaxBodyBytes)
 	tunnelTransport := &tunnelTransport{
 		route:              route,
 		routes:             compatibleHTTPRoutes(selection.matches, route),
@@ -48,6 +51,7 @@ func (frontend *Frontend) proxy(
 	defer tunnelTransport.finish()
 	responseCounter := &countingResponseWriter{
 		ResponseWriter: writer,
+		controller:     controller,
 		counter:        tunnelTransport.servedCounter,
 	}
 	reverseProxy := &httputil.ReverseProxy{

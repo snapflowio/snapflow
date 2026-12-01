@@ -20,16 +20,21 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-const (
-	secretInjectionTimeout       = 30 * time.Second
-	secretInjectionRetryInterval = 100 * time.Millisecond
-)
+const secretInjectionTimeout = 30 * time.Second
 
-func (b *Backend) injectRuntimeSecretsWithClient(ctx context.Context, metadata state.InstanceMetadata, values map[string]string, client *guestcontrol.Client) error {
+func (b *Backend) injectRuntimeSecretsWithClient(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	process hypervisor.Process,
+	values map[string]string,
+	client *guestcontrol.Client,
+) error {
 	if !metadata.RequiresSecretEnv {
 		if len(values) > 0 {
 			return errors.New("instance does not declare a secret environment")
@@ -39,21 +44,18 @@ func (b *Backend) injectRuntimeSecretsWithClient(ctx context.Context, metadata s
 	if len(values) == 0 {
 		return errors.New("instance requires secret environment values")
 	}
+	if err := (control.ApplySecretsRequest{Values: values}).Validate(); err != nil {
+		return fmt.Errorf("validate instance secret environment: %w", err)
+	}
 	injectionCtx, cancel := context.WithTimeout(ctx, secretInjectionTimeout)
 	defer cancel()
-	ticker := time.NewTicker(secretInjectionRetryInterval)
-	defer ticker.Stop()
-	var lastErr error
-	for {
-		if err := client.ApplySecrets(injectionCtx, values); err == nil {
-			return nil
-		} else {
-			lastErr = err
-		}
-		select {
-		case <-injectionCtx.Done():
-			return fmt.Errorf("inject instance secret environment: %w", errors.Join(injectionCtx.Err(), lastErr))
-		case <-ticker.C:
-		}
+	if err := retryWhileRunning(
+		injectionCtx,
+		process,
+		func() error { return client.ApplySecrets(injectionCtx, values) },
+		retryableGuestError,
+	); err != nil {
+		return fmt.Errorf("inject instance secret environment: %w", err)
 	}
+	return nil
 }

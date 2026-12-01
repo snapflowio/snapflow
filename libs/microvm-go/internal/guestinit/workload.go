@@ -81,36 +81,19 @@ func terminateCommand(children *childReaper, command *exec.Cmd, description stri
 	if command == nil || command.Process == nil {
 		return nil
 	}
-	if err := signalProcessGroup(command.Process.Pid, syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-		return fmt.Errorf("terminate %s: %w", description, err)
-	}
 	waitResult := make(chan error, 1)
 	go func() {
 		exitCode, err := children.wait(command)
-		if err != nil {
-			waitResult <- err
-			return
+		if err == nil {
+			Log("%s exited code=%d", description, exitCode)
 		}
-		Log("%s exited code=%d", description, exitCode)
-		waitResult <- nil
+		waitResult <- err
 	}()
-	timer := time.NewTimer(processTerminationTimeout)
-	defer timer.Stop()
-	select {
-	case err := <-waitResult:
-		if err != nil {
-			return fmt.Errorf("wait for %s shutdown: %w", description, err)
-		}
-		return nil
-	case <-timer.C:
-		if err := signalProcessGroup(command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-			return fmt.Errorf("kill %s after shutdown timeout: %w", description, err)
-		}
-		if err := <-waitResult; err != nil {
-			return fmt.Errorf("wait for forced %s shutdown: %w", description, err)
-		}
-		return fmt.Errorf("%s required forced termination", description)
+	waitErr, err := terminateProcessGroup(command.Process.Pid, waitResult, description)
+	if waitErr != nil {
+		return errors.Join(err, fmt.Errorf("wait for %s shutdown: %w", description, waitErr))
 	}
+	return err
 }
 
 func waitForWorkload(ctx context.Context, children *childReaper, cmd *exec.Cmd) (int, error) {
@@ -136,7 +119,7 @@ func waitForWorkload(ctx context.Context, children *childReaper, cmd *exec.Cmd) 
 				Log("cannot forward unsupported workload signal %v", sig)
 				continue
 			}
-			if err := signalProcessGroup(cmd.Process.Pid, systemSignal); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
+			if err := signalLiveProcessGroup(cmd.Process.Pid, systemSignal); err != nil {
 				Log("forward workload signal %s: %v", sig, err)
 			}
 		case <-ctx.Done():
@@ -151,22 +134,8 @@ type commandWaitResult struct {
 }
 
 func stopWorkloadAfterCancellation(ctx context.Context, command *exec.Cmd, waitResult <-chan commandWaitResult) (int, error) {
-	cause := context.Cause(ctx)
-	if err := signalProcessGroup(command.Process.Pid, syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-		return 0, errors.Join(cause, fmt.Errorf("terminate workload after sandbox control failure: %w", err))
-	}
-	timer := time.NewTimer(processTerminationTimeout)
-	defer timer.Stop()
-	select {
-	case result := <-waitResult:
-		return result.exitCode, errors.Join(cause, result.err)
-	case <-timer.C:
-		if err := signalProcessGroup(command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-			return 0, errors.Join(cause, fmt.Errorf("kill workload after sandbox control failure: %w", err))
-		}
-		result := <-waitResult
-		return result.exitCode, errors.Join(cause, result.err, errors.New("workload required forced termination"))
-	}
+	result, err := terminateProcessGroup(command.Process.Pid, waitResult, "workload")
+	return result.exitCode, errors.Join(context.Cause(ctx), err, result.err)
 }
 
 func reportWorkloadExit(code int, generationID string) {

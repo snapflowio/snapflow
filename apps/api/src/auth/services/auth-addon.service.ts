@@ -8,6 +8,7 @@
  */
 
 import type { IncomingHttpHeaders } from 'node:http';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { parseOrganizationRoles } from '@snapflow/organization-access';
 import { fromNodeHeaders } from 'better-auth/node';
@@ -36,6 +37,7 @@ import {
 	readCredentialHeaders,
 } from '../utils/api-key-header.util';
 import { apiKeyCreator } from '../utils/api-key-metadata.util';
+import { assertGenuineApiKeyRejection } from '../utils/api-key-rejection.util';
 import { hasVerifiedSecondFactor } from '../utils/second-factor.util';
 
 export type AuthSessionPayload = Auth['$Infer']['Session'];
@@ -55,6 +57,7 @@ export class AuthAddonService {
 
 	constructor(
 		@InjectBetterAuth() private readonly auth: Auth,
+		private readonly entityManager: EntityManager,
 		private readonly userService: UserService,
 		private readonly organizations: OrganizationService
 	) {}
@@ -165,7 +168,15 @@ export class AuthAddonService {
 		const result = await this.auth.api.verifyApiKey({
 			body: { key: token, configId: API_KEY_CONFIG_ID.DEFAULT },
 		});
-		if (!result.valid || !result.key) return null;
+		if (!result.valid || !result.key) {
+			await assertGenuineApiKeyRejection(
+				this.entityManager.fork(),
+				token,
+				API_KEY_CONFIG_ID.DEFAULT,
+				result.error?.code
+			);
+			return null;
+		}
 
 		const creatorId = apiKeyCreator(result.key.metadata);
 		const membership = creatorId

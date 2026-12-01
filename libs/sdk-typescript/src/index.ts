@@ -309,6 +309,7 @@ export type {
 } from './types/code-interpreter.js';
 export type { ExecuteResponse } from './types/execute-response.js';
 export * from './types/pty.js';
+export type { AbortOptions } from './utils/async.js';
 export type { IdempotentOperationOptions } from './utils/idempotency.js';
 export { DEFAULT_SANDBOX_TIMEOUT_SECONDS } from './utils/timeout.js';
 export type { Volume, VolumePage } from './volume.js';

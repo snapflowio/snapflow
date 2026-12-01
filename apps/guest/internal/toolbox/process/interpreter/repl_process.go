@@ -20,7 +20,6 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
@@ -83,7 +82,7 @@ func (c *Context) start(ctx context.Context) error {
 }
 
 func ensureWorkerScript() (string, error) {
-	workerPath := filepath.Join(guestspec.StateDirectory, workerScriptName)
+	workerPath := filepath.Join(common.StateDirectory, workerScriptName)
 	if err := atomicfile.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
 		return "", fmt.Errorf("failed to create worker script: %w", err)
 	}

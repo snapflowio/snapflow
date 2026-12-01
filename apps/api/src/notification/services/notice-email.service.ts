@@ -18,6 +18,7 @@ import type { FundingNoticeEvent } from '../../billing/events/funding-notice.eve
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
+import { MicroUsd } from '../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
@@ -52,6 +53,7 @@ import type { AbuseNoticeEvent } from '../events/abuse-notice.event';
 import { HostNoticeEvent } from '../events/host-notice.event';
 import type { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import type { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
+import type { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
 import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import { NotificationEmitter } from '../gateways/notification-emitter.abstract';
 import {
@@ -117,6 +119,35 @@ export class NoticeEmailService {
 					unavailableSince: event.unavailableSince,
 					sandboxes: [first, ...rest],
 				})
+		);
+	}
+
+	@OnAsyncEvent({ event: SandboxNoticeEvents.PRICE_INCREASE })
+	@IsolatedEntityManagerContext()
+	async handleSandboxPriceIncrease(event: SandboxPriceIncreaseNoticeEvent) {
+		const sandbox = await this.entityManager.findOne(
+			Sandbox,
+			{ id: event.sandboxId, organizationId: event.organizationId },
+			{ fields: ['name'] }
+		);
+		if (!sandbox) return;
+		const recipients = await noticeRecipients(
+			this.entityManager,
+			event.organizationId,
+			{ roles: NOTICE_RECIPIENT_ROLES.SANDBOX }
+		);
+		await this.sendToEach(
+			recipients,
+			(recipient) =>
+				this.email.sendPriceIncrease({
+					placementPriceId: event.placementPriceId,
+					recipient,
+					sandboxName: sandbox.name,
+					currentHourlyUsd: MicroUsd.parse(event.currentHourlyMicroUsd).toUsd(),
+					newHourlyUsd: MicroUsd.parse(event.newHourlyMicroUsd).toUsd(),
+					effectiveAt: event.priceIncreaseAt,
+				}),
+			`the price increase of placement price ${event.placementPriceId}`
 		);
 	}
 
@@ -308,23 +339,32 @@ export class NoticeEmailService {
 			event.organizationId,
 			audience
 		);
-		const failures = (
-			await settleSequentially(recipients, (recipient) =>
+		await this.sendToEach(
+			recipients,
+			(recipient) =>
 				this.email.sendNotice({
 					...copy,
 					action: link,
 					category,
 					noticeId: event.noticeId,
 					recipient,
-				})
-			)
-		).flatMap((result) =>
-			result.status === 'rejected' ? [result.reason] : []
+				}),
+			`notice ${event.noticeId}`
+		);
+	}
+
+	private async sendToEach(
+		recipients: readonly string[],
+		send: (recipient: string) => Promise<void>,
+		subject: string
+	): Promise<void> {
+		const failures = (await settleSequentially(recipients, send)).flatMap(
+			(result) => (result.status === 'rejected' ? [result.reason] : [])
 		);
 		if (failures.length > 0) {
 			throw new AggregateError(
 				failures,
-				`Could not email notice ${event.noticeId} to ${failures.length} recipients`
+				`Could not email ${subject} to ${failures.length} recipients`
 			);
 		}
 	}

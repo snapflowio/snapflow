@@ -8,23 +8,26 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
 import Redis from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
-import { millisecondsBetween } from '../../../common/utils/time.util';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/machine.constants';
 import { MachineService } from '../../../machine/services/machine.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import { ARCHIVABLE_STATES } from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
-import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { DONT_SYNC_AGAIN, SandboxAction, SyncState } from './sandbox.action';
+import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
+import {
+	DONT_SYNC_AGAIN,
+	machineSilent,
+	SandboxAction,
+	SyncState,
+} from './sandbox.action';
 
 const ARCHIVE_BACKUP_RETRY_LIMIT = 3;
 const ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES = 12;
@@ -42,7 +45,7 @@ export class SandboxArchiveAction extends SandboxAction {
 		protected readonly machineService: MachineService,
 		protected readonly sandboxRepository: SandboxRepository,
 		@InjectRedis() private readonly redis: Redis,
-		private readonly eventEmitter: EventEmitter2
+		private readonly backupRequests: SandboxBackupRequestService
 	) {
 		super(machineService, sandboxRepository);
 	}
@@ -64,7 +67,10 @@ export class SandboxArchiveAction extends SandboxAction {
 		if (
 			!sandbox.machineId ||
 			sandbox.runtimeLifecycle === null ||
-			(await this.machineSilent(sandbox.machineId))
+			machineSilent(
+				await this.machineService.findOne(sandbox.machineId),
+				MACHINE_HEALTH_STALE_THRESHOLD_MS
+			)
 		) {
 			await this.markArchived(sandbox);
 			return DONT_SYNC_AGAIN;
@@ -77,16 +83,6 @@ export class SandboxArchiveAction extends SandboxAction {
 			);
 		}
 		return DONT_SYNC_AGAIN;
-	}
-
-	private async machineSilent(machineId: string): Promise<boolean> {
-		const machine = await this.machineService.findOne(machineId);
-		return (
-			machine === null ||
-			machine.lastHealthyAt === null ||
-			millisecondsBetween(machine.lastHealthyAt, new Date()) >
-				MACHINE_HEALTH_STALE_THRESHOLD_MS
-		);
 	}
 
 	private async markArchived(sandbox: Sandbox): Promise<void> {
@@ -120,9 +116,14 @@ export class SandboxArchiveAction extends SandboxAction {
 			return;
 		}
 
-		this.eventEmitter.emit(
-			SandboxEvents.BACKUP_CREATED,
-			new SandboxBackupCreatedEvent(sandbox)
-		);
+		try {
+			await this.backupRequests.setBackupPending(sandbox, {
+				replaceCompleted: true,
+			});
+		} catch (error) {
+			this.logger.warn(
+				`Archive backup retry ${attempt} of sandbox ${sandbox.id} failed: ${errorMessage(error)}`
+			);
+		}
 	}
 }

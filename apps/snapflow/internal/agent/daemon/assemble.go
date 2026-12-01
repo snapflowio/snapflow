@@ -49,6 +49,7 @@ type services struct {
 	hostReports     *hostreport.Reporter
 	abuseMonitor    *abuse.Monitor
 	hostSettings    *hostSettingsWatcher
+	updateStatus    updateStatusReporter
 	runtimeIdentity string
 	health          *health.Reporter
 	poller          *jobs.Poller
@@ -114,6 +115,7 @@ func (prepared *services) register(ready *foundation) {
 	prepared.intake.register("sandbox convergence", prepared.convergence)
 	prepared.intake.register("payment vouchers", prepared.settlement)
 	prepared.intake.register("host reports", prepared.hostReports)
+	prepared.intake.register("update status", prepared.updateStatus)
 	prepared.intake.register("abuse monitor", prepared.abuseMonitor)
 	prepared.intake.register("host settings", prepared.hostSettings)
 	prepared.intake.register("job results", prepared.jobResults)

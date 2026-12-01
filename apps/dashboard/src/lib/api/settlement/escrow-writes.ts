@@ -149,7 +149,7 @@ async function fundingDeposit({
 	);
 	const hash = hashes.at(-1);
 	if (!hash) throw new Error('The deposit sent no transaction');
-	return clients.publicClient.getTransactionReceipt({ hash });
+	return clients.publicClient.waitForTransactionReceipt({ hash });
 }
 
 export function escrowDepositMutationOptions() {

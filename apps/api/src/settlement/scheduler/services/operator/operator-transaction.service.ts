@@ -128,6 +128,10 @@ export class OperatorTransactionService {
 			gas: request.gas,
 			blockTag: RELAYER_SIMULATION_BLOCK_TAG,
 		});
+		const chainPending = await this.client.getTransactionCount({
+			address: this.wallet.account.address,
+			blockTag: 'pending',
+		});
 		const { transactionHash, signedTransaction } = await this.entityManager
 			.fork()
 			.transactional(async (manager) => {
@@ -136,7 +140,7 @@ export class OperatorTransactionService {
 					this.wallet.account.address,
 					RELAYER_NONCE_LOCK_NAMESPACE
 				);
-				const nonce = await this.nextNonce(manager);
+				const nonce = await this.nextNonce(manager, chainPending);
 				const signed = await this.wallet.signTransaction({
 					...request,
 					nonce,
@@ -189,21 +193,18 @@ export class OperatorTransactionService {
 		}
 	}
 
-	private async nextNonce(manager: EntityManager): Promise<number> {
-		const [chainPending, latestRecorded] = await Promise.all([
-			this.client.getTransactionCount({
-				address: this.wallet.account.address,
-				blockTag: 'pending',
-			}),
-			manager.findOne(
-				SettlementTransaction,
-				{
-					...configuredEscrow(this.config),
-					status: SettlementTransactionStatus.PENDING,
-				},
-				{ fields: ['nonce'], orderBy: { nonce: 'DESC' } }
-			),
-		]);
+	private async nextNonce(
+		manager: EntityManager,
+		chainPending: number
+	): Promise<number> {
+		const latestRecorded = await manager.findOne(
+			SettlementTransaction,
+			{
+				...configuredEscrow(this.config),
+				status: { $ne: SettlementTransactionStatus.DROPPED },
+			},
+			{ fields: ['nonce'], orderBy: { nonce: 'DESC' } }
+		);
 		if (!latestRecorded) return chainPending;
 		return Math.max(chainPending, latestRecorded.nonce + 1);
 	}

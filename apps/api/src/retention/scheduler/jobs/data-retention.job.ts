@@ -19,7 +19,6 @@ export class DataRetentionJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: DATA_RETENTION.JOB,
-		waitForCompletion: true,
 	})
 	prune(): Promise<void> {
 		return this.retention.prune();

@@ -15,6 +15,8 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
+import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailable.util';
 import {
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
@@ -56,6 +58,9 @@ export abstract class ResourceAccessGuard implements CanActivate {
 		try {
 			return await this.organizationIdOf(request, authContext, context);
 		} catch (error) {
+			if (isTransientDatabaseError(error) || isRedisUnavailableError(error)) {
+				throw error;
+			}
 			if (
 				!(error instanceof NotFoundException) &&
 				!(error instanceof NotFoundError)

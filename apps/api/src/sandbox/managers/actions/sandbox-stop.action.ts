@@ -12,17 +12,41 @@ import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { CONVERGENCE_TIMEOUT_MINUTES } from '../../../machine/constants/machine-desired-state.constants';
+import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
+import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
-import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { DONT_SYNC_AGAIN, SandboxAction, SyncState } from './sandbox.action';
+import {
+	type RuntimeIntentSource,
+	SandboxRepository,
+} from '../../repositories/sandbox.repository';
+import {
+	DONT_SYNC_AGAIN,
+	machineSilent,
+	SandboxAction,
+	SyncState,
+} from './sandbox.action';
 
 const STOPPABLE_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.STARTED,
 	SandboxState.PAUSED,
 ]);
+
+const SILENT_MACHINE_STOP_STATES: ReadonlySet<SandboxState> = new Set([
+	...STOPPABLE_STATES,
+	SandboxState.STOPPING,
+	SandboxState.RESIZING,
+]);
+
+function stoppedIntent(force?: boolean): RuntimeIntentSource {
+	return {
+		lifecycle: SandboxLifecycle.STOPPED,
+		directives: { forceStop: force === true },
+	};
+}
 
 @Injectable()
 export class SandboxStopAction extends SandboxAction {
@@ -41,25 +65,59 @@ export class SandboxStopAction extends SandboxAction {
 		if (sandbox.state === SandboxState.RESTORING) {
 			return this.expireStalledMigration(sandbox);
 		}
-		if (!STOPPABLE_STATES.has(sandbox.state)) {
+		if (!SILENT_MACHINE_STOP_STATES.has(sandbox.state)) {
 			return DONT_SYNC_AGAIN;
 		}
 		const machine = await this.machineService.findOneOrFail(sandbox.machineId);
 		if (machine.state !== MachineState.READY) {
+			await this.settleIfMachineSilent(sandbox, machine, force);
+			return DONT_SYNC_AGAIN;
+		}
+		if (!STOPPABLE_STATES.has(sandbox.state)) {
 			return DONT_SYNC_AGAIN;
 		}
 
 		await this.updateSandboxState(
 			sandbox,
 			{ state: SandboxState.STOPPING },
-			{
-				runtimeIntent: {
-					lifecycle: SandboxLifecycle.STOPPED,
-					directives: { forceStop: force === true },
-				},
-			}
+			{ runtimeIntent: stoppedIntent(force) }
 		);
 		return DONT_SYNC_AGAIN;
+	}
+
+	async settlePause(sandbox: Sandbox): Promise<SyncState> {
+		if (sandbox.state !== SandboxState.PAUSING || !sandbox.machineId) {
+			return DONT_SYNC_AGAIN;
+		}
+		const machine = await this.machineService.findOneOrFail(sandbox.machineId);
+		if (machine.state !== MachineState.READY) {
+			await this.settleIfMachineSilent(sandbox, machine);
+		}
+		return DONT_SYNC_AGAIN;
+	}
+
+	private async settleIfMachineSilent(
+		sandbox: Sandbox,
+		machine: Machine,
+		force?: boolean
+	): Promise<void> {
+		if (!machineSilent(machine, MACHINE_UNAVAILABLE_GRACE_MILLISECONDS)) {
+			return;
+		}
+		this.logger.warn(
+			`Machine ${machine.id} is silent; settling sandbox ${sandbox.id} as stopped without it`
+		);
+		const needsStoppedIntent =
+			STOPPABLE_STATES.has(sandbox.state) ||
+			sandbox.state === SandboxState.PAUSING;
+		await this.updateSandboxState(
+			sandbox,
+			{
+				state: SandboxState.STOPPED,
+				desiredState: SandboxDesiredState.STOPPED,
+			},
+			needsStoppedIntent ? { runtimeIntent: stoppedIntent(force) } : {}
+		);
 	}
 
 	private async expireStalledMigration(sandbox: Sandbox): Promise<SyncState> {

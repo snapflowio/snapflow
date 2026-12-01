@@ -17,6 +17,7 @@ package atomicfile
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -80,6 +81,22 @@ func Commit(paths ...string) error {
 		syncErrors = append(syncErrors, syncFilesystem(filepath.Dir(group[0])))
 	}
 	return errors.Join(syncErrors...)
+}
+
+func SyncTree(root string) error {
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || entry.Type().IsRegular() {
+			return syncPath(path)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return syncPath(filepath.Dir(root))
 }
 
 func syncPath(path string) (returnErr error) {

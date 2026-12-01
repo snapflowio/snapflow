@@ -20,7 +20,6 @@ export class SandboxFundingPolicyJob {
 
 	@ScheduledJob(FUNDING_POLICY.jobSchedule, {
 		name: FUNDING_POLICY.jobName,
-		waitForCompletion: true,
 	})
 	apply(): Promise<void> {
 		return this.sandboxFundingPolicyService.apply();

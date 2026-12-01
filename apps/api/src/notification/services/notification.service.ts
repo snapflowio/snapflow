@@ -8,7 +8,7 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { AuthEvents } from '../../auth/constants/auth-events.constants';
 import type { ApiKeyRevokedEvent } from '../../auth/events/api-key-revoked.event';
@@ -16,13 +16,8 @@ import type { SessionRevokedEvent } from '../../auth/events/session-revoked.even
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { AUTH_CREDENTIAL_TYPES } from '../../common/types/organization-auth-context.types';
-import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { MicroUsd } from '../../common/values/micro-usd.value';
-import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { EmailService } from '../../infra/email/services/email.service';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
-import { Machine } from '../../machine/entities/machine.entity';
 import { MachineCreatedEvent } from '../../machine/events/machine-created.event';
 import { MachineStateUpdatedEvent } from '../../machine/events/machine-state-updated.event';
 import { MachineUnschedulableUpdatedEvent } from '../../machine/events/machine-unschedulable-updated.event';
@@ -30,11 +25,8 @@ import { OrganizationEvents } from '../../organization/constants/organization-ev
 import type { OrganizationAuthorizationChangedEvent } from '../../organization/events/organization-authorization-changed.event';
 import type { OrganizationDeletedEvent } from '../../organization/events/organization-deleted.event';
 import type { OrganizationMembershipChangedEvent } from '../../organization/events/organization-membership-changed.event';
-import { organizationAdminEmails } from '../../organization/queries/organization-admin-emails.query';
 import { SandboxEvents } from '../../sandbox/constants/sandbox-events.constants';
 import { SandboxDto } from '../../sandbox/dto/sandbox.dto';
-import { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { SandboxCreatedEvent } from '../../sandbox/events/sandbox-create.event';
 import { SandboxDesiredStateUpdatedEvent } from '../../sandbox/events/sandbox-desired-state-updated.event';
 import { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
@@ -54,26 +46,20 @@ import { VolumeStateUpdatedEvent } from '../../volume/events/volume-state-update
 import {
 	HostNoticeEvents,
 	MACHINE_NOTICE_GRACE_SECONDS,
-	SANDBOX_NOTICE_BATCH_SECONDS,
 } from '../constants/notice.constants';
 import { NotificationEmitter } from '../gateways/notification-emitter.abstract';
 import { isNoticedMachineState } from '../utils/machine-notice.util';
 import {
 	enqueueMachineNoticeCheck,
-	enqueueSandboxMachineUnavailableCheck,
 	noticeKey,
 } from '../utils/notice-outbox.util';
 
 @Injectable()
 export class NotificationService {
-	private readonly logger = new Logger(NotificationService.name);
-
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly notificationEmitter: NotificationEmitter,
-		private readonly sandboxService: SandboxService,
-		private readonly email: EmailService,
-		private readonly config: TypedConfigService
+		private readonly sandboxService: SandboxService
 	) {}
 
 	get em(): EntityManager {
@@ -141,37 +127,6 @@ export class NotificationService {
 			event.oldState,
 			event.newState
 		);
-		if (event.newState === SandboxState.MACHINE_UNAVAILABLE) {
-			await this.queueMachineUnavailableNotice(event.sandbox.id);
-		}
-	}
-
-	private async queueMachineUnavailableNotice(
-		sandboxId: string
-	): Promise<void> {
-		const sandbox = await this.entityManager.findOne(
-			Sandbox,
-			{ id: sandboxId, state: SandboxState.MACHINE_UNAVAILABLE },
-			{ fields: ['organizationId', 'machineId'] }
-		);
-		if (!sandbox?.machineId) return;
-		const machine = await this.entityManager.findOne(
-			Machine,
-			{ id: sandbox.machineId },
-			{ fields: ['lastHealthyAt', 'createdAt'] }
-		);
-		if (!machine) return;
-		await enqueueSandboxMachineUnavailableCheck(
-			this.entityManager,
-			{
-				organizationId: sandbox.organizationId,
-				machineId: machine.id,
-				unavailableSince: (
-					machine.lastHealthyAt ?? machine.createdAt
-				).toISOString(),
-			},
-			SANDBOX_NOTICE_BATCH_SECONDS
-		);
 	}
 
 	@OnEvent(SandboxEvents.DESIRED_STATE_UPDATED)
@@ -194,27 +149,6 @@ export class NotificationService {
 	) {
 		const dto = await this.currentSandboxDto(event.sandbox.id);
 		this.notificationEmitter.emitSandboxPriceIncreaseScheduled(dto, event);
-		const recipients = await organizationAdminEmails(
-			this.entityManager,
-			event.sandbox.organizationId
-		);
-		await settleSequentially(recipients, (recipient) =>
-			this.email
-				.sendPriceIncrease({
-					placementPriceId: event.placementPriceId,
-					recipient,
-					sandboxName: dto.name,
-					currentHourlyUsd: MicroUsd.parse(event.currentHourlyMicroUsd).toUsd(),
-					newHourlyUsd: MicroUsd.parse(event.newHourlyMicroUsd).toUsd(),
-					effectiveAt: event.priceIncreaseAt,
-				})
-				.catch((error: unknown) =>
-					this.logger.error(
-						`Could not email the price increase of placement price ${event.placementPriceId}`,
-						error
-					)
-				)
-		);
 	}
 
 	@OnEvent(SnapshotEvents.CREATED)

@@ -52,7 +52,6 @@ import {
 	adminCursorPages,
 	adminPageItems,
 	copyId,
-	matchesSearch,
 } from '#lib/features/admin/lib/admin-list.ts';
 import { adminTableError } from '#lib/features/admin/lib/admin-load-error.ts';
 import {
@@ -74,6 +73,7 @@ import type { AdminViewSwitch } from '#lib/features/admin/state/admin-view-param
 import { OpenRowParam } from '#lib/routing/open-row-param.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
 import { countLabel, formatDateTime } from '#lib/utils/format.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import QuotaRequestDecisionModal from './quota-request-decision-modal.svelte';
 
 interface QuotaRequestsViewProps {

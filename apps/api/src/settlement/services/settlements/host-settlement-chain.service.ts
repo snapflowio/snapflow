@@ -13,7 +13,7 @@ import {
 	type PayoutPin,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
-import { type Address, BaseError, type Hex, type PublicClient } from 'viem';
+import type { Address, Hex, PublicClient } from 'viem';
 import { maxBigInt, minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
@@ -23,7 +23,7 @@ import {
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
 	callRevertReason,
-	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../utils/chain-error.util';
 import { claimBatchGasFloor } from '../../utils/settlements/claim-batch-gas.util';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
@@ -93,9 +93,7 @@ export class HostSettlementChainService {
 		try {
 			estimate = await this.client.estimateGas({ account, to, data });
 		} catch (error) {
-			if (!(error instanceof BaseError) || isChainUnreachable(error)) {
-				throw error;
-			}
+			if (!isDefinitiveRevert(error)) throw error;
 			return {
 				gas: null,
 				requiredFee: null,

@@ -55,7 +55,6 @@ type PolicyBinding struct {
 	Namespace      string
 	TransitSandbox string
 	TransitHost    string
-	DNS            string
 	PeerTransits   []string
 	Policy         EgressPolicy
 }

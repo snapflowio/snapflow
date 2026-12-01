@@ -98,6 +98,15 @@ func (h *history) evaluate(sample types.AbuseSample) []apiclient.MachineAbuseFin
 		findings = append(findings, finding(apiclient.AbuseSignalKindMiningPoolDns, apiclient.AbuseSignalSeveritySoft,
 			queries, fmt.Sprintf("%d lookups of mining pool domains were refused", queries)))
 	}
+	if refused := delta(sample.Guard.Resolver.ThrottledQueries, previous.Guard.Resolver.ThrottledQueries); refused >= dnsFloodRefusalsPerWindow {
+		h.streaks[apiclient.AbuseSignalKindDnsFlood]++
+		if h.streaks[apiclient.AbuseSignalKindDnsFlood] >= sustainedWindows {
+			findings = append(findings, finding(apiclient.AbuseSignalKindDnsFlood, apiclient.AbuseSignalSeveritySoft,
+				refused, fmt.Sprintf("%d DNS lookups exceeded the resolver limits", refused)))
+		}
+	} else {
+		delete(h.streaks, apiclient.AbuseSignalKindDnsFlood)
+	}
 	findings = append(findings, scanFindings(sample.Guard.Endpoints, counters)...)
 	findings = append(findings, h.profileFindings(sample, previous)...)
 	return findings

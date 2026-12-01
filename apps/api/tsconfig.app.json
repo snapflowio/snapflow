@@ -12,7 +12,8 @@
 		"experimentalDecorators": true,
 		"emitDecoratorMetadata": true,
 		"jsx": "react-jsx",
-		"target": "ES2023"
+		"target": "ES2023",
+		"lib": ["es2023", "dom", "esnext.temporal"]
 	},
 	"include": ["src/**/*.ts", "src/**/*.tsx"]
 }

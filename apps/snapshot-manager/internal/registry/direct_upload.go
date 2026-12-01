@@ -11,19 +11,13 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/distribution/distribution/v3/registry/auth"
 	"github.com/distribution/distribution/v3/registry/storage/driver/factory"
 	"github.com/distribution/distribution/v3/registry/storage/driver/s3-aws"
-	"github.com/snapflowio/snapshot-manager/internal/access"
 	"github.com/snapflowio/snapshot-manager/internal/directupload"
 	"github.com/snapflowio/snapshot-manager/internal/objectcredential"
 )
 
-func (server *Server) newDirectUploads(ctx context.Context, verifier *access.Verifier) (*directupload.Service, error) {
-	controller, err := auth.GetAccessController(access.Name, access.Parameters(verifier))
-	if err != nil {
-		return nil, fmt.Errorf("create direct upload access controller: %w", err)
-	}
+func (server *Server) newDirectUploads(ctx context.Context) (*directupload.Service, error) {
 	storage := server.distribution.Storage
 	driver, err := factory.Create(ctx, storage.Type(), storage.Parameters())
 	if err != nil {
@@ -41,7 +35,7 @@ func (server *Server) newDirectUploads(ctx context.Context, verifier *access.Ver
 	return directupload.New(directupload.Config{
 		Storage:  objectStorage,
 		Issuer:   issuer,
-		Access:   controller,
+		Access:   server.access,
 		Gate:     server.writes,
 		Endpoint: settings.S3RegionEndpoint,
 		Region:   settings.S3Region,

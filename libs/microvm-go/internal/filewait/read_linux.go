@@ -23,12 +23,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
+	"syscall"
 
-	"golang.org/x/sys/unix"
+	"github.com/fsnotify/fsnotify"
 )
 
-const inotifyBufferSize = 4096
+var errNotificationClosed = errors.New("file notification closed")
 
 func Read(ctx context.Context, path string, validate func([]byte) error) ([]byte, error) {
 	if validate == nil {
@@ -69,13 +69,14 @@ func wait(ctx context.Context, path string, check func() (bool, error)) (returnE
 	if strings.TrimSpace(path) == "" {
 		return errors.New("file wait path is required")
 	}
-	watcher, err := newFileWatcher(ctx)
+	notifier, err := fsnotify.NewWatcher()
 	if err != nil {
-		return err
+		return fmt.Errorf("initialize file notification: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, watcher.close())
+		returnErr = errors.Join(returnErr, notifier.Close())
 	}()
+	watcher := &fileWatcher{notifier: notifier}
 	for {
 		ready, checkErr := check()
 		if checkErr != nil || ready {
@@ -90,6 +91,11 @@ func wait(ctx context.Context, path string, check func() (bool, error)) (returnE
 	}
 }
 
+type fileWatcher struct {
+	notifier  *fsnotify.Watcher
+	directory string
+}
+
 func (watcher *fileWatcher) awaitChange(ctx context.Context, path string) error {
 	directory, err := nearestExistingDirectory(filepath.Dir(path))
 	if err != nil {
@@ -102,103 +108,48 @@ func (watcher *fileWatcher) awaitChange(ctx context.Context, path string) error 
 	return watcher.await(ctx)
 }
 
-type fileWatcher struct {
-	notify        int
-	cancelPipe    [2]int
-	directory     string
-	descriptor    int
-	pollFDs       []unix.PollFd
-	buffer        []byte
-	done          chan struct{}
-	cancelResults chan error
-	cancelWait    sync.WaitGroup
-}
-
-func newFileWatcher(ctx context.Context) (*fileWatcher, error) {
-	notify, err := unix.InotifyInit1(unix.IN_CLOEXEC)
-	if err != nil {
-		return nil, fmt.Errorf("initialize file notification: %w", err)
-	}
-	watcher := &fileWatcher{
-		notify:        notify,
-		descriptor:    -1,
-		buffer:        make([]byte, inotifyBufferSize),
-		done:          make(chan struct{}),
-		cancelResults: make(chan error, 1),
-	}
-	if err := unix.Pipe2(watcher.cancelPipe[:], unix.O_CLOEXEC|unix.O_NONBLOCK); err != nil {
-		return nil, errors.Join(fmt.Errorf("create file wait cancellation pipe: %w", err), unix.Close(notify))
-	}
-	watcher.pollFDs = []unix.PollFd{
-		{Fd: int32(notify), Events: unix.POLLIN},
-		{Fd: int32(watcher.cancelPipe[0]), Events: unix.POLLIN},
-	}
-	watcher.cancelWait.Go(func() { watcher.signalCancellation(ctx) })
-	return watcher, nil
-}
-
-func (watcher *fileWatcher) signalCancellation(ctx context.Context) {
-	select {
-	case <-ctx.Done():
-		written, err := unix.Write(watcher.cancelPipe[1], []byte{1})
-		switch {
-		case err != nil:
-			watcher.cancelResults <- fmt.Errorf("signal file wait cancellation: %w", err)
-		case written != 1:
-			watcher.cancelResults <- fmt.Errorf("signal file wait cancellation: wrote %d bytes", written)
-		default:
-			watcher.cancelResults <- nil
-		}
-	case <-watcher.done:
-	}
-}
-
-func (watcher *fileWatcher) close() error {
-	close(watcher.done)
-	watcher.cancelWait.Wait()
-	return errors.Join(
-		unix.Close(watcher.cancelPipe[0]),
-		unix.Close(watcher.cancelPipe[1]),
-		unix.Close(watcher.notify),
-	)
-}
-
 func (watcher *fileWatcher) watch(directory string) (bool, error) {
 	if directory == watcher.directory {
 		return false, nil
 	}
-	if watcher.descriptor >= 0 {
-		if _, err := unix.InotifyRmWatch(watcher.notify, uint32(watcher.descriptor)); err != nil && !errors.Is(err, unix.EINVAL) {
+	if watcher.directory != "" {
+		if err := watcher.notifier.Remove(watcher.directory); err != nil && !errors.Is(err, fsnotify.ErrNonExistentWatch) && !errors.Is(err, syscall.EINVAL) {
 			return false, fmt.Errorf("replace file notification watch for %s: %w", watcher.directory, err)
 		}
 	}
-	descriptor, err := unix.InotifyAddWatch(watcher.notify, directory, unix.IN_ATTRIB|unix.IN_CLOSE_WRITE|unix.IN_CREATE|unix.IN_MOVED_TO)
-	if err != nil {
+	watcher.directory = ""
+	err := watcher.notifier.Add(directory)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
 		return false, fmt.Errorf("watch %s: %w", directory, err)
+	default:
+		watcher.directory = directory
 	}
-	watcher.descriptor = descriptor
-	watcher.directory = directory
 	return true, nil
 }
 
 func (watcher *fileWatcher) await(ctx context.Context) error {
-	eventCount, err := unix.Poll(watcher.pollFDs, -1)
-	if errors.Is(err, unix.EINTR) || (err == nil && eventCount == 0) {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case event, open := <-watcher.notifier.Events:
+		if !open {
+			return errNotificationClosed
+		}
+		if event.Name == watcher.directory && event.Has(fsnotify.Remove|fsnotify.Rename) {
+			watcher.directory = ""
+		}
 		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("poll file notification: %w", err)
-	}
-	if watcher.pollFDs[1].Revents&unix.POLLIN != 0 {
-		return errors.Join(ctx.Err(), <-watcher.cancelResults)
-	}
-	if watcher.pollFDs[0].Revents&unix.POLLIN == 0 {
-		return nil
-	}
-	if _, err := unix.Read(watcher.notify, watcher.buffer); err != nil && !errors.Is(err, unix.EAGAIN) && !errors.Is(err, unix.EINTR) {
+	case err, open := <-watcher.notifier.Errors:
+		if !open {
+			return errNotificationClosed
+		}
+		if errors.Is(err, fsnotify.ErrEventOverflow) {
+			return nil
+		}
 		return fmt.Errorf("read file notification: %w", err)
 	}
-	return nil
 }
 
 func nearestExistingDirectory(path string) (string, error) {

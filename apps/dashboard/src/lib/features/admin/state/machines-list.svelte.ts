@@ -29,11 +29,7 @@ import {
 	adminFilter,
 	adminFilterOptions,
 } from '#lib/features/admin/lib/admin-filters.ts';
-import {
-	copyId,
-	matchesFilter,
-	matchesSearch,
-} from '#lib/features/admin/lib/admin-list.ts';
+import { copyId, matchesFilter } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	MACHINE_FILTER_KEYS,
 	MACHINE_SCHEDULING_LABELS,
@@ -54,6 +50,7 @@ import {
 	machineSchedulingActionLabel,
 } from '#lib/features/machines/lib/machine-format.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 export class AdminMachinesList {
 	readonly #params = new SearchParams(machinesSearchSchema);

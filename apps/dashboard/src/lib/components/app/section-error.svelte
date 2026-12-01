@@ -24,8 +24,7 @@ interface SectionErrorProps {
 	details?: string;
 	backHref?: string;
 	backLabel?: string;
-	retrying?: boolean;
-	onRetry?: () => void;
+	onRetry?: () => Promise<unknown>;
 	actions?: Snippet;
 	class?: ClassValue;
 }
@@ -35,11 +34,21 @@ let {
 	details,
 	backHref,
 	backLabel,
-	retrying = false,
 	onRetry,
 	actions: extraActions,
 	class: className,
 }: SectionErrorProps = $props();
+
+let retrying = $state(false);
+
+async function retry(run: () => Promise<unknown>): Promise<void> {
+	retrying = true;
+	try {
+		await run();
+	} finally {
+		retrying = false;
+	}
+}
 </script>
 
 <div class="flex h-full flex-1 flex-col items-center justify-center">
@@ -56,7 +65,11 @@ let {
 			{/if}
 			{@render extraActions?.()}
 			{#if onRetry}
-				<Chip variant="secondary" loading={retrying} onclick={onRetry}>
+				<Chip
+					variant="secondary"
+					loading={retrying}
+					onclick={() => void retry(onRetry)}
+				>
 					Try again
 				</Chip>
 			{/if}

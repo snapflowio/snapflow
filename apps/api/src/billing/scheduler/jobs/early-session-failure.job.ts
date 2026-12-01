@@ -18,7 +18,6 @@ export class EarlySessionFailureJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'detect-early-session-failures',
-		waitForCompletion: true,
 	})
 	detect(): Promise<void> {
 		return this.earlyFailures.detectOpen();

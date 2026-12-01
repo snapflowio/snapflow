@@ -61,9 +61,8 @@ export class SecretsList {
 		activeSort(this.#params.current.sort, this.#params.current.dir)
 	);
 	readonly secrets: readonly SecretDto[] = $derived.by(() => {
-		const query = this.search.value.trim().toLowerCase();
 		const filtered = (this.secretsQuery.data ?? []).filter((secret) =>
-			matchesSecret(secret, query)
+			matchesSecret(secret, this.search.value)
 		);
 		return sortRows(filtered, this.#sort, SECRET_SORT_ACCESSORS);
 	});

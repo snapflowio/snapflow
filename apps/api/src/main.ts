@@ -31,7 +31,7 @@ import { corsOptions } from './http/cors-options.config';
 import { createOpenApiDocument } from './http/openapi.config';
 import { trustedProxyChain } from './http/trusted-proxy.config';
 import { assertDatabaseSchemaReady } from './infra/database/utils/database-schema-readiness.util';
-import { startTelemetry, stopTelemetry } from './telemetry';
+import { startTelemetry } from './telemetry';
 
 const PROCESS_FAILURE_EXIT_CODE = 1;
 const AUTH_HANDLER_ROUTE = `${AUTH_BASE_PATH}/*splat`;
@@ -143,11 +143,3 @@ process.on('uncaughtException', (error: Error) =>
 );
 
 bootstrap().catch((error: unknown) => failFast('API bootstrap failed', error));
-
-process.once('SIGTERM', () => {
-	stopTelemetry().catch((error: unknown) => {
-		processLogger.error(
-			`OpenTelemetry shutdown failed: ${describeError(error)}`
-		);
-	});
-});

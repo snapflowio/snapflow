@@ -35,6 +35,7 @@ import {
 	WEBHOOK_RETRY_DELAYS_SECONDS,
 	WEBHOOK_RETRY_JITTER_RATIO,
 	WEBHOOK_SUCCESS_STATUS,
+	WEBHOOK_UNSTORABLE_CHARACTER,
 	WEBHOOK_USER_AGENT,
 } from '../constants/webhook.constants';
 import { WebhookDelivery } from '../entities/webhook-delivery.entity';
@@ -59,6 +60,10 @@ interface AttemptOutcome {
 	responseBody: string | null;
 	error: string | null;
 	durationMilliseconds: number;
+}
+
+function storableText(text: string): string {
+	return text.replaceAll(WEBHOOK_UNSTORABLE_CHARACTER, '');
 }
 
 function isSuccessStatus(status: number): boolean {
@@ -151,6 +156,7 @@ export class WebhookDispatcherService implements OnApplicationShutdown {
 				deliveryId,
 				lockId,
 				backoffSeconds: WEBHOOK_DISPATCH.failureBackoffSeconds,
+				maximumAttempts: WEBHOOK_MAXIMUM_SCHEDULED_ATTEMPTS,
 			});
 		}
 	}
@@ -191,7 +197,7 @@ export class WebhookDispatcherService implements OnApplicationShutdown {
 			return {
 				succeeded: isSuccessStatus(response.status),
 				responseStatus: response.status,
-				responseBody: response.body,
+				responseBody: storableText(response.body),
 				error: null,
 				durationMilliseconds: Math.round(performance.now() - startedAt),
 			};
@@ -200,7 +206,10 @@ export class WebhookDispatcherService implements OnApplicationShutdown {
 				succeeded: false,
 				responseStatus: null,
 				responseBody: null,
-				error: errorMessage(error).slice(0, WEBHOOK_LIMITS.ERROR_MAX_LENGTH),
+				error: storableText(errorMessage(error)).slice(
+					0,
+					WEBHOOK_LIMITS.ERROR_MAX_LENGTH
+				),
 				durationMilliseconds: Math.round(performance.now() - startedAt),
 			};
 		}

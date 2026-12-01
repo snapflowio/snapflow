@@ -36,6 +36,7 @@ import {
 import {
 	contractRevertReason,
 	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { accountBlocked } from '../../../utils/escrow/account-block.util';
 import { microUsd } from '../../../utils/escrow/escrow-amount.util';
@@ -136,7 +137,7 @@ export class AutoTopUpKeeperService {
 		try {
 			return await this.sendPriced(settings, walletAddress, limits, now);
 		} catch (error) {
-			if (isChainUnreachable(error)) throw error;
+			if (!isDefinitiveRevert(error)) throw error;
 			return contractRevertReason(error);
 		}
 	}

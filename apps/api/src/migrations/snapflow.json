@@ -34471,6 +34471,18 @@
           "unique": false
         },
         {
+          "columnNames": [
+            "chainId",
+            "contractAddress",
+            "nonce"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_settlement_transaction_nonce",
+          "primary": false,
+          "unique": false
+        },
+        {
           "columnNames": [],
           "composite": false,
           "constraint": false,

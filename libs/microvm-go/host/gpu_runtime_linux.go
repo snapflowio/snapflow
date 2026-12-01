@@ -16,7 +16,11 @@
 
 package host
 
-import "fmt"
+import (
+	"fmt"
+	"log/slog"
+	"slices"
+)
 
 func PassthroughGPUCount(info HostGPUInfo) (int, error) {
 	if len(info.Devices) == 0 {
@@ -27,4 +31,39 @@ func PassthroughGPUCount(info HostGPUInfo) (int, error) {
 		return 0, fmt.Errorf("discover passthrough GPUs: %w", err)
 	}
 	return passthroughCapableCount(info, discovered), nil
+}
+
+func IncludeLeasedGPUs(info HostGPUInfo, leased []HostGPUDevice) HostGPUInfo {
+	known := make(map[string]struct{}, len(info.Devices)+len(leased))
+	for _, device := range info.Devices {
+		known[normalizePCIBusID(device.PCIAddress)] = struct{}{}
+	}
+	devices := slices.Clone(info.Devices)
+	for _, lease := range leased {
+		address := normalizePCIBusID(lease.PCIAddress)
+		if _, seen := known[address]; seen {
+			continue
+		}
+		if !PCIAddressPattern.MatchString(address) {
+			slog.Warn("a GPU lease names an invalid PCI address", "pci_address", lease.PCIAddress)
+			continue
+		}
+		device, err := readGPUDevice(address)
+		if err != nil || !isGPUDevice(device) {
+			slog.Warn("a leased GPU is no longer a GPU on this host", "pci_address", address, "error", err)
+			continue
+		}
+		known[address] = struct{}{}
+		devices = append(devices, HostGPUDevice{
+			Index:      len(devices),
+			PCIAddress: address,
+			Name:       normalizeGPUName(device.VendorName + " " + lease.Model),
+			Vendor:     device.VendorName,
+			Model:      lease.Model,
+		})
+	}
+	if len(devices) == len(info.Devices) {
+		return info
+	}
+	return summarizeGPUs(devices)
 }

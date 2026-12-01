@@ -61,6 +61,7 @@ type warmBuilder struct {
 	client    *client.Client
 	ready     chan struct{}
 	startErr  error
+	started   bool
 	active    int
 	lastUsed  time.Time
 	phases    BuilderPhases
@@ -106,7 +107,7 @@ func (pool *builderPool) acquire(ctx context.Context, tenant string, daemonConfi
 	pool.mu.Lock()
 	if existing, found := pool.builders[key]; found {
 		if !bytes.Equal(existing.config, daemonConfig) {
-			if existing.active > 0 {
+			if existing.active > 0 || !existing.started {
 				pool.mu.Unlock()
 				return builderLease{}, errBuilderReconfiguring
 			}
@@ -130,17 +131,39 @@ func (pool *builderPool) acquire(ctx context.Context, tenant string, daemonConfi
 	if evicted != nil {
 		pool.stop(ctx, evicted)
 	}
-	if err := pool.start(ctx, builder); err != nil {
-		builder.startErr = &builderStartError{err: err, logs: pool.machine.BuilderLogs(builder.id)}
-		pool.mu.Lock()
-		delete(pool.builders, key)
-		pool.mu.Unlock()
-		close(builder.ready)
-		pool.stop(ctx, builder)
-		return builderLease{}, builder.startErr
+	go pool.startShared(context.WithoutCancel(ctx), builder)
+	lease, err := pool.awaitReady(ctx, builder)
+	lease.cold = err == nil
+	return lease, err
+}
+
+func (pool *builderPool) startShared(ctx context.Context, builder *warmBuilder) {
+	err := pool.start(ctx, builder)
+	var startErr error
+	if err != nil {
+		startErr = &builderStartError{err: err, logs: pool.machine.BuilderLogs(builder.id)}
 	}
+	pool.mu.Lock()
+	builder.startErr = startErr
+	builder.started = true
+	pooled := pool.builders[builder.key] == builder
+	discard := startErr != nil || (!pooled && builder.active == 0)
+	if discard && pooled {
+		delete(pool.builders, builder.key)
+	}
+	idle := !discard && pooled && builder.active == 0
+	if idle {
+		builder.lastUsed = pool.now()
+	}
+	pool.mu.Unlock()
 	close(builder.ready)
-	return builderLease{pool: pool, builder: builder, cold: true}, nil
+	if discard {
+		pool.stop(ctx, builder)
+		return
+	}
+	if idle {
+		pool.markIdle(ctx, builder)
+	}
 }
 
 func (pool *builderPool) awaitReady(ctx context.Context, builder *warmBuilder) (builderLease, error) {
@@ -162,7 +185,7 @@ func (pool *builderPool) evictLeastRecentlyUsedLocked() *warmBuilder {
 	}
 	var oldest *warmBuilder
 	for _, candidate := range pool.builders {
-		if candidate.active > 0 {
+		if candidate.active > 0 || !candidate.started {
 			continue
 		}
 		if oldest == nil || candidate.lastUsed.Before(oldest.lastUsed) {
@@ -267,15 +290,19 @@ func (pool *builderPool) release(ctx context.Context, builder *warmBuilder, heal
 	if discard {
 		delete(pool.builders, builder.key)
 	}
-	idle := pooled && !discard && builder.active == 0 && builder.startErr == nil
+	idle := pooled && !discard && builder.active == 0 && builder.started && builder.startErr == nil
 	pool.mu.Unlock()
 	if discard {
 		pool.stop(ctx, builder)
 	}
 	if idle {
-		reclaimContext := context.WithoutCancel(ctx)
-		pool.machine.MarkBuilderIdle(builder.id, func() { go pool.reclaim(reclaimContext, builder) })
+		pool.markIdle(ctx, builder)
 	}
+}
+
+func (pool *builderPool) markIdle(ctx context.Context, builder *warmBuilder) {
+	reclaimContext := context.WithoutCancel(ctx)
+	pool.machine.MarkBuilderIdle(builder.id, func() { go pool.reclaim(reclaimContext, builder) })
 }
 
 func (pool *builderPool) reclaim(ctx context.Context, builder *warmBuilder) {

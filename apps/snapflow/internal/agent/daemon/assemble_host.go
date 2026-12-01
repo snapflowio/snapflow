@@ -18,4 +18,5 @@ func (daemon *Daemon) prepareHostSettings(ready *foundation, prepared *services)
 	})
 	prepared.abuseMonitor = abuse.NewMonitor(prepared.runtime, prepared.localRuntimes, daemon.client)
 	prepared.hostSettings = &hostSettingsWatcher{daemon: daemon, settings: prepared.desiredState.HostSettings}
+	prepared.updateStatus = updateStatusReporter{daemon: daemon}
 }

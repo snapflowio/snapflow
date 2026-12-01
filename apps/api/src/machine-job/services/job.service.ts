@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { setTimeout as sleep } from 'node:timers/promises';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
@@ -24,10 +23,7 @@ import {
 } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineJobNotificationService } from '../../machine/services/machine-job-notification.service';
-import {
-	JOB_COMPLETION_POLL_INTERVAL_MS,
-	JOB_SUPERSEDED_MESSAGE,
-} from '../constants/job-execution.constants';
+import { JOB_SUPERSEDED_MESSAGE } from '../constants/job-execution.constants';
 import { JobStatus, JobType } from '../dto/job.dto';
 import { ResourceTypeForJobType } from '../dto/job-type-map.dto';
 import { Job } from '../entities/job.entity';
@@ -95,9 +91,13 @@ export class JobService {
 			if (manager) {
 				await insert(manager);
 			} else {
-				await this.entityManager.transactional(insert, {
-					propagation: TransactionPropagation.REQUIRED,
-				});
+				await this.entityManager.transactional(
+					async (entityManager) => {
+						await insert(entityManager);
+						await entityManager.flush();
+					},
+					{ propagation: TransactionPropagation.REQUIRED }
+				);
 			}
 
 			const contextInfo = resourceId ? `${resourceType} ${resourceId}` : 'N/A';
@@ -174,35 +174,5 @@ export class JobService {
 			);
 			return null;
 		}
-	}
-
-	async waitJobCompletion(
-		jobId: string,
-		waitTimeout: number
-	): Promise<Job | null> {
-		const startTime = Date.now();
-		const endTime = startTime + waitTimeout;
-
-		while (Date.now() < endTime) {
-			const job = await this.entityManager.findOne(
-				Job,
-				{ id: jobId },
-				{ refresh: true }
-			);
-			if (!job) {
-				return null;
-			}
-
-			if (
-				job.status === JobStatus.COMPLETED ||
-				job.status === JobStatus.FAILED
-			) {
-				return job;
-			}
-
-			await sleep(JOB_COMPLETION_POLL_INTERVAL_MS);
-		}
-
-		throw new Error(`Job ${jobId} timed out after ${waitTimeout}ms`);
 	}
 }

@@ -18,7 +18,6 @@ export class WebhookDispatchJob {
 
 	@ScheduledJob(WEBHOOK_DISPATCH.pollExpression, {
 		name: WEBHOOK_DISPATCH.jobName,
-		waitForCompletion: true,
 	})
 	dispatch(): Promise<void> {
 		return this.dispatcher.dispatch();

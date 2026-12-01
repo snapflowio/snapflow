@@ -78,6 +78,16 @@ groups:
         annotations:
           summary: "Scheduled job {{ $labels.job_name }} fails often"
           description: "{{ $value | humanizePercentage }} of {{ $labels.job_name }} runs failed in the last hour."
+      - alert: SnapflowScheduledJobStalled
+        expr: |
+          max by (job_name) (snapflow_scheduled_job_in_flight_age{namespace="snapflow"})
+            > on (job_name) max by (job_name) (snapflow_scheduled_job_stall_after{namespace="snapflow"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Scheduled job {{ $labels.job_name }} has been running far longer than its schedule"
+          description: "A {{ $labels.job_name }} run has been in flight for {{ $value | humanizeDuration }}, longer than its stall threshold. Cron skips every later tick and the run keeps renewing its lock, so no other pod takes over. Check the worker logs and the job's outbound calls, then restart the stuck pod."
       - alert: SnapflowEmailDeliveryFailing
         expr: |
           sum by (email_category) (increase(snapflow_email_sends_total{namespace="snapflow", outcome="failure"}[30m])) > 0

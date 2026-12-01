@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -169,7 +170,11 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 	if err != nil {
 		return directBlobStatus{}, retry.Permanent(fmt.Errorf("create registry upload request: %w", err))
 	}
-	request.SetBasicAuth(c.registry.Username, c.registry.Password)
+	credentials, err := authn.Authorization(requestCtx, registryAuthenticator(c.registry))
+	if err != nil {
+		return directBlobStatus{}, retry.Permanent(fmt.Errorf("resolve registry credentials: %w", err))
+	}
+	request.SetBasicAuth(credentials.Username, credentials.Password)
 	if payload != nil {
 		request.Header.Set(headerContentType, directBlobJSONType)
 	}

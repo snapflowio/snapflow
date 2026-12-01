@@ -47,6 +47,7 @@ export const AbuseNoticeEvents = {
 
 export const SandboxNoticeEvents = {
 	MACHINE_UNAVAILABLE_CHECK: 'sandbox.notice.machine-unavailable-check',
+	PRICE_INCREASE: 'sandbox.notice.price-increase',
 } as const;
 
 export const WebhookNoticeEvents = {

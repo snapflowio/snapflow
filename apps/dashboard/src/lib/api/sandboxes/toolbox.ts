@@ -13,14 +13,17 @@ import {
 	createClient,
 	createConfig,
 } from '@snapflow/toolbox-api-client/client';
+import type { Fetcher } from '#lib/api/admin/mfa-fetch.ts';
 import {
-	fetchWithTimeout,
 	isRetryableStatus,
+	TIMEOUT_ERROR_NAME,
 	toSnapflowError,
 } from '#lib/api/client/api-client.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
+const TOOLBOX_STALL_MILLISECONDS = 60_000;
+const TOOLBOX_STALL_MESSAGE = 'The sandbox stopped sending data.';
 
 export interface SandboxToolboxClient {
 	client: Client;
@@ -32,12 +35,46 @@ export interface SandboxToolboxClientArgs {
 	sandbox: Sandbox;
 }
 
+function abortWhenStalled(
+	response: Response,
+	controller: AbortController
+): Response {
+	if (!response.body) return response;
+	const abort = () =>
+		controller.abort(
+			new DOMException(TOOLBOX_STALL_MESSAGE, TIMEOUT_ERROR_NAME)
+		);
+	let stall = setTimeout(abort, TOOLBOX_STALL_MILLISECONDS);
+	const body = response.body.pipeThrough(
+		new TransformStream<Uint8Array, Uint8Array>({
+			transform(chunk, stream) {
+				clearTimeout(stall);
+				stall = setTimeout(abort, TOOLBOX_STALL_MILLISECONDS);
+				stream.enqueue(chunk);
+			},
+			flush() {
+				clearTimeout(stall);
+			},
+		})
+	);
+	return new Response(body, response);
+}
+
+const fetchUntilStalled: Fetcher = async (input, init) => {
+	const request = new Request(input, init);
+	const stall = new AbortController();
+	const response = await fetch(request, {
+		signal: AbortSignal.any([request.signal, stall.signal]),
+	});
+	return abortWhenStalled(response, stall);
+};
+
 export function createToolboxClient(origin: string): Client {
 	const client = createClient(
 		createConfig({
 			baseUrl: origin,
 			credentials: 'include',
-			fetch: fetchWithTimeout,
+			fetch: fetchUntilStalled,
 			throwOnError: true,
 		})
 	);

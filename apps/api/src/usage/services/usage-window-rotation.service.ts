@@ -17,8 +17,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BILLING_POLICY } from '../../billing/constants/billing-policy.constants';
 import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
@@ -34,18 +32,15 @@ import { UsageLockService } from './usage-lock.service';
 import { UsagePeriodService } from './usage-period.service';
 
 @Injectable()
-export class UsageWindowRotationService extends TrackedJobs {
-	protected readonly logger = new Logger(UsageWindowRotationService.name);
+export class UsageWindowRotationService {
+	private readonly logger = new Logger(UsageWindowRotationService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly locks: UsageLockService,
 		private readonly periods: UsagePeriodService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	@LogExecution(USAGE_JOB.WINDOW_ROTATION)
 	async closeAndReopenUsagePeriods(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>

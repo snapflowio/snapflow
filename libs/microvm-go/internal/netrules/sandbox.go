@@ -53,9 +53,10 @@ func Counters() []string {
 var ErrInvalidSandbox = errors.New("invalid sandbox network rules")
 
 type Policy struct {
-	BlockAll   bool
-	Allowed    []netip.Prefix
-	Restricted bool
+	BlockAll      bool
+	Allowed       []netip.Prefix
+	Restricted    bool
+	ResetResolved bool
 }
 
 type Sandbox struct {
@@ -133,6 +134,7 @@ func addFilterRules(batch *rulesetBatch, sandbox Sandbox) {
 		batch.addObject(&nftables.CounterObj{Table: table, Name: name})
 	}
 	addGuardSets(batch, table, addressElements(sandbox.PoolAddresses), addressElements(sandbox.Resolvers))
+	addResolvedAllowedSet(batch, table, sandbox.Policy.ResetResolved)
 	dropPolicy := nftables.ChainPolicyDrop
 	acceptPolicy := nftables.ChainPolicyAccept
 	filter := func(name string, hook *nftables.ChainHook, policy *nftables.ChainPolicy) *nftables.Chain {
@@ -209,6 +211,9 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	}
 	for _, prefix := range sandbox.Policy.Allowed {
 		batch.addRule(rule(table, chain, addressMatch(ipv4DestinationOffset, prefix, expr.CmpOpEq), egress))
+	}
+	if sandbox.Policy.Restricted {
+		batch.addRule(rule(table, chain, resolvedAllowedMatch(), egress))
 	}
 	if !sandbox.Policy.Restricted && len(sandbox.Policy.Allowed) == 0 {
 		batch.addRule(rule(table, chain, egress))

@@ -109,19 +109,11 @@ export class Snapflow {
 
 	public async create(
 		params?: CreateSandboxFromSnapshotParams,
-		options?: IdempotentOperationOptions & {
-			timeout?: number;
-			signal?: AbortSignal;
-		}
+		options?: Omit<CreateSandboxOptions, 'onSnapshotCreateLogs'>
 	): Promise<Sandbox>;
 	public async create(
 		params: CreateSandboxFromImageParams,
-		options?: {
-			idempotencyKey?: string;
-			onSnapshotCreateLogs?: (chunk: string) => void;
-			timeout?: number;
-			signal?: AbortSignal;
-		}
+		options?: CreateSandboxOptions
 	): Promise<Sandbox>;
 	public async create(
 		requested: CreateSandboxParams = {},

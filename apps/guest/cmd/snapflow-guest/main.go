@@ -15,10 +15,12 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/logging"
 	"github.com/snapflowio/guest/cmd/snapflow-guest/config"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/git"
 	"github.com/snapflowio/guest/internal/lifecycle"
 	"github.com/snapflowio/guest/internal/session"
@@ -39,6 +41,19 @@ const (
 	stateDirectoryMode     = 0o755
 	entrypointCommand      = "entrypoint"
 	entrypointLogsCommand  = "logs"
+)
+
+const (
+	logFilePath   = "/tmp/snapflow-guest.log"
+	logMaxSizeMB  = 100
+	logMaxBackups = 5
+	logMaxAgeDays = 14
+	logCompress   = true
+)
+
+const (
+	terminationCheckInterval = 100 * time.Millisecond
+	terminationGracePeriod   = 5 * time.Second
 )
 
 type component struct {
@@ -75,8 +90,8 @@ func run() int {
 	if len(args) == 2 && args[0] == entrypointCommand && args[1] == entrypointLogsCommand {
 		return printEntrypointLogs(ctx, logger)
 	}
-	if err := os.MkdirAll(guestspec.StateDirectory, stateDirectoryMode); err != nil {
-		logger.Error("Failed to prepare the state directory", "path", guestspec.StateDirectory, "error", err)
+	if err := os.MkdirAll(common.StateDirectory, stateDirectoryMode); err != nil {
+		logger.Error("Failed to prepare the state directory", "path", common.StateDirectory, "error", err)
 		return exitConfigurationError
 	}
 
@@ -86,20 +101,20 @@ func run() int {
 		return exitConfigurationError
 	}
 	logWriter := &lumberjack.Logger{
-		Filename:   guestspec.LogFilePath,
-		MaxSize:    guestspec.LogMaxSizeMB,
-		MaxAge:     guestspec.LogMaxAgeDays,
-		MaxBackups: guestspec.LogMaxBackups,
+		Filename:   logFilePath,
+		MaxSize:    logMaxSizeMB,
+		MaxAge:     logMaxAgeDays,
+		MaxBackups: logMaxBackups,
 		LocalTime:  true,
-		Compress:   guestspec.LogCompress,
+		Compress:   logCompress,
 	}
 	defer func() {
 		if err := logWriter.Close(); err != nil {
-			logger.Error("Failed to close daemon log file", "path", guestspec.LogFilePath, "error", err)
+			logger.Error("Failed to close daemon log file", "path", logFilePath, "error", err)
 		}
 	}()
 	fileHandler := logging.NewHandler(logging.Options{Writer: logWriter, Level: logging.BuildLevel, NoColor: true})
-	logger = slog.New(logging.NewMultiHandler(consoleHandler, fileHandler))
+	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
 	slog.SetDefault(logger)
 	git.ConfigureTransport()
 
@@ -130,9 +145,9 @@ func serve(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
 	sessions := session.New(session.Config{
-		ConfigDir:                guestspec.StateDirectory,
-		TerminationGracePeriod:   guestspec.TerminationGracePeriod,
-		TerminationCheckInterval: guestspec.TerminationCheckInterval,
+		ConfigDir:                common.StateDirectory,
+		TerminationGracePeriod:   terminationGracePeriod,
+		TerminationCheckInterval: terminationCheckInterval,
 	}, session.Dependencies{Logger: logger})
 	if err := sessions.Prepare(); err != nil {
 		return err

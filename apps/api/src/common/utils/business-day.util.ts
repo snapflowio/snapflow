@@ -13,93 +13,89 @@ import {
 	US_FEDERAL_HOLIDAYS,
 	Weekday,
 } from '../constants/business-day.constants';
-import { addDays } from './time.util';
 
 type Holiday = (typeof US_FEDERAL_HOLIDAYS)[number];
 
-const DATE_PARTS_LOCALE = 'en-CA';
 const FIRST_DAY_OF_MONTH = 1;
-const LAST_DAY_OF_PREVIOUS_MONTH = 0;
-const MONTH_STEP = 1;
 const FIRST_OCCURRENCE = 1;
 const DAY_STEP = 1;
-
-function utcDate(year: number, month: number, day: number): Date {
-	return new Date(Date.UTC(year, month, day));
-}
 
 function weekdayInMonth(
 	year: number,
 	month: number,
 	weekday: number,
 	nth: number
-): Date {
+): Temporal.PlainDate {
+	const first = Temporal.PlainDate.from({
+		year,
+		month,
+		day: FIRST_DAY_OF_MONTH,
+	});
 	if (nth === LAST_OCCURRENCE) {
-		const last = utcDate(year, month + MONTH_STEP, LAST_DAY_OF_PREVIOUS_MONTH);
-		return addDays(
-			last,
-			-((last.getUTCDay() - weekday + DAYS_PER_WEEK) % DAYS_PER_WEEK)
-		);
+		const last = first.with({ day: first.daysInMonth });
+		return last.subtract({
+			days: (last.dayOfWeek - weekday + DAYS_PER_WEEK) % DAYS_PER_WEEK,
+		});
 	}
-	const first = utcDate(year, month, FIRST_DAY_OF_MONTH);
-	const offset = (weekday - first.getUTCDay() + DAYS_PER_WEEK) % DAYS_PER_WEEK;
-	return addDays(first, offset + (nth - FIRST_OCCURRENCE) * DAYS_PER_WEEK);
+	const offset = (weekday - first.dayOfWeek + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+	return first.add({
+		days: offset + (nth - FIRST_OCCURRENCE) * DAYS_PER_WEEK,
+	});
 }
 
-function observed(date: Date): Date {
-	switch (date.getUTCDay()) {
+function observed(date: Temporal.PlainDate): Temporal.PlainDate {
+	switch (date.dayOfWeek) {
 		case Weekday.SATURDAY:
-			return addDays(date, -DAY_STEP);
+			return date.subtract({ days: DAY_STEP });
 		case Weekday.SUNDAY:
-			return addDays(date, DAY_STEP);
+			return date.add({ days: DAY_STEP });
 		default:
 			return date;
 	}
 }
 
-function holidayDate(year: number, holiday: Holiday): Date {
+function holidayDate(year: number, holiday: Holiday): Temporal.PlainDate {
 	return holiday.kind === 'fixed'
-		? utcDate(year, holiday.month, holiday.day)
+		? Temporal.PlainDate.from({ year, month: holiday.month, day: holiday.day })
 		: weekdayInMonth(year, holiday.month, holiday.weekday, holiday.nth);
 }
 
-function observedHolidays(year: number): ReadonlySet<number> {
+function observedHolidays(year: number): ReadonlySet<string> {
 	return new Set(
 		[year, year + DAY_STEP].flatMap((holidayYear) =>
 			US_FEDERAL_HOLIDAYS.map((holiday) =>
-				observed(holidayDate(holidayYear, holiday)).getTime()
+				observed(holidayDate(holidayYear, holiday)).toString()
 			)
 		)
 	);
 }
 
-export function isBusinessDay(date: Date): boolean {
-	const weekday = date.getUTCDay();
+export function isBusinessDay(date: Temporal.PlainDate): boolean {
 	return (
-		weekday !== Weekday.SATURDAY &&
-		weekday !== Weekday.SUNDAY &&
-		!observedHolidays(date.getUTCFullYear()).has(date.getTime())
+		date.dayOfWeek !== Weekday.SATURDAY &&
+		date.dayOfWeek !== Weekday.SUNDAY &&
+		!observedHolidays(date.year).has(date.toString())
 	);
 }
 
-export function addBusinessDays(date: Date, count: number): Date {
+export function addBusinessDays(
+	date: Temporal.PlainDate,
+	count: number
+): Temporal.PlainDate {
 	let current = date;
 	let remaining = count;
 	while (remaining > 0) {
-		current = addDays(current, DAY_STEP);
+		current = current.add({ days: DAY_STEP });
 		if (isBusinessDay(current)) remaining -= DAY_STEP;
 	}
 	return current;
 }
 
-export function calendarDateIn(instant: Date, timeZone: string): Date {
-	const parts = new Intl.DateTimeFormat(DATE_PARTS_LOCALE, {
-		timeZone,
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric',
-	}).formatToParts(instant);
-	const part = (type: Intl.DateTimeFormatPartTypes) =>
-		Number(parts.find((candidate) => candidate.type === type)?.value);
-	return utcDate(part('year'), part('month') - MONTH_STEP, part('day'));
+export function calendarDateIn(
+	instant: Date,
+	timeZone: string
+): Temporal.PlainDate {
+	return Temporal.Instant.fromEpochMilliseconds(instant.getTime())
+		.toZonedDateTimeISO(timeZone)
+		.toPlainDate();
 }

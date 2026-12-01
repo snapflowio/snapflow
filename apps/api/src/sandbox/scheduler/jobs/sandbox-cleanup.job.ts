@@ -18,7 +18,6 @@ export class SandboxCleanupJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: 'cleanup-stale-build-failed-sandboxes',
-		waitForCompletion: true,
 	})
 	cleanupStaleBuildFailedSandboxes(): Promise<void> {
 		return this.sandboxCleanupManager.cleanupStaleBuildFailedSandboxes();
@@ -26,7 +25,6 @@ export class SandboxCleanupJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: 'cleanup-stale-error-sandboxes',
-		waitForCompletion: true,
 	})
 	cleanupStaleErrorSandboxes(): Promise<void> {
 		return this.sandboxCleanupManager.cleanupStaleErrorSandboxes();

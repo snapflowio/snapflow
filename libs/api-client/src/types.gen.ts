@@ -270,6 +270,7 @@ export const AbuseSignalKind = {
     SmtpAttempts: 'smtp_attempts',
     ConnectionFlood: 'connection_flood',
     PacketFlood: 'packet_flood',
+    DnsFlood: 'dns_flood',
     ReflectionAttempts: 'reflection_attempts',
     ProxyRelay: 'proxy_relay'
 } as const;
@@ -651,6 +652,7 @@ export const ApiErrorCode = {
     BillingProfileRequired: 'billing_profile_required',
     BillingProfileNotFound: 'billing_profile_not_found',
     BillingReceiptMonthOpen: 'billing_receipt_month_open',
+    BillingReceiptMonthSettling: 'billing_receipt_month_settling',
     BillingReceiptMonthWithoutActivity: 'billing_receipt_month_without_activity',
     BillingReceiptNotFound: 'billing_receipt_not_found',
     BillingReceiptsNotConfigured: 'billing_receipts_not_configured',
@@ -779,6 +781,8 @@ export const ApiErrorCode = {
     OrganizationBaseRoleRequired: 'ORGANIZATION_BASE_ROLE_REQUIRED',
     OrganizationContextChanged: 'ORGANIZATION_CONTEXT_CHANGED',
     ApiKeyMetadataServerOnly: 'API_KEY_METADATA_SERVER_ONLY',
+    MachineEnrollmentKeyUpdateUnsupported: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
+    ApiKeyDeleteBusy: 'API_KEY_DELETE_BUSY',
     SessionNotFresh: 'SESSION_NOT_FRESH',
     DisposableEmail: 'DISPOSABLE_EMAIL',
     SanctionedRegion: 'SANCTIONED_REGION',
@@ -820,6 +824,7 @@ export const ApiErrorCode = {
     CustomDomainApexNotSupported: 'custom_domain_apex_not_supported',
     CustomDomainHostnameReserved: 'custom_domain_hostname_reserved',
     CustomDomainAlreadyReserved: 'custom_domain_already_reserved',
+    CustomDomainLimitReached: 'custom_domain_limit_reached',
     CustomDomainNotFound: 'custom_domain_not_found',
     HttpExposureNotFound: 'http_exposure_not_found',
     IngressUnavailable: 'ingress_unavailable',
@@ -10671,7 +10676,7 @@ export type IssueBillingReceiptData = {
 
 export type IssueBillingReceiptErrors = {
     /**
-     * The month has not ended (code billing_receipt_month_open) or the organization has no billing details (code billing_profile_required)
+     * The month has not ended (code billing_receipt_month_open), its charges and payments are still settling (code billing_receipt_month_settling), or the organization has no billing details (code billing_profile_required)
      */
     409: unknown;
 };

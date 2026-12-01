@@ -12,9 +12,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -116,8 +114,8 @@ function deletePolicy(sandbox: Sandbox): LifecyclePolicyChange {
 }
 
 @Injectable()
-export class SandboxIdlePolicyManager extends TrackedJobs {
-	protected readonly logger = new Logger(SandboxIdlePolicyManager.name);
+export class SandboxIdlePolicyManager {
+	private readonly logger = new Logger(SandboxIdlePolicyManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -127,15 +125,12 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		private readonly startWaits: SandboxStartWaitService,
 		private readonly committedEvents: CommittedEventPublisher,
 		private readonly storageCap: OrganizationStorageCapService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('auto-stop-check')
 	@CreateRequestContext()
 	async autostopCheck(): Promise<void> {
@@ -152,7 +147,6 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('preemption-check')
 	@CreateRequestContext()
 	async preemptionCheck(): Promise<void> {
@@ -173,7 +167,6 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('auto-archive-check')
 	@CreateRequestContext()
 	async autoArchiveCheck(): Promise<void> {
@@ -195,7 +188,6 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
 	@LogExecution('offline-machine-archive-check')
 	@CreateRequestContext()
 	async offlineMachineArchiveCheck(): Promise<void> {
@@ -285,7 +277,6 @@ export class SandboxIdlePolicyManager extends TrackedJobs {
 		return (await this.entityManager.count(Sandbox, archivedFilter)) === 0;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('auto-delete-check')
 	@CreateRequestContext()
 	async autoDeleteCheck(): Promise<void> {

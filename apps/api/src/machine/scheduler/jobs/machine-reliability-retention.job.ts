@@ -20,7 +20,6 @@ export class MachineReliabilityRetentionJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: 'prune-machine-reliability-evidence',
-		waitForCompletion: true,
 	})
 	prune(): Promise<void> {
 		return this.machineReliabilityRetentionService.prune();

@@ -7,6 +7,30 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 
+<script lang="ts" module>
+const INPUT_KEYS: ReadonlySet<string> = new Set([
+	'ArrowLeft',
+	'ArrowRight',
+	'Backspace',
+	'Delete',
+	'End',
+	'Home',
+]);
+const SEARCH_RESULT_ATTRIBUTE = 'data-search-result';
+const FIRST_RESULT_SELECTOR = `[${SEARCH_RESULT_ATTRIBUTE}]:not([data-disabled])`;
+const MENU_SELECTOR = '[role="menu"]';
+const ENTER_KEY = 'Enter';
+
+export const SEARCH_RESULT_PROPS = { [SEARCH_RESULT_ATTRIBUTE]: '' } as const;
+
+function editsInput(event: KeyboardEvent): boolean {
+	if (event.isComposing || INPUT_KEYS.has(event.key)) return true;
+	return (
+		event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+	);
+}
+</script>
+
 <script lang="ts">
 import Search from '@lucide/svelte/icons/search';
 import type { HTMLInputAttributes } from 'svelte/elements';
@@ -32,8 +56,19 @@ function focusOnMount(input: HTMLInputElement): () => void {
 function handleKeydown(
 	event: KeyboardEvent & { currentTarget: EventTarget & HTMLInputElement }
 ): void {
-	event.stopPropagation();
 	onkeydown?.(event);
+	if (editsInput(event)) {
+		event.stopPropagation();
+		return;
+	}
+	if (event.key === ENTER_KEY) {
+		event.preventDefault();
+		event.stopPropagation();
+		event.currentTarget
+			.closest(MENU_SELECTOR)
+			?.querySelector<HTMLElement>(FIRST_RESULT_SELECTOR)
+			?.click();
+	}
 }
 </script>
 

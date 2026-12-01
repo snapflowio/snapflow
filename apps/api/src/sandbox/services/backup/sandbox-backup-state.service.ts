@@ -9,38 +9,16 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { z } from 'zod';
 import { MachineService } from '../../../machine/services/machine.service';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
+import { hasTransientNetworkCode } from '../../../machine-job/utils/transient-error.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { TRANSIENT_NETWORK_ERROR_CODES } from '../../constants/backup.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
-
-const NodeSystemErrorSchema = z.object({
-	code: z.unknown().optional(),
-	cause: z.unknown().optional(),
-});
-
-function hasTransientNetworkCode(error: unknown): boolean {
-	const visited = new Set<unknown>();
-	let current = error;
-	while (current !== undefined && !visited.has(current)) {
-		visited.add(current);
-		const systemError = NodeSystemErrorSchema.safeParse(current);
-		if (!systemError.success) return false;
-		const { code, cause } = systemError.data;
-		if (typeof code === 'string' && TRANSIENT_NETWORK_ERROR_CODES.has(code)) {
-			return true;
-		}
-		current = cause;
-	}
-	return false;
-}
 
 function apiBackupErrorCode(error: unknown): JobErrorCode {
 	return hasTransientNetworkCode(error)

@@ -25,7 +25,7 @@ import {
 	queryOptions,
 	skipToken,
 } from '@tanstack/svelte-query';
-import { fetchWithTransferTimeout } from '#lib/api/client/api-client.ts';
+import { type SettledEach, settleEach } from '#lib/api/client/settle-each.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
 	type SandboxToolboxClient,
@@ -169,10 +169,11 @@ export function directoryQueryOptions(
 ) {
 	return queryOptions({
 		queryKey: filesystemQueryKeys.directory(client.sandboxId, path),
-		queryFn: async () => {
+		queryFn: async ({ signal }) => {
 			const response = await listFiles({
 				client: client.client,
 				query: { path },
+				signal,
 			});
 			return sortFilesystemEntries(response.data).map((entry) =>
 				toFilesystemNode(path, entry)
@@ -185,12 +186,14 @@ export function directoryQueryOptions(
 
 async function fetchFilesystemNode(
 	client: SandboxToolboxClient,
-	path: string
+	path: string,
+	signal: AbortSignal
 ): Promise<FilesystemNode> {
 	if (path === ROOT_PATH) return ROOT_NODE;
 	const response = await getFileInfo({
 		client: client.client,
 		query: { path },
+		signal,
 	});
 	return {
 		...toFilesystemNode(getFilesystemParentPath(path), response.data),
@@ -206,7 +209,9 @@ export function fileDetailsQueryOptions(
 	return queryOptions({
 		queryKey: filesystemQueryKeys.details(client.sandboxId, path ?? ROOT_PATH),
 		queryFn:
-			path === null ? skipToken : () => fetchFilesystemNode(client, path),
+			path === null
+				? skipToken
+				: ({ signal }) => fetchFilesystemNode(client, path, signal),
 		retry: shouldRetryToolboxRequest,
 		staleTime: FILESYSTEM_CACHE_MILLISECONDS,
 	});
@@ -214,13 +219,14 @@ export function fileDetailsQueryOptions(
 
 export async function downloadSandboxFile(
 	client: SandboxToolboxClient,
-	path: string
+	path: string,
+	signal?: AbortSignal
 ): Promise<Blob> {
 	const response = await downloadFile({
 		client: client.client,
 		query: { path },
 		parseAs: 'blob',
-		fetch: fetchWithTransferTimeout,
+		signal,
 	});
 	if (!(response.data instanceof Blob)) {
 		throw new SnapflowError('The sandbox returned an invalid file download.');
@@ -230,9 +236,10 @@ export async function downloadSandboxFile(
 
 async function fetchFilePreview(
 	client: SandboxToolboxClient,
-	path: string
+	path: string,
+	signal: AbortSignal
 ): Promise<FilePreview> {
-	const blob = await downloadSandboxFile(client, path);
+	const blob = await downloadSandboxFile(client, path, signal);
 	const bytes = new Uint8Array(await blob.arrayBuffer());
 	const imageMimeType = getImageMimeType(path);
 	if (imageMimeType) {
@@ -258,7 +265,7 @@ export function filePreviewQueryOptions(
 			node?.path ?? ROOT_PATH
 		),
 		queryFn: isPreviewable(node)
-			? () => fetchFilePreview(client, node.path)
+			? ({ signal }) => fetchFilePreview(client, node.path, signal)
 			: skipToken,
 		retry: shouldRetryToolboxRequest,
 		staleTime: FILESYSTEM_CACHE_MILLISECONDS,
@@ -275,10 +282,11 @@ export function fileSearchQueryOptions(
 		queryFn:
 			normalizedSearch.length < FILE_SEARCH_MINIMUM_CHARACTERS
 				? skipToken
-				: async () => {
+				: async ({ signal }) => {
 						const response = await searchFiles({
 							client: client.client,
 							query: { path: ROOT_PATH, pattern: `*${normalizedSearch}*` },
+							signal,
 						});
 						return response.data.files;
 					},
@@ -309,22 +317,15 @@ interface MoveNodeVariables {
 	source: string;
 }
 
-export const FILE_UPLOAD_CONCURRENCY = 4;
+const FILE_UPLOAD_CONCURRENCY = 4;
 
 export interface FileUploadProgress {
 	completed: number;
 	total: number;
 }
 
-export interface FailedFileUpload {
-	error: unknown;
-	file: File;
-}
-
-export interface FileUploadResult {
-	failed: readonly FailedFileUpload[];
+export interface FileUploadResult extends SettledEach<File> {
 	parentPath: string;
-	uploaded: readonly File[];
 }
 
 interface UploadFilesVariables {
@@ -469,37 +470,23 @@ export function uploadFilesMutationOptions(
 			parentPath,
 			onProgress,
 		}: UploadFilesVariables): Promise<FileUploadResult> => {
-			const uploaded: File[] = [];
-			const failed: FailedFileUpload[] = [];
-			const queue = files.values();
-			const uploadNext = async (): Promise<void> => {
-				for (const file of queue) {
-					try {
-						await uploadFile({
-							client: client.client,
-							query: { path: joinFilesystemPath(parentPath, file.name) },
-							body: { file },
-							fetch: fetchWithTransferTimeout,
-						});
-						uploaded.push(file);
-					} catch (error) {
-						failed.push({ error, file });
-					}
-					onProgress?.({
-						completed: uploaded.length + failed.length,
-						total: files.length,
-					});
+			const { failed, succeeded } = await settleEach(
+				files,
+				(file) =>
+					uploadFile({
+						client: client.client,
+						query: { path: joinFilesystemPath(parentPath, file.name) },
+						body: { file },
+					}),
+				{
+					concurrency: FILE_UPLOAD_CONCURRENCY,
+					onSettled: (completed) =>
+						onProgress?.({ completed, total: files.length }),
 				}
-			};
-			await Promise.all(
-				Array.from(
-					{ length: Math.min(FILE_UPLOAD_CONCURRENCY, files.length) },
-					uploadNext
-				)
 			);
 			const [firstFailure] = failed;
-			if (uploaded.length === 0 && firstFailure) throw firstFailure.error;
-			return { failed, parentPath, uploaded };
+			if (succeeded.length === 0 && firstFailure) throw firstFailure.error;
+			return { failed, parentPath, succeeded };
 		},
 		onSuccess: ({ parentPath }) =>
 			invalidateDirectory(queryClient, client, parentPath),

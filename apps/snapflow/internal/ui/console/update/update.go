@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/install"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
@@ -24,7 +26,8 @@ const (
 	releaseCollectionFailed = "could not remove inactive Snapflow releases:"
 	sessionRenewalFailed    = "the update's machine session stopped renewing:"
 	drainTimeout            = 30 * time.Minute
-	readinessTimeout        = 5 * time.Minute
+	readinessReports        = 2
+	readinessWindow         = readinessReports * control.ReportInterval
 	pollInterval            = 5 * time.Second
 )
 
@@ -37,7 +40,7 @@ type ReleaseFilesInUse func(workloadDataDirectory string) ([]string, error)
 
 type Config struct {
 	Profile               config.Profile
-	Channel               updates.Channel
+	Release               updates.ChannelRelease
 	StateDirectory        string
 	WorkloadDataDirectory string
 	ReleaseFilesInUse     ReleaseFilesInUse
@@ -61,11 +64,7 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 	if err != nil {
 		return Result{}, err
 	}
-	channel, err := install.SelectChannel(cfg.Profile, cfg.Channel)
-	if err != nil {
-		return Result{}, errors.Join(err, controlPlane.close(context.WithoutCancel(ctx)))
-	}
-	candidate, err := install.Download(ctx, cfg.Profile, channel)
+	candidate, err := install.Download(ctx, cfg.Profile, cfg.Release)
 	if err != nil {
 		return Result{}, errors.Join(
 			fmt.Errorf("download signed Snapflow update: %w", err),
@@ -73,8 +72,8 @@ func Apply(ctx context.Context, cfg Config) (result Result, resultErr error) {
 		)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, candidate.Cleanup())
 		resultErr = controlPlane.finish(ctx, cfg.Profile, resultErr)
+		resultErr = errors.Join(resultErr, candidate.Cleanup())
 	}()
 	staged, err := install.Stage(cfg.Profile, candidate)
 	if err != nil {
@@ -126,11 +125,15 @@ func startReady(ctx context.Context, cfg Config, controlPlane *controlPlaneConne
 	if err := controlPlane.handoff(); err != nil {
 		fmt.Fprintln(cfg.Stderr, sessionRenewalFailed, err)
 	}
-	readinessContext, cancelReadiness := context.WithTimeout(ctx, readinessTimeout)
-	defer cancelReadiness()
-	if err := cfg.Service.Start(readinessContext); err != nil {
+	if err := cfg.Service.Start(ctx); err != nil {
 		return fmt.Errorf("start updated machine: %w", err)
 	}
+	return awaitReadiness(ctx, controlPlane)
+}
+
+func awaitReadiness(ctx context.Context, controlPlane *controlPlaneConnection) error {
+	readinessContext, cancelReadiness := context.WithTimeout(ctx, readinessWindow)
+	defer cancelReadiness()
 	return waitForReadiness(readinessContext, controlPlane.client, controlPlane.identity.MachineID)
 }
 
@@ -166,8 +169,7 @@ func restoreService(
 	rollbackRelease bool,
 	cause error,
 ) error {
-	recoveryContext, cancelRecovery := context.WithTimeout(context.WithoutCancel(ctx), readinessTimeout)
-	defer cancelRecovery()
+	recoveryContext := context.WithoutCancel(ctx)
 	stopErr := cfg.Service.Stop(recoveryContext)
 	controlPlane.serviceStopped()
 	var rollbackErr error
@@ -183,7 +185,7 @@ func restoreService(
 	if recoveryErr := errors.Join(stopErr, rollbackErr, controlErr, startErr); recoveryErr != nil {
 		return errors.Join(cause, fmt.Errorf("restore previous Snapflow service: %w", recoveryErr))
 	}
-	readinessErr := waitForReadiness(recoveryContext, controlPlane.client, controlPlane.identity.MachineID)
+	readinessErr := awaitReadiness(recoveryContext, controlPlane)
 	if readinessErr != nil {
 		return errors.Join(cause, fmt.Errorf("verify restored machine readiness: %w", readinessErr))
 	}
@@ -194,6 +196,9 @@ func restoreService(
 }
 
 func rollback(ctx context.Context, cfg Config) error {
+	if err := requireRollbackReadsState(ctx, cfg); err != nil {
+		return err
+	}
 	manager, err := install.New(install.ProfileConfig(cfg.Profile))
 	if err != nil {
 		return err
@@ -202,4 +207,18 @@ func rollback(ctx context.Context, cfg Config) error {
 		return err
 	}
 	return cfg.SystemFiles(ctx)
+}
+
+func requireRollbackReadsState(ctx context.Context, cfg Config) error {
+	current, err := install.InspectState(cfg.Profile)
+	if err != nil {
+		return err
+	}
+	if current.Previous == nil || current.Previous.Version != cfg.Version {
+		return nil
+	}
+	if err := state.RequireReadableSchema(ctx, cfg.StateDirectory); err != nil {
+		return fmt.Errorf("keep the updated Snapflow release because the previous release cannot read the machine state: %w", err)
+	}
+	return nil
 }

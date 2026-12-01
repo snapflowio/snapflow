@@ -161,9 +161,7 @@ export const SYNCHRONIZATION_TERMINAL_STATES: ReadonlySet<SandboxState> =
 	new Set([
 		SandboxState.DESTROYED,
 		SandboxState.BUILD_FAILED,
-		SandboxState.RESIZING,
 		SandboxState.SNAPSHOTTING,
-		SandboxState.FORKING,
 	]);
 
 export const ERROR_RECOVERY_TARGETS: ReadonlySet<SandboxDesiredState> = new Set(

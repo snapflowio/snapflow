@@ -16,7 +16,7 @@ import { VolumeManager } from '../../managers/volume.manager';
 export class VolumeJob {
 	constructor(private readonly volumeManager: VolumeManager) {}
 
-	@ScheduledJob(CronExpression.EVERY_5_SECONDS, { waitForCompletion: true })
+	@ScheduledJob(CronExpression.EVERY_5_SECONDS)
 	processPendingVolumes(): Promise<void> {
 		return this.volumeManager.processPendingVolumes();
 	}

@@ -18,7 +18,6 @@ export class WebhookRetentionJob {
 
 	@ScheduledJob(WEBHOOK_RETENTION.expression, {
 		name: WEBHOOK_RETENTION.jobName,
-		waitForCompletion: true,
 	})
 	prune(): Promise<void> {
 		return this.retention.prune();

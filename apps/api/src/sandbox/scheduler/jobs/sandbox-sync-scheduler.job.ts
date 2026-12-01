@@ -31,10 +31,10 @@ export class SandboxSyncSchedulerJob {
 	}
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
-		name: 'sweep-migrations-on-unavailable-machines',
+		name: 'sync-pending-on-unavailable-machines',
 	})
-	sweepMigrationsOnUnavailableMachines(): Promise<void> {
-		return this.sandboxSyncScheduler.sweepMigrationsOnUnavailableMachines();
+	syncPendingOnUnavailableMachines(): Promise<void> {
+		return this.sandboxSyncScheduler.syncPendingOnUnavailableMachines();
 	}
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {

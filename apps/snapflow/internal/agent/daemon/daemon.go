@@ -18,14 +18,15 @@ import (
 )
 
 type Daemon struct {
-	cfg           *config.Config
-	version       string
-	logger        *slog.Logger
-	closers       closers
-	client        *control.Client
-	settingsMu    sync.Mutex
-	hostSettings  state.HostSettings
-	trafficTarget hostNetworkApplier
+	cfg            *config.Config
+	version        string
+	logger         *slog.Logger
+	closers        closers
+	client         *control.Client
+	settingsMu     sync.Mutex
+	hostSettings   state.HostSettings
+	trafficTarget  hostNetworkApplier
+	reportedUpdate string
 }
 
 func New(cfg *config.Config, version string) *Daemon {

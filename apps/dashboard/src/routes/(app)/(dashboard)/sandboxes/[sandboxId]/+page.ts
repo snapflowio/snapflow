@@ -8,12 +8,11 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { breakpointQuery } from '#lib/components/layouts/breakpoints.ts';
 import { loadOrganizationPermission } from '#lib/features/organizations/lib/load-permission.ts';
 import { firstSandboxContentTabHref } from '#lib/features/sandboxes/lib/sandbox-detail-tabs.ts';
 import type { PageLoad } from './$types';
-
-const TEMPORARY_REDIRECT_STATUS = 307;
 
 export const load: PageLoad = async ({ params, parent }) => {
 	if (!window.matchMedia(breakpointQuery('lg')).matches) return;
@@ -24,7 +23,7 @@ export const load: PageLoad = async ({ params, parent }) => {
 		{ sandboxes: ['write'] }
 	);
 	redirect(
-		TEMPORARY_REDIRECT_STATUS,
+		HttpStatus.TEMPORARY_REDIRECT,
 		firstSandboxContentTabHref(params.sandboxId, canWrite)
 	);
 };

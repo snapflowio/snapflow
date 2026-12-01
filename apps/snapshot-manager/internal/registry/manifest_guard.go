@@ -17,17 +17,23 @@ import (
 	"strings"
 
 	"github.com/distribution/distribution/v3/registry/api/errcode"
+	"github.com/distribution/distribution/v3/registry/auth"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/access"
 )
 
 const maximumManifestBytes = 4 << 20
 
 var contentAddressedRepository = regexp.MustCompile(`(?:^|/)snapflow-([a-f0-9]{64})$`)
 
-func guardContentAddressedManifests(logger *slog.Logger, next http.Handler) http.Handler {
+func guardContentAddressedManifests(logger *slog.Logger, controller auth.AccessController, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		expected, guarded := contentAddressedManifestPut(r)
+		repository, expected, guarded := contentAddressedManifestPut(r)
 		if !guarded {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if _, err := controller.Authorized(r, access.PushAccess(repository)); err != nil {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -46,23 +52,24 @@ func guardContentAddressedManifests(logger *slog.Logger, next http.Handler) http
 	})
 }
 
-func contentAddressedManifestPut(r *http.Request) (digest.Digest, bool) {
+func contentAddressedManifestPut(r *http.Request) (string, digest.Digest, bool) {
 	if r.Method != http.MethodPut {
-		return "", false
+		return "", "", false
 	}
 	path, found := strings.CutPrefix(r.URL.Path, registryAPIPrefix+rootPath)
 	if !found {
-		return "", false
+		return "", "", false
 	}
 	separator := strings.LastIndex(path, manifestsPathSegment)
 	if separator <= 0 {
-		return "", false
+		return "", "", false
 	}
-	match := contentAddressedRepository.FindStringSubmatch(path[:separator])
+	repository := path[:separator]
+	match := contentAddressedRepository.FindStringSubmatch(repository)
 	if match == nil {
-		return "", false
+		return "", "", false
 	}
-	return digest.NewDigestFromEncoded(digest.SHA256, match[1]), true
+	return repository, digest.NewDigestFromEncoded(digest.SHA256, match[1]), true
 }
 
 func serveDenied(logger *slog.Logger, w http.ResponseWriter, r *http.Request, reason string) {

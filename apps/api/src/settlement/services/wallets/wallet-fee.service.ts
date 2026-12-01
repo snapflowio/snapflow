@@ -18,7 +18,6 @@ import {
 	type WalletFeePayee,
 	walletFeeBatch,
 } from '@snapflow/contracts';
-import { BaseError } from 'viem';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { SETTLEMENT_CONTRACTS_ABI } from '../../constants/escrow.constants';
@@ -29,7 +28,7 @@ import {
 import type { UserWallet } from '../../entities/user-wallet.entity';
 import {
 	callRevertReason,
-	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../utils/chain-error.util';
 import { gasCostMicroUsd } from '../../utils/relay/gas-cost.util';
 import type { WalletCallRefusal } from '../../utils/wallets/wallet-call-policy.util';
@@ -115,9 +114,7 @@ export class WalletFeeService {
 				call.data
 			);
 		} catch (error) {
-			if (!(error instanceof BaseError) || isChainUnreachable(error)) {
-				throw error;
-			}
+			if (!isDefinitiveRevert(error)) throw error;
 			return refused(
 				UserWalletErrorCode.SIMULATION_FAILED,
 				`The transaction would fail: ${callRevertReason(error, SETTLEMENT_CONTRACTS_ABI)}`

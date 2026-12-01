@@ -37,7 +37,7 @@ func (server *Server) handler(ctx context.Context) http.Handler {
 		mux.Handle(directupload.PathPrefix, server.uploads.Handler(ctx))
 	}
 	mux.Handle(registryAPIPrefix+DockerHubMirrorPath+rootPath, mirrorRepositories(server.mirrorTags.handler(handlers.NewApp(ctx, server.mirror))))
-	mux.Handle(rootPath, guardContentAddressedManifests(server.logger, gateWrites(server.writes, handlers.NewApp(ctx, server.distribution))))
+	mux.Handle(rootPath, guardContentAddressedManifests(server.logger, server.access, gateWrites(server.writes, handlers.NewApp(ctx, server.distribution))))
 	return mux
 }
 

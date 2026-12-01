@@ -44,11 +44,6 @@ export class UserService {
 		);
 	}
 
-	async findByIds(ids: string[]): Promise<User[]> {
-		if (ids.length === 0) return [];
-		return this.entityManager.find(User, { id: { $in: ids } });
-	}
-
 	findOne(id: string): Promise<User | null> {
 		return this.entityManager.findOne(User, { id });
 	}
@@ -59,20 +54,6 @@ export class UserService {
 
 	findOneByEmail(email: string): Promise<User | null> {
 		return this.entityManager.findOne(User, { email: email.toLowerCase() });
-	}
-
-	async updateName(userId: string, name: string): Promise<User> {
-		const user = await this.findUserOrFail(userId);
-		user.name = name;
-		await this.entityManager.flush();
-		return user;
-	}
-
-	async updateEmail(userId: string, email: string): Promise<User> {
-		const user = await this.findUserOrFail(userId);
-		user.email = email.toLowerCase();
-		await this.entityManager.flush();
-		return user;
 	}
 
 	async hasRestrictedEvidenceHolder(): Promise<boolean> {

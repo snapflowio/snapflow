@@ -16,6 +16,7 @@ import {
 	addMilliseconds,
 	millisecondsBetween,
 } from '../../common/utils/time.util';
+import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
 	observeOperation,
 	recordOperationDuration,
@@ -39,7 +40,7 @@ export class JobProjectionService {
 	) {}
 
 	async tryProject(jobId: string): Promise<boolean> {
-		const claimedAt = new Date();
+		const claimedAt = await databaseNow(this.entityManager);
 		const claim = await this.entityManager.nativeUpdate(
 			Job,
 			{
@@ -75,14 +76,18 @@ export class JobProjectionService {
 				() => this.jobStateHandler.handleJobCompletion(job)
 			);
 		} catch (error) {
-			await this.recordFailure(job, errorMessage(error));
+			await this.recordFailure(job, claimedAt, errorMessage(error));
 			return false;
 		}
 
-		const projectedAt = new Date();
+		const projectedAt = await databaseNow(this.entityManager);
 		await this.entityManager.nativeUpdate(
 			Job,
-			{ id: jobId, projectionStatus: JobProjectionStatus.PROCESSING },
+			{
+				id: jobId,
+				projectionStatus: JobProjectionStatus.PROCESSING,
+				projectionClaimedAt: claimedAt,
+			},
 			{
 				projectionStatus: JobProjectionStatus.APPLIED,
 				projectedAt,
@@ -97,13 +102,21 @@ export class JobProjectionService {
 		return true;
 	}
 
-	private async recordFailure(job: Job, message: string): Promise<void> {
-		const failedAt = new Date();
+	private async recordFailure(
+		job: Job,
+		claimedAt: Date,
+		message: string
+	): Promise<void> {
+		const failedAt = await databaseNow(this.entityManager);
 		const attempts = job.projectionAttempts + 1;
 		const outcome = projectionFailureOutcome(attempts, failedAt);
 		await this.entityManager.nativeUpdate(
 			Job,
-			{ id: job.id, projectionStatus: JobProjectionStatus.PROCESSING },
+			{
+				id: job.id,
+				projectionStatus: JobProjectionStatus.PROCESSING,
+				projectionClaimedAt: claimedAt,
+			},
 			{
 				projectionStatus: outcome.status,
 				projectionClaimedAt: null,
@@ -141,7 +154,7 @@ export class JobProjectionService {
 	}
 
 	private async reconcilePendingProjectionsInContext(): Promise<void> {
-		const now = new Date();
+		const now = await databaseNow(this.entityManager);
 		const staleBefore = addMilliseconds(
 			now,
 			-JOB_PROJECTION_STALE_AFTER_MINUTES * MILLISECONDS_PER_MINUTE

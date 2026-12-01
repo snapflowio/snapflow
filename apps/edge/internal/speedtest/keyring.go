@@ -15,6 +15,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -39,6 +40,7 @@ type KeySource interface {
 
 type keyring struct {
 	source    KeySource
+	logger    *slog.Logger
 	mutex     sync.Mutex
 	keys      map[string]ed25519.PublicKey
 	fetchedAt time.Time
@@ -99,6 +101,9 @@ func (ring *keyring) resolve(keyID string) (ed25519.PublicKey, error) {
 
 func (ring *keyring) fetch(ctx context.Context, done chan struct{}) {
 	keys, err := ring.download(ctx)
+	if err != nil {
+		ring.logger.Warn("speedtest token keys are unavailable", "error", err)
+	}
 	ring.mutex.Lock()
 	if err == nil {
 		ring.keys = keys

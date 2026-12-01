@@ -190,6 +190,14 @@ func (b *Backend) stageSnapshot(ctx context.Context, metadata *state.InstanceMet
 			resourcecleanup.Wrap("resume instance after snapshot failure", resumeErr),
 		)
 	}
+	if err := atomicfile.SyncTree(stagedDir); err != nil {
+		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
+		return "", errors.Join(
+			fmt.Errorf("sync the staged snapshot: %w", err),
+			resourcecleanup.Wrap("discard the unsynced snapshot", os.RemoveAll(stagedDir)),
+			resourcecleanup.Wrap("resume instance after snapshot sync failure", resumeErr),
+		)
+	}
 	return stagedDir, nil
 }
 

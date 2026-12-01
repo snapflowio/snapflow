@@ -23,7 +23,7 @@ import {
 	BadRequestException,
 	HttpStatus,
 	Injectable,
-	type OnModuleDestroy,
+	type OnApplicationShutdown,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -55,12 +55,12 @@ export interface BuildLogUpload {
 }
 
 @Injectable()
-export class ObjectStorageService implements OnModuleDestroy {
+export class ObjectStorageService implements OnApplicationShutdown {
 	private client: S3Client | undefined;
 
 	constructor(private readonly configService: TypedConfigService) {}
 
-	onModuleDestroy(): void {
+	onApplicationShutdown(): void {
 		this.client?.destroy();
 	}
 

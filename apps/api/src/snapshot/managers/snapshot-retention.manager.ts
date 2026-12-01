@@ -13,8 +13,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MACHINE_SNAPSHOT_TARGETS } from '../../machine/constants/machine-snapshot.constants';
 import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
@@ -31,22 +29,19 @@ const RETENTION_LOCK_TTL_SECONDS =
 	RETENTION_LOCK_TTL_MINUTES * SECONDS_PER_MINUTE;
 
 @Injectable()
-export class SnapshotRetentionManager extends TrackedJobs {
-	protected readonly logger = new Logger(SnapshotRetentionManager.name);
+export class SnapshotRetentionManager {
+	private readonly logger = new Logger(SnapshotRetentionManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly targets: MachineSnapshotTargetService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution('prune-machine-snapshot-targets')
 	@CreateRequestContext()
 	async pruneTargets(): Promise<void> {

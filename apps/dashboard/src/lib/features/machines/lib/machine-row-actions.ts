@@ -16,8 +16,9 @@ import { type Machine, MachineState } from '@snapflow/api-client';
 import Play from '#lib/components/icons/play.svelte';
 import Trash from '#lib/components/icons/trash.svelte';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
-import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
+import { copyWithToast } from '#lib/components/ui/clipboard/copy-with-toast.ts';
 import {
+	MACHINE_ID_LABEL,
 	machineDeletable,
 	machineSchedulingActionLabel,
 	machineWithdrawalActionLabel,
@@ -29,12 +30,6 @@ export interface MachineActionHandlers {
 	onDrainingChange?: (machine: Machine) => void;
 	onRevokeIdentity?: (machine: Machine) => void;
 	onDelete?: (machine: Machine) => void;
-}
-
-function copyMachineId(machine: Machine): void {
-	void navigator.clipboard
-		.writeText(machine.id)
-		.then(() => toast.success('Machine ID copied'));
 }
 
 export function machineRowActions(
@@ -77,7 +72,7 @@ export function machineRowActions(
 		{
 			icon: Copy,
 			label: 'Copy ID',
-			onSelect: () => copyMachineId(machine),
+			onSelect: () => void copyWithToast(machine.id, MACHINE_ID_LABEL),
 		},
 		{
 			icon: Trash,

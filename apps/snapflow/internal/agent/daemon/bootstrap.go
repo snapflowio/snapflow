@@ -12,9 +12,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
@@ -133,7 +135,7 @@ func (daemon *Daemon) openSession(ctx context.Context, ready *foundation) error 
 	if err != nil {
 		return fmt.Errorf("configure control-plane client: %w", err)
 	}
-	machineSession, err := control.CreateSession(ctx, client, ready.identity.MachineID)
+	machineSession, err := control.CreateSession(ctx, client, ready.identity.MachineID, daemon.extendStartupWhileRetrying)
 	if err != nil {
 		return err
 	}
@@ -143,6 +145,10 @@ func (daemon *Daemon) openSession(ctx context.Context, ready *foundation) error 
 		return machineSession.Close(closeContext)
 	})
 	return nil
+}
+
+func (daemon *Daemon) extendStartupWhileRetrying(delay time.Duration) {
+	daemon.notify(systemd.ExtendTimeout(delay + startupFailureGrace))
 }
 
 func (daemon *Daemon) resolvePolicy(ctx context.Context, ready *foundation) error {

@@ -50,8 +50,6 @@ const EDGE_SESSION_REDEMPTION_TIMEOUT_MILLISECONDS = 30_000;
 const EDGE_RETRY_FALLBACK_MILLISECONDS = 1_000;
 const EDGE_RETRY_MAXIMUM_MILLISECONDS = 2_000;
 const MINIMUM_REQUEST_TIMEOUT_MILLISECONDS = 1;
-const HTTP_SUCCESS_LOWER_BOUND = 200;
-const HTTP_SUCCESS_UPPER_BOUND = 300;
 const EDGE_ERROR_HEADER = 'x-snapflow-edge-error';
 const RETRYABLE_EDGE_ERRORS: ReadonlySet<string> = new Set([
 	'no_ready_backend',
@@ -182,7 +180,7 @@ export class EdgeAccessSession {
 	}
 
 	private async readAccessToken(response: Response): Promise<string> {
-		if (!isSuccessfulResponse(response)) {
+		if (!response.ok) {
 			await response.body?.cancel();
 			throw this.rejectedGrant(response.status);
 		}
@@ -280,13 +278,6 @@ export function edgeDeadline(
 	return Math.min(
 		Date.now() + timeoutMilliseconds,
 		sessionExpiresAt - EDGE_SESSION_REFRESH_SKEW_MILLISECONDS
-	);
-}
-
-export function isSuccessfulResponse(response: Response): boolean {
-	return (
-		response.status >= HTTP_SUCCESS_LOWER_BOUND &&
-		response.status < HTTP_SUCCESS_UPPER_BOUND
 	);
 }
 

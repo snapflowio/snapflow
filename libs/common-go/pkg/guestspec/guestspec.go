@@ -14,8 +14,6 @@
 
 package guestspec
 
-import "time"
-
 const BindAddressEnvironment = "SNAPFLOW_GUEST_BIND_ADDRESS"
 
 const (
@@ -31,8 +29,6 @@ const (
 	TerminalService = "terminal"
 	DesktopService  = "desktop"
 )
-
-const StateDirectory = "/run/snapflow-guest"
 
 const LifecycleSocket = "/run/snapflow/components/core.sock"
 
@@ -60,17 +56,4 @@ const (
 	ComputerUseMagicCookieKey    = "SNAPFLOW_COMPUTER_USE_PLUGIN"
 	ComputerUseMagicCookieValue  = "snapflow_computer_use"
 	ComputerUseSelfCheckArgument = "--snapflow-self-check"
-)
-
-const (
-	LogFilePath   = "/tmp/snapflow-guest.log"
-	LogMaxSizeMB  = 100
-	LogMaxBackups = 5
-	LogMaxAgeDays = 14
-	LogCompress   = true
-)
-
-const (
-	TerminationCheckInterval = 100 * time.Millisecond
-	TerminationGracePeriod   = 5 * time.Second
 )

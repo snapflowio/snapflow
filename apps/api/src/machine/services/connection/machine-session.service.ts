@@ -35,6 +35,7 @@ import {
 import { Machine } from '../../entities/machine.entity';
 import { MachineSession } from '../../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
+import { MachineSessionExpiry } from '../../enums/machine-session-expiry.enum';
 import { MachineState } from '../../enums/machine-state.enum';
 import { MACHINE_SESSION_FENCED_MESSAGE } from '../../utils/machine-error.util';
 import { lockMachineForUpdate } from '../../utils/machine-lock.util';
@@ -103,15 +104,17 @@ export class MachineSessionService {
 	}
 
 	authenticate(
-		request: Request
+		request: Request,
+		expiry: MachineSessionExpiry = MachineSessionExpiry.ENFORCED
 	): Promise<{ machine: Machine; session: MachineSession }> {
 		return observeOperation('machine.session.authenticate', {}, () =>
-			this.authenticateRequest(request)
+			this.authenticateRequest(request, expiry)
 		);
 	}
 
 	private async authenticateRequest(
-		request: Request
+		request: Request,
+		expiry: MachineSessionExpiry
 	): Promise<{ machine: Machine; session: MachineSession }> {
 		const token = this.readAuthorization(request);
 		const observedAt = await databaseNow(this.entityManager);
@@ -129,7 +132,10 @@ export class MachineSessionService {
 		const machine = await this.entityManager.findOne(Machine, {
 			id: session.machineId,
 		});
-		if (!machine || !isMachineSessionCurrent(machine, session, observedAt)) {
+		if (
+			!machine ||
+			!isMachineSessionCurrent(machine, session, observedAt, expiry)
+		) {
 			throw new UnauthorizedException(
 				apiError(
 					MachineApiErrorCode.SESSION_FENCED,
@@ -189,9 +195,12 @@ export class MachineSessionService {
 				if (
 					!machine ||
 					!current ||
-					current.revokedAt ||
-					current.expiresAt <= now ||
-					machine.sessionGeneration !== current.generation
+					!isMachineSessionCurrent(
+						machine,
+						current,
+						now,
+						MachineSessionExpiry.RENEWABLE
+					)
 				) {
 					throw new ConflictException(
 						apiError(
@@ -308,13 +317,15 @@ function isMachineSessionCurrent(
 		MachineSession,
 		'generation' | 'expiresAt' | 'revokedAt'
 	> | null,
-	observedAt: Date
+	observedAt: Date,
+	expiry: MachineSessionExpiry = MachineSessionExpiry.ENFORCED
 ): boolean {
 	return Boolean(
 		machine &&
 			session &&
 			!session.revokedAt &&
-			session.expiresAt > observedAt &&
+			(expiry === MachineSessionExpiry.RENEWABLE ||
+				session.expiresAt > observedAt) &&
 			machine.sessionGeneration === session.generation
 	);
 }

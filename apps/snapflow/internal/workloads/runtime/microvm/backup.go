@@ -32,7 +32,7 @@ func (runtime *Runtime) CreateBackup(
 	exported, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, types.ExportImageRequest{
 		Source:    types.ExportImageSourceQuiesced,
 		Reference: reference,
-		Registry:  toMicroVMRegistry(request.GetRegistry()),
+		Registry:  toMicroVMRegistry(ctx, request.GetRegistry()),
 	})
 	if err != nil {
 		return nil, err

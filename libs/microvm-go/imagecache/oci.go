@@ -170,13 +170,23 @@ func remoteOptions(ctx context.Context, guard *RegistryGuard, registry *types.Re
 }
 
 func registryAuth(registry *types.Registry) remote.Option {
-	if registry != nil && (registry.Username != "" || registry.Password != "") {
-		return remote.WithAuth(authn.FromConfig(authn.AuthConfig{
+	return remote.WithAuth(registryAuthenticator(registry))
+}
+
+func registryAuthenticator(registry *types.Registry) authn.Authenticator {
+	switch {
+	case registry == nil:
+		return authn.Anonymous
+	case registry.Authenticator != nil:
+		return registry.Authenticator
+	case registry.Username != "" || registry.Password != "":
+		return authn.FromConfig(authn.AuthConfig{
 			Username: registry.Username,
 			Password: registry.Password,
-		}))
+		})
+	default:
+		return authn.Anonymous
 	}
-	return remote.WithAuth(authn.Anonymous)
 }
 
 func envSliceToMap(values []string) map[string]string {

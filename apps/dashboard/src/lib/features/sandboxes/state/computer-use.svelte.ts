@@ -17,8 +17,6 @@ import type { SandboxToolboxClient } from '#lib/api/sandboxes/toolbox.ts';
 
 const COMPUTER_USE_ACTIVE_STATUS = 'active';
 const COMPUTER_USE_UNAVAILABLE_CODE = 'COMPUTER_USE_UNAVAILABLE';
-const COMPUTER_USE_POLL_ATTEMPTS = 10;
-const COMPUTER_USE_POLL_INTERVAL_MILLISECONDS = 2_000;
 const COMPUTER_USE_STATUS_QUERY_SCOPE = 'computer-use-status';
 const TOOLBOX_DISCONNECTED_MESSAGE = 'Sandbox toolbox is not connected.';
 
@@ -37,24 +35,6 @@ function connectedToolbox(
 
 async function readComputerUseStatus(toolbox: SandboxToolboxClient) {
 	return (await getComputerUseStatus({ client: toolbox.client })).data.status;
-}
-
-function waitForComputerUsePoll(): Promise<void> {
-	return new Promise((resolve) => {
-		window.setTimeout(resolve, COMPUTER_USE_POLL_INTERVAL_MILLISECONDS);
-	});
-}
-
-async function waitForComputerUse(toolbox: SandboxToolboxClient) {
-	for (let attempt = 0; attempt < COMPUTER_USE_POLL_ATTEMPTS; attempt += 1) {
-		if ((await readComputerUseStatus(toolbox)) === COMPUTER_USE_ACTIVE_STATUS) {
-			return;
-		}
-		await waitForComputerUsePoll();
-	}
-	throw new SnapflowError('The desktop did not become ready in time.', {
-		retryable: true,
-	});
 }
 
 export class ComputerUse {
@@ -77,11 +57,8 @@ export class ComputerUse {
 		this.#start = createMutation(() => {
 			const { toolbox } = args();
 			return {
-				mutationFn: async () => {
-					const connected = connectedToolbox(toolbox);
-					await startComputerUse({ client: connected.client });
-					await waitForComputerUse(connected);
-				},
+				mutationFn: () =>
+					startComputerUse({ client: connectedToolbox(toolbox).client }),
 				onSuccess: async () => {
 					await this.#status.refetch();
 				},

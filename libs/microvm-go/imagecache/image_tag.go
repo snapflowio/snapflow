@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
@@ -82,6 +83,9 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 	}
 	if err := os.Rename(temporaryPath, targetPath); err != nil {
 		return fmt.Errorf("install tagged image filesystem: %w", err)
+	}
+	if err := atomicfile.Commit(targetPath); err != nil {
+		return fmt.Errorf("commit tagged image filesystem: %w", err)
 	}
 	return nil
 }

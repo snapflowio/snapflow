@@ -22,7 +22,6 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
@@ -33,8 +32,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
-
-const maintenanceStagingInfix = ".maintenance-"
 
 type filesystemMaintenance struct {
 	operation fsmaintenance.Operation
@@ -92,7 +89,10 @@ func (b *Backend) EnsureFilesystemJournal(ctx context.Context, path string) erro
 }
 
 func (b *Backend) maintainCopy(ctx context.Context, path string, operation fsmaintenance.Operation, prepare func(staging string) error) (returnErr error) {
-	staging := path + maintenanceStagingInfix + uuid.NewString()
+	staging := ext4.MaintenanceStaging(path)
+	if err := resourcecleanup.Remove(staging, "interrupted filesystem maintenance image"); err != nil {
+		return err
+	}
 	if err := forkvm.CopyFile(path, staging); err != nil {
 		return fmt.Errorf("stage the filesystem for maintenance: %w", err)
 	}

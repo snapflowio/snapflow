@@ -56,7 +56,6 @@ export class BackupMaintenanceManager extends TrackedJobs {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
 	@LogExecution(BackupJobName.CHECK_STALE)
 	@CreateRequestContext()
 	async checkStaleInProgressBackups(): Promise<void> {

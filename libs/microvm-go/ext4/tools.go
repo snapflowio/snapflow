@@ -15,31 +15,16 @@
 package ext4
 
 import (
-	"errors"
-	"os"
+	"fmt"
 	"os/exec"
 )
 
-func homebrewSbinPaths() []string {
-	return []string{
-		"/opt/homebrew/opt/e2fsprogs/sbin",
-		"/usr/local/opt/e2fsprogs/sbin",
-	}
-}
+const mkfsBinary = "mkfs.ext4"
 
 func MkfsPath() (string, error) {
-	return executablePath("mkfs.ext4", "mkfs.ext4 was not found; install e2fsprogs to format overlay, config and data disks")
-}
-
-func executablePath(name, unavailableMessage string) (string, error) {
-	if path, err := exec.LookPath(name); err == nil {
-		return path, nil
+	path, err := exec.LookPath(mkfsBinary)
+	if err != nil {
+		return "", fmt.Errorf("mkfs.ext4 was not found; install e2fsprogs to format overlay, config and data disks: %w", err)
 	}
-	for _, directory := range homebrewSbinPaths() {
-		path := directory + "/" + name
-		if info, err := os.Stat(path); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
-			return path, nil
-		}
-	}
-	return "", errors.New(unavailableMessage)
+	return path, nil
 }

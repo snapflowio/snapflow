@@ -19,6 +19,7 @@ const (
 	massSMTPAttempts             = 100
 	floodDropsPerWindow          = 100
 	packetFloodDropsPerWindow    = 1000
+	dnsFloodRefusalsPerWindow    = 100
 	sustainedWindows             = 2
 	reflectionAttemptsPerWindow  = 50
 	miningCPUUtilization         = 0.95

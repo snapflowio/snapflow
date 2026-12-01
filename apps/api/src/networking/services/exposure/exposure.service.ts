@@ -149,6 +149,7 @@ export class ExposureService {
 				const [exposure] = await lockExposures(manager, [exposureId], {
 					organizationId,
 					sandboxId: sandbox.id,
+					desiredState: { $ne: EXPOSURE_DESIRED_STATE.DELETED },
 				});
 				if (!exposure) throw new NotFoundException(EXPOSURE_NOT_FOUND);
 				if (exposure.desiredState === EXPOSURE_DESIRED_STATE.DELETING) {
@@ -210,6 +211,7 @@ export class ExposureService {
 				const [exposure] = await lockExposures(manager, [exposureId], {
 					organizationId,
 					sandboxId: sandbox.id,
+					desiredState: { $ne: EXPOSURE_DESIRED_STATE.DELETED },
 				});
 				if (!exposure) throw new NotFoundException(EXPOSURE_NOT_FOUND);
 				if (exposure.kind === EXPOSURE_KIND.SYSTEM) {

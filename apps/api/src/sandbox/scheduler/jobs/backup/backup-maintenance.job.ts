@@ -28,7 +28,6 @@ export class BackupMaintenanceJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: BackupJobName.RETRY_ERRORED,
-		waitForCompletion: true,
 	})
 	retryErroredBackups(): Promise<void> {
 		return this.backupMaintenanceManager.retryErroredBackups();

@@ -44,11 +44,6 @@ import { enqueueAbuseCaseNotices } from '../utils/abuse-notices.util';
 
 type ReportedSandbox = Pick<Sandbox, 'id' | 'organizationId' | 'name'>;
 
-interface LadderStep {
-	abuseCase: AbuseCase;
-	previousStatus: AbuseCaseStatus;
-}
-
 const NOTICE_KIND_BY_STATUS: Partial<Record<AbuseCaseStatus, AbuseNoticeKind>> =
 	{
 		[AbuseCaseStatus.THROTTLED]: AbuseNoticeKind.THROTTLED,
@@ -72,12 +67,19 @@ export class AbuseLadderService {
 		reported: readonly MachineAbuseFindingDto[],
 		mode: AbuseEnforcementMode
 	): Promise<void> {
-		const step = await this.entityManager
+		const abuseCase = await this.entityManager
 			.fork()
 			.transactional((manager) =>
 				this.recordStep(manager, sandbox, machineId, reported, mode)
 			);
-		await this.enforce(step);
+		await this.enforce(abuseCase);
+	}
+
+	async enforceSuspension(caseId: string): Promise<void> {
+		const abuseCase = await this.entityManager
+			.fork()
+			.findOne(AbuseCase, { id: caseId, status: AbuseCaseStatus.SUSPENDED });
+		if (abuseCase) await this.enforce(abuseCase);
 	}
 
 	async release(caseId: string, resolvedBy: string | null): Promise<AbuseCase> {
@@ -142,7 +144,7 @@ export class AbuseLadderService {
 		machineId: string,
 		reported: readonly MachineAbuseFindingDto[],
 		mode: AbuseEnforcementMode
-	): Promise<LadderStep> {
+	): Promise<AbuseCase> {
 		const now = await databaseNow(manager);
 		const abuseCase =
 			(await manager.findOne(
@@ -183,13 +185,10 @@ export class AbuseLadderService {
 			);
 		}
 		await manager.flush();
-		return { abuseCase, previousStatus };
+		return abuseCase;
 	}
 
-	private async enforce({
-		abuseCase,
-		previousStatus,
-	}: LadderStep): Promise<void> {
+	private async enforce(abuseCase: AbuseCase): Promise<void> {
 		if (abuseCase.status === AbuseCaseStatus.THROTTLED) {
 			await this.networkControls
 				.applyAbuseControls(
@@ -203,23 +202,38 @@ export class AbuseLadderService {
 				);
 			return;
 		}
-		if (
-			abuseCase.status !== AbuseCaseStatus.SUSPENDED ||
-			previousStatus === AbuseCaseStatus.SUSPENDED
-		) {
-			return;
+		if (abuseCase.status !== AbuseCaseStatus.SUSPENDED) return;
+		if (abuseCase.organizationSuspendedAt === null) {
+			await this.suspensions.suspendUnlessSuspended(abuseCase.organizationId, {
+				reason: ORGANIZATION_SUSPENSION_REASON.ABUSE,
+				cleanupGracePeriodHours: ABUSE_LADDER.suspensionCleanupGracePeriodHours,
+			});
+			await this.stampEnforcement(abuseCase.id, 'organizationSuspendedAt');
 		}
-		await this.suspensions.suspendUnlessSuspended(abuseCase.organizationId, {
-			reason: ORGANIZATION_SUSPENSION_REASON.ABUSE,
-			cleanupGracePeriodHours: ABUSE_LADDER.suspensionCleanupGracePeriodHours,
-		});
-		await this.lifecycle
-			.holdForAbuse(abuseCase.sandboxId)
-			.catch((error: unknown) =>
+		if (abuseCase.pausedAt === null) {
+			try {
+				await this.lifecycle.holdForAbuse(abuseCase.sandboxId);
+				await this.stampEnforcement(abuseCase.id, 'pausedAt');
+			} catch (error) {
 				this.logger.error(
 					`Could not hold abusive sandbox ${abuseCase.sandboxId}: ${errorMessage(error)}`
-				)
+				);
+			}
+		}
+	}
+
+	private async stampEnforcement(
+		caseId: string,
+		field: 'organizationSuspendedAt' | 'pausedAt'
+	): Promise<void> {
+		await this.entityManager.fork().transactional(async (manager) => {
+			const now = await databaseNow(manager);
+			await manager.nativeUpdate(
+				AbuseCase,
+				{ id: caseId, status: AbuseCaseStatus.SUSPENDED, [field]: null },
+				{ [field]: now }
 			);
+		});
 	}
 
 	private async liftSuspensionIfClear(organizationId: string): Promise<void> {

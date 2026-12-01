@@ -10,6 +10,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import { JobType } from '../../machine-job/enums/job-type.enum';
+import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import type { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 
@@ -24,6 +26,18 @@ const STALE_ACTIVE_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
 					OR active_snapshot."createdAt" >= now() - make_interval(mins => ?))
 		)
 	LIMIT ?`;
+
+const SETTLED_REMOVING_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
+	WHERE snapshot.state = ?
+	  AND NOT EXISTS (
+	    SELECT 1 FROM job
+	    WHERE job."machineId" = snapshot."initialMachineId"::uuid
+	      AND job."resourceType" = ?
+	      AND job.type IN (?, ?)
+	      AND job."completedAt" IS NULL
+	      AND job."resourceId" IN (snapshot.ref, snapshot."buildInfoSnapshotRef")
+	  )
+	ORDER BY snapshot."createdAt" ASC, snapshot.id ASC LIMIT ?`;
 
 const ACTIVE_ORGANIZATION_SNAPSHOTS_SQL = `SELECT snapshot.id FROM snapshot
 	JOIN organization ON organization.id = snapshot."organizationId"
@@ -74,6 +88,21 @@ export async function staleActiveSnapshotIds(
 			params.idleMinutes,
 			params.idleMinutes,
 			params.limit,
+		])
+	);
+}
+
+export async function settledRemovingSnapshotIds(
+	manager: EntityManager,
+	limit: number
+): Promise<string[]> {
+	return ids(
+		await manager.execute<IdRow[]>(SETTLED_REMOVING_SNAPSHOTS_SQL, [
+			SnapshotState.REMOVING,
+			ResourceType.SNAPSHOT,
+			JobType.BUILD_SNAPSHOT,
+			JobType.PUBLISH_SNAPSHOT,
+			limit,
 		])
 	);
 }

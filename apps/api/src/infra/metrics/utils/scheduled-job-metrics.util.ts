@@ -16,6 +16,14 @@ import {
 } from '../constants/metrics.constants';
 import { lazyInstrument, recordOutcome } from './snapflow-meter.util';
 
+interface InFlightRun {
+	jobName: string;
+	startedAt: number;
+	stallAfterSeconds: number;
+}
+
+const inFlightRuns = new Set<InFlightRun>();
+
 const jobRuns = lazyInstrument((meter) =>
 	meter.createCounter(METRIC_NAME.SCHEDULED_JOB_RUNS, {
 		description: 'Scheduled job runs by job and outcome',
@@ -30,19 +38,71 @@ const jobDuration = lazyInstrument((meter) =>
 	})
 );
 
+const inFlightGauges = lazyInstrument((meter) => {
+	const age = meter.createObservableGauge(
+		METRIC_NAME.SCHEDULED_JOB_IN_FLIGHT_AGE,
+		{
+			description: 'Age of the oldest scheduled job run still in flight',
+			unit: METRIC_UNIT.SECONDS,
+		}
+	);
+	const stallAfter = meter.createObservableGauge(
+		METRIC_NAME.SCHEDULED_JOB_STALL_AFTER,
+		{
+			description:
+				'Run age after which an in-flight scheduled job counts as stalled',
+			unit: METRIC_UNIT.SECONDS,
+		}
+	);
+	meter.addBatchObservableCallback(
+		(result) => {
+			for (const run of oldestRunPerJob()) {
+				const attributes = { [METRIC_ATTRIBUTE.JOB_NAME]: run.jobName };
+				result.observe(
+					age,
+					(performance.now() - run.startedAt) / MILLISECONDS_PER_SECOND,
+					attributes
+				);
+				result.observe(stallAfter, run.stallAfterSeconds, attributes);
+			}
+		},
+		[age, stallAfter]
+	);
+	return { age, stallAfter };
+});
+
+function oldestRunPerJob(): InFlightRun[] {
+	const oldest = new Map<string, InFlightRun>();
+	for (const run of inFlightRuns) {
+		const current = oldest.get(run.jobName);
+		if (!current || run.startedAt < current.startedAt) {
+			oldest.set(run.jobName, run);
+		}
+	}
+	return [...oldest.values()];
+}
+
 export function measureScheduledJob<Result>(
 	jobName: string,
+	stallAfterMilliseconds: number,
 	run: () => Result | Promise<Result>
 ): Promise<Result> {
-	const startedAt = performance.now();
+	inFlightGauges();
+	const inFlight: InFlightRun = {
+		jobName,
+		startedAt: performance.now(),
+		stallAfterSeconds: stallAfterMilliseconds / MILLISECONDS_PER_SECOND,
+	};
+	inFlightRuns.add(inFlight);
 	return recordOutcome(run, (outcome) => {
+		inFlightRuns.delete(inFlight);
 		const attributes = {
 			[METRIC_ATTRIBUTE.JOB_NAME]: jobName,
 			[METRIC_ATTRIBUTE.OUTCOME]: outcome,
 		};
 		jobRuns().add(1, attributes);
 		jobDuration().record(
-			(performance.now() - startedAt) / MILLISECONDS_PER_SECOND,
+			(performance.now() - inFlight.startedAt) / MILLISECONDS_PER_SECOND,
 			attributes
 		);
 	});

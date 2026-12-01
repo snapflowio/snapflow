@@ -41,7 +41,9 @@ function MeasuredJob(
 		const jobName = name ?? `${target.constructor.name}.${String(propertyKey)}`;
 		descriptor.value = function measured(this: unknown, ...args: unknown[]) {
 			return runWithStatementBudget(statementBudgetMilliseconds, () =>
-				measureScheduledJob(jobName, () => original.apply(this, args))
+				measureScheduledJob(jobName, statementBudgetMilliseconds, () =>
+					original.apply(this, args)
+				)
 			);
 		};
 	};

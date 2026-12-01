@@ -10,14 +10,25 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
+	Inject,
 	Injectable,
+	Logger,
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { csvDocument } from '@snapflow/contracts';
+import type { PublicClient } from 'viem';
+import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { SETTLEMENT_CHAINS } from '../../settlement/constants/settlement.constants';
+import {
+	SETTLEMENT_CHAINS,
+	SETTLEMENT_PUBLIC_CLIENT,
+} from '../../settlement/constants/settlement.constants';
+import { SettlementChainCursor } from '../../settlement/entities/settlement-chain-cursor.entity';
+import { withSettlementChain } from '../../settlement/utils/chain-error.util';
+import { chainTimestamp } from '../../settlement/utils/escrow/escrow-event-record.util';
+import { configuredEscrow } from '../../settlement/utils/escrow/escrow-identity.util';
 import {
 	BillingReceiptErrorCode,
 	RECEIPT_DOCUMENT_CONTENT_TYPE,
@@ -33,11 +44,14 @@ import { BillingReceipt } from '../entities/billing-receipt.entity';
 import {
 	lockReceiptIssuing,
 	nextReceiptSequence,
+	receiptMonthSettling,
 } from '../queries/billing-receipt.query';
 import {
 	firstLedgerActivity,
 	statementEscrowPayments,
 } from '../queries/billing-statement.query';
+import { lastStorageChargeHours } from '../queries/storage-charge.query';
+import { storedBytes } from '../queries/stored-bytes.query';
 import { renderReceiptPdf } from '../templates/billing-receipt-document';
 import type { BillingReceiptIssuer } from '../types/billing-receipt.types';
 import {
@@ -52,10 +66,13 @@ import { BillingStatementService } from './billing-statement.service';
 
 @Injectable()
 export class BillingReceiptService {
+	private readonly logger = new Logger(BillingReceiptService.name);
+
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly statements: BillingStatementService,
-		private readonly config: TypedConfigService
+		private readonly config: TypedConfigService,
+		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient
 	) {}
 
 	issuer(): BillingReceiptIssuer {
@@ -177,6 +194,48 @@ export class BillingReceiptService {
 					'The organization had no billing activity by the end of this month, so it has no receipt',
 			});
 		}
+		if (await this.monthSettling(manager, organizationId, period.periodEnd)) {
+			throw new ConflictException({
+				code: BillingReceiptErrorCode.MONTH_SETTLING,
+				message:
+					"The month's charges and payments are still being settled; try again shortly",
+			});
+		}
+	}
+
+	private async monthSettling(
+		manager: EntityManager,
+		organizationId: string,
+		periodEnd: Date
+	): Promise<boolean> {
+		if (await receiptMonthSettling(manager, organizationId, periodEnd)) {
+			return true;
+		}
+		if (!(await this.escrowIndexedThrough(manager, periodEnd))) return true;
+		const [stored] = await storedBytes(manager, organizationId);
+		if (!stored) return false;
+		const lastCharged = (
+			await lastStorageChargeHours(manager, [organizationId])
+		).get(organizationId);
+		return (
+			!lastCharged ||
+			lastCharged.getTime() < periodEnd.getTime() - MILLISECONDS_PER_HOUR
+		);
+	}
+
+	private async escrowIndexedThrough(
+		manager: EntityManager,
+		periodEnd: Date
+	): Promise<boolean> {
+		const cursor = await manager.findOne(
+			SettlementChainCursor,
+			configuredEscrow(this.config)
+		);
+		if (!cursor) return false;
+		const block = await withSettlementChain(this.logger, () =>
+			this.client.getBlock({ blockNumber: BigInt(cursor.lastIndexedBlock) })
+		);
+		return chainTimestamp(block.timestamp) >= periodEnd;
 	}
 
 	private network() {

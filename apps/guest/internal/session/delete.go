@@ -64,13 +64,14 @@ func (s *Service) signalSession(ctx context.Context, sessionID string, pid int, 
 	common.SignalProcessTree(ctx, s.logger, pid, signal)
 }
 
-func (s *Service) reap(sessionID string, shell *exec.Cmd) {
+func (s *Service) reap(found *session, shell *exec.Cmd) {
+	defer found.cancel()
 	exitCode, err := common.ExitCode(shell.Wait())
 	if err != nil {
-		s.logger.Debug("Failed to reap session process", "sessionId", sessionID, "error", err)
+		s.logger.Debug("Failed to reap session process", "sessionId", found.id, "error", err)
 		return
 	}
-	s.logger.Debug("Session shell exited", "sessionId", sessionID, "exitCode", exitCode)
+	s.logger.Debug("Session shell exited", "sessionId", found.id, "exitCode", exitCode)
 }
 
 func (s *Service) waitForTermination(ctx context.Context, pid int) bool {

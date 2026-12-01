@@ -75,20 +75,46 @@ func (service *Service) measure(ctx context.Context, verifying record) (err erro
 }
 
 func (service *Service) promote(ctx context.Context, verified record) error {
-	service.config.Gate.RLock()
-	defer service.config.Gate.RUnlock()
 	staged := stagedDataPath(verified.ID)
 	blob := registrystore.BlobDataPath(verified.Digest)
 	present, err := service.exists(ctx, blob)
 	if err != nil {
 		return err
 	}
-	if present {
-		if err := service.config.Storage.Delete(ctx, staged); err != nil {
-			return fmt.Errorf("delete duplicate upload %s: %w", verified.ID, err)
+	if !present {
+		if err := service.move(ctx, verified, staged, blob); err != nil {
+			return err
 		}
-	} else if err := service.config.Storage.Move(ctx, staged, blob); err != nil {
+	}
+	stagedRemains, err := service.link(ctx, verified, staged, blob, present)
+	if err != nil || !stagedRemains {
+		return err
+	}
+	if err := service.config.Storage.Delete(ctx, staged); err != nil {
+		return fmt.Errorf("delete duplicate upload %s: %w", verified.ID, err)
+	}
+	return nil
+}
+
+func (service *Service) link(ctx context.Context, verified record, staged, blob string, stagedRemains bool) (bool, error) {
+	service.config.Gate.RLock()
+	defer service.config.Gate.RUnlock()
+	present, err := service.exists(ctx, blob)
+	if err != nil {
+		return stagedRemains, err
+	}
+	if !present {
+		if err := service.move(ctx, verified, staged, blob); err != nil {
+			return stagedRemains, err
+		}
+		stagedRemains = false
+	}
+	return stagedRemains, service.writeLink(ctx, verified.Repository, verified.Digest)
+}
+
+func (service *Service) move(ctx context.Context, verified record, staged, blob string) error {
+	if err := service.config.Storage.Move(ctx, staged, blob); err != nil {
 		return fmt.Errorf("move upload %s to %s: %w", verified.ID, verified.Digest, err)
 	}
-	return service.writeLink(ctx, verified.Repository, verified.Digest)
+	return nil
 }

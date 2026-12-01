@@ -29,15 +29,16 @@ const updateDecisionRequest = "ask the control plane whether this machine may up
 var ErrDevelopmentMaintenance = errors.New("the development profile is updated with Moon tasks")
 
 type UpdateCheck struct {
-	Channel          updates.Channel `json:"channel"`
-	AvailableVersion string          `json:"availableVersion"`
-	InstalledVersion string          `json:"installedVersion,omitempty"`
-	UpdateAvailable  bool            `json:"updateAvailable"`
+	Channel          updates.Channel        `json:"channel"`
+	AvailableVersion string                 `json:"availableVersion"`
+	InstalledVersion string                 `json:"installedVersion,omitempty"`
+	UpdateAvailable  bool                   `json:"updateAvailable"`
+	Release          updates.ChannelRelease `json:"-"`
 }
 
 type MaintenanceConfig struct {
 	Profile           config.ProfileName
-	Channel           updates.Channel
+	Release           updates.ChannelRelease
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
 	Log               io.Writer
@@ -83,19 +84,11 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 	if err != nil {
 		return UpdateCheck{}, err
 	}
-	source, err := profile.UpdateConfig(nil)
-	if err != nil {
-		return UpdateCheck{}, err
-	}
-	client, err := updates.NewClient(source)
-	if err != nil {
-		return UpdateCheck{}, fmt.Errorf("open the signed release channel: %w", err)
-	}
-	selected, err := client.Resolve(ctx, updates.ProductRuntime, channel)
+	selected, err := install.Resolve(ctx, profile, channel)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
 	}
-	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true}
+	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true, Release: selected}
 	current, err := install.InspectState(profile)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("inspect the installed release: %w", err)
@@ -125,7 +118,7 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 		return update.Config{}, fmt.Errorf("load Snapflow configuration: %w", err)
 	}
 	return update.Config{
-		Profile: profile, Channel: cfg.Channel, StateDirectory: configuration.Machine.StateDirectory,
+		Profile: profile, Release: cfg.Release, StateDirectory: configuration.Machine.StateDirectory,
 		WorkloadDataDirectory: configuration.Runtime.DataDirectory, ReleaseFilesInUse: cfg.ReleaseFilesInUse,
 		Service: cfg.Service, Stderr: cfg.Log, Version: cfg.Version,
 		SystemFiles: func(ctx context.Context) error {

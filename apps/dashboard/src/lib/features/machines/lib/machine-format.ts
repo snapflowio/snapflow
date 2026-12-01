@@ -9,6 +9,8 @@
 
 import type { Machine } from '@snapflow/api-client';
 
+export const MACHINE_ID_LABEL = 'machine ID';
+
 const MEBIBYTES_PER_GIBIBYTE = 1024;
 const GIBIBYTE_FRACTION_DIGITS = 1;
 

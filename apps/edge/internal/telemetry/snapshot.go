@@ -44,6 +44,7 @@ type Snapshot struct {
 	UDPFlowHeadroom              float64
 	UDPResponseQueueBytes        float64
 	UDPResponseQueueRejections   float64
+	UDPDroppedPackets            float64
 	UDPSockets                   float64
 	UDPSocketReceiveBufferBytes  float64
 	UDPSocketSendBufferBytes     float64

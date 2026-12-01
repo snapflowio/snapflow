@@ -25,7 +25,6 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -40,30 +39,42 @@ const (
 	resolverExchangeTimeout = 5 * time.Second
 	resolverDomainWindow    = time.Hour
 	resolverDomainCapacity  = 4096
-	udpNetwork              = "udp"
-	tcpNetwork              = "tcp"
+	resolverInstanceQueries = 64
+	resolverGuardQueries    = 4096
 )
 
 type resolverStats struct {
-	blocked uint64
-	domains map[string]time.Time
+	blocked   uint64
+	throttled uint64
+	domains   map[string]time.Time
+	inflight  chan struct{}
 }
 
+type resolvedAnswer func(instanceID string, request, response *dns.Msg) error
+
 type resolverGuard struct {
-	upstream string
-	identify func(netip.Addr) (string, bool)
+	upstreams *upstreamResolvers
+	identify  func(netip.Addr) (string, bool)
+	resolved  resolvedAnswer
+	inflight  chan struct{}
 
 	mu      sync.Mutex
 	stats   map[string]*resolverStats
 	servers []*dns.Server
 }
 
-func newResolverGuard(upstream string, identify func(netip.Addr) (string, bool)) (*resolverGuard, error) {
-	endpoint, err := trustedDNSEndpoint(upstream)
+func newResolverGuard(upstreams []string, identify func(netip.Addr) (string, bool), resolved resolvedAnswer) (*resolverGuard, error) {
+	resolvers, err := newUpstreamResolvers(upstreams)
 	if err != nil {
-		return nil, fmt.Errorf("upstream resolver %q is not an IP address: %w", upstream, err)
+		return nil, err
 	}
-	return &resolverGuard{upstream: endpoint, identify: identify, stats: make(map[string]*resolverStats)}, nil
+	return &resolverGuard{
+		upstreams: resolvers,
+		identify:  identify,
+		resolved:  resolved,
+		inflight:  make(chan struct{}, resolverGuardQueries),
+		stats:     make(map[string]*resolverStats),
+	}, nil
 }
 
 func (guard *resolverGuard) start(ctx context.Context) error {
@@ -117,15 +128,58 @@ func (guard *resolverGuard) answer(writer dns.ResponseWriter, request *dns.Msg) 
 			return failure(request, dns.RcodeNameError)
 		}
 	}
+	release, admitted := guard.admit(instanceID)
+	if !admitted {
+		return failure(request, dns.RcodeRefused)
+	}
+	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), resolverExchangeTimeout)
 	defer cancel()
-	client := &dns.Client{Net: writer.RemoteAddr().Network()}
-	response, _, err := client.ExchangeContext(ctx, request, guard.upstream)
+	response, err := guard.upstreams.forward(ctx, writer.RemoteAddr().Network(), request)
 	if err != nil {
-		slog.Debug("the upstream resolver did not answer a sandbox query", "instance_id", instanceID, "error", err)
+		slog.Debug("the upstream resolvers did not answer a sandbox query", "instance_id", instanceID, "error", err)
+		return failure(request, dns.RcodeServerFailure)
+	}
+	if response.Rcode != dns.RcodeSuccess {
+		return response
+	}
+	if err := guard.resolved(instanceID, request, response); err != nil {
+		slog.Warn("could not allow the addresses of an allowed domain", "instance_id", instanceID, "error", err)
 		return failure(request, dns.RcodeServerFailure)
 	}
 	return response
+}
+
+func (guard *resolverGuard) admit(instanceID string) (func(), bool) {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	stats := guard.statsLocked(instanceID)
+	select {
+	case stats.inflight <- struct{}{}:
+	default:
+		stats.throttled++
+		return nil, false
+	}
+	select {
+	case guard.inflight <- struct{}{}:
+	default:
+		<-stats.inflight
+		stats.throttled++
+		return nil, false
+	}
+	return func() {
+		<-guard.inflight
+		<-stats.inflight
+	}, true
+}
+
+func (guard *resolverGuard) statsLocked(instanceID string) *resolverStats {
+	stats, ok := guard.stats[instanceID]
+	if !ok {
+		stats = &resolverStats{domains: make(map[string]time.Time), inflight: make(chan struct{}, resolverInstanceQueries)}
+		guard.stats[instanceID] = stats
+	}
+	return stats
 }
 
 func failure(request *dns.Msg, code int) *dns.Msg {
@@ -137,16 +191,12 @@ func failure(request *dns.Msg, code int) *dns.Msg {
 func (guard *resolverGuard) record(instanceID, name string, blocked bool) {
 	guard.mu.Lock()
 	defer guard.mu.Unlock()
-	stats, ok := guard.stats[instanceID]
-	if !ok {
-		stats = &resolverStats{domains: make(map[string]time.Time)}
-		guard.stats[instanceID] = stats
-	}
+	stats := guard.statsLocked(instanceID)
 	if blocked {
 		stats.blocked++
 		return
 	}
-	domain, err := publicsuffix.EffectiveTLDPlusOne(strings.TrimSuffix(strings.ToLower(name), "."))
+	domain, err := publicsuffix.EffectiveTLDPlusOne(canonicalDomain(name))
 	if err != nil {
 		return
 	}
@@ -168,7 +218,9 @@ func (guard *resolverGuard) reading(instanceID string) types.ResolverReading {
 			delete(stats.domains, domain)
 		}
 	}
-	return types.ResolverReading{BlockedQueries: stats.blocked, DistinctDomains: len(stats.domains)}
+	return types.ResolverReading{
+		BlockedQueries: stats.blocked, ThrottledQueries: stats.throttled, DistinctDomains: len(stats.domains),
+	}
 }
 
 func (guard *resolverGuard) forget(instanceID string) {
@@ -186,7 +238,7 @@ func (guard *resolverGuard) resolveHosts(ctx context.Context, hosts []string) []
 	)
 	for _, host := range hosts {
 		group.Go(func() {
-			response, err := exchangeDNS(ctx, guard.upstream, host)
+			response, err := guard.upstreams.lookupA(ctx, host)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {

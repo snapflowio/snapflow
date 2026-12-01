@@ -363,6 +363,9 @@ catalogs:
     husky:
       specifier: ^9.1.7
       version: 9.1.7
+    import-in-the-middle:
+      specifier: ^3.3.3
+      version: 3.3.3
     ioredis:
       specifier: ^6.0.0
       version: 6.0.0
@@ -771,6 +774,9 @@ importers:
       express:
         specifier: 'catalog:'
         version: 5.3.0(supports-color@10.2.2)
+      import-in-the-middle:
+        specifier: 'catalog:'
+        version: 3.3.3
       ioredis:
         specifier: 'catalog:'
         version: 6.0.0(supports-color@10.2.2)

@@ -44,7 +44,7 @@ export const databaseEnvironment = defineEnvironment(
 			positiveIntegerText().prefault('60000'),
 			{
 				description:
-					'Milliseconds an open transaction may wait for its process between statements. The API never holds a transaction open across outbound calls, so a longer gap means the process stalled or died with the transaction open; Postgres then ends the session and releases its row locks.',
+					'Milliseconds an open transaction may wait for its process between statements. The API never holds a transaction open across outbound calls, except the Vault decrypt of the delegated signer, so a longer gap means the process stalled or died with the transaction open; Postgres then ends the session and releases its row locks.',
 			}
 		),
 		DATABASE_LOCK_TIMEOUT_MS: environmentVariable(

@@ -54,6 +54,7 @@ type Frontend struct {
 	flowCount               atomic.Int32
 	queuedResponseBytes     atomic.Int64
 	responseQueueRejections atomic.Uint64
+	droppedPackets          atomic.Uint64
 }
 
 func New(
@@ -127,6 +128,10 @@ func (frontend *Frontend) QueuedResponseBytes() int64 {
 
 func (frontend *Frontend) ResponseQueueRejections() uint64 {
 	return frontend.responseQueueRejections.Load()
+}
+
+func (frontend *Frontend) DroppedPackets() uint64 {
+	return frontend.droppedPackets.Load()
 }
 
 func (frontend *Frontend) Close() {

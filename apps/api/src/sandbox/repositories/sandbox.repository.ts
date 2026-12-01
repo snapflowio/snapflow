@@ -25,6 +25,7 @@ import {
 	type SandboxRuntimeIntent,
 } from '../../machine/utils/proto/sandbox-runtime-intent.util';
 import type { PriceEndReason } from '../../marketplace/enums/price-end-reason.enum';
+import { enqueueSandboxMachineUnavailableNotice } from '../../notification/utils/notice-outbox.util';
 import type { ReservedMachine } from '../../placement/services/machine-reservation.service';
 import {
 	SandboxPlacementService,
@@ -462,6 +463,7 @@ export class SandboxRepository {
 		for (const publication of sandboxStateWebhooks(sandbox, previousSandbox)) {
 			await publishWebhook(entityManager, publication);
 		}
+		await enqueueSandboxMachineUnavailableNotice(entityManager, sandbox);
 		if (ATTACHMENT_RELEASING_STATES.has(sandbox.state)) {
 			await this.volumeAttachments.releaseAttachments(
 				entityManager,

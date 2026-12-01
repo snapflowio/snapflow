@@ -58,7 +58,9 @@ export type ErrorNotice = Required<
 	Pick<ErrorCatalogEntry, 'title' | 'message' | 'action'>
 >;
 
-const HttpStatus = {
+export const HttpStatus = {
+	TEMPORARY_REDIRECT: 307,
+	PERMANENT_REDIRECT: 308,
 	BAD_REQUEST: 400,
 	UNAUTHORIZED: 401,
 	PAYMENT_REQUIRED: 402,

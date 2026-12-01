@@ -43,16 +43,6 @@ let { sandboxId, children }: { sandboxId: string; children: Snippet } =
 
 const detail = setSandboxDetail(new SandboxDetail(() => sandboxId));
 const actions = setSandboxDetailActions(new SandboxDetailActions());
-let retrying = $state(false);
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await detail.query.refetch();
-	} finally {
-		retrying = false;
-	}
-}
 </script>
 
 {#snippet overviewCards()}
@@ -67,8 +57,7 @@ async function retry(): Promise<void> {
 		details={detail.query.error?.message}
 		backHref={actions.sandboxesHref}
 		backLabel="Back to sandboxes"
-		{retrying}
-		onRetry={() => void retry()}
+		onRetry={detail.query.refetch}
 	/>
 {:else}
 	{@const sandbox = actions.sandbox}

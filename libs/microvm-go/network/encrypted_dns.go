@@ -72,7 +72,7 @@ func encryptedDNSHosts() []string {
 }
 
 func isEncryptedDNSDomain(name string) bool {
-	name = strings.ToLower(strings.TrimSuffix(name, "."))
+	name = canonicalDomain(name)
 	for _, domain := range encryptedDNSDomains() {
 		if name == domain || strings.HasSuffix(name, "."+domain) {
 			return true

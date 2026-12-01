@@ -8,13 +8,20 @@
 package install
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
-const maximumFailureRunes = 2048
+const (
+	maximumFailureRunes    = 2048
+	abandonedUpdateFailure = "the update process ended before it finished"
+)
 
 type UpdatePhase string
 
@@ -82,6 +89,43 @@ func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
 		Candidate: attempt.Candidate, Active: current.Active, Previous: current.Previous,
 		LastFailure: attempt.LastFailure, UpdatedAt: attempt.UpdatedAt,
 	}, nil
+}
+
+func ReconcileAbandonedUpdate(profile config.Profile) (resultErr error) {
+	if profile.Name != config.Production {
+		return nil
+	}
+	if pending, err := updateInProgress(profile); err != nil || !pending {
+		return err
+	}
+	client, err := releaseClient(profile)
+	if err != nil {
+		return err
+	}
+	lock, err := client.LockDownloads(updates.ProductRuntime)
+	if errors.Is(err, processlock.ErrHeld) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if closeErr := lock.Close(); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("release the Snapflow download lock: %w", closeErr))
+		}
+	}()
+	if pending, err := updateInProgress(profile); err != nil || !pending {
+		return err
+	}
+	return RecordUpdate(profile, UpdatePhaseFailed, nil, abandonedUpdateFailure)
+}
+
+func updateInProgress(profile config.Profile) (bool, error) {
+	status, err := InspectUpdateStatus(profile)
+	if err != nil {
+		return false, err
+	}
+	return status.Phase == UpdatePhaseStaged || status.Phase == UpdatePhaseDraining, nil
 }
 
 func truncateFailure(failure string) string {

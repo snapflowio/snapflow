@@ -23,7 +23,6 @@ import (
 	"time"
 
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
@@ -102,7 +101,6 @@ func instancePolicyBinding(metadata state.InstanceMetadata, policy network.Egres
 		binding.Namespace = allocation.Namespace
 		binding.TransitSandbox = allocation.TransitSandbox
 		binding.TransitHost = allocation.TransitHost
-		binding.DNS = allocation.DNS
 	}
 	if metadata.LinkedPeer != nil && metadata.LinkedPeer.TransitAddress != "" {
 		binding.PeerTransits = []string{metadata.LinkedPeer.TransitAddress}
@@ -134,7 +132,7 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (ty
 	if err := b.writeInstance(metadata); err != nil {
 		return types.RuntimeUsageSample{}, fmt.Errorf("persist instance usage sequence: %w", err)
 	}
-	sample := types.RuntimeUsageSample{
+	return types.RuntimeUsageSample{
 		Sequence:             metadata.UsageSequence,
 		InternetEgressBytes:  metadata.NetworkMeter.Totals.InternetEgressBytes,
 		InternetIngressBytes: metadata.NetworkMeter.Totals.InternetIngressBytes,
@@ -151,31 +149,7 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (ty
 		MemoryGiB:            metadata.MemoryQuota,
 		StorageGiB:           metadata.StorageQuota + metadata.AdditionalDiskQuota,
 		GPUCount:             metadata.GPUQuota,
-		TelemetryMeasurement: "unavailable",
-	}
-	if metadata.State == types.RuntimeStateStarted && metadata.VsockSocket != "" && metadata.ControlAuthToken != "" {
-		client, clientErr := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
-		if clientErr == nil {
-			defer client.Close()
-			telemetry, telemetryErr := client.Telemetry(ctx)
-			if telemetryErr == nil {
-				sample.TelemetryMeasurement = "guest"
-				sample.TelemetryBootID = telemetry.BootID
-				sample.CPUTotalTicks = telemetry.CPUTotalTicks
-				sample.CPUBusyTicks = telemetry.CPUBusyTicks
-				sample.MemoryTotalBytes = telemetry.MemoryTotalBytes
-				sample.MemoryUsedBytes = telemetry.MemoryUsedBytes
-				sample.StorageTotalBytes = telemetry.StorageTotalBytes
-				sample.StorageUsedBytes = telemetry.StorageUsedBytes
-				sample.NetworkReceiveBytes = telemetry.NetworkReceiveBytes
-				sample.NetworkTransmitBytes = telemetry.NetworkTransmitBytes
-				sample.GPUUtilizationPercent = telemetry.GPUUtilizationPercent
-				sample.GPUMemoryUsedBytes = telemetry.GPUMemoryUsedBytes
-				sample.GPUMemoryTotalBytes = telemetry.GPUMemoryTotalBytes
-			}
-		}
-	}
-	return sample, nil
+	}, nil
 }
 
 func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.InstanceMetadata) (bool, error) {

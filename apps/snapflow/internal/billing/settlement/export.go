@@ -36,6 +36,11 @@ type ExitCalls struct {
 	Calls   []ExitCall `json:"calls"`
 }
 
+func UnclaimedChannels(channels []state.SettlementChannel) (int, error) {
+	claims, err := acceptedClaims(channels)
+	return len(claims), err
+}
+
 func ExportExit(stored state.SettlementEscrow, channels []state.SettlementChannel, host common.Address) (ExitCalls, error) {
 	domain, err := decodeDomain(stored.Domain)
 	if err != nil {

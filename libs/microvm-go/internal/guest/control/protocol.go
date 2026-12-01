@@ -33,10 +33,10 @@ const (
 	ForkPreparePath            = "/v1/fork/prepare"
 	ForkResumePath             = "/v1/fork/resume"
 	SecretsApplyPath           = "/v1/secrets/apply"
-	TelemetryPath              = "/v1/telemetry"
 	HostsApplyPath             = "/v1/hosts/apply"
 	VolumesFreezePath          = "/v1/volumes/freeze"
 	VolumesThawPath            = "/v1/volumes/thaw"
+	VolumesFreezeRenewPath     = "/v1/volumes/freeze/renew"
 	WorkloadSecretsPath        = "/run/microvm-go/workload-secrets.json"
 	WorkloadSecretsAppliedPath = "/run/microvm-go/workload-secrets.applied"
 	WorkloadInitPath           = "/run/microvm-go/workload-init.json"
@@ -189,21 +189,6 @@ type InitializeWorkloadRequest struct {
 	Env          map[string]string `json:"env,omitempty"`
 	SecretEnv    map[string]string `json:"secretEnv,omitempty"`
 	Entrypoint   []string          `json:"entrypoint,omitempty"`
-}
-
-type TelemetrySnapshot struct {
-	BootID                string   `json:"bootId"`
-	CPUTotalTicks         uint64   `json:"cpuTotalTicks"`
-	CPUBusyTicks          uint64   `json:"cpuBusyTicks"`
-	MemoryTotalBytes      uint64   `json:"memoryTotalBytes"`
-	MemoryUsedBytes       uint64   `json:"memoryUsedBytes"`
-	StorageTotalBytes     uint64   `json:"storageTotalBytes"`
-	StorageUsedBytes      uint64   `json:"storageUsedBytes"`
-	NetworkReceiveBytes   uint64   `json:"networkReceiveBytes"`
-	NetworkTransmitBytes  uint64   `json:"networkTransmitBytes"`
-	GPUUtilizationPercent *float64 `json:"gpuUtilizationPercent,omitempty"`
-	GPUMemoryUsedBytes    *uint64  `json:"gpuMemoryUsedBytes,omitempty"`
-	GPUMemoryTotalBytes   *uint64  `json:"gpuMemoryTotalBytes,omitempty"`
 }
 
 func (r ApplySecretsRequest) Validate() error {

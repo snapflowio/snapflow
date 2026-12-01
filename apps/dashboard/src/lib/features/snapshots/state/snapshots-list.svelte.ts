@@ -18,6 +18,7 @@ import {
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
+import type { SettledEach } from '#lib/api/client/settle-each.ts';
 import {
 	organizationLimitsQueryOptions,
 	organizationUsageQueryOptions,
@@ -29,7 +30,6 @@ import {
 	createSnapshotMutationOptions,
 	openSnapshotBuildLogs,
 	removeSnapshotMutationOptions,
-	type SnapshotSettledCounts,
 	type SnapshotStateAction,
 	snapshotStateMutationOptions,
 } from '#lib/api/snapshots.ts';
@@ -73,11 +73,11 @@ import { resolve } from '$app/paths';
 const SNAPSHOT_SANDBOX_PARAMS = { create: 'true' } as const;
 
 function toastBulkResult(
-	{ failed, succeeded }: SnapshotSettledCounts,
+	{ failed, succeeded }: SettledEach<SnapshotDto>,
 	outcome: string
 ): void {
-	const message = `${pluralize(succeeded, 'snapshot')} ${outcome}`;
-	if (failed > 0) toast.error(`${message}; ${failed} failed`);
+	const message = `${pluralize(succeeded.length, 'snapshot')} ${outcome}`;
+	if (failed.length > 0) toast.error(`${message}; ${failed.length} failed`);
 	else toast.success(message);
 }
 
@@ -288,10 +288,10 @@ export class SnapshotsList {
 
 	removeSelected = (): void => {
 		this.bulkDeleteMutation.mutate(this.selection.selected, {
-			onSuccess: (counts) => {
-				this.selection.clear();
+			onSuccess: (settled) => {
+				this.#keepFailedSelected(settled);
 				this.bulkDeleteOpen = false;
-				toastBulkResult(counts, 'deleted');
+				toastBulkResult(settled, 'deleted');
 			},
 		});
 	};
@@ -386,11 +386,15 @@ export class SnapshotsList {
 		this.#bulkStateMutation.mutate(
 			{ action, snapshots: targets },
 			{
-				onSuccess: ({ action: requested, counts }) => {
-					this.selection.clear();
-					toastBulkResult(counts, `${requested}d`);
+				onSuccess: ({ action: requested, settled }) => {
+					this.#keepFailedSelected(settled);
+					toastBulkResult(settled, `${requested}d`);
 				},
 			}
 		);
+	}
+
+	#keepFailedSelected({ failed }: SettledEach<SnapshotDto>): void {
+		this.selection.ids = failed.map(({ item }) => item.id);
 	}
 }

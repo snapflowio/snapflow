@@ -20,7 +20,6 @@ export class SystemExposureLeaseJob {
 
 	@ScheduledJob(CronExpression.EVERY_30_SECONDS, {
 		name: 'expire-system-exposure-leases',
-		waitForCompletion: true,
 	})
 	expireDue(): Promise<void> {
 		return this.systemExposureLeaseService.expireDue();

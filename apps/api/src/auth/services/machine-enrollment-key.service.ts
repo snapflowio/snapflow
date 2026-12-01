@@ -35,6 +35,7 @@ import {
 	API_KEY_SINGLE_USE_FIELD,
 	apiKeySingleUse,
 } from '../utils/api-key-metadata.util';
+import { assertGenuineApiKeyRejection } from '../utils/api-key-rejection.util';
 
 interface MachineEnrollmentKeyRequest {
 	organizationId: string;
@@ -143,7 +144,15 @@ export class MachineEnrollmentKeyService {
 		if (result.error?.code === API_KEY_ERROR_CODES.KEY_DISABLED.code) {
 			throw keyUsed();
 		}
-		if (!result.valid || !result.key) throw keyInvalid();
+		if (!result.valid || !result.key) {
+			await assertGenuineApiKeyRejection(
+				this.entityManager.fork(),
+				token,
+				API_KEY_CONFIG_ID.MACHINE_ENROLLMENT,
+				result.error?.code
+			);
+			throw keyInvalid();
+		}
 		await this.organizations.assertActive(result.key.referenceId);
 		return { id: result.key.id, organizationId: result.key.referenceId };
 	}

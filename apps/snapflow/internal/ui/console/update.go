@@ -75,7 +75,7 @@ func runUpdate(
 		return err
 	}
 	result, err := local.ApplyUpdate(ctx, local.MaintenanceConfig{
-		Profile: profile, Channel: check.Channel, Service: manager, ReleaseFilesInUse: application.ReleaseFilesInUse,
+		Profile: profile, Release: check.Release, Service: manager, ReleaseFilesInUse: application.ReleaseFilesInUse,
 		Log: console.Err, Version: application.Version,
 	})
 	if err != nil {

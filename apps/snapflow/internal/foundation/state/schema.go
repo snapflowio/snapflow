@@ -10,13 +10,29 @@ package state
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
 const baselineSchemaVersion = 7
 
-func schemaMigrations() [][]string {
-	return [][]string{}
+type schemaMigration struct {
+	statements         []string
+	breaksOlderReaders bool
+}
+
+func schemaMigrations() []schemaMigration {
+	return []schemaMigration{}
+}
+
+func minimumReaderVersion() int {
+	minimum := baselineSchemaVersion
+	for index, migration := range schemaMigrations() {
+		if migration.breaksOlderReaders {
+			minimum = baselineSchemaVersion + index + 1
+		}
+	}
+	return minimum
 }
 
 func latestSchemaVersion() int {
@@ -126,25 +142,79 @@ func billingSchemaStatements() []string {
 	}
 }
 
-func initializeSchema(ctx context.Context, connection *sql.DB) error {
-	var version int
-	if err := connection.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
-		return fmt.Errorf("inspect Snapflow database schema version: %w", err)
+type schemaVersions struct {
+	version       int
+	minimumReader int
+}
+
+func inspectSchema(ctx context.Context, connection *sql.DB) (schemaVersions, error) {
+	var versions schemaVersions
+	if err := connection.QueryRowContext(ctx, "PRAGMA user_version").Scan(&versions.version); err != nil {
+		return schemaVersions{}, fmt.Errorf("inspect Snapflow database schema version: %w", err)
+	}
+	if err := connection.QueryRowContext(ctx, "PRAGMA application_id").Scan(&versions.minimumReader); err != nil {
+		return schemaVersions{}, fmt.Errorf("inspect Snapflow database minimum reader version: %w", err)
+	}
+	return versions, nil
+}
+
+func (versions schemaVersions) newerButReadable(latest int) bool {
+	return versions.version > latest && versions.minimumReader > 0 && versions.minimumReader <= latest
+}
+
+func (versions schemaVersions) unsupported(latest int) error {
+	if versions.version > latest {
+		return fmt.Errorf("the Snapflow database schema version %d was written by a newer Snapflow release that this release "+
+			"(schema %d) cannot read; install that newer release again instead of resetting the machine state, "+
+			"which holds unclaimed earnings", versions.version, latest)
+	}
+	return fmt.Errorf("the Snapflow database schema version %d is not supported (want %d through %d); reset the machine state",
+		versions.version, baselineSchemaVersion, latest)
+}
+
+func RequireReadableSchema(ctx context.Context, stateDirectory string) (resultErr error) {
+	database, err := openDatabaseReadOnly(ctx, stateDirectory)
+	if errors.Is(err, ErrNotRegistered) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("open Snapflow state: %w", err)
+	}
+	defer func() {
+		if closeErr := database.Close(ctx); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("close Snapflow state: %w", closeErr))
+		}
+	}()
+	versions, err := inspectSchema(ctx, database.sql)
+	if err != nil {
+		return err
 	}
 	latest := latestSchemaVersion()
+	if versions.version <= latest || versions.newerButReadable(latest) {
+		return nil
+	}
+	return versions.unsupported(latest)
+}
+
+func initializeSchema(ctx context.Context, connection *sql.DB) error {
+	versions, err := inspectSchema(ctx, connection)
+	if err != nil {
+		return err
+	}
+	latest := latestSchemaVersion()
+	version := versions.version
 	var statements []string
 	switch {
-	case version == latest:
+	case version == latest, versions.newerButReadable(latest):
 		return nil
 	case version == 0:
 		statements = schemaStatements()
 		version = baselineSchemaVersion
 	case version < baselineSchemaVersion || version > latest:
-		return fmt.Errorf("the Snapflow database schema version %d is not supported (want %d through %d); reset the machine state",
-			version, baselineSchemaVersion, latest)
+		return versions.unsupported(latest)
 	}
 	for _, migration := range schemaMigrations()[version-baselineSchemaVersion:] {
-		statements = append(statements, migration...)
+		statements = append(statements, migration.statements...)
 	}
 	return inTransaction(ctx, connection, "Snapflow database schema", func(transaction *sql.Tx) error {
 		for _, statement := range statements {
@@ -154,6 +224,9 @@ func initializeSchema(ctx context.Context, connection *sql.DB) error {
 		}
 		if _, err := transaction.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", latest)); err != nil {
 			return fmt.Errorf("record Snapflow database schema version: %w", err)
+		}
+		if _, err := transaction.ExecContext(ctx, fmt.Sprintf("PRAGMA application_id = %d", minimumReaderVersion())); err != nil {
+			return fmt.Errorf("record Snapflow database minimum reader version: %w", err)
 		}
 		return nil
 	})

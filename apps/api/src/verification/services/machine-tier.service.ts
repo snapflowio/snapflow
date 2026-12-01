@@ -11,8 +11,6 @@ import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { addDays, millisecondsBetween } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -72,8 +70,8 @@ interface TierFacts {
 }
 
 @Injectable()
-export class MachineTierService extends TrackedJobs {
-	protected readonly logger = new Logger(MachineTierService.name);
+export class MachineTierService {
+	private readonly logger = new Logger(MachineTierService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -81,11 +79,8 @@ export class MachineTierService extends TrackedJobs {
 		private readonly settings: SettingsService,
 		private readonly payoutReadiness: PayoutReadinessService,
 		private readonly benchmarks: MachineBenchmarkService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async evaluateAll(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const settings = await this.settings.get();

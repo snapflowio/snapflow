@@ -15,6 +15,7 @@ import {
 	sortColumnSchema,
 	sortDirectionSchema,
 } from '#lib/components/resource/resource-list.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 const SORT_COLUMNS = ['name', 'version', 'updated', 'created'] as const;
 type SecretSortColumn = (typeof SORT_COLUMNS)[number];
@@ -44,11 +45,7 @@ export const secretsSearchSchema = z.object({
 });
 
 export function matchesSecret(secret: SecretDto, search: string): boolean {
-	return (
-		!search ||
-		secret.name.toLowerCase().includes(search) ||
-		(secret.description?.toLowerCase().includes(search) ?? false)
-	);
+	return matchesSearch(search, [secret.name, secret.description]);
 }
 
 export const SECRET_PANEL_PARAM = 'id';

@@ -31,16 +31,17 @@ import (
 )
 
 const (
-	BlockSize              int64  = 4096
-	blockSizeArgument             = "4096"
-	stagingSuffix                 = ".staging"
-	superblockOffset              = 1024
-	superblockMagicOffset         = 0x38
-	superblockCompatOffset        = 0x5C
-	superblockCompatBytes         = 4
-	superblockReadBytes           = superblockCompatOffset + superblockCompatBytes
-	superblockMagic        uint16 = 0xEF53
-	compatHasJournal       uint32 = 0x4
+	BlockSize                int64  = 4096
+	blockSizeArgument               = "4096"
+	stagingSuffix                   = ".staging"
+	maintenanceStagingSuffix        = ".maintenance"
+	superblockOffset                = 1024
+	superblockMagicOffset           = 0x38
+	superblockCompatOffset          = 0x5C
+	superblockCompatBytes           = 4
+	superblockReadBytes             = superblockCompatOffset + superblockCompatBytes
+	superblockMagic          uint16 = 0xEF53
+	compatHasJournal         uint32 = 0x4
 )
 
 func AlignToBlock(size int64) int64 {
@@ -106,6 +107,10 @@ func Create(ctx context.Context, path string, sizeBytes int64, prepare func(stri
 		return fmt.Errorf("commit installed ext4 disk: %w", err)
 	}
 	return nil
+}
+
+func MaintenanceStaging(path string) string {
+	return path + maintenanceStagingSuffix
 }
 
 type Maintainer interface {

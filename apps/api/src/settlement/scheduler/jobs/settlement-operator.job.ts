@@ -23,7 +23,6 @@ export class SettlementOperatorJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: SETTLEMENT_OPERATOR.JOB,
-		waitForCompletion: true,
 	})
 	async operate(): Promise<void> {
 		if (!this.chainIdentity.verified) return;

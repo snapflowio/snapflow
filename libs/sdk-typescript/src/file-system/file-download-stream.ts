@@ -30,8 +30,8 @@ import {
 } from '../utils/download-response.js';
 import { requestSignal } from '../utils/http.js';
 import { nodeBuiltin } from '../utils/import.js';
-import { createChunkTap } from '../utils/stream-tap.js';
-import { DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS } from '../utils/timeout.js';
+import { createChunkTap, tapWebStream } from '../utils/stream-tap.js';
+import { fileTransferStallGuard } from '../utils/timeout.js';
 import {
 	createFileDownloadError,
 	isBufferedDownloadRuntime,
@@ -40,22 +40,22 @@ import {
 const createDownloadCancelledError = () =>
 	new SnapflowError(DOWNLOAD_CANCELLED_MESSAGE);
 
-function createAbortForwarder(signal?: AbortSignal) {
+function createAbortForwarder(signal: AbortSignal, abortError: () => Error) {
 	let target: Readable | null = null;
 	const forward = () => {
 		if (target && !target.destroyed && !target.readableEnded) {
-			target.destroy(createDownloadCancelledError());
+			target.destroy(abortError());
 		}
 	};
-	const remove = () => signal?.removeEventListener('abort', forward);
-	signal?.addEventListener('abort', forward, { once: true });
+	const remove = () => signal.removeEventListener('abort', forward);
+	signal.addEventListener('abort', forward, { once: true });
 
 	const attach = (stream: Readable) => {
 		target = stream;
 		stream.once('end', remove);
 		stream.once('error', remove);
 		stream.once('close', remove);
-		if (signal?.aborted) queueMicrotask(forward);
+		if (signal.aborted) queueMicrotask(forward);
 	};
 	return { attach, remove };
 }
@@ -93,7 +93,6 @@ export async function openDownloadStream(
 	remotePath: string,
 	options: DownloadStreamOptions
 ): Promise<Readable> {
-	const timeout = options.timeout ?? DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS;
 	if (isBufferedDownloadRuntime()) {
 		throw new SnapflowError(
 			'downloadFileStream is not supported in browser or serverless environments. Use downloadFile instead.'
@@ -109,24 +108,39 @@ export async function openDownloadStream(
 		'downloadFileStream progress tracking is not supported: '
 	);
 
-	const abortForwarder = createAbortForwarder(options.signal);
+	const client = await toolbox.client();
+	const stall = fileTransferStallGuard();
+	const abortError = (): Error =>
+		stall.signal.aborted && !options.signal?.aborted
+			? stall.signal.reason
+			: createDownloadCancelledError();
 	const toStreamError = (err: unknown) =>
-		options.signal?.aborted || isAbortError(err)
-			? createDownloadCancelledError()
+		stall.signal.aborted || options.signal?.aborted || isAbortError(err)
+			? abortError()
 			: err;
+	const abortForwarder = createAbortForwarder(
+		options.signal
+			? AbortSignal.any([options.signal, stall.signal])
+			: stall.signal,
+		abortError
+	);
+	const release = () => {
+		abortForwarder.remove();
+		stall.dispose();
+	};
 
 	let response: Response;
 	try {
 		response = (
 			await downloadFiles({
-				client: await toolbox.client(),
+				client,
 				body: { paths: [remotePath] },
 				parseAs: 'stream',
-				signal: requestSignal(timeout, options.signal),
+				signal: requestSignal(options.timeout, options.signal, stall.signal),
 			})
 		).response;
 	} catch (err) {
-		abortForwarder.remove();
+		release();
 		throw toStreamError(err);
 	}
 
@@ -136,12 +150,12 @@ export async function openDownloadStream(
 		let resolvedStream: Readable | null = null;
 
 		const rejectBeforeStreaming = (error: unknown) => {
-			abortForwarder.remove();
+			release();
 			reject(error);
 		};
 
 		processDownloadFilesResponseWithBusboy(
-			response.body,
+			response.body && tapWebStream(response.body, stall.progress),
 			response.headers.get(CONTENT_TYPE_HEADER) ?? '',
 			metadataMap,
 			(fileStream, totalBytes) => {
@@ -155,6 +169,7 @@ export async function openDownloadStream(
 					: fileStream;
 				resolvedStream = downloadStream;
 				abortForwarder.attach(downloadStream);
+				downloadStream.once('close', stall.dispose);
 				resolve(downloadStream);
 			}
 		)

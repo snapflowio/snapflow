@@ -24,11 +24,7 @@ export class UsageLockService {
 			USAGE_LOCK.TTL_SECONDS,
 			USAGE_LOCK.WAIT_TIMEOUT_MILLISECONDS
 		);
-		try {
-			await operation();
-		} finally {
-			await lease.release();
-		}
+		await this.redisLockProvider.holding(lease, operation);
 	}
 
 	async tryWithSandboxLock(

@@ -17,7 +17,7 @@ import { normalizeBuildContextHashes } from '../../object-storage/services/objec
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { BuildInfo } from '../../snapshot/entities/build-info.entity';
-import { JobStatus } from '../enums/job-status.enum';
+import type { Snapshot } from '../../snapshot/entities/snapshot.entity';
 import { JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
 import {
@@ -28,13 +28,7 @@ import {
 	publishSnapshotPayload,
 	snapshotSandboxPayload,
 } from '../utils/job-payloads.util';
-import {
-	getSnapshotDigestJobResultMetadata,
-	type SnapshotDigestJobResultMetadata,
-} from '../utils/job-result-metadata.util';
 import { JobService } from './job.service';
-
-const INSPECT_SNAPSHOT_TIMEOUT_MS = 30_000;
 
 @Injectable()
 export class MachineJobDispatchService {
@@ -141,7 +135,7 @@ export class MachineJobDispatchService {
 	}
 
 	async publishSnapshot(
-		machine: Machine,
+		machine: Pick<Machine, 'id'>,
 		sourceRef: string,
 		sourceRegistry: DockerRegistry | undefined,
 		destinationRef: string,
@@ -173,46 +167,26 @@ export class MachineJobDispatchService {
 	}
 
 	async inspectSnapshotInRegistry(
-		machine: Machine,
-		snapshotName: string,
+		machine: Pick<Machine, 'id'>,
+		snapshot: Pick<Snapshot, 'id'>,
+		imageName: string,
 		registry?: DockerRegistry
-	): Promise<SnapshotDigestJobResultMetadata> {
+	): Promise<void> {
 		const reference = registry
 			? this.registryCredentials.reference(registry)
 			: undefined;
-		const job = await this.jobService.createJob(
+		await this.jobService.createJob(
 			null,
 			JobType.INSPECT_SNAPSHOT_IN_REGISTRY,
 			machine.id,
 			ResourceType.SNAPSHOT,
-			snapshotName,
-			inspectSnapshotPayload(snapshotName, reference?.credentials),
+			snapshot.id,
+			inspectSnapshotPayload(imageName, reference?.credentials),
 			{
 				supersedePending: true,
 				registrySources: { registry: reference?.registryId },
 			}
 		);
-		const completedJob = await this.jobService.waitJobCompletion(
-			job.id,
-			INSPECT_SNAPSHOT_TIMEOUT_MS
-		);
-		if (!completedJob) {
-			throw new Error(
-				`Inspect job ${job.id} for snapshot ${snapshotName} disappeared before machine ${machine.id} completed it`
-			);
-		}
-		if (completedJob.status !== JobStatus.COMPLETED) {
-			throw new Error(
-				`Snapshot ${snapshotName} failed to inspect in registry on machine ${machine.id}. Error: ${completedJob.errorMessage}`
-			);
-		}
-		const resultMetadata = getSnapshotDigestJobResultMetadata(completedJob);
-		if (!resultMetadata) {
-			throw new Error(
-				`Snapshot ${snapshotName} returned invalid registry metadata on machine ${machine.id}`
-			);
-		}
-		return resultMetadata;
 	}
 
 	async createSnapshotFromSandbox(

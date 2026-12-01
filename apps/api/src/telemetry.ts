@@ -24,19 +24,36 @@ import {
 	ATTR_SERVICE_INSTANCE_ID,
 	ATTR_SERVICE_NAME,
 } from '@opentelemetry/semantic-conventions';
+import { register as registerImportHooks } from 'import-in-the-middle/register-hooks.mjs';
 import { currentProcess } from './config/utils/current-process.util';
 import { METRICS_ENDPOINT } from './infra/metrics/constants/metrics.constants';
 
 const SERVICE_NAME_PREFIX = 'snapflow';
+const INSTRUMENTED_MODULES = [
+	'pg',
+	'pg-pool',
+	'ioredis',
+	'express',
+	'pino',
+	'@nestjs/core',
+];
+const TELEMETRY_SDK: unique symbol = Symbol.for('snapflow.api.telemetry-sdk');
 
-let telemetrySdk: NodeSDK | undefined;
+const telemetryState: typeof globalThis & { [TELEMETRY_SDK]?: NodeSDK } =
+	globalThis;
 
 export function startTelemetry(): void {
 	const { role, profile, values } = currentProcess();
 	const tracesEndpoint = values.OTEL_EXPORTER_OTLP_ENDPOINT;
 	const metricsPort = values.METRICS_PORT;
-	if ((!tracesEndpoint && metricsPort === undefined) || telemetrySdk) return;
-	telemetrySdk = new NodeSDK({
+	if (
+		(!tracesEndpoint && metricsPort === undefined) ||
+		telemetryState[TELEMETRY_SDK]
+	) {
+		return;
+	}
+	registerImportHooks({ include: INSTRUMENTED_MODULES });
+	const telemetrySdk = new NodeSDK({
 		resource: resourceFromAttributes({
 			[ATTR_SERVICE_NAME]: `${SERVICE_NAME_PREFIX}-${role}`,
 			[ATTR_DEPLOYMENT_ENVIRONMENT_NAME]: profile.name,
@@ -66,11 +83,12 @@ export function startTelemetry(): void {
 					],
 	});
 	telemetrySdk.start();
+	telemetryState[TELEMETRY_SDK] = telemetrySdk;
 }
 
 export async function stopTelemetry(): Promise<void> {
-	const sdk = telemetrySdk;
-	telemetrySdk = undefined;
+	const sdk = telemetryState[TELEMETRY_SDK];
+	telemetryState[TELEMETRY_SDK] = undefined;
 	if (sdk) {
 		await sdk.shutdown();
 	}

@@ -31,6 +31,8 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
+const operationDestroyVolumes = "destroy"
+
 func (b *Backend) Destroy(ctx context.Context, instanceID string) error {
 	guard, err := b.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
@@ -59,9 +61,11 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 	if err := b.detachLinkedPeer(ctx, &metadata); err != nil {
 		return err
 	}
+	runtimeState := metadata.State
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStateDestroying); err != nil {
 		return fmt.Errorf("persist destroying instance state: %w", err)
 	}
+	b.flushGuestVolumesBestEffort(ctx, metadata, runtimeState, operationDestroyVolumes)
 	stopErr := b.killVM(ctx, metadata, b.runningProcess(ctx, metadata))
 	if stopErr != nil && b.processRunning(ctx, metadata) {
 		return fmt.Errorf("stop instance VM before destroy: %w", stopErr)

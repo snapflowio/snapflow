@@ -62,7 +62,10 @@ const CLAIM_SQL = `
 const RELEASE_AFTER_FAILURE_SQL = `
 	UPDATE webhook_delivery
 	SET "lockId" = NULL,
-		"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
+		"lockedUntil" = CASE WHEN attempts + 1 >= ? THEN NULL ELSE transaction_timestamp() + make_interval(secs => ?) END,
+		attempts = attempts + 1,
+		status = CASE WHEN attempts + 1 >= ? THEN ? ELSE status END,
+		"nextAttemptAt" = CASE WHEN attempts + 1 >= ? THEN NULL ELSE "nextAttemptAt" END,
 		"updatedAt" = transaction_timestamp()
 	WHERE id = ? AND "lockId" = ?`;
 
@@ -110,10 +113,15 @@ export async function releaseWebhookDeliveryAfterFailure(
 		deliveryId: string;
 		lockId: string;
 		backoffSeconds: number;
+		maximumAttempts: number;
 	}>
 ): Promise<void> {
 	await manager.execute(RELEASE_AFTER_FAILURE_SQL, [
+		params.maximumAttempts,
 		params.backoffSeconds,
+		params.maximumAttempts,
+		WebhookDeliveryStatus.FAILED,
+		params.maximumAttempts,
 		params.deliveryId,
 		params.lockId,
 	]);

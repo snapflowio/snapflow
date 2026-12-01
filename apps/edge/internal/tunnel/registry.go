@@ -72,23 +72,24 @@ type Dependencies struct {
 }
 
 type Registry struct {
-	config                 Config
-	logger                 *slog.Logger
-	edgeID                 uuid.UUID
-	tls                    *tls.Config
-	serverKeys             transport.ServerKeys
-	routes                 Routes
-	receiver               atomic.Pointer[receiverHolder]
-	origins                originPool
-	mu                     sync.RWMutex
-	sessions               map[uuid.UUID]*sessionPool
-	backendStreams         map[uuid.UUID]int64
-	negativeTargets        map[negativeTargetKey]time.Time
-	sessionNum             atomic.Int32
-	datagrams              datagramMetrics
-	bindingFenceRejections atomic.Uint64
-	draining               atomic.Bool
-	acknowledgementChanges chan struct{}
+	config                  Config
+	logger                  *slog.Logger
+	edgeID                  uuid.UUID
+	tls                     *tls.Config
+	serverKeys              transport.ServerKeys
+	routes                  Routes
+	receiver                atomic.Pointer[receiverHolder]
+	origins                 originPool
+	mu                      sync.RWMutex
+	sessions                map[uuid.UUID]*sessionPool
+	backendStreams          map[uuid.UUID]int64
+	negativeTargets         map[negativeTargetKey]time.Time
+	nextNegativeTargetPrune time.Time
+	sessionNum              atomic.Int32
+	datagrams               datagramMetrics
+	bindingFenceRejections  atomic.Uint64
+	draining                atomic.Bool
+	acknowledgementChanges  chan struct{}
 }
 
 func New(

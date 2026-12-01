@@ -33,16 +33,6 @@ let { machineId, children }: { machineId: string; children: Snippet } =
 
 const detail = setListingDetail(new ListingDetail(() => machineId));
 const listing = $derived(detail.listing);
-let retrying = $state(false);
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await detail.query.refetch();
-	} finally {
-		retrying = false;
-	}
-}
 </script>
 
 {#snippet contextCards()}
@@ -61,8 +51,7 @@ async function retry(): Promise<void> {
 		details={detail.query.error?.message}
 		backHref={detail.marketplaceCrumb.href}
 		backLabel="Back to marketplace"
-		{retrying}
-		onRetry={() => void retry()}
+		onRetry={detail.query.refetch}
 	/>
 {:else}
 	<ResourceDetailShell

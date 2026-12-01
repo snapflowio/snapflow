@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/retry"
 )
@@ -40,21 +41,6 @@ func guestPollSchedule() retry.Schedule {
 	}
 }
 
-func retryGuestOperation(
-	ctx context.Context,
-	operation func() error,
-	retryable func(error) bool,
-) error {
-	_, err := retry.Do(ctx, retry.Unlimited, guestPollSchedule(), func() (struct{}, error) {
-		operationErr := operation()
-		if operationErr != nil && !retryable(operationErr) {
-			return struct{}{}, retry.Permanent(operationErr)
-		}
-		return struct{}{}, operationErr
-	})
-	return err
-}
-
 var errVMMExited = errors.New("the microVM process exited")
 
 func retryWhileRunning(
@@ -63,19 +49,23 @@ func retryWhileRunning(
 	operation func() error,
 	retryable func(error) bool,
 ) error {
-	return retryGuestOperation(
-		ctx,
-		func() error {
-			err := operation()
-			if err != nil && !process.Running() {
-				return fmt.Errorf("%w: %w", errVMMExited, err)
-			}
-			return err
-		},
-		func(err error) bool { return !errors.Is(err, errVMMExited) && retryable(err) },
-	)
+	_, err := retry.Do(ctx, retry.Unlimited, guestPollSchedule(), func() (struct{}, error) {
+		operationErr := operation()
+		if operationErr == nil {
+			return struct{}{}, nil
+		}
+		if !process.Running() {
+			return struct{}{}, retry.Permanent(fmt.Errorf("%w: %w", errVMMExited, operationErr))
+		}
+		if !retryable(operationErr) {
+			return struct{}{}, retry.Permanent(operationErr)
+		}
+		return struct{}{}, operationErr
+	})
+	return err
 }
 
-func retryEveryError(err error) bool {
-	return err != nil
+func retryableGuestError(err error) bool {
+	var problem *guest.ControlProblem
+	return !errors.As(err, &problem) || problem.Retryable
 }

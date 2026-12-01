@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
@@ -72,24 +71,8 @@ func (b *Backend) deduceRuntimeStateLocked(ctx context.Context, instanceID strin
 		}
 		return types.RuntimeStateStarted, nil
 	}
-	if err := b.recordExitedInstance(ctx, &metadata); err != nil {
+	if err := b.recordUnexpectedExit(ctx, &metadata); err != nil {
 		return types.RuntimeStateError, err
 	}
 	return types.RuntimeStateStopped, nil
-}
-
-func (b *Backend) recordExitedInstance(ctx context.Context, metadata *state.InstanceMetadata) error {
-	if err := b.releaseGPUDevices(ctx, metadata); err != nil {
-		return fmt.Errorf("release GPU lease for exited instance: %w", err)
-	}
-	if err := b.cleanupExitedRuntimeArtifacts(ctx, *metadata); err != nil {
-		return err
-	}
-	metadata.PID = 0
-	now := time.Now().UTC()
-	metadata.StoppedAt = &now
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateStopped); err != nil {
-		return fmt.Errorf("persist stopped state for exited instance: %w", err)
-	}
-	return nil
 }

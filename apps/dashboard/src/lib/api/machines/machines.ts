@@ -35,6 +35,7 @@ import {
 	queryOptions,
 } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
+import { settleEach } from '#lib/api/client/settle-each.ts';
 
 interface MachineDrainingChange {
 	draining: boolean;
@@ -173,6 +174,16 @@ export function deleteMachineMutationOptions(
 			success: 'Machine deleted',
 			failure: 'Failed to delete machine',
 		},
+	});
+}
+
+export function bulkDeleteMachinesMutationOptions(
+	operations: MachineLifecycleOperations
+) {
+	return mutationOptions({
+		mutationFn: (machines: readonly Machine[]) =>
+			settleEach(machines, (machine) => operations.deleteMachine(machine)),
+		meta: { invalidates: [operations.listQueryKey] },
 	});
 }
 

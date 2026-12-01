@@ -14,7 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { SnapflowValidationError } from '../errors/snapflow-error.js';
+import {
+	SnapflowTimeoutError,
+	SnapflowValidationError,
+} from '../errors/snapflow-error.js';
+import { type StallGuard, stallGuard } from './async.js';
 
 export const MILLISECONDS_PER_SECOND = 1000;
 export const SECONDS_PER_MINUTE = 60;
@@ -39,7 +43,23 @@ export function assertNonNegativeTimeout(timeout: number): void {
 	}
 }
 
-export const DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS = 1800;
+const FILE_TRANSFER_STALL_MINUTES = 2;
+const FILE_TRANSFER_STALL_MILLISECONDS =
+	FILE_TRANSFER_STALL_MINUTES * MILLISECONDS_PER_MINUTE;
+
+export function fileTransferStallGuard(): StallGuard {
+	return stallGuard(
+		FILE_TRANSFER_STALL_MILLISECONDS,
+		() =>
+			new SnapflowTimeoutError(
+				`File transfer stalled: no data moved for ${FILE_TRANSFER_STALL_MINUTES} minutes`
+			)
+	);
+}
+
+export function stalledOr(stall: StallGuard, error: unknown): unknown {
+	return stall.signal.aborted ? stall.signal.reason : error;
+}
 
 export class Deadline {
 	private constructor(private readonly expiresAt: number | undefined) {}

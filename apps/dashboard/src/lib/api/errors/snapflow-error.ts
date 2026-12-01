@@ -11,6 +11,7 @@ import {
 	ClientErrorCode,
 	catalogEntry,
 	type ErrorCatalogAction,
+	HttpStatus,
 	statusFallbackMessage,
 } from './error-catalog.ts';
 
@@ -124,6 +125,12 @@ export class SnapflowError extends Error {
 export function isUnreachableError(error: unknown): boolean {
 	return (
 		error instanceof SnapflowError && error.code === UNREACHABLE_ERROR_CODE
+	);
+}
+
+export function isNotFoundError(error: unknown): boolean {
+	return (
+		error instanceof SnapflowError && error.status === HttpStatus.NOT_FOUND
 	);
 }
 

@@ -15,10 +15,8 @@ import {
 	ServiceUnavailableException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ORGANIZATION_QUOTA_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
-import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
-import { softDeleteOrganization } from '../../organization/better-auth/organization-deletion';
+import { softDeleteOrganizationLocked } from '../../organization/better-auth/organization-deletion';
 import {
 	type LiveOrganizationResource,
 	ORGANIZATION_HAS_LIVE_RESOURCES_CODE,
@@ -85,22 +83,16 @@ export class OrganizationDeletionService {
 				)
 			);
 		}
-		const authContext = await this.auth.$context;
-		await this.entityManager.transactional(async (manager) => {
-			await lockAdvisoryKey(
-				manager,
-				organizationId,
-				ORGANIZATION_QUOTA_LOCK_NAMESPACE
-			);
-			assertNoLiveResources(
-				await this.ownership.findLiveResources(organizationId, manager)
-			);
-			await softDeleteOrganization(
-				authContext,
-				this.eventEmitter,
-				organizationId
-			);
-		});
+		await softDeleteOrganizationLocked(
+			{
+				entityManager: this.entityManager,
+				eventEmitter: this.eventEmitter,
+				ownership: this.ownership,
+			},
+			await this.auth.$context,
+			organizationId,
+			assertNoLiveResources
+		);
 	}
 
 	private async organizationFunds(organizationId: string): Promise<HeldFund[]> {

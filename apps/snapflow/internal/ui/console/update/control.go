@@ -134,7 +134,7 @@ func (connection *controlPlaneConnection) openSession(ctx context.Context) error
 	if connection.owned != nil {
 		return nil
 	}
-	session, err := control.CreateSession(ctx, connection.client, connection.identity.MachineID)
+	session, err := control.CreateSession(ctx, connection.client, connection.identity.MachineID, nil)
 	if err != nil {
 		return fmt.Errorf("establish Snapflow update session: %w", err)
 	}
@@ -179,8 +179,7 @@ func (connection *controlPlaneConnection) restartService(ctx context.Context) er
 
 func (connection *controlPlaneConnection) finish(ctx context.Context, profile config.Profile, resultErr error) error {
 	if resultErr != nil && connection.channel() != nil {
-		reportContext, cancelReport := context.WithTimeout(context.WithoutCancel(ctx), pollInterval)
-		defer cancelReport()
+		reportContext := context.WithoutCancel(ctx)
 		resultErr = errors.Join(resultErr, connection.publishStatus(reportContext, profile, install.UpdatePhaseFailed, nil, resultErr.Error()))
 	}
 	return errors.Join(resultErr, connection.close(context.WithoutCancel(ctx)))

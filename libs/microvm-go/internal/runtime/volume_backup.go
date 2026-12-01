@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -62,7 +63,7 @@ func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID str
 	reservation, err := b.reserveResources(
 		ctx,
 		"volume-backup:"+instanceID,
-		requestedResources(0, 0, backupScratchGiB(work), 0),
+		requestedResources(0, 0, b.backupScratchGiB(work), 0),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("reserve volume backup scratch space: %w", err)
@@ -119,10 +120,14 @@ func objectUploadTarget(upload types.ObjectUpload) objectupload.Target {
 	}
 }
 
-func backupScratchGiB(work []volumeBackupWork) int64 {
+func (b *Backend) backupScratchGiB(work []volumeBackupWork) int64 {
+	copiesRawImages := host.FirecrackerTemplateCloneCompatibility(b.paths.DataDir()) != nil
 	var scratchBytes int64
 	for _, item := range work {
 		scratchBytes += volumeartifact.PackSizeLimit(item.volumeSizeBytes) + volumeartifact.ManifestSizeLimit(item.volumeSizeBytes)
+		if copiesRawImages {
+			scratchBytes += item.volumeSizeBytes
+		}
 	}
 	return bytesToGiBCeil(scratchBytes)
 }
@@ -198,7 +203,7 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 		return err
 	}
 	if running {
-		thaw, err := b.freezeGuestVolumes(ctx, metadata, work)
+		thaw, err := b.freezeGuestVolumes(ctx, metadata, backupVolumeMountPaths(metadata, work))
 		if err != nil {
 			return err
 		}

@@ -22,23 +22,31 @@ import (
 const (
 	clientPeer            = "client"
 	sandboxPeer           = "sandbox"
-	sandboxPermission     = "sandbox"
 	channelLimitExhausted = "the SSH connection has too many open channels"
 )
 
 func (s *Service) handleConnection(ctx context.Context, conn net.Conn) {
 	defer s.closeQuietly(ctx, "SSH client connection", conn)
-	serverConn, chans, reqs, err := s.handshake(ctx, conn)
+	serverConn, chans, reqs, grant, err := s.handshake(ctx, conn)
 	if err != nil {
 		s.log.WarnContext(ctx, "Rejected SSH connection", "error", err)
 		return
 	}
 	defer s.closeQuietly(ctx, "SSH server connection", serverConn)
+	expiry := time.AfterFunc(time.Until(grant.expiresAt), func() {
+		s.log.InfoContext(ctx, "Closing an SSH connection whose access grant expired", "sandboxID", grant.sandboxID)
+		s.closeQuietly(ctx, "SSH server connection", serverConn)
+	})
 	go s.rejectGlobalRequests(reqs)
 	connectionContext, cancel := context.WithCancel(ctx)
-	defer cancel()
-	go s.watchGrant(connectionContext, serverConn)
-	backend := &sandboxBackend{service: s, sandboxID: serverConn.Permissions.Extensions[sandboxPermission]}
+	var watcher sync.WaitGroup
+	defer func() {
+		cancel()
+		watcher.Wait()
+		expiry.Stop()
+	}()
+	watcher.Go(func() { s.watchGrant(connectionContext, serverConn, expiry) })
+	backend := &sandboxBackend{service: s, sandboxID: grant.sandboxID}
 	s.serveChannels(connectionContext, chans, backend)
 }
 
@@ -64,48 +72,50 @@ func (s *Service) serveChannels(ctx context.Context, chans <-chan ssh.NewChannel
 func (s *Service) handshake(
 	ctx context.Context,
 	conn net.Conn,
-) (*ssh.ServerConn, <-chan ssh.NewChannel, <-chan *ssh.Request, error) {
+) (*ssh.ServerConn, <-chan ssh.NewChannel, <-chan *ssh.Request, accessGrant, error) {
 	if err := conn.SetDeadline(time.Now().Add(sshHandshakeTimeout)); err != nil {
-		return nil, nil, nil, fmt.Errorf("set SSH handshake deadline: %w", err)
+		return nil, nil, nil, accessGrant{}, fmt.Errorf("set SSH handshake deadline: %w", err)
 	}
+	var grant accessGrant
 	config := &ssh.ServerConfig{
 		NoClientAuth: true,
 		NoClientAuthCallback: func(metadata ssh.ConnMetadata) (*ssh.Permissions, error) {
-			sandboxID, err := s.authorize(ctx, metadata.User())
+			authorized, err := s.authorize(ctx, metadata.User())
 			if err != nil {
 				return nil, err
 			}
-			return &ssh.Permissions{Extensions: map[string]string{sandboxPermission: sandboxID}}, nil
+			grant = authorized
+			return &ssh.Permissions{}, nil
 		},
 	}
 	config.AddHostKey(s.hostSigner)
 	serverConn, chans, reqs, err := ssh.NewServerConn(conn, config)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("SSH handshake: %w", err)
+		return nil, nil, nil, accessGrant{}, fmt.Errorf("SSH handshake: %w", err)
 	}
 	if err := conn.SetDeadline(time.Time{}); err != nil {
-		return nil, nil, nil, errors.Join(fmt.Errorf("clear SSH handshake deadline: %w", err), serverConn.Close())
+		return nil, nil, nil, accessGrant{}, errors.Join(fmt.Errorf("clear SSH handshake deadline: %w", err), serverConn.Close())
 	}
-	return serverConn, chans, reqs, nil
+	return serverConn, chans, reqs, grant, nil
 }
 
-func (s *Service) authorize(ctx context.Context, token string) (string, error) {
+func (s *Service) authorize(ctx context.Context, token string) (accessGrant, error) {
 	resolved, err, _ := s.resolutions.Do(token, func() (any, error) {
 		resolveContext, cancel := context.WithTimeout(ctx, sshAccessTimeout)
 		defer cancel()
 		return resolveSSHAccess(resolveContext, s.client, token)
 	})
 	if err != nil {
-		return "", fmt.Errorf("validate SSH access grant: %w", err)
+		return accessGrant{}, fmt.Errorf("validate SSH access grant: %w", err)
 	}
-	sandboxID, ok := resolved.(string)
+	grant, ok := resolved.(accessGrant)
 	if !ok {
-		return "", errors.New("SSH access grant resolved to an invalid sandbox")
+		return accessGrant{}, errors.New("SSH access grant resolved to an invalid sandbox")
 	}
-	return sandboxID, nil
+	return grant, nil
 }
 
-func (s *Service) watchGrant(ctx context.Context, serverConn *ssh.ServerConn) {
+func (s *Service) watchGrant(ctx context.Context, serverConn *ssh.ServerConn, expiry *time.Timer) {
 	ticker := time.NewTicker(grantRecheckInterval)
 	defer ticker.Stop()
 	for {
@@ -114,8 +124,12 @@ func (s *Service) watchGrant(ctx context.Context, serverConn *ssh.ServerConn) {
 			return
 		case <-ticker.C:
 		}
-		_, err := s.authorize(ctx, serverConn.User())
-		if err == nil || ctx.Err() != nil {
+		grant, err := s.authorize(ctx, serverConn.User())
+		if err == nil {
+			expiry.Reset(time.Until(grant.expiresAt))
+			continue
+		}
+		if ctx.Err() != nil {
 			continue
 		}
 		if !grantRevoked(err) {

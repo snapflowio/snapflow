@@ -27,6 +27,7 @@ import {
 	ADMIN_MFA_REQUIRED_MESSAGE,
 } from '../../../user/constants/admin-access.constants';
 import { SystemRole } from '../../../user/enums/system-role.enum';
+import { API_KEY_CONFIG_ID } from '../../constants/api-key.constants';
 import { AUTH_ERROR } from '../../constants/auth-errors.constants';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import {
@@ -80,14 +81,8 @@ export function createAuthHooks(
 			if (context.path === AUTH_PATH.PASSKEY_DELETE) {
 				await guardPasskeyRemoval(context, dependencies);
 			}
-			if (
-				context.path === AUTH_PATH.API_KEY_UPDATE &&
-				context.body?.metadata !== undefined
-			) {
-				throw APIError.from(
-					'BAD_REQUEST',
-					AUTH_ERROR.API_KEY_METADATA_SERVER_ONLY
-				);
+			if (context.path === AUTH_PATH.API_KEY_UPDATE) {
+				assertApiKeyUpdateAllowed(context);
 			}
 			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
 				await guardOrganizationRequest(context, dependencies);
@@ -127,6 +122,18 @@ export function createAuthHooks(
 			}
 		}),
 	};
+}
+
+function assertApiKeyUpdateAllowed(context: AuthMiddlewareContext): void {
+	if (context.body?.configId === API_KEY_CONFIG_ID.MACHINE_ENROLLMENT) {
+		throw APIError.from(
+			'BAD_REQUEST',
+			AUTH_ERROR.MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED
+		);
+	}
+	if (context.body?.metadata !== undefined) {
+		throw APIError.from('BAD_REQUEST', AUTH_ERROR.API_KEY_METADATA_SERVER_ONLY);
+	}
 }
 
 async function guardPasskeyRemoval(

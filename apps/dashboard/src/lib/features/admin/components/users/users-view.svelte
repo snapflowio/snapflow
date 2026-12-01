@@ -16,6 +16,7 @@ const SKELETON_ROWS = 6;
 import VenetianMask from '@lucide/svelte/icons/venetian-mask';
 import type { AdminUser } from '@snapflow/api-client';
 import { renderSnippet } from '@tanstack/svelte-table';
+import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import FeedbackState from '#lib/components/feedback-state.svelte';
 import Trash from '#lib/components/icons/trash.svelte';
 import Resource from '#lib/components/resource/resource.svelte';
@@ -48,7 +49,6 @@ import {
 import {
 	adminLoadErrorMessage,
 	adminTableError,
-	isAdminNotFound,
 } from '#lib/features/admin/lib/admin-load-error.ts';
 import { userStatusBadge } from '#lib/features/admin/lib/users-list.ts';
 import {
@@ -215,7 +215,7 @@ const columns = [
 		{#if list.openUser}
 			<UserDetails user={list.openUser} actions={list.actions} />
 		{:else if list.userQuery.isError}
-			{#if isAdminNotFound(list.userQuery.error)}
+			{#if isNotFoundError(list.userQuery.error)}
 				<FeedbackState variant="inline" message="User not found" />
 			{:else}
 				<FeedbackState

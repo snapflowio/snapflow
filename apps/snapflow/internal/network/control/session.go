@@ -67,7 +67,9 @@ func CheckRemoved(err error) error {
 	return err
 }
 
-func CreateSession(ctx context.Context, client *Client, machineID string) (*Session, error) {
+type RetryObserver func(delay time.Duration)
+
+func CreateSession(ctx context.Context, client *Client, machineID string, onRetry RetryObserver) (*Session, error) {
 	logger := slog.Default()
 	if strings.TrimSpace(machineID) == "" {
 		return nil, errors.New("registered machine identity is required")
@@ -78,7 +80,7 @@ func CreateSession(ctx context.Context, client *Client, machineID string) (*Sess
 		Factor:  creationRetryFactor,
 		Jitter:  creationRetryJitter,
 	}
-	return createWithRetry(ctx, logger, backoff, func() (*Session, error) {
+	return createWithRetry(ctx, logger, backoff, onRetry, func() (*Session, error) {
 		return createOnce(ctx, logger, client, machineID)
 	})
 }
@@ -130,6 +132,7 @@ func createWithRetry(
 	ctx context.Context,
 	logger *slog.Logger,
 	backoff reconnect.Backoff,
+	onRetry RetryObserver,
 	attempt func() (*Session, error),
 ) (*Session, error) {
 	for {
@@ -150,6 +153,9 @@ func createWithRetry(
 			"error", err,
 			"retry_in", delay,
 		)
+		if onRetry != nil {
+			onRetry(delay)
+		}
 		if !reconnect.Wait(ctx, delay) {
 			return nil, ctx.Err()
 		}
@@ -190,8 +196,6 @@ func (s *Session) renewUntilSuccess(ctx context.Context) error {
 			return nil
 		case apierror.IsPermanent(err):
 			return err
-		case !time.Now().Before(s.expiry()):
-			return fmt.Errorf("machine session expired after renewal failure: %w", err)
 		}
 		s.log.WarnContext(ctx, "Machine session renewal failed; retrying", "error", err)
 		if !reconnect.Wait(ctx, renewalRetryDelay) {

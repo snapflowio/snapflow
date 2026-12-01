@@ -20,7 +20,6 @@ export class ExposureReconciliationWorkerJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_SECONDS, {
 		name: 'reconcile-network-exposures',
-		waitForCompletion: true,
 	})
 	run(): Promise<void> {
 		return this.exposureReconciliationWorkerService.run();

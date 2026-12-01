@@ -25,13 +25,12 @@ import {
 	SYSTEM_EXPOSURE_LEASE,
 	SYSTEM_EXPOSURE_SERVICE,
 } from '../constants/exposure.constants';
-import { NETWORK_WAKE_TOPIC } from '../constants/networking.constants';
-import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
 import type { ExposureDto } from '../dto/exposure.dto';
 import type { MachineSshAccessDto, SshRelayDto } from '../dto/ssh-relay.dto';
 import { Edge } from '../entities/edge.entity';
 import { ExposureBackend } from '../entities/exposure-backend.entity';
 import { NetworkingErrorCode } from '../enums/networking-error-code.enum';
+import { waitForExposureActivation } from '../utils/exposure/exposure-activation-wait.util';
 import { SystemExposureLeaseService } from './system-exposure/system-exposure-lease.service';
 
 type ValidSshAccess = NonNullable<
@@ -50,34 +49,12 @@ export class SshRelayService {
 	async waitForActive(token: string): Promise<SshRelayDto> {
 		const access = await this.validate(token);
 		const exposure = await this.requestExposure(access);
-		const deadline =
-			Date.now() + PROTECTED_ACCESS.backendActivationTimeoutMilliseconds;
-		for (;;) {
-			const wakeVersion = this.wakes.capture(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id
-			);
-			const relay = await this.findRelay(access, exposure);
-			if (relay) return relay;
-			const remaining = deadline - Date.now();
-			if (remaining <= 0 || this.wakes.isStopping()) {
-				throw new GatewayTimeoutException(
-					apiError(
-						NetworkingErrorCode.SSH_RELAY_NOT_READY,
-						'The SSH relay did not start in time. Try again in a few seconds.'
-					)
-				);
-			}
-			await this.wakes.waitForChange(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id,
-				wakeVersion,
-				Math.min(
-					remaining,
-					PROTECTED_ACCESS.backendActivationRecheckMilliseconds
-				)
-			);
-		}
+		return waitForExposureActivation(
+			this.wakes,
+			exposure.id,
+			() => this.findRelay(access, exposure),
+			sshRelayNotReady
+		);
 	}
 
 	async resolveForMachine(
@@ -145,6 +122,15 @@ export class SshRelayService {
 			expiresAt: access.access.expiresAt.toISOString(),
 		};
 	}
+}
+
+function sshRelayNotReady(): GatewayTimeoutException {
+	return new GatewayTimeoutException(
+		apiError(
+			NetworkingErrorCode.SSH_RELAY_NOT_READY,
+			'The SSH relay did not start in time. Try again in a few seconds.'
+		)
+	);
 }
 
 function invalidSshAccess(): UnauthorizedException {
