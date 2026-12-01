@@ -21,9 +21,8 @@ import (
 )
 
 const (
-	settleInterval       = time.Minute
-	settleRetryInterval  = 5 * time.Minute
-	settleRequestTimeout = 30 * time.Second
+	settleInterval      = time.Minute
+	settleRetryInterval = 5 * time.Minute
 )
 
 type settleState struct {
@@ -104,9 +103,7 @@ func (service *Service) reportUnsettledOnRemoval(ctx context.Context) {
 }
 
 func (service *Service) settleThroughAPI(ctx context.Context, everything settleReason) error {
-	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
-	defer cancel()
-	desired, err := service.desired.Read(requestContext)
+	desired, err := service.desired.Read(ctx)
 	if err != nil {
 		return fmt.Errorf("read the settlement document: %w", err)
 	}
@@ -129,7 +126,7 @@ func (service *Service) settleThroughAPI(ctx context.Context, everything settleR
 	if err := service.approvedPayout(ctx, document); err != nil {
 		return err
 	}
-	return service.submitSettlement(requestContext, document, plan)
+	return service.submitSettlement(ctx, document, plan)
 }
 
 func (service *Service) submitSettlement(
@@ -217,9 +214,7 @@ func (service *Service) plan(ctx context.Context, candidates []claimable, everyt
 }
 
 func (service *Service) drainReason(ctx context.Context) settleReason {
-	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
-	defer cancel()
-	draining, err := machineDraining(requestContext, service.client)
+	draining, err := machineDraining(ctx, service.client)
 	if err != nil {
 		service.log.WarnContext(ctx, "Failed to check whether the machine is draining", "error", err)
 		return ""

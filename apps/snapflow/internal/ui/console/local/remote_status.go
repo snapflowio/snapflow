@@ -87,10 +87,8 @@ func fetchIdentityStatus(
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
-	defer cancel()
 	response, err := client.GetMachineIdentityStatusWithResponse(
-		requestContext,
+		ctx,
 		apiclient.CreateMachineSessionDto{MachineId: machineID},
 	)
 	return apierror.Decode(controlPlaneStatusRequest, response, err, (*apiclient.GetMachineIdentityStatusResult).GetJSON200)

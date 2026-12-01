@@ -161,7 +161,7 @@ func (installer *Installer) rollback(ctx context.Context, identity string) error
 
 func waitHealthy(ctx context.Context) bool {
 	deadline := time.Now().Add(healthTimeout)
-	for time.Now().Before(deadline) {
+	for time.Now().Before(deadline) && serviceRunning(ctx) {
 		if healthy(ctx, healthAddress, healthPollInterval) {
 			return true
 		}
@@ -172,6 +172,15 @@ func waitHealthy(ctx context.Context) bool {
 		}
 	}
 	return false
+}
+
+func serviceRunning(ctx context.Context) bool {
+	state, err := systemd.State(ctx, ServiceUnit)
+	if err != nil {
+		slog.WarnContext(ctx, "Could not read the edge service state while waiting for it to come up", "error", err)
+		return true
+	}
+	return state.Active()
 }
 
 func writeSystemFiles(settings Settings) error {

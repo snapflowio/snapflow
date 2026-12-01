@@ -19,11 +19,11 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"time"
+
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (
-	metadataRequestTimeout = 30 * time.Second
 	maximumRedirects       = 10
 	downloadDirectoryMode  = 0o700
 	downloadsDirectoryName = "downloads"
@@ -36,8 +36,7 @@ type ClientConfig struct {
 }
 
 type Client struct {
-	metadata  *http.Client
-	assets    *http.Client
+	http      *http.Client
 	downloads string
 	trustRoot string
 }
@@ -47,10 +46,8 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 	if !filepath.IsAbs(stateRoot) {
 		return nil, errors.New("the Snapflow release state root must be an absolute path")
 	}
-	metadata := httpsClient(cfg.HTTPClient, metadataRequestTimeout)
-	assets := httpsClient(cfg.HTTPClient, 0)
 	return &Client{
-		metadata: metadata, assets: assets,
+		http:      httpsClient(cfg.HTTPClient),
 		downloads: filepath.Join(stateRoot, downloadsDirectoryName),
 		trustRoot: filepath.Join(stateRoot, trustDirectoryName),
 	}, nil
@@ -139,7 +136,7 @@ func (client *Client) listReleases(ctx context.Context) (releases []githubReleas
 	}
 	request.Header.Set("Accept", githubJSONMediaType)
 	request.Header.Set("X-GitHub-Api-Version", githubAPIVersion)
-	response, err := client.metadata.Do(request)
+	response, err := client.http.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("list Snapflow releases: %w", err)
 	}
@@ -169,7 +166,7 @@ func (client *Client) fetchReleaseFile(ctx context.Context, version, name string
 	if err != nil {
 		return nil, fmt.Errorf("create the %s request: %w", name, err)
 	}
-	response, err := client.metadata.Do(request)
+	response, err := client.http.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("download %s of Snapflow %s: %w", name, version, err)
 	}
@@ -189,7 +186,7 @@ func (client *Client) fetchAsset(ctx context.Context, remoteURL string, selected
 	if err != nil {
 		return "", fmt.Errorf("create Snapflow release request: %w", err)
 	}
-	response, err := client.assets.Do(request)
+	response, err := client.http.Do(request)
 	if err != nil {
 		return "", fmt.Errorf("download Snapflow release: %w", err)
 	}
@@ -240,12 +237,14 @@ func readLimited(body io.Reader, limit int64) ([]byte, error) {
 	return content, nil
 }
 
-func httpsClient(configured *http.Client, timeout time.Duration) *http.Client {
+func httpsClient(configured *http.Client) *http.Client {
 	client := &http.Client{}
 	if configured != nil {
 		*client = *configured
 	}
-	client.Timeout = timeout
+	if client.Transport == nil {
+		client.Transport = stallwatch.Transport(stallwatch.DefaultTransport())
+	}
 	configuredRedirects := client.CheckRedirect
 	client.CheckRedirect = func(request *http.Request, via []*http.Request) error {
 		if len(via) >= maximumRedirects {

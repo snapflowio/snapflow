@@ -88,9 +88,7 @@ func (manager *Manager) acknowledge(ctx context.Context, tunnelPlan plan.Plan) e
 func (manager *Manager) acknowledgeTargetPlans(ctx context.Context, tunnelPlan plan.Plan) error {
 	var failures []error
 	for _, binding := range tunnelPlan.Bindings {
-		acknowledgementContext, cancel := context.WithTimeout(ctx, tunnelControlTimeout)
-		err := acknowledgeTargetPlan(acknowledgementContext, manager.client, binding)
-		cancel()
+		err := acknowledgeTargetPlan(ctx, manager.client, binding)
 		if err == nil {
 			continue
 		}

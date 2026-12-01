@@ -61,7 +61,7 @@ func (b *Backend) bootInstance(
 	}
 	defer guestClient.Close()
 	if err := timer.time(guestReadyPhase, func() error {
-		return b.waitForGuestReadyWithClient(ctx, *metadata, guestClient)
+		return b.waitForGuestReadyWithClient(ctx, *metadata, process, guestClient)
 	}); err != nil {
 		return err
 	}

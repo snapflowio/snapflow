@@ -183,7 +183,7 @@ func (b *Backend) runRestore(
 	if err != nil {
 		return newRestoreFailure(restoreFailureGuestReadiness, err)
 	}
-	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, initialization)
+	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && restoreReachedWorkload(err))
 	if err != nil {
 		return classifyPostResumeRestoreFailure(spec, attempt.process, err)

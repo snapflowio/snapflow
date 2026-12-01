@@ -25,6 +25,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -56,7 +57,7 @@ func (b *Backend) resumeGuestAfterSnapshot(ctx context.Context, metadata state.I
 		return err
 	}
 	defer client.Close()
-	if err := retryVsockHandshake(ctx, client.ResumeAfterFork); err != nil {
+	if err := retryVsockHandshake(ctx, b.runningProcess(ctx, metadata), client.ResumeAfterFork); err != nil {
 		return fmt.Errorf("resume instance identity after snapshot: %w", err)
 	}
 	return nil
@@ -152,7 +153,12 @@ func (b *Backend) recoverQuiescedSnapshotSource(ctx context.Context, metadata *s
 	return nil
 }
 
-func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMetadata, initialization *types.WorkloadInitialization) (*guestcontrol.Client, error) {
+func (b *Backend) restoreGuest(
+	ctx context.Context,
+	metadata *state.InstanceMetadata,
+	process hypervisor.Process,
+	initialization *types.WorkloadInitialization,
+) (*guestcontrol.Client, error) {
 	if metadata == nil {
 		return nil, fmt.Errorf("instance metadata is required")
 	}
@@ -184,7 +190,7 @@ func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMeta
 		return nil, err
 	}
 	var restored *guestcontrol.Client
-	if err := retryVsockHandshake(ctx, func(requestCtx context.Context) error {
+	if err := retryVsockHandshake(ctx, process, func(requestCtx context.Context) error {
 		var restoreErr error
 		restored, restoreErr = client.Restore(requestCtx, identity, workload)
 		return restoreErr
@@ -207,11 +213,12 @@ func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMeta
 	return restored, nil
 }
 
-func retryVsockHandshake(ctx context.Context, operation func(context.Context) error) error {
+func retryVsockHandshake(ctx context.Context, process hypervisor.Process, operation func(context.Context) error) error {
 	retryCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
-	return retryGuestOperation(
+	return retryWhileRunning(
 		retryCtx,
+		process,
 		func() error { return operation(retryCtx) },
 		retryableVsockHandshakeError,
 	)

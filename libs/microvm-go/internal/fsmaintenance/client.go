@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guestoutput"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 var ErrOperationFailed = errors.New("filesystem maintenance failed in the utility VM")
@@ -40,6 +41,11 @@ type Request struct {
 }
 
 func Run(ctx context.Context, conn net.Conn, request Request) (Result, error) {
+	ctx, watchdog := stallwatch.Watch(ctx, stallwatch.Window)
+	defer watchdog.Stop()
+	if request.Body != nil {
+		request.Body = watchdog.Reader(request.Body)
+	}
 	stop := context.AfterFunc(ctx, func() {
 		if err := conn.SetDeadline(time.Now()); err != nil {
 			slog.WarnContext(ctx, "could not interrupt the cancelled filesystem maintenance", "error", err)
@@ -58,7 +64,7 @@ func Run(ctx context.Context, conn net.Conn, request Request) (Result, error) {
 		}
 		written <- err
 	}()
-	result, readErr := readResult(conn, outgoing)
+	result, readErr := readResult(conn, outgoing, watchdog)
 	closeErr := conn.Close()
 	if errors.Is(closeErr, net.ErrClosed) {
 		closeErr = nil
@@ -100,7 +106,7 @@ func newRequest(ctx context.Context, request Request) (*http.Request, error) {
 	return outgoing, nil
 }
 
-func readResult(conn net.Conn, outgoing *http.Request) (result Result, returnErr error) {
+func readResult(conn net.Conn, outgoing *http.Request, watchdog *stallwatch.Watchdog) (result Result, returnErr error) {
 	response, err := http.ReadResponse(bufio.NewReader(conn), outgoing)
 	if err != nil {
 		return Result{}, fmt.Errorf("read filesystem maintenance response: %w", err)
@@ -108,7 +114,7 @@ func readResult(conn net.Conn, outgoing *http.Request) (result Result, returnErr
 	defer func() {
 		returnErr = errors.Join(returnErr, response.Body.Close())
 	}()
-	body := io.LimitReader(response.Body, maximumResultBytes)
+	body := watchdog.Reader(io.LimitReader(response.Body, maximumResultBytes))
 	if response.StatusCode != http.StatusOK {
 		detail, readErr := io.ReadAll(body)
 		return Result{}, errors.Join(

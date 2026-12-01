@@ -24,7 +24,6 @@ import (
 const (
 	enrollMachineOperation    = "enroll this machine"
 	readPublicConfigOperation = "read the Snapflow deployment settings"
-	enrollmentHTTPTimeout     = 30 * time.Second
 
 	enrollmentKeyInvalidCode = "machine_enrollment_key_invalid"
 	enrollmentKeyUsedCode    = "machine_enrollment_key_used"
@@ -88,7 +87,7 @@ func prepareEnrollment(
 	if err != nil {
 		return enrollmentClient{}, err
 	}
-	api, err := newAPIClient(serverURL, version, &http.Client{Timeout: enrollmentHTTPTimeout})
+	api, err := newAPIClient(serverURL, version, newHTTPClient(newTransport()))
 	if err != nil {
 		return enrollmentClient{}, err
 	}

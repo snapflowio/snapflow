@@ -22,7 +22,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/imagecache"
@@ -32,12 +31,10 @@ import (
 )
 
 const (
-	erofsScratchFile            = "erofs-scratch.ext4"
-	erofsBuildDisks             = 2
-	erofsDiskSlackBits          = 4
-	erofsDiskSlack              = 256 << 20
-	erofsBuildBaseTimeout       = 5 * time.Minute
-	erofsBuildMinimumThroughput = 16 << 20
+	erofsScratchFile   = "erofs-scratch.ext4"
+	erofsBuildDisks    = 2
+	erofsDiskSlackBits = 4
+	erofsDiskSlack     = 256 << 20
 )
 
 var errErofsStreamAbandoned = errors.New("the utility VM stopped reading the root filesystem stream")
@@ -74,7 +71,6 @@ func (builder erofsBuilder) BuildErofs(ctx context.Context, build imagecache.Ero
 		diskGiB:   bytesToGiBCeil(erofsBuildDisks * diskBytes),
 		header:    http.Header{fsmaintenance.FilesystemUUIDHeader: []string{build.FilesystemUUID}},
 		body:      input,
-		timeout:   erofsBuildTimeout(build.ContentLimit),
 	})
 	input.CloseWithError(errErofsStreamAbandoned)
 	streamErr := <-streamed
@@ -108,8 +104,4 @@ func createSparseDisk(path string, sizeBytes int64) error {
 		return fmt.Errorf("close the EROFS output disk: %w", err)
 	}
 	return nil
-}
-
-func erofsBuildTimeout(contentLimit int64) time.Duration {
-	return erofsBuildBaseTimeout + time.Duration(contentLimit/erofsBuildMinimumThroughput)*time.Second
 }

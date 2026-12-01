@@ -23,8 +23,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (

@@ -77,8 +77,7 @@ func New(cfg Config, instrument Instrument) (*Client, error) {
 		transport = instrument(transport)
 	}
 	proof := newProofTransport(transport, cfg.Identity.SigningKey)
-	httpClient := &http.Client{Transport: proof, Timeout: LongPollTimeout}
-	api, err := newAPIClient(normalizedServerURL, cfg.Version, httpClient, setSourceHeader)
+	api, err := newAPIClient(normalizedServerURL, cfg.Version, newHTTPClient(proof), setSourceHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +113,10 @@ func NewForIdentity(identity *state.Identity, instrument Instrument, version str
 	return New(Config{ServerURL: identity.APIURL, Version: version, Identity: MachineIdentity{
 		MachineID: identity.MachineID, KeyID: identity.KeyID, SigningKey: identity.SigningKey,
 	}}, instrument)
+}
+
+func newHTTPClient(transport http.RoundTripper) *http.Client {
+	return &http.Client{Transport: transport, Timeout: LongPollTimeout}
 }
 
 func newTransport() *http.Transport {

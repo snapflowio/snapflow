@@ -23,12 +23,17 @@ const (
 	activeStateProperty   = "ActiveState"
 	subStateProperty      = "SubState"
 	unitFileStateProperty = "UnitFileState"
+	activeUnitState       = "active"
 )
 
 type UnitState struct {
 	ActiveState   string
 	SubState      string
 	UnitFileState string
+}
+
+func (state UnitState) Active() bool {
+	return state.ActiveState == activeUnitState
 }
 
 func Reload(ctx context.Context) error {

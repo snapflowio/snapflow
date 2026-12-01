@@ -25,10 +25,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const (
-	updateStatusSpan      = "job.update_status"
-	resultDeliveryTimeout = 30 * time.Second
-)
+const updateStatusSpan = "job.update_status"
 
 type ResultStore interface {
 	SaveJobResult(context.Context, state.JobResult) error
@@ -155,10 +152,8 @@ func (outbox *Outbox) report(ctx context.Context, result state.JobResult) error 
 		),
 	)
 	defer span.End()
-	requestContext, cancel := context.WithTimeout(ctx, resultDeliveryTimeout)
-	defer cancel()
 	operation := fmt.Sprintf("update job %s status to %s", result.JobID, result.Update.Status)
-	response, err := outbox.client.UpdateJobStatusWithResponse(requestContext, result.JobID, result.Update)
+	response, err := outbox.client.UpdateJobStatusWithResponse(ctx, result.JobID, result.Update)
 	described := apierror.CheckResponse(operation, response, err)
 	if described != nil {
 		span.RecordError(described)

@@ -34,8 +34,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
-	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/stallwatch"
 	"github.com/snapflowio/microvm-go/types"
 )
 

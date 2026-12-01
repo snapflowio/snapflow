@@ -27,8 +27,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
-	"github.com/snapflowio/microvm-go/internal/stallwatch"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (

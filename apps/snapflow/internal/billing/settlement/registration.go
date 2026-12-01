@@ -39,9 +39,7 @@ func (service *Service) registerPayout(
 	if err != nil {
 		return err
 	}
-	requestContext, cancel := context.WithTimeout(ctx, settleRequestTimeout)
-	defer cancel()
-	registration, err := registerPayout(requestContext, service.client, request)
+	registration, err := registerPayout(ctx, service.client, request)
 	if err != nil {
 		return err
 	}

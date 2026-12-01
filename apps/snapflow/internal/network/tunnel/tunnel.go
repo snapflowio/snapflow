@@ -87,12 +87,7 @@ func (tunnel *edgeTunnel) run(ctx context.Context) {
 }
 
 func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error) {
-	certificateContext, cancelCertificate := context.WithTimeout(ctx, tunnelControlTimeout)
-	tlsConfig, certificateExpiry, err := tunnel.manager.issuer.TLSConfig(
-		certificateContext,
-		tunnel.binding,
-	)
-	cancelCertificate()
+	tlsConfig, certificateExpiry, err := tunnel.manager.issuer.TLSConfig(ctx, tunnel.binding)
 	if err != nil {
 		return nil, err
 	}
@@ -128,15 +123,7 @@ func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error)
 	if err != nil {
 		return nil, err
 	}
-	acknowledgementContext, cancelAcknowledgement := context.WithTimeout(ctx, tunnelControlTimeout)
-	err = acknowledgeBinding(
-		acknowledgementContext,
-		tunnel.manager.client,
-		tunnel.binding,
-		connectionID,
-		carrier,
-	)
-	cancelAcknowledgement()
+	err = acknowledgeBinding(ctx, tunnel.manager.client, tunnel.binding, connectionID, carrier)
 	if err != nil {
 		session.close()
 		return nil, err

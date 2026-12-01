@@ -21,7 +21,6 @@ import (
 const (
 	jobLeaseRenewalInterval = time.Minute
 	jobLeaseRetryInterval   = 10 * time.Second
-	jobLeaseRenewalTimeout  = 30 * time.Second
 )
 
 var errLeaseLost = errors.New("job lease was lost")
@@ -73,9 +72,7 @@ func leaseLost(err error) bool {
 }
 
 func (e *Executor) renewJobLease(ctx context.Context, job *apiclient.Job) error {
-	requestContext, cancel := context.WithTimeout(ctx, jobLeaseRenewalTimeout)
-	defer cancel()
-	result, err := e.client.RenewJobLeaseWithResponse(requestContext, job.Id, apiclient.RenewJobLease{
+	result, err := e.client.RenewJobLeaseWithResponse(ctx, job.Id, apiclient.RenewJobLease{
 		LeaseToken: *job.LeaseToken,
 		Attempt:    job.Attempt,
 	})

@@ -29,7 +29,6 @@ import (
 
 const (
 	serveReadHeaderTimeout = 10 * time.Second
-	serveShutdownTimeout   = 30 * time.Second
 	exportAlreadyClaimed   = "the root filesystem export was already served"
 )
 
@@ -50,9 +49,7 @@ func Serve(listener net.Listener, root string) error {
 	}()
 	select {
 	case exportErr := <-handler.result:
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), serveShutdownTimeout)
-		defer cancel()
-		return errors.Join(exportErr, server.Shutdown(shutdownCtx))
+		return errors.Join(exportErr, server.Shutdown(context.Background()))
 	case serveErr := <-served:
 		return fmt.Errorf("serve root filesystem export: %w", serveErr)
 	}

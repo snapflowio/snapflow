@@ -27,7 +27,6 @@ import (
 
 const (
 	tunnelsPerSlot               = 2
-	tunnelControlTimeout         = 10 * time.Second
 	acknowledgementRetryInterval = control.LongPollWait
 	tunnelPlanExpiryCheck        = time.Second
 	maximumMachineTunnelStreams  = 100_000

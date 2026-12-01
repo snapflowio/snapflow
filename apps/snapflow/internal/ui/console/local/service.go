@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	activeState          = "active"
 	enabledUnitFileState = "enabled"
 	journalErrorPriority = "err"
 	journalNoEntries     = "-- No entries --"
@@ -97,7 +96,7 @@ func (manager *ServiceManager) Status(ctx context.Context) (ServiceStatus, error
 		return ServiceStatus{}, fmt.Errorf("read the Snapflow service state: %w", err)
 	}
 	return ServiceStatus{
-		Active: state.ActiveState == activeState, Enabled: state.UnitFileState == enabledUnitFileState,
+		Active: state.Active(), Enabled: state.UnitFileState == enabledUnitFileState,
 		ActiveState: state.ActiveState, SubState: state.SubState, UnitFileState: state.UnitFileState,
 	}, nil
 }

@@ -138,14 +138,15 @@ func (b *Backend) dialUtilityVM(ctx context.Context, metadata state.InstanceMeta
 	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
 	var conn net.Conn
-	err := retryGuestOperation(
+	err := retryWhileRunning(
 		readinessCtx,
+		b.runningProcess(readinessCtx, metadata),
 		func() error {
 			var dialErr error
 			conn, dialErr = vsock.DialContext(readinessCtx, metadata.VsockSocket, port)
 			return dialErr
 		},
-		func(error) bool { return b.processRunning(readinessCtx, metadata) },
+		retryEveryError,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("wait for the utility VM: %w%s", err, b.guestConsoleExcerpt(metadata.ID))

@@ -23,9 +23,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (
@@ -33,7 +33,6 @@ const (
 	CloudHypervisorVersion = "v54.1"
 	KernelVersion          = "ch-6.12.8-kernel-3.0-202605291"
 	maximumDownloadBytes   = 64 * 1024 * 1024
-	downloadTimeout        = 10 * time.Minute
 	maximumRedirects       = 5
 )
 
@@ -110,7 +109,7 @@ func FetchAssets(ctx context.Context, architecture, outputRoot string) (FetchedA
 		return FetchedAssets{}, fmt.Errorf("create release asset directory: %w", err)
 	}
 	client := &http.Client{
-		Timeout: downloadTimeout,
+		Transport: stallwatch.Transport(stallwatch.DefaultTransport()),
 		CheckRedirect: func(request *http.Request, via []*http.Request) error {
 			if len(via) >= maximumRedirects {
 				return errors.New("too many upstream release redirects")

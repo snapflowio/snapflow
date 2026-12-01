@@ -30,7 +30,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/snapflowio/microvm-go/internal/guestoutput"
-	"github.com/snapflowio/microvm-go/internal/stallwatch"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (

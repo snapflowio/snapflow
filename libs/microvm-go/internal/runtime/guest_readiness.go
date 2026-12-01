@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -31,15 +32,21 @@ func (b *Backend) waitForGuestReady(ctx context.Context, metadata state.Instance
 		return fmt.Errorf("create instance readiness client: %w", err)
 	}
 	defer client.Close()
-	return b.waitForGuestReadyWithClient(ctx, metadata, client)
+	return b.waitForGuestReadyWithClient(ctx, metadata, b.runningProcess(ctx, metadata), client)
 }
 
-func (b *Backend) waitForGuestReadyWithClient(ctx context.Context, metadata state.InstanceMetadata, client *guestcontrol.Client) error {
+func (b *Backend) waitForGuestReadyWithClient(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	process hypervisor.Process,
+	client *guestcontrol.Client,
+) error {
 	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
 
-	if err := retryGuestOperation(
+	if err := retryWhileRunning(
 		readinessCtx,
+		process,
 		func() error { return client.Ready(readinessCtx) },
 		retryEveryError,
 	); err != nil {

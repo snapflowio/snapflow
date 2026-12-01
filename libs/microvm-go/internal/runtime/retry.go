@@ -16,8 +16,11 @@ package runtime
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/retry"
 )
 
@@ -50,6 +53,27 @@ func retryGuestOperation(
 		return struct{}{}, operationErr
 	})
 	return err
+}
+
+var errVMMExited = errors.New("the microVM process exited")
+
+func retryWhileRunning(
+	ctx context.Context,
+	process hypervisor.Process,
+	operation func() error,
+	retryable func(error) bool,
+) error {
+	return retryGuestOperation(
+		ctx,
+		func() error {
+			err := operation()
+			if err != nil && !process.Running() {
+				return fmt.Errorf("%w: %w", errVMMExited, err)
+			}
+			return err
+		},
+		func(err error) bool { return !errors.Is(err, errVMMExited) && retryable(err) },
+	)
 }
 
 func retryEveryError(err error) bool {

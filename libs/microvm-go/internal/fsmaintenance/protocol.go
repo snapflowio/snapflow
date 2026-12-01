@@ -33,6 +33,7 @@ const (
 	requestHost        = "guest"
 	resultContentType  = "application/json"
 	contentTypeHeader  = "Content-Type"
+	progressMarker     = "\n"
 	maximumResultBytes = 1 << 20
 	MaximumOutputBytes = 64 << 10
 )

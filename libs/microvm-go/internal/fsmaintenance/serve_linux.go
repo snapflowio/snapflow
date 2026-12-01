@@ -29,7 +29,6 @@ import (
 
 const (
 	serveReadHeaderTimeout = 10 * time.Second
-	serveShutdownTimeout   = 30 * time.Second
 	operationPathValue     = "operation"
 	alreadyClaimed         = "the filesystem maintenance operation was already served"
 )
@@ -53,9 +52,7 @@ func Serve(listener net.Listener, run Handler) error {
 	}()
 	select {
 	case operationErr := <-handler.result:
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), serveShutdownTimeout)
-		defer cancel()
-		return errors.Join(operationErr, server.Shutdown(shutdownCtx))
+		return errors.Join(operationErr, server.Shutdown(context.Background()))
 	case serveErr := <-served:
 		return fmt.Errorf("serve filesystem maintenance: %w", serveErr)
 	}
@@ -67,12 +64,8 @@ func (handler *maintenanceHandler) ServeHTTP(writer http.ResponseWriter, request
 		return
 	}
 	operation := Operation(request.PathValue(operationPathValue))
-	result := Result{Error: fmt.Sprintf("unsupported filesystem maintenance operation %q", operation)}
-	if operation.Valid() {
-		result = handler.run(operation, request)
-	}
 	writer.Header().Set(contentTypeHeader, resultContentType)
-	writer.WriteHeader(http.StatusOK)
+	result := handler.runWithProgress(operation, writer, request)
 	var operationErr error
 	if result.Error != "" {
 		operationErr = errors.New(result.Error)
@@ -81,4 +74,31 @@ func (handler *maintenanceHandler) ServeHTTP(writer http.ResponseWriter, request
 		operationErr = errors.Join(operationErr, fmt.Errorf("write filesystem maintenance result: %w", err))
 	}
 	handler.result <- operationErr
+}
+
+func (handler *maintenanceHandler) runWithProgress(operation Operation, writer http.ResponseWriter, request *http.Request) Result {
+	controller := http.NewResponseController(writer)
+	duplexErr := controller.EnableFullDuplex()
+	writer.WriteHeader(http.StatusOK)
+	switch {
+	case !operation.Valid():
+		return Result{Error: fmt.Sprintf("unsupported filesystem maintenance operation %q", operation)}
+	case duplexErr != nil:
+		return Result{Error: fmt.Sprintf("stream filesystem maintenance progress: %v", duplexErr)}
+	}
+	ctx, cancel := context.WithCancelCause(request.Context())
+	reported := make(chan error, 1)
+	go func() {
+		err := reportProgress(ctx, writer, controller.Flush)
+		if err != nil {
+			cancel(err)
+		}
+		reported <- err
+	}()
+	result := handler.run(operation, request.WithContext(ctx))
+	cancel(nil)
+	if err := <-reported; err != nil {
+		return Result{Error: err.Error(), Output: result.Output}
+	}
+	return result
 }

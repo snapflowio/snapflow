@@ -64,10 +64,8 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName, version
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
-	defer cancel()
 	response, err := client.GetMachineUpdateDecisionWithResponse(
-		requestContext, &apiclient.GetMachineUpdateDecisionParams{MachineId: machineID},
+		ctx, &apiclient.GetMachineUpdateDecisionParams{MachineId: machineID},
 	)
 	decision, err := apierror.Decode(updateDecisionRequest, response, err, (*apiclient.GetMachineUpdateDecisionResult).GetJSON200)
 	if err != nil {

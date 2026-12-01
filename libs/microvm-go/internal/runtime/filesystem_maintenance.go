@@ -21,7 +21,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/ext4"
@@ -35,10 +34,7 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const (
-	filesystemMaintenanceTimeout = 30 * time.Minute
-	maintenanceStagingInfix      = ".maintenance-"
-)
+const maintenanceStagingInfix = ".maintenance-"
 
 type filesystemMaintenance struct {
 	operation fsmaintenance.Operation
@@ -47,7 +43,6 @@ type filesystemMaintenance struct {
 	diskGiB   int64
 	header    http.Header
 	body      io.Reader
-	timeout   time.Duration
 }
 
 type filesystemMaintainer struct {
@@ -87,7 +82,7 @@ func (maintainer filesystemMaintainer) EnsureJournal(ctx context.Context, path s
 
 func (maintainer filesystemMaintainer) Repair(ctx context.Context, path string) error {
 	_, err := maintainer.backend.maintainFilesystem(ctx, filesystemMaintenance{
-		operation: fsmaintenance.OperationRepair, target: path, timeout: filesystemMaintenanceTimeout,
+		operation: fsmaintenance.OperationRepair, target: path,
 	})
 	return errors.Join(err, restoreDaemonOwnership(path))
 }
@@ -117,7 +112,7 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, operation fsmai
 		return fmt.Errorf("inspect the staged filesystem: %w", err)
 	}
 	if _, err := b.maintainFilesystem(ctx, filesystemMaintenance{
-		operation: operation, target: staging, diskGiB: bytesToGiBCeil(info.Size()), timeout: filesystemMaintenanceTimeout,
+		operation: operation, target: staging, diskGiB: bytesToGiBCeil(info.Size()),
 	}); err != nil {
 		return err
 	}
@@ -138,8 +133,6 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, operation fsmai
 }
 
 func (b *Backend) maintainFilesystem(ctx context.Context, maintenance filesystemMaintenance) (fsmaintenance.Result, error) {
-	ctx, cancel := context.WithTimeout(ctx, maintenance.timeout)
-	defer cancel()
 	var result fsmaintenance.Result
 	err := b.runUtilityVM(ctx, utilityVMSpec{
 		diskGiB: maintenance.diskGiB,
