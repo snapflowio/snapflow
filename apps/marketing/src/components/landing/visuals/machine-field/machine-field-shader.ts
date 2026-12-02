@@ -94,7 +94,8 @@ void main() {
 	float threshold = bayer4(pixel) + ${f(BAYER_CELL_OFFSET)};
 
 	vec3 origin = vec3(0.0, ${f(FIELD.cameraHeight)}, 0.0);
-	vec3 ray = normalize(vec3((uv.x - 0.5) * aspect, uv.y - ${f(FIELD.horizon)}, ${f(FIELD.focalLength)}));
+	float span = max(aspect, ${f(FIELD.minSpan)});
+	vec3 ray = normalize(vec3((uv.x - 0.5) * span, (uv.y - ${f(FIELD.horizon)}) * span / aspect, ${f(FIELD.focalLength)}));
 	ray += vec3(0.00001);
 
 	float cycle = floor(u_time / ${f(PLACEMENT.pickSeconds)});

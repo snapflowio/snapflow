@@ -11,21 +11,24 @@ import {
 } from '@/lib/marketing-styles';
 
 const HERO_ACTION = 'max-md:flex-1';
-const SLAB_TAIL = 'h-1/2';
 ---
 
-<section id="top" class="relative isolate">
-	<div class="bg-brand [--focus-ring:var(--text-inverse)]">
-		<SiteHeader />
-		<div class={`${PAGE_CONTAINER} pt-hero-top`}>
-			<div data-rise class="max-w-4xl">
-				<TwoToneHeading
-					as="h1"
-					size="display"
-					tone="ink"
-					statement="Deploy apps."
-					qualifier="Powered by many."
-				/>
+<section
+	id="top"
+	class="relative isolate bg-brand pb-24 [--focus-ring:var(--text-inverse)] max-md:pb-gutter"
+>
+	<SiteHeader />
+	<div class={`${PAGE_CONTAINER} pt-hero-top`}>
+		<div class="max-w-4xl">
+			<TwoToneHeading
+				as="h1"
+				size="display"
+				tone="ink"
+				reveal
+				statement="Deploy apps."
+				qualifier="Powered by many."
+			/>
+			<div data-rise>
 				<p
 					class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}
 				>
@@ -54,14 +57,11 @@ const SLAB_TAIL = 'h-1/2';
 			</div>
 		</div>
 	</div>
-	<div class="relative">
-		<div class={`${SLAB_TAIL} absolute inset-x-0 top-0 -z-1 bg-brand`}></div>
-		<div class={`${PAGE_CONTAINER} pt-24 max-md:pt-16`}>
-			<div
-				class="relative aspect-16/9 overflow-hidden rounded-xl bg-bg max-md:aspect-4/5"
-			>
-				<MachineField client:load />
-			</div>
+	<div class={`${PAGE_CONTAINER} pt-24 max-md:pt-16`}>
+		<div
+			class="relative aspect-16/9 overflow-hidden rounded-xl bg-bg max-md:aspect-square"
+		>
+			<MachineField client:load />
 		</div>
 	</div>
 </section>

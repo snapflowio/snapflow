@@ -13,8 +13,9 @@ import {
 } from '@/components/landing/visuals/dither-style';
 
 export const FIELD = {
-	horizon: 0.84,
-	focalLength: 1,
+	horizon: 1,
+	focalLength: 1.15,
+	minSpan: 1.4,
 	cameraHeight: 2.6,
 	maxSteps: 48,
 	maxDistance: 30,
@@ -97,10 +98,10 @@ export const GROUND = {
 } as const;
 
 export const VIGNETTE = {
-	centerY: 0.44,
-	radiusX: 0.6,
-	radiusY: 0.62,
-	inner: 0.35,
+	centerY: 0.5,
+	radiusX: 0.62,
+	radiusY: 0.7,
+	inner: 0.45,
 	noiseScale: 2.2,
 	noiseAmount: 0.12,
 	guard: 0.04,
