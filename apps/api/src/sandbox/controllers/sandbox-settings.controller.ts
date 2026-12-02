@@ -11,20 +11,20 @@ import {
 	Body,
 	Controller,
 	Delete,
+	Headers,
 	HttpCode,
 	HttpStatus,
 	Param,
 	ParseIntPipe,
 	Post,
 	Put,
-	Query,
 	UseGuards,
 } from '@nestjs/common';
 import {
 	ApiBearerAuth,
+	ApiHeader,
 	ApiOperation,
 	ApiParam,
-	ApiQuery,
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
@@ -36,7 +36,9 @@ import { ApiErrorResponse } from '../../common/decorators/api-error-response.dec
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { SandboxDto, SandboxLabelsDto } from '../dto/sandbox.dto';
+import { SSH_ACCESS_TOKEN_HEADER } from '../constants/ssh-access.constants';
+import { SandboxDto } from '../dto/sandbox.dto';
+import { SandboxLabelsDto } from '../dto/sandbox-labels.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
 import { SandboxService } from '../services/sandbox/sandbox.service';
 import { SandboxActivityService } from '../services/sandbox/sandbox-activity.service';
@@ -111,9 +113,14 @@ export class SandboxSettingsController {
 	@UseGuards(SandboxAccessGuard)
 	@RequiredOrganizationPermissions({ sandboxes: ['write'] })
 	async updateLastActivity(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxId') sandboxId: string
 	): Promise<void> {
-		await this.activity.updateLastActivityAt(sandboxId, new Date());
+		const sandbox = await this.sandboxService.getAccessScope(
+			sandboxId,
+			authContext.organizationId
+		);
+		await this.activity.updateLastActivityAt(sandbox.id, new Date());
 	}
 
 	@Post(':sandboxIdOrName/autostop/:interval')
@@ -267,13 +274,7 @@ export class SandboxSettingsController {
 		description: 'ID or name of the sandbox',
 		type: 'string',
 	})
-	@ApiQuery({
-		name: 'token',
-		required: false,
-		type: String,
-		description:
-			'SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.',
-	})
+	@ApiHeader(SSH_ACCESS_TOKEN_HEADER)
 	@ApiResponse({
 		status: HttpStatus.OK,
 		description: 'SSH access has been revoked',
@@ -287,15 +288,15 @@ export class SandboxSettingsController {
 		targetIdFromRequest: (req) => req.params.sandboxIdOrName,
 		targetIdFromResult: (result: SandboxDto) => result?.id,
 		requestMetadata: {
-			query: (req) => ({
-				revokesAllAccess: req.query.token === undefined,
+			headers: (req) => ({
+				revokesAllAccess: !req.header(SSH_ACCESS_TOKEN_HEADER.name),
 			}),
 		},
 	})
 	async revokeSshAccess(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
-		@Query('token') token?: string
+		@Headers(SSH_ACCESS_TOKEN_HEADER.name) token?: string
 	): Promise<SandboxDto> {
 		const sandbox = await this.sandboxService.revokeSshAccess(
 			sandboxIdOrName,

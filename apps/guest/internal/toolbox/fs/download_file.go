@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/util"
 )
 
 // @Summary		Download a file
@@ -26,7 +25,7 @@ import (
 // @Success		200		{file}	binary
 // @Router			/files/download [get]
 // @id				DownloadFile
-func DownloadFile(c *echo.Context) error {
+func DownloadFile(c *echo.Context) (returnErr error) {
 	requestedPath := c.QueryParam("path")
 	if requestedPath == "" {
 		return echo.NewHTTPError(http.StatusBadRequest, errors.New("path is required").Error())
@@ -37,7 +36,15 @@ func DownloadFile(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Errorf("invalid path: %w", err).Error())
 	}
 
-	fileInfo, err := os.Stat(absPath)
+	file, err := os.Open(absPath)
+	if err != nil {
+		return pathError(err)
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, file.Close())
+	}()
+
+	fileInfo, err := file.Stat()
 	if err != nil {
 		return pathError(err)
 	}
@@ -47,18 +54,12 @@ func DownloadFile(c *echo.Context) error {
 	}
 
 	header := c.Response().Header()
-	header.Set("Content-Description", "File Transfer")
 	header.Set(echo.HeaderContentType, echo.MIMEOctetStream)
 	filename := filepath.Base(absPath)
-	header.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"; filename*=utf-8''%s`,
+	header.Set(echo.HeaderContentDisposition, fmt.Sprintf(`attachment; filename="%s"; filename*=utf-8''%s`,
 		toLatin1(filename), encodeRFC5987(filename)))
-	header.Set("Content-Transfer-Encoding", "binary")
-	header.Set("Expires", "0")
-	header.Set("Cache-Control", "must-revalidate")
-	header.Set("Pragma", "public")
+	header.Set(echo.HeaderCacheControl, "must-revalidate")
 
-	if err := util.ServeFile(c, absPath, filename); err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to serve file").Wrap(err)
-	}
+	http.ServeContent(c.Response(), c.Request(), filename, fileInfo.ModTime(), file)
 	return nil
 }

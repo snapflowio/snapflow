@@ -8,12 +8,18 @@
 package git
 
 import (
+	"context"
+
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
 
 	"github.com/go-git/go-git/v5"
 )
 
-func (s *Service) Pull(auth *http.BasicAuth) error {
+func (s *Service) Pull(ctx context.Context, auth *http.BasicAuth) error {
+	if cliInstalled() {
+		_, err := runGit(ctx, gitCommand{dir: s.WorkDir, auth: auth, args: []string{"pull", quietFlag, fastForwardOnlyFlag, originRemote}})
+		return s.afterWrite(err)
+	}
 	repo, err := git.PlainOpen(s.WorkDir)
 	if err != nil {
 		return err
@@ -25,9 +31,9 @@ func (s *Service) Pull(auth *http.BasicAuth) error {
 	}
 
 	options := &git.PullOptions{
-		RemoteName: "origin",
+		RemoteName: originRemote,
 		Auth:       auth,
 	}
 
-	return s.afterWrite(w.Pull(options))
+	return s.afterWrite(w.PullContext(ctx, options))
 }

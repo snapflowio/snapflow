@@ -13,10 +13,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
@@ -24,7 +21,7 @@ import { MachineSnapshotTargetService } from '../../machine/services/desired-sta
 import { snapshotTemplatePreparation } from '../../machine/utils/proto/snapshot-template.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
 import { Snapshot } from '../entities/snapshot.entity';
-import { SnapshotState } from '../enums/snapshot-state.enum';
+import { activeOrganizationSnapshotIds } from '../queries/snapshot-maintenance.query';
 import { SnapshotMachineSelectionService } from '../services/distribution/snapshot-machine-selection.service';
 
 const PROPAGATION_LOCK_KEY = 'propagate-machine-snapshots-lock';
@@ -39,8 +36,8 @@ const SCALE_DOWN_OFFSET_KEY = 'scale-down-machine-snapshots-skip';
 type ActiveSnapshotPass = (snapshot: Snapshot) => Promise<void>;
 
 @Injectable()
-export class SnapshotPropagationManager extends TrackedJobs {
-	protected readonly logger = new Logger(SnapshotPropagationManager.name);
+export class SnapshotPropagationManager {
+	private readonly logger = new Logger(SnapshotPropagationManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -48,16 +45,12 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly selection: SnapshotMachineSelectionService,
 		private readonly targets: MachineSnapshotTargetService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
-	@LogExecution('propagate-machine-snapshots')
 	@CreateRequestContext()
 	async propagateSnapshots(): Promise<void> {
 		await this.eachActiveSnapshot(
@@ -69,8 +62,6 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
-	@LogExecution('scale-down-machine-snapshots')
 	@CreateRequestContext()
 	async scaleDownSnapshots(): Promise<void> {
 		await this.eachActiveSnapshot(
@@ -144,20 +135,15 @@ export class SnapshotPropagationManager extends TrackedJobs {
 		skip: number,
 		limit: number
 	): Promise<Snapshot[]> {
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT snapshot.id FROM snapshot
-			 JOIN organization ON organization.id = snapshot."organizationId"
-			 WHERE snapshot.state = ? AND snapshot.ref IS NOT NULL
-			   AND organization."deletedAt" IS NULL
-			   AND NOT (organization.suspended AND (organization."suspendedUntil" IS NULL OR organization."suspendedUntil" > CURRENT_TIMESTAMP))
-			 ORDER BY snapshot."createdAt" ASC, snapshot.id ASC LIMIT ? OFFSET ?`,
-			[SnapshotState.ACTIVE, limit, skip]
-		);
-		if (rows.length === 0) return [];
+		const ids = await activeOrganizationSnapshotIds(this.entityManager, {
+			limit,
+			skip,
+		});
+		if (ids.length === 0) return [];
 		const snapshots = await this.entityManager.find(Snapshot, {
-			id: { $in: rows.map(({ id }) => id) },
+			id: { $in: ids },
 		});
 		const byId = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]));
-		return rows.flatMap(({ id }) => byId.get(id) ?? []);
+		return ids.flatMap((id) => byId.get(id) ?? []);
 	}
 }

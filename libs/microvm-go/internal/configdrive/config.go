@@ -24,6 +24,14 @@ import (
 const (
 	NetworkModeStatic = NetworkMode("static")
 	NetworkModeDHCP   = NetworkMode("dhcp")
+
+	InitModeExec                  = "exec"
+	InitModeImageExport           = "image-export"
+	InitModeFilesystemMaintenance = "filesystem-maintenance"
+
+	KernelParameter   = "snapflow.config"
+	InstanceDevice    = "/dev/vdc"
+	MaintenanceDevice = "/dev/vda"
 )
 
 type NetworkMode string
@@ -67,7 +75,6 @@ type Config struct {
 	GuestDNS         string             `json:"guestDns,omitempty"`
 	Hosts            []HostEntry        `json:"hosts,omitempty"`
 	GuestInit        guestconfig.Config `json:"guestInit"`
-	SkipKernelHeader bool               `json:"skipKernelHeader,omitempty"`
 	RequireCgroups   bool               `json:"requireCgroups,omitempty"`
 	RequireSecretEnv bool               `json:"requireSecretEnv,omitempty"`
 	DeferredWorkload bool               `json:"deferredWorkload,omitempty"`
@@ -148,7 +155,7 @@ func Build(req BuildRequest) Config {
 		Cmd:              command,
 		Workdir:          workdir,
 		Env:              mergeEnv(req.ImageEnv, req.RuntimeEnv),
-		InitMode:         "exec",
+		InitMode:         InitModeExec,
 		Hostname:         req.Hostname,
 		MachineID:        req.MachineID,
 		GuestInit:        guestConfig,

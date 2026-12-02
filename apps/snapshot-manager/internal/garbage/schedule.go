@@ -17,13 +17,3 @@ type Schedule struct {
 func (schedule Schedule) Valid() bool {
 	return schedule.Interval > 0 && schedule.GracePeriod > 0
 }
-
-const (
-	registryRoot     = "/docker/registry/v2"
-	blobsRoot        = registryRoot + "/blobs"
-	repositoriesRoot = registryRoot + "/repositories"
-	blobDataFile     = "data"
-	layerLinksDir    = "_layers"
-	linkFile         = "link"
-	blobShardLength  = 2
-)

@@ -23,7 +23,6 @@ export class EscrowReconciliationJob {
 
 	@ScheduledJob(CronExpression.EVERY_DAY_AT_3AM, {
 		name: ESCROW_RECONCILIATION.JOB,
-		waitForCompletion: true,
 	})
 	async reconcile(): Promise<void> {
 		if (!this.chainIdentity.verified) return;

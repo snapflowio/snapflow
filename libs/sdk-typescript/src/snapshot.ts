@@ -35,14 +35,18 @@ import {
 } from './errors/snapflow-error.js';
 import type { Image } from './image.js';
 import type { SnapshotBuildResources } from './snapflow.types.js';
-import { abortableDelay } from './utils/async.js';
-import { requestSignal } from './utils/http.js';
+import { type AbortOptions, abortableDelay } from './utils/async.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
 } from './utils/idempotency.js';
 import { toResourceRequest } from './utils/resources.js';
-import { assertNonNegativeTimeout, Deadline } from './utils/timeout.js';
+import {
+	assertNonNegativeTimeout,
+	Deadline,
+	NO_TIMEOUT_SECONDS,
+} from './utils/timeout.js';
 
 export type Snapshot = SnapshotDto & { __brand: 'Snapshot' };
 
@@ -61,9 +65,9 @@ export type CreateSnapshotParams = {
 export type CreateSnapshotOptions = {
 	onLogs?: (chunk: string) => void;
 	timeout?: number;
-} & IdempotentOperationOptions;
+} & IdempotentOperationOptions &
+	AbortOptions;
 
-const NO_TIMEOUT_SECONDS = 0;
 const SNAPSHOT_POLL_INTERVAL_MILLISECONDS = 1000;
 const FAILED_SNAPSHOT_STATES: ReadonlySet<SnapshotState> = new Set([
 	SnapshotState.Error,
@@ -106,6 +110,8 @@ export class SnapshotService {
 		params: CreateSnapshotParams,
 		options: CreateSnapshotOptions = {}
 	): Promise<Snapshot> {
+		const { onLogs, signal } = options;
+		signal?.throwIfAborted();
 		const timeout = options.timeout ?? NO_TIMEOUT_SECONDS;
 		assertNonNegativeTimeout(timeout);
 		const deadline = Deadline.after(timeout);
@@ -115,20 +121,23 @@ export class SnapshotService {
 			await createSnapshot({
 				client: this.client,
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				body: request,
-				signal: requestSignal(deadline.remainingSeconds()),
+				signal: requestSignal(deadline.remainingTimeoutSeconds(), signal),
 			})
 		).data;
 		const snapshot = await this.waitForTerminalState(
 			created,
 			deadline,
-			options.onLogs
+			onLogs,
+			signal
 		);
 
-		if (options.onLogs) {
-			await this.reportBuildResult(snapshot, request, options.onLogs);
+		if (onLogs) {
+			await this.reportBuildResult(snapshot, request, onLogs, signal);
 		}
 		if (FAILED_SNAPSHOT_STATES.has(snapshot.state)) {
 			throw new SnapflowError(
@@ -174,7 +183,8 @@ export class SnapshotService {
 	private async waitForTerminalState(
 		snapshot: SnapshotDto,
 		deadline: Deadline,
-		onLogs: ((chunk: string) => void) | undefined
+		onLogs: ((chunk: string) => void) | undefined,
+		signal: AbortSignal | undefined
 	): Promise<SnapshotDto> {
 		onLogs?.(`Creating snapshot ${snapshot.name} (${snapshot.state})`);
 		let current = snapshot;
@@ -189,13 +199,14 @@ export class SnapshotService {
 					SNAPSHOT_POLL_INTERVAL_MILLISECONDS,
 					deadline.remainingMilliseconds() ??
 						SNAPSHOT_POLL_INTERVAL_MILLISECONDS
-				)
+				),
+				signal
 			);
 			const next = (
 				await getSnapshot({
 					client: this.client,
 					path: { id: current.name },
-					signal: requestSignal(deadline.remainingSeconds()),
+					signal: requestSignal(deadline.remainingTimeoutSeconds(), signal),
 				})
 			).data;
 			if (next.state !== current.state) {
@@ -209,14 +220,16 @@ export class SnapshotService {
 	private async reportBuildResult(
 		snapshot: SnapshotDto,
 		request: CreateSnapshot,
-		onLogs: (chunk: string) => void
+		onLogs: (chunk: string) => void,
+		signal: AbortSignal | undefined
 	): Promise<void> {
 		if (request.buildInfo) {
 			const response = await getSnapshotBuildLogsUrl({
 				client: this.client,
 				path: { id: snapshot.id },
+				signal,
 			});
-			await readPresignedBuildLog(response.data.url, onLogs);
+			await readPresignedBuildLog(response.data.url, onLogs, signal);
 		}
 		if (snapshot.state === SnapshotState.Active) {
 			onLogs(`Created snapshot ${snapshot.name} (${snapshot.state})`);

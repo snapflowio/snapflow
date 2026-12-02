@@ -21,10 +21,11 @@ const (
 	yesFlag       = "yes"
 	apiURLFlag    = "api-url"
 	nameFlag      = "name"
-	tokenFlag     = "token"
+	tokenFileFlag = "token-file"
 	channelFlag   = "channel"
 	scheduledFlag = "scheduled"
 	purgeFlag     = "purge"
+	discardFlag   = "discard-unclaimed"
 	jsonIndent    = "  "
 	jsonNoPrefix  = ""
 

@@ -21,6 +21,7 @@ const CR = 0x0d;
 const LF = 0x0a;
 const CONTENT_LENGTH_HEADER = 'content-length';
 const DECIMAL_RADIX = 10;
+const MAX_HEADER_BLOCK_BYTES = 16_384;
 
 type ParserState = 'preamble' | 'headers' | 'body' | 'done';
 
@@ -64,7 +65,10 @@ export class MultipartHeaderObserver {
 	private consumeHeaders(): boolean {
 		const sepIdx = this.buffer.indexOf(this.headerSeparator);
 		if (sepIdx < 0) {
-			this.retainTail(this.headerSeparator.length - 1);
+			if (this.buffer.length > MAX_HEADER_BLOCK_BYTES) {
+				this.state = 'done';
+				this.buffer = Buffer.alloc(0);
+			}
 			return false;
 		}
 		this.queue.push(parseContentLength(this.buffer.subarray(0, sepIdx)));

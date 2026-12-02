@@ -87,7 +87,13 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
     function feeReceiver() external view returns (address);
     function feesAccrued() external view returns (uint256);
     function claimLimits() external view returns (ClaimLimits memory);
-    function claimRoomOf(address host) external view returns (uint256 globalRoom, uint256 hostRoom);
+    function claimRoomOf(
+        address customer,
+        address host
+    )
+        external
+        view
+        returns (uint256 globalRoom, uint256 hostRoom, uint256 customerRoom);
     function totalHeld() external view returns (uint256);
     function depositCaps() external view returns (DepositCaps memory);
     function maxDepositOf(address customer) external view returns (uint256);
@@ -96,11 +102,11 @@ interface ISnapflowEscrow is ISnapflowEscrowEvents, ISnapflowEscrowErrors {
     function claimedOf(bytes32 channelId) external view returns (uint128);
     function claimDeadlineOf(address customer, address signer) external view returns (uint64 deadline);
     function signerOf(address signer) external view returns (SignerGrant memory);
-    function hostBalanceOf(address host) external view returns (uint256);
+    function hostEarningsOf(address host) external view returns (uint256 available, uint256 locked, uint64 nextUnlockAt);
     function payoutOf(address host) external view returns (PayoutPin memory);
     function payoutNonceOf(address host) external view returns (uint256);
     function hostWithdrawalNonceOf(address host) external view returns (uint256);
-    function frozenBalanceOf(address account) external view returns (uint256 amount, uint256 hostAmount);
+    function frozenBalanceOf(address account) external view returns (uint256);
     function blockedAt(address account) external view returns (uint64);
     function blockOf(address account) external view returns (AccountBlock memory);
     function claimsFreeze() external view returns (ClaimsFreeze memory);

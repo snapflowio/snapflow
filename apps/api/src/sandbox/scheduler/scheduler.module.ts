@@ -20,14 +20,7 @@ import { VolumeModule } from '../../volume/volume.module';
 import { SandboxModule } from '../sandbox.module';
 import { BackupJob } from './jobs/backup/backup.job';
 import { BackupMaintenanceJob } from './jobs/backup/backup-maintenance.job';
-import { DrainingMachineJob } from './jobs/machine/draining-machine.job';
-import { MachineDecommissionJob } from './jobs/machine/machine-decommission.job';
-import { MachineHealthJob } from './jobs/machine/machine-health.job';
-import { MachineReassessmentJob } from './jobs/machine/machine-reassessment.job';
-import { MachineReliabilityRetentionJob } from './jobs/machine/machine-reliability-retention.job';
-import { MachineTrafficResetJob } from './jobs/machine/machine-traffic-reset.job';
-import { JobLeaseExpiryJob } from './jobs/machine-job/job-lease-expiry.job';
-import { JobProjectionJob } from './jobs/machine-job/job-projection.job';
+import { DrainingMachineJob } from './jobs/draining-machine.job';
 import { SandboxActivityJob } from './jobs/sandbox-activity.job';
 import { SandboxCleanupJob } from './jobs/sandbox-cleanup.job';
 import { SandboxFundingPolicyJob } from './jobs/sandbox-funding-policy.job';
@@ -35,13 +28,8 @@ import { SandboxIdlePolicyJob } from './jobs/sandbox-idle-policy.job';
 import { SandboxPriceChangeJob } from './jobs/sandbox-price-change.job';
 import { SandboxStartWaitJob } from './jobs/sandbox-start-wait.job';
 import { SandboxSyncSchedulerJob } from './jobs/sandbox-sync-scheduler.job';
-import { SnapshotLifecycleJob } from './jobs/snapshot/snapshot-lifecycle.job';
-import { SnapshotPropagationJob } from './jobs/snapshot/snapshot-propagation.job';
-import { SnapshotRetentionJob } from './jobs/snapshot/snapshot-retention.job';
-import { SnapshotRetirementJob } from './jobs/snapshot/snapshot-retirement.job';
 import { UnobservedCreateReassignmentJob } from './jobs/unobserved-create-reassignment.job';
-import { VolumeJob } from './jobs/volume/volume.job';
-import { VolumeBackupJob } from './jobs/volume/volume-backup.job';
+import { VolumeBackupScheduleJob } from './jobs/volume-backup-schedule.job';
 
 @Module({
 	imports: [
@@ -59,24 +47,12 @@ import { VolumeBackupJob } from './jobs/volume/volume-backup.job';
 		BackupMaintenanceJob,
 		BackupJob,
 		DrainingMachineJob,
-		JobLeaseExpiryJob,
 		SandboxCleanupJob,
 		SandboxIdlePolicyJob,
 		SandboxPriceChangeJob,
 		SandboxStartWaitJob,
 		SandboxSyncSchedulerJob,
-		SnapshotLifecycleJob,
-		SnapshotPropagationJob,
-		SnapshotRetentionJob,
-		SnapshotRetirementJob,
-		VolumeJob,
-		VolumeBackupJob,
-		JobProjectionJob,
-		MachineDecommissionJob,
-		MachineHealthJob,
-		MachineReassessmentJob,
-		MachineReliabilityRetentionJob,
-		MachineTrafficResetJob,
+		VolumeBackupScheduleJob,
 		SandboxActivityJob,
 		SandboxFundingPolicyJob,
 		UnobservedCreateReassignmentJob,

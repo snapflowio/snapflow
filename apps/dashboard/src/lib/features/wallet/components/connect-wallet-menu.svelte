@@ -60,7 +60,7 @@ function choose(connector: Connector): void {
 	</Chip>
 {:else}
 	<DropdownMenu>
-		<DropdownMenuTrigger>
+		<DropdownMenuTrigger disabled={connected.connecting}>
 			{#snippet child({ props })}
 				<Chip
 					loading={connected.connecting}

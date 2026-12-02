@@ -270,6 +270,7 @@ export const AbuseSignalKind = {
     SmtpAttempts: 'smtp_attempts',
     ConnectionFlood: 'connection_flood',
     PacketFlood: 'packet_flood',
+    DnsFlood: 'dns_flood',
     ReflectionAttempts: 'reflection_attempts',
     ProxyRelay: 'proxy_relay'
 } as const;
@@ -632,6 +633,7 @@ export const ApiErrorCode = {
     VolumePinnedToMachine: 'volume_pinned_to_machine',
     VolumeShrinkNotSupported: 'volume_shrink_not_supported',
     VolumeBackupMissing: 'volume_backup_missing',
+    VolumeLimitReached: 'volume_limit_reached',
     InsufficientCredit: 'insufficient_credit',
     MonthlyBudgetExhausted: 'monthly_budget_exhausted',
     ApiKeyBudgetExhausted: 'api_key_budget_exhausted',
@@ -650,6 +652,7 @@ export const ApiErrorCode = {
     BillingProfileRequired: 'billing_profile_required',
     BillingProfileNotFound: 'billing_profile_not_found',
     BillingReceiptMonthOpen: 'billing_receipt_month_open',
+    BillingReceiptMonthSettling: 'billing_receipt_month_settling',
     BillingReceiptMonthWithoutActivity: 'billing_receipt_month_without_activity',
     BillingReceiptNotFound: 'billing_receipt_not_found',
     BillingReceiptsNotConfigured: 'billing_receipts_not_configured',
@@ -681,6 +684,7 @@ export const ApiErrorCode = {
     PaymentChannelRefundNotDue: 'payment_channel_refund_not_due',
     PaymentChannelRefundAlreadyRecorded: 'payment_channel_refund_already_recorded',
     PaymentChannelRefundAmountChanged: 'payment_channel_refund_amount_changed',
+    PaymentChannelRefundTransferUnverified: 'payment_channel_refund_transfer_unverified',
     PayoutUnregistered: 'payout_unregistered',
     PayoutNotPinned: 'payout_not_pinned',
     ClaimLimitReached: 'claim_limit_reached',
@@ -693,6 +697,8 @@ export const ApiErrorCode = {
     HostSettlementSimulationFailed: 'host_settlement_simulation_failed',
     HostPayoutBelowMinimum: 'host_payout_below_minimum',
     RelayFeeExceedsPayout: 'relay_fee_exceeds_payout',
+    HostSettlementClaimsUnpaid: 'host_settlement_claims_unpaid',
+    ClaimOnlySettlementLimited: 'claim_only_settlement_limited',
     PayoutNotPayoutWallet: 'payout_not_payout_wallet',
     PayoutAlreadyPinned: 'payout_already_pinned',
     EscrowPaused: 'escrow_paused',
@@ -710,6 +716,7 @@ export const ApiErrorCode = {
     WalletAddressSanctioned: 'wallet_address_sanctioned',
     WalletAddressInUse: 'wallet_address_in_use',
     PayoutWalletPinned: 'payout_wallet_pinned',
+    FundingWalletPayingSandboxes: 'funding_wallet_paying_sandboxes',
     SanctionsScreeningUnavailable: 'sanctions_screening_unavailable',
     UserWalletNotFound: 'user_wallet_not_found',
     UserWalletExists: 'user_wallet_exists',
@@ -737,15 +744,15 @@ export const ApiErrorCode = {
     TermsAcceptanceRequired: 'terms_acceptance_required',
     TermsAcceptanceImpersonated: 'terms_acceptance_impersonated',
     PublicIngressDisabled: 'public_ingress_disabled',
+    MachineNotQualified: 'machine_not_qualified',
     IdempotencyKeyRequired: 'idempotency_key_required',
+    IdempotencyKeyInvalid: 'idempotency_key_invalid',
     IdempotencyKeyReused: 'idempotency_key_reused',
     IdempotencyRequestInProgress: 'idempotency_request_in_progress',
-    SecretNotFound: 'secret_not_found',
-    SecretVersionRevoked: 'secret_version_revoked',
-    MachineNotQualified: 'machine_not_qualified',
-    IdempotencyKeyInvalid: 'idempotency_key_invalid',
     IdempotencyResponseCorrupted: 'idempotency_response_corrupted',
+    SecretNotFound: 'secret_not_found',
     SecretVersionNotFound: 'secret_version_not_found',
+    SecretVersionRevoked: 'secret_version_revoked',
     SecretCurrentVersionRevokeDenied: 'secret_current_version_revoke_denied',
     SecretInUse: 'secret_in_use',
     SecretResourceVersionConflict: 'secret_resource_version_conflict',
@@ -764,6 +771,7 @@ export const ApiErrorCode = {
     MachineEnrollmentKeyLifetimeTooLong: 'machine_enrollment_key_lifetime_too_long',
     MachineEnrollmentKeyNotFound: 'machine_enrollment_key_not_found',
     MachineHostKeyInUse: 'machine_host_key_in_use',
+    MachineHostKeyRotationBusy: 'machine_host_key_rotation_busy',
     MachineInstallUrlUnavailable: 'machine_install_url_unavailable',
     MachineUnclaimedFloatTooLarge: 'machine_unclaimed_float_too_large',
     SnapflowStorageCapReached: 'snapflow_storage_cap_reached',
@@ -776,7 +784,12 @@ export const ApiErrorCode = {
     OrganizationSuspended: 'ORGANIZATION_SUSPENDED',
     OrganizationBaseRoleRequired: 'ORGANIZATION_BASE_ROLE_REQUIRED',
     OrganizationContextChanged: 'ORGANIZATION_CONTEXT_CHANGED',
+    ApiKeyMetadataServerOnly: 'API_KEY_METADATA_SERVER_ONLY',
+    MachineEnrollmentKeyUpdateUnsupported: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
+    ApiKeyDeleteBusy: 'API_KEY_DELETE_BUSY',
     SessionNotFresh: 'SESSION_NOT_FRESH',
+    ImpersonationForbidden: 'IMPERSONATION_FORBIDDEN',
+    AuthMethodNotAllowed: 'AUTH_METHOD_NOT_ALLOWED',
     DisposableEmail: 'DISPOSABLE_EMAIL',
     SanctionedRegion: 'SANCTIONED_REGION',
     SignupClosed: 'SIGNUP_CLOSED',
@@ -817,6 +830,7 @@ export const ApiErrorCode = {
     CustomDomainApexNotSupported: 'custom_domain_apex_not_supported',
     CustomDomainHostnameReserved: 'custom_domain_hostname_reserved',
     CustomDomainAlreadyReserved: 'custom_domain_already_reserved',
+    CustomDomainLimitReached: 'custom_domain_limit_reached',
     CustomDomainNotFound: 'custom_domain_not_found',
     HttpExposureNotFound: 'http_exposure_not_found',
     IngressUnavailable: 'ingress_unavailable',
@@ -856,6 +870,7 @@ export const ApiErrorCode = {
     MachineAuthenticationUnavailable: 'machine_authentication_unavailable',
     MachineSessionInvalid: 'machine_session_invalid',
     MachineSessionFenced: 'machine_session_fenced',
+    MachineSessionExpired: 'machine_session_expired',
     MachineSessionNotRenewable: 'machine_session_not_renewable',
     MachineReportInvalid: 'machine_report_invalid',
     MachineUsageReceiptInvalid: 'machine_usage_receipt_invalid',
@@ -1378,9 +1393,7 @@ export type BillingLineItemPageDto = {
 
 export type BillingMoneyBreakdownDto = {
     actualMicroUsd: string;
-    committedMicroUsd: string;
     forecastMicroUsd: string;
-    forecastMethod: 'current_run_rate';
     forecastConfidence: 'limited' | 'developing' | 'mature';
     forecastObservationDays: number;
     limitMicroUsd?: string;
@@ -1909,11 +1922,11 @@ export type CreateExposureDto = {
     name: string;
     targetPort: number;
     policy: ({
-        protocol: 'HttpExposurePolicyDto';
+        protocol: 'http';
     } & HttpExposurePolicyDto) | ({
-        protocol: 'TcpExposurePolicyDto';
+        protocol: 'tcp';
     } & TcpExposurePolicyDto) | ({
-        protocol: 'UdpExposurePolicyDto';
+        protocol: 'udp';
     } & UdpExposurePolicyDto);
 };
 
@@ -2145,6 +2158,7 @@ export type CreateSandboxSnapshot = {
 export type CreateSecretDto = {
     name: string;
     description?: string;
+    value: string;
 };
 
 export type CreateSecretVersionDto = {
@@ -2269,7 +2283,7 @@ export type CreatedMachineEnrollmentKey = {
     start: string | null;
     singleUse: boolean;
     /**
-     * False once a single-use key enrolled its machine or the key was disabled
+     * False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
      */
     enabled: boolean;
     expiresAt: string | null;
@@ -2297,7 +2311,10 @@ export type CustomDomainDto = {
     id: string;
     exposureId: string;
     hostname: string;
-    cnameTarget: string;
+    /**
+     * Hostname the domain must CNAME to; null while the ingress provider cannot be reached
+     */
+    cnameTarget: string | null;
     state: CustomDomainState;
     desiredGeneration: number;
     observedGeneration: number;
@@ -3184,11 +3201,11 @@ export type ExposureDto = {
     systemService?: SystemExposureService;
     targetPort: number;
     policy: ({
-        protocol: 'HttpExposurePolicyDto';
+        protocol: 'http';
     } & HttpExposurePolicyDto) | ({
-        protocol: 'TcpExposurePolicyDto';
+        protocol: 'tcp';
     } & TcpExposurePolicyDto) | ({
-        protocol: 'UdpExposurePolicyDto';
+        protocol: 'udp';
     } & UdpExposurePolicyDto);
     desiredState: ExposureDesiredState;
     observedState: ExposureObservedState;
@@ -3275,6 +3292,18 @@ export type HostEscrowBalance = {
      * Credited and not withdrawn yet across all machines, in micro-USD
      */
     creditedMicroUsd: string;
+    /**
+     * Credited earnings past the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable
+     */
+    availableMicroUsd: string | null;
+    /**
+     * Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable
+     */
+    lockedMicroUsd: string | null;
+    /**
+     * When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable
+     */
+    nextUnlockAt: string | null;
     /**
      * Withdrawn so far across all machines, in micro-USD
      */
@@ -3367,6 +3396,18 @@ export type HostMachineEarnings = {
      */
     creditedMicroUsd: string;
     /**
+     * The credited earnings past the escrow's withdrawal delay, which the next payout can withdraw, in micro-USD; null while the chain is unreachable
+     */
+    availableMicroUsd: string | null;
+    /**
+     * The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable
+     */
+    lockedMicroUsd: string | null;
+    /**
+     * When the next locked earnings become available; null while none are locked or the chain is unreachable
+     */
+    unlocksAt: string | null;
+    /**
      * Earnings withdrawn so far, in micro-USD
      */
     withdrawnMicroUsd: string;
@@ -3376,7 +3417,7 @@ export type HostMachineEarnings = {
     frozenMicroUsd: string;
     blockedAt: string | null;
     /**
-     * Unclaimed plus credited: everything the next payout withdraws before its relay fee, in micro-USD
+     * Unclaimed plus credited: everything not paid out yet, in micro-USD
      */
     pendingMicroUsd: string;
     /**
@@ -3384,11 +3425,11 @@ export type HostMachineEarnings = {
      */
     relayFeeMicroUsd: string | null;
     /**
-     * What the next payout would bring the payout wallet: pending minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced
+     * What the next payout would bring the payout wallet: the available earnings minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced or read
      */
     netPayoutMicroUsd: string | null;
     /**
-     * Pending earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced
+     * Available earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced or read
      */
     payoutThresholdMicroUsd: string | null;
     /**
@@ -3426,6 +3467,14 @@ export type HostMachineListing = {
      */
     monthlyTrafficCapGb: number | null;
     trafficCapReachedAt: string | null;
+    /**
+     * Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against
+     */
+    trafficMonth: string | null;
+    /**
+     * Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB
+     */
+    trafficBytes: string | null;
     updatedAt: string;
 };
 
@@ -3539,7 +3588,7 @@ export type HostSettlement = {
      */
     payoutAddress: string;
     /**
-     * The relay fee the host signed, micro-USD
+     * The relay fee the host signed, micro-USD; 0 for a settlement that only claims
      */
     relayFeeMicroUsd: string;
     nonce: string;
@@ -3681,7 +3730,7 @@ export type Job = {
     /**
      * The type of resource this job operates on
      */
-    resourceType: 'sandbox' | 'snapshot' | 'backup' | 'volume' | 'machine';
+    resourceType: 'sandbox' | 'snapshot' | 'volume' | 'machine';
     /**
      * The ID of the resource this job operates on (sandboxId, snapshotRef, etc.)
      */
@@ -3770,11 +3819,9 @@ export type JobExecutionResultDto = {
     };
 };
 
-export type JobPage = {
-    items: Array<Job>;
-    nextCursor: string | null;
-};
-
+/**
+ * The status of the job
+ */
 export const JobStatus = {
     Pending: 'pending',
     InProgress: 'in_progress',
@@ -3782,6 +3829,9 @@ export const JobStatus = {
     Failed: 'failed'
 } as const;
 
+/**
+ * The status of the job
+ */
 export type JobStatus = typeof JobStatus[keyof typeof JobStatus];
 
 /**
@@ -4367,7 +4417,7 @@ export type MachineEnrollmentKey = {
     start: string | null;
     singleUse: boolean;
     /**
-     * False once a single-use key enrolled its machine or the key was disabled
+     * False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
      */
     enabled: boolean;
     expiresAt: string | null;
@@ -4697,6 +4747,21 @@ export type MachineHealthcheck = {
      * Snapflow version
      */
     appVersion: string;
+};
+
+export type MachineHostEarnings = {
+    /**
+     * Earnings the host key's claims credited that are past the escrow's withdrawal delay: what a settlement with a relay fee withdraws, micro-USD
+     */
+    availableAmount: string;
+    /**
+     * Earnings the host key's claims credited that are still inside the escrow's withdrawal delay, micro-USD
+     */
+    lockedAmount: string;
+    /**
+     * When the next locked earnings become available; null while none are locked
+     */
+    nextUnlockAt: string | null;
 };
 
 export type MachineHostSettings = {
@@ -5437,7 +5502,7 @@ export type MachineSettlementChannel = {
      */
     coveredAt: string;
     /**
-     * What held the latest voucher below the charges: the customer's balance or signer ran short
+     * What held the latest voucher below the charges: the customer's balance, monthly spend limit or signer ran short, or the host key it pays was retired
      */
     voucherLimit: VoucherLimit | null;
     /**
@@ -5499,9 +5564,9 @@ export type MachineSettlementDocument = {
      */
     payoutMinimumMicroUsd: string;
     /**
-     * The host key's escrow balance from earlier claims, as indexed: a settlement withdraws it together with what it claims, micro-USD
+     * The host key's credited earnings read from the escrow: claims lock them for the withdrawal delay, and a settlement withdraws only the available part; null without a host key or while the chain is unreachable
      */
-    creditedAmount: string;
+    earnings: MachineHostEarnings | null;
     relayer: MachineSettlementRelayer;
     /**
      * The host key's latest settlement
@@ -5582,6 +5647,7 @@ export type MachineSnapshotRegistryCredentialsDto = {
 
 export type MachineSshAccessDto = {
     sandboxId: string;
+    expiresAt: string;
 };
 
 /**
@@ -5992,10 +6058,6 @@ export type MachineVoucherSigner = {
      */
     signerAddress: string;
     /**
-     * True when the customer's own wallet signs, which no expiry, thaw or cap limits
-     */
-    customerWallet: boolean;
-    /**
      * When the key expires; vouchers it signed stay claimable for the escrow's claim window after it
      */
     expiresAt: string | null;
@@ -6029,40 +6091,6 @@ export const NetworkProtocol = {
 } as const;
 
 export type NetworkProtocol = typeof NetworkProtocol[keyof typeof NetworkProtocol];
-
-export type NetworkUsagePeriod = {
-    id: string;
-    sandboxId: string;
-    /**
-     * Name of the sandbox; only on the customer view and omitted once the sandbox is deleted
-     */
-    sandboxName?: string;
-    placementPriceId: string;
-    machineId: string;
-    periodStart: string;
-    periodEnd: string;
-    /**
-     * Response bytes the Edge served from the sandbox exposures
-     */
-    edgeEgressBytes: string;
-    /**
-     * Bytes the sandbox sent directly to the internet
-     */
-    internetEgressBytes: string;
-    /**
-     * Request bytes the Edge delivered to the sandbox
-     */
-    edgeIngressBytes: string;
-    /**
-     * Bytes the sandbox downloaded on connections it opened
-     */
-    internetIngressBytes: string;
-};
-
-export type NetworkUsagePeriodPage = {
-    items: Array<NetworkUsagePeriod>;
-    nextCursor: string | null;
-};
 
 export type ObjectStorageCredentialDto = {
     /**
@@ -6113,10 +6141,6 @@ export type OrganizationLimits = {
     authenticatedRateLimitTtlSeconds: number | null;
     sandboxCreateRateLimitTtlSeconds: number | null;
     sandboxLifecycleRateLimitTtlSeconds: number | null;
-    /**
-     * Time in minutes before an unused snapshot is deactivated
-     */
-    snapshotDeactivationTimeoutMinutes: number;
     sandboxLimitedNetworkEgress: boolean;
 };
 
@@ -7123,7 +7147,7 @@ export type Sandbox = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -7237,7 +7261,6 @@ export const SandboxDesiredState = {
     Destroyed: 'destroyed',
     Started: 'started',
     Stopped: 'stopped',
-    Resized: 'resized',
     Archived: 'archived',
     Paused: 'paused'
 } as const;
@@ -7298,7 +7321,7 @@ export type SandboxListItem = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -7567,6 +7590,19 @@ export type SandboxQuoteRequest = {
     gpuType?: Array<GpuType>;
 };
 
+export type SandboxSecretBindingMetadataDto = {
+    name: string;
+    secretId: string;
+    version?: number;
+    secretVersionId: string;
+};
+
+export type SandboxSecretBindingSetDto = {
+    sandboxId: string;
+    resourceVersion: number;
+    bindings: Array<SandboxSecretBindingMetadataDto>;
+};
+
 export const SandboxState = {
     Creating: 'creating',
     Restoring: 'restoring',
@@ -7629,6 +7665,22 @@ export type SecretDto = {
 
 export type SecretPageDto = {
     items: Array<SecretDto>;
+    nextCursor: string | null;
+};
+
+export type SecretVersionDto = {
+    id: string;
+    secretId: string;
+    version: number;
+    resourceVersion: number;
+    createdAt: string;
+    revokedAt: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type SecretVersionPageDto = {
+    items: Array<SecretVersionDto>;
     nextCursor: string | null;
 };
 
@@ -7909,7 +7961,7 @@ export type SettleMachineChannels = {
      */
     channelIds: Array<string>;
     /**
-     * Relay fee in USDC base units, at least the quote for this many channels
+     * Relay fee in USDC base units, at least the quote for this many channels and paid from the earnings past the withdrawal delay; 0 only claims the channels into the locked earnings at Snapflow's gas, without a withdrawal
      */
     relayFee: string;
     /**
@@ -8387,11 +8439,11 @@ export type UpdateEdgeStatusDto = {
 export type UpdateExposureDto = {
     targetPort: number;
     policy: ({
-        protocol: 'HttpExposurePolicyDto';
+        protocol: 'http';
     } & HttpExposurePolicyDto) | ({
-        protocol: 'TcpExposurePolicyDto';
+        protocol: 'tcp';
     } & TcpExposurePolicyDto) | ({
-        protocol: 'UdpExposurePolicyDto';
+        protocol: 'udp';
     } & UdpExposurePolicyDto);
 };
 
@@ -8459,9 +8511,18 @@ export type UpdateMachineSchedulingDto = {
 };
 
 export type UpdateOrganizationLimits = {
-    maxCpuPerSandbox?: number;
-    maxMemoryPerSandbox?: number;
-    maxDiskPerSandbox?: number;
+    /**
+     * null restores the platform default
+     */
+    maxCpuPerSandbox?: number | null;
+    /**
+     * null restores the platform default
+     */
+    maxMemoryPerSandbox?: number | null;
+    /**
+     * null restores the platform default
+     */
+    maxDiskPerSandbox?: number | null;
     /**
      * GiB of Snapflow storage the organization may keep; null restores the platform default
      */
@@ -8470,20 +8531,34 @@ export type UpdateOrganizationLimits = {
      * Days a stopped sandbox stays on its machine before it is archived; 0 archives it once its stop backup completed, null restores the platform default
      */
     archiveAfterStoppedDays?: number | null;
-    authenticatedRateLimit?: number;
-    sandboxCreateRateLimit?: number;
-    sandboxLifecycleRateLimit?: number;
-    authenticatedRateLimitTtlSeconds?: number;
-    sandboxCreateRateLimitTtlSeconds?: number;
-    sandboxLifecycleRateLimitTtlSeconds?: number;
     /**
-     * Time in minutes before an unused snapshot is deactivated
+     * null restores the platform default
      */
-    snapshotDeactivationTimeoutMinutes?: number;
+    authenticatedRateLimit?: number | null;
     /**
-     * Limit network egress of new sandboxes by default
+     * null restores the platform default
      */
-    sandboxLimitedNetworkEgress?: boolean;
+    sandboxCreateRateLimit?: number | null;
+    /**
+     * null restores the platform default
+     */
+    sandboxLifecycleRateLimit?: number | null;
+    /**
+     * null restores the platform default
+     */
+    authenticatedRateLimitTtlSeconds?: number | null;
+    /**
+     * null restores the platform default
+     */
+    sandboxCreateRateLimitTtlSeconds?: number | null;
+    /**
+     * null restores the platform default
+     */
+    sandboxLifecycleRateLimitTtlSeconds?: number | null;
+    /**
+     * Limit network egress of new sandboxes by default; null restores the platform default
+     */
+    sandboxLimitedNetworkEgress?: boolean | null;
 };
 
 export type UpdateOrganizationQuota = {
@@ -8519,7 +8594,7 @@ export type UpdateOrganizationSettings = {
 
 export type UpdateSandboxNetworkSettings = {
     /**
-     * Whether to block all network access for the sandbox
+     * Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)
      */
     networkBlockAll?: boolean;
     /**
@@ -8789,10 +8864,6 @@ export type User = {
      */
     emailVerified: boolean;
     /**
-     * User public keys
-     */
-    publicKeys: Array<UserPublicKey>;
-    /**
      * Version of the Terms of Service the user accepted; null before any
      */
     acceptedTermsVersion: string | null;
@@ -8827,17 +8898,6 @@ export const UserAccessStatus = {
 } as const;
 
 export type UserAccessStatus = typeof UserAccessStatus[keyof typeof UserAccessStatus];
-
-export type UserPublicKey = {
-    /**
-     * Public key
-     */
-    key: string;
-    /**
-     * Key name
-     */
-    name: string;
-};
 
 export type UserWallet = {
     id: string;
@@ -8891,8 +8951,7 @@ export const VerificationReviewKind = {
     SpotCheckFailed: 'spot_check_failed',
     FingerprintConflict: 'fingerprint_conflict',
     BenchmarkRegression: 'benchmark_regression',
-    NetworkMeterInflated: 'network_meter_inflated',
-    NetworkMeterMismatch: 'network_meter_mismatch'
+    NetworkMeterInflated: 'network_meter_inflated'
 } as const;
 
 export type VerificationReviewKind = typeof VerificationReviewKind[keyof typeof VerificationReviewKind];
@@ -9069,7 +9128,9 @@ export const VoucherLimit = {
     SignerThawing: 'signer_thawing',
     SignerRevoked: 'signer_revoked',
     SignerExpired: 'signer_expired',
-    SignerScope: 'signer_scope'
+    SignerScope: 'signer_scope',
+    MonthlyBudget: 'monthly_budget',
+    HostKeyRetired: 'host_key_retired'
 } as const;
 
 /**
@@ -9338,12 +9399,6 @@ export const WhenMachineUnavailable = {
  */
 export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof WhenMachineUnavailable];
 
-export type CreateSecretDtoWritable = {
-    name: string;
-    description?: string;
-    value: string;
-};
-
 export type GetAbuseAppealData = {
     body?: never;
     path: {
@@ -9573,39 +9628,6 @@ export type AdminDecideAbuseReportResponses = {
 
 export type AdminDecideAbuseReportResponse = AdminDecideAbuseReportResponses[keyof AdminDecideAbuseReportResponses];
 
-export type AdminGetAllAuditLogsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Opaque cursor returned by the previous page
-         */
-        cursor?: string;
-        /**
-         * Number of results per page
-         */
-        limit?: number;
-        /**
-         * From date (ISO 8601 format)
-         */
-        from?: string;
-        /**
-         * To date (ISO 8601 format)
-         */
-        to?: string;
-    };
-    url: '/admin/audit';
-};
-
-export type AdminGetAllAuditLogsResponses = {
-    /**
-     * Paginated list of all audit logs
-     */
-    200: AuditLogPage;
-};
-
-export type AdminGetAllAuditLogsResponse = AdminGetAllAuditLogsResponses[keyof AdminGetAllAuditLogsResponses];
-
 export type AdminListPlatformRegistriesData = {
     body?: never;
     path?: never;
@@ -9723,21 +9745,6 @@ export type AdminDeleteEdgeResponses = {
 };
 
 export type AdminDeleteEdgeResponse = AdminDeleteEdgeResponses[keyof AdminDeleteEdgeResponses];
-
-export type AdminGetEdgeData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/admin/edges/{id}';
-};
-
-export type AdminGetEdgeResponses = {
-    200: EdgeDto;
-};
-
-export type AdminGetEdgeResponse = AdminGetEdgeResponses[keyof AdminGetEdgeResponses];
 
 export type AdminReissueEdgeEnrollmentSecretData = {
     body?: never;
@@ -9909,24 +9916,6 @@ export type AdminDeleteMachineResponses = {
 
 export type AdminDeleteMachineResponse = AdminDeleteMachineResponses[keyof AdminDeleteMachineResponses];
 
-export type AdminGetMachineByIdData = {
-    body?: never;
-    path: {
-        /**
-         * Machine ID
-         */
-        id: string;
-    };
-    query?: never;
-    url: '/admin/machines/{id}';
-};
-
-export type AdminGetMachineByIdResponses = {
-    200: MachineFull;
-};
-
-export type AdminGetMachineByIdResponse = AdminGetMachineByIdResponses[keyof AdminGetMachineByIdResponses];
-
 export type AdminUpdateMachineDrainingData = {
     body: UpdateMachineDrainingDto;
     path: {
@@ -9980,21 +9969,6 @@ export type AdminUpdateMachineSchedulingResponses = {
 };
 
 export type AdminUpdateMachineSchedulingResponse = AdminUpdateMachineSchedulingResponses[keyof AdminUpdateMachineSchedulingResponses];
-
-export type AdminGetMachineTrustData = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/admin/machines/{id}/trust';
-};
-
-export type AdminGetMachineTrustResponses = {
-    200: MachineTrustDto;
-};
-
-export type AdminGetMachineTrustResponse = AdminGetMachineTrustResponses[keyof AdminGetMachineTrustResponses];
 
 export type UpdateAdminMachineTierData = {
     body: UpdateAdminMachineTier;
@@ -10180,25 +10154,6 @@ export type AdminDeleteOrganizationQuotaResponses = {
 
 export type AdminDeleteOrganizationQuotaResponse = AdminDeleteOrganizationQuotaResponses[keyof AdminDeleteOrganizationQuotaResponses];
 
-export type AdminGetOrganizationQuotaData = {
-    body?: never;
-    path: {
-        /**
-         * Organization ID
-         */
-        organizationId: string;
-        sandboxClass: SandboxClass;
-    };
-    query?: never;
-    url: '/admin/organizations/{organizationId}/quota/{sandboxClass}';
-};
-
-export type AdminGetOrganizationQuotaResponses = {
-    200: OrganizationQuota;
-};
-
-export type AdminGetOrganizationQuotaResponse = AdminGetOrganizationQuotaResponses[keyof AdminGetOrganizationQuotaResponses];
-
 export type AdminSuspendOrganizationData = {
     body: OrganizationSuspension;
     path: {
@@ -10365,7 +10320,7 @@ export type AdminUpdateSettingsData = {
         /**
          * The resourceVersion the change is based on
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path?: never;
     query?: never;
@@ -10674,7 +10629,7 @@ export type UpdateBillingBudgetData = {
         /**
          * The budget resourceVersion the change is based on; send "0" to create the first budget
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path?: never;
     query?: never;
@@ -10768,7 +10723,7 @@ export type IssueBillingReceiptData = {
 
 export type IssueBillingReceiptErrors = {
     /**
-     * The month has not ended (code billing_receipt_month_open) or the organization has no billing details (code billing_profile_required)
+     * The month has not ended (code billing_receipt_month_open), its charges and payments are still settling (code billing_receipt_month_settling), or the organization has no billing details (code billing_profile_required)
      */
     409: unknown;
 };
@@ -11322,95 +11277,6 @@ export type HealthControllerLiveResponses = {
     200: unknown;
 };
 
-export type HealthControllerCheckData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/health/ready';
-};
-
-export type HealthControllerCheckErrors = {
-    /**
-     * The Health Check is not successful
-     */
-    503: {
-        status?: 'error' | 'shutting_down';
-        info?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        } | null;
-        error?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        } | null;
-        details?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        };
-    };
-};
-
-export type HealthControllerCheckError = HealthControllerCheckErrors[keyof HealthControllerCheckErrors];
-
-export type HealthControllerCheckResponses = {
-    /**
-     * The Health Check is successful
-     */
-    200: {
-        status?: 'ok' | 'degraded';
-        info?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        } | null;
-        error?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        } | null;
-        details?: {
-            [key: string]: {
-                status: 'up' | 'degraded' | 'down';
-                /**
-                 * Time the health indicator took to respond, in ms
-                 */
-                responseTime?: number;
-                [key: string]: unknown;
-            };
-        };
-    };
-};
-
-export type HealthControllerCheckResponse = HealthControllerCheckResponses[keyof HealthControllerCheckResponses];
-
 export type ListUnmetDemandData = {
     body?: never;
     path?: never;
@@ -11482,7 +11348,7 @@ export type UpdateMachineListingData = {
         /**
          * The listing version the change is based on
          */
-        'if-match': string;
+        'If-Match': string;
     };
     path: {
         machineId: string;
@@ -11618,35 +11484,6 @@ export type AcceptHostTermsResponses = {
 
 export type AcceptHostTermsResponse = AcceptHostTermsResponses[keyof AcceptHostTermsResponses];
 
-export type ListJobsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Opaque cursor returned by the previous page
-         */
-        cursor?: string;
-        /**
-         * Maximum number of jobs to return (default: 100, max: 500)
-         */
-        limit?: number;
-        /**
-         * Filter jobs by status
-         */
-        status?: JobStatus;
-    };
-    url: '/jobs';
-};
-
-export type ListJobsResponses = {
-    /**
-     * List of jobs for the machine
-     */
-    200: JobPage;
-};
-
-export type ListJobsResponse = ListJobsResponses[keyof ListJobsResponses];
-
 export type PollJobsData = {
     body?: never;
     path?: never;
@@ -11671,27 +11508,6 @@ export type PollJobsResponses = {
 };
 
 export type PollJobsResponse2 = PollJobsResponses[keyof PollJobsResponses];
-
-export type GetJobData = {
-    body?: never;
-    path: {
-        /**
-         * ID of the job
-         */
-        jobId: string;
-    };
-    query?: never;
-    url: '/jobs/{jobId}';
-};
-
-export type GetJobResponses = {
-    /**
-     * Job details
-     */
-    200: Job;
-};
-
-export type GetJobResponse = GetJobResponses[keyof GetJobResponses];
 
 export type RenewJobLeaseData = {
     body: RenewJobLease;
@@ -12090,6 +11906,13 @@ export type ReportMachineDiagnosticsData = {
     url: '/machines/reports/v1/diagnostics';
 };
 
+export type ReportMachineDiagnosticsErrors = {
+    /**
+     * The checks ran in the future, or ready disagrees with the required checks
+     */
+    422: unknown;
+};
+
 export type ReportMachineDiagnosticsResponses = {
     204: void;
 };
@@ -12114,6 +11937,13 @@ export type ReportMachineTrafficData = {
     path?: never;
     query?: never;
     url: '/machines/reports/v1/traffic';
+};
+
+export type ReportMachineTrafficErrors = {
+    /**
+     * The counters were read in the future or outside the reported month
+     */
+    422: unknown;
 };
 
 export type ReportMachineTrafficResponses = {
@@ -12256,13 +12086,17 @@ export type SettleMachineChannelsErrors = {
      */
     403: unknown;
     /**
-     * No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight
+     * No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, claims the escrow would pay nothing for, a stale nonce or a settlement still in flight
      */
     409: unknown;
     /**
      * The deadline is out of range, the signature does not recover to the host key, the escrow would refuse the call or the relay fee does not cover the gas
      */
     422: unknown;
+    /**
+     * The host key already handed the relayer a settlement without a relay fee in this claim hour
+     */
+    429: unknown;
     /**
      * The settlement chain is unreachable
      */
@@ -12583,54 +12417,6 @@ export type GetMachineTrustResponses = {
 
 export type GetMachineTrustResponse = GetMachineTrustResponses[keyof GetMachineTrustResponses];
 
-export type ListCustomerNetworkUsageData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Opaque cursor returned by the previous page
-         */
-        cursor?: string;
-        /**
-         * Number of results per page
-         */
-        limit?: number;
-        from?: string;
-        to?: string;
-    };
-    url: '/networking/usage/customer';
-};
-
-export type ListCustomerNetworkUsageResponses = {
-    200: NetworkUsagePeriodPage;
-};
-
-export type ListCustomerNetworkUsageResponse = ListCustomerNetworkUsageResponses[keyof ListCustomerNetworkUsageResponses];
-
-export type ListHostNetworkUsageData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Opaque cursor returned by the previous page
-         */
-        cursor?: string;
-        /**
-         * Number of results per page
-         */
-        limit?: number;
-        from?: string;
-        to?: string;
-    };
-    url: '/networking/usage/host';
-};
-
-export type ListHostNetworkUsageResponses = {
-    200: NetworkUsagePeriodPage;
-};
-
-export type ListHostNetworkUsageResponse = ListHostNetworkUsageResponses[keyof ListHostNetworkUsageResponses];
-
 export type CreateBuildContextUploadsData = {
     body: CreateBuildContextUploadsDto;
     path?: never;
@@ -12743,19 +12529,6 @@ export type GetOrganizationQuotaTierResponses = {
 };
 
 export type GetOrganizationQuotaTierResponse = GetOrganizationQuotaTierResponses[keyof GetOrganizationQuotaTierResponses];
-
-export type ListOrganizationQuotasData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/organizations/active/quotas';
-};
-
-export type ListOrganizationQuotasResponses = {
-    200: Array<OrganizationQuota>;
-};
-
-export type ListOrganizationQuotasResponse = ListOrganizationQuotasResponses[keyof ListOrganizationQuotasResponses];
 
 export type GetOrganizationSettingsData = {
     body?: never;
@@ -13431,30 +13204,6 @@ export type UpdateNetworkSettingsResponses = {
 
 export type UpdateNetworkSettingsResponse = UpdateNetworkSettingsResponses[keyof UpdateNetworkSettingsResponses];
 
-export type GetSandboxParentData = {
-    body?: never;
-    path: {
-        sandboxIdOrName: string;
-    };
-    query?: never;
-    url: '/sandbox/{sandboxIdOrName}/parent';
-};
-
-export type GetSandboxParentErrors = {
-    /**
-     * Error with a stable code and a message that says what to do next
-     */
-    default: ApiError;
-};
-
-export type GetSandboxParentError = GetSandboxParentErrors[keyof GetSandboxParentErrors];
-
-export type GetSandboxParentResponses = {
-    200: Sandbox;
-};
-
-export type GetSandboxParentResponse = GetSandboxParentResponses[keyof GetSandboxParentResponses];
-
 export type PauseSandboxData = {
     body?: never;
     path: {
@@ -13620,18 +13369,19 @@ export type CreateSandboxSnapshotResponse = CreateSandboxSnapshotResponses[keyof
 
 export type RevokeSshAccessData = {
     body?: never;
+    headers?: {
+        /**
+         * SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.
+         */
+        'X-Snapflow-SSH-Access-Token'?: string;
+    };
     path: {
         /**
          * ID or name of the sandbox
          */
         sandboxIdOrName: string;
     };
-    query?: {
-        /**
-         * SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.
-         */
-        token?: string;
-    };
+    query?: never;
     url: '/sandbox/{sandboxIdOrName}/ssh-access';
 };
 
@@ -14091,7 +13841,7 @@ export type ListSecretsResponses = {
 export type ListSecretsResponse = ListSecretsResponses[keyof ListSecretsResponses];
 
 export type CreateSecretData = {
-    body: CreateSecretDtoWritable;
+    body: CreateSecretDto;
     headers: {
         /**
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
@@ -14119,8 +13869,10 @@ export type GetSandboxSecretBindingsData = {
 };
 
 export type GetSandboxSecretBindingsResponses = {
-    200: unknown;
+    200: SandboxSecretBindingSetDto;
 };
+
+export type GetSandboxSecretBindingsResponse = GetSandboxSecretBindingsResponses[keyof GetSandboxSecretBindingsResponses];
 
 export type ReplaceSandboxSecretBindingsData = {
     body: ReplaceSandboxSecretBindingsDto;
@@ -14129,6 +13881,10 @@ export type ReplaceSandboxSecretBindingsData = {
          * Uniquely identifies one logical non-idempotent mutation and is preserved across retries
          */
         'Idempotency-Key': string;
+        /**
+         * The resourceVersion of the resource the change is based on
+         */
+        'If-Match': string;
     };
     path: {
         sandboxId: string;
@@ -14138,11 +13894,19 @@ export type ReplaceSandboxSecretBindingsData = {
 };
 
 export type ReplaceSandboxSecretBindingsResponses = {
-    201: unknown;
+    200: SandboxSecretBindingSetDto;
 };
+
+export type ReplaceSandboxSecretBindingsResponse = ReplaceSandboxSecretBindingsResponses[keyof ReplaceSandboxSecretBindingsResponses];
 
 export type DeleteSecretData = {
     body?: never;
+    headers: {
+        /**
+         * The resourceVersion of the resource the change is based on
+         */
+        'If-Match': string;
+    };
     path: {
         secretId: string;
     };
@@ -14173,6 +13937,12 @@ export type GetSecretResponse = GetSecretResponses[keyof GetSecretResponses];
 
 export type UpdateSecretData = {
     body: UpdateSecretDto;
+    headers: {
+        /**
+         * The resourceVersion of the resource the change is based on
+         */
+        'If-Match': string;
+    };
     path: {
         secretId: string;
     };
@@ -14181,8 +13951,10 @@ export type UpdateSecretData = {
 };
 
 export type UpdateSecretResponses = {
-    200: unknown;
+    200: SecretDto;
 };
+
+export type UpdateSecretResponse = UpdateSecretResponses[keyof UpdateSecretResponses];
 
 export type ListSecretVersionsData = {
     body?: never;
@@ -14203,8 +13975,10 @@ export type ListSecretVersionsData = {
 };
 
 export type ListSecretVersionsResponses = {
-    200: unknown;
+    200: SecretVersionPageDto;
 };
+
+export type ListSecretVersionsResponse = ListSecretVersionsResponses[keyof ListSecretVersionsResponses];
 
 export type CreateSecretVersionData = {
     body: CreateSecretVersionDto;
@@ -14222,11 +13996,19 @@ export type CreateSecretVersionData = {
 };
 
 export type CreateSecretVersionResponses = {
-    201: unknown;
+    201: SecretVersionDto;
 };
+
+export type CreateSecretVersionResponse = CreateSecretVersionResponses[keyof CreateSecretVersionResponses];
 
 export type RevokeSecretVersionData = {
     body?: never;
+    headers: {
+        /**
+         * The resourceVersion of the resource the change is based on
+         */
+        'If-Match': string;
+    };
     path: {
         secretId: string;
         version: number;
@@ -14236,8 +14018,10 @@ export type RevokeSecretVersionData = {
 };
 
 export type RevokeSecretVersionResponses = {
-    201: unknown;
+    200: SecretVersionDto;
 };
+
+export type RevokeSecretVersionResponse = RevokeSecretVersionResponses[keyof RevokeSecretVersionResponses];
 
 export type ListPaymentChannelsData = {
     body?: never;

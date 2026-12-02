@@ -11,10 +11,10 @@ import { NotFoundError } from '@mikro-orm/core';
 import {
 	CanActivate,
 	ExecutionContext,
-	Logger,
 	NotFoundException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { isDatabaseDataException } from '../../infra/database/utils/serializable-transaction.util';
 import {
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
@@ -23,9 +23,9 @@ import { getAuthContext } from '../utils/auth-context.util';
 
 export type ResourceRequest = Request<Record<string, string>>;
 
-export abstract class ResourceAccessGuard implements CanActivate {
-	private readonly logger = new Logger(this.constructor.name);
+const NUL_CHARACTER = '\u0000';
 
+export abstract class ResourceAccessGuard implements CanActivate {
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		const request = context.switchToHttp().getRequest<ResourceRequest>();
 		const authContext = getAuthContext(context, isOrganizationAuthContext);
@@ -53,16 +53,22 @@ export abstract class ResourceAccessGuard implements CanActivate {
 		request: ResourceRequest,
 		authContext: OrganizationAuthContext
 	): Promise<string | null> {
+		if (Object.values(request.params).some(hasNulCharacter)) return null;
 		try {
 			return await this.organizationIdOf(request, authContext, context);
 		} catch (error) {
 			if (
-				!(error instanceof NotFoundException) &&
-				!(error instanceof NotFoundError)
+				error instanceof NotFoundException ||
+				error instanceof NotFoundError ||
+				isDatabaseDataException(error)
 			) {
-				this.logger.error(error);
+				return null;
 			}
-			return null;
+			throw error;
 		}
 	}
+}
+
+function hasNulCharacter(value: string | undefined): boolean {
+	return value?.includes(NUL_CHARACTER) ?? false;
 }

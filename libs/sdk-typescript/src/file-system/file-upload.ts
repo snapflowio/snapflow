@@ -23,10 +23,12 @@ import type {
 	UploadSource,
 	UploadStreamOptions,
 } from '../file-system.types.js';
+import { CONTENT_TYPE_HEADER } from '../utils/download-response.js';
 import { requestSignal } from '../utils/http.js';
 import { nodeBuiltin } from '../utils/import.js';
 import { RUNTIME, Runtime } from '../utils/runtime.js';
-import { DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS } from '../utils/timeout.js';
+import { tapWebStream } from '../utils/stream-tap.js';
+import { fileTransferStallGuard, stalledOr } from '../utils/timeout.js';
 import {
 	coerceUploadSource,
 	createAbortError,
@@ -112,20 +114,22 @@ export async function uploadFileStream(
 		throw createAbortError(remotePath);
 	}
 
-	const timeout = options.timeout ?? DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS;
-	const tracked = wrapWithUploadProgress(
-		coerceUploadSource(source),
-		options.onProgress,
-		options.signal
-	);
-	const stream = nodeBuiltin('node:stream', UPLOAD_IMPORT_ERROR_PREFIX);
-	const boundary = `${MULTIPART_BOUNDARY_PREFIX}${crypto.randomUUID()}`;
-	const body = stream.Readable.toWeb(
-		stream.Readable.from(multipartFileBody(boundary, remotePath, tracked))
-	);
-
+	const client = await toolbox.client();
+	const stall = fileTransferStallGuard();
 	try {
-		const client = await toolbox.client();
+		const tracked = wrapWithUploadProgress(
+			coerceUploadSource(source),
+			(progress) => {
+				stall.progress();
+				options.onProgress?.(progress);
+			},
+			options.signal
+		);
+		const stream = nodeBuiltin('node:stream', UPLOAD_IMPORT_ERROR_PREFIX);
+		const boundary = `${MULTIPART_BOUNDARY_PREFIX}${crypto.randomUUID()}`;
+		const body = stream.Readable.toWeb(
+			stream.Readable.from(multipartFileBody(boundary, remotePath, tracked))
+		);
 		await client.post({
 			url: BULK_UPLOAD_URL,
 			body,
@@ -136,20 +140,23 @@ export async function uploadFileStream(
 			...RAW_BODY,
 			parseAs: UPLOAD_RESPONSE_PARSE_MODE,
 			redirect: UPLOAD_REDIRECT_MODE,
-			signal: requestSignal(timeout, options.signal),
+			signal: requestSignal(options.timeout, options.signal, stall.signal),
 		});
 	} catch (err) {
 		if (options.signal?.aborted) {
 			throw createAbortError(remotePath);
 		}
-		throw err;
+		throw stalledOr(stall, err);
+	} finally {
+		stall.dispose();
 	}
 }
 
 export async function uploadFiles(
 	toolbox: ToolboxAccess,
 	files: FileUpload[],
-	timeout: number
+	timeout: number | undefined,
+	signal: AbortSignal | undefined
 ): Promise<void> {
 	const form = new FormData();
 
@@ -163,13 +170,35 @@ export async function uploadFiles(
 	}
 
 	const client = await toolbox.client();
-	await client.post({
+	const request = {
 		url: BULK_UPLOAD_URL,
-		body: form,
 		...RAW_BODY,
-		headers: { 'Content-Type': null },
 		parseAs: UPLOAD_RESPONSE_PARSE_MODE,
 		redirect: UPLOAD_REDIRECT_MODE,
-		signal: requestSignal(timeout),
-	});
+	} as const;
+	if (isWebUploadRuntime()) {
+		await client.post({
+			...request,
+			body: form,
+			headers: { 'Content-Type': null },
+			signal: requestSignal(timeout, signal),
+		});
+		return;
+	}
+
+	const encoded = new Response(form);
+	const stall = fileTransferStallGuard();
+	try {
+		await client.post({
+			...request,
+			body: encoded.body && tapWebStream(encoded.body, stall.progress),
+			headers: { 'Content-Type': encoded.headers.get(CONTENT_TYPE_HEADER) },
+			...STREAMING_REQUEST_INIT,
+			signal: requestSignal(timeout, signal, stall.signal),
+		});
+	} catch (error) {
+		throw stalledOr(stall, error);
+	} finally {
+		stall.dispose();
+	}
 }

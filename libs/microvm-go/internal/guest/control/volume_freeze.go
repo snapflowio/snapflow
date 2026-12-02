@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -27,15 +28,24 @@ import (
 )
 
 const (
-	volumeFreezeSafetyTimeout   = 30 * time.Second
+	VolumeFreezeLease           = 30 * time.Second
+	VolumeFreezeLapsedCode      = "VOLUME_FREEZE_LAPSED"
+	volumeFreezeLeaseTick       = time.Second
 	maxVolumeFreezeRequestBytes = 16 * 1024
 )
 
+type frozenVolume struct {
+	path     string
+	quiescer filesystemQuiescer
+}
+
 type volumeFreeze struct {
 	mu         sync.Mutex
-	frozen     []filesystemQuiescer
+	frozen     []frozenVolume
 	generation uint64
-	autoThaw   *time.Timer
+	leaseAge   time.Duration
+	stopLease  chan struct{}
+	lapsed     bool
 }
 
 func (s *Server) freezeVolumes(c *echo.Context) error {
@@ -50,63 +60,128 @@ func (s *Server) freezeVolumes(c *echo.Context) error {
 	}
 	s.volumes.mu.Lock()
 	defer s.volumes.mu.Unlock()
+	if s.volumesFrozenLocked(request.MountPaths) {
+		s.volumes.leaseAge = 0
+		return writeReceipt(c, "frozen", request)
+	}
 	if err := s.thawVolumesLocked(); err != nil {
 		return internalError(fmt.Errorf("thaw previously frozen volumes: %w", err))
 	}
-	s.armVolumeAutoThawLocked()
+	s.volumes.lapsed = false
+	s.armVolumeLeaseLocked()
 	for _, path := range request.MountPaths {
 		quiescer := newVolumeFilesystemQuiescer(path)
 		if err := quiescer.Freeze(); err != nil {
 			return internalError(errors.Join(fmt.Errorf("freeze volume %s: %w", path, err), s.thawVolumesLocked()))
 		}
-		s.volumes.frozen = append(s.volumes.frozen, quiescer)
+		s.volumes.frozen = append(s.volumes.frozen, frozenVolume{path: path, quiescer: quiescer})
 	}
+	s.volumes.leaseAge = 0
 	if err := writeReceipt(c, "frozen", request); err != nil {
 		return errors.Join(err, s.thawVolumesLocked())
 	}
 	return nil
 }
 
+func (s *Server) renewVolumeFreeze(c *echo.Context) error {
+	s.volumes.mu.Lock()
+	defer s.volumes.mu.Unlock()
+	if s.volumes.lapsed || len(s.volumes.frozen) == 0 {
+		return writeVolumeFreezeLapsed(c)
+	}
+	s.volumes.leaseAge = 0
+	return writeReceipt(c, "renewed", nil)
+}
+
 func (s *Server) thawVolumes(c *echo.Context) error {
 	s.volumes.mu.Lock()
 	defer s.volumes.mu.Unlock()
-	if err := s.thawVolumesLocked(); err != nil {
-		return internalError(fmt.Errorf("thaw volumes: %w", err))
+	thawErr := s.thawVolumesLocked()
+	lapsed := s.volumes.lapsed
+	s.volumes.lapsed = false
+	if thawErr != nil {
+		return internalError(fmt.Errorf("thaw volumes: %w", thawErr))
+	}
+	if lapsed {
+		return writeVolumeFreezeLapsed(c)
 	}
 	return writeReceipt(c, "thawed", nil)
 }
 
-func (s *Server) armVolumeAutoThawLocked() {
+func writeVolumeFreezeLapsed(c *echo.Context) error {
+	return writeProblem(c, http.StatusConflict, VolumeFreezeLapsedCode, "Volume freeze lease lapsed before the host thawed it", false, nil)
+}
+
+func (s *Server) armVolumeLeaseLocked() {
+	s.stopVolumeLeaseLocked()
 	s.volumes.generation++
-	generation := s.volumes.generation
-	s.volumes.autoThaw = time.AfterFunc(volumeFreezeSafetyTimeout, func() {
-		s.autoThawVolumes(generation)
+	s.volumes.leaseAge = 0
+	stop := make(chan struct{})
+	s.volumes.stopLease = stop
+	go s.watchVolumeLease(s.volumes.generation, stop)
+}
+
+func (s *Server) stopVolumeLeaseLocked() {
+	if s.volumes.stopLease != nil {
+		close(s.volumes.stopLease)
+		s.volumes.stopLease = nil
+	}
+}
+
+func (s *Server) watchVolumeLease(generation uint64, stop <-chan struct{}) {
+	ticker := time.NewTicker(volumeFreezeLeaseTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+		}
+		if s.ageVolumeLease(generation) {
+			return
+		}
+	}
+}
+
+func (s *Server) ageVolumeLease(generation uint64) bool {
+	s.volumes.mu.Lock()
+	defer s.volumes.mu.Unlock()
+	if generation != s.volumes.generation {
+		return true
+	}
+	s.volumes.leaseAge += volumeFreezeLeaseTick
+	if s.volumes.leaseAge < VolumeFreezeLease {
+		return false
+	}
+	s.volumes.lapsed = true
+	err := s.thawVolumesLocked()
+	slog.Warn("guest volume freeze lease lapsed; thawed the volumes the host stopped renewing", "error", err)
+	return len(s.volumes.frozen) == 0
+}
+
+func (s *Server) volumesFrozenLocked(mountPaths []string) bool {
+	return !s.volumes.lapsed && slices.EqualFunc(s.volumes.frozen, mountPaths, func(volume frozenVolume, path string) bool {
+		return volume.path == path
 	})
 }
 
-func (s *Server) autoThawVolumes(generation uint64) {
-	s.volumes.mu.Lock()
-	defer s.volumes.mu.Unlock()
-	if generation != s.volumes.generation || len(s.volumes.frozen) == 0 {
-		return
-	}
-	err := s.thawVolumesLocked()
-	slog.Warn("guest volumes thawed by the safety timer; the host never thawed them", "error", err)
-}
-
 func (s *Server) thawVolumesLocked() error {
-	var remaining []filesystemQuiescer
+	var remaining []frozenVolume
 	var thawErrors []error
-	for _, quiescer := range s.volumes.frozen {
-		if err := quiescer.Thaw(); err != nil {
-			remaining = append(remaining, quiescer)
+	for _, volume := range s.volumes.frozen {
+		err := volume.quiescer.Thaw()
+		switch {
+		case errors.Is(err, errThawedElsewhere):
+			s.volumes.lapsed = true
+			slog.Warn("guest volume was thawed outside the agent; the freeze did not hold", "mount_path", volume.path, "error", err)
+		case err != nil:
+			remaining = append(remaining, volume)
 			thawErrors = append(thawErrors, err)
 		}
 	}
 	s.volumes.frozen = remaining
-	if len(remaining) == 0 && s.volumes.autoThaw != nil {
-		s.volumes.autoThaw.Stop()
-		s.volumes.autoThaw = nil
+	if len(remaining) == 0 {
+		s.stopVolumeLeaseLocked()
 	}
 	return errors.Join(thawErrors...)
 }

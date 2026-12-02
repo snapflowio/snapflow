@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 
@@ -57,34 +58,23 @@ func installedFiles() []installedFile {
 	}
 }
 
-type CommandRunner interface {
-	Run(context.Context, io.Writer, io.Writer, string, ...string) error
-}
-
-type Config struct {
-	Root     string
-	Commands CommandRunner
-	Systemd  systemd.Manager
-	Stdout   io.Writer
-	Stderr   io.Writer
-}
-
-func Install(ctx context.Context, cfg Config) error {
-	if cfg.Commands == nil || cfg.Systemd == nil || cfg.Stdout == nil || cfg.Stderr == nil {
-		return errors.New("system file installation needs a command runner, systemd, and log output")
+func Run(ctx context.Context, stdout, stderr io.Writer, name string, arguments ...string) error {
+	command := exec.CommandContext(ctx, name, arguments...)
+	command.Stdout = stdout
+	command.Stderr = stderr
+	if err := command.Run(); err != nil {
+		return fmt.Errorf("run %s: %w", name, err)
 	}
-	changed := false
+	return nil
+}
+
+func Install(ctx context.Context, stdout, stderr io.Writer) error {
 	for _, file := range installedFiles() {
-		updated, err := installFile(cfg.Root, file)
-		if err != nil {
+		if err := installFile(file); err != nil {
 			return err
 		}
-		changed = changed || updated
 	}
-	if !changed {
-		return nil
-	}
-	if err := cfg.Systemd.Reload(ctx); err != nil {
+	if err := systemd.Reload(ctx); err != nil {
 		return fmt.Errorf("apply Snapflow system files: %w", err)
 	}
 	commands := [][]string{
@@ -92,20 +82,17 @@ func Install(ctx context.Context, cfg Config) error {
 		{"sysctl", "--load=" + sysctlFile},
 	}
 	for _, command := range commands {
-		if err := cfg.Commands.Run(ctx, cfg.Stdout, cfg.Stderr, command[0], command[1:]...); err != nil {
+		if err := Run(ctx, stdout, stderr, command[0], command[1:]...); err != nil {
 			return fmt.Errorf("apply Snapflow system files: %w", err)
 		}
 	}
 	return nil
 }
 
-func Remove(ctx context.Context, cfg Config) ([]string, error) {
-	if cfg.Systemd == nil {
-		return nil, errors.New("system file removal needs systemd")
-	}
+func Remove(ctx context.Context) ([]string, error) {
 	removed := []string{}
 	for _, file := range installedFiles() {
-		destination := filepath.Join(cfg.Root, file.destination)
+		destination := file.destination
 		err := os.Remove(destination)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
@@ -115,30 +102,30 @@ func Remove(ctx context.Context, cfg Config) ([]string, error) {
 		}
 		removed = append(removed, destination)
 	}
-	if err := cfg.Systemd.Reload(ctx); err != nil {
+	if err := systemd.Reload(ctx); err != nil {
 		return removed, fmt.Errorf("reload systemd after removing Snapflow units: %w", err)
 	}
 	return removed, nil
 }
 
-func installFile(root string, file installedFile) (bool, error) {
+func installFile(file installedFile) error {
 	contents, err := files.ReadFile(path.Join("files", file.source))
 	if err != nil {
-		return false, fmt.Errorf("read embedded %s: %w", file.source, err)
+		return fmt.Errorf("read embedded %s: %w", file.source, err)
 	}
-	destination := filepath.Join(root, file.destination)
+	destination := file.destination
 	current, err := os.ReadFile(destination)
 	if err == nil && bytes.Equal(current, contents) {
-		return false, nil
+		return nil
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return false, fmt.Errorf("read %s: %w", destination, err)
+		return fmt.Errorf("read %s: %w", destination, err)
 	}
 	if err := os.MkdirAll(filepath.Dir(destination), directoryMode); err != nil {
-		return false, fmt.Errorf("create %s: %w", filepath.Dir(destination), err)
+		return fmt.Errorf("create %s: %w", filepath.Dir(destination), err)
 	}
 	if err := atomicfile.WriteFile(destination, contents, fileMode); err != nil {
-		return false, fmt.Errorf("write %s: %w", destination, err)
+		return fmt.Errorf("write %s: %w", destination, err)
 	}
-	return true, nil
+	return nil
 }

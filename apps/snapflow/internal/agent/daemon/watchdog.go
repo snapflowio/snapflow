@@ -30,10 +30,10 @@ type watchdog struct {
 }
 
 func (daemon *Daemon) startWatchdog() *watchdog {
-	if err := daemon.notifier.Notify(systemd.Ready); err != nil {
+	if err := systemd.Notify(systemd.Ready); err != nil {
 		daemon.logger.Warn("Failed to report readiness to systemd", "error", err)
 	}
-	interval, err := daemon.notifier.WatchdogInterval()
+	interval, err := systemd.WatchdogInterval()
 	if err != nil {
 		daemon.logger.Warn("Failed to read the systemd watchdog interval", "error", err)
 		return &watchdog{}
@@ -70,19 +70,19 @@ func (daemon *Daemon) ping(ctx context.Context, dog *watchdog, probe healthProbe
 			return
 		}
 	}
-	if err := daemon.notifier.Notify(systemd.Watchdog); err != nil {
+	if err := systemd.Notify(systemd.Watchdog); err != nil {
 		daemon.logger.Warn("Failed to ping the systemd watchdog", "error", err)
 	}
 }
 
 func (daemon *Daemon) notifyStopping() {
-	if err := daemon.notifier.Notify(systemd.Stopping); err != nil {
+	if err := systemd.Notify(systemd.Stopping); err != nil {
 		daemon.logger.Warn("Failed to report shutdown to systemd", "error", err)
 	}
 }
 
 func (daemon *Daemon) notify(state string) {
-	if err := daemon.notifier.Notify(state); err != nil {
+	if err := systemd.Notify(state); err != nil {
 		daemon.logger.Warn("Failed to notify systemd", "error", err)
 	}
 }

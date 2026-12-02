@@ -78,7 +78,7 @@ export class CloudflareDomainProvider {
 	): Promise<void> {
 		await this.assertIngressSecurityReady();
 		const { client, zoneId } = await this.zone.connection();
-		const existing = await this.findCname(name);
+		const existing = await this.findRecord(name);
 		if (
 			existing &&
 			(existing.type !== 'CNAME' || existing.comment !== MANAGED_DNS_COMMENT)
@@ -100,6 +100,12 @@ export class CloudflareDomainProvider {
 			comment: MANAGED_DNS_COMMENT,
 		};
 		if (existing) {
+			if (
+				existing.content === target &&
+				existing.proxied === proxied &&
+				existing.ttl === AUTOMATIC_DNS_TTL
+			)
+				return;
 			await client.dns.records.update(existing.id, input);
 			return;
 		}
@@ -108,8 +114,8 @@ export class CloudflareDomainProvider {
 
 	async removeManagedCname(name: string): Promise<void> {
 		const { client, zoneId } = await this.zone.connection();
-		const existing = await this.findCname(name);
-		if (!existing) return;
+		const existing = await this.findRecord(name);
+		if (existing?.type !== 'CNAME') return;
 		if (existing.comment !== MANAGED_DNS_COMMENT) {
 			throw new ConflictException(
 				apiError(
@@ -232,11 +238,10 @@ export class CloudflareDomainProvider {
 		return null;
 	}
 
-	private async findCname(name: string): Promise<RecordResponse | null> {
+	private async findRecord(name: string): Promise<RecordResponse | null> {
 		const { client, zoneId } = await this.zone.connection();
 		for await (const record of client.dns.records.list({
 			zone_id: zoneId,
-			type: 'CNAME',
 			name: { exact: name },
 			per_page: CLOUDFLARE_PAGE_SIZE,
 		})) {

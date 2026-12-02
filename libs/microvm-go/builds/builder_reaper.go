@@ -49,16 +49,18 @@ func (pool *builderPool) run(ctx context.Context) {
 func (pool *builderPool) stopIdle(ctx context.Context, usedBefore time.Time) {
 	pool.mu.Lock()
 	var idle []*warmBuilder
-	for key, builder := range pool.builders {
-		if builder.active > 0 || (!usedBefore.IsZero() && builder.lastUsed.After(usedBefore)) {
+	for _, builder := range pool.builders {
+		if builder.active > 0 || (!usedBefore.IsZero() && (!builder.started || builder.lastUsed.After(usedBefore))) {
 			continue
 		}
-		delete(pool.builders, key)
-		idle = append(idle, builder)
+		pool.retireLocked(builder)
+		if builder.started {
+			idle = append(idle, builder)
+		}
 	}
 	pool.mu.Unlock()
 	for _, builder := range idle {
-		pool.stop(ctx, builder)
+		pool.stopRetired(ctx, builder)
 	}
 }
 
@@ -76,6 +78,9 @@ func (pool *builderPool) pruneStateDisks() error {
 	var removeErrors []error
 	for index, state := range states {
 		if _, warm := pool.builders[state.key]; warm {
+			continue
+		}
+		if _, stopping := pool.stopping[state.key]; stopping {
 			continue
 		}
 		if index < builderStateDiskLimit && state.lastUsed.After(cutoff) {

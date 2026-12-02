@@ -8,8 +8,6 @@
 package plan
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -19,6 +17,7 @@ import (
 	"unicode"
 
 	"github.com/google/uuid"
+	"github.com/opencontainers/go-digest"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/protocol"
 )
@@ -298,11 +297,7 @@ func validTunnelHost(value string) bool {
 }
 
 func validSHA256(value string) bool {
-	if len(value) != sha256.Size*2 {
-		return false
-	}
-	decoded, err := hex.DecodeString(value)
-	return err == nil && hex.EncodeToString(decoded) == value
+	return digest.SHA256.Validate(value) == nil
 }
 
 func isRelayedGuestService(name string) bool {

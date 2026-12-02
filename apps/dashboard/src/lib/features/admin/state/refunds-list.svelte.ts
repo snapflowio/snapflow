@@ -16,7 +16,7 @@ import {
 	recordRefundMutationOptions,
 } from '#lib/api/admin/refunds.ts';
 import type { ResourceRowAction } from '#lib/components/resource/resource-row-action.ts';
-import { copyId, matchesSearch } from '#lib/features/admin/lib/admin-list.ts';
+import { copyId } from '#lib/features/admin/lib/admin-list.ts';
 import {
 	REFUND_FILTER_KEYS,
 	REFUND_SORT_OPTIONS,
@@ -24,6 +24,7 @@ import {
 } from '#lib/features/admin/lib/refunds-list.ts';
 import { AdminListControls } from '#lib/features/admin/state/admin-list-controls.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 export class RefundsList {
 	readonly #params = new SearchParams(refundsSearchSchema);

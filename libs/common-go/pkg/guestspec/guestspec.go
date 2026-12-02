@@ -14,8 +14,6 @@
 
 package guestspec
 
-import "time"
-
 const BindAddressEnvironment = "SNAPFLOW_GUEST_BIND_ADDRESS"
 
 const (
@@ -32,24 +30,7 @@ const (
 	DesktopService  = "desktop"
 )
 
-const CredentialRoot = "/run/snapflow/credentials/services"
-
-const StateDirectory = "/run/snapflow-guest"
-
 const LifecycleSocket = "/run/snapflow/components/core.sock"
-
-const LifecycleWorkloadPath = "/v1/workload"
-
-type Workload struct {
-	Env map[string]string `json:"env"`
-}
-
-const (
-	ToolboxCredentialFile  = CredentialRoot + "/" + ToolboxService
-	SSHCredentialFile      = CredentialRoot + "/" + SSHService
-	TerminalCredentialFile = CredentialRoot + "/" + TerminalService
-	DesktopCredentialFile  = CredentialRoot + "/" + DesktopService
-)
 
 const (
 	ToolboxPort  = 2280
@@ -59,17 +40,15 @@ const (
 )
 
 const (
-	PlatformMountPath     = "/run/snapflow/platform"
+	platformMountPath     = "/run/snapflow/platform"
 	CoreArtifactName      = "core"
 	DesktopArtifactName   = "desktop-extension"
 	componentsDirectory   = "components"
-	CoreMountPath         = PlatformMountPath + "/" + CoreArtifactName
-	DesktopMountPath      = PlatformMountPath + "/" + DesktopArtifactName
+	CoreMountPath         = platformMountPath + "/" + CoreArtifactName
+	DesktopMountPath      = platformMountPath + "/" + DesktopArtifactName
 	GuestDaemonPath       = CoreMountPath + "/" + componentsDirectory + "/snapflow-guest"
 	ComputerUsePluginPath = DesktopMountPath + "/" + componentsDirectory + "/snapflow-desktop"
 )
-
-const DesktopAuthUser = "snapflow"
 
 const (
 	ComputerUsePluginName        = "snapflow-computer-use"
@@ -77,17 +56,4 @@ const (
 	ComputerUseMagicCookieKey    = "SNAPFLOW_COMPUTER_USE_PLUGIN"
 	ComputerUseMagicCookieValue  = "snapflow_computer_use"
 	ComputerUseSelfCheckArgument = "--snapflow-self-check"
-)
-
-const (
-	LogFilePath   = "/tmp/snapflow-guest.log"
-	LogMaxSizeMB  = 100
-	LogMaxBackups = 5
-	LogMaxAgeDays = 14
-	LogCompress   = true
-)
-
-const (
-	TerminationCheckInterval = 100 * time.Millisecond
-	TerminationGracePeriod   = 5 * time.Second
 )

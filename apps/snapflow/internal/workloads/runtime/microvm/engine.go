@@ -24,9 +24,6 @@ import (
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/firecracker"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
@@ -35,8 +32,7 @@ import (
 )
 
 const (
-	fileIdentityPrefix      = "sha256:"
-	requiredHypervisorCount = 2
+	fileIdentityPrefix = "sha256:"
 
 	AllAdmittable = microvmgo.AllAdmittable
 )
@@ -82,10 +78,6 @@ func Open(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 		return nil, errors.New("microVM desktop support is enabled but the signed guest release has no desktop extension")
 	}
 	engine, err := microvmgo.New(ctx, engineConfig(cfg, guestRelease), microvmgo.Dependencies{
-		Hypervisors: map[hypervisor.Hypervisor]microvmgo.HypervisorBackend{
-			hypervisor.HypervisorFirecracker:     firecracker.NewBackend(),
-			hypervisor.HypervisorCloudHypervisor: cloudhypervisor.NewBackend(),
-		},
 		BuildLogPath: cfg.BuildLogPath,
 	})
 	if err != nil {
@@ -125,12 +117,10 @@ func Open(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 
 func engineConfig(cfg EngineConfig, guestRelease *guestrelease.Release) microvmgo.Config {
 	return microvmgo.Config{
-		DataDir:           cfg.DataDir,
-		DefaultHypervisor: microvmgo.CloudHypervisor,
+		DataDir: cfg.DataDir,
 		HostAssets: microvmgo.HostAssets{
 			FirecrackerPath:     cfg.Release.Assets.Firecracker,
 			CloudHypervisorPath: cfg.Release.Assets.CloudHypervisor,
-			MkfsErofsPath:       cfg.Release.Assets.MkfsErofs,
 			KernelPath:          cfg.Release.Assets.Kernel,
 			InitrdPath:          cfg.Release.Assets.Initrd,
 		},
@@ -174,16 +164,9 @@ func prepareEngine(
 ) (preparedEngine, error) {
 	var bootAssets microvmgo.PreparedBootAssets
 	var prepared preparedEngine
-	var preparedHypervisors map[hypervisor.Hypervisor]string
 	group, groupContext := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		var err error
-		preparedHypervisors, err = engine.PrepareHypervisors(
-			groupContext,
-			hypervisor.HypervisorFirecracker,
-			hypervisor.HypervisorCloudHypervisor,
-		)
-		return err
+		return engine.PrepareHypervisors(groupContext)
 	})
 	group.Go(func() error {
 		var err error
@@ -197,9 +180,6 @@ func prepareEngine(
 	})
 	if err := group.Wait(); err != nil {
 		return preparedEngine{}, fmt.Errorf("prepare microVM runtime: %w", err)
-	}
-	if len(preparedHypervisors) != requiredHypervisorCount {
-		return preparedEngine{}, errors.New("prepare microVM runtime: complete hypervisor set was not verified")
 	}
 	var err error
 	if prepared.kernelIdentity, err = fileIdentity(bootAssets.KernelPath); err != nil {
@@ -254,9 +234,8 @@ func ReferencedHostAssets(dataDir string) ([]string, error) {
 	return microvmgo.ReferencedHostAssets(dataDir)
 }
 
-func HostPreflight(ctx context.Context, dataDir, mkfsErofsPath string) (host.PreflightReport, error) {
+func HostPreflight(ctx context.Context, dataDir string) (host.PreflightReport, error) {
 	return host.Preflight(ctx, host.PreflightConfig{
-		DataDir:             dataDir,
-		CheckImageFormatter: microvmgo.ImageFormatterCheck(mkfsErofsPath),
+		DataDir: dataDir,
 	})
 }

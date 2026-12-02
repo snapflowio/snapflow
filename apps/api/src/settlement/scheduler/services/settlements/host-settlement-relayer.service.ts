@@ -30,9 +30,11 @@ import {
 	failQueued,
 	relayEach,
 } from '../../../utils/operator/operator-queue.util';
+import { hostEarningsState } from '../../../utils/payouts/host-earnings.util';
 import {
 	hostSettlementCalldata,
 	hostWithdrawalOf,
+	withdrawsEarnings,
 } from '../../../utils/settlements/host-settlement-call.util';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
 
@@ -79,20 +81,47 @@ export class HostSettlementRelayerService {
 		) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.EXPIRED);
 		}
+		const claims = await settlementClaims(manager, settlement.items);
 		const data = hostSettlementCalldata(
 			hostWithdrawalOf(
 				settlement,
 				this.config.get('settlement.relayerAddress')
 			),
 			settlement.signature,
-			await settlementClaims(manager, settlement.items)
+			claims
 		);
 		const simulation = await this.chain.simulate(data, settlement.items.length);
 		if (simulation.failure !== null) {
 			return this.fail(settlement, simulation.failure);
 		}
-		if (microUsd(settlement.relayFeeMicroUsd) < simulation.requiredFee) {
+		const relayFee = microUsd(settlement.relayFeeMicroUsd);
+		if (withdrawsEarnings(relayFee) && relayFee < simulation.requiredFee) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.UNDERPAID);
+		}
+		if (claims.length > 0) {
+			const claimed = await this.chain.simulateClaimBatch(claims);
+			if (claimed.failure !== null)
+				return this.fail(settlement, claimed.failure);
+			if (claimed.paid === 0n) {
+				return this.fail(settlement, HOST_SETTLEMENT_FAILURE.UNPAID);
+			}
+			if (
+				!withdrawsEarnings(relayFee) &&
+				claimed.hostShare < simulation.requiredFee
+			) {
+				return this.fail(settlement, HOST_SETTLEMENT_FAILURE.BELOW_GAS);
+			}
+		}
+		if (withdrawsEarnings(relayFee)) {
+			const { availableMicroUsd } = hostEarningsState(
+				await this.chain.hostEarnings(settlement.hostAddress)
+			);
+			if (availableMicroUsd < relayFee) {
+				return this.fail(
+					settlement,
+					HOST_SETTLEMENT_FAILURE.EARNINGS_WITHDRAWN
+				);
+			}
 		}
 		await this.transactions.send(
 			SettlementTransactionKind.HOST_SETTLEMENT,

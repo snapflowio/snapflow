@@ -11,13 +11,10 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/common-go/pkg/logging"
 )
-
-const listSeparator = ","
 
 func LoadConfig(profile deployment.Profile) (Config, error) {
 	cfg, err := profileConfig(profile)
@@ -38,20 +35,15 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 		S3RegionEndpointEnvironment,
 		registryConfig.Storage.S3RegionEndpoint,
 	)
-	registryConfig.TLS.Certificate = deployment.EnvironmentOr(TLSCertificateEnvironment, registryConfig.TLS.Certificate)
-	registryConfig.TLS.Key = deployment.EnvironmentOr(TLSKeyEnvironment, registryConfig.TLS.Key)
 	registryConfig.Auth.JWKSURL = strings.TrimSpace(os.Getenv(AuthJWKSURLEnvironment))
-	registryConfig.Auth.DeniedSubjects = listEnvironment(AuthDeniedEnvironment)
 	registryConfig.HTTPSecret = strings.TrimSpace(os.Getenv(HTTPSecretEnvironment))
-	registryConfig.DrainTimeout, err = environmentDuration(DrainTimeoutEnvironment, registryConfig.DrainTimeout)
+	registryConfig.DockerHub.Username = strings.TrimSpace(os.Getenv(DockerHubUsernameEnvironment))
+	registryConfig.DockerHub.Password = strings.TrimSpace(os.Getenv(DockerHubPasswordEnvironment))
+	cfg.Garbage.Interval, err = deployment.EnvironmentDuration(GCIntervalEnvironment, cfg.Garbage.Interval)
 	if err != nil {
 		return Config{}, err
 	}
-	cfg.Garbage.Interval, err = environmentDuration(GCIntervalEnvironment, cfg.Garbage.Interval)
-	if err != nil {
-		return Config{}, err
-	}
-	cfg.Garbage.GracePeriod, err = environmentDuration(GCGracePeriodEnvironment, cfg.Garbage.GracePeriod)
+	cfg.Garbage.GracePeriod, err = deployment.EnvironmentDuration(GCGracePeriodEnvironment, cfg.Garbage.GracePeriod)
 	if err != nil {
 		return Config{}, err
 	}
@@ -59,26 +51,4 @@ func LoadConfig(profile deployment.Profile) (Config, error) {
 		return Config{}, err
 	}
 	return cfg, nil
-}
-
-func environmentDuration(key string, fallback time.Duration) (time.Duration, error) {
-	value := deployment.EnvironmentOr(key, "")
-	if value == "" {
-		return fallback, nil
-	}
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		return 0, fmt.Errorf("parse %s: %w", key, err)
-	}
-	return duration, nil
-}
-
-func listEnvironment(key string) []string {
-	var values []string
-	for value := range strings.SplitSeq(os.Getenv(key), listSeparator) {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			values = append(values, trimmed)
-		}
-	}
-	return values
 }

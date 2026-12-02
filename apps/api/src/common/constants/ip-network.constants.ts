@@ -21,6 +21,11 @@ export const IP_VERSION_FAMILY: ReadonlyMap<number, IpFamily> = new Map([
 
 export const CIDR_SEPARATOR = '/';
 
+export const IP_FAMILY_PREFIX_BITS: Readonly<Record<IpFamily, number>> = {
+	[IP_FAMILY.V4]: 32,
+	[IP_FAMILY.V6]: 128,
+};
+
 export const NON_PUBLIC_NETWORKS: readonly {
 	address: string;
 	prefix: number;
@@ -46,12 +51,21 @@ export const NON_PUBLIC_NETWORKS: readonly {
 	{ address: '64:ff9b::', prefix: 96, family: IP_FAMILY.V6 },
 	{ address: '64:ff9b:1::', prefix: 48, family: IP_FAMILY.V6 },
 	{ address: '100::', prefix: 64, family: IP_FAMILY.V6 },
+	{ address: '2001::', prefix: 32, family: IP_FAMILY.V6 },
+	{ address: '2001:2::', prefix: 48, family: IP_FAMILY.V6 },
 	{ address: '2001:db8::', prefix: 32, family: IP_FAMILY.V6 },
 	{ address: '2002::', prefix: 16, family: IP_FAMILY.V6 },
+	{ address: '3fff::', prefix: 20, family: IP_FAMILY.V6 },
 	{ address: 'fc00::', prefix: 7, family: IP_FAMILY.V6 },
 	{ address: 'fe80::', prefix: 10, family: IP_FAMILY.V6 },
 	{ address: 'ff00::', prefix: 8, family: IP_FAMILY.V6 },
 ];
+
+export const GLOBAL_UNICAST_IPV6_NETWORK = {
+	address: '2000::',
+	prefix: 3,
+	family: IP_FAMILY.V6,
+} as const;
 
 export const LOCAL_HOSTNAME = 'localhost';
 

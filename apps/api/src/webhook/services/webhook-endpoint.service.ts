@@ -109,7 +109,6 @@ export class WebhookEndpointService {
 				enabled: true,
 				disabledReason: null,
 				disabledAt: null,
-				disabledNoticeSentAt: null,
 				failingSince: null,
 				lastSucceededAt: null,
 				secretVersion: WEBHOOK_SECRET_VERSION_INITIAL,
@@ -153,7 +152,6 @@ export class WebhookEndpointService {
 					enabled: true,
 					disabledReason: null,
 					disabledAt: null,
-					disabledNoticeSentAt: null,
 					failingSince: null,
 				});
 			}
@@ -258,12 +256,17 @@ export class WebhookEndpointService {
 		manager: EntityManager,
 		organizationId: string,
 		endpointId: string,
-		withSecret = false
+		lockSecret = false
 	): Promise<WebhookEndpoint> {
 		const endpoint = await manager.findOne(
 			WebhookEndpoint,
 			{ id: endpointId, organizationId },
-			withSecret ? { populate: ['encryptedSecret'] } : {}
+			lockSecret
+				? {
+						populate: ['encryptedSecret'],
+						lockMode: LockMode.PESSIMISTIC_WRITE,
+					}
+				: {}
 		);
 		if (!endpoint) throw this.endpointNotFound();
 		return endpoint;

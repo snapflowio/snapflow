@@ -36,21 +36,26 @@ type typingAction struct {
 	text string
 }
 
-func (u *ComputerUse) TypeText(req *plugin.KeyboardTypeRequest) (*plugin.Empty, error) {
+const maximumTypingDelayMilliseconds = 1000
+
+func (u *ComputerUse) TypeText(req *plugin.KeyboardTypeRequest) error {
+	if req.Delay > maximumTypingDelayMilliseconds {
+		return fmt.Errorf("typing delay must be at most %d milliseconds", maximumTypingDelayMilliseconds)
+	}
 	actions, err := buildTypingActions(req.Text)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	for _, action := range actions {
 		switch action.kind {
 		case typingActionText:
 			if err := typeString(action.text, req.Delay); err != nil {
-				return nil, err
+				return err
 			}
 		case typingActionEnter:
 			if err := robotgo.KeyTap("enter"); err != nil {
-				return nil, err
+				return err
 			}
 			if req.Delay > 0 {
 				time.Sleep(time.Duration(req.Delay) * time.Millisecond)
@@ -58,7 +63,7 @@ func (u *ComputerUse) TypeText(req *plugin.KeyboardTypeRequest) (*plugin.Empty, 
 		}
 	}
 
-	return new(plugin.Empty), nil
+	return nil
 }
 
 func typeString(text string, delay int) error {
@@ -108,38 +113,25 @@ func buildTypingActions(text string) ([]typingAction, error) {
 	return actions, nil
 }
 
-func (u *ComputerUse) PressKey(req *plugin.KeyboardPressRequest) (*plugin.Empty, error) {
+func (u *ComputerUse) PressKey(req *plugin.KeyboardPressRequest) error {
 	chord, err := normalizeKeyboardPress(req.Key, req.Modifiers)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	if len(chord.modifiers) > 0 {
-		err = robotgo.KeyTap(chord.key, chord.modifiers)
-	} else {
-		err = robotgo.KeyTap(chord.key)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	return new(plugin.Empty), nil
+	return tapChord(chord)
 }
 
-func (u *ComputerUse) PressHotkey(req *plugin.KeyboardHotkeyRequest) (*plugin.Empty, error) {
+func tapChord(chord normalizedChord) error {
+	if len(chord.modifiers) > 0 {
+		return robotgo.KeyTap(chord.key, chord.modifiers)
+	}
+	return robotgo.KeyTap(chord.key)
+}
+
+func (u *ComputerUse) PressHotkey(req *plugin.KeyboardHotkeyRequest) error {
 	chord, err := normalizeKeyboardHotkey(req.Keys)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	if len(chord.modifiers) > 0 {
-		err = robotgo.KeyTap(chord.key, chord.modifiers)
-	} else {
-		err = robotgo.KeyTap(chord.key)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	return new(plugin.Empty), nil
+	return tapChord(chord)
 }

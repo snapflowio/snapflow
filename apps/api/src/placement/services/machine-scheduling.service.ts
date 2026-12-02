@@ -24,7 +24,6 @@ import type {
 	PlacementRequest,
 } from '../../machine/types/machine-scheduling.types';
 import { PlacementKind } from '../../marketplace/enums/placement-kind.enum';
-import { currentAssessmentSql } from '../../marketplace/queries/machine-assessment.query';
 import type {
 	LinePrice,
 	PriceTerms,
@@ -44,6 +43,10 @@ import {
 	placementScopeQuery,
 	requestedShape,
 } from '../queries/machine-candidates.query';
+import {
+	currentAssessmentExists,
+	schedulableMachineExists,
+} from '../queries/machine-scheduling.query';
 import {
 	placementReliabilityBasisPoints,
 	type RankablePlacement,
@@ -218,15 +221,7 @@ export class MachineSchedulingService {
 	}
 
 	async hasSchedulableMachine(sandboxClass: SandboxClass): Promise<boolean> {
-		const rows = await this.entityManager.execute<{ exists: boolean }[]>(
-			`SELECT EXISTS (
-				SELECT 1 FROM machine
-				WHERE machine."sandboxClass" = ?
-					AND machine.unschedulable = false AND machine.draining = false
-			) AS exists`,
-			[sandboxClass]
-		);
-		return rows[0]?.exists === true;
+		return schedulableMachineExists(this.entityManager, sandboxClass);
 	}
 
 	async placementCanEverBeMet(
@@ -244,13 +239,6 @@ export class MachineSchedulingService {
 	}
 
 	async machineIsEligible(machineId: string): Promise<boolean> {
-		const [row] = await this.entityManager.execute<{ eligible: boolean }[]>(
-			`SELECT EXISTS (
-				SELECT 1 FROM machine_assessment assessment
-				WHERE assessment."machineId" = ? AND ${currentAssessmentSql('assessment')}
-			) AS eligible`,
-			[machineId]
-		);
-		return row?.eligible === true;
+		return currentAssessmentExists(this.entityManager, machineId);
 	}
 }

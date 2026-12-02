@@ -9,6 +9,7 @@
 
 <script lang="ts">
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
+import { Collapsible } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import { cn } from '#lib/utils/utils.ts';
 
@@ -20,17 +21,12 @@ interface DetailDisclosureProps {
 
 let { showLabel, hideLabel, children }: DetailDisclosureProps = $props();
 
-const contentId = $props.id();
 let open = $state(false);
 </script>
 
-<div class="flex flex-col">
-	<button
-		type="button"
-		aria-expanded={open}
-		aria-controls={contentId}
+<Collapsible.Root bind:open class="flex flex-col">
+	<Collapsible.Trigger
 		class="flex h-8 w-fit cursor-pointer items-center gap-1.5 rounded-md text-(--text-muted) text-sm outline-none transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary) focus-visible:focus-ring"
-		onclick={() => (open = !open)}
 	>
 		<ChevronRight
 			class={cn(
@@ -39,17 +35,10 @@ let open = $state(false);
 			)}
 		/>
 		{open ? hideLabel : showLabel}
-	</button>
-	<div
-		id={contentId}
-		class={cn(
-			'grid transition-[grid-template-rows] duration-(--motion-standard) ease-(--ease-standard) motion-reduce:transition-none',
-			open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-		)}
-		inert={!open}
+	</Collapsible.Trigger>
+	<Collapsible.Content
+		class="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"
 	>
-		<div class="min-h-0 overflow-hidden">
-			<div class="mt-2">{@render children()}</div>
-		</div>
-	</div>
-</div>
+		<div class="mt-2">{@render children()}</div>
+	</Collapsible.Content>
+</Collapsible.Root>

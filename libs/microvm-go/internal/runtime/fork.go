@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -66,14 +67,12 @@ func (b *Backend) forkWithOptions(ctx context.Context, instanceID string, reques
 	if request.AssignmentGeneration < 1 {
 		return "", mvmerrors.NewInvalidRequest(errors.New("fork assignment generation must be positive"))
 	}
-	return runLifecycleOperation(b, instanceID, request.ID, lifecycle.OperationFork, func() (string, error) {
-		guard, err := b.lockForkMutation(ctx, instanceID, request.ID)
-		if err != nil {
-			return "", fmt.Errorf("acquire fork lifecycle locks: %w", err)
-		}
-		defer guard.Release()
-		return b.forkLocked(ctx, instanceID, request, options)
-	})
+	guard, err := b.lockForkMutation(ctx, instanceID, request.ID)
+	if err != nil {
+		return "", fmt.Errorf("acquire fork lifecycle locks: %w", err)
+	}
+	defer guard.Release()
+	return b.forkLocked(ctx, instanceID, request, options)
 }
 
 func (b *Backend) forkLocked(ctx context.Context, instanceID string, request types.ForkRequest, options forkOptions) (forkID string, returnErr error) {
@@ -107,7 +106,7 @@ func (b *Backend) forkLocked(ctx context.Context, instanceID string, request typ
 	defer func() {
 		returnErr = errors.Join(returnErr, restorer.run())
 	}()
-	if err := b.materializeForkTarget(transaction, sourceData, request.ID, options); err != nil {
+	if err := b.materializeForkTarget(ctx, transaction, sourceData, request.ID, options); err != nil {
 		return "", err
 	}
 	forked, err := b.composeFork(ctx, transaction, sourceData.metadata, request, fastFork)
@@ -166,16 +165,16 @@ func (b *Backend) prepareForkSnapshotSource(ctx context.Context, sourceData fork
 	return fastFork, &forkSourceRestorer{restore: restoreSource}, nil
 }
 
-func (b *Backend) materializeForkTarget(transaction *lifecycle.Transaction,
+func (b *Backend) materializeForkTarget(ctx context.Context, transaction *lifecycle.Transaction,
 	sourceData forkSource,
 	forkID string,
 	options forkOptions,
 ) error {
 	targetDir := b.paths.InstanceDir(forkID)
-	if err := b.materializeForkSourceWithOptions(sourceData, forkID, options); err != nil {
+	if err := b.materializeForkSourceWithOptions(ctx, sourceData, forkID, options); err != nil {
 		return errors.Join(
 			fmt.Errorf("materialize instance fork source: %w", err),
-			wrapOptionalError("remove partial fork target", os.RemoveAll(targetDir)),
+			resourcecleanup.Wrap("remove partial fork target", os.RemoveAll(targetDir)),
 		)
 	}
 	return transaction.Defer("fork target directory", func(context.Context) error {
@@ -284,7 +283,7 @@ func (b *Backend) startFork(ctx context.Context, request types.ForkRequest) (str
 	}
 	if err := b.startLocked(ctx, request.ID, types.StartOptions{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
 		cleanupErr := b.destroyLocked(context.WithoutCancel(ctx), request.ID)
-		return "", errors.Join(err, wrapOptionalError("clean up fork after start failure", cleanupErr))
+		return "", errors.Join(err, resourcecleanup.Wrap("clean up fork after start failure", cleanupErr))
 	}
 	return request.ID, nil
 }

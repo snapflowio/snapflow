@@ -28,6 +28,8 @@ export const VOUCHER_LIMIT_LABELS = {
 	[VoucherLimit.SignerRevoked]: 'The signer was revoked',
 	[VoucherLimit.SignerExpired]: 'The signer expired',
 	[VoucherLimit.SignerScope]: 'The signer scope does not cover this channel',
+	[VoucherLimit.MonthlyBudget]: 'The monthly spend limit was reached',
+	[VoucherLimit.HostKeyRetired]: 'The host replaced its payment key',
 } as const satisfies Record<VoucherLimit, string>;
 
 const RAISABLE_VOUCHER_LIMITS: ReadonlySet<VoucherLimit> = new Set([

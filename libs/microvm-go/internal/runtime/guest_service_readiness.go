@@ -22,37 +22,59 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/socketdial"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
-const guestServiceReadinessTimeout = 15 * time.Second
+const (
+	guestServiceLivenessInterval  = time.Second
+	guestServiceReadinessBackstop = 5 * time.Minute
+)
 
-const guestConsoleTailBytes = 2048
+const (
+	guestConsoleTailBytes  = 2048
+	guestConsoleLinePrefix = "guest> "
+)
 
-func (b *Backend) waitForGuestServicesReady(ctx context.Context, metadata state.InstanceMetadata) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationToolboxReady, func() error {
-		return b.waitForGuestServicesReadyPhase(ctx, metadata)
-	})
+type guestLiveness interface {
+	Ready(ctx context.Context) error
 }
 
-func (b *Backend) waitForGuestServicesReadyPhase(ctx context.Context, metadata state.InstanceMetadata) error {
+func (b *Backend) waitForGuestServicesReady(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	process hypervisor.Process,
+	liveness guestLiveness,
+) error {
 	services := healthCheckedServices(metadata.GuestServices)
 	if len(services) == 0 {
 		return nil
 	}
-	readinessCtx, cancel := context.WithTimeout(ctx, guestServiceReadinessTimeout)
+	backstopCtx, cancel := context.WithTimeout(ctx, guestServiceReadinessBackstop)
 	defer cancel()
+	readinessCtx, watchdog := stallwatch.Watch(backstopCtx, guestReadinessTimeout)
+	defer watchdog.Stop()
 
-	if err := retryGuestOperation(
-		readinessCtx,
-		func() error { return probeGuestServices(readinessCtx, metadata, services) },
-		retryEveryError,
-	); err != nil {
-		return fmt.Errorf("wait for guest service readiness: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+	checkedAt := time.Now()
+	err := retryWhileRunning(readinessCtx, process, func() error {
+		probeErr := probeGuestServices(readinessCtx, metadata, services)
+		if probeErr == nil || time.Since(checkedAt) < guestServiceLivenessInterval {
+			return probeErr
+		}
+		checkedAt = time.Now()
+		if livenessErr := liveness.Ready(readinessCtx); livenessErr != nil {
+			return errors.Join(probeErr, livenessErr)
+		}
+		watchdog.Progress()
+		return probeErr
+	}, retryableGuestError)
+	if err != nil {
+		return fmt.Errorf("wait for guest service readiness: %w%s", watchdog.Err(err), b.guestConsoleExcerpt(metadata.ID))
 	}
 	return nil
 }
@@ -62,7 +84,7 @@ func (b *Backend) guestConsoleExcerpt(instanceID string) string {
 	if err != nil || len(tail) == 0 {
 		return ""
 	}
-	return "\nguest console (tail):\n" + string(tail)
+	return "\nguest console (tail):\n" + guestoutput.Quoted(string(tail), guestConsoleTailBytes, guestConsoleLinePrefix)
 }
 
 func healthCheckedServices(services []guest.Service) []guest.Service {

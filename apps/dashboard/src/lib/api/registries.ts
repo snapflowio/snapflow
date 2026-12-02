@@ -14,16 +14,11 @@ import {
 } from '@snapflow/api-client';
 import {
 	createRegistryMutation,
-	getRegistryOptions,
 	listRegistriesQueryKey,
 	updateRegistryMutation,
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
-
-export function registryQueryOptions(registryId: string) {
-	return getRegistryOptions({ path: { id: registryId } });
-}
 
 export function allRegistriesQueryOptions() {
 	return allPagesOptions(

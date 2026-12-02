@@ -8,7 +8,7 @@
 -->
 
 <script lang="ts" module>
-const DEFAULT_ROW_COUNT = 8;
+const ROW_COUNT = 8;
 const CELL_WIDTHS = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3'] as const;
 
 function cellWidth(rowIndex: number, columnIndex: number): string {
@@ -23,17 +23,12 @@ import Skeleton from '#lib/components/ui/skeleton/skeleton.svelte';
 interface ResourceTableSkeletonProps {
 	gridTemplateColumns: string;
 	columnCount: number;
-	rowCount?: number;
 }
 
-let {
-	gridTemplateColumns,
-	columnCount,
-	rowCount = DEFAULT_ROW_COUNT,
-}: ResourceTableSkeletonProps = $props();
+let { gridTemplateColumns, columnCount }: ResourceTableSkeletonProps = $props();
 
 const reveal = new DelayedReveal();
-const rows = $derived(Array.from({ length: rowCount }, (_, index) => index));
+const rows = $derived(Array.from({ length: ROW_COUNT }, (_, index) => index));
 const columns = $derived(
 	Array.from({ length: columnCount }, (_, index) => index)
 );

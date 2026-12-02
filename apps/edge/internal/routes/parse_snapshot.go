@@ -8,8 +8,6 @@
 package routes
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -18,6 +16,7 @@ import (
 	"time"
 
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 	"github.com/snapflowio/tunnel-go/protocol"
 )
 
@@ -32,27 +31,10 @@ const (
 	leadingZero                    = '0'
 )
 
-var (
-	ErrEdgeRecipientMismatch = errors.New(
-		"edge route snapshot recipient does not match this Edge",
-	)
-	ErrPreviousSession = errors.New(
-		"edge route snapshot belongs to a previous Edge session",
-	)
-	ErrSessionRecipientMismatch = errors.New(
-		"edge route snapshot recipient does not match this Edge session",
-	)
-)
-
 func DecodeSnapshot(payload []byte) (*apiclient.EdgeRouteSnapshotDto, error) {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
 	var snapshot apiclient.EdgeRouteSnapshotDto
-	if err := decoder.Decode(&snapshot); err != nil {
+	if err := canonicaljson.DecodeStrict(payload, &snapshot); err != nil {
 		return nil, fmt.Errorf("decode Edge route snapshot: %w", err)
-	}
-	if decoder.More() {
-		return nil, errors.New("edge route snapshot contains trailing data")
 	}
 	return &snapshot, nil
 }
@@ -136,16 +118,16 @@ func validateSnapshotRecipient(
 	expectedSessionGeneration int32,
 ) error {
 	if input.EdgeId.String() != expectedEdgeID {
-		return ErrEdgeRecipientMismatch
+		return errors.New("edge route snapshot recipient does not match this Edge")
 	}
 	sessionGeneration := input.EdgeSessionGeneration
 	if sessionGeneration == int(expectedSessionGeneration) {
 		return nil
 	}
 	if sessionGeneration > 0 && sessionGeneration < int(expectedSessionGeneration) {
-		return ErrPreviousSession
+		return errors.New("edge route snapshot belongs to a previous Edge session")
 	}
-	return ErrSessionRecipientMismatch
+	return errors.New("edge route snapshot recipient does not match this Edge session")
 }
 
 func validateSnapshotLifetime(generatedAt, expiresAt, now time.Time) error {

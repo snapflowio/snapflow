@@ -17,6 +17,7 @@ interface CreateSecretModalProps {
 
 <script lang="ts">
 import { createMutation } from '@tanstack/svelte-query';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { createSecretMutationOptions } from '#lib/api/secrets.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
@@ -31,7 +32,10 @@ import SecretValueField from './secret-value-field.svelte';
 let { open = $bindable(false) }: CreateSecretModalProps = $props();
 
 const id = $props.id();
-const createSecret = createMutation(() => createSecretMutationOptions());
+const secretCreation = new IdempotentSubmission();
+const createSecret = createMutation(() =>
+	createSecretMutationOptions(secretCreation)
+);
 
 let name = $state('');
 let description = $state('');

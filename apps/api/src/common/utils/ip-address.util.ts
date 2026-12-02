@@ -7,10 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BlockList, isIP } from 'node:net';
+import { BlockList, isIP, SocketAddress } from 'node:net';
 import {
+	CIDR_SEPARATOR,
+	GLOBAL_UNICAST_IPV6_NETWORK,
 	HOST_URL_PREFIX,
 	IP_FAMILY,
+	IP_FAMILY_PREFIX_BITS,
 	IP_VERSION_FAMILY,
 	IPV6_HOST_BRACKETS,
 	type IpFamily,
@@ -20,11 +23,53 @@ import {
 } from '../constants/ip-network.constants';
 
 const IPV4_MAPPED_IPV6_PREFIX = '::ffff:';
+const DECIMAL_PREFIX_PATTERN = /^(0|[1-9]\d*)$/;
 
-const NON_PUBLIC_ADDRESSES = NON_PUBLIC_NETWORKS.reduce((list, network) => {
-	list.addSubnet(network.address, network.prefix, network.family);
-	return list;
-}, new BlockList());
+export type IpNetwork = (typeof NON_PUBLIC_NETWORKS)[number];
+
+export function networkBlockList(networks: readonly IpNetwork[]): BlockList {
+	return networks.reduce((list, network) => {
+		list.addSubnet(network.address, network.prefix, network.family);
+		return list;
+	}, new BlockList());
+}
+
+const NON_PUBLIC_ADDRESSES = networkBlockList(NON_PUBLIC_NETWORKS);
+const GLOBAL_UNICAST_IPV6_ADDRESSES = networkBlockList([
+	GLOBAL_UNICAST_IPV6_NETWORK,
+]);
+
+export function parseCidr(value: string): IpNetwork {
+	const [address, prefix, ...extra] = value.split(CIDR_SEPARATOR);
+	const family = ipFamily(address);
+	if (
+		!family ||
+		extra.length > 0 ||
+		prefix === undefined ||
+		!DECIMAL_PREFIX_PATTERN.test(prefix) ||
+		Number(prefix) > IP_FAMILY_PREFIX_BITS[family]
+	) {
+		throw new Error(`${value} is not an address/prefix network`);
+	}
+	return {
+		address: new SocketAddress({ address, family }).address,
+		prefix: Number(prefix),
+		family,
+	};
+}
+
+export function overlappingNetwork(
+	network: IpNetwork,
+	networks: readonly IpNetwork[]
+): IpNetwork | undefined {
+	const own = networkBlockList([network]);
+	return networks.find(
+		(candidate) =>
+			candidate.family === network.family &&
+			(own.check(candidate.address, candidate.family) ||
+				networkBlockList([candidate]).check(network.address, network.family))
+	);
+}
 
 export function unmappedIpAddress(address: string): string {
 	return address.startsWith(IPV4_MAPPED_IPV6_PREFIX)
@@ -64,5 +109,11 @@ export function isPublicHost(host: string): boolean {
 
 export function isPublicIpAddress(address: string): boolean {
 	const family = ipFamily(address);
-	return family !== undefined && !NON_PUBLIC_ADDRESSES.check(address, family);
+	if (family === undefined || NON_PUBLIC_ADDRESSES.check(address, family)) {
+		return false;
+	}
+	return (
+		family !== IP_FAMILY.V6 ||
+		GLOBAL_UNICAST_IPV6_ADDRESSES.check(address, family)
+	);
 }

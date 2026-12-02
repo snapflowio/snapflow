@@ -20,9 +20,9 @@ import {
 	EDGE_BACKEND_ACTIVATION_TIMEOUT_MILLISECONDS,
 	EdgeAccessSession,
 	edgeFetch,
-	isSuccessfulResponse,
 	retryEdgeRequest,
 } from './edge-access-session.js';
+import { HttpStatus } from './errors/error-catalog.js';
 import {
 	createRequestSnapflowError,
 	SnapflowError,
@@ -30,7 +30,6 @@ import {
 
 const SANDBOX_BUILD_LOG_PATH = '/';
 const LOG_LINE_SEPARATOR = /\r?\n/;
-const HTTP_NOT_FOUND_STATUS = 404;
 
 export type BuildLogHandler = (line: string) => void;
 
@@ -68,7 +67,7 @@ export async function readSandboxBuildLog(
 				timeout
 			),
 	});
-	if (!isSuccessfulResponse(response)) {
+	if (!response.ok) {
 		await response.body?.cancel();
 		throw new SnapflowError(
 			`Edge rejected the sandbox build log request with HTTP ${response.status}`,
@@ -80,16 +79,17 @@ export async function readSandboxBuildLog(
 
 export async function readPresignedBuildLog(
 	url: string,
-	onLine: BuildLogHandler
+	onLine: BuildLogHandler,
+	signal?: AbortSignal
 ): Promise<void> {
-	const response = await fetch(url).catch((error: unknown) => {
+	const response = await fetch(url, { signal }).catch((error: unknown) => {
 		throw createRequestSnapflowError(error);
 	});
-	if (response.status === HTTP_NOT_FOUND_STATUS) {
+	if (response.status === HttpStatus.NOT_FOUND) {
 		await response.body?.cancel();
 		return;
 	}
-	if (!isSuccessfulResponse(response)) {
+	if (!response.ok) {
 		await response.body?.cancel();
 		throw new SnapflowError(
 			`Object storage rejected the snapshot build log request with HTTP ${response.status}`,

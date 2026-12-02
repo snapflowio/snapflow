@@ -26,30 +26,52 @@ type componentResult struct {
 	err  error
 }
 
-func supervise(parent context.Context, components registry, drain drainPlan) error {
-	runContext, cancel := context.WithCancel(context.WithoutCancel(parent))
-	defer cancel()
-	results := make(chan componentResult, len(components))
+type stopGroup struct {
+	cancel  context.CancelFunc
+	results chan componentResult
+	pending int
+}
+
+func startGroup(parent context.Context, components []registration) *stopGroup {
+	ctx, cancel := context.WithCancel(parent)
+	group := &stopGroup{cancel: cancel, results: make(chan componentResult, len(components)), pending: len(components)}
 	for _, registered := range components {
 		go func() {
-			results <- componentResult{name: registered.name, err: registered.component.Run(runContext)}
+			group.results <- componentResult{name: registered.name, err: registered.component.Run(ctx)}
 		}()
 	}
+	return group
+}
 
-	completed := 0
+func (group *stopGroup) stop(resultErr, parentErr error) error {
+	group.cancel()
+	for ; group.pending > 0; group.pending-- {
+		resultErr = errors.Join(resultErr, componentError(<-group.results, parentErr))
+	}
+	return resultErr
+}
+
+func supervise(parent context.Context, components registry, drain drainPlan) error {
+	base := context.WithoutCancel(parent)
+	serving := startGroup(base, components.serving())
+	defer serving.cancel()
+	finishing := startGroup(base, components.finishing())
+	defer finishing.cancel()
+
 	var resultErr error
 	select {
-	case first := <-results:
-		completed = 1
+	case first := <-serving.results:
+		serving.pending--
+		resultErr = componentError(first, nil)
+	case first := <-finishing.results:
+		finishing.pending--
 		resultErr = componentError(first, nil)
 	case <-parent.Done():
-		drain.begin(context.WithoutCancel(parent))
+		drain.begin(base)
 		drain.wait()
 	}
-	cancel()
-	for ; completed < len(components); completed++ {
-		resultErr = errors.Join(resultErr, componentError(<-results, parent.Err()))
-	}
+	resultErr = serving.stop(resultErr, parent.Err())
+	resultErr = finishing.stop(resultErr, parent.Err())
 	if parent.Err() != nil {
 		return nil
 	}

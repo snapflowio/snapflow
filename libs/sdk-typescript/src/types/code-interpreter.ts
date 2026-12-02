@@ -15,6 +15,7 @@
  */
 
 import type { InterpreterContext } from '@snapflow/toolbox-api-client';
+import type { AbortOptions } from '../utils/async.js';
 
 export interface OutputMessage {
 	output: string;
@@ -32,7 +33,7 @@ export interface ExecutionResult {
 	error?: ExecutionError;
 }
 
-export interface RunCodeOptions {
+export interface RunCodeOptions extends AbortOptions {
 	context?: InterpreterContext;
 	envs?: Record<string, string>;
 	timeout?: number;

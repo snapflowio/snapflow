@@ -9,6 +9,7 @@
 
 import { OptionalProps, type Rel } from '@mikro-orm/core';
 import {
+	Check,
 	Entity,
 	Enum,
 	Index,
@@ -40,10 +41,6 @@ import { BuildInfo } from './build-info.entity';
 	properties: ['name'],
 })
 @Index({
-	name: 'snapshot_state_idx',
-	properties: ['state'],
-})
-@Index({
 	name: 'IDX_snapshot_state_updated',
 	properties: ['state', 'updatedAt', 'id'],
 })
@@ -56,8 +53,12 @@ import { BuildInfo } from './build-info.entity';
 	expression:
 		'create index "IDX_snapshot_organization_last_used" on "snapshot" ("organizationId", general, "lastUsedAt" desc nulls last, "createdAt" desc, id desc)',
 })
+@Check({
+	name: 'CHK_snapshot_size_non_negative',
+	expression: 'size >= 0',
+})
 export class Snapshot {
-	[OptionalProps]?: 'hideFromUsers' | 'createdAt' | 'updatedAt';
+	[OptionalProps]?: 'createdAt' | 'updatedAt';
 
 	@PrimaryKey({
 		type: 'uuid',
@@ -169,13 +170,6 @@ export class Snapshot {
 		default: DEFAULT_SANDBOX_DISK_GIB,
 	})
 	disk = DEFAULT_SANDBOX_DISK_GIB;
-
-	@Property({
-		type: 'boolean',
-		fieldName: 'hideFromUsers',
-		default: false,
-	})
-	hideFromUsers = false;
 
 	@Property({
 		type: 'string',

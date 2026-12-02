@@ -28,19 +28,20 @@ type Config struct {
 	Err               io.Writer
 	Environ           []string
 	ReleaseFilesInUse update.ReleaseFilesInUse
+	Version           string
+	Commands          []*cobra.Command
 }
 
 type App struct {
 	cfg       Config
-	options   options
 	arguments []string
 	console   *cli.Console
 	mu        sync.Mutex
 	started   bool
 }
 
-func New(cfg Config, opts ...Option) *App {
-	return &App{cfg: cfg, options: newOptions(opts)}
+func New(cfg Config) *App {
+	return &App{cfg: cfg}
 }
 
 func (application *App) Run(ctx context.Context, arguments []string) error {
@@ -74,10 +75,7 @@ func (application *App) action(command *cobra.Command, body func(*cli.Console) e
 		if err := cli.BindEnvironment(command, os.LookupEnv); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, text.HelpHint(command.CommandPath()))
 		}
-		console, err := application.resolveConsole()
-		if err != nil {
-			return err
-		}
+		console := application.resolveConsole()
 		if err := cli.RequireRoot(invocation(command)); err != nil {
 			if console.Interactive {
 				return cli.Elevate(console, application.arguments, application.cfg.Environ, err)
@@ -88,16 +86,11 @@ func (application *App) action(command *cobra.Command, body func(*cli.Console) e
 	}
 }
 
-func (application *App) resolveConsole() (*cli.Console, error) {
-	if application.console != nil {
-		return application.console, nil
+func (application *App) resolveConsole() *cli.Console {
+	if application.console == nil {
+		application.console = cli.NewConsole(cli.ConsoleConfig{
+			In: application.cfg.In, Out: application.cfg.Out, Err: application.cfg.Err,
+		})
 	}
-	console, err := cli.NewConsole(cli.ConsoleConfig{
-		In: application.cfg.In, Out: application.cfg.Out, Err: application.cfg.Err,
-	})
-	if err != nil {
-		return nil, err
-	}
-	application.console = console
-	return console, nil
+	return application.console
 }

@@ -21,6 +21,8 @@ type FundingFrom = (typeof FundingFrom)[keyof typeof FundingFrom];
 const ADDRESS_QR_SIZE_PX = 128;
 const NO_SAFE_REASON = 'Create your Snapflow wallet first';
 const CLOSE_HINT = "You can close this. We'll keep tracking it.";
+const AUTOMATIC_PAYMENTS_FAILED =
+	'Your deposit was sent, but automatic payments are not on yet.';
 const PAYMENTS_INFO =
 	'Snapflow pays your hosts from the escrow as sandboxes run, up to a suggested hourly limit you can change later. Without it, billable sandboxes cannot start.';
 </script>
@@ -50,7 +52,6 @@ import {
 	DEPOSIT_PRESETS_MICRO_USD,
 	presetDisabledReason,
 } from '#lib/features/billing/lib/escrow-amount.ts';
-import { formatSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
 import { PendingDepositState } from '#lib/features/billing/lib/pending-escrow.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import { EscrowDeposit } from '#lib/features/billing/state/escrow-deposit.svelte.ts';
@@ -58,6 +59,7 @@ import { FundingSigner } from '#lib/features/billing/state/funding-source.svelte
 import ConnectWalletMenu from '#lib/features/wallet/components/connect-wallet-menu.svelte';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 import ModalIntro from '../finance/modal-intro.svelte';
 import DepositProgress from './deposit-progress.svelte';
@@ -91,7 +93,7 @@ const deposit = new EscrowDeposit({
 let from = $state<FundingFrom>(FundingFrom.Exchange);
 
 const fundingAddress = $derived(source.account);
-const pending = $derived(deposit.mutation.isPending);
+const pending = $derived(deposit.pending);
 const tracking = $derived(deposit.progress !== null);
 const failure = $derived(
 	deposit.mutation.isError ? userErrorMessage(deposit.mutation.error) : null
@@ -199,8 +201,11 @@ function submit(event: SubmitEvent): void {
 				progress={deposit.progress}
 				signerLabel={source.payerLabel ?? 'your wallet'}
 				{networkName}
-				transactionHash={deposit.receipt?.transactionHash ?? null}
+				transactionHash={deposit.submission?.transactionHash ?? null}
 			/>
+			{#if deposit.automaticPaymentsFailed}
+				<ChipModalError message={AUTOMATIC_PAYMENTS_FAILED} />
+			{/if}
 		{:else}
 			<ModalIntro
 				description={`Deposit USDC on ${networkName} into the escrow that pays your hosts.`}
@@ -283,7 +288,10 @@ function submit(event: SubmitEvent): void {
 						label="Lasts"
 						value={deposit.runwayAfterSeconds === null
 							? 'Nothing running'
-							: formatSeconds(deposit.runwayAfterSeconds)}
+							: formatDuration(
+									Number(deposit.runwayAfterSeconds),
+									DurationStyle.Long
+								)}
 					/>
 				</ChipModalReviewSection>
 				{#if deposit.offersAutomaticPayments}
@@ -306,7 +314,15 @@ function submit(event: SubmitEvent): void {
 			{/if}
 		{/if}
 	</ChipModalBody>
-	{#if tracking}
+	{#if tracking && deposit.automaticPaymentsFailed}
+		<ChipModalFooter onCancel={close} cancelLabel="Close">
+			{#snippet primaryAction()}
+				<Chip variant="primary" onclick={deposit.authorizeAutomaticPayments}>
+					Turn on automatic payments
+				</Chip>
+			{/snippet}
+		</ChipModalFooter>
+	{:else if tracking}
 		<ChipModalFooter
 			onCancel={close}
 			cancelLabel="Close"

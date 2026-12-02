@@ -18,6 +18,8 @@ abstract contract EscrowClaimLimits is EscrowBase {
 
     mapping(address host => EpochUsage) private _hostUsage;
 
+    mapping(address customer => EpochUsage) private _customerUsage;
+
     constructor(ClaimLimits memory limits) {
         _setClaimLimits(limits);
     }
@@ -30,7 +32,10 @@ abstract contract EscrowClaimLimits is EscrowBase {
         ClaimLimits memory current = _claimLimits;
         if (
             limits.globalHourly > current.globalHourly || limits.hostHourly > current.hostHourly
-                || (limits.globalHourly == current.globalHourly && limits.hostHourly == current.hostHourly)
+                || limits.customerHourly > current.customerHourly
+                || (limits.globalHourly == current.globalHourly
+                    && limits.hostHourly == current.hostHourly
+                    && limits.customerHourly == current.customerHourly)
         ) revert InvalidClaimLimits();
         _setClaimLimits(limits);
     }
@@ -39,30 +44,45 @@ abstract contract EscrowClaimLimits is EscrowBase {
         return _claimLimits;
     }
 
-    function claimRoomOf(address host) external view returns (uint256 globalRoom, uint256 hostRoom) {
+    function claimRoomOf(
+        address customer,
+        address host
+    )
+        external
+        view
+        returns (uint256 globalRoom, uint256 hostRoom, uint256 customerRoom)
+    {
         uint64 epoch = _claimEpoch();
         ClaimLimits memory limits = _claimLimits;
-        return (_room(limits.globalHourly, _globalUsage, epoch), _room(limits.hostHourly, _hostUsage[host], epoch));
+        return (
+            _room(limits.globalHourly, _globalUsage, epoch),
+            _room(limits.hostHourly, _hostUsage[host], epoch),
+            _room(limits.customerHourly, _customerUsage[customer], epoch)
+        );
     }
 
-    function _takeClaimRoom(address host, uint256 amount) internal returns (uint256 taken) {
+    function _takeClaimRoom(address customer, address host, uint256 amount) internal returns (uint256 taken) {
         uint64 epoch = _claimEpoch();
         ClaimLimits memory limits = _claimLimits;
         uint256 globalRoom = _room(limits.globalHourly, _globalUsage, epoch);
         if (globalRoom == 0) revert GlobalClaimLimitReached();
         uint256 hostRoom = _room(limits.hostHourly, _hostUsage[host], epoch);
         if (hostRoom == 0) revert HostClaimLimitReached(host);
-        taken = Math.min(amount, Math.min(globalRoom, hostRoom));
+        uint256 customerRoom = _room(limits.customerHourly, _customerUsage[customer], epoch);
+        if (customerRoom == 0) revert CustomerClaimLimitReached(customer);
+        taken = Math.min(amount, Math.min(globalRoom, Math.min(hostRoom, customerRoom)));
         _use(_globalUsage, epoch, taken);
         _use(_hostUsage[host], epoch, taken);
+        _use(_customerUsage[customer], epoch, taken);
     }
 
     function _setClaimLimits(ClaimLimits memory limits) private {
-        if (limits.hostHourly < EscrowLimits.MIN_CLAIM_LIMIT || limits.hostHourly > limits.globalHourly) {
-            revert InvalidClaimLimits();
-        }
+        if (
+            limits.hostHourly < EscrowLimits.MIN_CLAIM_LIMIT || limits.hostHourly > limits.globalHourly
+                || limits.customerHourly < EscrowLimits.MIN_CLAIM_LIMIT || limits.customerHourly > limits.globalHourly
+        ) revert InvalidClaimLimits();
         _claimLimits = limits;
-        emit ClaimLimitsSet(msg.sender, limits.globalHourly, limits.hostHourly);
+        emit ClaimLimitsSet(msg.sender, limits.globalHourly, limits.hostHourly, limits.customerHourly);
     }
 
     function _claimEpoch() private view returns (uint64) {

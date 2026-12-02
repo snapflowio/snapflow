@@ -62,6 +62,10 @@ function isSafeReturnTo(value: string | null): value is string {
 	);
 }
 
+function isDashboardPath(pathname: string): boolean {
+	return `${pathname}/`.startsWith(DASHBOARD_HREF);
+}
+
 function safeDecode(value: string): string {
 	try {
 		return decodeURIComponent(value);
@@ -80,6 +84,8 @@ function parseRelativePath(value: string): {
 
 	try {
 		const url = new URL(value, RELATIVE_ORIGIN);
+		if (url.origin !== RELATIVE_ORIGIN || !isDashboardPath(url.pathname))
+			return null;
 		return {
 			path: `${url.pathname}${url.search}${url.hash}`,
 			pathname: url.pathname,

@@ -34,17 +34,27 @@ func (reader *countingReadCloser) Read(destination []byte) (int, error) {
 
 type countingResponseWriter struct {
 	http.ResponseWriter
-	counter   func() *traffic.Counter
-	committed bool
+	controller *http.ResponseController
+	counter    func() *traffic.Counter
+	committed  bool
 }
 
 func (writer *countingResponseWriter) Write(payload []byte) (int, error) {
 	writer.committed = true
-	written, err := writer.ResponseWriter.Write(payload)
+	written, err := withProgressDeadline(writer.controller.SetWriteDeadline, clientStallWindow, func() (int, error) {
+		return writer.ResponseWriter.Write(payload)
+	})
 	if written > 0 {
 		writer.counter().AddEgress(uint64(written), 0)
 	}
 	return written, err
+}
+
+func (writer *countingResponseWriter) FlushError() error {
+	_, err := withProgressDeadline(writer.controller.SetWriteDeadline, clientStallWindow, func() (int, error) {
+		return 0, writer.controller.Flush()
+	})
+	return err
 }
 
 func (writer *countingResponseWriter) WriteHeader(statusCode int) {
@@ -66,6 +76,7 @@ func (writer *countingResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, err
 	if err != nil {
 		return nil, nil, errors.Join(err, connection.Close())
 	}
+	idle := idleDeadlineConn{Conn: metered}
 	reader := bufio.NewReader(&countingReadCloser{ReadCloser: io.NopCloser(buffered.Reader), counter: counter})
-	return metered, bufio.NewReadWriter(reader, bufio.NewWriter(metered)), nil
+	return idle, bufio.NewReadWriter(reader, bufio.NewWriter(idle)), nil
 }

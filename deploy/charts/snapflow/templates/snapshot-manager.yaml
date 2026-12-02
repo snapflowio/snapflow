@@ -18,6 +18,16 @@ spec:
       remoteRef:
         key: snapflow/platform/snapshot-manager
         property: http-secret
+    {{- if .Values.snapshotManager.dockerHubCredentials }}
+    - secretKey: dockerhub-username
+      remoteRef:
+        key: snapflow/platform/snapshot-manager
+        property: dockerhub-username
+    - secretKey: dockerhub-password
+      remoteRef:
+        key: snapflow/platform/snapshot-manager
+        property: dockerhub-password
+    {{- end }}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -52,7 +62,9 @@ metadata:
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
-  replicas: {{ .Values.snapshotManager.replicas }}
+  replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "snapflow.selectorLabels" (dict "root" . "component" "snapshot-manager") | nindent 6 }}
@@ -86,6 +98,18 @@ spec:
                 secretKeyRef:
                   name: snapflow-snapshot-manager
                   key: http-secret
+            {{- if .Values.snapshotManager.dockerHubCredentials }}
+            - name: SNAPSHOT_MANAGER_DOCKERHUB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: snapflow-snapshot-manager
+                  key: dockerhub-username
+            - name: SNAPSHOT_MANAGER_DOCKERHUB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: snapflow-snapshot-manager
+                  key: dockerhub-password
+            {{- end }}
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:

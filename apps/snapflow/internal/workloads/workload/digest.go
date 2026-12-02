@@ -25,9 +25,6 @@ func ProtoJSONDigest(message proto.Message) (string, error) {
 }
 
 func matchingDigest(field, digest string, message proto.Message) error {
-	if err := sha256HexField(field, digest); err != nil {
-		return err
-	}
 	calculated, err := ProtoJSONDigest(message)
 	if err != nil {
 		return err

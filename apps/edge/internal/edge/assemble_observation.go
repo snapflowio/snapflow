@@ -24,8 +24,7 @@ func (server *Server) openObservation(assembled *assembly) error {
 		assembled.routes,
 		assembled,
 		hostSampler,
-		server.options.version,
-		control.WithLogger(server.options.logger),
+		server.version,
 	)
 	if err != nil {
 		return err

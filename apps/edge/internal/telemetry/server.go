@@ -17,11 +17,11 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/snapflowio/common-go/pkg/httpserver"
 )
 
 const (
 	tcpNetwork          = "tcp"
-	shutdownTimeout     = 5 * time.Second
 	readHeaderTimeout   = 5 * time.Second
 	metricsPath         = "/metrics"
 	healthPath          = "/healthz"
@@ -78,34 +78,8 @@ func (server *Server) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("listen for Prometheus metrics: %w", err)
 	}
-	service := &http.Server{
+	return httpserver.Serve(ctx, &http.Server{
 		Handler:           server.handler,
 		ReadHeaderTimeout: readHeaderTimeout,
-		BaseContext: func(net.Listener) context.Context {
-			return ctx
-		},
-	}
-	result := make(chan error, 1)
-	go func() {
-		result <- service.Serve(listener)
-	}()
-	select {
-	case <-ctx.Done():
-		shutdownContext, cancel := context.WithTimeout(
-			context.WithoutCancel(ctx),
-			shutdownTimeout,
-		)
-		defer cancel()
-		shutdownErr := service.Shutdown(shutdownContext)
-		serveErr := <-result
-		if errors.Is(serveErr, http.ErrServerClosed) {
-			serveErr = nil
-		}
-		return errors.Join(serveErr, shutdownErr)
-	case serveErr := <-result:
-		if errors.Is(serveErr, http.ErrServerClosed) && ctx.Err() != nil {
-			return nil
-		}
-		return serveErr
-	}
+	}, listener)
 }

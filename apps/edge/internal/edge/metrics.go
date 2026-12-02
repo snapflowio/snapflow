@@ -59,6 +59,7 @@ func (assembled *assembly) Snapshot() telemetry.Snapshot {
 		UDPFlowHeadroom:              float64(operational.UDPFlowHeadroom),
 		UDPResponseQueueBytes:        float64(assembled.udp.QueuedResponseBytes()),
 		UDPResponseQueueRejections:   float64(assembled.udp.ResponseQueueRejections()),
+		UDPDroppedPackets:            float64(assembled.udp.DroppedPackets()),
 		UDPSockets:                   float64(socketMetrics.Sockets),
 		UDPSocketReceiveBufferBytes:  float64(socketMetrics.MinimumReceiveBufferBytes),
 		UDPSocketSendBufferBytes:     float64(socketMetrics.MinimumSendBufferBytes),

@@ -48,6 +48,10 @@ import { WalletTransaction } from './wallet-transaction.entity';
 	name: 'IDX_settlement_transaction_kind',
 	properties: ['kind', 'sentAt'],
 })
+@Index({
+	name: 'IDX_settlement_transaction_nonce',
+	properties: ['chainId', 'contractAddress', 'nonce'],
+})
 @Check({
 	name: 'CHK_settlement_transaction_kind',
 	expression: `"kind" in (${sqlValueList(SettlementTransactionKind)})`,

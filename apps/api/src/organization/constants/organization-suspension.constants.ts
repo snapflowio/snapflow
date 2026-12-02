@@ -9,7 +9,6 @@
 
 export const ORGANIZATION_SUSPENSION = {
 	RESOURCE_BATCH_SIZE: 100,
-	RESOURCE_LOOKBACK_DAYS: 7,
 	JOB_LOCK_TTL_SECONDS: 60,
 	STOP_SANDBOXES_LOCK_KEY: 'stop-suspended-organization-sandboxes',
 	DEACTIVATE_SNAPSHOTS_LOCK_KEY: 'deactivate-suspended-organization-snapshots',
@@ -20,3 +19,8 @@ export const ORGANIZATION_SUSPENSION_REASON = {
 	OWNER_BANNED: 'The organization owner account is suspended',
 	ABUSE: 'A sandbox broke the acceptable use policy and is under review',
 } as const;
+
+export const AUTO_LIFTED_SUSPENSION_REASONS = [
+	ORGANIZATION_SUSPENSION_REASON.EMAIL_UNVERIFIED,
+	ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
+] as const;

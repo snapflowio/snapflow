@@ -126,7 +126,11 @@ export class PaymentWalletController {
 	): Promise<PaymentWalletDto> {
 		await this.assertCanManage(authContext, input.purpose);
 		return PaymentWalletDto.from(
-			await this.wallets.link(authContext.organizationId, input)
+			await this.wallets.link(
+				authContext.organizationId,
+				authContext.userId,
+				input
+			)
 		);
 	}
 
@@ -161,6 +165,7 @@ export class PaymentWalletController {
 		return PaymentWalletDto.from(
 			await this.wallets.linkAddress(
 				authContext.organizationId,
+				authContext.userId,
 				input.purpose,
 				wallet.safeAddress
 			)

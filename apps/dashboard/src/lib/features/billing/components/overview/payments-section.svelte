@@ -19,7 +19,11 @@ import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
-import { formatDate } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDate,
+	formatDuration,
+} from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 
 interface RowStatus {
@@ -110,7 +114,6 @@ import SettingsSection from '#lib/components/settings/settings-section.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
-import { formatSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
 import { signerSpentLabel } from '#lib/features/billing/lib/signer-budget.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import type { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
@@ -152,7 +155,7 @@ const spendStatus = $derived.by((): RowStatus => {
 });
 const signerInfo = $derived.by((): string | undefined => {
 	if (!delegation) return undefined;
-	const thaw = `Lowering the hourly limit takes ${formatSeconds(delegation.windows.signerThawSeconds)}.`;
+	const thaw = `Lowering the hourly limit takes ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.`;
 	return grant?.status === EscrowSignerStatus.Active
 		? `${signerSpentLabel(grant)}. Expires ${formatDate(grant.expiresAt)}. ${thaw}`
 		: thaw;
@@ -354,7 +357,7 @@ function changeSigner(event: SubmitEvent): void {
 				'Snapflow stops paying hosts with this key now. ',
 				{
 					text: delegation
-						? `Running sandboxes are held once payments fall behind. You can revoke the key after ${formatSeconds(delegation.windows.signerThawSeconds)}.`
+						? `Running sandboxes are held once payments fall behind. You can revoke the key after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}.`
 						: 'Running sandboxes are held once payments fall behind.',
 					error: true,
 				},

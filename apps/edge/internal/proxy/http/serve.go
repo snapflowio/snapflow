@@ -45,8 +45,8 @@ func (frontend *Frontend) serve(
 	secured := frontend.tls.Clone()
 	secured.MinVersion = tls.VersionTLS12
 	secured.NextProtos = []string{http2Protocol, http1Protocol}
-	httpListener = newAdmissionListener(httpListener, frontend.admission)
-	httpsListener = tls.NewListener(newAdmissionListener(httpsListener, frontend.admission), secured)
+	httpListener = newAdmissionListener(httpListener, frontend.admission, frontend.logger)
+	httpsListener = tls.NewListener(newAdmissionListener(httpsListener, frontend.admission, frontend.logger), secured)
 
 	handler := http.HandlerFunc(frontend.serveHTTP)
 	httpService := newIngressService(ctx, handler, nil, frontend.connContext)

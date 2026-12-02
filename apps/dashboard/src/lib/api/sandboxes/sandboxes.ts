@@ -57,8 +57,9 @@ import {
 	type QueryKey,
 	queryOptions,
 } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import type { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { collectCursorPages } from '#lib/api/client/cursor-pagination.ts';
+import { type SettledEach, settleEach } from '#lib/api/client/settle-each.ts';
 
 const SANDBOX_REFRESH_INTERVAL_MILLISECONDS = 15_000;
 const SANDBOX_QUOTE_QUERY_SCOPE = 'sandbox-quote';
@@ -74,11 +75,8 @@ export type SandboxBulkAction = SandboxLifecycleAction | 'delete';
 
 export type SandboxReference = Pick<SandboxListItem, 'id' | 'name'>;
 
-export interface SandboxBulkResult {
+export interface SandboxBulkResult extends SettledEach<SandboxReference> {
 	action: SandboxBulkAction;
-	failed: number;
-	succeeded: number;
-	failedTargets: SandboxReference[];
 }
 
 const LIFECYCLE_REQUESTS = {
@@ -221,27 +219,32 @@ export function sandboxNetworkPolicyMutationOptions(sandboxId: string) {
 	);
 }
 
-export function forkSandboxMutationOptions(sandboxId: string) {
+export function forkSandboxMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
 	return sandboxActionOptions(
 		sandboxId,
-		(body: ForkSandbox) =>
-			forkSandbox({
-				path: { sandboxIdOrName: sandboxId },
-				body,
-				headers: idempotencyHeaders(),
-			}),
+		(body: ForkSandbox) => {
+			const request = { path: { sandboxIdOrName: sandboxId }, body };
+			return submission.send(request, (headers) =>
+				forkSandbox({ ...request, headers })
+			);
+		},
 		'Sandbox fork created'
 	);
 }
 
-export function sandboxSnapshotMutationOptions(sandboxId: string) {
-	return sandboxActionOptions(sandboxId, (body: CreateSandboxSnapshot) =>
-		createSandboxSnapshot({
-			path: { sandboxIdOrName: sandboxId },
-			body,
-			headers: idempotencyHeaders(),
-		})
-	);
+export function sandboxSnapshotMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
+	return sandboxActionOptions(sandboxId, (body: CreateSandboxSnapshot) => {
+		const request = { path: { sandboxIdOrName: sandboxId }, body };
+		return submission.send(request, (headers) =>
+			createSandboxSnapshot({ ...request, headers })
+		);
+	});
 }
 
 export function collectSandboxForks(
@@ -268,14 +271,18 @@ export async function fetchSandboxAncestors(
 		.data;
 }
 
-export function sandboxBackupMutationOptions(sandboxId: string) {
+export function sandboxBackupMutationOptions(
+	sandboxId: string,
+	submission: IdempotentSubmission
+) {
 	return sandboxActionOptions(
 		sandboxId,
-		() =>
-			createBackup({
-				path: { sandboxIdOrName: sandboxId },
-				headers: idempotencyHeaders(),
-			}),
+		() => {
+			const path = { sandboxIdOrName: sandboxId };
+			return submission.send(path, (headers) =>
+				createBackup({ path, headers })
+			);
+		},
 		'Backup creation started'
 	);
 }
@@ -396,18 +403,10 @@ export function sandboxBulkMutationOptions() {
 			action: SandboxBulkAction;
 			sandboxes: readonly SandboxReference[];
 		}): Promise<SandboxBulkResult> => {
-			const results = await Promise.allSettled(
-				sandboxes.map((sandbox) => runBulkAction(action, sandbox.id))
+			const settled = await settleEach(sandboxes, (sandbox) =>
+				runBulkAction(action, sandbox.id)
 			);
-			const failedTargets = sandboxes.filter(
-				(_, index) => results[index]?.status === 'rejected'
-			);
-			return {
-				action,
-				failed: failedTargets.length,
-				succeeded: results.length - failedTargets.length,
-				failedTargets,
-			};
+			return { action, ...settled };
 		},
 		meta: {
 			invalidates: [listSandboxesQueryKey()],

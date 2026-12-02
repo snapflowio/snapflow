@@ -13,16 +13,14 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/httpserver"
 )
 
 const (
-	LivenessPath    = "/healthz"
-	ReadinessPath   = "/readyz"
-	tcpNetwork      = "tcp"
-	shutdownTimeout = 5 * time.Second
+	livenessPath  = "/healthz"
+	readinessPath = "/readyz"
+	tcpNetwork    = "tcp"
 )
 
 type Connections interface {
@@ -43,37 +41,20 @@ func New(address string, connections Connections) (*Server, error) {
 
 func (server *Server) Run(ctx context.Context) error {
 	mux := http.NewServeMux()
-	mux.HandleFunc(LivenessPath, func(writer http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc(livenessPath, func(writer http.ResponseWriter, _ *http.Request) {
 		writer.WriteHeader(http.StatusOK)
 	})
-	mux.HandleFunc(ReadinessPath, func(writer http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc(readinessPath, func(writer http.ResponseWriter, _ *http.Request) {
 		if server.connections.ConnectedEdges() == 0 {
 			writer.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
 		writer.WriteHeader(http.StatusOK)
 	})
-	service := &http.Server{Handler: mux}
-	httpserver.ApplyTimeouts(service)
 	var listenConfig net.ListenConfig
 	listener, err := listenConfig.Listen(ctx, tcpNetwork, server.address)
 	if err != nil {
 		return fmt.Errorf("listen for health checks: %w", err)
 	}
-	served := make(chan error, 1)
-	go func() { served <- service.Serve(listener) }()
-	select {
-	case err := <-served:
-		return err
-	case <-ctx.Done():
-	}
-	shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-	if err := service.Shutdown(shutdownContext); err != nil {
-		return err
-	}
-	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	return httpserver.Serve(ctx, &http.Server{Handler: mux}, listener)
 }

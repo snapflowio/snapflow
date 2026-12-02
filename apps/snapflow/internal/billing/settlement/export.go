@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	exitClaimDescription    = "claimBatch: claim accepted vouchers into the host key's escrow balance"
-	exitWithdrawDescription = "withdrawHost: pay the host key's escrow balance to its pinned payout address"
+	exitClaimDescription    = "claimBatch: claim accepted vouchers into the host key's escrow balance, locked for the escrow's withdrawal delay"
+	exitWithdrawDescription = "withdrawHost: pay the host key's earnings past the withdrawal delay to its pinned payout address; it reverts with NothingToWithdraw until some are"
 )
 
 type ExitCall struct {
@@ -34,6 +34,11 @@ type ExitCalls struct {
 	Escrow  string     `json:"escrow"`
 	Host    string     `json:"host"`
 	Calls   []ExitCall `json:"calls"`
+}
+
+func UnclaimedChannels(channels []state.SettlementChannel) (int, error) {
+	claims, err := acceptedClaims(channels)
+	return len(claims), err
 }
 
 func ExportExit(stored state.SettlementEscrow, channels []state.SettlementChannel, host common.Address) (ExitCalls, error) {

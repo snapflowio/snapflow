@@ -17,16 +17,22 @@ import {
 	type RestoreVolumePayload,
 	RestoreVolumePayloadSchema,
 } from '@snapflow/machine-proto';
+import { addMilliseconds } from '../../common/utils/time.util';
+import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { JobProjector } from '../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../machine-job/entities/job.entity';
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
 import { JobType } from '../../machine-job/enums/job-type.enum';
+import { ResourceType } from '../../machine-job/enums/resource-type.enum';
+import { JobService } from '../../machine-job/services/job.service';
 import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../machine-job/types/job-projection.types';
+import { VOLUME_RESTORE_CAPACITY_RETRY } from '../constants/volume.constants';
 import { Volume } from '../entities/volume.entity';
 import { VolumeState } from '../enums/volume-state.enum';
+import { staleVolumeCopyMachineIds } from '../queries/volume-relocation.query';
 import { completedVolumeBackupResults } from '../utils/volume-backup-job.util';
 import { markVolumeDeleted } from '../utils/volume-deletion.util';
 import { VolumeBackupService } from './volume-backup.service';
@@ -56,7 +62,8 @@ export class VolumeJobProjector implements JobTypeProjector {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly volumeBackupService: VolumeBackupService
+		private readonly volumeBackupService: VolumeBackupService,
+		private readonly jobService: JobService
 	) {}
 
 	private async findVolume(job: Job): Promise<Volume | null> {
@@ -85,6 +92,17 @@ export class VolumeJobProjector implements JobTypeProjector {
 	async projectDelete(job: Job): Promise<void> {
 		const volume = await this.findVolume(job);
 		if (!volume) return;
+		if (
+			volume.state !== VolumeState.DELETING ||
+			volume.homeMachineId !== job.machineId
+		) {
+			if (job.status === JobStatus.FAILED) {
+				this.logger.warn(
+					`Could not delete the stale copy of volume ${volume.id} on machine ${job.machineId}: ${job.errorMessage ?? DELETE_FAILURE_REASON}`
+				);
+			}
+			return;
+		}
 		if (job.status === JobStatus.FAILED) {
 			volume.state = VolumeState.ERROR;
 			volume.errorReason = job.errorMessage ?? DELETE_FAILURE_REASON;
@@ -128,6 +146,7 @@ export class VolumeJobProjector implements JobTypeProjector {
 		}
 
 		if (job.status === JobStatus.FAILED) {
+			if (await this.retryRestoreAwaitingCapacity(job, volume)) return;
 			await this.failRestore(
 				volume,
 				job.errorMessage ?? RESTORE_FAILURE_REASON
@@ -162,7 +181,59 @@ export class VolumeJobProjector implements JobTypeProjector {
 		volume.generation = payload.backupGeneration;
 		volume.state = VolumeState.READY;
 		volume.errorReason = undefined;
-		await this.entityManager.flush();
+		await this.entityManager.transactional(async (manager) => {
+			const staleMachineIds = await staleVolumeCopyMachineIds(
+				manager,
+				volume.id,
+				job.machineId
+			);
+			for (const machineId of staleMachineIds) {
+				await this.jobService.createJob(
+					manager,
+					JobType.DELETE_VOLUME,
+					machineId,
+					ResourceType.VOLUME,
+					volume.id
+				);
+			}
+		});
+	}
+
+	private async retryRestoreAwaitingCapacity(
+		job: Job,
+		volume: Volume
+	): Promise<boolean> {
+		const errorCode = job.executionResult?.errorCode;
+		if (
+			!job.payload ||
+			errorCode === undefined ||
+			!VOLUME_RESTORE_CAPACITY_RETRY.ERROR_CODES.has(errorCode) ||
+			job.attempt >= job.maxAttempts
+		) {
+			return false;
+		}
+		const payload = job.payload;
+		const retry = await this.entityManager.transactional(async (manager) => {
+			const now = await databaseNow(manager);
+			const retryJob = await this.jobService.createJob(
+				manager,
+				JobType.RESTORE_VOLUME,
+				job.machineId,
+				ResourceType.VOLUME,
+				volume.id,
+				payload
+			);
+			retryJob.attempt = job.attempt;
+			retryJob.availableAt = addMilliseconds(
+				now,
+				VOLUME_RESTORE_CAPACITY_RETRY.DELAY_MILLISECONDS * job.attempt
+			);
+			return retryJob;
+		});
+		this.logger.warn(
+			`Machine ${job.machineId} lacked capacity to restore volume ${volume.id}; retrying as job ${retry.id} after ${retry.availableAt.toISOString()}`
+		);
+		return true;
 	}
 
 	private async failRestore(volume: Volume, reason: string): Promise<void> {

@@ -20,8 +20,9 @@ import type {
 	ResourceListSortAccessors,
 	ResourceListSortOption,
 } from '#lib/components/resource/resource-list.ts';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import { organizationRoleLabel } from '#lib/utils/organization-roles.ts';
-import { relativeTimeLabel } from './relative-time.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 const META_SEPARATOR = ' · ';
 
@@ -50,23 +51,19 @@ export function matchesMember(
 	member: OrganizationMember,
 	search: string
 ): boolean {
-	return (
-		!search ||
-		member.user.name.toLowerCase().includes(search) ||
-		member.user.email.toLowerCase().includes(search)
-	);
+	return matchesSearch(search, [member.user.name, member.user.email]);
 }
 
 export function matchesInvitation(
 	invitation: OrganizationInvitation,
 	search: string
 ): boolean {
-	return !search || invitation.email.toLowerCase().includes(search);
+	return matchesSearch(search, [invitation.email]);
 }
 
 export function invitationDetail(invitation: OrganizationInvitation): string {
 	return [
-		`Invited ${relativeTimeLabel(invitation.createdAt)}`,
+		`Invited ${formatRelativeTime(invitation.createdAt)}`,
 		invitationRoleLabel(invitation),
 	].join(META_SEPARATOR);
 }

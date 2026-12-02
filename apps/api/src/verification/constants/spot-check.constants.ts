@@ -9,6 +9,12 @@
 
 import { ResourceShape } from '../../common/values/resource-shape.value';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
+import { SpotCheckState } from '../enums/spot-check-state.enum';
+
+export const OPEN_SPOT_CHECK_STATES = {
+	SCHEDULED: SpotCheckState.SCHEDULED,
+	RUNNING: SpotCheckState.RUNNING,
+} as const;
 
 export const SPOT_CHECK_BENCHMARK_TOOL = {
 	BUILD_DIRECTORY: 'machine-benchmark',
@@ -25,6 +31,7 @@ export const SPOT_CHECK = {
 	START_TIMEOUT_MINUTES: 30,
 	CHALLENGE_TTL_MINUTES: 120,
 	COMMAND_TIMEOUT_SECONDS: 1_800,
+	COMMAND_DEADLINE_MARGIN_SECONDS: 60,
 	LOCK_TTL_SECONDS: 2_100,
 	LOCK_KEY_PREFIX: 'machine-spot-check-',
 	TOOLBOX_SESSION_SECONDS: 2_400,

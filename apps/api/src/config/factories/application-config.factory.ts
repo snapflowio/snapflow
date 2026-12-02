@@ -11,6 +11,7 @@ import { BUILD_PROVENANCE } from '../constants/build-provenance.constants';
 import { SETTLEMENT_CHAIN_ID } from '../constants/settlement-chain.constants';
 import type { LogLevel } from '../environment/namespaces/observability.environment';
 import type { ConfigurationInput } from '../types/configuration-input.types';
+import { httpServerTimeouts } from '../utils/http-server-timeouts.util';
 import { passkeyRpId } from '../utils/passkey-rp-id.util';
 import { createTrustedWebOrigins } from '../utils/trusted-web-origins.util';
 
@@ -120,6 +121,10 @@ export function createApplicationConfig({
 		deployment: profile,
 		version: BUILD_PROVENANCE.version,
 		port: values.PORT,
+		httpTimeouts: httpServerTimeouts(
+			values.HTTP_KEEP_ALIVE_TIMEOUT_MS,
+			values.HTTP_HEADERS_TIMEOUT_MS
+		),
 		apiUrl,
 		authBaseUrl,
 		websiteUrl,
@@ -140,7 +145,7 @@ export function createApplicationConfig({
 			secretKey: values.TURNSTILE_SECRET_KEY,
 		},
 		passkeyRpId: websiteUrl ? passkeyRpId(websiteUrl) : undefined,
-		trustedProxyCidrs: values.SNAPFLOW_TRUSTED_PROXY_CIDRS,
+		trustedProxyHops: values.SNAPFLOW_TRUSTED_PROXY_HOPS,
 		development: {
 			edgeEnrollmentSecret: values.SNAPFLOW_DEVELOPMENT_EDGE_ENROLLMENT_SECRET,
 			machineEnrollmentSecret:

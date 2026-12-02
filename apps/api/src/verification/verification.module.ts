@@ -30,7 +30,6 @@ import { BenchmarkReleaseService } from './services/benchmark/benchmark-release.
 import { MachineBenchmarkService } from './services/benchmark/machine-benchmark.service';
 import { FingerprintService } from './services/fingerprint.service';
 import { MachineTierService } from './services/machine-tier.service';
-import { NetworkMeterAuditService } from './services/network-meter-audit.service';
 import { SpeedtestReceiptService } from './services/speedtest/speedtest-receipt.service';
 import { SpeedtestTokenService } from './services/speedtest/speedtest-token.service';
 import { SpotCheckCanaryService } from './services/spot-check/spot-check-canary.service';
@@ -75,7 +74,6 @@ import { VerificationReviewService } from './services/verification-review.servic
 		SpeedtestReceiptService,
 		SpeedtestTokenService,
 		SpotCheckCanaryService,
-		NetworkMeterAuditService,
 		SpotCheckCompletionService,
 		SpotCheckLaunchService,
 		SpotCheckRunService,
@@ -91,7 +89,6 @@ import { VerificationReviewService } from './services/verification-review.servic
 		BenchmarkAppraisalService,
 		SpotCheckExecutorService,
 		SpotCheckSchedulerService,
-		NetworkMeterAuditService,
 	],
 })
 export class VerificationModule {}

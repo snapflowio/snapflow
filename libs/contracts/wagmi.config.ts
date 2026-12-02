@@ -27,19 +27,12 @@ import {
 	getSafeWebAuthnSignerFactoryDeployment,
 } from '@safe-global/safe-modules-deployments';
 import { defineConfig } from '@wagmi/cli';
-import { actions, foundry } from '@wagmi/cli/plugins';
-import { type Abi, type Address, erc20Abi, getAddress } from 'viem';
+import { foundry } from '@wagmi/cli/plugins';
+import { type Abi, type Address, getAddress } from 'viem';
 
 const SAFE_VERSION = '1.4.1';
 const PASSKEY_MODULE_VERSION = '0.2.1';
 const BASE_CHAIN_ID = '8453';
-
-const escrowArtifacts = () =>
-	foundry({
-		project: '../../apps/contracts',
-		include: ['SnapflowEscrow.json', 'SnapflowDepositRouter.json'],
-		forge: { build: false, rebuild: false },
-	});
 
 function safeContract(
 	name: string,
@@ -81,14 +74,12 @@ export default defineConfig([
 	},
 	{
 		out: 'src/generated/snapflow-escrow.abi.ts',
-		plugins: [escrowArtifacts()],
-	},
-	{
-		out: 'src/generated/snapflow-escrow.actions.ts',
-		contracts: [{ name: 'Usdc', abi: erc20Abi }],
 		plugins: [
-			escrowArtifacts(),
-			actions({ overridePackageName: '@wagmi/core' }),
+			foundry({
+				project: '../../apps/contracts',
+				include: ['SnapflowEscrow.json', 'SnapflowDepositRouter.json'],
+				forge: { build: false, rebuild: false },
+			}),
 		],
 	},
 ]);

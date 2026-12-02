@@ -46,6 +46,10 @@ type ImageStore struct {
 	slots     chan struct{}
 	flights   singleflight.Group
 	releases  sync.RWMutex
+
+	entitlementsMu    sync.Mutex
+	entitlementKeyMu  sync.Mutex
+	entitlementSecret []byte
 }
 
 func NewImageStore(cfg ImageStoreConfig) (*ImageStore, error) {
@@ -77,26 +81,22 @@ func NewImageStore(cfg ImageStoreConfig) (*ImageStore, error) {
 }
 
 func (s *ImageStore) Ensure(ctx context.Context, imageRef string, registry *types.Registry, platform string, policy types.ImagePullPolicy) (ImageRecord, error) {
-	return s.ensure(imageRef, platform, policy, func() (ImageRecord, error) {
-		return s.Materialize(ctx, imageRef, registry, platform)
-	})
-}
-
-func (s *ImageStore) ensure(imageRef, platform string, policy types.ImagePullPolicy, materialize func() (ImageRecord, error)) (ImageRecord, error) {
-	policy, err := normalizePullPolicy(imageRef, policy)
-	if err != nil {
+	if err := validatePullPolicy(policy); err != nil {
 		return ImageRecord{}, err
 	}
-	if policy != types.ImagePullAlways {
-		record, cacheErr := s.cachedReady(imageRef, platform)
-		if cacheErr == nil {
+	record, cacheErr := s.cachedReady(imageRef, platform)
+	if cacheErr == nil {
+		if policy == types.ImagePullNever {
 			return record, nil
 		}
-		if policy == types.ImagePullNever {
-			return ImageRecord{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
+		authorized, err := s.authorizeCached(ctx, imageRef, registry, platform, record)
+		if err != nil || authorized {
+			return record, err
 		}
+	} else if policy == types.ImagePullNever {
+		return ImageRecord{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
 	}
-	return materialize()
+	return s.Materialize(ctx, imageRef, registry, platform)
 }
 
 func (s *ImageStore) Materialize(ctx context.Context, imageRef string, registry *types.Registry, platform string) (ImageRecord, error) {
@@ -104,7 +104,11 @@ func (s *ImageStore) Materialize(ctx context.Context, imageRef string, registry 
 	if err != nil {
 		return ImageRecord{}, err
 	}
-	return s.materializeResolved(ctx, metadata, image)
+	record, err := s.materializeResolved(ctx, metadata, image)
+	if err != nil {
+		return ImageRecord{}, err
+	}
+	return record, s.entitle(registry, record.Repository, record.Digest)
 }
 
 func (s *ImageStore) Resolve(ctx context.Context, imageRef string, registry *types.Registry, platform string) (ImageRecord, error) {

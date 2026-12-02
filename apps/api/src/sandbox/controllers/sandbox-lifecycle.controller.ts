@@ -194,11 +194,12 @@ export class SandboxLifecycleController {
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
 		@Body() input: StartSandboxDto
 	): Promise<SandboxDto> {
-		await this.apiKeyBudgets.assertRuns(authContext, sandboxIdOrName);
 		const sbx = await this.lifecycle.start(
 			sandboxIdOrName,
 			authContext.organizationId,
-			input
+			input,
+			(manager) =>
+				this.apiKeyBudgets.assertRuns(manager, authContext, sandboxIdOrName)
 		);
 		return SandboxDto.from(sbx);
 	}

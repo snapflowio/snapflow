@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const SNAPSHOT_DEACTIVATION_TIMEOUT_MINUTES = 20_160;
-
 export const ORGANIZATION_RATE_LIMITS_CACHE = {
 	keyPrefix: 'organization:rate-limits:',
 	ttlSeconds: 60,

@@ -68,13 +68,6 @@ export type BillingBudgetMode =
 
 export const DEFAULT_BUDGET_MODE = BillingBudgetMode.BLOCK_NEW;
 
-export const BillingForecastMethod = {
-	CURRENT_RUN_RATE: 'current_run_rate',
-} as const;
-
-export type BillingForecastMethod =
-	(typeof BillingForecastMethod)[keyof typeof BillingForecastMethod];
-
 export const BillingForecastConfidence = {
 	LIMITED: 'limited',
 	DEVELOPING: 'developing',
@@ -150,6 +143,7 @@ export const BYTES_PER_GIGABYTE = 1_000_000_000;
 
 export const STORAGE_FREE_GIB = 10n;
 export const STORAGE_BACKFILL_HOURS = 72;
+export const STOPPED_STORAGE_HOUR_FEE = 0n;
 
 export const BILLING_LEDGER_PLATFORM_OWNER = 'snapflow';
 export const BILLING_LEDGER_CURRENCY = 'USD' as const;
@@ -211,7 +205,6 @@ export const DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 8_000;
 
 export const BillingLineSourceType = {
 	SANDBOX_USAGE_PERIOD: 'sandbox_usage_period',
-	NETWORK_USAGE_PERIOD: 'network_usage_period',
 } as const;
 
 export type BillingLineSourceType =

@@ -14,6 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { AbortOptions } from '../utils/async.js';
+
 export interface PtyCreateOptions {
 	id: string;
 
@@ -26,7 +28,7 @@ export interface PtyCreateOptions {
 	rows?: number;
 }
 
-export interface PtyConnectOptions {
+export interface PtyConnectOptions extends AbortOptions {
 	onData: (data: Uint8Array) => void | Promise<void>;
 }
 

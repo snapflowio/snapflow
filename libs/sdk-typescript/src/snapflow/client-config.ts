@@ -22,6 +22,7 @@ import {
 	SnapflowValidationError,
 } from '../errors/snapflow-error.js';
 import type { SnapflowConfig } from '../snapflow.types.js';
+import { retryingFetch } from '../utils/retrying-fetch.js';
 import { RUNTIME, Runtime, readEnvironmentVariable } from '../utils/runtime.js';
 
 const DEFAULT_API_URL = 'https://snapflow.io/api';
@@ -80,6 +81,7 @@ export function createApiClient(
 ): Client {
 	const client = createClient({
 		baseUrl: apiUrl,
+		fetch: retryingFetch,
 		throwOnError: true,
 		headers: {
 			Authorization: `Bearer ${apiKey}`,

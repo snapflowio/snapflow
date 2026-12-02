@@ -26,28 +26,44 @@ const (
 
 type responseBody struct {
 	Message json.RawMessage `json:"message"`
-	Error   string          `json:"error"`
+	Error   json.RawMessage `json:"error"`
+	Code    json.RawMessage `json:"code"`
 }
 
-func detail(body []byte) string {
+type failure struct {
+	detail string
+	code   string
+}
+
+func parseFailure(body []byte) failure {
 	if len(body) == 0 {
-		return ""
+		return failure{}
 	}
 	var response responseBody
 	if json.Unmarshal(body, &response) != nil {
-		return ""
+		return failure{}
 	}
 	message := decodeMessage(response.Message)
 	if message == "" {
-		message = strings.TrimSpace(response.Error)
+		message = decodeString(response.Error)
 	}
-	return truncate(message, maximumDetailLength)
+	return failure{
+		detail: truncate(message, maximumDetailLength),
+		code:   decodeString(response.Code),
+	}
+}
+
+func decodeString(value json.RawMessage) string {
+	var text string
+	if json.Unmarshal(value, &text) != nil {
+		return ""
+	}
+	return strings.TrimSpace(text)
 }
 
 func decodeMessage(value json.RawMessage) string {
-	var message string
-	if json.Unmarshal(value, &message) == nil {
-		return strings.TrimSpace(message)
+	if message := decodeString(value); message != "" {
+		return message
 	}
 	var messages []string
 	if json.Unmarshal(value, &messages) == nil {

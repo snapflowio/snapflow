@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"syscall"
 )
 
 const (
@@ -59,9 +60,9 @@ func (c *Context) workerReadLoop(stdout io.Reader) {
 		c.handleChunk(&chunk)
 	}
 
-	err := scanner.Err()
-	if err != nil {
-		c.logger.Error("Error reading from worker", "error", err)
+	if err := scanner.Err(); err != nil {
+		c.logger.Error("Error reading from worker; stopping it", "error", err)
+		c.signalWorker(syscall.SIGKILL)
 	}
 }
 

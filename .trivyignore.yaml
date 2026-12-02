@@ -8,7 +8,7 @@ misconfigurations:
   - id: DS-0002
     paths:
       - "images/erofs-utils/Dockerfile"
-    statement: "Build-only image whose scratch stage exports mkfs.erofs; it never runs as a container."
+    statement: "Build-only image whose scratch stage exports mkfs.erofs and the static e2fsprogs guest tools; it never runs as a container."
   - id: DS-0002
     paths:
       - "images/platform/benchmark/Dockerfile"

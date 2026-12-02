@@ -7,17 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+	BlockNotFoundError,
+	type Log as ChainLog,
+	type PublicClient,
+} from 'viem';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ESCROW_LOG_RANGE } from '../../constants/escrow.constants';
+import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import type { BlockRange } from '../../utils/escrow/block-range.util';
-import { minBigInt } from '../../utils/escrow/escrow-amount.util';
+import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import {
 	blockCount,
 	narrowedLogRange,
 } from '../../utils/escrow/log-range-error.util';
 
 type ProviderLimit = Readonly<{ blocks: bigint; expiresAt: number }>;
+
+type BlockLog = Pick<
+	ChainLog<bigint, number, false>,
+	'blockNumber' | 'blockHash'
+>;
 
 @Injectable()
 export class EscrowLogReaderService {
@@ -26,7 +38,10 @@ export class EscrowLogReaderService {
 	private successes = 0;
 	private blocks: bigint;
 
-	constructor(private readonly config: TypedConfigService) {
+	constructor(
+		private readonly config: TypedConfigService,
+		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient
+	) {
 		this.blocks = this.maximumBlocks;
 	}
 
@@ -60,6 +75,21 @@ export class EscrowLogReaderService {
 			fromBlock = range.toBlock + 1n;
 		}
 		return logs;
+	}
+
+	async blockTimestamps(logs: readonly BlockLog[]): Promise<Map<bigint, Date>> {
+		const timestamps = new Map<bigint, Date>();
+		for (const log of logs) {
+			if (timestamps.has(log.blockNumber)) continue;
+			const block = await this.client.getBlock({
+				blockNumber: log.blockNumber,
+			});
+			if (block.hash !== log.blockHash) {
+				throw new BlockNotFoundError({ blockHash: log.blockHash });
+			}
+			timestamps.set(log.blockNumber, chainTimestamp(block.timestamp));
+		}
+		return timestamps;
 	}
 
 	private currentBlocks(): bigint {

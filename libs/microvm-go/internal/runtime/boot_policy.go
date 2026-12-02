@@ -33,6 +33,6 @@ func (b *Backend) bootPolicy() instanceBootPolicy {
 
 func (b *Backend) instanceBootPolicy(metadata state.InstanceMetadata) instanceBootPolicy {
 	policy := b.bootPolicy()
-	policy.serialConsole = policy.serialConsole || isInternalBuilder(metadata)
+	policy.serialConsole = policy.serialConsole || isInternalVM(metadata)
 	return policy
 }

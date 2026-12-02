@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
@@ -28,6 +29,7 @@ import (
 )
 
 type workloadControl interface {
+	guestLiveness
 	WorkloadReady(ctx context.Context) error
 }
 
@@ -77,13 +79,18 @@ func restoreReachedWorkload(err error) bool {
 	return true
 }
 
-func (b *Backend) completeRestoredGuest(ctx context.Context, metadata *state.InstanceMetadata, client workloadControl) (restoredGuestTimings, error) {
+func (b *Backend) completeRestoredGuest(
+	ctx context.Context,
+	metadata *state.InstanceMetadata,
+	process hypervisor.Process,
+	client workloadControl,
+) (restoredGuestTimings, error) {
 	timings := restoredGuestTimings{}
-	if err := b.waitForGuestServicesReady(ctx, *metadata); err != nil {
+	if err := b.waitForGuestServicesReady(ctx, *metadata, process, client); err != nil {
 		return timings, err
 	}
 	timings.servicesReadyAt = time.Now()
-	if err := b.waitForWorkloadReadyWithClient(ctx, *metadata, client); err != nil {
+	if err := b.waitForWorkloadReadyWithClient(ctx, *metadata, process, client); err != nil {
 		return timings, err
 	}
 	timings.workloadReadyAt = time.Now()

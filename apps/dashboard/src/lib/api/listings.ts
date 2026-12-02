@@ -34,7 +34,7 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions, queryOptions } from '@tanstack/svelte-query';
 import {
-	idempotencyHeaders,
+	type IdempotentSubmission,
 	ifMatchHeaders,
 } from '#lib/api/client/api-client.ts';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
@@ -49,7 +49,10 @@ interface PriceCardChange {
 	price: CreatePriceCard;
 }
 
-const MACHINE_LIST_KEYS = [listHostMachinesQueryKey(), listListingsQueryKey()];
+const machineListKeys = () => [
+	listHostMachinesQueryKey(),
+	listListingsQueryKey(),
+];
 const PLACEMENT_MACHINE_LIMIT = 100;
 
 export function listingsInfiniteQueryOptions(query: ListListingsData['query']) {
@@ -104,28 +107,29 @@ export function updateListingMutationOptions() {
 				headers: ifMatchHeaders(machine.listing.version),
 			}),
 		meta: {
-			invalidates: MACHINE_LIST_KEYS,
+			invalidates: machineListKeys(),
 			success: 'Listing updated',
 			failure: 'Failed to update the listing',
 		},
 	});
 }
 
-export function publishPriceCardMutationOptions() {
+export function publishPriceCardMutationOptions(
+	submission: IdempotentSubmission
+) {
 	return mutationOptions({
 		mutationFn: async ({ machineId, price }: PriceCardChange) => {
-			await createMachinePriceCard({
-				path: { machineId },
-				body: price,
-				headers: idempotencyHeaders(),
-			});
+			const request = { path: { machineId }, body: price };
+			await submission.send(request, (headers) =>
+				createMachinePriceCard({ ...request, headers })
+			);
 			return machineId;
 		},
 		onSuccess: (machineId, _change, _result, { client }) =>
 			client.invalidateQueries({
 				queryKey: listMachinePriceCardsQueryKey({ path: { machineId } }),
 			}),
-		meta: { invalidates: MACHINE_LIST_KEYS, success: 'Price published' },
+		meta: { invalidates: machineListKeys(), success: 'Price published' },
 	});
 }
 

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxVolume } from '../../dto/sandbox.dto';
+import { SandboxVolume } from '../../dto/sandbox-volume.dto';
 
 const ROOT_MOUNT_PATHS: ReadonlySet<string> = new Set(['/', '//']);
 const RELATIVE_SEGMENTS = ['/../', '/./'] as const;

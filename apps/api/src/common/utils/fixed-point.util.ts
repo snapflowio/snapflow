@@ -50,3 +50,19 @@ export function fixed(value: bigint, scale: number): string {
 export function moneyToScaledInteger(value: string): bigint {
 	return parseFixed(value, USAGE_MONEY_SCALE, 'money amount');
 }
+
+export function minBigInt(first: bigint, ...rest: bigint[]): bigint {
+	return rest.reduce(
+		// biome-ignore lint/complexity/useMathMinMax: bigint operands, which Math.min and Math.max reject
+		(lowest, value) => (value < lowest ? value : lowest),
+		first
+	);
+}
+
+export function maxBigInt(first: bigint, ...rest: bigint[]): bigint {
+	return rest.reduce(
+		// biome-ignore lint/complexity/useMathMinMax: bigint operands, which Math.min and Math.max reject
+		(highest, value) => (value > highest ? value : highest),
+		first
+	);
+}

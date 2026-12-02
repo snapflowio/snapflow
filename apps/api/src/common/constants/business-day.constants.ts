@@ -8,25 +8,25 @@
  */
 
 export const Weekday = {
-	SUNDAY: 0,
 	MONDAY: 1,
 	THURSDAY: 4,
 	FRIDAY: 5,
 	SATURDAY: 6,
+	SUNDAY: 7,
 } as const;
 
 export const DAYS_PER_WEEK = 7;
 
 export const Month = {
-	JANUARY: 0,
-	FEBRUARY: 1,
-	MAY: 4,
-	JUNE: 5,
-	JULY: 6,
-	SEPTEMBER: 8,
-	OCTOBER: 9,
-	NOVEMBER: 10,
-	DECEMBER: 11,
+	JANUARY: 1,
+	FEBRUARY: 2,
+	MAY: 5,
+	JUNE: 6,
+	JULY: 7,
+	SEPTEMBER: 9,
+	OCTOBER: 10,
+	NOVEMBER: 11,
+	DECEMBER: 12,
 } as const;
 
 export const LAST_OCCURRENCE = -1;
@@ -56,3 +56,5 @@ export const US_FEDERAL_HOLIDAYS = [
 ] as const;
 
 export const BUSINESS_DAY_TIME_ZONE = 'America/New_York';
+
+export const UTC_TIME_ZONE = 'UTC';

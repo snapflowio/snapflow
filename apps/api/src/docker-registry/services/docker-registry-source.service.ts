@@ -90,7 +90,7 @@ export class DockerRegistrySourceService {
 		imageName: string,
 		organizationId: string
 	): DockerRegistry | null {
-		const registry = this.lookup.getAvailableTransientRegistry();
+		const registry = this.snapshotManager.transient();
 		return isRegistryPushImage(imageName, registry.url, organizationId)
 			? registry
 			: null;
@@ -181,7 +181,7 @@ export class DockerRegistrySourceService {
 
 	getBuildCacheRegistry(organizationId: string): DockerRegistry {
 		return {
-			...this.lookup.getAvailableTransientRegistry(),
+			...this.snapshotManager.transient(),
 			project: registryBuildCacheNamespace(organizationId),
 		};
 	}
@@ -190,7 +190,7 @@ export class DockerRegistrySourceService {
 		organizationId: string
 	): DockerRegistry {
 		return {
-			...this.lookup.getAvailableTransientRegistry(),
+			...this.snapshotManager.transient(),
 			project: registryPushNamespace(organizationId),
 		};
 	}

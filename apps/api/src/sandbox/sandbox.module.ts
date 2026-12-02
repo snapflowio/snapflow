@@ -94,7 +94,6 @@ import { SandboxSettingsService } from './services/sandbox/sandbox-settings.serv
 import { SandboxObservedStatusProjector } from './services/state/sandbox-observed-status.projector';
 import { SandboxObservedStatusService } from './services/state/sandbox-observed-status.service';
 import { SandboxStateWaitService } from './services/state/sandbox-state-wait.service';
-import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscriber';
 
 @Module({
 	imports: [
@@ -143,7 +142,6 @@ import { RealtimeOutboxSubscriber } from './subscribers/realtime-outbox.subscrib
 		DrainingMachineEvictionService,
 		DrainingMachineManager,
 		DrainingMachineRecoveryService,
-		RealtimeOutboxSubscriber,
 		SandboxActivityService,
 		SandboxAdmissionService,
 		SandboxArchiveAction,

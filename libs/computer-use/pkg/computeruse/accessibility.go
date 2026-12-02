@@ -15,6 +15,7 @@
 package computeruse
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -30,31 +31,6 @@ const (
 	A11yScopeAll     A11yScope = "all"
 )
 
-type A11yBounds struct {
-	X      int
-	Y      int
-	Width  int
-	Height int
-}
-
-type A11yNode struct {
-	ID          string
-	Role        string
-	Name        string
-	Description string
-	Bounds      A11yBounds
-	States      []string
-	Actions     []string
-	Children    []*A11yNode
-}
-
-type A11yFilter struct {
-	Role      string
-	Name      string
-	NameMatch string
-	States    []string
-}
-
 var (
 	ErrA11yUnavailable    = errors.New(plugin.A11yUnavailableMessage)
 	ErrNoAccessibleRoot   = errors.New(plugin.A11yNoAccessibleRootMessage)
@@ -65,130 +41,62 @@ var (
 )
 
 func parseWireScope(s string) (A11yScope, error) {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "", "focused":
+	switch scope := A11yScope(strings.ToLower(strings.TrimSpace(s))); scope {
+	case "", A11yScopeFocused:
 		return A11yScopeFocused, nil
-	case "pid":
-		return A11yScopePID, nil
-	case "all":
-		return A11yScopeAll, nil
+	case A11yScopePID, A11yScopeAll:
+		return scope, nil
 	default:
 		return "", fmt.Errorf("%w: got %q, expected focused|pid|all", ErrInvalidScope, s)
 	}
 }
 
-func toWireBounds(b A11yBounds) plugin.AccessibilityBounds {
-	return plugin.AccessibilityBounds{
-		X:      b.X,
-		Y:      b.Y,
-		Width:  b.Width,
-		Height: b.Height,
-	}
-}
-
-func toWireNode(n *A11yNode) *plugin.AccessibilityNode {
-	if n == nil {
-		return nil
-	}
-	out := &plugin.AccessibilityNode{
-		ID:          n.ID,
-		Role:        n.Role,
-		Name:        n.Name,
-		Description: n.Description,
-		Bounds:      toWireBounds(n.Bounds),
-		States:      n.States,
-		Actions:     n.Actions,
-	}
-	if len(n.Children) > 0 {
-		out.Children = make([]*plugin.AccessibilityNode, 0, len(n.Children))
-		for _, child := range n.Children {
-			if wc := toWireNode(child); wc != nil {
-				out.Children = append(out.Children, wc)
-			}
-		}
-	}
-	return out
-}
-
-func toWireNodes(ns []*A11yNode) []plugin.AccessibilityNode {
-	out := make([]plugin.AccessibilityNode, 0, len(ns))
-	for _, n := range ns {
-		if wn := toWireNode(n); wn != nil {
-			out = append(out, *wn)
-		}
-	}
-	return out
-}
-
 func (c *ComputerUse) GetAccessibilityTree(req *plugin.GetAccessibilityTreeRequest) (*plugin.AccessibilityTreeResponse, error) {
-	if req == nil {
-		req = &plugin.GetAccessibilityTreeRequest{}
-	}
 	scope, err := parseWireScope(req.Scope)
 	if err != nil {
 		return nil, err
 	}
-	node, truncated, err := c.getAccessibilityTree(scope, req.PID, req.MaxDepth)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	node, truncated, err := c.getAccessibilityTree(ctx, scope, req.PID, req.MaxDepth)
 	if err != nil {
 		return nil, err
 	}
-	resp := &plugin.AccessibilityTreeResponse{Truncated: truncated}
-	if wire := toWireNode(node); wire != nil {
-		resp.Root = *wire
-	}
-	return resp, nil
+	return &plugin.AccessibilityTreeResponse{Root: *node, Truncated: truncated}, nil
 }
 
 func (c *ComputerUse) FindAccessibilityNodes(req *plugin.FindAccessibilityNodesRequest) (*plugin.AccessibilityNodesResponse, error) {
-	if req == nil {
-		req = &plugin.FindAccessibilityNodesRequest{}
-	}
 	scope, err := parseWireScope(req.Scope)
 	if err != nil {
 		return nil, err
 	}
-	filter := A11yFilter{
-		Role:      req.Role,
-		Name:      req.Name,
-		NameMatch: req.NameMatch,
-		States:    req.States,
-	}
-	matches, truncated, err := c.findAccessibilityNodes(scope, req.PID, filter, req.Limit)
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	matches, truncated, err := c.findAccessibilityNodes(ctx, scope, req)
 	if err != nil {
 		return nil, err
 	}
-	return &plugin.AccessibilityNodesResponse{
-		Matches:   toWireNodes(matches),
-		Truncated: truncated,
-	}, nil
+	return &plugin.AccessibilityNodesResponse{Matches: matches, Truncated: truncated}, nil
 }
 
-func (c *ComputerUse) FocusAccessibilityNode(req *plugin.AccessibilityNodeRequest) (*plugin.Empty, error) {
-	if req == nil {
-		return nil, fmt.Errorf("%w: request is required", ErrInvalidRequest)
-	}
-	if err := c.focusAccessibilityNode(req.ID); err != nil {
-		return nil, err
-	}
-	return new(plugin.Empty), nil
+func (c *ComputerUse) FocusAccessibilityNode(req *plugin.AccessibilityNodeRequest) error {
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.focusAccessibilityNode(ctx, req.ID)
 }
 
-func (c *ComputerUse) InvokeAccessibilityNode(req *plugin.AccessibilityInvokeRequest) (*plugin.Empty, error) {
-	if req == nil {
-		return nil, fmt.Errorf("%w: request is required", ErrInvalidRequest)
-	}
-	if err := c.invokeAccessibilityNode(req.ID, req.Action); err != nil {
-		return nil, err
-	}
-	return new(plugin.Empty), nil
+func (c *ComputerUse) InvokeAccessibilityNode(req *plugin.AccessibilityInvokeRequest) error {
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.invokeAccessibilityNode(ctx, req.ID, req.Action)
 }
 
-func (c *ComputerUse) SetAccessibilityNodeValue(req *plugin.AccessibilitySetValueRequest) (*plugin.Empty, error) {
-	if req == nil {
-		return nil, fmt.Errorf("%w: request is required", ErrInvalidRequest)
-	}
-	if err := c.setAccessibilityNodeValue(req.ID, req.Value); err != nil {
-		return nil, err
-	}
-	return new(plugin.Empty), nil
+func (c *ComputerUse) SetAccessibilityNodeValue(req *plugin.AccessibilitySetValueRequest) error {
+	ctx, cancel := a11yRequestContext()
+	defer cancel()
+	return c.setAccessibilityNodeValue(ctx, req.ID, req.Value)
+}
+
+func a11yRequestContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), a11yCallTimeout)
 }

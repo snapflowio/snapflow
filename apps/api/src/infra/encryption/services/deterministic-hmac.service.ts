@@ -8,13 +8,13 @@
  */
 
 import { createHmac } from 'node:crypto';
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { DETERMINISTIC_HMAC_DOMAIN } from '../constants/encryption.constants';
 import { KEYRINGS, type Keyrings } from '../providers/vault-keyrings.provider';
 import { keyringBuffers } from '../utils/keyring.util';
 
 @Injectable()
-export class DeterministicHmacService implements OnModuleDestroy {
+export class DeterministicHmacService implements OnApplicationShutdown {
 	private readonly currentKeyId: string;
 	private readonly keys: Map<string, Buffer>;
 
@@ -28,9 +28,10 @@ export class DeterministicHmacService implements OnModuleDestroy {
 	}
 
 	deriveCandidates(domain: string, subject: string): readonly string[] {
-		return [...this.keys.keys()].map((keyId) =>
-			this.deriveWithKey(keyId, domain, subject)
-		);
+		return [
+			this.currentKeyId,
+			...[...this.keys.keys()].filter((keyId) => keyId !== this.currentKeyId),
+		].map((keyId) => this.deriveWithKey(keyId, domain, subject));
 	}
 
 	private deriveWithKey(
@@ -57,7 +58,7 @@ export class DeterministicHmacService implements OnModuleDestroy {
 		}
 	}
 
-	onModuleDestroy(): void {
+	onApplicationShutdown(): void {
 		for (const key of this.keys.values()) key.fill(0);
 		this.keys.clear();
 	}

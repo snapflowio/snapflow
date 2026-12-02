@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -29,7 +30,13 @@ export class EdgeReachabilityService {
 		const edges = await manager.find(
 			Edge,
 			{ status: { $in: [EDGE_STATUS.ACTIVE, EDGE_STATUS.DRAINING] } },
-			{ limit: EDGE_REACHABILITY.batchSize, orderBy: { id: 'asc' } }
+			{
+				limit: EDGE_REACHABILITY.batchSize,
+				orderBy: {
+					reachabilityConfirmedAt: QueryOrder.ASC_NULLS_FIRST,
+					id: QueryOrder.ASC,
+				},
+			}
 		);
 		if (edges.length === 0) return;
 		const httpsPort =

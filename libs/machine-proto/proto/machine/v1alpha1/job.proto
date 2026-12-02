@@ -16,132 +16,151 @@ syntax = "proto3";
 
 package machine.v1alpha1;
 
+import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "machine/v1alpha1/rules.proto";
 
 option go_package = "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1;machinev1alpha1";
 
 message Registry {
-  string          url      = 1;
+  string          url      = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   optional string username = 2;
   optional string password = 3;
   optional string project  = 4;
 }
 
 message VolumeBackupObject {
-  string artifact_id  = 1;
-  string download_url = 2;
-  string data_key     = 3;
+  string artifact_id  = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  string download_url = 2 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
+  string data_key     = 3 [(buf.validate.field).string.(machine.v1alpha1.data_key) = true];
 }
 
 message RestoreVolumeBackup {
-  VolumeBackupObject          manifest                   = 1;
+  option (buf.validate.message).cel = {
+    id: "restore_volume_backup.unique_packs"
+    message: "packs must not repeat an artifactId"
+    expression: "this.packs.map(pack, pack.artifact_id).unique()"
+  };
+
+  VolumeBackupObject          manifest                   = 1 [(buf.validate.field).required = true];
   repeated VolumeBackupObject packs                      = 2;
-  int64                       expected_volume_size_bytes = 3;
+  int64                       expected_volume_size_bytes = 3 [(buf.validate.field).int64.gte = 1];
 }
 
 message VolumeAttachment {
-  string                       volume_id     = 1;
-  string                       name          = 2;
-  uint32                       size_gi_b     = 3;
-  string                       filesystem    = 4;
-  string                       mount_path    = 5;
+  string                       volume_id     = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  string                       name          = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  uint32                       size_gi_b     = 3 [(buf.validate.field).uint32.gte = 1];
+  string                       filesystem    = 4 [(buf.validate.field).string.in = "ext4"];
+  string                       mount_path    = 5 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   optional string              subpath       = 6;
   bool                         read_only     = 7;
-  uint32                       generation    = 8;
-  string                       fencing_token = 9;
+  uint32                       generation    = 8 [(buf.validate.field).uint32.gte = 1];
+  string                       fencing_token = 9 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
   optional RestoreVolumeBackup restore       = 10;
 }
 
 message SnapshotSandboxPayload {
-  string   reference             = 1;
-  Registry registry              = 2;
-  uint32   assignment_generation = 3;
+  string   reference             = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  Registry registry              = 2 [(buf.validate.field).required = true];
+  uint32   assignment_generation = 3 [(buf.validate.field).uint32.gte = 1];
 }
 
 message ObjectStorageUpload {
-  string                    endpoint          = 1;
-  string                    region            = 2;
-  string                    bucket            = 3;
-  string                    key               = 4;
+  string                    endpoint          = 1 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
+  string                    region            = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                    bucket            = 3 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                    key               = 4 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   string                    content_type      = 5;
-  string                    access_key_id     = 6;
-  string                    secret_access_key = 7;
-  string                    session_token     = 8;
-  google.protobuf.Timestamp expires_at        = 9;
+  string                    access_key_id     = 6 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                    secret_access_key = 7 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                    session_token     = 8 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  google.protobuf.Timestamp expires_at        = 9 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).timestamp.gt_now = true
+  ];
 }
 
 message VolumeBackupRequest {
   reserved 3;
   reserved "pack_upload_url";
-  string                      volume_id             = 1;
-  string                      artifact_id           = 2;
-  ObjectStorageUpload         pack_upload           = 10;
-  string                      manifest_upload_url   = 4;
-  string                      data_key              = 5;
-  uint32                      attachment_generation = 6;
-  string                      fencing_token         = 7;
-  uint32                      backup_generation     = 8;
+  string                      volume_id             = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  string                      artifact_id           = 2 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  ObjectStorageUpload         pack_upload           = 10 [(buf.validate.field).required = true];
+  string                      manifest_upload_url   = 4 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
+  string                      data_key              = 5 [(buf.validate.field).string.(machine.v1alpha1.data_key) = true];
+  uint32                      attachment_generation = 6 [(buf.validate.field).uint32.gte = 1];
+  string                      fencing_token         = 7 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  uint32                      backup_generation     = 8 [(buf.validate.field).uint32.gte = 1];
   optional VolumeBackupObject base                  = 9;
 }
 
 message BackupVolumesPayload {
-  repeated VolumeBackupRequest volume_backups        = 1;
-  uint32                       assignment_generation = 2;
+  repeated VolumeBackupRequest volume_backups        = 1 [(buf.validate.field).repeated.min_items = 1];
+  uint32                       assignment_generation = 2 [(buf.validate.field).uint32.gte = 1];
 }
 
 message CreateBackupPayload {
-  Registry                     registry              = 1;
-  string                       snapshot              = 2;
+  Registry                     registry              = 1 [(buf.validate.field).required = true];
+  string                       snapshot              = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   repeated VolumeBackupRequest volume_backups        = 3;
-  uint32                       assignment_generation = 4;
+  uint32                       assignment_generation = 4 [(buf.validate.field).uint32.gte = 1];
 }
 
 message TemplatePreparation {
-  int32           cpu_quota     = 1;
-  int32           memory_quota  = 2;
-  int32           storage_quota = 3;
-  repeated string capabilities  = 4;
+  int32           cpu_quota     = 1 [(buf.validate.field).int32.gte = 1];
+  int32           memory_quota  = 2 [(buf.validate.field).int32.gte = 1];
+  int32           storage_quota = 3 [(buf.validate.field).int32.gte = 1];
+  repeated string capabilities  = 4 [(buf.validate.field).repeated.items.string = {
+    in: ["developer_tools", "desktop"]
+  }];
 }
 
 message BuildContext {
-  string hash         = 1;
-  string download_url = 2;
+  string hash         = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string download_url = 2 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
 }
 
 message BuildSnapshotPayload {
+  option (buf.validate.message).cel = {
+    id: "build_snapshot_payload.internal_registry"
+    message: "registry is required when pushing to the internal registry"
+    expression: "!this.push_to_internal_registry || has(this.registry)"
+  };
+
   repeated BuildContext contexts                  = 1;
-  string                dockerfile                = 2;
-  string                owner_id                  = 3;
+  string                dockerfile                = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  string                owner_id                  = 3 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   bool                  push_to_internal_registry = 4;
   optional Registry     registry                  = 5;
-  string                snapshot                  = 6;
+  string                snapshot                  = 6 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   repeated Registry     source_registries         = 7;
-  string                build_log_upload_url      = 8;
-  Registry              cache_registry            = 9;
+  string                build_log_upload_url      = 8 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
+  Registry              cache_registry            = 9 [(buf.validate.field).ignore = IGNORE_ALWAYS];
 }
 
 message PublishSnapshotPayload {
-  string            source_ref           = 1;
+  string            source_ref           = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
   optional Registry source_registry      = 2;
-  string            destination_ref      = 3;
-  Registry          destination_registry = 4;
+  string            destination_ref      = 3 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  Registry          destination_registry = 4 [(buf.validate.field).required = true];
 }
 
 message InspectSnapshotPayload {
   optional Registry registry = 1;
-  string            snapshot = 2;
+  string            snapshot = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
 }
 
 message ResizeVolumePayload {
-  uint32 target_size_gi_b = 1;
+  uint32 target_size_gi_b = 1 [(buf.validate.field).uint32.gte = 1];
 }
 
 message RestoreVolumePayload {
-  string              name              = 1;
-  uint32              size_gi_b         = 2;
-  string              filesystem        = 3;
-  uint32              backup_generation = 4;
-  RestoreVolumeBackup backup            = 5;
+  string              name              = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  uint32              size_gi_b         = 2 [(buf.validate.field).uint32.gte = 1];
+  string              filesystem        = 3 [(buf.validate.field).string.in = "ext4"];
+  uint32              backup_generation = 4 [(buf.validate.field).uint32.gte = 1];
+  RestoreVolumeBackup backup            = 5 [(buf.validate.field).required = true];
 }
 
 message PreparedTemplate {
@@ -213,22 +232,22 @@ enum BenchmarkProfile {
 }
 
 message BenchmarkShape {
-  uint32 cpu        = 1;
-  uint32 memory_gib = 2;
-  uint32 disk_gib   = 3;
+  uint32 cpu        = 1 [(buf.validate.field).uint32.gte = 1];
+  uint32 memory_gib = 2 [(buf.validate.field).uint32.gte = 1];
+  uint32 disk_gib   = 3 [(buf.validate.field).uint32.gte = 1];
   uint32 gpu        = 4;
 }
 
 message BenchmarkMachinePayload {
-  string                    benchmark_id    = 1;
-  string                    nonce           = 2;
-  uint32                    suite_version   = 3;
+  string                    benchmark_id    = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  string                    nonce           = 2 [(buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true];
+  uint32                    suite_version   = 3 [(buf.validate.field).uint32.gte = 1];
   BenchmarkProfile          profile         = 4;
-  BenchmarkShape            shape           = 5;
-  string                    speedtest_url   = 6;
-  string                    speedtest_token = 7;
-  google.protobuf.Timestamp issued_at       = 8;
-  google.protobuf.Timestamp expires_at      = 9;
+  BenchmarkShape            shape           = 5 [(buf.validate.field).required = true];
+  string                    speedtest_url   = 6 [(buf.validate.field).string.(machine.v1alpha1.http_url) = true];
+  string                    speedtest_token = 7 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  google.protobuf.Timestamp issued_at       = 8 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp expires_at      = 9 [(buf.validate.field).required = true];
 }
 
 message FingerprintComponent {

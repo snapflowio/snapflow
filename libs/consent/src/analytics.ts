@@ -32,6 +32,7 @@ export interface AnalyticsConfig {
 }
 
 let client: PostHog | undefined;
+let pendingSync: Promise<void> = Promise.resolve();
 
 async function startAnalytics(config: AnalyticsConfig): Promise<PostHog> {
 	const { posthog } = await import('posthog-js/dist/module.no-external.js');
@@ -50,6 +51,8 @@ async function startAnalytics(config: AnalyticsConfig): Promise<PostHog> {
 		disable_surveys: true,
 		disable_external_dependency_loading: true,
 		cross_subdomain_cookie: false,
+		opt_out_capturing_by_default: true,
+		opt_out_persistence_by_default: true,
 	});
 	return posthog;
 }
@@ -70,21 +73,27 @@ async function clearAnalyticsStorage(): Promise<void> {
 	}
 }
 
-export async function syncAnalytics(
+async function applyAnalytics(
 	config: AnalyticsConfig,
 	consent: ConsentState | undefined
 ): Promise<void> {
 	if (consent?.analytics) {
-		if (client) {
-			client.opt_in_capturing();
-			return;
-		}
-		client = await startAnalytics(config);
+		client ??= await startAnalytics(config);
+		client.opt_in_capturing({ captureEventName: false });
 		return;
 	}
 	if (client) {
-		client.opt_out_capturing();
 		client.reset();
+		client.opt_out_capturing();
 	}
 	await clearAnalyticsStorage();
+}
+
+export function syncAnalytics(
+	config: AnalyticsConfig,
+	consent: ConsentState | undefined
+): Promise<void> {
+	const apply = () => applyAnalytics(config, consent);
+	pendingSync = pendingSync.then(apply, apply);
+	return pendingSync;
 }

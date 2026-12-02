@@ -57,6 +57,7 @@ interface ChipTimePickerProps {
 	fullWidth?: boolean;
 	class?: ClassValue;
 	ref?: HTMLInputElement | null;
+	'aria-label'?: string;
 }
 
 let {
@@ -68,6 +69,7 @@ let {
 	fullWidth,
 	class: className,
 	ref = $bindable(null),
+	'aria-label': ariaLabel,
 }: ChipTimePickerProps = $props();
 
 let text = $derived(formatTimeLabel(value));
@@ -109,7 +111,7 @@ function handleKeyDown(
 	onkeydown={handleKeyDown}
 	{placeholder}
 	{disabled}
-	aria-label="Time"
+	aria-label={ariaLabel}
 	autocomplete="off"
 	spellcheck={false}
 	class={[fullWidth ? 'w-full' : 'w-22', className]}

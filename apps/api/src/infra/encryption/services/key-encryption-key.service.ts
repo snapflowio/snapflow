@@ -13,7 +13,7 @@ import {
 	randomBytes,
 	timingSafeEqual,
 } from 'node:crypto';
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import {
 	ENCRYPTION_ALGORITHM,
 	ENCRYPTION_ENCODING,
@@ -28,7 +28,7 @@ import { wrappedKeyContextBytes } from '../utils/encryption-context.util';
 import { keyringBuffers } from '../utils/keyring.util';
 
 @Injectable()
-export class KeyEncryptionKeyService implements OnModuleDestroy {
+export class KeyEncryptionKeyService implements OnApplicationShutdown {
 	private readonly currentId: string;
 	private readonly keys: Map<string, Buffer>;
 
@@ -81,7 +81,7 @@ export class KeyEncryptionKeyService implements OnModuleDestroy {
 		}
 	}
 
-	onModuleDestroy(): void {
+	onApplicationShutdown(): void {
 		for (const key of this.keys.values()) key.fill(0);
 		this.keys.clear();
 	}

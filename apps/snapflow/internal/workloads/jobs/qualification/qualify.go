@@ -13,9 +13,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
+	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -142,12 +142,8 @@ func sign(cfg Config, request Request, checks []checkResult, metrics map[string]
 }
 
 func validSHA256Digest(value string) bool {
-	encoded, found := strings.CutPrefix(value, digestPrefix)
-	if !found || len(encoded) != sha256.Size*2 {
-		return false
-	}
-	decoded, err := hex.DecodeString(encoded)
-	return err == nil && len(decoded) == sha256.Size
+	parsed, err := digest.Parse(value)
+	return err == nil && parsed.Algorithm() == digest.SHA256
 }
 
 func checkReason(err error) string {

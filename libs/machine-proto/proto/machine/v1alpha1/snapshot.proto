@@ -16,12 +16,14 @@ syntax = "proto3";
 
 package machine.v1alpha1;
 
+import "buf/validate/validate.proto";
 import "machine/v1alpha1/job.proto";
+import "machine/v1alpha1/rules.proto";
 
 option go_package = "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1;machinev1alpha1";
 
 message SnapshotRegistrySource {
-  optional string registry_id = 1;
+  optional string registry_id = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
 }
 
 message SnapshotLocalSource {}
@@ -33,9 +35,10 @@ enum SnapshotRetention {
 }
 
 message DesiredSnapshot {
-  string ref = 1;
-  optional string digest = 2;
+  string ref = 1 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
+  optional string digest = 2 [(buf.validate.field).string.pattern = "^sha256:[a-f0-9]{64}$"];
   oneof source {
+    option (buf.validate.oneof).required = true;
     SnapshotRegistrySource registry = 3;
     SnapshotLocalSource    local    = 4;
   }
@@ -65,6 +68,6 @@ message MachineSnapshotInventory {
 }
 
 message SnapshotRegistryCredentials {
-  string   registry_id = 1;
-  Registry registry    = 2;
+  string   registry_id = 1 [(buf.validate.field).string.(machine.v1alpha1.any_uuid) = true];
+  Registry registry    = 2 [(buf.validate.field).required = true];
 }

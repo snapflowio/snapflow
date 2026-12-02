@@ -16,15 +16,18 @@ import {
 	SnapshotSandboxPayloadSchema,
 	SnapshotSandboxResultSchema,
 } from '@snapflow/machine-proto';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { JobProjector } from '../../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../../machine-job/entities/job.entity';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import type {
 	JobProjection,
 	JobTypeProjector,
 } from '../../../machine-job/types/job-projection.types';
+import { BYTES_PER_GIBIBYTE } from '../../../marketplace/constants/pricing.constants';
 import { SNAPSHOT_CAPTURE } from '../../../snapshot/constants/snapshot-capture.constants';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
@@ -42,14 +45,16 @@ import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
 
 function capturedSnapshotOutcome(
 	job: Job,
-	reference: string
+	snapshot: Pick<Snapshot, 'ref' | 'disk'>
 ): Partial<Snapshot> {
 	if (job.status === JobStatus.COMPLETED && job.resultMetadata) {
 		const result = fromJsonString(
 			SnapshotSandboxResultSchema,
 			job.resultMetadata
 		);
-		if (result.ref === reference) return capturedSnapshotCompletion(result);
+		if (result.ref === snapshot.ref) {
+			return capturedSnapshotCompletion(result, snapshot);
+		}
 	}
 	return {
 		state: SnapshotState.ERROR,
@@ -59,15 +64,26 @@ function capturedSnapshotOutcome(
 	};
 }
 
-function backupSize(job: Job): Pick<Sandbox, 'backupSizeBytes'> | null {
+function maximumBackupBytes(sandbox: Pick<Sandbox, 'disk' | 'mem'>): bigint {
+	return BigInt(sandbox.disk + sandbox.mem) * BYTES_PER_GIBIBYTE;
+}
+
+function backupSize(
+	job: Job,
+	sandbox: Pick<Sandbox, 'disk' | 'mem'>
+): Pick<Sandbox, 'backupSizeBytes'> | null {
 	if (!job.resultMetadata) return null;
 	const { backupSizeBytes } = fromJsonString(
 		CreateBackupResultSchema,
 		job.resultMetadata
 	);
-	return backupSizeBytes > 0n
-		? { backupSizeBytes: backupSizeBytes.toString() }
-		: null;
+	if (backupSizeBytes <= 0n) return null;
+	return {
+		backupSizeBytes: minBigInt(
+			backupSizeBytes,
+			maximumBackupBytes(sandbox)
+		).toString(),
+	};
 }
 
 @JobProjector()
@@ -103,9 +119,15 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 	}
 
 	async projectBackup(job: Job): Promise<void> {
-		const sandbox = await this.findSandbox(job);
-		if (!sandbox || !job.payload) return;
+		if (!job.payload) return;
 		const payload = fromJsonString(CreateBackupPayloadSchema, job.payload);
+		await this.volumeBackupService.applyJobCompletion(
+			job,
+			payload.volumeBackups,
+			completedVolumeBackupResults(job, CreateBackupResultSchema)
+		);
+		const sandbox = await this.findSandbox(job);
+		if (!sandbox) return;
 		const jobSnapshot = payload.snapshot;
 		if (!jobSnapshot) {
 			throw new Error(`CREATE_BACKUP job ${job.id} has no snapshot payload`);
@@ -117,12 +139,6 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			);
 			return;
 		}
-
-		await this.volumeBackupService.applyJobCompletion(
-			job,
-			payload.volumeBackups,
-			completedVolumeBackupResults(job, CreateBackupResultSchema)
-		);
 
 		if (job.status !== JobStatus.COMPLETED) {
 			await this.applyBackupFailure(job, sandbox);
@@ -136,7 +152,7 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 				BackupState.COMPLETED,
 				sandbox.backupSnapshot ? undefined : jobSnapshot
 			),
-			...backupSize(job),
+			...backupSize(job, sandbox),
 		});
 	}
 
@@ -156,6 +172,8 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			errorReason,
 			recoverable && (isArchiveFlow || isOnDrainingMachine)
 		);
+		updateData.backupErrorCode =
+			job.executionResult?.errorCode ?? JobErrorCode.UNKNOWN;
 		if (
 			isOnDrainingMachine &&
 			recoverable &&
@@ -212,8 +230,7 @@ export class SandboxArtifactJobProjector implements JobTypeProjector {
 			return;
 		}
 		await this.snapshotRepository.update(snapshot.id, {
-			entity: snapshot,
-			updateData: capturedSnapshotOutcome(job, reference),
+			updateData: capturedSnapshotOutcome(job, snapshot),
 		});
 	}
 

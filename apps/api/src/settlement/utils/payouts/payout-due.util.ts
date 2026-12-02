@@ -8,9 +8,9 @@
  */
 
 import { platformFeeBetween } from '@snapflow/contracts';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import { VoucherLimit } from '../../enums/voucher-limit.enum';
-import { maxBigInt } from '../escrow/escrow-amount.util';
 
 export interface PayoutCandidate {
 	withdrawableMicroUsd: bigint;

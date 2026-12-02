@@ -8,12 +8,14 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TransactionCommitHooks } from '../subscribers/transaction-commit-hooks.subscriber';
 
 @Injectable()
 export class CommittedEventPublisher {
+	private readonly logger = new Logger(CommittedEventPublisher.name);
+
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly commitHooks: TransactionCommitHooks,
@@ -22,7 +24,11 @@ export class CommittedEventPublisher {
 
 	publish(event: string, payload: object): void {
 		this.commitHooks.runAfterCommit(this.entityManager, () => {
-			this.eventEmitter.emit(event, payload);
+			this.eventEmitter
+				.emitAsync(event, payload)
+				.catch((error: unknown) =>
+					this.logger.error(`Handling committed event ${event} failed`, error)
+				);
 		});
 	}
 }

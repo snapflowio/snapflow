@@ -26,6 +26,7 @@ import { RUNTIME, Runtime } from './runtime.js';
 const HTTP_PROTOCOL_PATTERN = /^http/;
 const BINARY_TYPE = 'arraybuffer';
 const DEFAULT_ERROR_MESSAGE = 'WebSocket connection error';
+const WEB_SOCKET_PING_INTERVAL_MILLISECONDS = 30_000;
 
 export const WEB_SOCKET_NORMAL_CLOSURE = 1000;
 export const WEB_SOCKET_TIMEOUT_CLOSURE = 4008;
@@ -55,11 +56,33 @@ export function createSandboxWebSocket(
 	url: string,
 	headers: Readonly<Record<string, string>>
 ): WebSocket {
-	const ws = canSetWebSocketHeaders()
-		? new WebSocket(url, { headers })
-		: new WebSocket(url, accessTokenProtocols(headers));
+	if (!canSetWebSocketHeaders()) {
+		const ws = new WebSocket(url, accessTokenProtocols(headers));
+		ws.binaryType = BINARY_TYPE;
+		return ws;
+	}
+	const ws = new WebSocket(url, { headers });
 	ws.binaryType = BINARY_TYPE;
+	ws.once('open', () => keepAlive(ws));
 	return ws;
+}
+
+function keepAlive(ws: WebSocket): void {
+	let alive = true;
+	const markAlive = () => {
+		alive = true;
+	};
+	const heartbeat = globalThis.setInterval(() => {
+		if (!alive) {
+			ws.terminate();
+			return;
+		}
+		alive = false;
+		ws.ping();
+	}, WEB_SOCKET_PING_INTERVAL_MILLISECONDS);
+	ws.on('pong', markAlive);
+	ws.on('message', markAlive);
+	ws.once('close', () => globalThis.clearInterval(heartbeat));
 }
 
 function canSetWebSocketHeaders(): boolean {

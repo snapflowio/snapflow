@@ -198,13 +198,20 @@ func (service *Service) validateDocument(
 	if accepted.markupBps, err = decodeMarkup(document.PlatformMarkupBps); err != nil {
 		return acceptedDocument{}, err
 	}
-	if accepted.credited, err = decodeAmount("credited amount", document.CreditedAmount); err != nil {
+	if accepted.credited, err = availableEarnings(document.Earnings); err != nil {
 		return acceptedDocument{}, err
 	}
 	if _, err := decodeAmount("payout minimum", document.PayoutMinimumMicroUsd); err != nil {
 		return acceptedDocument{}, err
 	}
 	return accepted, nil
+}
+
+func availableEarnings(earnings *apiclient.MachineHostEarnings) (*big.Int, error) {
+	if earnings == nil {
+		return new(big.Int), nil
+	}
+	return decodeAmount("available earnings", earnings.AvailableAmount)
 }
 
 func sameChannel(stored, listed apiclient.MachineSettlementChannel) bool {

@@ -10,6 +10,7 @@
 import * as z from 'zod';
 import type { ApiKeyListItem } from '#lib/api/organizations/api-keys.ts';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
+import { matchesSearch } from '#lib/utils/text.ts';
 
 export const apiKeysSearchSchema = z.object({
 	search: z.string().catch(''),
@@ -17,11 +18,7 @@ export const apiKeysSearchSchema = z.object({
 });
 
 export function matchesApiKey(apiKey: ApiKeyListItem, search: string): boolean {
-	return (
-		!search ||
-		(apiKey.name?.toLowerCase().includes(search) ?? false) ||
-		(apiKey.start?.toLowerCase().includes(search) ?? false)
-	);
+	return matchesSearch(search, [apiKey.name, apiKey.start]);
 }
 
 export function deleteApiKeyCopy(

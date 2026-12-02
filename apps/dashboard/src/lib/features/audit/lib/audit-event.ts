@@ -8,6 +8,7 @@
  */
 
 import type { AuditLog } from '@snapflow/api-client';
+import { matchesSearch, sentenceCase } from '#lib/utils/text.ts';
 
 const CLIENT_ERROR_STATUS = 400;
 const WORD_SEPARATOR = /_/g;
@@ -21,7 +22,6 @@ const ACTOR_TYPE = {
 	HUMAN: 'human',
 	MACHINE: 'machine',
 	EDGE: 'edge',
-	HEALTH_CHECK: 'health_check',
 	SYSTEM: 'system',
 } as const;
 
@@ -141,11 +141,6 @@ export const AUDIT_VIA_LABEL: Record<AuditVia, string> = {
 	system: 'System',
 };
 
-function sentenceCase(value: string): string {
-	const words = value.replace(WORD_SEPARATOR, ' ');
-	return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export function auditUnknownLabel(value: unknown): string | undefined {
 	if (typeof value === 'string') return value;
 	if (value && typeof value === 'object') {
@@ -217,15 +212,14 @@ export function auditActorIds(event: AuditLog): string[] {
 }
 
 export function matchesAuditSearch(event: AuditLog, search: string): boolean {
-	return (
-		!search ||
-		event.action.toLowerCase().includes(search) ||
-		auditActionLabel(event).toLowerCase().includes(search) ||
-		(event.actorEmail?.toLowerCase().includes(search) ?? false) ||
-		(event.actorDisplayName?.toLowerCase().includes(search) ?? false) ||
-		(event.actorId?.toLowerCase().includes(search) ?? false) ||
-		(event.targetType?.toLowerCase().includes(search) ?? false) ||
-		(event.targetId?.toLowerCase().includes(search) ?? false) ||
-		(event.errorMessage?.toLowerCase().includes(search) ?? false)
-	);
+	return matchesSearch(search, [
+		event.action,
+		auditActionLabel(event),
+		event.actorEmail,
+		event.actorDisplayName,
+		event.actorId,
+		event.targetType,
+		event.targetId,
+		event.errorMessage,
+	]);
 }

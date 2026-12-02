@@ -37,9 +37,11 @@ import { WebhookEndpointsPage } from '#lib/features/webhooks/state/webhook-endpo
 import { resolve } from '$app/paths';
 
 const page = new WebhookEndpointsPage();
+let settingsPage = $state<SettingsPage>();
 </script>
 
 <SettingsPage
+	bind:this={settingsPage}
 	title="Webhooks"
 	search={page.allEndpoints.length > 0
 		? {
@@ -92,7 +94,7 @@ const page = new WebhookEndpointsPage();
 	{:else if page.endpoints.length === 0}
 		<EmptyState icon={Search} title={`No results for “${page.query}”`}>
 			{#snippet actions()}
-				<Chip variant="secondary" onclick={() => (page.search.value = '')}>
+				<Chip variant="secondary" onclick={() => settingsPage?.clearSearch()}>
 					Clear search
 				</Chip>
 			{/snippet}

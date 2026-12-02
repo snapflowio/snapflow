@@ -7,22 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, QueryOrder, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	Injectable,
+	Logger,
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
-import { AbuseHostnameKind } from '../../abuse/constants/abuse-report.constants';
-import { recordAbuseHostnames } from '../../abuse/queries/abuse-hostname.query';
 import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-code.enum';
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
-import { ID_OR_NAME_MATCH_LIMIT } from '../../common/constants/query.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { registrableDomain } from '../../common/utils/registrable-domain.util';
 import { addDays } from '../../common/utils/time.util';
@@ -35,25 +34,32 @@ import {
 import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
-import { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
-import { SandboxNotFoundException } from '../../sandbox/exceptions/sandbox-not-found.exception';
-import { CUSTOM_DOMAIN_VERIFICATION_DAYS } from '../constants/custom-domain.constants';
+import { Organization } from '../../organization/entities/organization.entity';
+import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
+import {
+	CUSTOM_DOMAIN_LIMITS,
+	CUSTOM_DOMAIN_OWNERSHIP_DAYS,
+} from '../constants/custom-domain.constants';
 import type {
 	CreateCustomDomainDto,
 	CustomDomainDto,
 	CustomDomainPageDto,
 } from '../dto/custom-domain.dto';
 import { CustomDomainErrorCode } from '../enums/custom-domain-error-code.enum';
-import { normalizeCustomDomain } from '../utils/custom-domain.util';
+import {
+	normalizeCustomDomain,
+	ownershipRecord,
+} from '../utils/custom-domain.util';
 
 @Injectable()
 export class CustomDomainService {
+	private readonly logger = new Logger(CustomDomainService.name);
 	private readonly reservedDomains: string[];
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly zone: CloudflareZoneService,
+		private readonly sandboxes: SandboxService,
 		config: TypedConfigService
 	) {
 		const snapflowSites = [
@@ -87,10 +93,11 @@ export class CustomDomainService {
 		]);
 		try {
 			const persist = async (entityManager: EntityManager) => {
-				const sandbox = await this.findSandbox(
-					entityManager,
+				const sandbox = await this.sandboxes.findOneByIdOrName(
 					sandboxId,
-					organizationId
+					organizationId,
+					false,
+					entityManager
 				);
 				const exposure = await entityManager.findOne(Exposure, {
 					id: exposureId,
@@ -106,14 +113,17 @@ export class CustomDomainService {
 							`HTTP exposure ${exposureId} was not found on this sandbox. Expose an HTTP port on the sandbox first, then attach the domain to it.`
 						)
 					);
+				await this.assertWithinLimits(entityManager, organizationId);
 				const now = await databaseNow(entityManager);
 				const domain = entityManager.create(CustomDomain, {
-					id: v4(),
+					id: randomUUID(),
 					organizationId,
 					sandboxId: sandbox.id,
 					exposureId: exposure.id,
 					hostname,
 					state: CUSTOM_DOMAIN_STATE.PENDING,
+					ownershipToken: randomUUID(),
+					ownershipVerifiedAt: null,
 					desiredGeneration: 1,
 					observedGeneration: 0,
 					providerId: null,
@@ -122,7 +132,7 @@ export class CustomDomainService {
 					originHostname: exposure.originHostname,
 					verificationRecords: [],
 					activatedAt: null,
-					verificationExpiresAt: addDays(now, CUSTOM_DOMAIN_VERIFICATION_DAYS),
+					verificationExpiresAt: addDays(now, CUSTOM_DOMAIN_OWNERSHIP_DAYS),
 					lastSynchronizedAt: null,
 					deletionRequestedAt: null,
 					lastError: null,
@@ -131,15 +141,6 @@ export class CustomDomainService {
 				});
 				entityManager.persist(domain);
 				await entityManager.flush();
-				await recordAbuseHostnames(entityManager, [
-					{
-						hostname,
-						kind: AbuseHostnameKind.CUSTOM_DOMAIN,
-						sandboxId: sandbox.id,
-						organizationId,
-						exposureId: exposure.id,
-					},
-				]);
 				return domain;
 			};
 			const domain = await (manager
@@ -153,11 +154,45 @@ export class CustomDomainService {
 				throw new ConflictException(
 					apiError(
 						CustomDomainErrorCode.ALREADY_RESERVED,
-						'This custom domain is already in use. Remove it from the other sandbox first or choose another hostname.'
+						'This organization already added this custom domain. Remove it from the other sandbox first or choose another hostname.'
 					)
 				);
 			}
 			throw error;
+		}
+	}
+
+	private async assertWithinLimits(
+		manager: EntityManager,
+		organizationId: string
+	): Promise<void> {
+		await manager.findOneOrFail(
+			Organization,
+			{ id: organizationId },
+			{ fields: ['id'], lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		const [total, unverified] = await Promise.all([
+			manager.count(CustomDomain, { organizationId }),
+			manager.count(CustomDomain, {
+				organizationId,
+				ownershipVerifiedAt: null,
+			}),
+		]);
+		if (total >= CUSTOM_DOMAIN_LIMITS.perOrganization) {
+			throw new ConflictException(
+				apiError(
+					CustomDomainErrorCode.LIMIT_REACHED,
+					`An organization can have at most ${CUSTOM_DOMAIN_LIMITS.perOrganization} custom domains. Remove unused domains first.`
+				)
+			);
+		}
+		if (unverified >= CUSTOM_DOMAIN_LIMITS.unverifiedPerOrganization) {
+			throw new ConflictException(
+				apiError(
+					CustomDomainErrorCode.LIMIT_REACHED,
+					`An organization can have at most ${CUSTOM_DOMAIN_LIMITS.unverifiedPerOrganization} custom domains awaiting ownership verification. Publish their TXT records or remove them first.`
+				)
+			);
 		}
 	}
 
@@ -168,9 +203,8 @@ export class CustomDomainService {
 		limit: number,
 		cursor?: string
 	): Promise<CustomDomainPageDto> {
-		const cnameTarget = await this.requireConfiguration();
-		const sandbox = await this.findSandbox(
-			this.entityManager,
+		const cnameTarget = await this.reachableCnameTarget();
+		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId
 		);
@@ -192,8 +226,7 @@ export class CustomDomainService {
 		exposureId: string,
 		domainId: string
 	): Promise<void> {
-		const sandbox = await this.findSandbox(
-			this.entityManager,
+		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId
 		);
@@ -226,31 +259,6 @@ export class CustomDomainService {
 		);
 	}
 
-	private async findSandbox(
-		manager: EntityManager,
-		sandboxIdOrName: string,
-		organizationId: string
-	): Promise<Sandbox> {
-		const criteria = {
-			organizationId,
-			state: { $ne: SandboxState.DESTROYED },
-		};
-		const matches = await manager.find(
-			Sandbox,
-			{
-				...criteria,
-				$or: [{ id: sandboxIdOrName }, { name: sandboxIdOrName }],
-			},
-			{ limit: ID_OR_NAME_MATCH_LIMIT }
-		);
-		const sandbox =
-			matches.find(({ id }) => id === sandboxIdOrName) ??
-			matches.find(({ name }) => name === sandboxIdOrName) ??
-			null;
-		if (!sandbox) throw new SandboxNotFoundException(sandboxIdOrName);
-		return sandbox;
-	}
-
 	private requireConfiguration(): Promise<string> {
 		if (!this.zone.isConfigured()) {
 			throw new ServiceUnavailableException(
@@ -263,7 +271,22 @@ export class CustomDomainService {
 		return this.zone.customHostnameTarget();
 	}
 
-	private toDto(domain: CustomDomain, cnameTarget: string): CustomDomainDto {
+	private async reachableCnameTarget(): Promise<string | null> {
+		if (!this.zone.isConfigured()) return null;
+		try {
+			return await this.zone.customHostnameTarget();
+		} catch (error) {
+			this.logger.warn(
+				`Listing custom domains without their CNAME target: ${errorMessage(error)}`
+			);
+			return null;
+		}
+	}
+
+	private toDto(
+		domain: CustomDomain,
+		cnameTarget: string | null
+	): CustomDomainDto {
 		return {
 			id: domain.id,
 			exposureId: domain.exposureId,
@@ -274,7 +297,10 @@ export class CustomDomainService {
 			observedGeneration: domain.observedGeneration,
 			providerHostnameStatus: domain.providerHostnameStatus,
 			certificateStatus: domain.certificateStatus,
-			verificationRecords: domain.verificationRecords,
+			verificationRecords:
+				domain.ownershipVerifiedAt === null
+					? [ownershipRecord(domain), ...domain.verificationRecords]
+					: domain.verificationRecords,
 			activatedAt: domain.activatedAt?.toISOString() ?? null,
 			verificationExpiresAt:
 				domain.verificationExpiresAt?.toISOString() ?? null,

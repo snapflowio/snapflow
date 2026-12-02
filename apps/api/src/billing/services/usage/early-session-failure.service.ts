@@ -36,9 +36,20 @@ const EARLY_FAILURE_ACTOR = 'system:early-session-failure';
 type FailedPeriod = SessionPeriod &
 	Pick<SandboxUsagePeriod, 'machineId' | 'customerOrganizationId'>;
 
+export type MachineContact = Pick<
+	Machine,
+	'lastHealthyAt' | 'sessionExpiresAt'
+>;
+
+export const MACHINE_CONTACT_FIELDS = [
+	'lastHealthyAt',
+	'sessionExpiresAt',
+] as const satisfies readonly (keyof MachineContact)[];
+
 @Injectable()
 export class EarlySessionFailureService {
 	private readonly logger = new Logger(EarlySessionFailureService.name);
+	private contactSince: Date | undefined;
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -49,14 +60,24 @@ export class EarlySessionFailureService {
 	async covers(
 		manager: EntityManager,
 		period: FailedPeriod,
-		lastHealthyAt: Date | null,
+		{ lastHealthyAt, sessionExpiresAt }: MachineContact,
 		windowEndAt: Date
 	): Promise<boolean> {
 		if (await earlyFailureCovers(manager, period)) return true;
+		if (lastHealthyAt === null) return false;
+		this.contactSince ??= await databaseNow(manager);
+		const contactSince = this.contactSince;
+		const heardFrom =
+			lastHealthyAt < contactSince && contactSince <= windowEndAt
+				? contactSince
+				: lastHealthyAt;
+		const silentFrom =
+			sessionExpiresAt !== null && sessionExpiresAt > heardFrom
+				? sessionExpiresAt
+				: heardFrom;
 		if (
-			lastHealthyAt === null ||
-			lastHealthyAt.getTime() + MACHINE_HEALTH_STALE_THRESHOLD_MS >=
-				windowEndAt.getTime()
+			silentFrom.getTime() + MACHINE_HEALTH_STALE_THRESHOLD_MS >=
+			windowEndAt.getTime()
 		) {
 			return false;
 		}
@@ -73,25 +94,46 @@ export class EarlySessionFailureService {
 	}
 
 	async detectOpen(): Promise<void> {
-		const manager = this.entityManager.fork();
-		for (const { id } of await openEarlyFailures(manager)) {
-			await manager.transactional(async (transaction) => {
-				const period = await transaction.findOneOrFail(SandboxUsagePeriod, {
-					id,
-				});
-				const machine = await transaction.findOneOrFail(
-					Machine,
-					{ id: period.machineId },
-					{ fields: ['lastHealthyAt'] }
-				);
-				await this.covers(
-					transaction,
-					period,
-					machine.lastHealthyAt,
-					await databaseNow(transaction)
-				);
-			});
+		let candidates: { id: string }[];
+		try {
+			const manager = this.entityManager.fork();
+			this.contactSince ??= await databaseNow(manager);
+			candidates = await openEarlyFailures(manager);
+		} catch (error) {
+			this.contactSince = undefined;
+			throw error;
 		}
+		for (const { id } of candidates) {
+			try {
+				await this.detect(id);
+			} catch (error) {
+				this.logger.error(
+					`Checking usage period ${id} for an early session failure failed`,
+					error
+				);
+			}
+		}
+	}
+
+	private detect(periodId: string): Promise<void> {
+		return this.entityManager.fork().transactional(async (transaction) => {
+			const period = await transaction.findOne(SandboxUsagePeriod, {
+				id: periodId,
+			});
+			if (!period) return;
+			const machine = await transaction.findOne(
+				Machine,
+				{ id: period.machineId },
+				{ fields: MACHINE_CONTACT_FIELDS }
+			);
+			if (!machine) return;
+			await this.covers(
+				transaction,
+				period,
+				machine,
+				await databaseNow(transaction)
+			);
+		});
 	}
 
 	private async record(

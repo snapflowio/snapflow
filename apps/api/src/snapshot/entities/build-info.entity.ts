@@ -10,7 +10,6 @@
 import { createHash } from 'node:crypto';
 import { Collection } from '@mikro-orm/core';
 import {
-	BeforeCreate,
 	Entity,
 	OneToMany,
 	PrimaryKey,
@@ -25,11 +24,16 @@ const BUILD_INFO_REFERENCE_SUFFIX = ':snapflow';
 const BUILD_INFO_HASH_ALGORITHM = 'sha256';
 
 export function generateBuildInfoHash(
+	organizationId: string | null,
 	dockerfileContent: string,
-	contextHashes: string[] = []
+	contextHashes: readonly string[] = []
 ): string {
 	const sortedContextHashes = [...contextHashes].sort();
-	const combined = dockerfileContent + sortedContextHashes.join('');
+	const combined = JSON.stringify([
+		organizationId,
+		dockerfileContent,
+		sortedContextHashes,
+	]);
 	const hash = createHash(BUILD_INFO_HASH_ALGORITHM)
 		.update(combined)
 		.digest('hex');
@@ -99,15 +103,4 @@ export class BuildInfo {
 		onUpdate: () => new Date(),
 	})
 	updatedAt: Date;
-
-	@BeforeCreate()
-	generateHash(): void {
-		if (!this.dockerfileContent) {
-			throw new Error('BuildInfo requires Dockerfile content before insertion');
-		}
-		this.snapshotRef = generateBuildInfoHash(
-			this.dockerfileContent,
-			this.contextHashes ?? []
-		);
-	}
 }

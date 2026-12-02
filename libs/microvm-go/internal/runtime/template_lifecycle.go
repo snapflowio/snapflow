@@ -22,13 +22,12 @@ import (
 	"maps"
 	"time"
 
-	"github.com/snapflowio/microvm-go/healthcheck"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/restartpolicy"
@@ -127,21 +126,23 @@ func (seeds templateSeeds) BuildSeed(ctx context.Context, request types.CreateRe
 			returnErr = errors.Join(returnErr, seeds.discard(ctx, request.ID))
 		}
 	}()
-	err := runLifecycleAction(seeds.backend, request.ID, lifecycle.OperationTemplateBuild, func() error {
-		if _, err := seeds.backend.createColdWithOptions(buildContext, request, createOptions{templateSeed: true}); err != nil {
-			return fmt.Errorf("boot runtime template seed: %w", err)
-		}
-		if err := seeds.backend.Standby(buildContext, request.ID); err != nil {
-			return fmt.Errorf("snapshot runtime template seed: %w", err)
-		}
-		return nil
-	})
+	err := seeds.bootSeed(buildContext, request)
 	cause := seedDeferral(buildContext, err)
 	if cause == nil {
 		return err
 	}
 	slog.InfoContext(ctx, "runtime template seed gave way to workloads", "instance_id", request.ID, "reason", cause)
 	return fmt.Errorf("%w: %w", template.ErrDeferred, cause)
+}
+
+func (seeds templateSeeds) bootSeed(ctx context.Context, request types.CreateRequest) error {
+	if _, err := seeds.backend.createColdWithOptions(ctx, request, createOptions{templateSeed: true}); err != nil {
+		return fmt.Errorf("boot runtime template seed: %w", err)
+	}
+	if err := seeds.backend.Standby(ctx, request.ID); err != nil {
+		return fmt.Errorf("snapshot runtime template seed: %w", err)
+	}
+	return nil
 }
 
 func seedDeferral(buildContext context.Context, err error) error {
@@ -161,7 +162,7 @@ func seedDeferral(buildContext context.Context, err error) error {
 func (seeds templateSeeds) discard(ctx context.Context, seedID string) error {
 	discardContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), templateSeedDiscardTimeout)
 	defer cancel()
-	return wrapOptionalError("discard unfinished template seed", seeds.backend.Destroy(discardContext, seedID))
+	return resourcecleanup.Wrap("discard unfinished template seed", seeds.backend.Destroy(discardContext, seedID))
 }
 
 func (seeds templateSeeds) DestroySeed(ctx context.Context, seedID string) error {
@@ -173,7 +174,7 @@ func (seeds templateSeeds) CurrentKey(ctx context.Context, stored template.Key, 
 }
 
 func (b *Backend) PrepareTemplate(ctx context.Context, request types.CreateRequest) (string, error) {
-	selectedHypervisor, err := hypervisor.SelectRequested(ctx, request, b.defaultHypervisor)
+	selectedHypervisor, err := hypervisor.ParseHypervisor(request.Hypervisor)
 	if err != nil {
 		return "", fmt.Errorf("select template hypervisor: %w", err)
 	}
@@ -231,7 +232,6 @@ func templateSeedRequest(keyID string, imageRecord imagecache.ImageRecord, reque
 	seedRequest.SecretEnv = nil
 	seedRequest.Entrypoint = nil
 	seedRequest.Registry = nil
-	seedRequest.HealthCheck = nil
 	seedRequest.RestartPolicy = nil
 	seedRequest.NetworkBlockAll = nil
 	seedRequest.NetworkAllowList = nil
@@ -262,33 +262,26 @@ type templateTimings struct {
 
 func (b *Backend) createFromTemplate(ctx context.Context, request types.CreateRequest) (string, error) {
 	timings := templateTimings{startedAt: time.Now()}
-	type resolvedTemplate struct {
-		key   template.Key
-		image imagecache.ImageRecord
-	}
-	resolved, err := runLifecycleOperation(b, request.ID, "", lifecycle.OperationTemplateLookup, func() (resolvedTemplate, error) {
-		key, imageRecord, resolveErr := b.resolveTemplateKey(ctx, request)
-		return resolvedTemplate{key: key, image: imageRecord}, resolveErr
-	})
+	key, imageRecord, err := b.resolveTemplateKey(ctx, request)
 	if err != nil {
 		return "", templateUnavailable(err)
 	}
 	timings.keyResolvedAt = time.Now()
-	keyID, err := template.KeyID(resolved.key)
+	keyID, err := template.KeyID(key)
 	if err != nil {
 		return "", err
 	}
-	seedID, err := b.templates.PreparedSeed(ctx, keyID, resolved.key)
+	seedID, err := b.templates.PreparedSeed(ctx, keyID, key)
 	if errors.Is(err, template.ErrNotPrepared) {
 		return "", templateUnavailable(&templateNotPreparedError{
-			keyID: keyID, key: resolved.key, seedRequest: templateSeedRequest(keyID, resolved.image, request),
+			keyID: keyID, key: key, seedRequest: templateSeedRequest(keyID, imageRecord, request),
 		})
 	}
 	if err != nil {
 		return "", templateUnavailable(err)
 	}
 	timings.seedReadyAt = time.Now()
-	if err := b.forkTemplate(ctx, keyID, resolved.key, seedID, request); err != nil {
+	if err := b.forkTemplate(ctx, keyID, key, seedID, request); err != nil {
 		return "", err
 	}
 	timings.forkReadyAt = time.Now()
@@ -364,7 +357,7 @@ func (b *Backend) startTemplateTarget(ctx context.Context, keyID string, request
 }
 
 func (b *Backend) cleanupTemplateTarget(ctx context.Context, instanceID string) error {
-	return wrapOptionalError("clean up failed template target", b.Destroy(context.WithoutCancel(ctx), instanceID))
+	return resourcecleanup.Wrap("clean up failed template target", b.Destroy(context.WithoutCancel(ctx), instanceID))
 }
 
 func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, request types.CreateRequest) (state.InstanceMetadata, error) {
@@ -377,13 +370,8 @@ func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, req
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
-	healthPolicy, err := healthcheck.Normalize(request.HealthCheck)
-	if err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("normalize template target health policy: %w", err)
-	}
-	restartPolicy, err := restartpolicy.Normalize(request.RestartPolicy)
-	if err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("normalize template target restart policy: %w", err)
+	if err := restartpolicy.Validate(request.RestartPolicy); err != nil {
+		return state.InstanceMetadata{}, fmt.Errorf("validate template target restart policy: %w", err)
 	}
 	metadata.UserID = request.UserID
 	metadata.Identity = request.Identity
@@ -393,8 +381,7 @@ func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, req
 	metadata.RequiresSecretEnv = len(request.SecretEnv) > 0
 	metadata.Labels = maps.Clone(request.Labels)
 	metadata.Entrypoint = append([]string(nil), request.Entrypoint...)
-	metadata.HealthCheck = healthPolicy
-	metadata.RestartPolicy = restartPolicy
+	metadata.RestartPolicy = request.RestartPolicy
 	metadata.RawRequest = types.PersistentCreateRequest(request)
 	metadata.TemplateSeed = false
 	metadata.TemplateKey = keyID

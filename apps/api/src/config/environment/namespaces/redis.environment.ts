@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { redisUrlText } from '../utils/environment-schemas.util';
+import {
+	positiveIntegerText,
+	redisUrlText,
+} from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
@@ -24,5 +27,12 @@ export const redisEnvironment = defineEnvironment(
 				'Redis URL redis://[user:password@]host:port (rediss:// for TLS), without a database index: the API uses databases 0 and 1.',
 			secret: true,
 		}),
+		REDIS_STALL_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('2000'),
+			{
+				description:
+					'Milliseconds a connection with a command in flight may receive no bytes before it is treated as dead, dropped and reconnected. It catches a silently dead peer long before TCP keepalive would; while disconnected, request-path commands fail at once instead of queueing.',
+			}
+		),
 	}
 );

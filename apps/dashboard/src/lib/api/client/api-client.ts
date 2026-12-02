@@ -7,11 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ApiErrorCode } from '@snapflow/api-client';
 import { client } from '@snapflow/api-client/client.gen';
 import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
 import { type Fetcher, withAdminMfaStepUp } from '#lib/api/admin/mfa-fetch.ts';
 import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
-import { ClientErrorCode } from '#lib/api/errors/error-catalog.ts';
+import { ClientErrorCode, HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { API_BASE_PATH } from '#lib/config/service-paths.ts';
 import {
@@ -20,46 +21,85 @@ import {
 } from './organization-context.ts';
 
 const REQUEST_TIMEOUT_MILLISECONDS = 30_000;
-const MILLISECONDS_PER_MINUTE = 60_000;
-const FILE_TRANSFER_TIMEOUT_MINUTES = 30;
-const FILE_TRANSFER_TIMEOUT_MILLISECONDS =
-	FILE_TRANSFER_TIMEOUT_MINUTES * MILLISECONDS_PER_MINUTE;
-const UNAUTHORIZED_STATUS = 401;
-const BAD_GATEWAY_STATUS = 502;
-const GATEWAY_TIMEOUT_STATUS = 504;
 const GATEWAY_FAILURE_STATUSES: ReadonlySet<number> = new Set([
-	BAD_GATEWAY_STATUS,
-	GATEWAY_TIMEOUT_STATUS,
+	HttpStatus.BAD_GATEWAY,
+	HttpStatus.GATEWAY_TIMEOUT,
 ]);
-const TIMEOUT_ERROR_NAME = 'TimeoutError';
+const AMBIGUOUS_FAILURE_STATUSES: ReadonlySet<number | null> = new Set([
+	...GATEWAY_FAILURE_STATUSES,
+	HttpStatus.SERVICE_UNAVAILABLE,
+]);
+export const TIMEOUT_ERROR_NAME = 'TimeoutError';
+const IF_MATCH_HEADER = 'If-Match';
+const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+const AMBIGUOUS_FAILURE_CODES: ReadonlySet<string | null> = new Set([
+	ClientErrorCode.TIMEOUT,
+	ClientErrorCode.UNREACHABLE,
+	ApiErrorCode.IdempotencyRequestInProgress,
+]);
 
 const createIdempotencyKey = (): string => crypto.randomUUID();
 
-export function idempotencyHeaders() {
-	return { 'Idempotency-Key': createIdempotencyKey() };
+export function idempotencyHeaders(key = createIdempotencyKey()) {
+	return { [IDEMPOTENCY_KEY_HEADER]: key };
+}
+
+type IdempotencyHeaders = ReturnType<typeof idempotencyHeaders>;
+
+function isAmbiguousFailure(error: unknown): boolean {
+	return (
+		error instanceof SnapflowError &&
+		(AMBIGUOUS_FAILURE_CODES.has(error.code) ||
+			AMBIGUOUS_FAILURE_STATUSES.has(error.status))
+	);
+}
+
+export class IdempotentSubmission {
+	#key = createIdempotencyKey();
+	#fingerprint: string | null = null;
+
+	async send<T>(
+		request: unknown,
+		call: (headers: IdempotencyHeaders) => Promise<T>
+	): Promise<T> {
+		const fingerprint = JSON.stringify(request);
+		if (fingerprint !== this.#fingerprint) {
+			this.#key = createIdempotencyKey();
+			this.#fingerprint = fingerprint;
+		}
+		try {
+			const result = await call(idempotencyHeaders(this.#key));
+			this.reset();
+			return result;
+		} catch (error) {
+			if (!isAmbiguousFailure(error)) this.reset();
+			throw error;
+		}
+	}
+
+	reset(): void {
+		this.#fingerprint = null;
+	}
 }
 
 export function ifMatchHeaders(version: number) {
-	return { 'if-match': `"${version}"` };
+	return { [IF_MATCH_HEADER]: `"${version}"` };
 }
 
-function fetchWithDeadline(timeoutMilliseconds: number): Fetcher {
-	return (input, init) => {
-		const request = new Request(input, init);
-		return fetch(request, {
-			signal: AbortSignal.any([
-				request.signal,
-				AbortSignal.timeout(timeoutMilliseconds),
-			]),
-		});
-	};
+export const fetchWithTimeout: Fetcher = (input, init) => {
+	const request = new Request(input, init);
+	return fetch(request, {
+		signal: AbortSignal.any([
+			request.signal,
+			AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS),
+		]),
+	});
+};
+
+export function isRetryableStatus(status: number | undefined): boolean {
+	return status === undefined || status >= HttpStatus.INTERNAL_SERVER_ERROR;
 }
-
-export const fetchWithTimeout = fetchWithDeadline(REQUEST_TIMEOUT_MILLISECONDS);
-
-export const fetchWithTransferTimeout = fetchWithDeadline(
-	FILE_TRANSFER_TIMEOUT_MILLISECONDS
-);
 
 export function toSnapflowError(
 	error: unknown,
@@ -111,9 +151,9 @@ export function configureApiClient(onSessionRejected: () => void): void {
 					cause: error,
 					status: response?.status ?? null,
 				})
-			: toSnapflowError(error, response);
+			: toSnapflowError(error, response, isRetryableStatus);
 		if (
-			response?.status === UNAUTHORIZED_STATUS ||
+			response?.status === HttpStatus.UNAUTHORIZED ||
 			isOrganizationContextChanged(snapflowError)
 		) {
 			onSessionRejected();

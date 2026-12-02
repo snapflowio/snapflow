@@ -23,11 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/healthcheck"
 	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
-	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -87,7 +83,7 @@ func (b *Backend) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 }
 
 func supervisionEligible(metadata state.InstanceMetadata) bool {
-	if isInternalBuilder(metadata) {
+	if isInternalVM(metadata) {
 		return false
 	}
 	if metadata.State == types.RuntimeStateStarted || metadata.State == types.RuntimeStatePaused {
@@ -136,7 +132,7 @@ func (b *Backend) superviseInstance(ctx context.Context, id string) error {
 		return nil
 	}
 	if metadata.State == types.RuntimeStateStarted {
-		return b.superviseRunning(ctx, &metadata)
+		return b.superviseRunning(&metadata)
 	}
 	if metadata.RestartPolicy == nil || metadata.RestartStatus.BlockedReason == restartpolicy.BlockedReasonManualStop {
 		return nil
@@ -144,10 +140,7 @@ func (b *Backend) superviseInstance(ctx context.Context, id string) error {
 	return b.restartInstanceLocked(ctx, &metadata)
 }
 
-func (b *Backend) superviseRunning(ctx context.Context, metadata *state.InstanceMetadata) error {
-	if err := b.runHealthCheckIfDue(ctx, metadata); err != nil {
-		return err
-	}
+func (b *Backend) superviseRunning(metadata *state.InstanceMetadata) error {
 	if restartStatusIsStable(*metadata, time.Now().UTC()) {
 		metadata.RestartStatus = restartpolicy.Status{}
 		return b.writeInstance(*metadata)
@@ -163,7 +156,7 @@ func restartStatusIsStable(metadata state.InstanceMetadata, now time.Time) bool 
 	if metadata.RestartStatus.LastAttemptAt != nil && metadata.RestartStatus.LastAttemptAt.After(stableSince) {
 		stableSince = metadata.RestartStatus.LastAttemptAt.UTC()
 	}
-	return !now.Before(stableSince.Add(restartpolicy.StableAfter(metadata.RestartPolicy)))
+	return !now.Before(stableSince.Add(metadata.RestartPolicy.StableAfter))
 }
 
 func (b *Backend) recordUnexpectedExit(ctx context.Context, metadata *state.InstanceMetadata) error {
@@ -223,63 +216,8 @@ func (b *Backend) readWorkloadExit(metadata *state.InstanceMetadata) error {
 	return nil
 }
 
-func (b *Backend) runHealthCheckIfDue(ctx context.Context, metadata *state.InstanceMetadata) error {
-	policy := metadata.HealthCheck
-	if !healthcheck.Enabled(policy) || metadata.StartedAt == nil {
-		return nil
-	}
-	timing, err := healthcheck.ParseTiming(policy)
-	if err != nil {
-		return fmt.Errorf("read health check timing: %w", err)
-	}
-	if metadata.HealthCheckRuntime != nil && metadata.HealthCheckRuntime.LastCheckedAt != nil &&
-		time.Since(*metadata.HealthCheckRuntime.LastCheckedAt) < timing.Interval {
-		return nil
-	}
-
-	probeCtx, cancel := context.WithTimeout(ctx, timing.Timeout)
-	result, probeErr := runLifecycleOperation(
-		b,
-		metadata.ID,
-		"",
-		lifecycle.OperationHealthCheck,
-		func() (healthcheck.ProbeResult, error) {
-			probeResult := healthcheck.Prober{
-				Dial:       b.guestDialer(*metadata),
-				ExecProber: instanceExecProber{metadata: *metadata},
-			}.Check(probeCtx, policy)
-			if !probeResult.Success {
-				return probeResult, errors.New(probeResult.Error)
-			}
-			return probeResult, nil
-		},
-	)
-	cancel()
-	if probeErr != nil && result.Error == "" {
-		return fmt.Errorf("run health check: %w", probeErr)
-	}
-	metadata.HealthCheckRuntime = healthcheck.Apply(policy, metadata.HealthCheckRuntime, *metadata.StartedAt, time.Now(), result)
-	if metadata.HealthCheckRuntime.Status != healthcheck.StatusUnhealthy || metadata.RestartPolicy == nil {
-		return b.writeInstance(*metadata)
-	}
-	metadata.RestartStatus.LastReason = restartpolicy.ReasonHealthCheckFailed
-	status, shouldRestart := restartpolicy.PrepareAttempt(metadata.RestartPolicy, metadata.RestartStatus, time.Now().UTC())
-	metadata.RestartStatus = status
-	if err := b.writeInstance(*metadata); err != nil {
-		return err
-	}
-	if !shouldRestart {
-		return nil
-	}
-	return b.performRestartAttemptLocked(ctx, metadata, status, true)
-}
-
 func (b *Backend) restartInstanceLocked(ctx context.Context, metadata *state.InstanceMetadata) error {
-	exitCode := metadata.ExitCode
-	if metadata.RestartStatus.LastReason == restartpolicy.ReasonHealthCheckFailed {
-		exitCode = nil
-	}
-	if metadata.RestartStatus.BlockedReason != "" || !restartpolicy.ShouldRestart(metadata.RestartPolicy, exitCode) {
+	if metadata.RestartStatus.BlockedReason != "" || !restartpolicy.ShouldRestart(metadata.RestartPolicy, metadata.ExitCode) {
 		return nil
 	}
 	now := time.Now().UTC()
@@ -294,7 +232,10 @@ func (b *Backend) restartInstanceLocked(ctx context.Context, metadata *state.Ins
 	if !shouldRestart {
 		return nil
 	}
-	return b.performRestartAttemptLocked(ctx, metadata, status, false)
+	if err := b.startLocked(ctx, metadata.ID, types.StartOptions{}); err != nil {
+		return errors.Join(err, b.persistFailedRestartAttempt(metadata.ID, status))
+	}
+	return nil
 }
 
 func (b *Backend) enterCrashLoop(metadata *state.InstanceMetadata) error {
@@ -303,36 +244,6 @@ func (b *Backend) enterCrashLoop(metadata *state.InstanceMetadata) error {
 		return fmt.Errorf("persist crash-looping instance: %w", err)
 	}
 	return nil
-}
-
-func (b *Backend) performRestartAttemptLocked(
-	ctx context.Context,
-	metadata *state.InstanceMetadata,
-	status restartpolicy.Status,
-	stopRunning bool,
-) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationRestart, func() error {
-		if stopRunning {
-			if err := b.stopVM(ctx, metadata); err != nil {
-				restartErr := fmt.Errorf("stop unhealthy instance: %w", err)
-				return errors.Join(restartErr, b.persistFailedRestartAttempt(metadata.ID, status))
-			}
-			if err := b.releaseGPUDevices(ctx, metadata); err != nil {
-				restartErr := fmt.Errorf("release GPU lease for unhealthy instance restart: %w", err)
-				return errors.Join(restartErr, b.persistFailedRestartAttempt(metadata.ID, status))
-			}
-			now := time.Now().UTC()
-			metadata.PID = 0
-			metadata.StoppedAt = &now
-			if err := b.persistRuntimeState(metadata, types.RuntimeStateStopped); err != nil {
-				return errors.Join(err, b.persistFailedRestartAttempt(metadata.ID, status))
-			}
-		}
-		if err := b.startLocked(ctx, metadata.ID, types.StartOptions{}); err != nil {
-			return errors.Join(err, b.persistFailedRestartAttempt(metadata.ID, status))
-		}
-		return nil
-	})
 }
 
 func (b *Backend) persistFailedRestartAttempt(instanceID string, status restartpolicy.Status) error {
@@ -345,26 +256,6 @@ func (b *Backend) persistFailedRestartAttempt(instanceID string, status restartp
 		return b.enterCrashLoop(&current)
 	}
 	return b.writeInstance(current)
-}
-
-type instanceExecProber struct {
-	metadata state.InstanceMetadata
-}
-
-func (prober instanceExecProber) Probe(ctx context.Context, check healthcheck.ExecCheck) error {
-	client, err := guestcontrol.NewClient(prober.metadata.VsockSocket, prober.metadata.ControlAuthToken)
-	if err != nil {
-		return fmt.Errorf("create exec health check client: %w", err)
-	}
-	defer client.Close()
-	result, err := client.ExecHealth(ctx, control.ExecHealthRequest{Command: check.Command, WorkingDir: check.WorkingDir})
-	if err != nil {
-		return fmt.Errorf("run exec health check: %w", err)
-	}
-	if result.ExitCode != 0 {
-		return fmt.Errorf("exec health check exited with status %d: %s", result.ExitCode, result.Output)
-	}
-	return nil
 }
 
 func (b *Backend) maintainNetworks(ctx context.Context) {

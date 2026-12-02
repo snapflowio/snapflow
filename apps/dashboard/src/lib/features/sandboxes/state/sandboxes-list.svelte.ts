@@ -12,6 +12,7 @@ import {
 	SandboxListSortDirection,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
 import {
 	organizationLimitsQueryOptions,
@@ -38,7 +39,6 @@ import type {
 	SandboxActionTarget,
 } from '#lib/features/sandboxes/components/sandbox-action-confirm-modal.svelte';
 import {
-	bulkFailureMessage,
 	bulkResultMessage,
 	CONFIRMED_LIFECYCLE_ACTIONS,
 	SANDBOX_ACTION_COPY,
@@ -304,21 +304,20 @@ export class SandboxesList {
 		this.#bulkMutation.mutate(
 			{ action, sandboxes: targets },
 			{
-				onSuccess: ({ failed, succeeded, failedTargets }) => {
+				onSuccess: (settled) => {
 					this.request = null;
+					const failedTargets = settled.failed.map(({ item }) => item);
 					this.selectedRowIds = failedTargets.map((target) => target.id);
-					if (failed === 0) {
-						toast.success(bulkResultMessage(action, succeeded));
-						return;
-					}
-					toast.error(bulkFailureMessage(failed, targets.length), {
-						action: {
+					toastSettled(
+						settled,
+						bulkResultMessage(action, settled.succeeded.length),
+						{
 							label: 'Retry',
 							onClick: () => {
 								this.request = { action, targets: failedTargets };
 							},
-						},
-					});
+						}
+					);
 				},
 			}
 		);

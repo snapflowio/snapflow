@@ -23,13 +23,12 @@ import {
 	type PtySessionInfo,
 	resizePtySession,
 } from '@snapflow/toolbox-api-client';
-import type { ToolboxAccess } from '../edge-toolbox-session.js';
+import {
+	type ToolboxAccess,
+	withToolboxWebSocket,
+} from '../edge-toolbox-session.js';
 import { PtyHandle } from '../pty-handle.js';
 import type { PtyConnectOptions, PtyCreateOptions } from '../types/pty.js';
-import {
-	createSandboxWebSocket,
-	createSandboxWebSocketUrl,
-} from '../utils/websocket.js';
 
 export abstract class PtySessions {
 	protected constructor(protected readonly toolbox: ToolboxAccess) {}
@@ -49,36 +48,51 @@ export abstract class PtySessions {
 		const response = await createPtySession({
 			client: await this.toolbox.client(),
 			body: request,
+			signal: options.signal,
 		});
 
-		return await this.connectPty(response.data.sessionId, options);
+		const { sessionId } = response.data;
+		try {
+			return await this.connectPty(sessionId, options);
+		} catch (connectError) {
+			try {
+				await this.killPtySession(sessionId);
+			} catch (killError) {
+				throw new AggregateError(
+					[connectError, killError],
+					`PTY session ${sessionId} failed to connect and could not be removed`
+				);
+			}
+			throw connectError;
+		}
 	}
 
 	public async connectPty(
 		sessionId: string,
 		options: PtyConnectOptions
 	): Promise<PtyHandle> {
-		const connection = await this.toolbox.connect();
-		const url = createSandboxWebSocketUrl(
-			connection.baseUrl,
-			`/process/pty/${sessionId}/connect`
+		return await withToolboxWebSocket(
+			this.toolbox,
+			`/process/pty/${sessionId}/connect`,
+			async (ws) => {
+				const handle = new PtyHandle(
+					ws,
+					(cols: number, rows: number) =>
+						this.resizePtySession(sessionId, cols, rows),
+					() => this.killPtySession(sessionId),
+					options.onData,
+					sessionId
+				);
+				try {
+					await handle.waitForConnection();
+				} catch (error) {
+					await handle.disconnect();
+					throw error;
+				}
+				return handle;
+			},
+			options.signal
 		);
-
-		const handle = new PtyHandle(
-			createSandboxWebSocket(url, connection.headers),
-			(cols: number, rows: number) =>
-				this.resizePtySession(sessionId, cols, rows),
-			() => this.killPtySession(sessionId),
-			options.onData,
-			sessionId
-		);
-		try {
-			await handle.waitForConnection();
-		} catch (error) {
-			await handle.disconnect();
-			throw error;
-		}
-		return handle;
 	}
 
 	public async listPtySessions(): Promise<PtySessionInfo[]> {

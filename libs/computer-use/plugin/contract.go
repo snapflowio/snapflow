@@ -22,16 +22,16 @@ import (
 )
 
 type Lifecycle interface {
-	Initialize() (*Empty, error)
-	Start() (*Empty, error)
-	Stop() (*Empty, error)
+	Initialize() error
+	Start() error
+	Stop() error
 	GetStatus() (*ComputerUseStatusResponse, error)
 }
 
 type Processes interface {
 	GetProcessStatus() (map[string]ProcessStatus, error)
 	IsProcessRunning(req *ProcessRequest) (bool, error)
-	RestartProcess(req *ProcessRequest) (*Empty, error)
+	RestartProcess(req *ProcessRequest) error
 	GetProcessLogs(req *ProcessRequest) (string, error)
 	GetProcessErrors(req *ProcessRequest) (string, error)
 }
@@ -51,17 +51,17 @@ type Input interface {
 	Click(req *MouseClickRequest) (*MouseClickResponse, error)
 	Drag(req *MouseDragRequest) (*MouseDragResponse, error)
 	Scroll(req *MouseScrollRequest) (*ScrollResponse, error)
-	TypeText(req *KeyboardTypeRequest) (*Empty, error)
-	PressKey(req *KeyboardPressRequest) (*Empty, error)
-	PressHotkey(req *KeyboardHotkeyRequest) (*Empty, error)
+	TypeText(req *KeyboardTypeRequest) error
+	PressKey(req *KeyboardPressRequest) error
+	PressHotkey(req *KeyboardHotkeyRequest) error
 }
 
 type Accessibility interface {
 	GetAccessibilityTree(req *GetAccessibilityTreeRequest) (*AccessibilityTreeResponse, error)
 	FindAccessibilityNodes(req *FindAccessibilityNodesRequest) (*AccessibilityNodesResponse, error)
-	FocusAccessibilityNode(req *AccessibilityNodeRequest) (*Empty, error)
-	InvokeAccessibilityNode(req *AccessibilityInvokeRequest) (*Empty, error)
-	SetAccessibilityNodeValue(req *AccessibilitySetValueRequest) (*Empty, error)
+	FocusAccessibilityNode(req *AccessibilityNodeRequest) error
+	InvokeAccessibilityNode(req *AccessibilityInvokeRequest) error
+	SetAccessibilityNodeValue(req *AccessibilitySetValueRequest) error
 }
 
 type ComputerUse interface {

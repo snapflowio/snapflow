@@ -9,12 +9,12 @@ package snapshot
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"github.com/snapflowio/tunnel-go/reconnect"
@@ -25,7 +25,11 @@ const (
 	pullBackoffMaximum = 5 * time.Minute
 	pullBackoffFactor  = 2
 	pullBackoffJitter  = 0.2
-	maximumPercentage  = 100
+
+	collectionHighThresholdPercent = 85
+	collectionLowThresholdPercent  = 80
+	collectionGracePeriod          = 5 * time.Minute
+	collectionInterval             = time.Minute
 )
 
 type Runtime interface {
@@ -42,58 +46,19 @@ type RecordStore interface {
 	DeleteSnapshotRecord(context.Context, string) error
 }
 
-type ControlPlane interface {
-	RegistryCredentials(context.Context, string) (*machinev1alpha1.Registry, error)
-	ReportInventory(context.Context, *machinev1alpha1.MachineSnapshotInventory) error
-}
-
 type DiskUsage func(context.Context) (float64, error)
 
-type GarbageCollectionPolicy struct {
-	HighThresholdPercent float64
-	LowThresholdPercent  float64
-	GracePeriod          time.Duration
-	Interval             time.Duration
-}
-
-func (policy GarbageCollectionPolicy) validate() error {
-	if policy.LowThresholdPercent <= 0 || policy.HighThresholdPercent > maximumPercentage ||
-		policy.LowThresholdPercent >= policy.HighThresholdPercent {
-		return errors.New("snapshot garbage collection thresholds must satisfy 0 < low < high <= 100")
-	}
-	if policy.GracePeriod <= 0 || policy.Interval <= 0 {
-		return errors.New("snapshot garbage collection grace period and interval must be positive")
-	}
-	return nil
-}
-
-type StoreConfig struct {
-	Policy         GarbageCollectionPolicy
-	ReportInterval time.Duration
-	RequestTimeout time.Duration
-}
-
-type StoreDependencies struct {
-	Runtime   Runtime
-	Records   RecordStore
-	Control   ControlPlane
-	DiskUsage DiskUsage
-}
-
 type Store struct {
-	log            *slog.Logger
-	runtime        Runtime
-	records        RecordStore
-	control        ControlPlane
-	diskUsage      DiskUsage
-	policy         GarbageCollectionPolicy
-	reportInterval time.Duration
-	requestTimeout time.Duration
-	started        chan struct{}
-	wake           chan struct{}
-	report         chan struct{}
-	background     chan struct{}
-	tasks          sync.WaitGroup
+	log        *slog.Logger
+	runtime    Runtime
+	records    RecordStore
+	client     *control.Client
+	diskUsage  DiskUsage
+	started    chan struct{}
+	wake       chan struct{}
+	report     chan struct{}
+	background chan struct{}
+	tasks      sync.WaitGroup
 
 	mu       sync.Mutex
 	runCtx   context.Context
@@ -113,26 +78,15 @@ func defaultPullBackoff() reconnect.Backoff {
 	}
 }
 
-func NewStore(cfg StoreConfig, deps StoreDependencies, opts ...Option) (*Store, error) {
-	if deps.Runtime == nil || deps.Records == nil || deps.Control == nil || deps.DiskUsage == nil {
-		return nil, errors.New("snapshot store runtime, records, control plane and disk usage are required")
-	}
-	if err := cfg.Policy.validate(); err != nil {
-		return nil, err
-	}
-	if cfg.ReportInterval <= 0 || cfg.RequestTimeout <= 0 {
-		return nil, errors.New("snapshot inventory report interval and request timeout must be positive")
-	}
-	configured := newOptions(opts)
+func NewStore(runtime Runtime, records RecordStore, client *control.Client, diskUsage DiskUsage) *Store {
 	return &Store{
-		log: configured.logger.With(slog.String("component", "snapshot_store")), runtime: deps.Runtime,
-		records: deps.Records, control: deps.Control, diskUsage: deps.DiskUsage, policy: cfg.Policy,
-		reportInterval: cfg.ReportInterval, requestTimeout: cfg.RequestTimeout,
+		log: slog.Default().With(slog.String("component", "snapshot_store")), runtime: runtime,
+		records: records, client: client, diskUsage: diskUsage,
 		started: make(chan struct{}), wake: make(chan struct{}, 1),
 		report: make(chan struct{}, 1), background: make(chan struct{}, 1),
 		desired: make(map[string]*machinev1alpha1.DesiredSnapshot), entries: make(map[string]*entry),
 		demands: make(map[string]int), busy: make(map[string]*task),
-	}, nil
+	}
 }
 
 func (store *Store) Run(ctx context.Context) error {
@@ -148,11 +102,11 @@ func (store *Store) Run(ctx context.Context) error {
 	close(store.started)
 	defer store.tasks.Wait()
 
-	collection := time.NewTicker(store.policy.Interval)
+	collection := time.NewTicker(collectionInterval)
 	defer collection.Stop()
-	reporting := time.NewTicker(store.reportInterval)
+	reporting := time.NewTicker(control.ReportInterval)
 	defer reporting.Stop()
-	retry := time.NewTimer(store.policy.Interval)
+	retry := time.NewTimer(collectionInterval)
 	defer retry.Stop()
 	for {
 		select {
@@ -180,6 +134,14 @@ func (store *Store) load(ctx context.Context) error {
 	}
 	for _, record := range records {
 		if _, err := store.runtime.ImageInfo(ctx, record.Ref); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ctxErr
+			}
+			if !imageGone(err) {
+				store.log.ErrorContext(ctx, "Could not inspect a recorded snapshot; keeping it until the next collection", "ref", record.Ref, "error", err)
+				store.entries[record.Ref] = presentEntry(record)
+				continue
+			}
 			if deleteErr := store.records.DeleteSnapshotRecord(ctx, record.Ref); deleteErr != nil {
 				return deleteErr
 			}

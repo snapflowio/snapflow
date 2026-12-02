@@ -26,7 +26,6 @@ const (
 	tunnelHeartbeatTimeout = 30 * time.Second
 	certificateRenewalLead = 30 * time.Second
 	initialConnectionGrace = 30 * time.Second
-	sessionDrainTimeout    = 2 * time.Minute
 )
 
 type edgeTunnel struct {
@@ -64,6 +63,8 @@ func (tunnel *edgeTunnel) waitReady(ctx context.Context) bool {
 		return false
 	case <-tunnel.ready:
 		return true
+	case <-tunnel.done:
+		return false
 	}
 }
 
@@ -78,19 +79,13 @@ func (tunnel *edgeTunnel) run(ctx context.Context) {
 			slog.String("edge_id", tunnel.binding.EdgeID.String()),
 			slog.String("binding_id", tunnel.binding.Identity.ID.String()),
 		),
-		backoff:      reconnect.DefaultBackoff(),
-		drainTimeout: sessionDrainTimeout,
+		backoff: reconnect.DefaultBackoff(),
 	}
 	supervisor.run(ctx)
 }
 
 func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error) {
-	certificateContext, cancelCertificate := context.WithTimeout(ctx, tunnelControlTimeout)
-	tlsConfig, certificateExpiry, err := tunnel.manager.issuer.TLSConfig(
-		certificateContext,
-		tunnel.binding,
-	)
-	cancelCertificate()
+	tlsConfig, certificateExpiry, err := tunnel.manager.issuer.TLSConfig(ctx, tunnel.binding)
 	if err != nil {
 		return nil, err
 	}
@@ -126,14 +121,7 @@ func (tunnel *edgeTunnel) establish(ctx context.Context) (*tunnelSession, error)
 	if err != nil {
 		return nil, err
 	}
-	acknowledgementContext, cancelAcknowledgement := context.WithTimeout(ctx, tunnelControlTimeout)
-	err = tunnel.manager.control.AcknowledgeBinding(
-		acknowledgementContext,
-		tunnel.binding,
-		connectionID,
-		carrier,
-	)
-	cancelAcknowledgement()
+	err = acknowledgeBinding(ctx, tunnel.manager.client, tunnel.binding, connectionID, carrier)
 	if err != nil {
 		session.close()
 		return nil, err

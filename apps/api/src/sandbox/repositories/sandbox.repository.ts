@@ -25,6 +25,7 @@ import {
 	type SandboxRuntimeIntent,
 } from '../../machine/utils/proto/sandbox-runtime-intent.util';
 import type { PriceEndReason } from '../../marketplace/enums/price-end-reason.enum';
+import { enqueueSandboxMachineUnavailableNotice } from '../../notification/utils/notice-outbox.util';
 import type { ReservedMachine } from '../../placement/services/machine-reservation.service';
 import {
 	SandboxPlacementService,
@@ -83,6 +84,16 @@ interface InsertOptions {
 	runtimeIntent?: (machineId: string) => Promise<SandboxRuntimeIntent>;
 }
 
+function updateStamp(
+	previous: Pick<Sandbox, 'state'>,
+	next: Pick<Sandbox, 'state'>
+): Partial<Pick<Sandbox, 'updatedAt' | 'stateChangedAt'>> {
+	const now = new Date();
+	return next.state === previous.state
+		? { updatedAt: now }
+		: { updatedAt: now, stateChangedAt: now };
+}
+
 @Injectable()
 export class SandboxRepository {
 	constructor(
@@ -96,12 +107,11 @@ export class SandboxRepository {
 
 	async insert(
 		sandbox: Sandbox,
-		parentId?: string,
 		persistRelated?: (manager: EntityManager) => Promise<void>,
 		manager?: EntityManager
 	): Promise<Sandbox> {
 		this.prepareForInsert(sandbox);
-		const options = { parentId, persistRelated };
+		const options = { persistRelated };
 		if (manager) {
 			await this.persistInsert(manager, sandbox, options);
 		} else {
@@ -152,6 +162,9 @@ export class SandboxRepository {
 		}
 		if (!sandbox.updatedAt) {
 			sandbox.updatedAt = now;
+		}
+		if (!sandbox.stateChangedAt) {
+			sandbox.stateChangedAt = sandbox.createdAt;
 		}
 
 		sandbox.assertValid();
@@ -262,6 +275,7 @@ export class SandboxRepository {
 					const changes: Partial<Sandbox> = { ...updateData };
 					let locality: PlacementLocality | undefined;
 					let restoreFromBackup: string | undefined;
+					let reservedMachine: ReservedMachine['machine'] | undefined;
 					if (reserveMachine) {
 						await lockRowIdsForNoKeyUpdate(entityManager, Sandbox, [
 							sandbox.id,
@@ -276,9 +290,7 @@ export class SandboxRepository {
 							previousSandbox.machineId ? [previousSandbox.machineId] : []
 						);
 						changes.machineId = reserved.machine.id;
-						changes.country = reserved.machine.country;
-						changes.continent = reserved.machine.continent;
-						changes.city = reserved.machine.city;
+						reservedMachine = reserved.machine;
 						if (reserved.wholeMachineShape) {
 							changes.cpu = reserved.wholeMachineShape.cpu;
 							changes.mem = reserved.wholeMachineShape.memoryGiB;
@@ -295,9 +307,11 @@ export class SandboxRepository {
 					const nextSandbox = { ...previousSandbox, ...changes };
 					assertSandboxDesiredStateAcceptsState(nextSandbox);
 					assertAbuseHoldAllowsStart(previousSandbox, nextSandbox);
-					Object.assign(changes, getSandboxInvariantChanges(nextSandbox), {
-						updatedAt: new Date(),
-					});
+					Object.assign(
+						changes,
+						getSandboxInvariantChanges(nextSandbox),
+						updateStamp(previousSandbox, nextSandbox)
+					);
 					await this.persistGuardedUpdate(
 						entityManager,
 						sandbox.id,
@@ -306,6 +320,7 @@ export class SandboxRepository {
 						startsRuntime(previousSandbox, nextSandbox)
 					);
 					Object.assign(sandbox, persistedGuard, changes);
+					if (reservedMachine) sandbox.locateOn(reservedMachine);
 					await this.synchronizeUpdatedSandbox(
 						entityManager,
 						sandbox,
@@ -331,9 +346,10 @@ export class SandboxRepository {
 			updateData: Partial<Sandbox>;
 			whereCondition: FilterQuery<Sandbox>;
 			runtimeIntent?: SandboxRuntimeIntent;
+			assertLocked?: (manager: EntityManager) => Promise<void>;
 		}
 	): Promise<Sandbox> {
-		const { updateData, whereCondition, runtimeIntent } = params;
+		const { updateData, whereCondition, runtimeIntent, assertLocked } = params;
 
 		const result = await this.entityManager.transactional(
 			async (entityManager) => {
@@ -346,6 +362,7 @@ export class SandboxRepository {
 				if (!sandbox) {
 					throw new SandboxConflictException();
 				}
+				if (assertLocked) await assertLocked(entityManager);
 
 				const previousSandbox = { ...sandbox };
 				Object.assign(sandbox, updateData);
@@ -358,7 +375,7 @@ export class SandboxRepository {
 				sandbox.assertValid();
 				assertAbuseHoldAllowsStart(previousSandbox, sandbox);
 				sandbox.enforceInvariants();
-				sandbox.updatedAt = new Date();
+				Object.assign(sandbox, updateStamp(previousSandbox, sandbox));
 				await this.synchronizeUpdatedSandbox(
 					entityManager,
 					sandbox,
@@ -446,6 +463,7 @@ export class SandboxRepository {
 		for (const publication of sandboxStateWebhooks(sandbox, previousSandbox)) {
 			await publishWebhook(entityManager, publication);
 		}
+		await enqueueSandboxMachineUnavailableNotice(entityManager, sandbox);
 		if (ATTACHMENT_RELEASING_STATES.has(sandbox.state)) {
 			await this.volumeAttachments.releaseAttachments(
 				entityManager,

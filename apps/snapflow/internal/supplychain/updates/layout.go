@@ -8,17 +8,15 @@
 package updates
 
 import (
-	"crypto/sha256"
 	"encoding/hex"
 	"slices"
-	"strings"
+
+	"github.com/opencontainers/go-digest"
 )
 
 const (
 	releaseOS          = "linux"
 	sha256DigestPrefix = "sha256:"
-	sha256HexLength    = 2 * sha256.Size
-	lowercaseHex       = "0123456789abcdef"
 )
 
 func architectures() []string {
@@ -34,14 +32,6 @@ func sha256Digest(sum []byte) string {
 }
 
 func validSHA256(value string) bool {
-	encoded, found := strings.CutPrefix(value, sha256DigestPrefix)
-	if !found || len(encoded) != sha256HexLength {
-		return false
-	}
-	for _, character := range encoded {
-		if !strings.ContainsRune(lowercaseHex, character) {
-			return false
-		}
-	}
-	return true
+	parsed, err := digest.Parse(value)
+	return err == nil && parsed.Algorithm() == digest.SHA256
 }

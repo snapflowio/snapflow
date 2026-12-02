@@ -28,6 +28,7 @@ export const WALLET_GAS = {
 
 export const WALLET_RELAYER = {
 	BATCH_SIZE: 20,
+	MAXIMUM_ATTEMPTS: 10,
 	GAS_LIMIT_MARGIN_BASIS_POINTS: 2_500n,
 } as const;
 

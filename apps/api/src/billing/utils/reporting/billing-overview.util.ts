@@ -15,7 +15,6 @@ import type { AutomaticPaymentsGap } from '../../../settlement/types/automatic-p
 import {
 	AccountFundingState,
 	BillingAdmissionBlocker,
-	BillingForecastMethod,
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
 } from '../../constants/billing.constants';
 import type {
@@ -53,13 +52,11 @@ export function billingOverview(
 		funding: funding(inputs, blockers),
 		month: moneyBreakdown({
 			actualMicroUsd: inputs.monthSpend,
-			committedMicroUsd: inputs.monthSpend,
 			forecastMicroUsd: monthForecast(inputs),
 			limitMicroUsd: limits.monthlyLimitMicroUsd,
 			warningThresholdBasisPoints:
 				inputs.budget?.warningThresholdBasisPoints ??
 				DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
-			forecastMethod: BillingForecastMethod.CURRENT_RUN_RATE,
 			observationDays: inputs.daily.length,
 		}),
 		admissionBlockers: blockers,

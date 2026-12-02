@@ -12,10 +12,16 @@ import SettingsPage from '#lib/components/settings/settings-page.svelte';
 import PasskeySettings from '#lib/features/account/components/passkey-settings.svelte';
 import SessionSettings from '#lib/features/account/components/session-settings.svelte';
 import TwoFactorSettings from '#lib/features/account/components/two-factor/two-factor-settings.svelte';
+import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
+
+const auth = getAuth();
+const impersonating = $derived(Boolean(auth.session?.session.impersonatedBy));
 </script>
 
 <SettingsPage title="Security">
 	<PasskeySettings />
 	<TwoFactorSettings />
-	<SessionSettings />
+	{#if !impersonating}
+		<SessionSettings />
+	{/if}
 </SettingsPage>

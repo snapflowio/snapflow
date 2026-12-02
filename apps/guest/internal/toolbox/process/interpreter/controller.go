@@ -19,15 +19,14 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func NewInterpreterController(logger *slog.Logger, reaper *childreap.Reaper, workDir string) *Controller {
+func NewInterpreterController(logger *slog.Logger, workDir string) *Controller {
 	logger = logger.With(slog.String("component", "interpreter_controller"))
-	return &Controller{logger: logger, workDir: workDir, contexts: NewManager(logger, reaper, workDir)}
+	return &Controller{logger: logger, workDir: workDir, contexts: NewManager(logger, workDir)}
 }
 
 func (c *Controller) PrewarmDefaultContext(ctx context.Context) {
@@ -74,14 +73,7 @@ func (c *Controller) CreateContext(ctx *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())
 	}
 
-	info := iCtx.Info()
-	return ctx.JSON(http.StatusOK, ContextInfo{
-		ID:        info.ID,
-		Cwd:       info.Cwd,
-		CreatedAt: info.CreatedAt,
-		Active:    info.Active,
-		Language:  info.Language,
-	})
+	return ctx.JSON(http.StatusOK, iCtx.Info())
 }
 
 // @Summary		Execute code in an interpreter context
@@ -103,6 +95,9 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	if rejection != nil {
 		return writeWSError(ws, rejection.message, rejection.code)
 	}
+	inbound := wsstream.ReadInbound(ws, func(messageType int, payload []byte) {
+		c.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
+	})
 	timeout, rejection := executeTimeout(request)
 	if rejection != nil {
 		return writeWSError(ws, rejection.message, rejection.code)
@@ -115,7 +110,7 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	if request.Envs != nil {
 		envs = *request.Envs
 	}
-	go target.enqueue(execJob{code: request.Code, envs: envs, timeout: timeout, ws: ws})
+	go target.enqueue(execJob{code: request.Code, envs: envs, timeout: timeout, ws: ws, inbound: inbound})
 	return nil
 }
 

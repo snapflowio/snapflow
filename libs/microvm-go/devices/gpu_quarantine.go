@@ -26,6 +26,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -102,8 +103,8 @@ func (q *GPUQuarantine) List() (map[string]QuarantinedGPU, error) {
 			return nil, err
 		}
 		if gpu.BootID != bootID {
-			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return nil, fmt.Errorf("clear lapsed GPU quarantine %s: %w", path, err)
+			if err := resourcecleanup.Remove(path, "lapsed GPU quarantine "+path); err != nil {
+				return nil, err
 			}
 			continue
 		}

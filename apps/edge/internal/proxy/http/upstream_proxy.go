@@ -23,6 +23,7 @@ import (
 const (
 	bufferedFlushInterval  = 100 * time.Millisecond
 	immediateFlushInterval = -1
+	connectionClose        = "close"
 )
 
 func (frontend *Frontend) proxy(
@@ -34,7 +35,10 @@ func (frontend *Frontend) proxy(
 	route := selection.route
 	tokenProtocol := access.TokenProtocol(request)
 	access.StripCredentials(request)
-	request.Body = http.MaxBytesReader(writer, request.Body, route.Policy.MaxBodyBytes)
+	controller := http.NewResponseController(writer)
+	guardedBody := &stallGuardedBody{ReadCloser: request.Body, controller: controller}
+	defer guardedBody.release()
+	request.Body = http.MaxBytesReader(writer, guardedBody, route.Policy.MaxBodyBytes)
 	tunnelTransport := &tunnelTransport{
 		route:              route,
 		routes:             compatibleHTTPRoutes(selection.matches, route),
@@ -48,6 +52,7 @@ func (frontend *Frontend) proxy(
 	defer tunnelTransport.finish()
 	responseCounter := &countingResponseWriter{
 		ResponseWriter: writer,
+		controller:     controller,
 		counter:        tunnelTransport.servedCounter,
 	}
 	reverseProxy := &httputil.ReverseProxy{
@@ -70,7 +75,21 @@ func (frontend *Frontend) proxy(
 			failedRequest *http.Request,
 			proxyErr error,
 		) {
-			if errors.Is(proxyErr, context.Canceled) || responseCounter.committed {
+			if responseCounter.committed {
+				return
+			}
+			if guardedBody.stalled() {
+				frontend.logger.Debug(
+					"edge HTTP client request body stalled",
+					"backend_id", tunnelTransport.SelectedRoute().BackendID,
+					"path", failedRequest.URL.Path,
+					"error", proxyErr,
+				)
+				writer.Header().Set(web.Connection, connectionClose)
+				writeEdgeError(writer, edgeErrorClientRequestStalled)
+				return
+			}
+			if errors.Is(proxyErr, context.Canceled) {
 				return
 			}
 			frontend.logger.Debug(

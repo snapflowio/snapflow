@@ -15,6 +15,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FundingEvents } from '../../billing/constants/funding.constants';
 import { ApiKeyBudgetExhaustedEvent } from '../../billing/events/api-key-budget-exhausted.event';
 import { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
+import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
+import { runWithAbortSignal } from '../../common/utils/concurrency/abort-scope.util';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -37,6 +39,7 @@ import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import {
 	REALTIME_OUTBOX,
@@ -48,130 +51,14 @@ import { CounterNoticeForwardEvent } from '../events/counter-notice-forward.even
 import { HostNoticeEvent } from '../events/host-notice.event';
 import { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
+import { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
+import { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
-interface ClaimedOutboxEvent {
-	id: string;
-	attempts: number;
-}
+const ABANDONED_EVENT_ERROR =
+	'The worker stopped during the last delivery attempt';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function assertApiKeyBudgetPayload(payload: Record<string, unknown>): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.noticeId !== 'string' ||
-		typeof payload.apiKeyId !== 'string' ||
-		typeof payload.computeSpendLimitMicroUsd !== 'string' ||
-		typeof payload.stoppedSandboxes !== 'number' ||
-		typeof payload.observedAt !== 'string'
-	) {
-		throw new Error('API key budget event is incomplete');
-	}
-}
-
-function assertMachineCheckPayload(payload: Record<string, unknown>): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.check !== 'string' ||
-		!Array.isArray(payload.failures) ||
-		typeof payload.observedAt !== 'string'
-	) {
-		throw new Error('Machine check event is incomplete');
-	}
-}
-
-function assertMachineNoticeCheckPayload(
-	payload: Record<string, unknown>
-): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.state !== 'string'
-	) {
-		throw new Error('Machine notice check is incomplete');
-	}
-}
-
-function assertMachineUnavailableCheckPayload(
-	payload: Record<string, unknown>
-): void {
-	if (
-		typeof payload.organizationId !== 'string' ||
-		typeof payload.machineId !== 'string' ||
-		typeof payload.unavailableSince !== 'string'
-	) {
-		throw new Error('Sandbox machine-unavailable check is incomplete');
-	}
-}
-
-function assertRealtimeOutboxPayload(
-	payload: object
-): asserts payload is RealtimeOutboxPayload {
-	if (!isRecord(payload) || typeof payload.topic !== 'string') {
-		throw new Error('Realtime outbox payload has no event topic');
-	}
-
-	switch (payload.topic) {
-		case MachineEvents.CREATED:
-		case MachineEvents.STATE_UPDATED:
-		case MachineEvents.UNSCHEDULABLE_UPDATED:
-			if (!isRecord(payload.machine)) {
-				throw new Error('Realtime machine event has no machine payload');
-			}
-			return;
-		case VolumeEvents.CREATED:
-		case VolumeEvents.STATE_UPDATED:
-		case VolumeEvents.LAST_USED_AT_UPDATED:
-			if (!isRecord(payload.volume)) {
-				throw new Error('Realtime volume event has no volume payload');
-			}
-			return;
-		case FundingEvents.NOTICE:
-		case HostNoticeEvents.NOTICE:
-		case AbuseNoticeEvents.NOTICE:
-		case LimitsNoticeEvents.NOTICE:
-			if (
-				!isRecord(payload.notice) ||
-				typeof payload.organizationId !== 'string' ||
-				typeof payload.noticeId !== 'string' ||
-				typeof payload.observedAt !== 'string'
-			) {
-				throw new Error('Notice outbox event is incomplete');
-			}
-			return;
-		case SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK:
-			assertMachineUnavailableCheckPayload(payload);
-			return;
-		case HostNoticeEvents.MACHINE_CHECK:
-			assertMachineNoticeCheckPayload(payload);
-			return;
-		case QuotaTierEvents.EVALUATE:
-			if (typeof payload.organizationId !== 'string') {
-				throw new Error('Quota tier evaluation has no organization');
-			}
-			return;
-		case FundingEvents.API_KEY_BUDGET_EXHAUSTED:
-			assertApiKeyBudgetPayload(payload);
-			return;
-		case MachineEvents.CHECK_FAILED:
-			assertMachineCheckPayload(payload);
-			return;
-		case AbuseNoticeEvents.FORWARD_COUNTER_NOTICE:
-			if (
-				typeof payload.organizationId !== 'string' ||
-				typeof payload.reportId !== 'string'
-			) {
-				throw new Error('Counter-notice forward event is incomplete');
-			}
-			return;
-		default:
-			throw new Error(`Unsupported realtime outbox topic: ${payload.topic}`);
-	}
-}
+type StartedOutboxEvent = Pick<RealtimeOutboxEvent, 'attempts' | 'payload'>;
 
 @Injectable()
 export class RealtimeOutboxDispatcherService {
@@ -184,17 +71,36 @@ export class RealtimeOutboxDispatcherService {
 
 	async dispatch(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
+			await this.failAbandoned();
 			const lockId = randomUUID();
 			const claimed = await this.claim(lockId);
-
-			for (const event of claimed) {
-				await this.dispatchOne(event, lockId);
+			for (const { id } of claimed) {
+				await this.dispatchOne(id, lockId);
 			}
 		});
 	}
 
-	private claim(lockId: string): Promise<ClaimedOutboxEvent[]> {
-		return this.entityManager.execute<ClaimedOutboxEvent[]>(
+	private async failAbandoned(): Promise<void> {
+		const now = await databaseNow(this.entityManager);
+		await this.entityManager.nativeUpdate(
+			RealtimeOutboxEvent,
+			{
+				status: RealtimeOutboxStatus.PROCESSING,
+				attempts: { $gte: REALTIME_OUTBOX.maximumAttempts },
+				lockedUntil: { $lte: now },
+			},
+			{
+				status: RealtimeOutboxStatus.FAILED,
+				lockId: null,
+				lockedUntil: null,
+				lastError: ABANDONED_EVENT_ERROR,
+				updatedAt: now,
+			}
+		);
+	}
+
+	private claim(lockId: string): Promise<Pick<RealtimeOutboxEvent, 'id'>[]> {
+		return this.entityManager.execute<Pick<RealtimeOutboxEvent, 'id'>[]>(
 			`WITH candidates AS (
 				SELECT id
 				FROM realtime_outbox_event
@@ -213,13 +119,12 @@ export class RealtimeOutboxDispatcherService {
 			)
 			UPDATE realtime_outbox_event AS event
 			SET status = ?,
-				attempts = event.attempts + 1,
 				"lockId" = ?,
 				"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
 				"updatedAt" = transaction_timestamp()
 			FROM candidates
 			WHERE event.id = candidates.id
-			RETURNING event.id, event.attempts`,
+			RETURNING event.id`,
 			[
 				REALTIME_OUTBOX.maximumAttempts,
 				RealtimeOutboxStatus.PENDING,
@@ -232,27 +137,51 @@ export class RealtimeOutboxDispatcherService {
 		);
 	}
 
-	private async dispatchOne(
-		claimed: ClaimedOutboxEvent,
+	private async startAttempt(
+		eventId: string,
 		lockId: string
-	): Promise<void> {
-		try {
-			const outboxEvent = await this.entityManager.findOne(
-				RealtimeOutboxEvent,
-				{
-					id: claimed.id,
-					lockId,
-					status: RealtimeOutboxStatus.PROCESSING,
-				}
-			);
-			if (!outboxEvent) return;
+	): Promise<StartedOutboxEvent | undefined> {
+		const [started] = await this.entityManager.execute<StartedOutboxEvent[]>(
+			`UPDATE realtime_outbox_event
+			SET attempts = attempts + 1,
+				"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
+				"updatedAt" = transaction_timestamp()
+			WHERE id = ? AND "lockId" = ? AND status = ?
+			RETURNING attempts, payload`,
+			[
+				REALTIME_OUTBOX.claimSeconds,
+				eventId,
+				lockId,
+				RealtimeOutboxStatus.PROCESSING,
+			]
+		);
+		return started;
+	}
 
-			await this.publish(outboxEvent.payload);
+	private async dispatchOne(eventId: string, lockId: string): Promise<void> {
+		const started = await this.startAttempt(eventId, lockId).catch(
+			(error: unknown) => {
+				this.logger.error(
+					`Realtime outbox event ${eventId} could not start: ${errorMessage(error)}`,
+					errorStack(error)
+				);
+				return undefined;
+			}
+		);
+		if (!started) return;
+		const { attempts, payload } = started;
+		try {
+			await runWithAbortSignal(
+				AbortSignal.timeout(
+					REALTIME_OUTBOX.claimSeconds * MILLISECONDS_PER_SECOND
+				),
+				() => this.publish(payload)
+			);
 			const publishedAt = await databaseNow(this.entityManager);
 			await this.entityManager.nativeUpdate(
 				RealtimeOutboxEvent,
 				{
-					id: claimed.id,
+					id: eventId,
 					lockId,
 					status: RealtimeOutboxStatus.PROCESSING,
 				},
@@ -266,16 +195,15 @@ export class RealtimeOutboxDispatcherService {
 				}
 			);
 		} catch (error) {
-			await this.releaseAfterFailure(claimed, lockId, error);
+			await this.releaseAfterFailure(eventId, lockId, attempts, error);
 			this.logger.error(
-				`Realtime outbox event ${claimed.id} failed: ${errorMessage(error)}`,
+				`Realtime outbox event ${eventId} failed: ${errorMessage(error)}`,
 				errorStack(error)
 			);
 		}
 	}
 
-	private async publish(payload: object): Promise<void> {
-		assertRealtimeOutboxPayload(payload);
+	private async publish(payload: RealtimeOutboxPayload): Promise<void> {
 		switch (payload.topic) {
 			case MachineEvents.CREATED:
 				await this.eventEmitter.emitAsync(
@@ -385,6 +313,19 @@ export class RealtimeOutboxDispatcherService {
 					)
 				);
 				return;
+			case SandboxNoticeEvents.PRICE_INCREASE:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new SandboxPriceIncreaseNoticeEvent(
+						payload.organizationId,
+						payload.sandboxId,
+						payload.placementPriceId,
+						new Date(payload.priceIncreaseAt),
+						payload.currentHourlyMicroUsd,
+						payload.newHourlyMicroUsd
+					)
+				);
+				return;
 			case HostNoticeEvents.MACHINE_CHECK:
 				await this.eventEmitter.emitAsync(
 					payload.topic,
@@ -428,18 +369,38 @@ export class RealtimeOutboxDispatcherService {
 						payload.reportId
 					)
 				);
+				return;
+			case WebhookNoticeEvents.ENDPOINT_DISABLED:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new WebhookEndpointDisabledNoticeEvent(
+						payload.organizationId,
+						payload.noticeId,
+						payload.endpointId,
+						payload.url,
+						new Date(payload.observedAt)
+					)
+				);
+				return;
+			default: {
+				const unsupported: never = payload;
+				throw new Error(
+					`Unsupported realtime outbox payload: ${JSON.stringify(unsupported)}`
+				);
+			}
 		}
 	}
 
 	private async releaseAfterFailure(
-		claimed: ClaimedOutboxEvent,
+		eventId: string,
 		lockId: string,
+		attempts: number,
 		error: unknown
 	): Promise<void> {
-		const exhausted = claimed.attempts >= REALTIME_OUTBOX.maximumAttempts;
+		const exhausted = attempts >= REALTIME_OUTBOX.maximumAttempts;
 		const backoffSeconds = Math.min(
 			REALTIME_OUTBOX.maximumBackoffSeconds,
-			REALTIME_OUTBOX.backoffBaseSeconds ** claimed.attempts
+			REALTIME_OUTBOX.backoffBaseSeconds ** attempts
 		);
 		const now = await databaseNow(this.entityManager);
 		const availableAt = addSeconds(now, backoffSeconds);
@@ -447,7 +408,7 @@ export class RealtimeOutboxDispatcherService {
 		await this.entityManager.nativeUpdate(
 			RealtimeOutboxEvent,
 			{
-				id: claimed.id,
+				id: eventId,
 				lockId,
 				status: RealtimeOutboxStatus.PROCESSING,
 			},

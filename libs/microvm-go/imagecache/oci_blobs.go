@@ -26,11 +26,16 @@ import (
 	"path/filepath"
 
 	gcr "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"golang.org/x/sync/errgroup"
 )
 
-const blobDirectory = "blobs"
+const (
+	blobDirectory     = "blobs"
+	ociLayersInFlight = 4
+)
 
 func (c *OCILayoutCache) writeImageBlobs(ctx context.Context, image gcr.Image) error {
 	layers, err := image.Layers()
@@ -38,6 +43,7 @@ func (c *OCILayoutCache) writeImageBlobs(ctx context.Context, image gcr.Image) e
 		return fmt.Errorf("read image layers: %w", err)
 	}
 	group, groupContext := errgroup.WithContext(ctx)
+	group.SetLimit(ociLayersInFlight)
 	for _, layer := range layers {
 		group.Go(func() error {
 			return c.writeLayerBlob(groupContext, layer)
@@ -120,13 +126,14 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	}
 	temporaryPath := temporary.Name()
 	defer func() {
-		if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary blob: %w", err))
-		}
+		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary blob"))
 	}()
 	hash := sha256.New()
 	if _, err := io.Copy(io.MultiWriter(temporary, hash), content); err != nil {
-		return errors.Join(fmt.Errorf("write blob: %w", err), wrapCloseError("close temporary blob", temporary.Close()))
+		return errors.Join(fmt.Errorf("write blob: %w", err), resourcecleanup.Wrap("close temporary blob", temporary.Close()))
+	}
+	if err := temporary.Sync(); err != nil {
+		return errors.Join(fmt.Errorf("sync temporary blob: %w", err), resourcecleanup.Wrap("close temporary blob", temporary.Close()))
 	}
 	if err := temporary.Close(); err != nil {
 		return fmt.Errorf("close temporary blob: %w", err)
@@ -136,6 +143,9 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	}
 	if err := os.Rename(temporaryPath, target); err != nil {
 		return fmt.Errorf("install blob: %w", err)
+	}
+	if err := atomicfile.Commit(target); err != nil {
+		return fmt.Errorf("commit blob: %w", err)
 	}
 	return nil
 }

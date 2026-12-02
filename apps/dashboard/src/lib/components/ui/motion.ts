@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { cubicBezier } from 'motion';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 export const MotionToken = {
 	QUICK: '--motion-quick',
@@ -17,7 +17,6 @@ export const MotionToken = {
 
 export type MotionToken = (typeof MotionToken)[keyof typeof MotionToken];
 
-const MILLISECONDS_PER_SECOND = 1000;
 const MILLISECONDS_SUFFIX = 'ms';
 const SECONDS_SUFFIX = 's';
 
@@ -27,9 +26,6 @@ const EASE_STANDARD_X1 = 0.2;
 export const EASE_ENTER = [0, 0, 0, 1] as const;
 export const EASE_EXIT = [EASE_EXIT_X1, 0, 1, 1] as const;
 export const EASE_STANDARD = [EASE_STANDARD_X1, 0, 0, 1] as const;
-
-export const easeEnter = cubicBezier(...EASE_ENTER);
-export const easeStandard = cubicBezier(...EASE_STANDARD);
 
 export function motionDuration(token: MotionToken): number {
 	const value = getComputedStyle(document.documentElement)

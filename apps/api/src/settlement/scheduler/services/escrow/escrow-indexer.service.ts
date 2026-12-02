@@ -11,11 +11,9 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PublicClient } from 'viem';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../../common/decorators/track-job-execution.decorator';
 import { fullJitterBackoffMilliseconds } from '../../../../common/utils/concurrency/full-jitter-backoff.util';
-import { TrackedJobs } from '../../../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
+import { minBigInt } from '../../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { SettingsService } from '../../../../settings/services/settings.service';
@@ -31,18 +29,16 @@ import { SettlementChainCursor } from '../../../entities/settlement-chain-cursor
 import { SettlementAlertService } from '../../../services/alerts/settlement-alert.service';
 import { EscrowIngestionService } from '../../../services/escrow/escrow-ingestion.service';
 import { EscrowLogReaderService } from '../../../services/escrow/escrow-log-reader.service';
-import type { EscrowIdentity, EscrowLog } from '../../../types/escrow.types';
+import type { EscrowIdentity } from '../../../types/escrow.types';
 import {
 	type BlockRange,
 	nextBlockRange,
 } from '../../../utils/escrow/block-range.util';
-import { minBigInt } from '../../../utils/escrow/escrow-amount.util';
-import { chainTimestamp } from '../../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 
 @Injectable()
-export class EscrowIndexerService extends TrackedJobs {
-	protected readonly logger = new Logger(EscrowIndexerService.name);
+export class EscrowIndexerService {
+	private readonly logger = new Logger(EscrowIndexerService.name);
 	private failedRuns = 0;
 	private retryAtMilliseconds = 0;
 
@@ -55,16 +51,12 @@ export class EscrowIndexerService extends TrackedJobs {
 		private readonly ingestion: EscrowIngestionService,
 		private readonly alerts: SettlementAlertService,
 		private readonly logs: EscrowLogReaderService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
-	@LogExecution(ESCROW_INDEXER.JOB)
 	@CreateRequestContext()
 	async indexConfirmedEvents(): Promise<void> {
 		if (Date.now() < this.retryAtMilliseconds) return;
@@ -161,7 +153,7 @@ export class EscrowIndexerService extends TrackedJobs {
 				strict: true,
 			})
 		);
-		const timestamps = await this.blockTimestamps(logs);
+		const timestamps = await this.logs.blockTimestamps(logs);
 		await this.entityManager
 			.fork()
 			.transactional((manager) =>
@@ -183,24 +175,5 @@ export class EscrowIndexerService extends TrackedJobs {
 			.fork()
 			.findOne(SettlementChainCursor, escrow);
 		return cursor ? BigInt(cursor.lastIndexedBlock) : null;
-	}
-
-	private async blockTimestamps(
-		logs: readonly EscrowLog[]
-	): Promise<Map<bigint, Date>> {
-		const timestamps = new Map<bigint, Date>();
-		for (const log of logs) {
-			if (timestamps.has(log.blockNumber)) continue;
-			const block = await this.client.getBlock({
-				blockNumber: log.blockNumber,
-			});
-			if (block.hash !== log.blockHash) {
-				throw new Error(
-					`Block ${log.blockNumber} changed while its escrow events were read`
-				);
-			}
-			timestamps.set(log.blockNumber, chainTimestamp(block.timestamp));
-		}
-		return timestamps;
 	}
 }

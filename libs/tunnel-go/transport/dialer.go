@@ -24,25 +24,13 @@ import (
 const quicProbeInterval = 10 * time.Minute
 
 type Dialer struct {
-	mu            sync.Mutex
-	http2Until    time.Time
-	probeInterval time.Duration
-	dial          sessionDialer
+	mu         sync.Mutex
+	http2Until time.Time
 }
 
 func NewDialer() *Dialer {
-	return &Dialer{
-		probeInterval: quicProbeInterval,
-		dial:          Dial,
-	}
+	return &Dialer{}
 }
-
-type sessionDialer func(
-	context.Context,
-	string,
-	*tls.Config,
-	Config,
-) (*Session, error)
 
 func (dialer *Dialer) Dial(
 	ctx context.Context,
@@ -50,19 +38,14 @@ func (dialer *Dialer) Dial(
 	tlsConfig *tls.Config,
 	config Config,
 ) (*Session, error) {
-	if config.DialMode != DialModeAuto {
-		return dialer.dial(ctx, address, tlsConfig, config)
-	}
 	if dialer.preferHTTP2(time.Now()) {
-		http2Config := config
-		http2Config.DialMode = DialModeHTTP2Only
-		session, err := dialer.dial(ctx, address, tlsConfig, http2Config)
+		session, err := dial(ctx, address, tlsConfig, config, true)
 		if err == nil {
 			dialer.remember(session)
 			return session, nil
 		}
 	}
-	session, err := dialer.dial(ctx, address, tlsConfig, config)
+	session, err := dial(ctx, address, tlsConfig, config, false)
 	if err != nil {
 		dialer.forget()
 		return nil, err
@@ -84,7 +67,7 @@ func (dialer *Dialer) remember(session *Session) {
 	}
 	dialer.mu.Lock()
 	defer dialer.mu.Unlock()
-	dialer.http2Until = time.Now().Add(dialer.probeInterval)
+	dialer.http2Until = time.Now().Add(quicProbeInterval)
 }
 
 func (dialer *Dialer) forget() {

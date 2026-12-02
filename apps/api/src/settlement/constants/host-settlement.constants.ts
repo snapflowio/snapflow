@@ -49,6 +49,17 @@ export const HOST_SETTLEMENT_FAILURE = {
 	DROPPED: 'dropped; relaying again',
 	DEFERRED:
 		"some claims paid less than signed, most often trimmed by the escrow's hourly claim limit; settle the rest again later",
+	UNPAID:
+		"its claims would pay nothing; the customers' balances, signers or claim limits no longer cover them",
+	BELOW_GAS:
+		"its claims would pay the host less than the relayer's gas; settle once more has accrued",
+	EARNINGS_WITHDRAWN:
+		'the earnings past the withdrawal delay no longer cover its relay fee; they were withdrawn since it was queued',
+} as const;
+
+export const CLAIM_ONLY_SETTLEMENTS = {
+	KEY_PREFIX: 'claim-only-settlements:',
+	PER_CLAIM_EPOCH: 1,
 } as const;
 
 export const HostSettlementErrorCode = {
@@ -66,6 +77,8 @@ export const HostSettlementErrorCode = {
 	SIMULATION_FAILED: 'host_settlement_simulation_failed',
 	PAYOUT_BELOW_MINIMUM: 'host_payout_below_minimum',
 	RELAY_FEE_EXCEEDS_PAYOUT: 'relay_fee_exceeds_payout',
+	CLAIMS_UNPAID: 'host_settlement_claims_unpaid',
+	CLAIM_ONLY_LIMITED: 'claim_only_settlement_limited',
 } as const;
 
 export const DEADLINE_CLAIMS = {

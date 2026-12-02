@@ -17,10 +17,9 @@ import {
 } from '#lib/api/auth/organization.ts';
 import { refreshSession, sessionQueryOptions } from '#lib/api/auth/session.ts';
 import { setActiveOrganizationContext } from '#lib/api/client/organization-context.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
-
-const TEMPORARY_REDIRECT = 307;
 
 const NOT_A_MEMBER_MESSAGE = 'You are not a member of that organization';
 const NOT_A_MEMBER_DESCRIPTION =
@@ -69,5 +68,5 @@ export async function followOrganizationLink(
 	if (organizationId !== session?.session.activeOrganizationId) {
 		await selectOrganization(queryClient, organizationId);
 	}
-	redirect(TEMPORARY_REDIRECT, withoutOrganizationParam(url));
+	redirect(HttpStatus.TEMPORARY_REDIRECT, withoutOrganizationParam(url));
 }

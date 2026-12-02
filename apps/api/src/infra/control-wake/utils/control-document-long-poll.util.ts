@@ -58,12 +58,16 @@ export async function sendControlDocument<Document extends ControlDocument>(
 		matchesEntityTag(read.ifNoneMatch, entityTag(document.digest)) &&
 		waitMilliseconds > 0
 	) {
-		await read.wakes.waitForChange(
-			read.topic,
-			read.subjectId,
-			wakeVersion,
-			waitMilliseconds
+		const disconnected = await waitWhileConnected(response, (signal) =>
+			read.wakes.waitForChange(
+				read.topic,
+				read.subjectId,
+				wakeVersion,
+				waitMilliseconds,
+				signal
+			)
 		);
+		if (disconnected) return;
 		if (read.wakes.isStopping()) {
 			sendControlUnavailable(response, read.unavailableMessage);
 			return;
@@ -71,6 +75,21 @@ export async function sendControlDocument<Document extends ControlDocument>(
 		document = await read.build();
 	}
 	sendControlBody(response, document.digest, read.ifNoneMatch, document);
+}
+
+export async function waitWhileConnected(
+	response: Response,
+	wait: (signal: AbortSignal) => Promise<void>
+): Promise<boolean> {
+	const disconnected = new AbortController();
+	const onClose = () => disconnected.abort();
+	response.once('close', onClose);
+	try {
+		await wait(disconnected.signal);
+	} finally {
+		response.off('close', onClose);
+	}
+	return disconnected.signal.aborted;
 }
 
 export function sendControlBody(

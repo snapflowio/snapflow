@@ -144,18 +144,6 @@ export class BillingLineQueryService {
 		return dto;
 	}
 
-	async exportUsage(
-		organizationId: string,
-		input: ExportBillingQueryDto
-	): Promise<BillingLineItemDto[]> {
-		const lines = await this.entityManager.find(
-			BillingLineItem,
-			{ customerOrganizationId: organizationId, ...serviceWindow(input) },
-			{ orderBy: NEWEST_LINES_FIRST, limit: BILLING_EXPORT_MAXIMUM_LINES }
-		);
-		return this.toLineDtos(lines);
-	}
-
 	async sandboxSummary(
 		organizationId: string,
 		sandboxId: string
@@ -191,6 +179,18 @@ export class BillingLineQueryService {
 			estimatedHourlyMicroUsd: authorization.estimatedHourlyMicroUsd,
 			liveAccrualMicroUsd: liveAccrual.toString(),
 		};
+	}
+
+	async exportUsage(
+		organizationId: string,
+		input: ExportBillingQueryDto
+	): Promise<BillingLineItemDto[]> {
+		const lines = await this.entityManager.find(
+			BillingLineItem,
+			{ customerOrganizationId: organizationId, ...serviceWindow(input) },
+			{ orderBy: NEWEST_LINES_FIRST, limit: BILLING_EXPORT_MAXIMUM_LINES }
+		);
+		return this.toLineDtos(lines);
 	}
 
 	private async toLineDtos(

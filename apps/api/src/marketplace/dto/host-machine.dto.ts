@@ -50,6 +50,20 @@ export class HostMachineListingDto {
 	monthlyTrafficCapGb: number | null;
 	@ApiProperty({ type: String, format: 'date-time', nullable: true })
 	trafficCapReachedAt: Date | null;
+	@ApiProperty({
+		type: String,
+		nullable: true,
+		description:
+			'Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against',
+	})
+	trafficMonth: string | null;
+	@ApiProperty({
+		type: String,
+		nullable: true,
+		description:
+			'Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB',
+	})
+	trafficBytes: string | null;
 	@ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
 
 	static from(listing: MachineListing): HostMachineListingDto {
@@ -62,6 +76,8 @@ export class HostMachineListingDto {
 			interruptibleEnabled: listing.interruptibleEnabled,
 			monthlyTrafficCapGb: listing.monthlyTrafficCapGb,
 			trafficCapReachedAt: listing.trafficCapReachedAt,
+			trafficMonth: listing.trafficMonth,
+			trafficBytes: listing.trafficBytes,
 			updatedAt: listing.updatedAt,
 		};
 	}

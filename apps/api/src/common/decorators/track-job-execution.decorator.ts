@@ -7,14 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-interface ActiveJobOwner {
-	activeJobs: Set<PropertyKey>;
-}
+import type { TrackableJobExecutions } from '../types/trackable-job-executions.types';
 
 export function TrackJobExecution() {
 	return (
 		target: object,
-		propertyKey: PropertyKey,
+		_propertyKey: PropertyKey,
 		descriptor: PropertyDescriptor
 	) => {
 		const original = descriptor.value;
@@ -22,22 +20,21 @@ export function TrackJobExecution() {
 			throw new TypeError('@TrackJobExecution can only decorate methods');
 		}
 
-		descriptor.value = async function (
-			this: ActiveJobOwner,
+		descriptor.value = function (
+			this: TrackableJobExecutions,
 			...args: unknown[]
-		) {
+		): Promise<unknown> {
 			if (!this.activeJobs) {
-				throw new Error(
-					`@TrackJobExecution requires 'activeJobs' property on ${target.constructor.name}`
+				return Promise.reject(
+					new Error(
+						`@TrackJobExecution requires 'activeJobs' property on ${target.constructor.name}`
+					)
 				);
 			}
-
-			this.activeJobs.add(propertyKey);
-			try {
-				return await original.apply(this, args);
-			} finally {
-				this.activeJobs.delete(propertyKey);
-			}
+			const execution = (async () => original.apply(this, args))();
+			const { activeJobs } = this;
+			activeJobs.add(execution);
+			return execution.finally(() => activeJobs.delete(execution));
 		};
 	};
 }

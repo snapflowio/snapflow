@@ -12,24 +12,14 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
+import { incrementInSlidingWindow } from '../../infra/redis/utils/redis-window-counter.util';
 import { SANDBOX_WORKER_LIMITS } from '../../sandbox/constants/sandbox.constants';
-import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { MACHINE_DECOMMISSION_CHECK } from '../constants/machine.constants';
+import { activeSandboxCounts } from '../queries/machine-active-sandbox-count.query';
 import { MachineService } from './machine.service';
 import { MachineAdministrationService } from './machine-administration.service';
-
-function activeSandboxCountSql(machineCount: number): string {
-	const placeholders = Array.from({ length: machineCount }, () => '?').join(
-		', '
-	);
-	return `SELECT "machineId", COUNT(*)::text AS total
-		FROM "sandbox"
-		WHERE "machineId" IN (${placeholders}) AND "desiredState" <> ?
-		GROUP BY "machineId"`;
-}
 
 @Injectable()
 export class MachineDecommissionService {
@@ -44,57 +34,47 @@ export class MachineDecommissionService {
 		private readonly redis: Redis
 	) {}
 
-	@LogExecution(MACHINE_DECOMMISSION_CHECK.JOB_NAME)
 	async handleCheckDecommissionMachines() {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.redisLockProvider.runExclusive(
 				MACHINE_DECOMMISSION_CHECK.JOB_NAME,
 				MACHINE_DECOMMISSION_CHECK.LOCK_TTL_SECONDS,
-				() => this.checkDrainingPage()
+				() => this.checkWithdrawnPage()
 			);
 		});
 	}
 
-	private async checkDrainingPage(): Promise<void> {
+	private async checkWithdrawnPage(): Promise<void> {
 		const afterId = await this.redis.get(MACHINE_DECOMMISSION_CHECK.CURSOR_KEY);
-		const drainingMachines = await this.machineService.findDrainingPage(
+		const withdrawnMachines = await this.machineService.findWithdrawnPage(
 			afterId,
 			SANDBOX_WORKER_LIMITS.machineDecommissionBatchSize
 		);
-		const lastMachine = drainingMachines.at(-1);
+		const lastMachine = withdrawnMachines.at(-1);
 		if (!lastMachine) {
 			await this.redis.del(MACHINE_DECOMMISSION_CHECK.CURSOR_KEY);
 			return;
 		}
 		await this.redis.set(MACHINE_DECOMMISSION_CHECK.CURSOR_KEY, lastMachine.id);
-		const machineIds = drainingMachines.map((machine) => machine.id);
-		const activeSandboxCounts = await this.activeSandboxCounts(machineIds);
-		this.logger.debug(`Checking ${machineIds.length} draining machines`);
+		const machineIds = withdrawnMachines.map((machine) => machine.id);
+		const sandboxCounts = await activeSandboxCounts(
+			this.entityManager,
+			machineIds
+		);
+		this.logger.debug(`Checking ${machineIds.length} withdrawn machines`);
 		await settleSequentially(machineIds, async (machineId) => {
 			try {
 				await this.evaluateDrainingMachine(
 					machineId,
-					activeSandboxCounts.get(machineId) ?? 0
+					sandboxCounts.get(machineId) ?? 0
 				);
 			} catch (error) {
 				this.logger.error(
-					`Error checking draining machine ${machineId}`,
+					`Error checking withdrawn machine ${machineId}`,
 					error
 				);
 			}
 		});
-	}
-
-	private async activeSandboxCounts(
-		machineIds: readonly string[]
-	): Promise<Map<string, number>> {
-		const rows = await this.entityManager.execute<
-			{ machineId: string; total: string }[]
-		>(activeSandboxCountSql(machineIds.length), [
-			...machineIds,
-			SandboxDesiredState.DESTROYED,
-		]);
-		return new Map(rows.map((row) => [row.machineId, Number(row.total)]));
 	}
 
 	private async evaluateDrainingMachine(
@@ -109,12 +89,12 @@ export class MachineDecommissionService {
 			);
 			return;
 		}
-		const passedChecks = await this.redis.incr(checkKey);
+		const passedChecks = await incrementInSlidingWindow(
+			this.redis,
+			checkKey,
+			MACHINE_DECOMMISSION_CHECK.DRAINING_CHECK_TTL_SECONDS
+		);
 		if (passedChecks < MACHINE_DECOMMISSION_CHECK.DRAINING_CHECKS_REQUIRED) {
-			await this.redis.expire(
-				checkKey,
-				MACHINE_DECOMMISSION_CHECK.DRAINING_CHECK_TTL_SECONDS
-			);
 			this.logger.debug(
 				`Machine ${machineId} draining check passed (${passedChecks}/${MACHINE_DECOMMISSION_CHECK.DRAINING_CHECKS_REQUIRED})`
 			);

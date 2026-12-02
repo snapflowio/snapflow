@@ -30,7 +30,7 @@ import type {
 } from '../../../types/operator-transaction.types';
 import {
 	contractRevertReason,
-	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { microUsd } from '../../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
@@ -123,7 +123,7 @@ export class PlatformSettlementService {
 		try {
 			call = await simulate();
 		} catch (error) {
-			if (isChainUnreachable(error)) throw error;
+			if (!isDefinitiveRevert(error)) throw error;
 			this.logger.warn(
 				`Platform settlement ${kind} failed: ${contractRevertReason(error)}`
 			);

@@ -15,6 +15,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
 )
@@ -28,6 +29,7 @@ import (
 // @Param			request		body		SessionExecuteRequest	true	"Command execution request"
 // @Success		200			{object}	SessionExecuteResponse
 // @Success		202			{object}	SessionExecuteResponse
+// @Header			200			{string}	X-Snapflow-Output-Truncated	"Set to true when the returned output is the tail of a longer log"
 // @Router			/process/session/{sessionId}/exec [post]
 // @id				SessionExecuteCommand
 func (s *SessionController) SessionExecuteCommand(c *echo.Context) error {
@@ -57,6 +59,7 @@ func (s *SessionController) SessionExecuteCommand(c *echo.Context) error {
 		})
 	}
 
+	common.MarkTruncated(c.Response().Header(), executeResult.Truncated)
 	return c.JSON(http.StatusOK, &SessionExecuteResponse{
 		CommandId: executeResult.CommandID,
 		Output:    &executeResult.Output,

@@ -44,9 +44,6 @@ export class SanctionsPendingAlert {
 	@Property(varcharColumn('kind'))
 	kind: SanctionsPendingAlertKind;
 
-	@Property(uuidColumn('paymentWalletId'))
-	paymentWalletId: string;
-
 	@Property(uuidColumn('organizationId'))
 	organizationId: string;
 

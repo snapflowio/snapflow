@@ -44,7 +44,7 @@ func buildErofsUtils(ctx context.Context, executor commandExecutor, workspace, o
 		"--output", "type=local,dest=" + outputDir,
 	}
 	if err := executor.run(ctx, workspace, nil, "buildctl", arguments...); err != nil {
-		return "", fmt.Errorf("build erofs-utils: %w", err)
+		return "", fmt.Errorf("build erofs-utils and the guest filesystem tools: %w", err)
 	}
 	return filepath.Join(outputDir, mkfsErofsFileName), nil
 }

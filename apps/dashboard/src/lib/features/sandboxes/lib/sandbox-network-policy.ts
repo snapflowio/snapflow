@@ -15,13 +15,7 @@ const MAX_NETWORK_ALLOW_LIST_ENTRIES = 10;
 const MAX_DOMAIN_ALLOW_LIST_ENTRIES = 64;
 
 const ALLOW_LIST_SEPARATOR = ',';
-const CIDR_SEPARATOR = '/';
-const CIDR_SEGMENT_COUNT = 2;
-const IPV4_SEPARATOR = '.';
-const IPV4_OCTET_COUNT = 4;
-const IPV4_ADDRESS_BITS = 32;
-const IPV4_OCTET_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
-const CIDR_PREFIX_PATTERN = /^\d{1,2}$/;
+const IPV4_CIDR_SCHEMA = z.cidrv4();
 const DOMAIN_PATTERN =
 	/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
 
@@ -41,16 +35,7 @@ export function normalizeAllowList(value: string): string | undefined {
 }
 
 function isIpv4Cidr(entry: string): boolean {
-	const segments = entry.split(CIDR_SEPARATOR);
-	if (segments.length !== CIDR_SEGMENT_COUNT) return false;
-	const [address = '', prefix = ''] = segments;
-	const octets = address.split(IPV4_SEPARATOR);
-	return (
-		CIDR_PREFIX_PATTERN.test(prefix) &&
-		Number(prefix) <= IPV4_ADDRESS_BITS &&
-		octets.length === IPV4_OCTET_COUNT &&
-		octets.every((octet) => IPV4_OCTET_PATTERN.test(octet))
-	);
+	return IPV4_CIDR_SCHEMA.safeParse(entry).success;
 }
 
 const allowListSchema = ({

@@ -10,13 +10,13 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
+import {
+	MILLISECONDS_PER_HOUR,
+	MILLISECONDS_PER_MINUTE,
+} from '../../common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -30,6 +30,7 @@ import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotActivatedEvent } from '../events/snapshot-activated.event';
 import { SnapshotCreatedEvent } from '../events/snapshot-created.event';
+import { hasLivePublicationJob } from '../queries/snapshot-maintenance.query';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
 import { SnapshotPublicationService } from '../services/creation/snapshot-publication.service';
 import { SnapshotActivationService } from '../services/distribution/snapshot-activation.service';
@@ -40,15 +41,20 @@ const SNAPSHOT_STATE_WORKER_LOCK_TTL_SECONDS = 10 * 60;
 const PUBLICATION_TIMEOUT_MS = 60 * MILLISECONDS_PER_MINUTE;
 const PUBLICATION_TIMEOUT_REASON =
 	'Timeout publishing snapshot on its initial machine';
-const CREATING_STATES = [
-	SnapshotState.PENDING,
+const PLACEMENT_TIMEOUT_HOURS = 6;
+const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
+const PLACEMENT_TIMEOUT_REASON =
+	'No machine became available to create the snapshot';
+const PUBLISHING_STATES: readonly SnapshotState[] = [
 	SnapshotState.PULLING,
 	SnapshotState.BUILDING,
 ];
+const CREATING_STATES = [SnapshotState.PENDING, ...PUBLISHING_STATES];
+const SNAPSHOT_BUILDER_SHAPE = { cpu: 2, memoryGiB: 4, diskGiB: 20 } as const;
 
 @Injectable()
-export class SnapshotLifecycleManager extends TrackedJobs {
-	protected readonly logger = new Logger(SnapshotLifecycleManager.name);
+export class SnapshotLifecycleManager {
+	private readonly logger = new Logger(SnapshotLifecycleManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -58,30 +64,22 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		private readonly publication: SnapshotPublicationService,
 		private readonly activation: SnapshotActivationService,
 		private readonly redisLockProvider: RedisLockProvider
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
-	@LogExecution('check-snapshot-state')
 	@CreateRequestContext()
 	async checkSnapshotState(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			SNAPSHOT_STATE_WORKER_LOCK,
 			SNAPSHOT_STATE_WORKER_LOCK_TTL_SECONDS,
 			async () => {
-				const snapshots = await this.entityManager.find(
-					Snapshot,
-					{ state: { $in: CREATING_STATES } },
-					{
-						orderBy: { updatedAt: 'ASC', id: 'ASC' },
-						limit: SANDBOX_WORKER_LIMITS.snapshotBatchSize,
-					}
-				);
+				const snapshots = [
+					...(await this.creatingSnapshots([SnapshotState.PENDING])),
+					...(await this.creatingSnapshots(PUBLISHING_STATES)),
+				];
 				const results = await settleSequentially(snapshots, (snapshot) =>
 					this.syncSnapshotState(snapshot.id)
 				);
@@ -92,6 +90,19 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 						);
 					}
 				}
+			}
+		);
+	}
+
+	private creatingSnapshots(
+		states: readonly SnapshotState[]
+	): Promise<Snapshot[]> {
+		return this.entityManager.find(
+			Snapshot,
+			{ state: { $in: [...states] } },
+			{
+				orderBy: { updatedAt: 'ASC', id: 'ASC' },
+				limit: SANDBOX_WORKER_LIMITS.snapshotBatchSize,
 			}
 		);
 	}
@@ -123,7 +134,8 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		}
 		if (
 			millisecondsBetween(snapshot.updatedAt, new Date()) >
-			PUBLICATION_TIMEOUT_MS
+				PUBLICATION_TIMEOUT_MS &&
+			!(await hasLivePublicationJob(this.entityManager, snapshot))
 		) {
 			await this.fail(
 				snapshot,
@@ -137,7 +149,10 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 
 	private async start(snapshot: Snapshot): Promise<void> {
 		const machine = await this.initialMachine(snapshot);
-		if (!machine) return;
+		if (!machine) {
+			await this.awaitPlacement(snapshot);
+			return;
+		}
 		if (snapshot.buildInfo) {
 			await this.updateState(snapshot, SnapshotState.BUILDING);
 			try {
@@ -151,11 +166,22 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 			}
 			return;
 		}
-		if (!snapshot.ref && !(await this.publication.inspect(snapshot, machine))) {
+		await this.updateState(snapshot, SnapshotState.PULLING);
+		if (snapshot.ref) {
+			await this.publication.publish(snapshot, machine);
 			return;
 		}
-		await this.updateState(snapshot, SnapshotState.PULLING);
-		await this.publication.publish(snapshot, machine);
+		await this.publication.inspect(snapshot, machine);
+	}
+
+	private async awaitPlacement(snapshot: Snapshot): Promise<void> {
+		if (
+			millisecondsBetween(snapshot.createdAt, new Date()) > PLACEMENT_TIMEOUT_MS
+		) {
+			await this.fail(snapshot, SnapshotState.ERROR, PLACEMENT_TIMEOUT_REASON);
+			return;
+		}
+		await this.snapshotRepository.update(snapshot.id, { updateData: {} });
 	}
 
 	private async initialMachine(snapshot: Snapshot): Promise<Machine | null> {
@@ -169,6 +195,7 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 				sandboxClass: snapshot.sandboxClass,
 				gpu: snapshot.gpu,
 				gpuType: snapshot.gpuType ?? null,
+				...(snapshot.buildInfo && SNAPSHOT_BUILDER_SHAPE),
 			})
 			.catch((error: unknown) => {
 				this.logger.warn(
@@ -179,7 +206,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 		if (machine) {
 			await this.snapshotRepository.update(snapshot.id, {
 				updateData: { initialMachineId: machine.id },
-				entity: snapshot,
 			});
 		}
 		return machine;
@@ -191,7 +217,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state },
-			entity: snapshot,
 		});
 	}
 
@@ -202,7 +227,6 @@ export class SnapshotLifecycleManager extends TrackedJobs {
 	): Promise<void> {
 		await this.snapshotRepository.update(snapshot.id, {
 			updateData: { state, errorReason },
-			entity: snapshot,
 		});
 	}
 

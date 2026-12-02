@@ -59,6 +59,7 @@ interface ISnapflowEscrowErrors {
     error InvalidClaimLimits();
     error GlobalClaimLimitReached();
     error HostClaimLimitReached(address host);
+    error CustomerClaimLimitReached(address customer);
 
     error PayoutSignatureExpired(uint256 deadline);
     error InvalidPayoutSignature(address host);

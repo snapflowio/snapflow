@@ -15,19 +15,8 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { JsonTextType } from '../../common/types/json-text.types';
 import { SystemRole } from '../enums/system-role.enum';
 import { UserAccessStatus } from '../enums/user-access-status.enum';
-
-export interface UserSSHKeyPair {
-	privateKey: string;
-	publicKey: string;
-}
-
-export interface UserPublicKey {
-	key: string;
-	name: string;
-}
 
 @Entity({ tableName: 'user' })
 @Unique({ name: 'user_email_unique', properties: ['email'] })
@@ -57,20 +46,6 @@ export class User {
 		default: false,
 	})
 	emailVerified: boolean;
-
-	@Property({
-		type: JsonTextType,
-		fieldName: 'keyPair',
-		nullable: true,
-	})
-	keyPair: UserSSHKeyPair | null;
-
-	@Property({
-		type: JsonTextType,
-		fieldName: 'publicKeys',
-		defaultRaw: "'[]'",
-	})
-	publicKeys: UserPublicKey[];
 
 	@Property({
 		type: 'boolean',

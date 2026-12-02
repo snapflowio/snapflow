@@ -78,6 +78,7 @@ func Start(command *exec.Cmd, spec Spec) error {
 
 func startInNamespace(command *exec.Cmd, namespacePath string) error {
 	if namespacePath == "" {
+		command.SysProcAttr.Cloneflags |= syscall.CLONE_NEWNET
 		return command.Start()
 	}
 	runtime.LockOSThread()

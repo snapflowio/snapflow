@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
 	ConflictException,
@@ -19,15 +20,11 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { inPlaceRecoveryIntent } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
-import { OrganizationLimits } from '../../../organization/entities/organization-limits.entity';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
+import type { EffectiveOrganizationLimits } from '../../../organization/types/organization-limits.types';
+import { sandboxQuotaUsage } from '../../../organization/utils/organization-usage.util';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
-import {
-	type PendingQuotaUsage,
-	pendingQuotaUsage,
-	sandboxQuotaUsage,
-} from '../../../placement/utils/pending-quota-usage.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { isApiRecoverableError } from '../../constants/errors-for-recovery.constants';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
@@ -54,6 +51,7 @@ function recoverFromBackupCooldownKey(sandboxId: string): string {
 @Injectable()
 export class SandboxRecoveryService {
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly sandboxService: SandboxService,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly organizationLimitsService: OrganizationLimitsService,
@@ -130,7 +128,7 @@ export class SandboxRecoveryService {
 
 	private async recoverFromBackup(
 		sandbox: Sandbox,
-		organizationLimits: OrganizationLimits,
+		organizationLimits: EffectiveOrganizationLimits,
 		ownMachinesOnly: boolean
 	): Promise<Sandbox> {
 		const cooldownKey = recoverFromBackupCooldownKey(sandbox.id);
@@ -143,21 +141,17 @@ export class SandboxRecoveryService {
 			);
 		}
 
-		const usage = sandboxQuotaUsage(sandbox);
-		const reservation = await this.quota.validateOrganizationQuotas({
-			organizationLimits,
-			sandboxClass: sandbox.sandboxClass,
-			usage,
-			ephemeral: isEphemeral(sandbox),
-			ownMachinesOnly,
-			excludeSandboxId: sandbox.id,
-		});
-		const pending = pendingQuotaUsage(reservation, usage);
-
-		try {
-			const updatedSandbox = await this.sandboxRepository.updateWhere(
-				sandbox.id,
-				{
+		const updatedSandbox = await this.entityManager.transactional(
+			async (manager) => {
+				await this.quota.validateOrganizationQuotas(manager, {
+					organizationLimits,
+					sandboxClass: sandbox.sandboxClass,
+					usage: sandboxQuotaUsage(sandbox),
+					ephemeral: isEphemeral(sandbox),
+					ownMachinesOnly,
+					excludeSandboxId: sandbox.id,
+				});
+				return this.sandboxRepository.updateWhere(sandbox.id, {
 					updateData: {
 						state: SandboxState.ARCHIVED,
 						desiredState: SandboxDesiredState.STARTED,
@@ -170,31 +164,28 @@ export class SandboxRecoveryService {
 						pending: false,
 						state: SandboxState.ERROR,
 					},
-				}
-			);
+				});
+			}
+		);
 
-			await this.redis.set(
-				cooldownKey,
-				RECOVER_FROM_BACKUP_COOLDOWN_MARKER,
-				'EX',
-				RECOVER_FROM_BACKUP_COOLDOWN_SECONDS
-			);
+		await this.redis.set(
+			cooldownKey,
+			RECOVER_FROM_BACKUP_COOLDOWN_MARKER,
+			'EX',
+			RECOVER_FROM_BACKUP_COOLDOWN_SECONDS
+		);
 
-			this.committedEvents.publish(
-				SandboxEvents.STARTED,
-				new SandboxStartedEvent(updatedSandbox)
-			);
+		this.committedEvents.publish(
+			SandboxEvents.STARTED,
+			new SandboxStartedEvent(updatedSandbox)
+		);
 
-			return updatedSandbox;
-		} catch (error) {
-			await this.rollback(organizationLimits, sandbox, pending);
-			throw error;
-		}
+		return updatedSandbox;
 	}
 
 	private async recoverInPlace(
 		sandbox: Sandbox,
-		organizationLimits: OrganizationLimits,
+		organizationLimits: EffectiveOrganizationLimits,
 		ownMachinesOnly: boolean,
 		skipStart: boolean
 	): Promise<Sandbox> {
@@ -208,23 +199,22 @@ export class SandboxRecoveryService {
 		}
 		const willStart = !skipStart;
 
-		const reservation = await this.quota.validateOrganizationQuotas({
-			organizationLimits,
-			sandboxClass: sandbox.sandboxClass,
-			usage: {
-				cpu: willStart ? sandbox.cpu : 0,
-				memory: willStart ? sandbox.mem : 0,
-				disk: sandbox.disk,
-				gpu: willStart ? sandbox.gpu : 0,
-			},
-			ephemeral: isEphemeral(sandbox),
-			ownMachinesOnly,
-			excludeSandboxId: sandbox.id,
-		});
-		const pending = pendingQuotaUsage(reservation, sandboxQuotaUsage(sandbox));
-
-		try {
-			return await this.sandboxRepository.updateWhere(sandbox.id, {
+		const machineId = sandbox.machineId;
+		return this.entityManager.transactional(async (manager) => {
+			await this.quota.validateOrganizationQuotas(manager, {
+				organizationLimits,
+				sandboxClass: sandbox.sandboxClass,
+				usage: {
+					cpu: willStart ? sandbox.cpu : 0,
+					memory: willStart ? sandbox.mem : 0,
+					disk: sandbox.disk,
+					gpu: willStart ? sandbox.gpu : 0,
+				},
+				ephemeral: isEphemeral(sandbox),
+				ownMachinesOnly,
+				excludeSandboxId: sandbox.id,
+			});
+			return this.sandboxRepository.updateWhere(sandbox.id, {
 				updateData: {
 					desiredState: skipStart
 						? SandboxDesiredState.STOPPED
@@ -232,29 +222,11 @@ export class SandboxRecoveryService {
 				},
 				whereCondition: {
 					state: SandboxState.ERROR,
-					machineId: sandbox.machineId,
+					machineId,
 					specGeneration: sandbox.specGeneration,
 				},
 				runtimeIntent: inPlaceRecoveryIntent(sandbox),
 			});
-		} catch (error) {
-			await this.rollback(organizationLimits, sandbox, pending);
-			throw error;
-		}
-	}
-
-	private rollback(
-		organizationLimits: OrganizationLimits,
-		sandbox: Sandbox,
-		pending: PendingQuotaUsage
-	): Promise<void> {
-		return this.quota.rollbackPendingUsage(
-			organizationLimits.organizationId,
-			sandbox.sandboxClass,
-			pending.cpu,
-			pending.memory,
-			pending.disk,
-			pending.gpu
-		);
+		});
 	}
 }

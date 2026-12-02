@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -16,7 +16,6 @@ import {
 	Injectable,
 	NotFoundException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { CursorPage } from '../../../common/dto/cursor-page.dto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
@@ -56,7 +55,7 @@ export class EdgeService {
 		const now = await databaseNow(this.entityManager);
 		const enrollment = this.createEnrollmentSecret(now);
 		const edge = this.entityManager.create(Edge, {
-			id: v4(),
+			id: randomUUID(),
 			...input,
 			capacityProfile: input.capacityProfile ?? EDGE_DEFAULTS.capacityProfile,
 			name: input.name.trim(),
@@ -81,8 +80,6 @@ export class EdgeService {
 			lastReportedVersion: null,
 			lastReportedRouteTableVersion: null,
 			observedCapacity: null,
-			lastFailureAt: null,
-			lastFailureReason: null,
 			createdAt: now,
 			updatedAt: now,
 		});
@@ -158,8 +155,6 @@ export class EdgeService {
 			lastReportedVersion: null,
 			lastReportedRouteTableVersion: null,
 			observedCapacity: null,
-			lastFailureAt: null,
-			lastFailureReason: null,
 			createdAt: now,
 			updatedAt: now,
 		});
@@ -176,16 +171,6 @@ export class EdgeService {
 			cursor,
 		});
 		return { ...page, items: page.items.map((edge) => this.toDto(edge)) };
-	}
-
-	async findOneOrFail(id: string): Promise<Edge> {
-		const edge = await this.entityManager.findOne(Edge, { id });
-		if (!edge) throw new NotFoundException(EDGE_NOT_FOUND);
-		return edge;
-	}
-
-	async findOneDtoOrFail(id: string): Promise<EdgeDto> {
-		return this.toDto(await this.findOneOrFail(id));
 	}
 
 	async updateStatus(id: string, input: UpdateEdgeStatusDto): Promise<EdgeDto> {

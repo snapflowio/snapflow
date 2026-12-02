@@ -8,7 +8,6 @@
 -->
 
 <script lang="ts" module>
-const NOT_FOUND_STATUS = 404;
 const APPEAL_RECEIVED_DESCRIPTION =
 	'A person reviews every appeal. We email the organization owners when there is a decision.';
 const NOT_APPEALABLE_DESCRIPTION =
@@ -26,7 +25,7 @@ import Info from '@lucide/svelte/icons/info';
 import ShieldQuestion from '@lucide/svelte/icons/shield-question';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import type { AbuseAppeal } from '@snapflow/api-client';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import PageSection from '#lib/components/detail/page-section.svelte';
 import StatusBlock from '#lib/components/detail/status-block.svelte';
 import EmptyState from '#lib/components/empty-state.svelte';
@@ -53,10 +52,7 @@ interface AbuseAppealViewProps {
 let { caseId }: AbuseAppealViewProps = $props();
 
 const appeal = new AbuseAppealForm(() => caseId);
-const notFound = $derived(
-	appeal.query.error instanceof SnapflowError &&
-		appeal.query.error.status === NOT_FOUND_STATUS
-);
+const notFound = $derived(isNotFoundError(appeal.query.error));
 </script>
 
 {#snippet contactSupport()}

@@ -18,18 +18,17 @@ import {
 	IsString,
 	IsUUID,
 	Max,
+	MaxLength,
 	Min,
 	ValidateNested,
 } from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
 import type { TraceContext } from '../../common/types/trace-context.types';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
+	JOB_ERROR_MESSAGE_MAX_LENGTH,
 	JOB_POLL_DEFAULT_LIMIT,
 	JOB_POLL_MAX_LIMIT,
+	JOB_RESULT_METADATA_MAX_LENGTH,
 } from '../constants/job-execution.constants';
 import { Job } from '../entities/job.entity';
 import { JobStatus } from '../enums/job-status.enum';
@@ -148,13 +147,13 @@ export class JobDto {
 	@IsOptional()
 	updatedAt?: string;
 
-	constructor(job: Job) {
+	constructor(job: Job, payload: string | null = job.payload) {
 		this.id = job.id;
 		this.type = job.type;
 		this.status = job.status;
 		this.resourceType = job.resourceType;
 		this.resourceId = job.resourceId;
-		this.payload = job.payload || undefined;
+		this.payload = payload || undefined;
 		this.traceContext = job.traceContext ?? undefined;
 		this.errorMessage = job.errorMessage || undefined;
 		this.attempt = job.attempt;
@@ -199,25 +198,6 @@ export class PollJobsResponseDto {
 	jobs: JobDto[];
 }
 
-@ApiSchema({ name: 'JobPage' })
-export class JobPageDto extends CursorPageDto<JobDto> {
-	@ApiProperty({ type: [JobDto] })
-	declare items: JobDto[];
-}
-
-@ApiSchema({ name: 'ListJobsQuery' })
-export class ListJobsQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		description: 'Filter by job status',
-		enum: JobStatus,
-		enumName: 'JobStatus',
-		example: JobStatus.PENDING,
-	})
-	@IsOptional()
-	@IsEnum(JobStatus)
-	status?: JobStatus;
-}
-
 @ApiSchema({ name: 'UpdateJobStatus' })
 export class UpdateJobStatusDto {
 	@ApiProperty({
@@ -249,17 +229,21 @@ export class UpdateJobStatusDto {
 	@ApiPropertyOptional({
 		description: 'Error message if the job failed',
 		example: 'Failed to create sandbox',
+		maxLength: JOB_ERROR_MESSAGE_MAX_LENGTH,
 	})
 	@IsOptional()
 	@IsString()
+	@MaxLength(JOB_ERROR_MESSAGE_MAX_LENGTH)
 	errorMessage?: string;
 
 	@ApiPropertyOptional({
 		description: 'Result metadata for the job',
+		maxLength: JOB_RESULT_METADATA_MAX_LENGTH,
 	})
 	@IsOptional()
-	@IsJSON()
 	@IsString()
+	@MaxLength(JOB_RESULT_METADATA_MAX_LENGTH)
+	@IsJSON()
 	resultMetadata?: string;
 
 	@ApiProperty({ type: JobExecutionResultDto })

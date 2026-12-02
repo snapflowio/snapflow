@@ -10,6 +10,7 @@
 		"@react-three/fiber": "catalog:",
 		"@snapflow/api-client": "workspace:*",
 		"@snapflow/consent": "workspace:*",
+		"@snapflow/contracts": "workspace:*",
 		"astro": "catalog:",
 		"cookie": "catalog:",
 		"react": "catalog:",

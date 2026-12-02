@@ -63,6 +63,10 @@ const usageEvidenceStatuses = Object.values(BillingEvidenceStatus)
 	properties: ['hostOrganizationId', 'endAt'],
 })
 @Index({
+	name: 'IDX_sandbox_billable_usage_sandbox',
+	properties: ['sandboxId'],
+})
+@Index({
 	name: 'IDX_sandbox_billable_usage_machine',
 	properties: ['machineId', 'endAt'],
 })
@@ -349,6 +353,14 @@ export class SandboxBillableUsage {
 		fieldName: 'nextReconcileAt',
 	})
 	nextReconcileAt: Date;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'evidenceHeldAt',
+		nullable: true,
+	})
+	evidenceHeldAt: Date | null = null;
 
 	@Property({
 		type: 'datetime',

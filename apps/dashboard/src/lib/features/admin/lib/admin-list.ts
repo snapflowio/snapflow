@@ -110,15 +110,6 @@ export function matchesFilter<TValue>(
 	return selected.length === 0 || selected.includes(value);
 }
 
-export function matchesSearch(
-	query: string,
-	values: readonly (string | null | undefined)[]
-): boolean {
-	const normalized = query.trim().toLowerCase();
-	if (!normalized) return true;
-	return values.some((value) => value?.toLowerCase().includes(normalized));
-}
-
 export function copyId(id: string): void {
 	void copyWithToast(id, 'ID');
 }

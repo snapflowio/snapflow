@@ -24,7 +24,6 @@ import {
 } from '@snapflow/contracts';
 import {
 	type Address,
-	BaseError,
 	encodeFunctionData,
 	erc20Abi,
 	type Hash,
@@ -43,7 +42,7 @@ import {
 } from '../../constants/user-wallet.constants';
 import {
 	callRevertReason,
-	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../utils/chain-error.util';
 import { withMargin } from '../../utils/relay/gas-cost.util';
 import { storedPasskeyPublicKey } from '../../utils/wallets/passkey-public-key.util';
@@ -180,9 +179,7 @@ export class SafeWalletChainService {
 		try {
 			estimate = await this.estimateRelayerGas(call);
 		} catch (error) {
-			if (!(error instanceof BaseError) || isChainUnreachable(error)) {
-				throw error;
-			}
+			if (!isDefinitiveRevert(error)) throw error;
 			return { failure: callRevertReason(error, safeL2Abi), gas: null };
 		}
 		const gasLimit = withMargin(

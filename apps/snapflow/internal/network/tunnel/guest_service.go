@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -20,7 +21,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 )
 
-const guestServiceReadHeaderTimeout = 10 * time.Second
+const handlerReadHeaderTimeout = 10 * time.Second
 
 func (manager *Manager) dialGuestService(
 	ctx context.Context,
@@ -41,7 +42,6 @@ func newGuestServiceConnection(target *microvmtypes.ProxyTarget) (net.Conn, erro
 	if target == nil || target.URL == nil || target.Transport == nil {
 		return nil, errors.New("guest service target is incomplete")
 	}
-	client, server := net.Pipe()
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(request *httputil.ProxyRequest) {
 			request.SetURL(target.URL)
@@ -56,19 +56,23 @@ func newGuestServiceConnection(target *microvmtypes.ProxyTarget) (net.Conn, erro
 			return target.ObserveResponse(response.Request.Context(), response.StatusCode)
 		}
 	}
+	return serveHandlerConnection(proxy), nil
+}
+
+func serveHandlerConnection(handler http.Handler) net.Conn {
+	client, server := net.Pipe()
 	listener := &singleConnectionListener{connection: server}
 	go func() {
-		server := &http.Server{
-			Handler:           proxy,
-			ReadHeaderTimeout: guestServiceReadHeaderTimeout,
+		served := &http.Server{Handler: handler, ReadHeaderTimeout: handlerReadHeaderTimeout}
+		serveErr := served.Serve(listener)
+		if serveErr == nil || errors.Is(serveErr, net.ErrClosed) || errors.Is(serveErr, http.ErrServerClosed) {
+			return
 		}
-		serveErr := server.Serve(listener)
-		if serveErr != nil && !errors.Is(serveErr, net.ErrClosed) &&
-			!errors.Is(serveErr, http.ErrServerClosed) {
-			client.Close()
+		if closeErr := client.Close(); closeErr != nil {
+			slog.Debug("Could not close a served tunnel connection", "error", errors.Join(serveErr, closeErr))
 		}
 	}()
-	return client, nil
+	return client
 }
 
 type singleConnectionListener struct {

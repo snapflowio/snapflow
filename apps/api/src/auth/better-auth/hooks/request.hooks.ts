@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { HttpStatus, Logger } from '@nestjs/common';
 import type { BetterAuthOptions } from 'better-auth';
 import {
 	APIError,
@@ -14,6 +15,8 @@ import {
 	freshSessionMiddleware,
 	getSessionFromCtx,
 } from 'better-auth/api';
+import { RETRY_AFTER_HEADER } from '../../../common/constants/header.constants';
+import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../../infra/database/constants/transaction-retry.constants';
 import {
 	guardOrganizationRequest,
 	handleOrganizationResponse,
@@ -24,12 +27,13 @@ import {
 	ADMIN_MFA_REQUIRED_MESSAGE,
 } from '../../../user/constants/admin-access.constants';
 import { SystemRole } from '../../../user/enums/system-role.enum';
-import type { UserService } from '../../../user/services/user.service';
-import { LAST_RESTRICTED_EVIDENCE_HOLDER } from '../../../user/utils/restricted-evidence-holder.util';
+import { API_KEY_CONFIG_ID } from '../../constants/api-key.constants';
+import { AUTH_ERROR } from '../../constants/auth-errors.constants';
 import { AuthEvents } from '../../constants/auth-events.constants';
 import {
 	AUTH_PATH,
 	FRESH_SESSION_AUTH_PATHS,
+	IMPERSONATION_ALLOWED_AUTH_PATHS,
 	SECOND_FACTOR_STEP_UP_PATHS,
 } from '../../constants/auth-paths.constants';
 import { ApiKeyRevokedEvent } from '../../events/api-key-revoked.event';
@@ -38,10 +42,7 @@ import {
 	type AccountDeletionDependencies,
 	assertAccountDeletable,
 } from '../account/account-deletion';
-import {
-	assertSignUpEmailPermanent,
-	type DisposableEmailDependencies,
-} from '../account/disposable-email';
+import { assertSignUpEmailPermanent } from '../account/disposable-email';
 import {
 	assertPasskeyRemovable,
 	type PasskeyRemovalDependencies,
@@ -55,16 +56,12 @@ import {
 
 const PASSKEY_MODEL = 'passkey';
 
-interface RestrictedEvidenceDependencies {
-	userService: UserService;
-}
+const authRequestLogger = new Logger('AuthRequest');
 
 export interface AuthHookDependencies
 	extends OrganizationAuthHookDependencies,
 		PasskeyRemovalDependencies,
-		DisposableEmailDependencies,
-		AccountDeletionDependencies,
-		RestrictedEvidenceDependencies {}
+		AccountDeletionDependencies {}
 
 export function createAuthHooks(
 	dependencies: AuthHookDependencies
@@ -72,25 +69,34 @@ export function createAuthHooks(
 	return {
 		before: createAuthMiddleware(async (context) => {
 			if (!context.request) return;
+			await assertImpersonationAllowed(context);
 			if (FRESH_SESSION_AUTH_PATHS.has(context.path)) {
-				await resolveRequestSession(context);
 				await freshSessionMiddleware(context);
 			}
-			if (context.path.startsWith(AUTH_PATH.ADMIN_PREFIX)) {
-				await guardAdminRequest(context, dependencies);
-			}
-			if (context.path === AUTH_PATH.EMAIL_OTP_SEND) {
-				await assertSignUpEmailPermanent(dependencies, context);
-			}
-			if (context.path === AUTH_PATH.PASSKEY_DELETE) {
-				await guardPasskeyRemoval(context, dependencies);
-			}
-			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
-				await guardOrganizationRequest(context, dependencies);
+			await guardRequestPath(context, dependencies);
+			if (context.path === AUTH_PATH.REVOKE_SESSION) {
+				return resolveRevokedSessionHandle(context);
 			}
 		}),
 		after: createAuthMiddleware(async (context) => {
-			if (context.context.returned instanceof APIError) return;
+			const returned = context.context.returned;
+			if (returned instanceof APIError) {
+				logServerError(context.path, returned);
+				if (
+					context.path === AUTH_PATH.API_KEY_DELETE &&
+					returned.statusCode === HttpStatus.INTERNAL_SERVER_ERROR
+				) {
+					return Response.json(AUTH_ERROR.API_KEY_DELETE_BUSY, {
+						status: HttpStatus.SERVICE_UNAVAILABLE,
+						headers: {
+							[RETRY_AFTER_HEADER]: String(
+								TRANSIENT_DATABASE_RETRY_AFTER_SECONDS
+							),
+						},
+					});
+				}
+				return;
+			}
 			if (SECOND_FACTOR_STEP_UP_PATHS.has(context.path)) {
 				await markSecondFactorVerified(context);
 			}
@@ -104,8 +110,95 @@ export function createAuthHooks(
 			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
 				await handleOrganizationResponse(context, dependencies);
 			}
+			if (context.path === AUTH_PATH.LIST_SESSIONS) {
+				return withoutForeignSessionTokens(context);
+			}
 		}),
 	};
+}
+
+async function guardRequestPath(
+	context: AuthMiddlewareContext,
+	dependencies: AuthHookDependencies
+): Promise<void> {
+	if (context.path.startsWith(AUTH_PATH.ADMIN_PREFIX)) {
+		await guardAdminRequest(context, dependencies);
+	}
+	if (context.path === AUTH_PATH.EMAIL_OTP_SEND) {
+		await assertSignUpEmailPermanent(context);
+	}
+	if (context.path === AUTH_PATH.PASSKEY_DELETE) {
+		await guardPasskeyRemoval(context, dependencies);
+	}
+	if (context.path === AUTH_PATH.API_KEY_UPDATE) {
+		assertApiKeyUpdateAllowed(context);
+	}
+	if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
+		await guardOrganizationRequest(context, dependencies);
+	}
+}
+
+async function assertImpersonationAllowed(
+	context: AuthMiddlewareContext
+): Promise<void> {
+	if (IMPERSONATION_ALLOWED_AUTH_PATHS.has(context.path)) return;
+	const session = await resolveRequestSession(context);
+	if (session?.session.impersonatedBy) {
+		throw APIError.from('FORBIDDEN', AUTH_ERROR.IMPERSONATION_FORBIDDEN);
+	}
+}
+
+interface SessionHandle {
+	id: string;
+	token: string;
+}
+
+function isSessionHandle(value: unknown): value is SessionHandle {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		typeof Reflect.get(value, 'id') === 'string' &&
+		typeof Reflect.get(value, 'token') === 'string'
+	);
+}
+
+function withoutForeignSessionTokens(context: AuthMiddlewareContext) {
+	const listed: unknown = context.context.returned;
+	if (!Array.isArray(listed)) return;
+	const ownToken = context.context.session?.session.token;
+	return context.json(
+		listed.map((session: unknown) =>
+			isSessionHandle(session) && session.token !== ownToken
+				? { ...session, token: session.id }
+				: session
+		)
+	);
+}
+
+async function resolveRevokedSessionHandle(context: AuthMiddlewareContext) {
+	const handle: unknown = context.body?.token;
+	if (typeof handle !== 'string') return;
+	const session = await resolveRequestSession(context);
+	if (!session) return;
+	const owned = await context.context.internalAdapter.listSessions(
+		session.user.id
+	);
+	const target = owned.find(({ id }) => id === handle);
+	return target
+		? { context: { body: { ...context.body, token: target.token } } }
+		: undefined;
+}
+
+function assertApiKeyUpdateAllowed(context: AuthMiddlewareContext): void {
+	if (context.body?.configId === API_KEY_CONFIG_ID.MACHINE_ENROLLMENT) {
+		throw APIError.from(
+			'BAD_REQUEST',
+			AUTH_ERROR.MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED
+		);
+	}
+	if (context.body?.metadata !== undefined) {
+		throw APIError.from('BAD_REQUEST', AUTH_ERROR.API_KEY_METADATA_SERVER_ONLY);
+	}
 }
 
 async function guardPasskeyRemoval(
@@ -119,7 +212,7 @@ async function guardPasskeyRemoval(
 
 async function guardAdminRequest(
 	context: AuthMiddlewareContext,
-	dependencies: AccountDeletionDependencies & RestrictedEvidenceDependencies
+	dependencies: AccountDeletionDependencies
 ): Promise<void> {
 	const session = await resolveRequestSession(context);
 	if (!session || Reflect.get(session.user, 'role') !== SystemRole.ADMIN) {
@@ -133,20 +226,6 @@ async function guardAdminRequest(
 	) {
 		await assertAccountDeletable(dependencies, targetUserId);
 	}
-	if (
-		context.path === AUTH_PATH.ADMIN_SET_ROLE &&
-		typeof targetUserId === 'string' &&
-		!grantsAdministrator(context.body?.role) &&
-		!(await dependencies.userService.releaseRestrictedEvidenceAccess(
-			targetUserId
-		))
-	) {
-		throw APIError.from('BAD_REQUEST', LAST_RESTRICTED_EVIDENCE_HOLDER);
-	}
-}
-
-function grantsAdministrator(role: unknown): boolean {
-	return [role].flat().includes(SystemRole.ADMIN);
 }
 
 async function assertAdminSecondFactor(
@@ -178,6 +257,14 @@ async function markSecondFactorVerified(
 	await context.context.internalAdapter.updateSession(verified.session.token, {
 		[SECOND_FACTOR_VERIFIED_AT_FIELD]: new Date(),
 	});
+}
+
+function logServerError(path: string, error: APIError): void {
+	if (error.statusCode < HttpStatus.INTERNAL_SERVER_ERROR) return;
+	authRequestLogger.error(
+		`Auth endpoint ${path} failed with ${error.statusCode}: ${error.message}`,
+		error.stack
+	);
 }
 
 function revokedApiKeyId(context: AuthMiddlewareContext): string | null {

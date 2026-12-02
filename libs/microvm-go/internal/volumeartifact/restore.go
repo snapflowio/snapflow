@@ -27,6 +27,7 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/retry"
 )
 
 const maxRangeBytes = 256 << 20
@@ -146,37 +147,68 @@ func restoreRange(
 	manifest Manifest,
 	pack openedPack,
 	span packRange,
-) (returnErr error) {
-	body, err := pack.ranges.ReadRange(ctx, span.offset, span.length)
+) error {
+	restored := 0
+	_, err := retryTransfer(ctx, func() (struct{}, error) {
+		next, err := restoreEntries(ctx, destination, decoder, manifest, pack, span, restored)
+		restored = next
+		if restored == len(span.entries) {
+			return struct{}{}, nil
+		}
+		return struct{}{}, err
+	})
+	return err
+}
+
+func restoreEntries(
+	ctx context.Context,
+	destination *os.File,
+	decoder *zstd.Decoder,
+	manifest Manifest,
+	pack openedPack,
+	span packRange,
+	from int,
+) (restored int, returnErr error) {
+	restored = from
+	offset := span.entries[from].Offset
+	body, err := pack.ranges.ReadRange(ctx, offset, span.offset+span.length-offset)
 	if err != nil {
-		return fmt.Errorf("read pack %s range: %w", span.artifactID, err)
+		return restored, fmt.Errorf("read pack %s range: %w", span.artifactID, err)
 	}
 	defer func() {
 		returnErr = errors.Join(returnErr, resourcecleanup.Close(body, "pack range"))
 	}()
 	sealed := make([]byte, maxChunkBytes)
-	for _, entry := range span.entries {
+	for _, entry := range span.entries[from:] {
 		if err := ctx.Err(); err != nil {
-			return err
+			return restored, retry.Permanent(err)
 		}
 		chunk := sealed[:entry.Length]
 		if _, err := io.ReadFull(body, chunk); err != nil {
-			return fmt.Errorf("read block %d from pack %s: %w", entry.Index, span.artifactID, err)
+			return restored, fmt.Errorf("read block %d from pack %s: %w", entry.Index, span.artifactID, err)
 		}
-		block, err := openChunk(pack.aead, decoder, manifest.VolumeID, entry.Index, chunk)
-		if err != nil {
-			return err
+		if err := writeRestoredBlock(destination, decoder, manifest, pack.aead, entry, chunk); err != nil {
+			return restored, retry.Permanent(err)
 		}
-		if int64(len(block)) != blockLength(manifest.VolumeSizeBytes, entry.Index) {
-			return fmt.Errorf("block %d restored %d bytes, expected %d", entry.Index, len(block), blockLength(manifest.VolumeSizeBytes, entry.Index))
-		}
-		digest := sha256.Sum256(block)
-		if hex.EncodeToString(digest[:]) != entry.SHA256 {
-			return fmt.Errorf("block %d SHA-256 verification failed", entry.Index)
-		}
-		if _, err := destination.WriteAt(block, entry.Index*BlockSize); err != nil {
-			return fmt.Errorf("write restored block %d: %w", entry.Index, err)
-		}
+		restored++
+	}
+	return restored, nil
+}
+
+func writeRestoredBlock(destination *os.File, decoder *zstd.Decoder, manifest Manifest, aead cipher.AEAD, entry Entry, chunk []byte) error {
+	block, err := openChunk(aead, decoder, manifest.VolumeID, entry.Index, chunk)
+	if err != nil {
+		return err
+	}
+	if int64(len(block)) != blockLength(manifest.VolumeSizeBytes, entry.Index) {
+		return fmt.Errorf("block %d restored %d bytes, expected %d", entry.Index, len(block), blockLength(manifest.VolumeSizeBytes, entry.Index))
+	}
+	digest := sha256.Sum256(block)
+	if hex.EncodeToString(digest[:]) != entry.SHA256 {
+		return fmt.Errorf("block %d SHA-256 verification failed", entry.Index)
+	}
+	if _, err := destination.WriteAt(block, entry.Index*BlockSize); err != nil {
+		return fmt.Errorf("write restored block %d: %w", entry.Index, err)
 	}
 	return nil
 }

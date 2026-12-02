@@ -8,14 +8,15 @@
  */
 
 import { RequestContext } from '@mikro-orm/core';
+import type { QBFilterQuery } from '@mikro-orm/postgresql';
 import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DEFAULT_SUSPENSION_CLEANUP_GRACE_PERIOD_HOURS } from '@snapflow/organization-access';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
+import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
@@ -28,6 +29,7 @@ import { UserAuthorizationChangedEvent } from '../../user/events/user-authorizat
 import { UserBannedEvent } from '../../user/events/user-banned.event';
 import { OrganizationEvents } from '../constants/organization-events.constants';
 import {
+	AUTO_LIFTED_SUSPENSION_REASONS,
 	ORGANIZATION_SUSPENSION,
 	ORGANIZATION_SUSPENSION_REASON,
 } from '../constants/organization-suspension.constants';
@@ -36,6 +38,7 @@ import { Organization } from '../entities/organization.entity';
 import { OrganizationAuthorizationChangedEvent } from '../events/organization-authorization-changed.event';
 import { OrganizationSuspendedSandboxStoppedEvent } from '../events/organization-suspended-sandbox-stopped.event';
 import { OrganizationSuspendedSnapshotDeactivatedEvent } from '../events/organization-suspended-snapshot-deactivated.event';
+import { inactiveSuspensionFilter } from '../utils/organization-suspension.util';
 import { OrganizationService } from './organization.service';
 import { OrganizationOwnershipService } from './organization-ownership.service';
 
@@ -51,8 +54,7 @@ const STOPPABLE_SANDBOX_FILTER = {
 const SUSPENDED_PAST_GRACE_SQL = `organization.suspended = true
 	AND organization."deletedAt" IS NULL
 	AND (organization."suspendedUntil" IS NULL OR organization."suspendedUntil" > CURRENT_TIMESTAMP)
-	AND organization."suspendedAt" < CURRENT_TIMESTAMP - make_interval(hours => organization."suspensionCleanupGracePeriodHours")
-	AND organization."suspendedAt" > CURRENT_TIMESTAMP - make_interval(days => ?)`;
+	AND organization."suspendedAt" < CURRENT_TIMESTAMP - make_interval(hours => organization."suspensionCleanupGracePeriodHours")`;
 
 const LIFTED_SUSPENSION = {
 	suspended: false,
@@ -69,6 +71,7 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		private readonly entityManager: EntityManager,
 		private readonly orm: MikroORM,
 		private readonly eventEmitter: EventEmitter2,
+		private readonly committedEvents: CommittedEventPublisher,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly organizations: OrganizationService,
 		private readonly ownership: OrganizationOwnershipService
@@ -122,24 +125,43 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		organizationId: string,
 		suspension: OrganizationSuspensionDto
 	): Promise<boolean> {
-		const suspended = await this.entityManager.transactional(async (manager) =>
-			manager.nativeUpdate(
-				Organization,
-				{ id: organizationId, suspended: false },
-				{
+		const suspended = await this.suspendWhere(
+			(now) => ({
+				id: organizationId,
+				$or: [
+					...inactiveSuspensionFilter(now).$or,
+					{ suspensionReason: { $in: [...AUTO_LIFTED_SUSPENSION_REASONS] } },
+				],
+			}),
+			suspension
+		);
+		if (suspended.length === 0) return false;
+		this.emitAuthorizationChanged(organizationId);
+		return true;
+	}
+
+	private async suspendWhere(
+		filter: (now: Date) => QBFilterQuery<Organization>,
+		suspension: OrganizationSuspensionDto
+	): Promise<string[]> {
+		const rows = await this.entityManager.transactional(async (manager) => {
+			const now = await databaseNow(manager);
+			return manager
+				.createQueryBuilder(Organization)
+				.update({
 					suspended: true,
-					suspendedAt: await databaseNow(manager),
+					suspendedAt: now,
 					suspensionReason: suspension.reason ?? null,
 					suspendedUntil: suspension.until ?? null,
 					suspensionCleanupGracePeriodHours:
 						suspension.cleanupGracePeriodHours ??
 						DEFAULT_SUSPENSION_CLEANUP_GRACE_PERIOD_HOURS,
-				}
-			)
-		);
-		if (suspended === 0) return false;
-		this.emitAuthorizationChanged(organizationId);
-		return true;
+				})
+				.where(filter(now))
+				.returning('id')
+				.execute<Pick<Organization, 'id'>[]>('all', false);
+		});
+		return rows.map(({ id }) => id);
 	}
 
 	async liftSuspensions(
@@ -166,20 +188,24 @@ export class OrganizationSuspensionService extends TrackedJobs {
 			UserEvents.AUTHORIZATION_CHANGED,
 			new UserAuthorizationChangedEvent(event.userId)
 		);
-		const organizationIds = await this.soleOwnedOrganizationIds(event.userId);
-		if (organizationIds.length === 0) return;
-		await this.entityManager.transactional(async (manager) =>
+		const ownedIds = await this.soleOwnedOrganizationIds(event.userId);
+		if (ownedIds.length === 0) return;
+		const organizationIds = await this.suspendWhere(
+			(now) => ({ id: { $in: ownedIds }, ...inactiveSuspensionFilter(now) }),
+			{
+				reason: ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
+				until: event.banExpires ?? undefined,
+			}
+		);
+		await this.entityManager.transactional((manager) =>
 			manager.nativeUpdate(
 				Organization,
-				{ id: { $in: organizationIds }, suspended: false },
 				{
+					id: { $in: ownedIds },
 					suspended: true,
-					suspendedAt: await databaseNow(manager),
 					suspensionReason: ORGANIZATION_SUSPENSION_REASON.OWNER_BANNED,
-					suspendedUntil: null,
-					suspensionCleanupGracePeriodHours:
-						DEFAULT_SUSPENSION_CLEANUP_GRACE_PERIOD_HOURS,
-				}
+				},
+				{ suspendedUntil: event.banExpires }
 			)
 		);
 		for (const organizationId of organizationIds) {
@@ -190,8 +216,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
-	@LogExecution(ORGANIZATION_SUSPENSION.STOP_SANDBOXES_LOCK_KEY)
 	async stopSuspendedOrganizationSandboxes(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			ORGANIZATION_SUSPENSION.STOP_SANDBOXES_LOCK_KEY,
@@ -205,8 +229,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		);
 	}
 
-	@TrackJobExecution()
-	@LogExecution(ORGANIZATION_SUSPENSION.DEACTIVATE_SNAPSHOTS_LOCK_KEY)
 	async deactivateSuspendedOrganizationSnapshots(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			ORGANIZATION_SUSPENSION.DEACTIVATE_SNAPSHOTS_LOCK_KEY,
@@ -227,7 +249,7 @@ export class OrganizationSuspensionService extends TrackedJobs {
 	}
 
 	private emitAuthorizationChanged(organizationId: string): void {
-		this.eventEmitter.emit(
+		this.committedEvents.publish(
 			OrganizationEvents.AUTHORIZATION_CHANGED,
 			new OrganizationAuthorizationChangedEvent(organizationId)
 		);
@@ -236,21 +258,30 @@ export class OrganizationSuspensionService extends TrackedJobs {
 	private async stopSandboxesOf(organizationIds: string[]): Promise<void> {
 		if (organizationIds.length === 0) return;
 
-		const sandboxes = await this.entityManager.find(
-			Sandbox,
-			{ organizationId: { $in: organizationIds }, ...STOPPABLE_SANDBOX_FILTER },
-			{
-				fields: ['id'],
-				orderBy: { id: 'ASC' },
-				limit: ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE,
-			}
-		);
-		for (const sandbox of sandboxes) {
-			await this.eventEmitter.emitAsync(
-				OrganizationEvents.SUSPENDED_SANDBOX_STOPPED,
-				new OrganizationSuspendedSandboxStoppedEvent(sandbox.id)
+		let lastId: string | undefined;
+		let sandboxes: Pick<Sandbox, 'id'>[];
+		do {
+			sandboxes = await this.entityManager.find(
+				Sandbox,
+				{
+					organizationId: { $in: organizationIds },
+					...STOPPABLE_SANDBOX_FILTER,
+					...(lastId && { id: { $gt: lastId } }),
+				},
+				{
+					fields: ['id'],
+					orderBy: { id: 'ASC' },
+					limit: ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE,
+				}
 			);
-		}
+			for (const sandbox of sandboxes) {
+				await this.eventEmitter.emitAsync(
+					OrganizationEvents.SUSPENDED_SANDBOX_STOPPED,
+					new OrganizationSuspendedSandboxStoppedEvent(sandbox.id)
+				);
+			}
+			lastId = sandboxes.at(-1)?.id;
+		} while (sandboxes.length === ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE);
 	}
 
 	private async deactivateSnapshotsOf(
@@ -294,7 +325,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 			   )
 			 LIMIT ?`,
 			[
-				ORGANIZATION_SUSPENSION.RESOURCE_LOOKBACK_DAYS,
 				SandboxDesiredState.STARTED,
 				SandboxState.ERROR,
 				SandboxState.BUILD_FAILED,
@@ -317,11 +347,7 @@ export class OrganizationSuspensionService extends TrackedJobs {
 			       AND snapshot.general = false
 			   )
 			 LIMIT ?`,
-			[
-				ORGANIZATION_SUSPENSION.RESOURCE_LOOKBACK_DAYS,
-				SnapshotState.ACTIVE,
-				ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE,
-			]
+			[SnapshotState.ACTIVE, ORGANIZATION_SUSPENSION.RESOURCE_BATCH_SIZE]
 		);
 		return rows.map(({ id }) => id);
 	}

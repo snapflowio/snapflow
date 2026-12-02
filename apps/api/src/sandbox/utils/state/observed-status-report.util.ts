@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, fromJsonString, toJsonString } from '@bufbuild/protobuf';
+import { create, fromJsonString } from '@bufbuild/protobuf';
 import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { BadRequestException } from '@nestjs/common';
 import {
@@ -23,6 +23,7 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../../../machine/constants/machine-desired-state.constants';
 import { MachineApiErrorCode } from '../../../machine/enums/machine-api-error-code.enum';
+import { encodeMachineMessage } from '../../../machine/utils/proto/machine-message.util';
 
 export function decodeObservedStatusReport(
 	encodedReport: string
@@ -92,7 +93,7 @@ export function observedStatusAcknowledgement(
 export function encodeObservedStatusReportResult(
 	acknowledgements: SandboxObservedStatusAcknowledgement[]
 ): string {
-	return toJsonString(
+	return encodeMachineMessage(
 		SandboxObservedStatusReportResultSchema,
 		create(SandboxObservedStatusReportResultSchema, { acknowledgements })
 	);

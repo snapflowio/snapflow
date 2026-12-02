@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
@@ -39,7 +40,7 @@ func (store *Store) startPullLocked(ctx context.Context, ref string, source pull
 }
 
 func (store *Store) runPull(ctx context.Context, ref string, source pullSource, work *task) {
-	err := store.pull(ctx, ref, source)
+	err := store.pull(ctx, ref, source, work)
 	store.mu.Lock()
 	delete(store.busy, ref)
 	store.finishPullLocked(ref, err)
@@ -63,15 +64,16 @@ func (store *Store) finishPullLocked(ref string, err error) {
 		return
 	}
 	current.state = machinev1alpha1.SnapshotInventoryState_SNAPSHOT_INVENTORY_STATE_FAILED
-	current.errorReason = boundedReason(err.Error())
+	current.errorReason = workload.BoundedReason(err.Error(), workload.MaximumReasonLength)
 	current.retryAt = time.Now().Add(current.backoff.Next())
 }
 
-func (store *Store) pull(ctx context.Context, ref string, source pullSource) error {
+func (store *Store) pull(ctx context.Context, ref string, source pullSource, work *task) error {
 	if !source.demanded {
 		select {
 		case store.background <- struct{}{}:
 			defer func() { <-store.background }()
+		case <-work.promote:
 		case <-ctx.Done():
 			return ctx.Err()
 		}
@@ -99,9 +101,7 @@ func (store *Store) credentials(ctx context.Context, source pullSource) (*machin
 	if source.registryID == "" {
 		return nil, nil
 	}
-	requestContext, cancel := context.WithTimeout(ctx, store.requestTimeout)
-	defer cancel()
-	registry, err := store.control.RegistryCredentials(requestContext, source.registryID)
+	registry, err := registryCredentials(ctx, store.client, source.registryID)
 	if err != nil {
 		return nil, fmt.Errorf("fetch credentials of registry %s: %w", source.registryID, err)
 	}
@@ -151,7 +151,7 @@ func (store *Store) runTemplate(ctx context.Context, ref string, preparation *ma
 			current.backoff.Reset()
 			current.templateVerifiedAt = time.Now()
 		} else {
-			current.errorReason = boundedReason(fmt.Sprintf("prepare runtime template: %v", err))
+			current.errorReason = workload.BoundedReason(fmt.Sprintf("prepare runtime template: %v", err), workload.MaximumReasonLength)
 			current.retryAt = time.Now().Add(current.backoff.Next())
 		}
 	}

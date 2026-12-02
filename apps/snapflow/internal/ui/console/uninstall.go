@@ -13,7 +13,6 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
@@ -24,6 +23,7 @@ import (
 type uninstallOptions struct {
 	profile cli.ProfileFlags
 	purge   bool
+	discard bool
 	yes     bool
 	json    bool
 }
@@ -37,6 +37,7 @@ func newUninstallCommand(application *App) *cobra.Command {
 	})
 	options.profile.Register(command)
 	command.Flags().BoolVar(&options.purge, purgeFlag, false, text.FlagPurge)
+	command.Flags().BoolVar(&options.discard, discardFlag, false, text.FlagDiscard)
 	command.Flags().BoolVarP(&options.yes, yesFlag, "y", false, text.FlagYes)
 	command.Flags().BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
 	return command
@@ -59,8 +60,11 @@ func runUninstall(ctx context.Context, console *cli.Console, options uninstallOp
 		return err
 	}
 	result, err := local.Uninstall(ctx, local.UninstallConfig{
-		Config: configuration, Service: manager, Purge: options.purge, Log: console.Err,
+		Config: configuration, Service: manager, Purge: options.purge, DiscardUnclaimed: options.discard, Log: console.Err,
 	})
+	if errors.Is(err, local.ErrUnclaimedVouchers) {
+		return cli.Fail(cli.ExitConfigurationError, err, text.UnclaimedVouchersHint)
+	}
 	if err != nil {
 		return cli.Fail(cli.ExitRuntimeError, fmt.Errorf("%s: %w", text.UninstallStopped, err), text.UninstallStoppedHint)
 	}
@@ -82,5 +86,5 @@ func systemService(selection cli.ProfileFlags) (*local.ServiceManager, error) {
 	if profile == config.Development {
 		return nil, cli.Fail(cli.ExitConfigurationError, errors.New(text.DevelopmentService), text.DevelopmentHint)
 	}
-	return local.NewServiceManager(local.ServiceManagerConfig{Commands: local.ExecCommandRunner{}, Systemd: systemd.Bus{}, Profile: profile})
+	return local.NewServiceManager(profile)
 }

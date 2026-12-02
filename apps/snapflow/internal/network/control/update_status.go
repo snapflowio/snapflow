@@ -16,15 +16,45 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-const reportUpdateStatusOperation = "report the machine's update status"
+const (
+	reportUpdateStatusOperation = "report the machine's update status"
+	requestUpdateDrainOperation = "request Snapflow update drain"
+	inspectMachineOperation     = "inspect the machine's allocated work"
+)
 
 func (client *Client) ReportUpdateStatus(ctx context.Context, status install.UpdateStatus) error {
 	payload, err := UpdateStatusReport(status)
 	if err != nil {
 		return err
 	}
+	return client.PublishUpdateStatus(ctx, payload)
+}
+
+func (client *Client) PublishUpdateStatus(ctx context.Context, payload apiclient.MachineUpdateStatusDto) error {
 	response, err := client.ReportAuthenticatedMachineUpdateStatusWithResponse(ctx, payload)
 	return apierror.CheckResponse(reportUpdateStatusOperation, response, err)
+}
+
+func (client *Client) RequestUpdateDrain(ctx context.Context) (*apiclient.Machine, error) {
+	response, err := client.RequestAuthenticatedMachineUpdateDrainWithResponse(ctx)
+	machine, err := apierror.Decode(
+		requestUpdateDrainOperation, response, err, (*apiclient.RequestAuthenticatedMachineUpdateDrainResult).GetJSON200,
+	)
+	if err != nil {
+		return nil, CheckRemoved(err)
+	}
+	return machine, nil
+}
+
+func (client *Client) AuthenticatedMachine(ctx context.Context) (*apiclient.MachineFull, error) {
+	response, err := client.GetInfoForAuthenticatedMachineWithResponse(ctx)
+	machine, err := apierror.Decode(
+		inspectMachineOperation, response, err, (*apiclient.GetInfoForAuthenticatedMachineResult).GetJSON200,
+	)
+	if err != nil {
+		return nil, CheckRemoved(err)
+	}
+	return machine, nil
 }
 
 func apiUpdatePhases() map[install.UpdatePhase]apiclient.MachineUpdatePhase {

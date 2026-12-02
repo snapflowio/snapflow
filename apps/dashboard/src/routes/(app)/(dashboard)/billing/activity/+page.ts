@@ -8,6 +8,7 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import {
 	HistoryView,
 	historyViewSearch,
@@ -16,11 +17,9 @@ import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
-const PERMANENT_REDIRECT = 308;
-
 export const load: PageLoad = () => {
 	redirect(
-		PERMANENT_REDIRECT,
+		HttpStatus.PERMANENT_REDIRECT,
 		`${resolve(Path.BILLING_HISTORY)}?${historyViewSearch(HistoryView.Transactions)}`
 	);
 };

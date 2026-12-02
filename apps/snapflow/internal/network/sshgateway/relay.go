@@ -13,68 +13,144 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"sync"
 	"time"
 
-	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/common-go/pkg/apierror"
 	"golang.org/x/crypto/ssh"
 )
 
+const (
+	clientPeer            = "client"
+	sandboxPeer           = "sandbox"
+	channelLimitExhausted = "the SSH connection has too many open channels"
+)
+
 func (s *Service) handleConnection(ctx context.Context, conn net.Conn) {
-	defer conn.Close()
-	serverConn, chans, reqs, sandboxID, err := s.handshake(ctx, conn)
+	defer s.closeQuietly(ctx, "SSH client connection", conn)
+	serverConn, chans, reqs, grant, err := s.handshake(ctx, conn)
 	if err != nil {
-		s.log.WarnContext(ctx, "Rejected SSH connection", "error", err)
+		s.logRejection(ctx, err)
 		return
 	}
-	defer serverConn.Close()
+	defer s.closeQuietly(ctx, "SSH server connection", serverConn)
+	expiry := time.AfterFunc(time.Until(grant.expiresAt), func() {
+		s.log.InfoContext(ctx, "Closing an SSH connection whose access grant expired", "sandboxID", grant.sandboxID)
+		s.closeQuietly(ctx, "SSH server connection", serverConn)
+	})
 	go s.rejectGlobalRequests(reqs)
-	connClosed := make(chan struct{})
-	go func() {
-		if err := serverConn.Wait(); err != nil {
-			s.log.DebugContext(ctx, "SSH client connection closed", "error", err)
-		}
-		close(connClosed)
+	connectionContext, cancel := context.WithCancel(ctx)
+	var watcher sync.WaitGroup
+	defer func() {
+		cancel()
+		watcher.Wait()
+		expiry.Stop()
 	}()
+	watcher.Go(func() { s.watchGrant(connectionContext, serverConn, expiry) })
+	backend := &sandboxBackend{service: s, sandboxID: grant.sandboxID}
+	s.serveChannels(connectionContext, chans, backend)
+}
+
+func (s *Service) serveChannels(ctx context.Context, chans <-chan ssh.NewChannel, backend *sandboxBackend) {
+	var channels sync.WaitGroup
+	slots := make(chan struct{}, maximumChannelsPerConnection)
 	for newChannel := range chans {
-		go s.handleChannel(ctx, newChannel, connClosed, sandboxID)
+		select {
+		case slots <- struct{}{}:
+		default:
+			s.reject(ctx, newChannel, ssh.ResourceShortage, channelLimitExhausted)
+			continue
+		}
+		channels.Go(func() {
+			defer func() { <-slots }()
+			s.handleChannel(ctx, newChannel, backend)
+		})
 	}
+	backend.close(ctx)
+	channels.Wait()
 }
 
 func (s *Service) handshake(
 	ctx context.Context,
 	conn net.Conn,
-) (*ssh.ServerConn, <-chan ssh.NewChannel, <-chan *ssh.Request, string, error) {
+) (*ssh.ServerConn, <-chan ssh.NewChannel, <-chan *ssh.Request, accessGrant, error) {
 	if err := conn.SetDeadline(time.Now().Add(sshHandshakeTimeout)); err != nil {
-		return nil, nil, nil, "", fmt.Errorf("set SSH handshake deadline: %w", err)
+		return nil, nil, nil, accessGrant{}, fmt.Errorf("set SSH handshake deadline: %w", err)
 	}
-	serverConn, chans, reqs, err := ssh.NewServerConn(conn, s.serverConfig)
+	var grant accessGrant
+	var authorizationErr error
+	config := &ssh.ServerConfig{
+		NoClientAuth: true,
+		NoClientAuthCallback: func(metadata ssh.ConnMetadata) (*ssh.Permissions, error) {
+			authorized, err := s.authorize(ctx, metadata.User())
+			if err != nil {
+				authorizationErr = err
+				return nil, err
+			}
+			grant = authorized
+			return &ssh.Permissions{}, nil
+		},
+	}
+	config.AddHostKey(s.hostSigner)
+	serverConn, chans, reqs, err := ssh.NewServerConn(conn, config)
 	if err != nil {
-		return nil, nil, nil, "", fmt.Errorf("SSH handshake: %w", err)
+		return nil, nil, nil, accessGrant{}, errors.Join(fmt.Errorf("SSH handshake: %w", err), authorizationErr)
 	}
-	sandboxID, err := s.authorize(ctx, serverConn.User())
-	if err == nil {
-		err = conn.SetDeadline(time.Time{})
+	if err := conn.SetDeadline(time.Time{}); err != nil {
+		return nil, nil, nil, accessGrant{}, errors.Join(fmt.Errorf("clear SSH handshake deadline: %w", err), serverConn.Close())
 	}
-	if err != nil {
-		return nil, nil, nil, "", errors.Join(err, serverConn.Close())
-	}
-	return serverConn, chans, reqs, sandboxID, nil
+	return serverConn, chans, reqs, grant, nil
 }
 
-func (s *Service) authorize(ctx context.Context, token string) (string, error) {
+func (s *Service) logRejection(ctx context.Context, err error) {
+	if apierror.IsRetryable(err) {
+		s.log.WarnContext(ctx, "Rejected SSH connection because its access grant could not be checked", "error", err)
+		return
+	}
+	s.log.DebugContext(ctx, "Rejected SSH connection", "error", err)
+}
+
+func (s *Service) authorize(ctx context.Context, token string) (accessGrant, error) {
 	resolved, err, _ := s.resolutions.Do(token, func() (any, error) {
-		resolveContext, cancel := context.WithTimeout(ctx, sshAccessTimeout)
+		resolveContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), sshAccessTimeout)
 		defer cancel()
-		return s.access.ResolveSSHAccess(resolveContext, token)
+		return resolveSSHAccess(resolveContext, s.client, token)
 	})
 	if err != nil {
-		return "", fmt.Errorf("validate SSH access grant: %w", err)
+		return accessGrant{}, fmt.Errorf("validate SSH access grant: %w", err)
 	}
-	sandboxID, ok := resolved.(string)
+	grant, ok := resolved.(accessGrant)
 	if !ok {
-		return "", errors.New("SSH access grant resolved to an invalid sandbox")
+		return accessGrant{}, errors.New("SSH access grant resolved to an invalid sandbox")
 	}
-	return sandboxID, nil
+	return grant, nil
+}
+
+func (s *Service) watchGrant(ctx context.Context, serverConn *ssh.ServerConn, expiry *time.Timer) {
+	ticker := time.NewTicker(grantRecheckInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		grant, err := s.authorize(ctx, serverConn.User())
+		if err == nil {
+			expiry.Reset(time.Until(grant.expiresAt))
+			continue
+		}
+		if ctx.Err() != nil {
+			continue
+		}
+		if !grantRevoked(err) {
+			s.log.DebugContext(ctx, "Could not recheck an SSH access grant", "error", err)
+			continue
+		}
+		s.log.InfoContext(ctx, "Closing an SSH connection whose access grant ended", "error", err)
+		s.closeQuietly(ctx, "SSH server connection", serverConn)
+		return
+	}
 }
 
 func (s *Service) rejectGlobalRequests(reqs <-chan *ssh.Request) {
@@ -88,61 +164,65 @@ func (s *Service) rejectGlobalRequests(reqs <-chan *ssh.Request) {
 	}
 }
 
-const (
-	clientPeer  = "client"
-	sandboxPeer = "sandbox"
-)
-
-func (s *Service) handleChannel(ctx context.Context, newChannel ssh.NewChannel, connClosed <-chan struct{}, sandboxID string) {
-	s.log.Debug("New channel", "channelType", newChannel.ChannelType(), "sandboxID", sandboxID)
-
+func (s *Service) handleChannel(ctx context.Context, newChannel ssh.NewChannel, backend *sandboxBackend) {
+	sandboxID := backend.sandboxID
+	s.log.DebugContext(ctx, "New channel", "channelType", newChannel.ChannelType(), "sandboxID", sandboxID)
+	sandboxChannel, sandboxRequests, err := backend.open(ctx, newChannel.ChannelType(), newChannel.ExtraData())
+	if err != nil {
+		s.log.WarnContext(ctx, "Could not open a sandbox SSH channel", "sandboxID", sandboxID, "error", err)
+		if openErr, ok := errors.AsType[*ssh.OpenChannelError](err); ok {
+			s.reject(ctx, newChannel, openErr.Reason, openErr.Message)
+			return
+		}
+		s.reject(ctx, newChannel, ssh.ConnectionFailed, err.Error())
+		return
+	}
+	defer s.closeQuietly(ctx, "sandbox SSH channel", sandboxChannel)
 	clientChannel, clientRequests, err := newChannel.Accept()
 	if err != nil {
-		s.log.Warn("Could not accept client channel", "error", err)
+		s.log.WarnContext(ctx, "Could not accept client channel", "error", err)
 		return
 	}
-	defer clientChannel.Close()
+	defer s.closeQuietly(ctx, "client SSH channel", clientChannel)
 
-	sandboxChannel, sandboxRequests, sandboxClient, err := s.connectToSandbox(ctx, sandboxID, newChannel.ChannelType(), newChannel.ExtraData())
-	if err != nil {
-		s.log.Warn("Could not connect to sandbox", "sandboxID", sandboxID, "error", err)
-		clientChannel.Close()
-		return
-	}
-	defer sandboxClient.Close()
-	defer sandboxChannel.Close()
-
-	go s.forwardRequests(clientRequests, sandboxChannel, clientPeer, sandboxPeer, sandboxID)
-	go s.forwardRequests(sandboxRequests, clientChannel, sandboxPeer, clientPeer, sandboxID)
-
+	clientRequestsDone := make(chan struct{})
+	sandboxRequestsDone := make(chan struct{})
+	go func() {
+		defer close(clientRequestsDone)
+		s.forwardRequests(clientRequests, sandboxChannel, clientPeer, sandboxPeer, sandboxID)
+	}()
+	go func() {
+		defer close(sandboxRequestsDone)
+		s.forwardRequests(sandboxRequests, clientChannel, sandboxPeer, clientPeer, sandboxID)
+	}()
 	go func() {
 		bytesCopied, err := io.Copy(sandboxChannel, clientChannel)
 		if err != nil {
-			s.log.Debug("Client to sandbox copy error", "bytesCopied", bytesCopied, "error", err)
+			s.log.DebugContext(ctx, "Client to sandbox copy error", "bytesCopied", bytesCopied, "error", err)
 		}
 		if err := sandboxChannel.CloseWrite(); err != nil {
-			s.log.Debug("Failed to half-close sandbox SSH channel", "sandboxID", sandboxID, "error", err)
+			s.log.DebugContext(ctx, "Failed to half-close sandbox SSH channel", "sandboxID", sandboxID, "error", err)
 		}
 	}()
-
-	sessionDone := make(chan struct{})
-	defer close(sessionDone)
-	go func() {
-		select {
-		case <-connClosed:
-			if err := sandboxChannel.Close(); err != nil {
-				s.log.Debug("Failed to close sandbox SSH channel", "sandboxID", sandboxID, "error", err)
-			}
-		case <-sessionDone:
-		}
-	}()
-
 	bytesCopied, err := io.Copy(clientChannel, sandboxChannel)
 	if err != nil {
-		s.log.Debug("Sandbox to client copy error", "bytesCopied", bytesCopied, "error", err)
+		s.log.DebugContext(ctx, "Sandbox to client copy error", "bytesCopied", bytesCopied, "error", err)
 	}
+	if err := clientChannel.CloseWrite(); err != nil {
+		s.log.DebugContext(ctx, "Failed to half-close client SSH channel", "sandboxID", sandboxID, "error", err)
+	}
+	select {
+	case <-sandboxRequestsDone:
+	case <-clientRequestsDone:
+	case <-ctx.Done():
+	}
+	s.log.DebugContext(ctx, "Channel closed for sandbox", "sandboxID", sandboxID)
+}
 
-	s.log.Debug("Channel closed for sandbox", "sandboxID", sandboxID)
+func (s *Service) reject(ctx context.Context, newChannel ssh.NewChannel, reason ssh.RejectionReason, message string) {
+	if err := newChannel.Reject(reason, message); err != nil {
+		s.log.DebugContext(ctx, "Failed to reject SSH channel", "channelType", newChannel.ChannelType(), "error", err)
+	}
 }
 
 func (s *Service) forwardRequests(requests <-chan *ssh.Request, destination ssh.Channel, source, target, sandboxID string) {
@@ -166,54 +246,8 @@ func (s *Service) forwardRequests(requests <-chan *ssh.Request, destination ssh.
 	}
 }
 
-func (s *Service) connectToSandbox(ctx context.Context, sandboxID, channelType string, extraData []byte) (ssh.Channel, <-chan *ssh.Request, *ssh.Client, error) {
-	target, err := s.runtime.GuestServiceTarget(ctx, sandboxID, guestspec.SSHService)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("resolve sandbox SSH service: %w", err)
+func (s *Service) closeQuietly(ctx context.Context, resource string, closer io.Closer) {
+	if err := closer.Close(); err != nil && !errors.Is(err, net.ErrClosed) && !errors.Is(err, io.EOF) {
+		s.log.DebugContext(ctx, "Failed to close "+resource, "error", err)
 	}
-	if target.DialContext == nil {
-		return nil, nil, nil, errors.New("sandbox SSH service has no dial transport")
-	}
-	if target.Credential == "" {
-		return nil, nil, nil, errors.New("sandbox SSH service credential is unavailable")
-	}
-	clientConfig := &ssh.ClientConfig{
-		User:            sshSandboxUser,
-		Auth:            []ssh.AuthMethod{ssh.Password(target.Credential)},
-		HostKeyCallback: acceptGuestServiceHostKey,
-		Timeout:         sshDialTimeout,
-	}
-
-	dialContext, cancel := context.WithTimeout(ctx, sshDialTimeout)
-	defer cancel()
-	connection, err := target.DialContext(dialContext, "tcp", guestspec.SSHService)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("dial sandbox SSH service: %w", err)
-	}
-	if err := connection.SetDeadline(time.Now().Add(sshDialTimeout)); err != nil {
-		closeErr := connection.Close()
-		return nil, nil, nil, errors.Join(fmt.Errorf("set sandbox SSH handshake deadline: %w", err), closeErr)
-	}
-	clientConnection, channels, requests, err := ssh.NewClientConn(connection, guestspec.SSHService, clientConfig)
-	if err != nil {
-		closeErr := connection.Close()
-		return nil, nil, nil, errors.Join(fmt.Errorf("handshake with sandbox SSH service: %w", err), closeErr)
-	}
-	if err := connection.SetDeadline(time.Time{}); err != nil {
-		closeErr := clientConnection.Close()
-		return nil, nil, nil, errors.Join(fmt.Errorf("clear sandbox SSH deadline: %w", err), closeErr)
-	}
-	sandboxClient := ssh.NewClient(clientConnection, channels, requests)
-
-	sandboxChannel, sandboxRequests, err := sandboxClient.OpenChannel(channelType, extraData)
-	if err != nil {
-		closeErr := sandboxClient.Close()
-		return nil, nil, nil, errors.Join(fmt.Errorf("open sandbox SSH channel: %w", err), closeErr)
-	}
-
-	return sandboxChannel, sandboxRequests, sandboxClient, nil
-}
-
-func acceptGuestServiceHostKey(string, net.Addr, ssh.PublicKey) error {
-	return nil
 }

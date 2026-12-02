@@ -14,6 +14,9 @@ import { MachineApiErrorCode } from '../enums/machine-api-error-code.enum';
 export const MACHINE_SESSION_FENCED_MESSAGE =
 	'This machine session was replaced by a newer one. Stop using it and reconnect if this machine should stay online.';
 
+export const MACHINE_SESSION_EXPIRED_MESSAGE =
+	'This machine session expired. Renew it, or reconnect the machine if the renewal is refused.';
+
 export function machineProofRejected(reason: string): UnauthorizedException {
 	return new UnauthorizedException(
 		apiError(

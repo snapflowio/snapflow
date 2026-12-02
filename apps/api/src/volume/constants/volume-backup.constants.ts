@@ -13,6 +13,8 @@ export const VOLUME_BACKUP = {
 	DATA_KEY_BYTES: 32,
 	BYTES_PER_GIB: 1024 * 1024 * 1024,
 	FAILED_REASON: 'Volume backup job failed',
+	DETACHED_REASON: 'The volume was detached before the backup finished',
+	ORPHANED_REASON: 'The backup job ended without settling this backup',
 	FULL_CHAIN_DEPTH: 0,
 	MAX_CHAIN_DEPTH: 32,
 } as const;

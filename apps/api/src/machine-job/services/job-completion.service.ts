@@ -13,7 +13,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	ForbiddenException,
-	Inject,
 	Injectable,
 	Logger,
 	NotFoundException,
@@ -56,11 +55,7 @@ export class JobCompletionService {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		@Inject(JobProjectionService)
-		private readonly jobProjectionService: Pick<
-			JobProjectionService,
-			'tryProject'
-		>,
+		private readonly jobProjectionService: JobProjectionService,
 		private readonly machineSessionService: MachineSessionService,
 		private readonly machineReliabilityService: MachineReliabilityService,
 		private readonly machineAssessmentService: MachineAssessmentService,

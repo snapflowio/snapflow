@@ -7,13 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { BarChart, type BarSeriesOption } from 'echarts/charts';
 import {
-	BarChart,
-	type BarSeriesOption,
-	LineChart,
-	type LineSeriesOption,
-} from 'echarts/charts';
-import {
+	AriaComponent,
+	type AriaComponentOption,
 	GridComponent,
 	type GridComponentOption,
 	TooltipComponent,
@@ -22,10 +19,10 @@ import {
 import { type ComposeOption, type ECharts, init, use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 
-use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+use([AriaComponent, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 export type ChartOption = ComposeOption<
-	| LineSeriesOption
+	| AriaComponentOption
 	| BarSeriesOption
 	| GridComponentOption
 	| TooltipComponentOption

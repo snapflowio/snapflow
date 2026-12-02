@@ -23,6 +23,7 @@ import { nodeBuiltin } from '../utils/import.js';
 
 const HOME_DIRECTORY_PREFIX = '~';
 const WORKING_DIRECTORY_PREFIX = '~+';
+const PARENT_DIRECTORY = '..';
 
 type LocalPathKind = 'file' | 'directory';
 
@@ -65,4 +66,16 @@ function expandHomeDirectory(path: string, importErrorPrefix: string): string {
 		return pathe.join(os.homedir(), path.slice(HOME_DIRECTORY_PREFIX.length));
 	}
 	return path;
+}
+
+export function isWithinDirectory(directory: string, path: string): boolean {
+	const relative = pathe.relative(
+		pathe.resolve(directory),
+		pathe.resolve(directory, path)
+	);
+	return (
+		relative !== PARENT_DIRECTORY &&
+		!relative.startsWith(`${PARENT_DIRECTORY}/`) &&
+		!pathe.isAbsolute(relative)
+	);
 }

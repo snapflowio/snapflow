@@ -167,8 +167,14 @@ export class VolumeController {
 	})
 	@UseGuards(VolumeAccessGuard)
 	@RequiredOrganizationPermissions({ volumes: ['read'] })
-	async getVolume(@Param('volumeId') volumeId: string): Promise<VolumeDto> {
-		const volume = await this.volumeService.findOne(volumeId);
+	async getVolume(
+		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
+		@Param('volumeId') volumeId: string
+	): Promise<VolumeDto> {
+		const volume = await this.volumeService.findOne(
+			authContext.organizationId,
+			volumeId
+		);
 		return VolumeDto.from(volume);
 	}
 

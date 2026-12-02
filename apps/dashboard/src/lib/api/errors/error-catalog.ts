@@ -58,7 +58,9 @@ export type ErrorNotice = Required<
 	Pick<ErrorCatalogEntry, 'title' | 'message' | 'action'>
 >;
 
-const HttpStatus = {
+export const HttpStatus = {
+	TEMPORARY_REDIRECT: 307,
+	PERMANENT_REDIRECT: 308,
 	BAD_REQUEST: 400,
 	UNAUTHORIZED: 401,
 	PAYMENT_REQUIRED: 402,
@@ -420,7 +422,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set<string>([
 	...AUTH_ERROR_CODES,
 ]);
 
-export function isKnownErrorCode(code: string | null): code is ErrorCode {
+function isKnownErrorCode(code: string | null): code is ErrorCode {
 	return code !== null && KNOWN_ERROR_CODES.has(code);
 }
 

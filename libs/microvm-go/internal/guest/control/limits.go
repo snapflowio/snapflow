@@ -27,8 +27,8 @@ const (
 	controlHandlerDeadline           = 30 * time.Second
 	maxHostsRequestBytes             = 16 * 1024
 	maxSessionRequestBytes           = 16 * 1024
-	maxHealthRequestBytes            = 64 * 1024
 	minimumControlTokenLength        = 32
+	maximumHostnameLength            = 63
 	componentHookRequestTimeout      = 5 * time.Second
 	proxyDirections                  = 2
 )

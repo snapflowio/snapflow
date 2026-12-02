@@ -15,13 +15,17 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-const keyRefetchInterval = 30 * time.Second
+const (
+	keyRefetchInterval      = 30 * time.Second
+	keyFetchFailureInterval = time.Second
+)
 
 var (
 	errUnknownTokenKey  = errors.New("the speedtest token key is unknown")
@@ -36,21 +40,80 @@ type KeySource interface {
 
 type keyring struct {
 	source    KeySource
+	logger    *slog.Logger
 	mutex     sync.Mutex
 	keys      map[string]ed25519.PublicKey
 	fetchedAt time.Time
+	fetchErr  error
+	refresh   chan struct{}
 }
 
 func (ring *keyring) publicKey(ctx context.Context, keyID string) (ed25519.PublicKey, error) {
+	refresh, key, err := ring.lookup(ctx, keyID)
+	if refresh == nil {
+		return key, err
+	}
+	select {
+	case <-refresh:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	ring.mutex.Lock()
+	defer ring.mutex.Unlock()
+	return ring.resolve(keyID)
+}
+
+func (ring *keyring) lookup(ctx context.Context, keyID string) (chan struct{}, ed25519.PublicKey, error) {
 	ring.mutex.Lock()
 	defer ring.mutex.Unlock()
 	if key, found := ring.keys[keyID]; found {
-		return key, nil
+		return nil, key, nil
+	}
+	if ring.refresh != nil {
+		return ring.refresh, nil, nil
 	}
 	now := time.Now()
-	if !ring.fetchedAt.IsZero() && now.Sub(ring.fetchedAt) < keyRefetchInterval {
-		return nil, errUnknownTokenKey
+	if !ring.fetchedAt.IsZero() && now.Sub(ring.fetchedAt) < ring.refetchInterval() {
+		key, err := ring.resolve(keyID)
+		return nil, key, err
 	}
+	ring.refresh, ring.fetchedAt = make(chan struct{}), now
+	go ring.fetch(context.WithoutCancel(ctx), ring.refresh)
+	return ring.refresh, nil, nil
+}
+
+func (ring *keyring) refetchInterval() time.Duration {
+	if ring.fetchErr != nil {
+		return keyFetchFailureInterval
+	}
+	return keyRefetchInterval
+}
+
+func (ring *keyring) resolve(keyID string) (ed25519.PublicKey, error) {
+	if key, found := ring.keys[keyID]; found {
+		return key, nil
+	}
+	if ring.fetchErr != nil {
+		return nil, ring.fetchErr
+	}
+	return nil, errUnknownTokenKey
+}
+
+func (ring *keyring) fetch(ctx context.Context, done chan struct{}) {
+	keys, err := ring.download(ctx)
+	if err != nil {
+		ring.logger.Warn("speedtest token keys are unavailable", "error", err)
+	}
+	ring.mutex.Lock()
+	if err == nil {
+		ring.keys = keys
+	}
+	ring.fetchErr, ring.refresh = err, nil
+	ring.mutex.Unlock()
+	close(done)
+}
+
+func (ring *keyring) download(ctx context.Context) (map[string]ed25519.PublicKey, error) {
 	published, err := ring.source.SpeedtestTokenKeys(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errKeysUnavailable, err)
@@ -63,11 +126,7 @@ func (ring *keyring) publicKey(ctx context.Context, keyID string) (ed25519.Publi
 		}
 		keys[entry.KeyId] = key
 	}
-	ring.keys, ring.fetchedAt = keys, now
-	if key, found := keys[keyID]; found {
-		return key, nil
-	}
-	return nil, errUnknownTokenKey
+	return keys, nil
 }
 
 func parsePublicKey(encoded string) (ed25519.PublicKey, error) {

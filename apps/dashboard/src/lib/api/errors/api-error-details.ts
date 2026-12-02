@@ -7,13 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type ErrorCode, isKnownErrorCode } from './error-catalog.ts';
+import type { ErrorCode } from './error-catalog.ts';
 import { SnapflowError } from './snapflow-error.ts';
-
-export function apiErrorCode(error: unknown): ErrorCode | null {
-	const { code } = SnapflowError.fromUnknown(error);
-	return isKnownErrorCode(code) ? code : null;
-}
 
 export function userErrorMessage(error: unknown): string {
 	return SnapflowError.fromUnknown(error).message;

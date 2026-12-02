@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { EFFECTIVE_BILLING_LINE_AMOUNT_SQL } from '../../billing/utils/line-item/billing-line-query.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
+import type { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { ListingVisibility } from '../../marketplace/enums/listing-visibility.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
@@ -20,6 +21,32 @@ import { BenchmarkTrigger } from '../enums/benchmark-trigger.enum';
 import { SpotCheckState } from '../enums/spot-check-state.enum';
 
 const EPOCH = new Date(0);
+
+export async function machineBenchmarkCorroborated(
+	manager: EntityManager,
+	machine: Pick<
+		Machine,
+		| 'id'
+		| 'inventoryDigest'
+		| 'benchmarkedInventoryDigest'
+		| 'fingerprintConflict'
+	>,
+	now: Date
+): Promise<boolean> {
+	if (
+		machine.fingerprintConflict ||
+		machine.inventoryDigest === null ||
+		machine.inventoryDigest !== machine.benchmarkedInventoryDigest
+	) {
+		return false;
+	}
+	const verified = await manager.count(MachineBenchmark, {
+		machineId: machine.id,
+		state: BenchmarkState.PASSED,
+		validUntil: { $gt: now },
+	});
+	return verified > 0;
+}
 
 export async function lastVerifiedPassAt(
 	manager: EntityManager,

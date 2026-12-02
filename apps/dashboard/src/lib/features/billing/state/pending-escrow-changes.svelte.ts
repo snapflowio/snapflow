@@ -21,6 +21,7 @@ import {
 	ESCROW_WITHDRAWAL_REQUEST_MUTATION_KEY,
 } from '#lib/api/settlement/escrow.ts';
 import type {
+	DepositSubmission,
 	EscrowAmount,
 	EscrowDepositFor,
 } from '#lib/api/settlement/escrow-writes.ts';
@@ -29,27 +30,22 @@ import type {
 	LocalEscrowChange,
 } from '#lib/features/billing/lib/pending-escrow.ts';
 
-type EscrowWrite<Variables> = Mutation<
-	TransactionReceipt,
-	Error,
-	Variables,
-	unknown
->;
+type EscrowWrite<Data, Variables> = Mutation<Data, Error, Variables, unknown>;
 
 type IndexedAccount = Pick<EscrowAccount, 'indexedThroughBlock'>;
 
 const SUCCESS: MutationStatus = 'success';
 const PENDING: MutationStatus = 'pending';
 
-function confirmedChange<Variables extends EscrowAmount>(
-	mutation: EscrowWrite<Variables>
+function confirmedChange(
+	receipt: TransactionReceipt | null | undefined,
+	variables: EscrowAmount | undefined
 ): LocalEscrowChange | null {
-	const { data, variables } = mutation.state;
-	return data && variables
+	return receipt && variables
 		? {
-				transactionHash: data.transactionHash,
+				transactionHash: receipt.transactionHash,
 				amount: variables.amount,
-				blockNumber: data.blockNumber,
+				blockNumber: receipt.blockNumber,
 			}
 		: null;
 }
@@ -74,20 +70,21 @@ export class PendingEscrowChanges implements LocalEscrowActivity {
 	readonly #account: () => IndexedAccount | undefined;
 	readonly #deposits = useMutationState<
 		LocalEscrowChange | null,
-		EscrowWrite<EscrowDepositFor>
+		EscrowWrite<DepositSubmission, EscrowDepositFor>
 	>({
 		filters: { mutationKey: ESCROW_DEPOSIT_MUTATION_KEY, status: SUCCESS },
-		select: confirmedChange,
+		select: ({ state }) =>
+			confirmedChange(state.data?.receipt, state.variables),
 	});
 	readonly #withdrawals = useMutationState<
 		LocalEscrowChange | null,
-		EscrowWrite<EscrowAmount>
+		EscrowWrite<TransactionReceipt, EscrowAmount>
 	>({
 		filters: {
 			mutationKey: ESCROW_WITHDRAWAL_REQUEST_MUTATION_KEY,
 			status: SUCCESS,
 		},
-		select: confirmedChange,
+		select: ({ state }) => confirmedChange(state.data, state.variables),
 	});
 	readonly #cancels = useMutationState({
 		filters: {

@@ -19,7 +19,6 @@ export class MachineTierJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_MINUTES, {
 		name: MACHINE_TIER_JOB.EVALUATE,
-		waitForCompletion: true,
 	})
 	evaluateAll(): Promise<void> {
 		return this.machineTierService.evaluateAll();

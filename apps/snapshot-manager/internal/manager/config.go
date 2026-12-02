@@ -16,18 +16,16 @@ import (
 )
 
 const (
-	environmentPrefix           = "SNAPSHOT_MANAGER_"
-	S3RegionEnvironment         = environmentPrefix + "STORAGE_S3_REGION"
-	S3BucketEnvironment         = environmentPrefix + "STORAGE_S3_BUCKET"
-	S3RegionEndpointEnvironment = environmentPrefix + "STORAGE_S3_REGIONENDPOINT"
-	TLSCertificateEnvironment   = environmentPrefix + "HTTP_TLS_CERTIFICATE"
-	TLSKeyEnvironment           = environmentPrefix + "HTTP_TLS_KEY"
-	AuthJWKSURLEnvironment      = environmentPrefix + "AUTH_JWKS_URL"
-	AuthDeniedEnvironment       = environmentPrefix + "AUTH_DENIED_SUBJECTS"
-	HTTPSecretEnvironment       = environmentPrefix + "HTTP_SECRET"
-	DrainTimeoutEnvironment     = environmentPrefix + "HTTP_DRAIN_TIMEOUT"
-	GCIntervalEnvironment       = environmentPrefix + "GC_INTERVAL"
-	GCGracePeriodEnvironment    = environmentPrefix + "GC_GRACE_PERIOD"
+	environmentPrefix            = "SNAPSHOT_MANAGER_"
+	S3RegionEnvironment          = environmentPrefix + "STORAGE_S3_REGION"
+	S3BucketEnvironment          = environmentPrefix + "STORAGE_S3_BUCKET"
+	S3RegionEndpointEnvironment  = environmentPrefix + "STORAGE_S3_REGIONENDPOINT"
+	AuthJWKSURLEnvironment       = environmentPrefix + "AUTH_JWKS_URL"
+	HTTPSecretEnvironment        = environmentPrefix + "HTTP_SECRET"
+	GCIntervalEnvironment        = environmentPrefix + "GC_INTERVAL"
+	GCGracePeriodEnvironment     = environmentPrefix + "GC_GRACE_PERIOD"
+	DockerHubUsernameEnvironment = environmentPrefix + "DOCKERHUB_USERNAME"
+	DockerHubPasswordEnvironment = environmentPrefix + "DOCKERHUB_PASSWORD"
 )
 
 func environmentVariables() []string {
@@ -35,14 +33,12 @@ func environmentVariables() []string {
 		S3RegionEnvironment,
 		S3BucketEnvironment,
 		S3RegionEndpointEnvironment,
-		TLSCertificateEnvironment,
-		TLSKeyEnvironment,
 		AuthJWKSURLEnvironment,
-		AuthDeniedEnvironment,
 		HTTPSecretEnvironment,
-		DrainTimeoutEnvironment,
 		GCIntervalEnvironment,
 		GCGracePeriodEnvironment,
+		DockerHubUsernameEnvironment,
+		DockerHubPasswordEnvironment,
 	}
 }
 

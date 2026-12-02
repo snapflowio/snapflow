@@ -20,10 +20,12 @@ import {
 	executeCommand,
 } from '@snapflow/toolbox-api-client';
 import type { ToolboxAccess } from './edge-toolbox-session.js';
+import { SnapflowValidationError } from './errors/snapflow-error.js';
 import { ProcessSessions } from './process/process-sessions.js';
 import type { CodeRunParams } from './process.types.js';
 import { parseChart } from './types/charts.js';
 import type { ExecuteResponse } from './types/execute-response.js';
+import type { AbortOptions } from './utils/async.js';
 
 export class Process extends ProcessSessions {
 	constructor(
@@ -38,7 +40,8 @@ export class Process extends ProcessSessions {
 		cwd?: string,
 		env?: Record<string, string>,
 		timeout?: number,
-		user?: string
+		user?: string,
+		options: AbortOptions = {}
 	): Promise<ExecuteResponse> {
 		const response = await executeCommand({
 			client: await this.toolbox.client(),
@@ -49,6 +52,7 @@ export class Process extends ProcessSessions {
 				envs: env && Object.keys(env).length ? env : undefined,
 				user,
 			},
+			signal: options.signal,
 		});
 
 		return {
@@ -62,10 +66,13 @@ export class Process extends ProcessSessions {
 	public async codeRun(
 		code: string,
 		params?: CodeRunParams,
-		timeout?: number
+		timeout?: number,
+		options: AbortOptions = {}
 	): Promise<ExecuteResponse> {
 		if (!this.language) {
-			throw new Error('Code language is required for codeRun');
+			throw new SnapflowValidationError(
+				'Code language is required for codeRun'
+			);
 		}
 
 		const request: CodeRunRequest = {
@@ -78,6 +85,7 @@ export class Process extends ProcessSessions {
 		const response = await codeRun({
 			client: await this.toolbox.client(),
 			body: request,
+			signal: options.signal,
 		});
 		const data = response.data;
 

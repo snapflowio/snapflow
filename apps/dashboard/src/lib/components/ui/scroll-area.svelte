@@ -16,10 +16,6 @@ const scrollAreaClass =
 const verticalScrollAreaClass =
 	'min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain';
 const SCROLL_AREA_GUTTER_CLASS = 'scrollbar-gutter-stable';
-export const pageScrollAreaClass =
-	'min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain scrollbar-gutter-both';
-export const horizontalControlScrollAreaClass =
-	'min-w-0 overflow-x-auto overscroll-x-contain scroll-px-2 scrollbar-none';
 const SCROLL_AREA_AXIS_CLASS_NAMES = {
 	both: scrollAreaClass,
 	vertical: verticalScrollAreaClass,

@@ -7,15 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
-import { v4 } from 'uuid';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { Machine } from '../../machine/entities/machine.entity';
-import { VerificationEvents } from '../../verification/constants/verification-events.constants';
-import { BenchmarkPassedEvent } from '../../verification/events/benchmark-passed.event';
 import { INTERRUPTIBLE_PRICE } from '../constants/pricing.constants';
 import {
 	type CreatePriceCardDto,
@@ -107,31 +104,31 @@ export class PriceCardService {
 		});
 	}
 
-	@OnEvent(VerificationEvents.BENCHMARK_PASSED)
-	async onBenchmarkPassed({ machineId }: BenchmarkPassedEvent): Promise<void> {
-		await this.entityManager.fork().transactional(async (manager) => {
-			const listing = await manager.findOne(
-				MachineListing,
-				{ machineId },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE }
-			);
-			if (!listing?.currentPriceCardId) return;
-			const machine = await manager.findOneOrFail(Machine, { id: machineId });
-			const current = await manager.findOneOrFail(MachinePriceCard, {
-				id: listing.currentPriceCardId,
-			});
-			if (sameCapacity(current, pricedCapacity(machine))) return;
-			const latest = await this.latest(manager, machineId);
-			await this.publish(manager, machine, listing, {
-				organizationId: current.organizationId,
-				version: nextPriceCardVersion(latest?.version ?? null),
-				vcpuHourMicroUsd: current.vcpuHourMicroUsd,
-				memoryGibHourMicroUsd: current.memoryGibHourMicroUsd,
-				gpuHourMicroUsd: current.gpuHourMicroUsd,
-				diskGibMonthMicroUsd: current.diskGibMonthMicroUsd,
-				interruptibleBasisPoints: current.interruptibleBasisPoints,
-				createdBy: null,
-			});
+	async refreshCapacity(
+		manager: EntityManager,
+		machineId: string
+	): Promise<void> {
+		const listing = await manager.findOne(
+			MachineListing,
+			{ machineId },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
+		if (!listing?.currentPriceCardId) return;
+		const machine = await manager.findOneOrFail(Machine, { id: machineId });
+		const current = await manager.findOneOrFail(MachinePriceCard, {
+			id: listing.currentPriceCardId,
+		});
+		if (sameCapacity(current, pricedCapacity(machine))) return;
+		const latest = await this.latest(manager, machineId);
+		await this.publish(manager, machine, listing, {
+			organizationId: current.organizationId,
+			version: nextPriceCardVersion(latest?.version ?? null),
+			vcpuHourMicroUsd: current.vcpuHourMicroUsd,
+			memoryGibHourMicroUsd: current.memoryGibHourMicroUsd,
+			gpuHourMicroUsd: current.gpuHourMicroUsd,
+			diskGibMonthMicroUsd: current.diskGibMonthMicroUsd,
+			interruptibleBasisPoints: current.interruptibleBasisPoints,
+			createdBy: null,
 		});
 	}
 
@@ -156,7 +153,7 @@ export class PriceCardService {
 		>
 	): Promise<MachinePriceCard> {
 		const card = Object.assign(new MachinePriceCard(), {
-			id: v4(),
+			id: randomUUID(),
 			machineId: machine.id,
 			...terms,
 			...pricedCapacity(machine),

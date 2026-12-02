@@ -26,7 +26,6 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -223,24 +222,16 @@ func (b *Backend) resolvePlatformBundle(
 	bundle guest.Bundle,
 	platform string,
 ) (imagecache.ImageRecord, error) {
-	return runLifecycleOperation(
-		b,
-		instanceID,
-		"",
-		lifecycle.OperationPlatformBundle,
-		func() (imagecache.ImageRecord, error) {
-			record, err := b.images.EnsureDiskArtifact(ctx, bundle.Image, b.platformBundleRegistry(), platform)
-			if err != nil {
-				return imagecache.ImageRecord{}, mvmerrors.NewWithCause(
-					http.StatusServiceUnavailable,
-					fmt.Sprintf("platform bundle %q could not be resolved", bundle.Name),
-					platformBundleFetchFailedCode,
-					err,
-				)
-			}
-			return record, nil
-		},
-	)
+	record, err := b.images.EnsureDiskArtifact(ctx, bundle.Image, b.platformBundleRegistry(), platform)
+	if err != nil {
+		return imagecache.ImageRecord{}, mvmerrors.NewWithCause(
+			http.StatusServiceUnavailable,
+			fmt.Sprintf("platform bundle %q could not be resolved", bundle.Name),
+			platformBundleFetchFailedCode,
+			err,
+		)
+	}
+	return record, nil
 }
 
 func platformBundleMetadataError(cause error) error {

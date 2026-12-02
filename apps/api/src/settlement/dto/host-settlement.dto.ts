@@ -60,7 +60,8 @@ export class HostSettlementDto {
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,
-		description: 'The relay fee the host signed, micro-USD',
+		description:
+			'The relay fee the host signed, micro-USD; 0 for a settlement that only claims',
 	})
 	relayFeeMicroUsd: string;
 
@@ -118,14 +119,16 @@ export class SettleMachineChannelsDto {
 	})
 	@IsArray()
 	@ArrayMaxSize(MAX_BATCH_SIZE)
-	@ArrayUnique()
+	@ArrayUnique((channelId: unknown) =>
+		typeof channelId === 'string' ? channelId.toLowerCase() : channelId
+	)
 	@Matches(EVM_HASH_PATTERN, { each: true })
 	channelIds: Hex[];
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,
 		description:
-			'Relay fee in USDC base units, at least the quote for this many channels',
+			"Relay fee in USDC base units, at least the quote for this many channels and paid from the earnings past the withdrawal delay; 0 only claims the channels into the locked earnings at Snapflow's gas, without a withdrawal",
 	})
 	@Matches(UINT_PATTERN)
 	relayFee: string;

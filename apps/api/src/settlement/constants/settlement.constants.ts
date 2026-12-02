@@ -7,10 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Chain } from 'viem';
+import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
 import { base, baseSepolia, foundry } from 'viem/chains';
 import {
 	MILLISECONDS_PER_SECOND,
+	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
 import {
@@ -42,6 +43,16 @@ export const RELAYER_FEE_BUMP = {
 	DENOMINATOR: 1_000n,
 	MINIMUM_INCREMENT: 1n,
 	MAXIMUM_MULTIPLIER: 4n,
+} as const;
+
+export const RELAYER_PREPARED_PARAMETERS: PrepareTransactionRequestParameterType[] =
+	['chainId', 'fees', 'gas', 'type'];
+
+export const RELAYER_SIMULATION_BLOCK_TAG = 'pending';
+
+export const RELAYER_REVERT_LIMIT = {
+	MAXIMUM_REVERTS: 3,
+	WINDOW_SECONDS: SECONDS_PER_DAY,
 } as const;
 
 export const CHAIN_CLOCK_REFRESH_MILLISECONDS = 5 * MILLISECONDS_PER_SECOND;

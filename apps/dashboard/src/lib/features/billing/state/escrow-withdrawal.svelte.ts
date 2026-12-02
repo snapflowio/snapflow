@@ -20,9 +20,9 @@ import {
 	runwayAfterSeconds,
 } from '#lib/features/billing/lib/escrow-amount.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 const ABOVE_FREE_MESSAGE = 'This is more than you can withdraw.';
-const MILLISECONDS_PER_SECOND = 1_000;
 
 export class EscrowWithdrawal {
 	readonly #account: () => EscrowAccount;

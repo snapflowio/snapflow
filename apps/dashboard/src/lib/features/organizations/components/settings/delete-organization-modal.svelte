@@ -8,16 +8,7 @@
 -->
 
 <script lang="ts" module>
-const BLOCKED_REASON = 'Resolve the steps above first';
 const UNCONFIRMED_REASON = 'Type the organization name to confirm';
-
-function deleteBlockedReason(
-	blocked: boolean,
-	ready: boolean
-): string | undefined {
-	if (blocked) return BLOCKED_REASON;
-	return ready ? undefined : UNCONFIRMED_REASON;
-}
 </script>
 
 <script lang="ts">
@@ -26,7 +17,10 @@ import type { AuthOrganization } from '#lib/api/auth/organization.ts';
 import { organizationDeletionBlockersQueryOptions } from '#lib/api/deletion-blockers.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import DeletionBlockers from '#lib/components/settings/deletion-blockers.svelte';
-import { deletionSteps } from '#lib/components/settings/deletion-blockers.ts';
+import {
+	deleteBlockedReason,
+	deletionSteps,
+} from '#lib/components/settings/deletion-blockers.ts';
 import IdentityTile from '#lib/components/ui/avatar/identity-tile.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModalConfirm from '#lib/components/ui/chip-modal/chip-modal-confirm.svelte';
@@ -100,7 +94,7 @@ function submit(): void {
 			loading={pending}
 			type="submit"
 			variant="destructive"
-			disabledReason={deleteBlockedReason(blocked, ready)}
+			disabledReason={deleteBlockedReason(blocked, ready, UNCONFIRMED_REASON)}
 		>
 			Delete organization
 		</Chip>

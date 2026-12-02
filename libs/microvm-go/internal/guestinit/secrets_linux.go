@@ -20,15 +20,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/filewait"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const secretEnvironmentWaitTimeout = 30 * time.Second
@@ -59,8 +58,8 @@ func waitForSecretEnvironment(ctx context.Context, cfg *Config) (map[string]stri
 	if err := atomicfile.Commit(control.WorkloadSecretsAppliedPath); err != nil {
 		return nil, fmt.Errorf("acknowledge consumed secret environment: %w", err)
 	}
-	if err := os.Remove(control.WorkloadSecretsPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("remove consumed secret environment: %w", err)
+	if err := resourcecleanup.Remove(control.WorkloadSecretsPath, "consumed secret environment"); err != nil {
+		return nil, err
 	}
 	return values, nil
 }

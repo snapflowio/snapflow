@@ -9,4 +9,9 @@ package control
 
 import "time"
 
-const LongPollWait = 25 * time.Second
+const (
+	LongPollWait       = 25 * time.Second
+	longPollReadMargin = 10 * time.Second
+	LongPollTimeout    = LongPollWait + longPollReadMargin
+	ReportInterval     = 30 * time.Second
+)

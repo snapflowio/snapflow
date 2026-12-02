@@ -8,12 +8,19 @@
 package fs
 
 import (
+	"context"
 	"errors"
+	"io/fs"
 	"net/http"
-	"os"
 	"path/filepath"
 
 	"github.com/labstack/echo/v5"
+)
+
+const (
+	procfsRoot = "/proc"
+	sysfsRoot  = "/sys"
+	devfsRoot  = "/dev"
 )
 
 // @Summary		Search files by pattern
@@ -32,20 +39,11 @@ func SearchFiles(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, errors.New("path and pattern are required").Error())
 	}
 
-	matches := []string{}
-	err := filepath.Walk(path, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return filepath.SkipDir
-		}
-		matched, matchErr := filepath.Match(pattern, info.Name())
-		if matchErr != nil {
-			return matchErr
-		}
-		if matched {
-			matches = append(matches, path)
-		}
-		return nil
-	})
+	ctx := c.Request().Context()
+	matches, err := findMatches(ctx, filepath.Clean(path), pattern)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, err.Error())
 	}
@@ -53,4 +51,39 @@ func SearchFiles(c *echo.Context) error {
 	return c.JSON(http.StatusOK, SearchFilesResponse{
 		Files: matches,
 	})
+}
+
+func findMatches(ctx context.Context, root, pattern string) ([]string, error) {
+	matches := []string{}
+	err := filepath.WalkDir(root, func(current string, entry fs.DirEntry, err error) error {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		if err != nil {
+			if entry == nil || entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.IsDir() && current != root && virtualFilesystem(current) {
+			return filepath.SkipDir
+		}
+		matched, matchErr := filepath.Match(pattern, entry.Name())
+		if matchErr != nil {
+			return matchErr
+		}
+		if matched {
+			matches = append(matches, current)
+		}
+		return nil
+	})
+	return matches, err
+}
+
+func virtualFilesystem(path string) bool {
+	switch path {
+	case procfsRoot, sysfsRoot, devfsRoot:
+		return true
+	}
+	return false
 }

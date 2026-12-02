@@ -27,7 +27,6 @@ export const OpenApiTag = {
 	API_KEYS: 'API keys',
 	USERS: 'Users',
 	AUDIT_LOGS: 'Audit logs',
-	NETWORK_USAGE: 'Network usage',
 	BILLING: 'Billing',
 	SETTLEMENT: 'Settlement',
 	WALLETS: 'Wallets',
@@ -128,10 +127,6 @@ export const OPENAPI_TAG_DEFINITIONS = [
 	{
 		name: OpenApiTag.AUDIT_LOGS,
 		description: 'A record of the actions taken in your organization.',
-	},
-	{
-		name: OpenApiTag.NETWORK_USAGE,
-		description: 'Network traffic metered for sandboxes and hosted machines.',
 	},
 	{
 		name: OpenApiTag.BILLING,

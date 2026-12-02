@@ -9,14 +9,13 @@ package snapshot
 
 import (
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
-
-const maximumReasonLength = 2048
 
 type entry struct {
 	state              machinev1alpha1.SnapshotInventoryState
@@ -48,13 +47,19 @@ const (
 )
 
 type task struct {
-	kind taskKind
-	done chan struct{}
-	err  error
+	kind        taskKind
+	done        chan struct{}
+	err         error
+	promote     chan struct{}
+	promoteOnce sync.Once
 }
 
 func newTask(kind taskKind) *task {
-	return &task{kind: kind, done: make(chan struct{})}
+	return &task{kind: kind, done: make(chan struct{}), promote: make(chan struct{})}
+}
+
+func (t *task) promoteNow() {
+	t.promoteOnce.Do(func() { close(t.promote) })
 }
 
 func templateMatches(prepared *machinev1alpha1.PreparedTemplate, preparation *machinev1alpha1.TemplatePreparation) bool {
@@ -63,12 +68,4 @@ func templateMatches(prepared *machinev1alpha1.PreparedTemplate, preparation *ma
 		prepared.GetMemoryQuota() == preparation.GetMemoryQuota() &&
 		prepared.GetStorageQuota() == preparation.GetStorageQuota() &&
 		strings.Join(prepared.GetCapabilities(), ",") == strings.Join(preparation.GetCapabilities(), ",")
-}
-
-func boundedReason(reason string) string {
-	runes := []rune(strings.TrimSpace(reason))
-	if len(runes) <= maximumReasonLength {
-		return string(runes)
-	}
-	return string(runes[:maximumReasonLength])
 }

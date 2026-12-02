@@ -10,6 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { scopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { SANDBOX_STATE_WAKE_TOPIC } from '../../constants/sandbox-state-wait.constants';
 import type { Sandbox } from '../../entities/sandbox.entity';
@@ -50,13 +51,15 @@ export class SandboxStateWaitService {
 		);
 		const current = await this.reload(requested);
 		if (responseState(current) !== observedState) return current;
+		const signal = scopedAbortSignal();
 		await this.wakes.waitForChange(
 			SANDBOX_STATE_WAKE_TOPIC,
 			requested.id,
 			wakeVersion,
-			waitSeconds * MILLISECONDS_PER_SECOND
+			waitSeconds * MILLISECONDS_PER_SECOND,
+			signal
 		);
-		return this.reload(requested);
+		return signal?.aborted ? current : this.reload(requested);
 	}
 
 	private reload(sandbox: Sandbox): Promise<Sandbox> {

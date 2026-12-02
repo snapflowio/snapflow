@@ -57,10 +57,14 @@ type settlePlan struct {
 }
 
 func (plan settlePlan) withdrawable() *big.Int {
-	total := new(big.Int)
-	if plan.credited != nil {
-		total.Set(plan.credited)
+	if plan.credited == nil {
+		return new(big.Int)
 	}
+	return new(big.Int).Set(plan.credited)
+}
+
+func (plan settlePlan) earned() *big.Int {
+	total := new(big.Int)
 	for _, candidate := range plan.channels {
 		total.Add(total, candidate.earned)
 	}
@@ -128,6 +132,11 @@ func (plan settlePlan) economic(fee, payoutMinimum *big.Int) (*big.Int, bool) {
 		return net, false
 	}
 	return net, plan.forced || net.Cmp(payoutMinimum) >= 0
+}
+
+func (plan settlePlan) claimable(payoutMinimum *big.Int) bool {
+	earned := plan.earned()
+	return earned.Sign() > 0 && (plan.forced || earned.Cmp(payoutMinimum) >= 0)
 }
 
 func compareUrgency(left, right claimable) int {

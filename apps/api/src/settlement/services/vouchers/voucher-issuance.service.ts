@@ -12,10 +12,17 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { escrowDomain, hashVoucher } from '@snapflow/contracts';
 import type { Hex } from 'viem';
+import { BillingBudget } from '../../../billing/entities/billing-budget.entity';
+import { monthSpend } from '../../../billing/queries/billing-admission.query';
 import { pricedPlacement } from '../../../billing/queries/placement-price.query';
+import { blockingBudgetLimits } from '../../../billing/utils/billing-budget.util';
+import { utcBillingMonth } from '../../../billing/utils/billing-period.util';
+import { VOUCHER_CUSTOMER_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { addMilliseconds, addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { SettingsSnapshot } from '../../../settings/types/settings.types';
 import {
@@ -27,6 +34,7 @@ import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { PaymentChannelCharge } from '../../entities/payment-channel-charge.entity';
 import { PaymentVoucher } from '../../entities/payment-voucher.entity';
 import { PaymentChannelKind } from '../../enums/payment-channel-kind.enum';
+import { VoucherLimit } from '../../enums/voucher-limit.enum';
 import { VoucherSigningMode } from '../../enums/voucher-signing-mode.enum';
 import { customerOutstanding } from '../../queries/customer-outstanding.query';
 import { priceCharges } from '../../queries/price-charges.query';
@@ -40,11 +48,7 @@ import {
 	boundCharge,
 } from '../../utils/channels/channel-charge.util';
 import { accountBlocked } from '../../utils/escrow/account-block.util';
-import {
-	chainSeconds,
-	maxBigInt,
-	microUsd,
-} from '../../utils/escrow/escrow-amount.util';
+import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { receiptHeadsMetadata } from '../../utils/vouchers/receipt-chain.util';
 import {
@@ -53,10 +57,14 @@ import {
 } from '../../utils/vouchers/voucher-limit.util';
 import { voucherMessage } from '../../utils/vouchers/voucher-message.util';
 import { DelegatedSignerService } from '../delegated-signer/delegated-signer.service';
-import { ChainClockService } from '../escrow/chain-clock.service';
 import { VoucherSignerScopeService } from './voucher-signer-scope.service';
 
 export type VoucherSettings = Pick<SettingsSnapshot, 'voucherIntervalSeconds'>;
+
+export interface VoucherChainClock {
+	now: Date;
+	reachedSeconds: bigint;
+}
 
 function totalCharged(charges: PriceCharges): bigint {
 	return MicroUsd.sum([
@@ -75,23 +83,27 @@ export class VoucherIssuanceService {
 	constructor(
 		private readonly delegatedSigners: DelegatedSignerService,
 		private readonly signerScopes: VoucherSignerScopeService,
-		private readonly wakes: ControlWakeService,
-		private readonly chainClock: ChainClockService
+		private readonly wakes: ControlWakeService
 	) {}
 
 	async evaluate(
 		manager: EntityManager,
 		paymentChannelId: string,
-		settings: VoucherSettings
+		settings: VoucherSettings,
+		chainClock: VoucherChainClock
 	): Promise<void> {
 		const channel = await manager.findOneOrFail(
 			PaymentChannel,
 			{ id: paymentChannelId },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
+		await lockAdvisoryKey(
+			manager,
+			`${channel.chainId}:${channel.contractAddress}:${channel.customerAddress}`,
+			VOUCHER_CUSTOMER_LOCK_NAMESPACE
+		);
 		const now = await databaseNow(manager);
-		const chainNow = await this.chainClock.now();
-		const chainReachedSeconds = await this.chainClock.reachedSeconds();
+		const { now: chainNow, reachedSeconds: chainReachedSeconds } = chainClock;
 		const charges =
 			channel.kind === PaymentChannelKind.SANDBOX
 				? await this.meterCharges(manager, channel, now)
@@ -106,6 +118,8 @@ export class VoucherIssuanceService {
 			chainNow,
 			claimed
 		);
+		const unusable =
+			scope.unusable ?? (await this.retiredPayee(manager, channel));
 		const signable = signableCumulative({
 			charged,
 			previous,
@@ -114,12 +128,13 @@ export class VoucherIssuanceService {
 				balance.outstanding,
 				claimed
 			),
+			budgetBound: await this.budgetBound(manager, channel, previous, now),
 			signerBound: scope.bound,
 		});
-		const voucherError = scope.unusable ?? signable.limitedBy;
+		const voucherError = unusable ?? signable.limitedBy;
 		const limitChanged = voucherError !== channel.voucherError;
 		channel.voucherError = voucherError;
-		if (scope.unusable === null && signable.cumulative > previous) {
+		if (unusable === null && signable.cumulative > previous) {
 			const heads = await this.receiptHeads(manager, charges);
 			await this.issue(
 				manager,
@@ -145,10 +160,46 @@ export class VoucherIssuanceService {
 		const signed = microUsd(channel.signedMicroUsd);
 		if (signed >= charged) channel.coveredAt = now;
 		const idle =
-			signed >= charged && charges.every(({ settledAt }) => settledAt !== null);
+			voucherError === VoucherLimit.HOST_KEY_RETIRED ||
+			(signed >= charged &&
+				charges.every(({ settledAt }) => settledAt !== null));
 		channel.nextIssueAt = idle
 			? null
 			: addSeconds(now, settings.voucherIntervalSeconds);
+	}
+
+	private async retiredPayee(
+		manager: EntityManager,
+		channel: PaymentChannel
+	): Promise<typeof VoucherLimit.HOST_KEY_RETIRED | null> {
+		if (channel.signingMode !== VoucherSigningMode.DELEGATED) return null;
+		return (await this.delegatedSigners.payeeAllowed(
+			manager,
+			channel,
+			channel.hostAddress
+		))
+			? null
+			: VoucherLimit.HOST_KEY_RETIRED;
+	}
+
+	private async budgetBound(
+		manager: EntityManager,
+		channel: PaymentChannel,
+		previous: bigint,
+		now: Date
+	): Promise<bigint | null> {
+		if (channel.kind !== PaymentChannelKind.SANDBOX) return null;
+		const organizationId = channel.customerOrganizationId;
+		const limit = blockingBudgetLimits(
+			await manager.findOne(BillingBudget, { organizationId })
+		).monthlyLimitMicroUsd;
+		if (limit === null) return null;
+		const spend = await monthSpend(
+			manager,
+			organizationId,
+			utcBillingMonth(now).start
+		);
+		return spend.lessThan(limit) ? null : previous;
 	}
 
 	private async meterCharges(

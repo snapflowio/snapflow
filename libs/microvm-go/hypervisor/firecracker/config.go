@@ -33,6 +33,7 @@ const (
 	snapshotStateFile         = "state"
 	snapshotTypeFull          = "Full"
 	snapshotTypeDiff          = "Diff"
+	driveCacheWriteback       = "Writeback"
 )
 
 var errDirectDiskUnsupported = errors.New("firecracker cannot open disks with direct I/O")
@@ -62,6 +63,7 @@ type drive struct {
 	DriveID      string       `json:"drive_id"`
 	IsRootDevice bool         `json:"is_root_device"`
 	IsReadOnly   bool         `json:"is_read_only,omitempty"`
+	CacheType    string       `json:"cache_type,omitempty"`
 	PathOnHost   string       `json:"path_on_host,omitempty"`
 	RateLimiter  *rateLimiter `json:"rate_limiter,omitempty"`
 }
@@ -168,11 +170,19 @@ func toDriveConfigs(cfg hypervisor.VM) []drive {
 			DriveID:      id,
 			IsRootDevice: i == 0,
 			IsReadOnly:   disk.Readonly,
+			CacheType:    driveCacheType(disk),
 			PathOnHost:   disk.Path,
 			RateLimiter:  toRateLimiter(disk.IOBps, disk.IOBurstBps),
 		})
 	}
 	return out
+}
+
+func driveCacheType(disk hypervisor.Disk) string {
+	if disk.Persistent && !disk.Readonly {
+		return driveCacheWriteback
+	}
+	return ""
 }
 
 func toNetworkInterfaces(cfg hypervisor.VM) []networkInterface {

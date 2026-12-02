@@ -14,10 +14,12 @@ RUN apt-get update \
 WORKDIR /src
 COPY libs/common-go ./libs/common-go
 COPY libs/computer-use ./libs/computer-use
+COPY libs/microvm-go ./libs/microvm-go
 
 RUN go work init \
     ./libs/common-go \
-    ./libs/computer-use
+    ./libs/computer-use \
+    ./libs/microvm-go
 
 ARG TARGETARCH
 RUN --mount=type=cache,target=/root/.cache/go-build \

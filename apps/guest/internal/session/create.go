@@ -15,16 +15,26 @@ import (
 	"os/exec"
 	"syscall"
 
-	cmap "github.com/orcaman/concurrent-map/v2"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/syncmap"
 )
 
 const (
 	rootDirectoryMode    = 0o755
 	sessionDirectoryMode = 0o700
 )
+
+func (s *Service) Prepare() error {
+	if err := os.RemoveAll(s.root); err != nil {
+		return fmt.Errorf("clear sessions from the previous boot: %w", err)
+	}
+	if err := os.MkdirAll(s.root, rootDirectoryMode); err != nil {
+		return fmt.Errorf("create sessions directory: %w", err)
+	}
+	return nil
+}
 
 func (s *Service) Create(ctx context.Context, sessionID string) error {
 	if err := ValidateID(sessionID); err != nil {
@@ -35,13 +45,13 @@ func (s *Service) Create(ctx context.Context, sessionID string) error {
 		return err
 	}
 	sessionContext, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	reserved := &session{id: sessionID, dir: dir, commands: cmap.New[*command](), ended: sessionContext.Done(), cancel: cancel}
+	reserved := &session{id: sessionID, dir: dir, commands: syncmap.New[string, *command](), ended: sessionContext.Done(), cancel: cancel}
 	if !s.sessions.SetIfAbsent(sessionID, reserved) {
 		cancel()
 		return common_errors.NewConflictError(errors.New("session already exists"))
 	}
 	if err := s.start(sessionContext, reserved); err != nil {
-		s.sessions.Remove(sessionID)
+		s.sessions.Pop(sessionID)
 		cancel()
 		return err
 	}
@@ -71,6 +81,8 @@ func (s *Service) start(ctx context.Context, reserved *session) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start session shell: %w", err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	reserved.attach(cmd, stdinWriter)
+	go s.reap(reserved, cmd)
 	return nil
 }

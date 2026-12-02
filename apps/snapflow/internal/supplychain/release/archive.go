@@ -100,14 +100,6 @@ func verifySourceFile(sourcePath string, expected File) (resultErr error) {
 }
 
 func ExtractBundle(source io.Reader, destination string) (VerifiedRelease, error) {
-	return extractBundle(source, destination, VerifyConfig{})
-}
-
-func InspectBundle(source io.Reader, destination string) (VerifiedRelease, error) {
-	return extractBundle(source, destination, VerifyConfig{AnyArchitecture: true})
-}
-
-func extractBundle(source io.Reader, destination string, cfg VerifyConfig) (VerifiedRelease, error) {
 	if err := requireEmptyDirectory(destination); err != nil {
 		return VerifiedRelease{}, err
 	}
@@ -126,7 +118,7 @@ func extractBundle(source io.Reader, destination string, cfg VerifyConfig) (Veri
 	if err := requireArchiveEnd(decoder); err != nil {
 		return VerifiedRelease{}, err
 	}
-	return LoadVerified(destination, cfg)
+	return LoadVerified(destination, false)
 }
 
 type archiveAdmission struct {

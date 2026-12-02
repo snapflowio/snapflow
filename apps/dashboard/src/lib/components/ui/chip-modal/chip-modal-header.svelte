@@ -21,7 +21,6 @@ interface ChipModalHeaderProps extends HTMLAttributes<HTMLDivElement> {
 	actions?: Snippet;
 	onClose?: () => void;
 	closeDisabled?: boolean;
-	closeAriaLabel?: string;
 	ref?: HTMLDivElement | null;
 }
 
@@ -31,7 +30,6 @@ let {
 	children,
 	onClose,
 	closeDisabled,
-	closeAriaLabel = 'Close',
 	ref = $bindable(null),
 	...rest
 }: ChipModalHeaderProps = $props();
@@ -53,7 +51,7 @@ const closeBlocked = $derived(
 		class="relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-(--text-subtle) outline-none transition-colors duration-(--motion-quick) hover-hover:bg-surface-5 hover-hover:text-(--text-muted) focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50"
 	>
 		<X class={isSheet ? 'size-6' : 'size-4'} />
-		<span class="sr-only">{closeAriaLabel}</span>
+		<span class="sr-only">Close</span>
 	</button>
 {/snippet}
 

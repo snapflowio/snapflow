@@ -16,8 +16,6 @@ import Money from '#lib/components/ui/money.svelte';
 import Timestamp from '#lib/components/ui/timestamp.svelte';
 import { renderResourceLabel } from './resource-cell.ts';
 
-export const NUMERIC_COLUMN = { align: 'end' } as const;
-
 export function timestampCell(
 	value: string | null | undefined,
 	emptyLabel?: string

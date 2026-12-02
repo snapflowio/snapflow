@@ -15,12 +15,12 @@ import type {
 	SandboxPrice,
 } from '@snapflow/api-client';
 import { BPS_DENOMINATOR } from '@snapflow/contracts';
+import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const BASIS_POINTS = BigInt(BPS_DENOMINATOR);
 const RESOURCE_SCALE = 1_000_000;
 const RESOURCE_FACTOR = BigInt(RESOURCE_SCALE);
-const PERCENT = 100;
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 export type HostRateKey = keyof MachineMarketRates;
@@ -40,17 +40,23 @@ export const NO_GPU_RATE = '0';
 
 export const FAT_FINGER_MULTIPLIER = 3n;
 
-export const INTERRUPTIBLE_PERCENT = {
-	DEFAULT: 50,
+const INTERRUPTIBLE_BASIS_POINTS = {
+	DEFAULT: 5_000,
 	MINIMUM: 1,
-	MAXIMUM: 100,
+	MAXIMUM: BPS_DENOMINATOR,
 } as const;
+const PERCENT_FRACTION_DIGITS = 2;
+const PERCENT_INPUT_PATTERN = new RegExp(
+	`^\\d+(\\.\\d{1,${PERCENT_FRACTION_DIGITS}})?$`
+);
 
-export const INTERRUPTIBLE_PERCENT_ERROR = `Use a whole percent from ${INTERRUPTIBLE_PERCENT.MINIMUM} to ${INTERRUPTIBLE_PERCENT.MAXIMUM}.`;
+export const DEFAULT_INTERRUPTIBLE_PERCENT = String(
+	INTERRUPTIBLE_BASIS_POINTS.DEFAULT / BASIS_POINTS_PER_PERCENT
+);
+
+export const INTERRUPTIBLE_PERCENT_ERROR = `Use a percent from ${INTERRUPTIBLE_BASIS_POINTS.MINIMUM / BASIS_POINTS_PER_PERCENT} to ${INTERRUPTIBLE_BASIS_POINTS.MAXIMUM / BASIS_POINTS_PER_PERCENT}, with at most ${PERCENT_FRACTION_DIGITS} decimals.`;
 
 export const RATE_INPUT_ERROR = 'Enter a dollar amount above zero, like 0.012.';
-
-const BASIS_POINTS_PER_PERCENT = BPS_DENOMINATOR / PERCENT;
 
 function ceilDivide(numerator: bigint, denominator: bigint): bigint {
 	return (numerator + denominator - 1n) / denominator;
@@ -189,20 +195,19 @@ export function parseWholeNumber(
 }
 
 export function initialInterruptiblePercent(card: PriceCard | null): string {
-	return String(
-		card
-			? card.interruptibleBasisPoints / BASIS_POINTS_PER_PERCENT
-			: INTERRUPTIBLE_PERCENT.DEFAULT
-	);
+	return card
+		? String(card.interruptibleBasisPoints / BASIS_POINTS_PER_PERCENT)
+		: DEFAULT_INTERRUPTIBLE_PERCENT;
 }
 
 export function parseInterruptibleBasisPoints(text: string): number | null {
-	const percent = parseWholeNumber(
-		text,
-		INTERRUPTIBLE_PERCENT.MINIMUM,
-		INTERRUPTIBLE_PERCENT.MAXIMUM
-	);
-	return percent === null ? null : percent * BASIS_POINTS_PER_PERCENT;
+	const trimmed = text.trim();
+	if (!PERCENT_INPUT_PATTERN.test(trimmed)) return null;
+	const basisPoints = Math.round(Number(trimmed) * BASIS_POINTS_PER_PERCENT);
+	return basisPoints >= INTERRUPTIBLE_BASIS_POINTS.MINIMUM &&
+		basisPoints <= INTERRUPTIBLE_BASIS_POINTS.MAXIMUM
+		? basisPoints
+		: null;
 }
 
 export function priceCardBody(

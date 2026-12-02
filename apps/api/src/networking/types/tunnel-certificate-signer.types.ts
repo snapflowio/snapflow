@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const TUNNEL_CERTIFICATE_SIGNER = Symbol('tunnel-certificate-signer');
-
 export interface TunnelCertificateSigningRequest {
 	csr: string;
 	spiffeId: string;
@@ -18,10 +16,4 @@ export interface TunnelCertificateSigningRequest {
 export interface TunnelCertificateSigningResult {
 	certificateChain: string;
 	expiresAt: Date;
-}
-
-export interface TunnelCertificateSigner {
-	sign(
-		request: TunnelCertificateSigningRequest
-	): Promise<TunnelCertificateSigningResult>;
 }

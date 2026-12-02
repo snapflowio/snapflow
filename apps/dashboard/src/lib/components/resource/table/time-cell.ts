@@ -7,21 +7,25 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { formatDate } from '#lib/utils/format.ts';
-import { pluralize } from '#lib/utils/text.ts';
+import { DISPLAY_LOCALE, formatDate } from '#lib/utils/format.ts';
 import type { ResourceCell } from './resource-table.ts';
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 export const RELATIVE_TIME_WINDOW_DAYS = 7;
-const NOW_LABEL = 'Now';
+const RELATIVE_TIME_FORMAT = new Intl.RelativeTimeFormat(DISPLAY_LOCALE, {
+	numeric: 'auto',
+});
 
 type TimeInput = string | Date;
 
-function relativeLabel(amount: number, unit: string, isPast: boolean): string {
-	const label = pluralize(amount, unit);
-	return isPast ? `${label} ago` : label;
+function relativeLabel(
+	amount: number,
+	unit: Intl.RelativeTimeFormatUnit,
+	isPast: boolean
+): string {
+	return RELATIVE_TIME_FORMAT.format(isPast ? -amount : amount, unit);
 }
 
 export function formatRelativeTime(value: TimeInput, now = new Date()): string {
@@ -30,7 +34,7 @@ export function formatRelativeTime(value: TimeInput, now = new Date()): string {
 	const absDiff = Math.abs(diff);
 	const isPast = diff > 0;
 
-	if (absDiff < MINUTE) return NOW_LABEL;
+	if (absDiff < MINUTE) return relativeLabel(0, 'second', isPast);
 	if (absDiff < HOUR) {
 		return relativeLabel(Math.floor(absDiff / MINUTE), 'minute', isPast);
 	}

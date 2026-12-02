@@ -24,7 +24,7 @@ func RequireHost(report host.PreflightReport) error {
 		{met: report.KVMAvailable, description: "KVM is unavailable"},
 		{met: report.NetworkPolicyAvailable, description: "host nftables network policy support is unavailable"},
 		{met: report.IPv4ForwardingEnabled, description: "IPv4 forwarding is disabled"},
-		{met: report.HostToolsAvailable, description: "required filesystem tools (e2fsprogs, the bundled mkfs.erofs) are unavailable"},
+		{met: report.HostToolsAvailable, description: "the required filesystem tool mkfs.ext4 (e2fsprogs) is unavailable"},
 		{met: report.JailCgroupAvailable, description: "cgroup v2 with the cpu, memory and pids controllers is unavailable for VM limits"},
 		{met: report.SystemdAvailable, description: "systemd is unreachable, so VMs cannot run in resource-limited scopes"},
 	}

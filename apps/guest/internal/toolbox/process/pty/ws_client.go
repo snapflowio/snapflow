@@ -7,6 +7,8 @@
 
 package pty
 
+import "github.com/snapflowio/guest/internal/wsstream"
+
 func (cl *wsClient) writeMessage(messageType int, data []byte) error {
 	cl.writeMu.Lock()
 	defer cl.writeMu.Unlock()
@@ -20,4 +22,19 @@ func (cl *wsClient) close() {
 			cl.logger.Debug("failed to close WebSocket client", "error", err)
 		}
 	})
+}
+
+func (cl *wsClient) closeWith(code int, reason string) {
+	cl.closeOnce.Do(func() {
+		close(cl.done)
+		if err := wsstream.Close(cl.conn, code, reason); err != nil {
+			cl.logger.Debug("failed to close WebSocket client", "clientId", cl.id, "code", code, "error", err)
+		}
+	})
+}
+
+func (cl *wsClient) closeAsync(code int, reason string) {
+	if cl.closing.CompareAndSwap(false, true) {
+		go cl.closeWith(code, reason)
+	}
 }

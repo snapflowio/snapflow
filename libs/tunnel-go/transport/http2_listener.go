@@ -24,6 +24,8 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
 const (
@@ -32,7 +34,6 @@ const (
 	http2ContentType              = "application/octet-stream"
 	http2PendingSessions          = 128
 	http2MaximumConcurrentStreams = 4_096
-	http2TCPNetwork               = "tcp"
 	http2ProtocolMajor            = 2
 	httpsScheme                   = "https://"
 	contentTypeHeader             = "Content-Type"
@@ -74,17 +75,23 @@ func (pipe *clientPipe) Close() error {
 }
 
 type serverPipe struct {
-	reader io.ReadCloser
-	writer http.ResponseWriter
-	flush  http.Flusher
-	mu     sync.Mutex
-	once   sync.Once
-	closed bool
-	err    error
+	reader        io.ReadCloser
+	writer        http.ResponseWriter
+	controller    *http.ResponseController
+	writeDeadline atomic.Pointer[time.Time]
+	mu            sync.Mutex
+	once          sync.Once
+	closed        bool
+	err           error
 }
 
 func (pipe *serverPipe) Read(payload []byte) (int, error) {
 	return pipe.reader.Read(payload)
+}
+
+func (pipe *serverPipe) SetWriteDeadline(deadline time.Time) error {
+	pipe.writeDeadline.Store(&deadline)
+	return nil
 }
 
 func (pipe *serverPipe) Write(payload []byte) (int, error) {
@@ -93,18 +100,37 @@ func (pipe *serverPipe) Write(payload []byte) (int, error) {
 	if pipe.closed {
 		return 0, net.ErrClosed
 	}
-	written, err := pipe.writer.Write(payload)
-	if err == nil {
-		pipe.flush.Flush()
+	deadline := pipe.writeDeadline.Load()
+	if deadline == nil || deadline.IsZero() {
+		return pipe.flushedWrite(payload)
+	}
+	if err := pipe.controller.SetWriteDeadline(*deadline); err != nil {
+		return 0, err
+	}
+	written, err := pipe.flushedWrite(payload)
+	if clearErr := pipe.controller.SetWriteDeadline(time.Time{}); clearErr != nil {
+		return written, errors.Join(err, clearErr)
 	}
 	return written, err
 }
 
+func (pipe *serverPipe) flushedWrite(payload []byte) (int, error) {
+	written, err := pipe.writer.Write(payload)
+	if err != nil {
+		return written, err
+	}
+	return written, pipe.controller.Flush()
+}
+
 func (pipe *serverPipe) Close() error {
 	pipe.once.Do(func() {
-		pipe.mu.Lock()
+		var abortErr error
+		if !pipe.mu.TryLock() {
+			abortErr = pipe.controller.SetWriteDeadline(time.Unix(0, 0))
+			pipe.mu.Lock()
+		}
 		pipe.closed = true
-		pipe.err = pipe.reader.Close()
+		pipe.err = errors.Join(abortErr, pipe.reader.Close())
 		pipe.mu.Unlock()
 	})
 	return pipe.err
@@ -120,7 +146,7 @@ func dialHTTP2(
 	secured.NextProtos = []string{http2ALPN}
 	httpTransport := &http.Transport{TLSClientConfig: secured, Protocols: http2Only()}
 	sessionContext, cancelSession := context.WithCancel(context.WithoutCancel(ctx))
-	dialContext, cancelDial := context.WithTimeout(ctx, config.HandshakeTimeout)
+	dialContext, cancelDial := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancelDial()
 	stopDialBound := context.AfterFunc(dialContext, cancelSession)
 	reader, writer := io.Pipe()
@@ -176,20 +202,14 @@ func serveHTTP2(
 	tcpListener net.Listener,
 	tlsConfig *tls.Config,
 	config Config,
-) (*http2Listener, error) {
-	if tcpListener == nil {
-		return nil, errors.New("HTTP/2 tunnel TCP listener is required")
-	}
+	handshakes *handshakeLimiter,
+) *http2Listener {
 	secured := tlsConfig.Clone()
 	secured.NextProtos = []string{http2ALPN}
-	admittedTLS, err := newTLSAdmissionListener(
-		tcpListener,
-		secured,
-		config.MaxHTTP2TLSHandshakes,
-		config.MaxHTTP2TLSHandshakesPerIP,
-	)
-	if err != nil {
-		return nil, errors.Join(err, tcpListener.Close())
+	admittedTLS := &tlsAdmissionListener{
+		Listener:   tcpListener,
+		tlsConfig:  secured,
+		handshakes: handshakes,
 	}
 	result := &http2Listener{
 		listener: admittedTLS,
@@ -198,14 +218,15 @@ func serveHTTP2(
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc(http2ConnectPath, func(writer http.ResponseWriter, request *http.Request) {
-		result.handle(writer, request, config)
+		result.handle(writer, request, config, handshakes)
 	})
 	result.server = &http.Server{
 		Handler:           mux,
 		TLSConfig:         secured,
 		Protocols:         http2Only(),
 		HTTP2:             &http.HTTP2Config{MaxConcurrentStreams: int(min(config.MaxIncomingStreams, http2MaximumConcurrentStreams))},
-		ReadHeaderTimeout: config.HandshakeTimeout,
+		ReadHeaderTimeout: handshakeTimeout,
+		IdleTimeout:       handshakeTimeout,
 		ConnState: func(connection net.Conn, state http.ConnState) {
 			if state == http.StateActive ||
 				state == http.StateHijacked ||
@@ -221,30 +242,38 @@ func serveHTTP2(
 		}
 		result.errs <- err
 	}()
-	return result, nil
+	return result
 }
 
 func (listener *http2Listener) handle(
 	writer http.ResponseWriter,
 	request *http.Request,
 	config Config,
+	handshakes *handshakeLimiter,
 ) {
-	flusher, streaming := duplexStream(writer, request)
+	controller, streaming := duplexStream(writer, request)
 	if !streaming {
 		return
 	}
-	sessionContext, admitted := admitHTTP2(writer, request, config)
-	if !admitted {
+	sessionContext, err := handshakes.reserveContext(request.Context(), request.RemoteAddr)
+	if errors.Is(err, errHandshakeCapacity) {
+		http.Error(writer, "session admission rejected", http.StatusTooManyRequests)
+		return
+	}
+	if err != nil {
+		http.Error(writer, "invalid remote address", http.StatusBadRequest)
 		return
 	}
 	writer.Header().Set(contentTypeHeader, http2ContentType)
 	writer.WriteHeader(http.StatusOK)
-	flusher.Flush()
+	if err := controller.Flush(); err != nil {
+		return
+	}
 	if request.TLS == nil {
 		return
 	}
-	pipe := &serverPipe{reader: request.Body, writer: writer, flush: flusher}
-	carrier, err := newHTTP2Carrier(sessionContext, pipe, false, config, *request.TLS) //nolint:contextcheck // ServerAdmission derives the session context from request.Context()
+	pipe := &serverPipe{reader: request.Body, writer: writer, controller: controller}
+	carrier, err := newHTTP2Carrier(sessionContext, pipe, false, config, *request.TLS) //nolint:contextcheck // the handshake limiter derives the session context from request.Context()
 	if err != nil {
 		return
 	}
@@ -261,45 +290,17 @@ func (listener *http2Listener) handle(
 	}
 }
 
-func duplexStream(writer http.ResponseWriter, request *http.Request) (http.Flusher, bool) {
+func duplexStream(writer http.ResponseWriter, request *http.Request) (*http.ResponseController, bool) {
 	if request.Method != http.MethodPost || request.ProtoMajor != http2ProtocolMajor || request.Body == nil {
 		http.Error(writer, "HTTP/2 tunnel stream required", http.StatusBadRequest)
 		return nil, false
 	}
-	flusher, supportsFlush := writer.(http.Flusher)
-	if !supportsFlush {
-		http.Error(writer, "streaming response unsupported", http.StatusInternalServerError)
-		return nil, false
-	}
-	if err := http.NewResponseController(writer).EnableFullDuplex(); err != nil {
+	controller := http.NewResponseController(writer)
+	if err := controller.EnableFullDuplex(); err != nil {
 		http.Error(writer, "full-duplex response unsupported", http.StatusInternalServerError)
 		return nil, false
 	}
-	return flusher, true
-}
-
-func admitHTTP2(
-	writer http.ResponseWriter,
-	request *http.Request,
-	config Config,
-) (context.Context, bool) {
-	if config.ServerAdmission == nil {
-		return request.Context(), true
-	}
-	remoteAddress, err := net.ResolveTCPAddr(http2TCPNetwork, request.RemoteAddr)
-	if err != nil {
-		http.Error(writer, "invalid remote address", http.StatusBadRequest)
-		return nil, false
-	}
-	sessionContext, err := config.ServerAdmission(
-		request.Context(),
-		ClientInfo{RemoteAddr: remoteAddress, AddressVerified: true},
-	)
-	if err != nil {
-		http.Error(writer, "session admission rejected", http.StatusTooManyRequests)
-		return nil, false
-	}
-	return sessionContext, true
+	return controller, true
 }
 
 func (listener *http2Listener) close() error {

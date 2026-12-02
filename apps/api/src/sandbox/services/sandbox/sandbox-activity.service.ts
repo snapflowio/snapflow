@@ -15,20 +15,22 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { SandboxLastActivity } from '../../entities/sandbox-last-activity.entity';
+import {
+	type SandboxActivityUpdate,
+	upsertSandboxLastActivity,
+} from '../../queries/sandbox-last-activity.query';
 
 const REDIS_ACTIVITY_KEY = 'sandbox:activity';
+const REDIS_SCORE_MINIMUM = '-inf';
+const REDIS_SCORE_GREATER_THAN = 'GT';
+const REDIS_WITH_SCORES = 'WITHSCORES';
 const FLUSH_LOCK_TTL_SECONDS = 30;
 const FLUSH_LOCK_KEY = 'flush-activity-to-db-lock';
 const SANDBOX_ACTIVITY_THROTTLE_SECONDS = 5;
 const SANDBOX_ACTIVITY_FLUSH_BATCH_SIZE = 1_000;
-
-interface SandboxActivityUpdate {
-	sandboxId: string;
-	lastActivityAt: Date;
-}
+const WITH_SCORES_STRIDE = 2;
 
 @Injectable()
 export class SandboxActivityService {
@@ -54,6 +56,7 @@ export class SandboxActivityService {
 		}
 		await this.redis.zadd(
 			REDIS_ACTIVITY_KEY,
+			REDIS_SCORE_GREATER_THAN,
 			lastActivityAt.getTime(),
 			sandboxId
 		);
@@ -72,7 +75,6 @@ export class SandboxActivityService {
 		return row?.lastActivityAt ?? null;
 	}
 
-	@LogExecution('flush-activity-to-db')
 	async flushActivityToDb(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>
 			this.flushActivityToDbInContext()
@@ -97,73 +99,77 @@ export class SandboxActivityService {
 	}
 
 	private async flushActivity(): Promise<void> {
-		let totalFlushed = 0;
-
-		const batchSize = SANDBOX_ACTIVITY_FLUSH_BATCH_SIZE;
-		const maxScore = Date.now();
-
-		const entries = await this.redis.zrangebyscore(
-			REDIS_ACTIVITY_KEY,
-			'-inf',
-			maxScore,
-			'WITHSCORES'
-		);
-
+		const entries = await this.takeActivityEntries(Date.now());
 		if (entries.length === 0) {
 			return;
 		}
 
 		const updates: SandboxActivityUpdate[] = [];
-		for (let i = 0; i < entries.length; i += 2) {
+		for (let i = 0; i < entries.length; i += WITH_SCORES_STRIDE) {
 			updates.push({
 				sandboxId: entries[i],
 				lastActivityAt: new Date(Number(entries[i + 1])),
 			});
 		}
 
-		for (let offset = 0; offset < updates.length; offset += batchSize) {
-			const batch = updates.slice(offset, offset + batchSize);
-			await this.bulkUpsertActivity(batch);
-			totalFlushed += batch.length;
+		try {
+			for (
+				let offset = 0;
+				offset < updates.length;
+				offset += SANDBOX_ACTIVITY_FLUSH_BATCH_SIZE
+			) {
+				await this.bulkUpsertActivity(
+					updates.slice(offset, offset + SANDBOX_ACTIVITY_FLUSH_BATCH_SIZE)
+				);
+			}
+		} catch (error) {
+			await this.restoreActivityEntries(updates);
+			throw error;
 		}
 
-		await this.redis.zremrangebyscore(REDIS_ACTIVITY_KEY, '-inf', maxScore);
-
-		if (totalFlushed > 0) {
-			this.logger.debug(
-				`Flushed ${totalFlushed} activity timestamps to the database`
-			);
-		}
+		this.logger.debug(
+			`Flushed ${updates.length} activity timestamps to the database`
+		);
 	}
 
-	private async upsertActivity(
-		values: readonly SandboxActivityUpdate[]
+	private async takeActivityEntries(maxScore: number): Promise<string[]> {
+		const results = await this.redis
+			.multi()
+			.zrangebyscore(
+				REDIS_ACTIVITY_KEY,
+				REDIS_SCORE_MINIMUM,
+				maxScore,
+				REDIS_WITH_SCORES
+			)
+			.zremrangebyscore(REDIS_ACTIVITY_KEY, REDIS_SCORE_MINIMUM, maxScore)
+			.exec();
+		if (!results) {
+			throw new Error('Activity flush transaction was aborted');
+		}
+		const [[rangeError, entries], [removeError]] = results;
+		if (rangeError) throw rangeError;
+		if (removeError) throw removeError;
+		return entries as string[];
+	}
+
+	private async restoreActivityEntries(
+		updates: readonly SandboxActivityUpdate[]
 	): Promise<void> {
-		const placeholders = values.map(() => '(?, ?)').join(', ');
-		const parameters = values.flatMap(({ sandboxId, lastActivityAt }) => [
-			sandboxId,
-			lastActivityAt,
-		]);
-		await this.entityManager.execute(
-			`INSERT INTO sandbox_last_activity ("sandboxId", "lastActivityAt")
-			 VALUES ${placeholders}
-			 ON CONFLICT ("sandboxId") DO UPDATE
-			 SET "lastActivityAt" = EXCLUDED."lastActivityAt"
-			 WHERE sandbox_last_activity."lastActivityAt" < EXCLUDED."lastActivityAt"`,
-			parameters
+		await this.redis.zadd(
+			REDIS_ACTIVITY_KEY,
+			REDIS_SCORE_GREATER_THAN,
+			...updates.flatMap(({ sandboxId, lastActivityAt }) => [
+				lastActivityAt.getTime(),
+				sandboxId,
+			])
 		);
 	}
 
 	private async bulkUpsertActivity(
 		updates: SandboxActivityUpdate[]
 	): Promise<void> {
-		if (updates.length === 0) {
-			this.logger.debug('No activity updates to flush');
-			return;
-		}
-
 		try {
-			await this.upsertActivity(updates);
+			await upsertSandboxLastActivity(this.entityManager, updates);
 			return;
 		} catch (error) {
 			if (!(error instanceof ForeignKeyConstraintViolationException)) {
@@ -182,7 +188,7 @@ export class SandboxActivityService {
 		update: SandboxActivityUpdate
 	): Promise<void> {
 		try {
-			await this.upsertActivity([update]);
+			await upsertSandboxLastActivity(this.entityManager, [update]);
 		} catch (error) {
 			if (!(error instanceof ForeignKeyConstraintViolationException)) {
 				throw error;

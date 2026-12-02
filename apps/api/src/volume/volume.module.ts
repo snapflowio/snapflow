@@ -25,10 +25,10 @@ import { VolumeLastUsedListener } from './managers/volume-last-used.listener';
 import { VolumeService } from './services/volume.service';
 import { VolumeAttachmentService } from './services/volume-attachment.service';
 import { VolumeBackupService } from './services/volume-backup.service';
-import { VolumeBackupDataKeyService } from './services/volume-backup-data-key.service';
 import { VolumeJobProjector } from './services/volume-job.projector';
 import { VolumeOperationService } from './services/volume-operation.service';
 import { VolumeProvisioningService } from './services/volume-provisioning.service';
+import { VolumeBackupCredentialModule } from './volume-backup-credential.module';
 
 @Module({
 	imports: [
@@ -40,11 +40,11 @@ import { VolumeProvisioningService } from './services/volume-provisioning.servic
 		OrganizationModule,
 		PlacementModule,
 		RedisConnectionModule,
+		VolumeBackupCredentialModule,
 	],
 	controllers: [VolumeController],
 	providers: [
 		VolumeAttachmentService,
-		VolumeBackupDataKeyService,
 		VolumeBackupRetentionManager,
 		VolumeBackupService,
 		VolumeJobProjector,

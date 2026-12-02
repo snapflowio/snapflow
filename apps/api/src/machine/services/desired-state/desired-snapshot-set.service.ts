@@ -18,7 +18,7 @@ import {
 	SnapshotRetention,
 } from '@snapflow/machine-proto';
 import type { DockerRegistry } from '../../../docker-registry/entities/docker-registry.entity';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import { findRegistryByUrlMatch } from '../../../docker-registry/utils/registry-match.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
@@ -48,7 +48,7 @@ type DesiredSnapshotSandbox = Pick<
 
 @Injectable()
 export class DesiredSnapshotSetService {
-	constructor(private readonly dockerRegistryService: DockerRegistryService) {}
+	constructor(private readonly registryLookup: DockerRegistryLookupService) {}
 
 	machineSandboxes(
 		manager: EntityManager,
@@ -101,6 +101,18 @@ export class DesiredSnapshotSetService {
 		});
 	}
 
+	async refsForMachine(
+		manager: EntityManager,
+		machine: Pick<Machine, 'id'>
+	): Promise<Set<string>> {
+		const snapshots = await this.forMachine(
+			manager,
+			machine,
+			await this.machineSandboxes(manager, machine.id)
+		);
+		return new Set(snapshots.map(({ ref }) => ref));
+	}
+
 	private async targetDemands(
 		manager: EntityManager,
 		machine: Pick<Machine, 'id'>
@@ -108,14 +120,22 @@ export class DesiredSnapshotSetService {
 		const targets = await manager.find(MachineSnapshotTarget, {
 			machineId: machine.id,
 		});
-		const registries = targets.some(
-			({ reason }) => reason !== MachineSnapshotTargetReason.BUILD_CACHE
-		)
-			? await this.dockerRegistryService.internalRegistries()
-			: [];
+		const distributed = targets
+			.filter(
+				({ reason }) => reason !== MachineSnapshotTargetReason.BUILD_CACHE
+			)
+			.map(({ snapshotRef }) => snapshotRef);
+		const registries =
+			distributed.length > 0
+				? await this.registryLookup.internalRegistries()
+				: [];
+		const published =
+			distributed.length > 0
+				? new Set((await this.snapshotsByRef(manager, distributed)).keys())
+				: new Set<string>();
 		const demands: SnapshotDemand[] = [];
 		for (const target of targets) {
-			const source = targetSource(target, registries);
+			const source = targetSource(target, registries, published);
 			if (source) {
 				demands.push({
 					ref: target.snapshotRef,
@@ -175,13 +195,18 @@ function sandboxDemands(
 
 function targetSource(
 	target: MachineSnapshotTarget,
-	registries: readonly DockerRegistry[]
+	registries: readonly DockerRegistry[],
+	published: ReadonlySet<string>
 ): DesiredSnapshotSource | null {
 	if (target.reason === MachineSnapshotTargetReason.BUILD_CACHE) {
 		return LOCAL_SOURCE;
 	}
 	const registry = findRegistryByUrlMatch(registries, target.snapshotRef);
-	if (registry) return { kind: 'registry', registryId: registry.id };
+	if (registry) {
+		return published.has(target.snapshotRef)
+			? { kind: 'registry', registryId: registry.id }
+			: null;
+	}
 	return target.reason === MachineSnapshotTargetReason.PREWARM
 		? ANONYMOUS_SOURCE
 		: null;

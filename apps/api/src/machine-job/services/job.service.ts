@@ -11,7 +11,6 @@ import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { context as otelContext, propagation } from '@opentelemetry/api';
-import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import {
 	TRACE_PARENT_HEADER,
 	TRACE_STATE_HEADER,
@@ -22,18 +21,15 @@ import {
 	errorConstraint,
 	errorMessage,
 } from '../../common/utils/error/error.util';
-import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineJobNotificationService } from '../../machine/services/machine-job-notification.service';
-import {
-	JOB_COMPLETION_POLL_INTERVAL_MS,
-	JOB_SUPERSEDED_MESSAGE,
-} from '../constants/job-execution.constants';
-import { JobDto, JobStatus, JobType } from '../dto/job.dto';
+import { JOB_SUPERSEDED_MESSAGE } from '../constants/job-execution.constants';
+import { JobStatus, JobType } from '../dto/job.dto';
 import { ResourceTypeForJobType } from '../dto/job-type-map.dto';
 import { Job } from '../entities/job.entity';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
 import { JobConflictException } from '../exceptions/job-conflict.exception';
+import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
 
 const INCOMPLETE_JOB_CONSTRAINTS: ReadonlySet<string> = new Set([
 	'IDX_UNIQUE_INCOMPLETE_JOB',
@@ -52,6 +48,7 @@ function encodeJobPayload(
 export interface CreateJobOptions {
 	assignmentGeneration?: number;
 	supersedePending?: boolean;
+	registrySources?: JobRegistrySources;
 }
 
 @Injectable()
@@ -80,6 +77,7 @@ export class JobService {
 			assignmentGeneration: options.assignmentGeneration,
 			status: JobStatus.PENDING,
 			payload: encodeJobPayload(payload),
+			registrySources: options.registrySources,
 			traceContext: this.captureTraceContext(),
 		});
 		const insert = async (entityManager: EntityManager): Promise<void> => {
@@ -93,9 +91,13 @@ export class JobService {
 			if (manager) {
 				await insert(manager);
 			} else {
-				await this.entityManager.transactional(insert, {
-					propagation: TransactionPropagation.REQUIRED,
-				});
+				await this.entityManager.transactional(
+					async (entityManager) => {
+						await insert(entityManager);
+						await entityManager.flush();
+					},
+					{ propagation: TransactionPropagation.REQUIRED }
+				);
 			}
 
 			const contextInfo = resourceId ? `${resourceType} ${resourceId}` : 'N/A';
@@ -172,68 +174,5 @@ export class JobService {
 			);
 			return null;
 		}
-	}
-
-	async findOne(jobId: string): Promise<Job | null> {
-		return this.entityManager.findOne(Job, { id: jobId });
-	}
-
-	async findJobsForMachine(
-		machineId: string,
-		status?: JobStatus,
-		limit = 100,
-		cursor?: string
-	): Promise<CursorPage<JobDto>> {
-		const whereCondition: { machineId: string; status?: JobStatus } = {
-			machineId,
-		};
-
-		if (status) {
-			whereCondition.status = status;
-		}
-
-		const page = await findCursorPage(this.entityManager, Job, {
-			where: whereCondition,
-			orderBy: { createdAt: 'DESC', id: 'DESC' },
-			limit,
-			cursor,
-		});
-
-		return {
-			...page,
-			items: page.items.map((job) => new JobDto(job)),
-		};
-	}
-
-	async waitJobCompletion(
-		jobId: string,
-		waitTimeout: number
-	): Promise<Job | null> {
-		const startTime = Date.now();
-		const endTime = startTime + waitTimeout;
-
-		while (Date.now() < endTime) {
-			const job = await this.entityManager.findOne(
-				Job,
-				{ id: jobId },
-				{ refresh: true }
-			);
-			if (!job) {
-				return null;
-			}
-
-			if (
-				job.status === JobStatus.COMPLETED ||
-				job.status === JobStatus.FAILED
-			) {
-				return job;
-			}
-
-			await new Promise((resolve) =>
-				setTimeout(resolve, JOB_COMPLETION_POLL_INTERVAL_MS)
-			);
-		}
-
-		throw new Error(`Job ${jobId} timed out after ${waitTimeout}ms`);
 	}
 }

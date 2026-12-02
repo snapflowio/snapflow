@@ -189,6 +189,37 @@ export type ExposurePolicyDto =
 	| TcpExposurePolicyDto
 	| UdpExposurePolicyDto;
 
+const EXPOSURE_POLICY_DISCRIMINATOR = 'protocol';
+
+const EXPOSURE_POLICY_SUBTYPES = [
+	{ name: NETWORK_PROTOCOL.HTTP, value: HttpExposurePolicyDto },
+	{ name: NETWORK_PROTOCOL.TCP, value: TcpExposurePolicyDto },
+	{ name: NETWORK_PROTOCOL.UDP, value: UdpExposurePolicyDto },
+];
+
+const EXPOSURE_POLICY_SCHEMA = {
+	oneOf: EXPOSURE_POLICY_SUBTYPES.map(({ value }) => ({
+		$ref: getSchemaPath(value),
+	})),
+	discriminator: {
+		propertyName: EXPOSURE_POLICY_DISCRIMINATOR,
+		mapping: Object.fromEntries(
+			EXPOSURE_POLICY_SUBTYPES.map(({ name, value }) => [
+				name,
+				getSchemaPath(value),
+			])
+		),
+	},
+};
+
+const EXPOSURE_POLICY_TRANSFORM = {
+	discriminator: {
+		property: EXPOSURE_POLICY_DISCRIMINATOR,
+		subTypes: EXPOSURE_POLICY_SUBTYPES,
+	},
+	keepDiscriminatorProperty: true,
+};
+
 @ApiExtraModels(
 	HttpExposurePolicyDto,
 	TcpExposurePolicyDto,
@@ -208,26 +239,9 @@ export class CreateExposureDto {
 	@Max(NETWORKING_LIMITS.maximumPort)
 	targetPort: number;
 
-	@ApiProperty({
-		oneOf: [
-			{ $ref: getSchemaPath(HttpExposurePolicyDto) },
-			{ $ref: getSchemaPath(TcpExposurePolicyDto) },
-			{ $ref: getSchemaPath(UdpExposurePolicyDto) },
-		],
-		discriminator: { propertyName: 'protocol' },
-	})
+	@ApiProperty(EXPOSURE_POLICY_SCHEMA)
 	@ValidateNested()
-	@Type(() => Object, {
-		discriminator: {
-			property: 'protocol',
-			subTypes: [
-				{ name: NETWORK_PROTOCOL.HTTP, value: HttpExposurePolicyDto },
-				{ name: NETWORK_PROTOCOL.TCP, value: TcpExposurePolicyDto },
-				{ name: NETWORK_PROTOCOL.UDP, value: UdpExposurePolicyDto },
-			],
-		},
-		keepDiscriminatorProperty: true,
-	})
+	@Type(() => Object, EXPOSURE_POLICY_TRANSFORM)
 	policy: ExposurePolicyDto;
 }
 
@@ -243,26 +257,9 @@ export class UpdateExposureDto {
 	@Max(NETWORKING_LIMITS.maximumPort)
 	targetPort: number;
 
-	@ApiProperty({
-		oneOf: [
-			{ $ref: getSchemaPath(HttpExposurePolicyDto) },
-			{ $ref: getSchemaPath(TcpExposurePolicyDto) },
-			{ $ref: getSchemaPath(UdpExposurePolicyDto) },
-		],
-		discriminator: { propertyName: 'protocol' },
-	})
+	@ApiProperty(EXPOSURE_POLICY_SCHEMA)
 	@ValidateNested()
-	@Type(() => Object, {
-		discriminator: {
-			property: 'protocol',
-			subTypes: [
-				{ name: NETWORK_PROTOCOL.HTTP, value: HttpExposurePolicyDto },
-				{ name: NETWORK_PROTOCOL.TCP, value: TcpExposurePolicyDto },
-				{ name: NETWORK_PROTOCOL.UDP, value: UdpExposurePolicyDto },
-			],
-		},
-		keepDiscriminatorProperty: true,
-	})
+	@Type(() => Object, EXPOSURE_POLICY_TRANSFORM)
 	policy: ExposurePolicyDto;
 }
 
@@ -312,14 +309,7 @@ export class ExposureDto {
 	@ApiProperty({ type: 'integer' })
 	targetPort: number;
 
-	@ApiProperty({
-		oneOf: [
-			{ $ref: getSchemaPath(HttpExposurePolicyDto) },
-			{ $ref: getSchemaPath(TcpExposurePolicyDto) },
-			{ $ref: getSchemaPath(UdpExposurePolicyDto) },
-		],
-		discriminator: { propertyName: 'protocol' },
-	})
+	@ApiProperty(EXPOSURE_POLICY_SCHEMA)
 	policy: ExposurePolicyDto;
 
 	@ApiProperty({

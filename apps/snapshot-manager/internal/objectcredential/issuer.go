@@ -32,22 +32,15 @@ type Credential struct {
 	Expires         time.Time
 }
 
-type Issuer interface {
-	Issue(ctx context.Context, grant Grant) (Credential, error)
-}
-
 func Supports(endpoint string) bool {
 	host, err := r2Host(endpoint)
 	return err == nil && host != ""
 }
 
-func New(ctx context.Context, endpoint, region string) (Issuer, error) {
+func New(ctx context.Context, endpoint, region string) (*Issuer, error) {
 	host, err := r2Host(endpoint)
 	if err != nil {
 		return nil, err
-	}
-	if host == "" {
-		return nil, fmt.Errorf("%w: %s", ErrUnsupportedEndpoint, endpoint)
 	}
 	awsConfig, err := config.LoadDefaultConfig(ctx, config.WithRegion(region))
 	if err != nil {

@@ -8,6 +8,7 @@
 package terminal
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -20,11 +21,10 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/serve"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
@@ -50,17 +50,15 @@ type Config struct {
 
 type Dependencies struct {
 	Logger *slog.Logger
-	Reaper *childreap.Reaper
 }
 
 type Server struct {
 	cfg    Config
 	logger *slog.Logger
-	reaper *childreap.Reaper
 }
 
 func New(cfg Config, deps Dependencies) *Server {
-	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "terminal")), reaper: deps.Reaper}
+	return &Server{cfg: cfg, logger: deps.Logger.With(slog.String("component", "terminal"))}
 }
 
 func (s *Server) Run(ctx context.Context) error {
@@ -77,7 +75,7 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("listen on terminal address %s: %w", address, err)
 	}
 	s.logger.Info("Starting terminal server", "address", address)
-	return serve.HTTP(ctx, &http.Server{Handler: handler}, listener)
+	return httpserver.Serve(ctx, &http.Server{Handler: handler}, listener)
 }
 
 func (s *Server) handler() (http.Handler, error) {
@@ -119,7 +117,7 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 		s.logger.Error("Failed to resolve the sandbox user", "error", err)
 		return
 	}
-	exitCode, err := common.SpawnTTY(ctx, s.reaper, common.SpawnTTYOptions{
+	exitCode, err := common.SpawnTTY(ctx, common.SpawnTTYOptions{
 		Dir:    sandbox.WorkDir(shellDirectory),
 		StdIn:  input,
 		StdOut: &textWriter{conn: conn, decoder: NewUTF8Decoder()},
@@ -161,7 +159,9 @@ func parseResize(messageType int, payload []byte) (common.TTYSize, bool) {
 		return common.TTYSize{}, false
 	}
 	var size windowSize
-	if err := json.Unmarshal(payload, &size); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&size); err != nil || decoder.More() || size.Rows == 0 || size.Cols == 0 {
 		return common.TTYSize{}, false
 	}
 	return common.TTYSize{Height: size.Rows, Width: size.Cols}, true

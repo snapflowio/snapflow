@@ -21,6 +21,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json biome.js
 COPY apps/marketing/package.json apps/marketing/package.json
 COPY libs/api-client/package.json libs/api-client/package.json
 COPY libs/consent/package.json libs/consent/package.json
+COPY libs/contracts/package.json libs/contracts/package.json
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 	pnpm install --filter @snapflow/marketing... --frozen-lockfile --ignore-scripts \
@@ -28,9 +29,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY libs/api-client libs/api-client
 COPY libs/consent libs/consent
+COPY libs/contracts libs/contracts
 COPY apps/marketing apps/marketing
 
-ARG PUBLIC_SITE_URL=https://snapflow.io
+ARG PUBLIC_SITE_URL
 ARG SNAPFLOW_RELEASE_VERSION=development
 ARG SNAPFLOW_SOURCE_REVISION=unknown
 

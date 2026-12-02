@@ -43,7 +43,6 @@ func New(
 	streams proxy.Streams,
 	meter proxy.Meter,
 	admission admitter,
-	opts ...Option,
 ) (*Frontend, error) {
 	if snapshots == nil || streams == nil || meter == nil || admission == nil {
 		return nil, errors.New(
@@ -51,7 +50,7 @@ func New(
 		)
 	}
 	frontend := &Frontend{
-		logger:    newOptions(opts).logger,
+		logger:    slog.Default(),
 		routes:    snapshots,
 		streams:   streams,
 		meter:     meter,

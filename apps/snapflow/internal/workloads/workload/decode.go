@@ -37,6 +37,10 @@ func (e *invalidPayloadError) ErrorCode() string {
 }
 
 func Decode(payload string, message proto.Message) error {
+	return decodeChecked(payload, message, validate)
+}
+
+func decodeChecked(payload string, message proto.Message, check func(proto.Message) error) error {
 	name := string(message.ProtoReflect().Descriptor().Name())
 	if payload == "" {
 		return &invalidPayloadError{message: name, err: errPayloadRequired}
@@ -44,7 +48,7 @@ func Decode(payload string, message proto.Message) error {
 	if err := protojson.Unmarshal([]byte(payload), message); err != nil {
 		return &invalidPayloadError{message: name, err: err}
 	}
-	if err := validate(message); err != nil {
+	if err := check(message); err != nil {
 		return &invalidPayloadError{message: name, err: err}
 	}
 	return nil

@@ -9,12 +9,15 @@
 
 import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { snapflowEscrowAbi } from '@snapflow/contracts';
+import { type PublicClient, zeroAddress } from 'viem';
 import { BillingRunwayService } from '../../../billing/services/billing-runway.service';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { WITHDRAWAL_REQUESTED_EVENT } from '../../constants/escrow.constants';
+import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
 	type EscrowAccountDto,
 	EscrowEventDto,
@@ -38,7 +41,6 @@ import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { partyFilter } from '../../utils/settlement-party.util';
 import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from './chain-clock.service';
-import { EscrowPolicyService } from './escrow-policy.service';
 
 const ZERO = '0';
 
@@ -47,7 +49,7 @@ export class EscrowAccountService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
-		private readonly escrowPolicy: EscrowPolicyService,
+		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
 		private readonly escrowTerms: EscrowTermsService,
 		private readonly runway: BillingRunwayService,
 		private readonly chainClock: ChainClockService
@@ -68,7 +70,12 @@ export class EscrowAccountService {
 				manager.findOne(SettlementChainCursor, escrow),
 				this.runway.runway(this.entityManager.fork(), organizationId),
 				escrowUnfrozenClock(this.entityManager.fork(), escrow, now),
-				this.escrowPolicy.depositRoom(address),
+				this.client.readContract({
+					address: this.config.get('settlement.escrowAddress'),
+					abi: snapflowEscrowAbi,
+					functionName: 'maxDepositOf',
+					args: [address ?? zeroAddress],
+				}),
 				address
 					? this.entityManager.fork().findOne(
 							EscrowEvent,

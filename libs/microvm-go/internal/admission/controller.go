@@ -15,11 +15,13 @@
 package admission
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"iter"
 	"maps"
+	"slices"
 	"sync"
 )
 
@@ -131,6 +133,11 @@ func (r Resources) covering(other Resources) Resources {
 	}
 }
 
+type preemptibleClaim struct {
+	preempt func()
+	order   uint64
+}
+
 type Controller struct {
 	mu             sync.Mutex
 	cpuGranularity int64
@@ -141,7 +148,8 @@ type Controller struct {
 	owners         map[string]*Reservation
 	claimedTotal   Resources
 	releasing      map[string]struct{}
-	preemptible    map[string]func()
+	preemptible    map[string]preemptibleClaim
+	preemptOrder   uint64
 	preempted      map[string]struct{}
 	waiting        map[string]struct{}
 	released       chan struct{}
@@ -160,7 +168,7 @@ func NewController(capacity Resources) (*Controller, error) {
 		pending:     make(map[string]Resources),
 		owners:      make(map[string]*Reservation),
 		releasing:   make(map[string]struct{}),
-		preemptible: make(map[string]func()),
+		preemptible: make(map[string]preemptibleClaim),
 		preempted:   make(map[string]struct{}),
 		waiting:     make(map[string]struct{}),
 		released:    make(chan struct{}),
@@ -230,7 +238,8 @@ func (c *Controller) EndRelease(id string) {
 func (c *Controller) BeginPreemptible(id string, preempt func()) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.preemptible[id] = preempt
+	c.preemptOrder++
+	c.preemptible[id] = preemptibleClaim{preempt: preempt, order: c.preemptOrder}
 }
 
 func (c *Controller) EndPreemptible(id string) {
@@ -249,14 +258,26 @@ func (c *Controller) Idle() bool {
 	return len(c.pending) == 0 && len(c.waiting) == 0
 }
 
-func (c *Controller) preemptLocked(excluded string) {
-	for id, preempt := range c.preemptible {
+func (c *Controller) preemptLocked(excluded string, used, target Resources) {
+	oldestFirst := slices.SortedFunc(maps.Keys(c.preemptible), func(left, right string) int {
+		return cmp.Compare(c.preemptible[left].order, c.preemptible[right].order)
+	})
+	for _, id := range oldestFirst {
+		if validateAgainstCapacity(c.capacity, used, target) == nil {
+			return
+		}
 		if id == excluded {
 			continue
 		}
+		claim := c.preemptible[id]
 		delete(c.preemptible, id)
+		_, releasing := c.releasing[id]
+		_, preempted := c.preempted[id]
+		if !releasing && !preempted {
+			used = used.subtract(c.claimLocked(id))
+		}
 		c.preempted[id] = struct{}{}
-		preempt()
+		claim.preempt()
 	}
 }
 
@@ -474,7 +495,7 @@ func (c *Controller) tryReserve(id string, target Resources, awaitRelease bool) 
 	if validateAgainstCapacity(c.capacity, used.subtract(yielding), target) != nil {
 		return nil, nil, err
 	}
-	c.preemptLocked(id)
+	c.preemptLocked(id, used.subtract(c.yieldingLocked(id, maps.Keys(c.releasing), maps.Keys(c.preempted))), target)
 	c.waiting[id] = struct{}{}
 	return nil, c.released, err
 }

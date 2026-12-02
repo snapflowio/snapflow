@@ -54,12 +54,16 @@ services:
   openbao-proxy:
     image: *openbao-image
     mem_limit: 128m
+    network_mode: service:devcontainer
     cap_add:
       - IPC_LOCK
     volumes:
       - ../dev/openbao/proxy.hcl:/etc/openbao/proxy.hcl:ro
       - openbao-proxy-auth:/run/snapflow-openbao:ro
     depends_on:
+      devcontainer:
+        condition: service_started
+        restart: true
       openbao-init:
         condition: service_completed_successfully
         restart: true
@@ -74,7 +78,7 @@ services:
           "2",
           "--spider",
           "--header=X-Vault-Request:true",
-          "http://127.0.0.1:8201/v1/sys/health",
+          "http://127.0.0.1:8100/v1/sys/health",
         ]
       interval: 5s
       timeout: 3s

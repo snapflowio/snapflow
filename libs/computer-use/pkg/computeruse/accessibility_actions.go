@@ -15,25 +15,26 @@
 package computeruse
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 )
 
-func (c *ComputerUse) focusAccessibilityNode(id string) error {
+func (c *ComputerUse) focusAccessibilityNode(ctx context.Context, id string) error {
 	sender, path, err := parseNodeID(id)
 	if err != nil {
 		return err
 	}
-	conn, err := c.connectA11y()
+	conn, err := c.connectA11yContext(ctx)
 	if err != nil {
 		return err
 	}
 	obj := conn.Object(sender, path)
 
 	var ok bool
-	if err := obj.Call(ifaceComponent+".GrabFocus", 0).Store(&ok); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceComponent+".GrabFocus", 0).Store(&ok); err != nil {
 		return classifyDbusError(err)
 	}
 	if !ok {
@@ -42,18 +43,18 @@ func (c *ComputerUse) focusAccessibilityNode(id string) error {
 	return nil
 }
 
-func (c *ComputerUse) invokeAccessibilityNode(id, action string) error {
+func (c *ComputerUse) invokeAccessibilityNode(ctx context.Context, id, action string) error {
 	sender, path, err := parseNodeID(id)
 	if err != nil {
 		return err
 	}
-	conn, err := c.connectA11y()
+	conn, err := c.connectA11yContext(ctx)
 	if err != nil {
 		return err
 	}
 	obj := conn.Object(sender, path)
 
-	actions, err := getActionNames(obj)
+	actions, err := getActionNames(ctx, obj)
 	if err != nil {
 		return err
 	}
@@ -64,7 +65,7 @@ func (c *ComputerUse) invokeAccessibilityNode(id, action string) error {
 	}
 
 	var ok bool
-	if err := obj.Call(ifaceAction+".DoAction", 0, int32(idx)).Store(&ok); err != nil {
+	if err := obj.CallWithContext(ctx, ifaceAction+".DoAction", 0, int32(idx)).Store(&ok); err != nil {
 		return classifyDbusError(err)
 	}
 	if !ok {
@@ -92,19 +93,19 @@ func isDisappearingNodeError(err error) bool {
 	return errors.Is(err, ErrNodeNotFound)
 }
 
-func (c *ComputerUse) setAccessibilityNodeValue(id, value string) error {
+func (c *ComputerUse) setAccessibilityNodeValue(ctx context.Context, id, value string) error {
 	sender, path, err := parseNodeID(id)
 	if err != nil {
 		return err
 	}
-	conn, err := c.connectA11y()
+	conn, err := c.connectA11yContext(ctx)
 	if err != nil {
 		return err
 	}
 	obj := conn.Object(sender, path)
 
 	var ok bool
-	etErr := obj.Call(ifaceEditableText+".SetTextContents", 0, value).Store(&ok)
+	etErr := obj.CallWithContext(ctx, ifaceEditableText+".SetTextContents", 0, value).Store(&ok)
 	if etErr == nil {
 		return nil
 	}
@@ -117,7 +118,7 @@ func (c *ComputerUse) setAccessibilityNodeValue(id, value string) error {
 		return fmt.Errorf("%w: node has no EditableText and %q is not numeric: %w",
 			ErrActionNotSupported, value, parseErr)
 	}
-	if err := obj.SetProperty(ifaceValue+".CurrentValue", f); err != nil {
+	if err := setProperty(ctx, obj, ifaceValue+".CurrentValue", f); err != nil {
 		return classifyDbusError(err)
 	}
 	return nil

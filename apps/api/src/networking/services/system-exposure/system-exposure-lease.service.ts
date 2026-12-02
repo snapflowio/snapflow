@@ -10,7 +10,6 @@
 import { RequestContext, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
-	BadRequestException,
 	ConflictException,
 	Injectable,
 	Logger,
@@ -61,18 +60,6 @@ export class SystemExposureLeaseService {
 		durationSeconds = SYSTEM_EXPOSURE_LEASE.defaultDurationSeconds,
 		entityManager?: EntityManager
 	): Promise<ExposureDto> {
-		if (
-			!Number.isInteger(durationSeconds) ||
-			durationSeconds < SYSTEM_EXPOSURE_LEASE.minimumDurationSeconds ||
-			durationSeconds > SYSTEM_EXPOSURE_LEASE.maximumDurationSeconds
-		) {
-			throw new BadRequestException(
-				apiError(
-					NetworkingErrorCode.ACCESS_LIFETIME_INVALID,
-					`The duration must be a whole number of seconds from ${SYSTEM_EXPOSURE_LEASE.minimumDurationSeconds} to ${SYSTEM_EXPOSURE_LEASE.maximumDurationSeconds}. Choose a value in that range.`
-				)
-			);
-		}
 		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId,
@@ -208,7 +195,12 @@ export class SystemExposureLeaseService {
 			{ fields: ['id'], disableIdentityMap: true }
 		);
 		if (!liveMaterialization) {
-			await this.exposureQueue.wake(manager, exposure.id, exposure.generation);
+			await this.exposureQueue.enqueue(
+				manager,
+				exposure.id,
+				exposure.generation,
+				true
+			);
 		}
 	}
 

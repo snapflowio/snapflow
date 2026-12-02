@@ -26,11 +26,11 @@ import { MachineReservationService } from '../../../placement/services/machine-r
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { sandboxSchedulingParameters } from '../../../placement/utils/sandbox-scheduling.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
+import { CONVERGENCE_TIMEOUT_REASON } from '../../constants/errors-for-recovery.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { SandboxStartWaitService } from '../../services/lifecycle/sandbox-start-wait.service';
-import { SandboxActivityService } from '../../services/sandbox/sandbox-activity.service';
 import { SandboxRuntimeSpecService } from '../../services/sandbox/sandbox-runtime-spec.service';
 import {
 	DONT_SYNC_AGAIN,
@@ -51,19 +51,19 @@ const START_TIMEOUTS: Readonly<
 > = {
 	[SandboxState.CREATING]: {
 		minutes: CONVERGENCE_TIMEOUT_MINUTES.creating,
-		reason: 'Timeout while creating sandbox',
+		reason: CONVERGENCE_TIMEOUT_REASON.CREATING,
 	},
 	[SandboxState.RESTORING]: {
 		minutes: CONVERGENCE_TIMEOUT_MINUTES.restoring,
-		reason: 'Timeout while starting sandbox',
+		reason: CONVERGENCE_TIMEOUT_REASON.STARTING,
 	},
 	[SandboxState.STARTING]: {
 		minutes: CONVERGENCE_TIMEOUT_MINUTES.starting,
-		reason: 'Timeout while starting sandbox',
+		reason: CONVERGENCE_TIMEOUT_REASON.STARTING,
 	},
 	[SandboxState.RESUMING]: {
 		minutes: CONVERGENCE_TIMEOUT_MINUTES.resuming,
-		reason: 'Timeout while resuming sandbox',
+		reason: CONVERGENCE_TIMEOUT_REASON.RESUMING,
 	},
 };
 
@@ -85,7 +85,6 @@ export class SandboxStartAction extends SandboxAction {
 	constructor(
 		protected readonly machineService: MachineService,
 		protected readonly sandboxRepository: SandboxRepository,
-		private readonly sandboxActivityService: SandboxActivityService,
 		private readonly sandboxBuildAction: SandboxBuildAction,
 		private readonly sandboxRestoreAction: SandboxRestoreAction,
 		private readonly runtimeSpecs: SandboxRuntimeSpecService,
@@ -302,27 +301,26 @@ export class SandboxStartAction extends SandboxAction {
 	private async failIfTimedOut(sandbox: Sandbox): Promise<SyncState> {
 		const timeout = START_TIMEOUTS[sandbox.state];
 		if (!timeout) return DONT_SYNC_AGAIN;
-		const lastActivityAt = await this.sandboxActivityService.getLastActivityAt(
-			sandbox.id
-		);
 		if (
-			!lastActivityAt ||
-			millisecondsBetween(lastActivityAt, new Date()) <=
-				timeout.minutes * MILLISECONDS_PER_MINUTE
+			millisecondsBetween(sandbox.stateChangedAt, new Date()) <=
+			timeout.minutes * MILLISECONDS_PER_MINUTE
 		) {
 			return DONT_SYNC_AGAIN;
 		}
-		if (sandbox.machineId) {
-			await this.platformObservations.observeSandbox(
-				MACHINE_RELIABILITY_EVENT_KIND.CONVERGENCE_DEADLINE_MISSED,
-				sandbox.id,
-				sandbox.machineId
-			);
-		}
-		await this.updateSandboxState(sandbox, {
-			state: SandboxState.ERROR,
-			errorReason: timeout.reason,
-			recoverable: false,
+		const { machineId } = sandbox;
+		await this.entityManager.transactional(async () => {
+			if (machineId) {
+				await this.platformObservations.observeSandbox(
+					MACHINE_RELIABILITY_EVENT_KIND.CONVERGENCE_DEADLINE_MISSED,
+					sandbox.id,
+					machineId
+				);
+			}
+			await this.updateSandboxState(sandbox, {
+				state: SandboxState.ERROR,
+				errorReason: timeout.reason,
+				recoverable: false,
+			});
 		});
 		return DONT_SYNC_AGAIN;
 	}

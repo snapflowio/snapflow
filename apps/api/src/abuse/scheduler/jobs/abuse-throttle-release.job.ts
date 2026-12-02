@@ -18,7 +18,6 @@ export class AbuseThrottleReleaseJob {
 
 	@ScheduledJob(ABUSE_THROTTLE_RELEASE_JOB.expression, {
 		name: ABUSE_THROTTLE_RELEASE_JOB.name,
-		waitForCompletion: true,
 	})
 	release(): Promise<void> {
 		return this.cases.releaseQuietCases();

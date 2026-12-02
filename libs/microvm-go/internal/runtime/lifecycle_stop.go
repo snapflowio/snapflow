@@ -23,6 +23,7 @@ import (
 
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -34,17 +35,17 @@ const (
 	stopVMMPhase           = "vmm_stop_ms"
 	stopReleasePhase       = "release_ms"
 	stopCommitPhase        = "commit_ms"
+
+	operationForceStopVolumes = "force_stop"
 )
 
 func (b *Backend) StopWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationStop, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.stopLockedWithOptions(ctx, instanceID, options)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.stopLockedWithOptions(ctx, instanceID, options)
 }
 
 func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
@@ -59,12 +60,13 @@ func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, 
 	b.admission.BeginRelease(instanceID)
 	defer b.admission.EndRelease(instanceID)
 	timer := &phaseTimer{}
+	runtimeState := metadata.State
 	if err := timer.time(stopPersistIntentPhase, func() error {
 		return b.persistRuntimeState(&metadata, types.RuntimeStateStopping)
 	}); err != nil {
 		return fmt.Errorf("persist stopping instance state: %w", err)
 	}
-	quiesced, stopErr, err := b.haltInstanceVMM(ctx, &metadata, options, timer)
+	quiesced, stopErr, err := b.haltInstanceVMM(ctx, &metadata, runtimeState, options, timer)
 	if err != nil {
 		return err
 	}
@@ -127,18 +129,16 @@ func (b *Backend) loadStopTarget(instanceID string, options types.StopOptions) (
 func (b *Backend) haltInstanceVMM(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
+	runtimeState types.RuntimeState,
 	options types.StopOptions,
 	timer *phaseTimer,
 ) (bool, error, error) {
 	process := b.runningProcess(ctx, *metadata)
-	quiesced := false
-	if !options.Force && process.Running() {
-		if err := timer.time(stopQuiescePhase, func() error {
-			return b.prepareGuestForSnapshot(ctx, *metadata)
-		}); err != nil {
-			return false, nil, fmt.Errorf("quiesce guest filesystem before stop: %w", err)
-		}
-		quiesced = true
+	quiesced := !options.Force && process.Running()
+	if err := timer.time(stopQuiescePhase, func() error {
+		return b.quiesceBeforeStop(ctx, *metadata, runtimeState, options, quiesced)
+	}); err != nil {
+		return false, nil, err
 	}
 	stopErr := timer.time(stopVMMPhase, func() error {
 		if quiesced {
@@ -156,7 +156,38 @@ func (b *Backend) haltInstanceVMM(
 	if resumeErr == nil {
 		resumeErr = b.persistRuntimeState(metadata, types.RuntimeStateStarted)
 	}
-	return quiesced, nil, errors.Join(stopErr, wrapOptionalError("resume guest after failed stop", resumeErr))
+	if resumeErr == nil && runtimeState == types.RuntimeStatePaused {
+		resumeErr = b.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
+	}
+	return quiesced, nil, errors.Join(stopErr, resourcecleanup.Wrap("resume guest after failed stop", resumeErr))
+}
+
+func (b *Backend) quiesceBeforeStop(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	runtimeState types.RuntimeState,
+	options types.StopOptions,
+	graceful bool,
+) error {
+	if options.Force {
+		b.flushGuestVolumesBestEffort(ctx, metadata, runtimeState, operationForceStopVolumes)
+		return nil
+	}
+	if !graceful {
+		return nil
+	}
+	resumed, err := b.resumePausedVM(ctx, metadata, runtimeState)
+	if err != nil {
+		return fmt.Errorf("resume the VM before quiesce: %w", err)
+	}
+	if err := b.prepareGuestForSnapshot(ctx, metadata); err != nil {
+		quiesceErr := fmt.Errorf("quiesce guest filesystem before stop: %w", err)
+		if resumed {
+			return errors.Join(quiesceErr, resourcecleanup.Wrap("pause the VM again after a failed quiesce", b.pauseVM(context.WithoutCancel(ctx), metadata)))
+		}
+		return quiesceErr
+	}
+	return nil
 }
 
 func (b *Backend) resetStoppedInstance(metadata *state.InstanceMetadata) error {

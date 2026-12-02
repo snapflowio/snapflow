@@ -114,6 +114,7 @@ func startPlatformComponents(cfg *Config, children *childReaper) (*runningPlatfo
 			path:         manifest.GuestPath,
 			args:         manifest.Args,
 			env:          environment,
+			socket:       manifest.LifecycleSocket,
 			afterRestart: component.redeliverWorkload,
 		}, children)
 		if err != nil {

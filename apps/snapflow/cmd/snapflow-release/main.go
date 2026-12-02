@@ -17,9 +17,6 @@ import (
 var version = "v0.0.0-dev"
 
 func main() {
-	tool := releaser.New(
-		releaser.Config{In: os.Stdin, Out: os.Stdout, Err: os.Stderr},
-		releaser.WithVersion(version),
-	)
+	tool := releaser.New(releaser.Config{In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Version: version})
 	os.Exit(releaser.ExitCode(tool.Run(context.Background(), os.Args[1:])))
 }

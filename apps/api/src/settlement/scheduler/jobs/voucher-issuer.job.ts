@@ -23,7 +23,6 @@ export class VoucherIssuerJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_SECONDS, {
 		name: VOUCHER_ISSUER.JOB,
-		waitForCompletion: true,
 	})
 	async issueDueVouchers(): Promise<void> {
 		if (!this.chainIdentity.verified) return;

@@ -20,19 +20,30 @@ import {
 	createClient,
 	type Client as ToolboxClient,
 } from '@snapflow/toolbox-api-client/client';
+import type WebSocket from 'isomorphic-ws';
 import {
 	EDGE_BACKEND_ACTIVATION_TIMEOUT_MILLISECONDS,
 	EdgeAccessSession,
 	type EdgeConnection,
 	edgeDeadline,
 	edgeFetch,
-	isSuccessfulResponse,
+	isProtectedAccessRequired,
 	retryEdgeRequest,
 } from './edge-access-session.js';
 import { toSnapflowError } from './errors/error-mapping.js';
-import { SnapflowError } from './errors/snapflow-error.js';
+import {
+	SnapflowConnectionError,
+	SnapflowError,
+} from './errors/snapflow-error.js';
+import { raceAbort } from './utils/async.js';
+import {
+	closeWebSocket,
+	createSandboxWebSocket,
+	createSandboxWebSocketUrl,
+} from './utils/websocket.js';
 
 const TOOLBOX_READINESS_PATH = '/version';
+const TOOLBOX_WEB_SOCKET_OPEN_ATTEMPTS = 2;
 
 export type ToolboxConnectionProvider = () => Promise<EdgeConnection>;
 
@@ -41,11 +52,45 @@ export type ToolboxClientProvider = () => Promise<ToolboxClient>;
 export interface ToolboxAccess {
 	connect: ToolboxConnectionProvider;
 	client: ToolboxClientProvider;
+	invalidate(): void;
+}
+
+export async function withToolboxWebSocket<T>(
+	toolbox: ToolboxAccess,
+	path: string,
+	run: (ws: WebSocket) => Promise<T>,
+	signal?: AbortSignal
+): Promise<T> {
+	for (let attempt = 1; ; attempt++) {
+		signal?.throwIfAborted();
+		const connection = await toolbox.connect();
+		const ws = createSandboxWebSocket(
+			createSandboxWebSocketUrl(connection.baseUrl, path),
+			connection.headers
+		);
+		let opened = false;
+		ws.addEventListener('open', () => {
+			opened = true;
+		});
+		try {
+			return await raceAbort(run(ws), signal, () => closeWebSocket(ws));
+		} catch (error) {
+			signal?.throwIfAborted();
+			if (
+				opened ||
+				!(error instanceof SnapflowConnectionError) ||
+				attempt >= TOOLBOX_WEB_SOCKET_OPEN_ATTEMPTS
+			) {
+				throw error;
+			}
+			toolbox.invalidate();
+		}
+	}
 }
 
 export class EdgeToolboxSession implements ToolboxAccess {
 	private readonly session: EdgeAccessSession;
-	private readonly toolboxClient = createToolboxClient();
+	private readonly toolboxClient: ToolboxClient;
 
 	constructor(sandboxId: string, client: Client, sdkVersion?: string) {
 		this.session = new EdgeAccessSession({
@@ -55,9 +100,14 @@ export class EdgeToolboxSession implements ToolboxAccess {
 			sdkVersion,
 			waitUntilReady: waitForToolboxBackend,
 		});
+		this.toolboxClient = createToolboxClient(this.session);
 	}
 
 	public connect: ToolboxConnectionProvider = () => this.session.connect();
+
+	public invalidate(): void {
+		this.session.invalidate();
+	}
 
 	public client: ToolboxClientProvider = async () => {
 		const connection = await this.connect();
@@ -69,9 +119,15 @@ export class EdgeToolboxSession implements ToolboxAccess {
 	};
 }
 
-function createToolboxClient(): ToolboxClient {
+function createToolboxClient(session: EdgeAccessSession): ToolboxClient {
 	const client = createClient({
 		throwOnError: true,
+	});
+	client.interceptors.response.use((response) => {
+		if (isProtectedAccessRequired(response)) {
+			session.invalidate();
+		}
+		return response;
 	});
 	client.interceptors.error.use(toSnapflowError);
 	return client;
@@ -96,7 +152,7 @@ async function waitForToolboxBackend(
 			edgeFetch(readinessUrl, { headers: connection.headers }, timeout),
 	});
 	await response.body?.cancel();
-	if (!isSuccessfulResponse(response)) {
+	if (!response.ok) {
 		throw new SnapflowError(
 			`Toolbox readiness probe was rejected with HTTP ${response.status}`,
 			response.status

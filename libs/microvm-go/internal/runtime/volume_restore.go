@@ -19,39 +19,17 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 )
 
-const fsckCorrectedExitCodes = 1 | 2
+const restoreScratchCopies = 2
 
-func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) error {
-	_, err := runLifecycleOperation(b, request.InstanceID, volumeID, lifecycle.OperationRestoreVolume, func() (struct{}, error) {
-		return struct{}{}, b.restoreVolumeBackupArtifact(ctx, volumeID, request, true)
-	})
-	return err
-}
-
-func (b *Backend) restoreVolumeBackupArtifact(ctx context.Context, volumeID string, request types.RestoreVolumeBackup, validateInstanceState bool) (returnErr error) {
-	if validateInstanceState && request.InstanceID != "" && !request.VerifyOnly {
-		guard, err := b.lifecycle.Lock(ctx, request.InstanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock for volume restore: %w", err)
-		}
-		defer guard.Release()
-		if err := b.verifyRestoreTarget(volumeID, request); err != nil {
-			return err
-		}
-	}
+func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) (returnErr error) {
 	reservation, err := b.reserveResources(
 		ctx,
 		"volume-restore:"+request.Manifest.ArtifactID,
@@ -74,7 +52,7 @@ func (b *Backend) restoreVolumeBackupArtifact(ctx context.Context, volumeID stri
 		}
 	}()
 	rawPath, err := b.recoverVolumeImage(ctx, volumeID, workDir, request)
-	if err != nil || request.VerifyOnly {
+	if err != nil {
 		return err
 	}
 	return b.volumes.Restore(ctx, volumeID, volumes.RestoreRequest{
@@ -83,26 +61,8 @@ func (b *Backend) restoreVolumeBackupArtifact(ctx context.Context, volumeID stri
 	})
 }
 
-func (b *Backend) verifyRestoreTarget(volumeID string, request types.RestoreVolumeBackup) error {
-	metadata, err := state.ReadInstanceMetadata(b.paths, request.InstanceID)
-	if err != nil {
-		return fmt.Errorf("read attached instance for volume restore: %w", err)
-	}
-	if metadata.State != types.RuntimeStateStopped && metadata.State != types.RuntimeStateStandby {
-		return stateConflict("instance must be stopped or in standby before restoring a volume", "MICROVM_VOLUME_RESTORE_STATE_CONFLICT")
-	}
-	if !metadataOwnsVolume(metadata, volumeID, request.FencingToken, request.Generation) {
-		return errors.New("volume restore fence does not match instance metadata")
-	}
-	return nil
-}
-
 func restoreScratchGiB(request types.RestoreVolumeBackup) int64 {
-	scratchBytes := request.ExpectedVolumeSizeBytes
-	if !request.VerifyOnly {
-		scratchBytes += request.ExpectedVolumeSizeBytes
-	}
-	return bytesToGiBCeil(scratchBytes)
+	return bytesToGiBCeil(restoreScratchCopies * request.ExpectedVolumeSizeBytes)
 }
 
 func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir string, request types.RestoreVolumeBackup) (string, error) {
@@ -120,34 +80,8 @@ func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir stri
 	}); err != nil {
 		return "", fmt.Errorf("recover volume backup %s: %w", request.Manifest.ArtifactID, err)
 	}
-	if err := validateRecoveredExt4(ctx, rawPath); err != nil {
+	if err := b.filesystems.Repair(ctx, rawPath); err != nil {
 		return "", fmt.Errorf("validate recovered volume filesystem: %w", err)
 	}
 	return rawPath, nil
-}
-
-func validateRecoveredExt4(ctx context.Context, imagePath string) error {
-	fsck, err := ext4.FsckPath()
-	if err != nil {
-		return err
-	}
-
-	if output, runErr := exec.CommandContext(ctx, fsck, "-f", "-y", imagePath).CombinedOutput(); runErr != nil {
-		var exitErr *exec.ExitError
-		if !errors.As(runErr, &exitErr) || exitErr.ExitCode()&^fsckCorrectedExitCodes != 0 {
-			return fsckError(runErr, output)
-		}
-	}
-	if output, runErr := exec.CommandContext(ctx, fsck, "-f", "-n", imagePath).CombinedOutput(); runErr != nil {
-		return fsckError(runErr, output)
-	}
-	return nil
-}
-
-func fsckError(err error, output []byte) error {
-	detail := strings.TrimSpace(string(output))
-	if detail == "" {
-		return err
-	}
-	return fmt.Errorf("%w: %s", err, detail)
 }

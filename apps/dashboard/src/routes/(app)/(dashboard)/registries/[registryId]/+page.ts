@@ -8,18 +8,17 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { REGISTRY_PANEL_PARAM } from '#lib/features/registries/lib/registries-list.ts';
 import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
-
-const PERMANENT_REDIRECT_STATUS = 308;
 
 export const load: PageLoad = ({ params }) => {
 	const search = new URLSearchParams({
 		[REGISTRY_PANEL_PARAM]: params.registryId,
 	});
 	redirect(
-		PERMANENT_REDIRECT_STATUS,
+		HttpStatus.PERMANENT_REDIRECT,
 		`${resolve('/(app)/(dashboard)/registries')}?${search}`
 	);
 };

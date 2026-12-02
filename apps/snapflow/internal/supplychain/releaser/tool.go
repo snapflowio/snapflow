@@ -20,20 +20,20 @@ import (
 var ErrAlreadyStarted = errors.New("snapflow-release command was already started")
 
 type Config struct {
-	In  io.Reader
-	Out io.Writer
-	Err io.Writer
+	In      io.Reader
+	Out     io.Writer
+	Err     io.Writer
+	Version string
 }
 
 type Tool struct {
 	cfg     Config
-	options options
 	mu      sync.Mutex
 	started bool
 }
 
-func New(cfg Config, opts ...Option) *Tool {
-	return &Tool{cfg: cfg, options: newOptions(opts)}
+func New(cfg Config) *Tool {
+	return &Tool{cfg: cfg}
 }
 
 func (tool *Tool) Run(ctx context.Context, arguments []string) error {

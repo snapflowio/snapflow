@@ -9,6 +9,8 @@ package session
 
 import (
 	"bytes"
+
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 type logStream int
@@ -20,8 +22,8 @@ const (
 )
 
 const (
-	stdoutMarker = "\x01\x01\x01"
-	stderrMarker = "\x02\x02\x02"
+	stdoutMarker = guest.LogStdoutMarker
+	stderrMarker = guest.LogStderrMarker
 	markerLength = len(stdoutMarker)
 )
 
@@ -77,14 +79,15 @@ func nextMarker(data []byte) (int, logStream) {
 	}
 }
 
-func Split(data []byte) (stdout, stderr []byte) {
+func Demux(data []byte) (output, stdout, stderr []byte) {
 	var demux demuxer
 	for _, chunk := range append(demux.feed(data), demux.flush()...) {
+		output = append(output, chunk.data...)
 		if chunk.stream == streamStdout {
 			stdout = append(stdout, chunk.data...)
 		} else {
 			stderr = append(stderr, chunk.data...)
 		}
 	}
-	return stdout, stderr
+	return output, stdout, stderr
 }

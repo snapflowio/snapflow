@@ -36,7 +36,7 @@ COPY libs/toolbox-api-client libs/toolbox-api-client
 COPY libs/consent libs/consent
 COPY apps/docs apps/docs
 
-ARG PUBLIC_SITE_URL=https://snapflow.io
+ARG PUBLIC_SITE_URL
 ARG SNAPFLOW_RELEASE_VERSION=development
 ARG SNAPFLOW_SOURCE_REVISION=unknown
 

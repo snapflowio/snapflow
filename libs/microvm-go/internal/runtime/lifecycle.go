@@ -25,20 +25,21 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
 )
 
+const operationDestroyVolumes = "destroy"
+
 func (b *Backend) Destroy(ctx context.Context, instanceID string) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationDestroy, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.destroyLocked(ctx, instanceID)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.destroyLocked(ctx, instanceID)
 }
 
 func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
@@ -60,19 +61,21 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 	if err := b.detachLinkedPeer(ctx, &metadata); err != nil {
 		return err
 	}
+	runtimeState := metadata.State
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStateDestroying); err != nil {
 		return fmt.Errorf("persist destroying instance state: %w", err)
 	}
+	b.flushGuestVolumesBestEffort(ctx, metadata, runtimeState, operationDestroyVolumes)
 	stopErr := b.killVM(ctx, metadata, b.runningProcess(ctx, metadata))
 	if stopErr != nil && b.processRunning(ctx, metadata) {
 		return fmt.Errorf("stop instance VM before destroy: %w", stopErr)
 	}
 	b.releaseInstanceCompute(metadata)
 	cleanupErr := errors.Join(
-		wrapOptionalError("stop instance VM", stopErr),
-		wrapOptionalError("release instance GPU lease", b.releaseGPUDevices(ctx, &metadata)),
-		wrapOptionalError("release instance network", b.releaseNetwork(ctx, metadata)),
-		wrapOptionalError("detach instance volumes", b.detachVolumeAttachments(ctx, metadata)),
+		resourcecleanup.Wrap("stop instance VM", stopErr),
+		resourcecleanup.Wrap("release instance GPU lease", b.releaseGPUDevices(ctx, &metadata)),
+		resourcecleanup.Wrap("release instance network", b.releaseNetwork(ctx, metadata)),
+		resourcecleanup.Wrap("detach instance volumes", b.detachVolumeAttachments(ctx, metadata)),
 	)
 	if cleanupErr != nil {
 		return cleanupErr
@@ -89,14 +92,12 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 }
 
 func (b *Backend) Start(ctx context.Context, instanceID string, request types.StartOptions) error {
-	return runLifecycleAction(b, instanceID, lifecycle.OperationStart, func() error {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.startExplicitLocked(ctx, instanceID, request)
-	})
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	return b.startExplicitLocked(ctx, instanceID, request)
 }
 
 func (b *Backend) startExplicitLocked(ctx context.Context, instanceID string, request types.StartOptions) error {
@@ -291,6 +292,6 @@ func (b *Backend) persistFailedStart(ctx context.Context, transaction *lifecycle
 	metadata.PID = 0
 	return errors.Join(
 		rollbackErr,
-		wrapOptionalError("persist failed instance start", b.persistRuntimeState(metadata, types.RuntimeStateError)),
+		resourcecleanup.Wrap("persist failed instance start", b.persistRuntimeState(metadata, types.RuntimeStateError)),
 	)
 }

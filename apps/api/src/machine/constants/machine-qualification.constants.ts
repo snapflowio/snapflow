@@ -60,7 +60,14 @@ export const MACHINE_QUALIFICATION_REASON = {
 	WRONG_ENVIRONMENT: 'environment_changed',
 	SIGNATURE_INVALID: 'signature_invalid',
 	CHECK_FAILED: 'functional_check_failed',
+	WORK_INCONSISTENT: 'work_evidence_inconsistent',
 } as const;
+
+export const MACHINE_QUALIFICATION_WORK_METRICS: ReadonlyMap<string, string> =
+	new Map([
+		[MACHINE_QUALIFICATION_CHECK.CPU_BOUNDED_WORK, 'cpuIterations'],
+		[MACHINE_QUALIFICATION_CHECK.STORAGE_IO, 'diskSampleBytes'],
+	]);
 
 export const MACHINE_QUALIFICATION_LIMITS = {
 	NONCE_BYTES: 32,

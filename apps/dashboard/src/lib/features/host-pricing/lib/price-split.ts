@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { platformFeeOn } from '@snapflow/contracts';
 import {
 	computeHourMicroUsd,
 	customerPriceMicroUsd,
@@ -26,10 +27,11 @@ export function priceSplit(
 	markupBasisPoints: number
 ): PriceSplit {
 	const renterPays = customerPriceMicroUsd(hostHourMicroUsd, markupBasisPoints);
+	const fee = platformFeeOn(renterPays, markupBasisPoints);
 	return {
 		renterPaysMicroUsd: renterPays.toString(),
-		feeMicroUsd: (renterPays - hostHourMicroUsd).toString(),
-		youGetMicroUsd: hostHourMicroUsd.toString(),
+		feeMicroUsd: fee.toString(),
+		youGetMicroUsd: (renterPays - fee).toString(),
 	};
 }
 

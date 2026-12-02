@@ -29,6 +29,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/klauspost/compress/zstd"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -142,7 +143,7 @@ func writeDiskLayer(layer gcr.Layer, descriptor diskDescriptor, diskPath string)
 		return 0, fmt.Errorf("download filesystem layer: %w", err)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, wrapCloseError("close filesystem layer", compressed.Close()))
+		resultErr = errors.Join(resultErr, resourcecleanup.Wrap("close filesystem layer", compressed.Close()))
 	}()
 	decoder, err := zstd.NewReader(compressed, zstd.WithDecoderConcurrency(1))
 	if err != nil {
@@ -154,7 +155,7 @@ func writeDiskLayer(layer gcr.Layer, descriptor diskDescriptor, diskPath string)
 		return 0, fmt.Errorf("create filesystem: %w", err)
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, wrapCloseError("close filesystem", target.Close()))
+		resultErr = errors.Join(resultErr, resourcecleanup.Wrap("close filesystem", target.Close()))
 	}()
 	hash := sha256.New()
 	written, err = io.Copy(io.MultiWriter(target, hash), io.LimitReader(decoder, descriptor.diskSize+1))

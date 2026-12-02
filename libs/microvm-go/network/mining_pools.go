@@ -42,7 +42,7 @@ func miningPoolHosts() []string {
 }
 
 func isMiningPoolDomain(name string) bool {
-	name = strings.ToLower(strings.TrimSuffix(name, "."))
+	name = canonicalDomain(name)
 	for _, domain := range miningPoolDomains() {
 		if name == domain || strings.HasSuffix(name, "."+domain) {
 			return true

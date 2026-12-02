@@ -22,14 +22,13 @@ import { CopyToClipboard } from './copy-to-clipboard.svelte.ts';
 
 interface SecretRevealProps {
 	value?: string;
-	redacted?: boolean;
 	onCopied?: () => void;
 }
 
-let { value, redacted = false, onCopied }: SecretRevealProps = $props();
+let { value, onCopied }: SecretRevealProps = $props();
 
 const clipboard = new CopyToClipboard();
-const hidden = $derived(redacted || !value);
+const hidden = $derived(!value);
 </script>
 
 <div class="flex flex-col gap-2">

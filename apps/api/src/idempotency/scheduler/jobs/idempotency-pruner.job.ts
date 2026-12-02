@@ -20,7 +20,6 @@ export class IdempotencyPrunerJob {
 
 	@ScheduledJob(CronExpression.EVERY_HOUR, {
 		name: 'prune-expired-idempotency-records',
-		waitForCompletion: true,
 	})
 	prune(): Promise<void> {
 		return this.idempotencyPrunerService.prune();

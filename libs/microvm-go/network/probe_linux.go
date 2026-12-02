@@ -36,7 +36,7 @@ const (
 	firstProbeInstance        = probeInstancePrefix + "00000000000a"
 	secondProbeInstance       = probeInstancePrefix + "00000000000b"
 	probeGuestNamespacePrefix = "sfprobe-"
-	probeInternetTarget       = "1.1.1.1:443"
+	probeInternetTarget       = "1.1.1.1:80"
 	probeDialTimeout          = 3 * time.Second
 )
 
@@ -47,7 +47,6 @@ func ProbeIsolation(ctx context.Context, config Config, public []netip.Addr) (ou
 	if err := removeProbeLeftovers(); err != nil {
 		return nil, err
 	}
-	config.Enabled = true
 	manager := NewManager(config)
 	cleanup := cleanupStack{netrules.RemoveHost}
 	defer func() { err = errors.Join(err, cleanup.run()) }()

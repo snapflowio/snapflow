@@ -20,7 +20,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"runtime"
 	"slices"
 
 	"github.com/snapflowio/microvm-go/guest"
@@ -28,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/layout"
 	"github.com/snapflowio/microvm-go/types"
@@ -68,8 +66,7 @@ func (environment templateEnvironment) apply(key *template.Key, guestConfigDiges
 
 func (b *Backend) templateEligible(request types.CreateRequest, selectedHypervisor hypervisor.Hypervisor) bool {
 	profile := hypervisor.InstanceProfileForLabels(request.Labels)
-	return runtime.GOOS == "linux" &&
-		selectedHypervisor == hypervisor.HypervisorFirecracker &&
+	return selectedHypervisor == hypervisor.HypervisorFirecracker &&
 		request.InitialState != types.InitialStateStopped &&
 		b.templates.Eligible() &&
 		request.GPUQuota == 0 &&
@@ -83,9 +80,7 @@ func (b *Backend) resolveTemplateKey(ctx context.Context, request types.CreateRe
 	if err := host.FirecrackerSnapshotCompatibility(b.paths.DataDir()); err != nil {
 		return template.Key{}, imagecache.ImageRecord{}, err
 	}
-	record, err := runLifecycleOperation(b, request.ID, "", lifecycle.OperationImageResolution, func() (imagecache.ImageRecord, error) {
-		return b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
-	})
+	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
 		return template.Key{}, imagecache.ImageRecord{}, fmt.Errorf("resolve template image: %w", err)
 	}

@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-TimeoutStartSec=1h
+TimeoutStartSec=90min
 UMask=0077
 ExecStart=/usr/local/bin/snapflow update --profile production --scheduled
 NoNewPrivileges=yes

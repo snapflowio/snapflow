@@ -59,9 +59,5 @@ func platformStore(database *Database, stateDirectory string) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open machine key vault: %w", err)
 	}
-	store, err := NewStore(StoreConfig{Database: database, Vault: vault})
-	if err != nil {
-		return nil, fmt.Errorf("initialize machine identity: %w", err)
-	}
-	return store, nil
+	return NewStore(StoreConfig{Database: database, Vault: vault}), nil
 }

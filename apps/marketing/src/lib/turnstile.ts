@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { TURNSTILE_SCRIPT_URL } from '@/constants/abuse';
+import {
+	TURNSTILE_SCRIPT_LOAD_ERROR,
+	TURNSTILE_SCRIPT_URL,
+} from '@snapflow/contracts/turnstile';
 
 let turnstileScript: Promise<void> | null = null;
 
@@ -22,7 +25,7 @@ export function loadTurnstile(): Promise<void> {
 			() => {
 				script.remove();
 				turnstileScript = null;
-				reject(new Error('The Cloudflare Turnstile script failed to load'));
+				reject(new Error(TURNSTILE_SCRIPT_LOAD_ERROR));
 			},
 			{ once: true }
 		);

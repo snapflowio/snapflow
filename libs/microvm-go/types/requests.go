@@ -17,16 +17,18 @@ package types
 import (
 	"time"
 
+	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/healthcheck"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 )
 
 type Registry struct {
 	URL      string  `json:"url" validate:"required"`
-	Project  *string `json:"project" validate:"optional"`
+	Project  *string `json:"project"`
 	Username string  `json:"username" validate:"required"`
 	Password string  `json:"password" validate:"required"`
+
+	Authenticator authn.Authenticator `json:"-"`
 }
 
 type (
@@ -36,12 +38,13 @@ type (
 
 const (
 	ImagePullIfNotPresent ImagePullPolicy = "IfNotPresent"
-	ImagePullAlways       ImagePullPolicy = "Always"
 	ImagePullNever        ImagePullPolicy = "Never"
 
 	InitialStateRunning InitialState = "running"
 	InitialStateStopped InitialState = "stopped"
 )
+
+const StaleAssignmentErrorCode = "MICROVM_ASSIGNMENT_GENERATION_STALE"
 
 type RuntimeArtifactIdentity struct {
 	InstanceID              string `json:"instanceId" validate:"required,uuid"`
@@ -63,7 +66,6 @@ type CreateRequest struct {
 	OSUser                  string                    `json:"osUser" validate:"required"`
 	CPUQuota                int64                     `json:"cpuQuota" validate:"min=1"`
 	GPUQuota                int64                     `json:"gpuQuota" validate:"min=0"`
-	GPUType                 string                    `json:"gpuType,omitempty"`
 	MemoryQuota             int64                     `json:"memoryQuota" validate:"min=1"`
 	StorageQuota            int64                     `json:"storageQuota" validate:"min=1"`
 	Env                     map[string]string         `json:"env,omitempty"`
@@ -82,7 +84,6 @@ type CreateRequest struct {
 	Entrypoint              []string                  `json:"entrypoint,omitempty"`
 	ManagedWorkload         bool                      `json:"managedWorkload,omitempty"`
 	Volumes                 []VolumeAttachment        `json:"volumes,omitempty"`
-	HealthCheck             *healthcheck.Policy       `json:"healthCheck,omitempty"`
 	RestartPolicy           *restartpolicy.Policy     `json:"restartPolicy,omitempty"`
 	Capabilities            []guest.SandboxCapability `json:"capabilities"`
 	DirectIO                bool                      `json:"directIo,omitempty"`
@@ -138,12 +139,9 @@ const (
 )
 
 type ExportImageRequest struct {
-	Source     ExportImageSource `json:"source,omitempty"`
-	Reference  string            `json:"reference,omitempty"`
-	Repository string            `json:"repository,omitempty"`
-	NamePrefix string            `json:"namePrefix,omitempty"`
-	Tag        string            `json:"tag,omitempty"`
-	Registry   *Registry         `json:"registry" validate:"required"`
+	Source    ExportImageSource `json:"source,omitempty"`
+	Reference string            `json:"reference,omitempty"`
+	Registry  *Registry         `json:"registry" validate:"required"`
 }
 
 type ForkRequest struct {
@@ -163,16 +161,14 @@ type NetworkSettings struct {
 }
 
 type RuntimeInfo struct {
-	State              RuntimeState          `json:"state"`
-	CPUVCPUs           int64                 `json:"cpuVcpus"`
-	MemoryGiB          int64                 `json:"memoryGiB"`
-	StorageGiB         int64                 `json:"storageGiB"`
-	HealthCheck        *healthcheck.Policy   `json:"healthCheck,omitempty"`
-	HealthCheckRuntime *healthcheck.Runtime  `json:"healthCheckRuntime,omitempty"`
-	RestartPolicy      *restartpolicy.Policy `json:"restartPolicy,omitempty"`
-	RestartStatus      restartpolicy.Status  `json:"restartStatus"`
-	ExitCode           *int                  `json:"exitCode,omitempty"`
-	ExitMessage        string                `json:"exitMessage,omitempty"`
+	State         RuntimeState          `json:"state"`
+	CPUVCPUs      int64                 `json:"cpuVcpus"`
+	MemoryGiB     int64                 `json:"memoryGiB"`
+	StorageGiB    int64                 `json:"storageGiB"`
+	RestartPolicy *restartpolicy.Policy `json:"restartPolicy,omitempty"`
+	RestartStatus restartpolicy.Status  `json:"restartStatus"`
+	ExitCode      *int                  `json:"exitCode,omitempty"`
+	ExitMessage   string                `json:"exitMessage,omitempty"`
 }
 
 type PreparedPlatformBundle struct {

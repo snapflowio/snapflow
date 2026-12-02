@@ -44,7 +44,7 @@ func CloneRepository(c *echo.Context) error {
 		options.CommitSHA = *req.CommitID
 	}
 	gitService := git.Service{WorkDir: req.Path}
-	if err := gitService.Clone(options); err != nil {
+	if err := gitService.Clone(c.Request().Context(), options); err != nil {
 		return classifyGitError(err)
 	}
 

@@ -26,7 +26,7 @@ import (
 	"runtime"
 	"strconv"
 
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -113,8 +113,8 @@ func openNamespace(name string, owner int) (netns.NsHandle, error) {
 	case !errors.Is(err, os.ErrNotExist):
 		return netns.None(), fmt.Errorf("open network namespace %s: %w", name, err)
 	}
-	if err := os.Remove(NamespacePath(name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return netns.None(), fmt.Errorf("remove stale network namespace pin %s: %w", name, err)
+	if err := resourcecleanup.Remove(NamespacePath(name), "stale network namespace pin "+name); err != nil {
+		return netns.None(), err
 	}
 	if owner > 0 {
 		return pinNamespace(name, owner)
@@ -158,7 +158,10 @@ func pinNamespace(name string, owner int) (netns.NsHandle, error) {
 	}
 	ns, err := netns.GetFromPath(path)
 	if err != nil {
-		return netns.None(), fmt.Errorf("open adopted network namespace %s: %w", name, err)
+		return netns.None(), errors.Join(
+			fmt.Errorf("open adopted network namespace %s: %w", name, err),
+			deleteNamespace(name),
+		)
 	}
 	return ns, nil
 }
@@ -168,13 +171,10 @@ func deleteNamespace(name string) error {
 	if err := unix.Unmount(path, unix.MNT_DETACH); err != nil && !errors.Is(err, unix.EINVAL) && !errors.Is(err, unix.ENOENT) {
 		return fmt.Errorf("delete network namespace %s: %w", name, err)
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("delete network namespace %s: %w", name, err)
-	}
-	return nil
+	return resourcecleanup.Remove(path, "network namespace pin "+name)
 }
 
-func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) error {
+func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) error {
 	hostAddress, err := pointToPoint(allocation.TransitHost, transitPairBits)
 	if err != nil {
 		return err
@@ -217,7 +217,7 @@ func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) 
 		return fmt.Errorf("route sandbox traffic to the host: %w", err)
 	}
 	return inNamespace(ns, func() error {
-		if err := createTAP(instanceID); err != nil {
+		if err := createTAP(owner); err != nil {
 			return err
 		}
 		if err := configureLink(nil, TAPName, gatewayAddress); err != nil {
@@ -227,19 +227,31 @@ func wireNamespace(ns netns.NsHandle, instanceID string, allocation Allocation) 
 	})
 }
 
-func createTAP(instanceID string) error {
+type tapOwner struct {
+	uid uint32
+	gid uint32
+}
+
+func (m *Manager) tapOwner(instanceID string) (tapOwner, error) {
+	if m.config.TAPOwner == nil {
+		return tapOwner{}, nil
+	}
+	uid, gid, err := m.config.TAPOwner(instanceID)
+	if err != nil {
+		return tapOwner{}, fmt.Errorf("resolve TAP owner: %w", err)
+	}
+	return tapOwner{uid: uid, gid: gid}, nil
+}
+
+func createTAP(owner tapOwner) error {
 	if _, err := netlink.LinkByName(TAPName); err == nil {
 		return nil
-	}
-	owner, group, err := jailidentity.ForInstance(instanceID)
-	if err != nil {
-		return fmt.Errorf("resolve TAP owner: %w", err)
 	}
 	tap := &netlink.Tuntap{
 		LinkAttrs: netlink.LinkAttrs{Name: TAPName},
 		Mode:      netlink.TUNTAP_MODE_TAP,
-		Owner:     owner,
-		Group:     group,
+		Owner:     owner.uid,
+		Group:     owner.gid,
 	}
 	if err := netlink.LinkAdd(tap); err != nil {
 		return fmt.Errorf("create guest TAP: %w", err)

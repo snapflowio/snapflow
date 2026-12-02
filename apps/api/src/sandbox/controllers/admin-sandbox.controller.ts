@@ -8,7 +8,14 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import {
+	Controller,
+	HttpCode,
+	HttpStatus,
+	Param,
+	ParseUUIDPipe,
+	Post,
+} from '@nestjs/common';
 import {
 	ApiBearerAuth,
 	ApiOperation,
@@ -65,7 +72,7 @@ export class AdminSandboxController {
 		targetIdFromResult: (result: SandboxDto) => result?.id,
 	})
 	async recoverSandbox(
-		@Param('sandboxId') sandboxId: string
+		@Param('sandboxId', ParseUUIDPipe) sandboxId: string
 	): Promise<SandboxDto> {
 		const sandbox = await this.entityManager.findOne(
 			Sandbox,

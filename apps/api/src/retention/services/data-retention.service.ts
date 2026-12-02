@@ -31,6 +31,7 @@ import { RealtimeOutboxEvent } from '../../notification/entities/realtime-outbox
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SshAccess } from '../../sandbox/entities/ssh-access.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import { SecretDeliveryEvent } from '../../secrets/entities/secret-delivery-event.entity';
 import { DATA_RETENTION } from '../constants/data-retention.constants';
 
 type RetentionTarget = Pick<
@@ -114,9 +115,15 @@ const RETENTION_TARGETS: readonly RetentionTarget[] = [
 		bindings: [UNMET_DEMAND.RETENTION_DAYS],
 	},
 	{
+		label: 'secret delivery events',
+		entity: SecretDeliveryEvent,
+		where: olderThanDays('target."createdAt"'),
+		bindings: [RETENTION_POLICY.billingEvidenceDays],
+	},
+	{
 		label: 'expired SSH access',
 		entity: SshAccess,
-		where: 'target."expiresAt" < LOCALTIMESTAMP',
+		where: 'target."expiresAt" < now()',
 		bindings: [],
 	},
 ];

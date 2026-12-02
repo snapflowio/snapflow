@@ -11,7 +11,6 @@ export const AUDIT_ACTOR_TYPE = {
 	HUMAN: 'human',
 	MACHINE: 'machine',
 	EDGE: 'edge',
-	HEALTH_CHECK: 'health_check',
 	SYSTEM: 'system',
 } as const;
 export type AuditActorType =
@@ -22,7 +21,6 @@ export const AUDIT_CREDENTIAL_TYPE = {
 	API_KEY: 'api_key',
 	MACHINE_DPOP: 'machine_dpop',
 	EDGE_SESSION: 'edge_session',
-	HEALTH_KEY: 'health_key',
 	SYSTEM: 'system',
 } as const;
 export type AuditCredentialType =

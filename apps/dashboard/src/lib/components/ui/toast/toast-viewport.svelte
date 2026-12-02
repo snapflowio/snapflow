@@ -7,55 +7,31 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 
+<script lang="ts" module>
+const TOAST_CLASSES = {
+	toast:
+		'pointer-events-auto overflow-hidden rounded-xl border border-border bg-surface-1 shadow-(--shadow-overlay)',
+};
+</script>
+
 <script lang="ts">
-import { Portal } from 'bits-ui';
-import { prefersReducedMotion } from 'svelte/motion';
+import { Toaster } from 'svelte-sonner';
 import { onNavigate } from '$app/navigation';
-import ToastItem from './toast-item.svelte';
-import { TOAST_WIDTH, VIEWPORT_INSET_PX } from './toast-stack.ts';
+import { STACK_LIMIT, TOAST_GAP_PX, VIEWPORT_INSET_PX } from './toast-model.ts';
 import { toasts } from './toasts.svelte.ts';
 
 onNavigate(({ from, to }) => {
 	if (from?.url.pathname !== to?.url.pathname) toasts.leaveRoute();
 });
-
-function collapseOnBlur(
-	event: FocusEvent & { currentTarget: EventTarget & HTMLOListElement }
-): void {
-	const next = event.relatedTarget;
-	if (!(next instanceof Node && event.currentTarget.contains(next))) {
-		toasts.expanded = false;
-	}
-}
 </script>
 
-<Portal>
-	<ol
-		aria-live="polite"
-		aria-label="Notifications"
-		data-native-surface-overlay=""
-		data-toast-viewport=""
-		onmouseenter={() => (toasts.expanded = true)}
-		onmouseleave={() => (toasts.expanded = false)}
-		onfocuscapture={() => (toasts.expanded = true)}
-		onblurcapture={collapseOnBlur}
-		class={[
-			'fixed z-(--z-toast) m-0 list-none p-0',
-			toasts.items.length === 0 && 'pointer-events-none',
-		]}
-		style:right={`${VIEWPORT_INSET_PX}px`}
-		style:bottom={`max(${VIEWPORT_INSET_PX}px, env(safe-area-inset-bottom))`}
-		style:width={TOAST_WIDTH}
-		style:height={`${toasts.stack.containerHeight}px`}
-	>
-		{#each toasts.stack.layout as entry (entry.toast.id)}
-			<ToastItem
-				toast={entry.toast}
-				geometry={entry.geometry}
-				reduceMotion={prefersReducedMotion.current}
-				onDismiss={toasts.dismiss}
-				onMeasure={toasts.measure}
-			/>
-		{/each}
-	</ol>
-</Portal>
+<Toaster
+	position="bottom-right"
+	visibleToasts={STACK_LIMIT}
+	gap={TOAST_GAP_PX}
+	offset={VIEWPORT_INSET_PX}
+	pauseWhenPageIsHidden
+	containerAriaLabel="Notifications"
+	style="z-index: var(--z-toast)"
+	toastOptions={{ unstyled: true, classes: TOAST_CLASSES }}
+/>

@@ -25,6 +25,9 @@ linters:
     - revive
     - staticcheck
   settings:
+    errcheck:
+      check-blank: true
+      check-type-assertions: true
     staticcheck:
       checks:
         - all
@@ -427,16 +430,27 @@ linters:
           list-mode: lax
           files:
             - "**/apps/snapshot-manager/internal/buildcache/**"
+          allow:
+            - "github.com/snapflowio/snapshot-manager/internal/registrystore$"
           deny:
             - pkg: "github.com/snapflowio/snapshot-manager/internal"
-              desc: "build cache retention imports nothing internal"
+              desc: "build cache retention imports only the registry store"
         snapshot-manager-garbage:
           list-mode: lax
           files:
             - "**/apps/snapshot-manager/internal/garbage/**"
+          allow:
+            - "github.com/snapflowio/snapshot-manager/internal/registrystore$"
           deny:
             - pkg: "github.com/snapflowio/snapshot-manager/internal"
-              desc: "registry garbage collection imports nothing internal"
+              desc: "registry garbage collection imports only the registry store"
+        snapshot-manager-registrystore:
+          list-mode: lax
+          files:
+            - "**/apps/snapshot-manager/internal/registrystore/**"
+          deny:
+            - pkg: "github.com/snapflowio/snapshot-manager/internal"
+              desc: "the registry store layout imports nothing internal"
         snapshot-manager-registry:
           list-mode: lax
           files:
@@ -490,8 +504,6 @@ linters:
             - pkg: "github.com/snapflowio/guest/internal/toolbox/git"
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/lsp"
-              desc: "toolbox handler packages must not depend on each other"
-            - pkg: "github.com/snapflowio/guest/internal/toolbox/port"
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/proxy"
               desc: "toolbox handler packages must not depend on each other"
@@ -554,6 +566,8 @@ linters:
           list-mode: lax
           files:
             - "**/libs/computer-use/**"
+          allow:
+            - "github.com/snapflowio/microvm-go/guest$"
           deny:
             - *lib-microvm
             - *lib-tunnel
@@ -566,7 +580,6 @@ linters:
             - "**/libs/microvm-go/types/**"
             - "**/libs/microvm-go/guest/**"
             - "**/libs/microvm-go/restartpolicy/**"
-            - "**/libs/microvm-go/healthcheck/**"
           deny:
             - &microvm-root
               pkg: "github.com/snapflowio/microvm-go$"

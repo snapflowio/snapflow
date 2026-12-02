@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { isIP } from 'node:net';
 import type { BetterAuthOptions } from 'better-auth';
 import {
 	type Address,
@@ -31,14 +30,7 @@ const ROOT_PATHS: ReadonlySet<string> = new Set(['', '/']);
 const RESEND_API_KEY_PREFIX = 're_';
 const MAILBOX_PATTERN = /^(?:[^<>]+<(?<address>[^<>\s]+)>|(?<bare>[^<>\s]+))$/;
 const LIST_SEPARATOR = ',';
-const IPV4_PREFIX_BITS = 32;
-const IPV6_PREFIX_BITS = 128;
-const IP_VERSION_4 = 4;
-const IP_VERSION_6 = 6;
-const IP_PREFIX_BITS: ReadonlyMap<number, number> = new Map([
-	[IP_VERSION_4, IPV4_PREFIX_BITS],
-	[IP_VERSION_6, IPV6_PREFIX_BITS],
-]);
+const PROXY_HOP_SEPARATOR = ';';
 const MAXIMUM_PORT = 65_535;
 const PRIVATE_KEY_BYTES = 32;
 const MINIMUM_SECRET_LENGTH = 32;
@@ -133,6 +125,8 @@ export const privateKeyText = () =>
 
 export const portText = () =>
 	integerText({ minimum: 1, maximum: MAXIMUM_PORT });
+
+export const ipAddressText = () => z.union([z.ipv4(), z.ipv6()]);
 
 export const positiveIntegerText = () => integerText({ minimum: 1 });
 
@@ -231,18 +225,27 @@ export const cidrListText = () =>
 		return entries;
 	});
 
-function isCidrEntry(entry: string): boolean {
-	const [ip, prefix, ...extra] = entry.split('/');
-	const maximum = IP_PREFIX_BITS.get(isIP(ip));
-	if (maximum === undefined || extra.length > 0) return false;
-	if (prefix === undefined) return true;
-	const bits = Number(prefix);
-	return (
-		Number.isInteger(bits) &&
-		String(bits) === prefix &&
-		bits >= 0 &&
-		bits <= maximum
+export const proxyHopsText = () =>
+	parsed((value) =>
+		value
+			.split(PROXY_HOP_SEPARATOR)
+			.map((hop) => hop.trim())
+			.filter(Boolean)
+			.map((hop) => {
+				const entries = listEntries(hop);
+				if (entries.length === 0 || !entries.every(isCidrEntry)) {
+					throw new Error(
+						'must list proxy hops nearest first, separated by ";", each a comma-separated list of IP addresses or CIDR ranges'
+					);
+				}
+				return entries;
+			})
 	);
+
+const IP_OR_CIDR = z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
+
+function isCidrEntry(entry: string): boolean {
+	return IP_OR_CIDR.safeParse(entry).success;
 }
 
 export const betterAuthSecretsText = () =>

@@ -30,6 +30,7 @@ type Error struct {
 	Operation  string
 	StatusCode int
 	Detail     string
+	Code       string
 	Cause      error
 }
 
@@ -60,16 +61,12 @@ func (err *Error) Permanent() bool {
 
 func RetryableStatus(statusCode int) bool {
 	switch statusCode {
-	case http.StatusRequestTimeout,
-		http.StatusTooEarly,
-		http.StatusTooManyRequests,
-		http.StatusInternalServerError,
-		http.StatusBadGateway,
-		http.StatusServiceUnavailable,
-		http.StatusGatewayTimeout:
+	case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests:
 		return true
+	case http.StatusNotImplemented, http.StatusHTTPVersionNotSupported:
+		return false
 	}
-	return false
+	return statusCode >= http.StatusInternalServerError
 }
 
 func CheckResponse(operation string, result Result, cause error) error {
@@ -80,10 +77,12 @@ func CheckResponse(operation string, result Result, cause error) error {
 	if statusCode >= http.StatusOK && statusCode < http.StatusMultipleChoices {
 		return nil
 	}
+	parsed := parseFailure(result.GetBody())
 	return &Error{
 		Operation:  operation,
 		StatusCode: statusCode,
-		Detail:     detail(result.GetBody()),
+		Detail:     parsed.detail,
+		Code:       parsed.code,
 		Cause:      errors.New(http.StatusText(statusCode)),
 	}
 }
@@ -120,4 +119,9 @@ func StatusOf(err error) (int, bool) {
 func HasStatus(err error, statusCode int) bool {
 	actual, found := StatusOf(err)
 	return found && actual == statusCode
+}
+
+func HasCode(err error, code string) bool {
+	var candidate *Error
+	return errors.As(err, &candidate) && candidate.Code != "" && candidate.Code == code
 }

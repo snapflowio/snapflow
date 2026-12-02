@@ -104,3 +104,13 @@ func CallWith[Request, Response any](l *LazyComputerUse, operation func(plugin.C
 		return operation(impl, request)
 	}
 }
+
+func RunWith[Request any](l *LazyComputerUse, operation func(plugin.ComputerUse, *Request) error) func(*Request) error {
+	return func(request *Request) error {
+		impl, err := l.Current()
+		if err != nil {
+			return err
+		}
+		return operation(impl, request)
+	}
+}

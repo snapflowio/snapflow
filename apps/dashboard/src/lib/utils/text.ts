@@ -29,3 +29,12 @@ export function pluralize(
 ): string {
 	return `${count} ${count === 1 ? singular : plural}`;
 }
+
+export function matchesSearch(
+	query: string,
+	values: readonly (string | null | undefined)[]
+): boolean {
+	const normalized = query.trim().toLowerCase();
+	if (!normalized) return true;
+	return values.some((value) => value?.toLowerCase().includes(normalized));
+}

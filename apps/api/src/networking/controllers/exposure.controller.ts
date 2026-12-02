@@ -32,11 +32,10 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { OrganizationAccessService } from '../../auth/services/organization-access.service';
+import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
-import { AccessDeniedException } from '../../common/exceptions/access-denied.exception';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import {
@@ -62,10 +61,6 @@ import { ExposureService } from '../services/exposure/exposure.service';
 import { ExposureProvisioningService } from '../services/exposure/exposure-provisioning.service';
 import { ProtectedAccessGrantService } from '../services/protected-access/protected-access-grant.service';
 import { SystemExposureLeaseService } from '../services/system-exposure/system-exposure-lease.service';
-import {
-	SANDBOX_WRITE_PERMISSION,
-	systemExposureRequiresSandboxWrite,
-} from '../utils/exposure/system-exposure-access-policy.util';
 
 @Controller('sandbox/:sandboxId/exposures')
 @ApiTags(OpenApiTag.EXPOSURES)
@@ -76,8 +71,7 @@ export class ExposureController {
 		private readonly exposureProvisioning: ExposureProvisioningService,
 		private readonly protectedAccessGrants: ProtectedAccessGrantService,
 		private readonly systemExposureLeases: SystemExposureLeaseService,
-		private readonly idempotency: ApiIdempotentRequestService,
-		private readonly organizationAccess: OrganizationAccessService
+		private readonly idempotency: ApiIdempotentRequestService
 	) {}
 
 	@Post('preview/:port')
@@ -130,7 +124,6 @@ export class ExposureController {
 		@Body() input: RequestSystemExposureDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<ExposureDto> {
-		await this.assertSystemExposureAccess(authContext, service);
 		const result = await this.idempotency.execute(
 			{
 				key,
@@ -162,6 +155,7 @@ export class ExposureController {
 	}
 
 	@Post(':exposureId/access-grants')
+	@ForbidImpersonation()
 	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
 	@ApiOperation({
 		summary: 'Issue a short-lived single-use protected exposure grant',
@@ -192,8 +186,7 @@ export class ExposureController {
 					authContext,
 					sandboxId,
 					exposureId,
-					input,
-					await this.canWriteSandboxes(authContext)
+					input
 				),
 				status: HttpStatus.CREATED,
 				sensitive: true,
@@ -204,28 +197,6 @@ export class ExposureController {
 			response.setHeader(CustomHeaders.IDEMPOTENCY_REPLAYED.name, 'true');
 		}
 		return result.body;
-	}
-
-	private async assertSystemExposureAccess(
-		authContext: OrganizationAuthContext,
-		service: SystemExposureService
-	): Promise<void> {
-		if (
-			systemExposureRequiresSandboxWrite(service) &&
-			!(await this.canWriteSandboxes(authContext))
-		) {
-			throw new AccessDeniedException();
-		}
-	}
-
-	private async canWriteSandboxes(
-		authContext: OrganizationAuthContext
-	): Promise<boolean> {
-		const granted = await this.organizationAccess.grantedToContext(
-			authContext,
-			[SANDBOX_WRITE_PERMISSION]
-		);
-		return granted.length > 0;
 	}
 
 	@Delete(':exposureId/access-grants/:token')

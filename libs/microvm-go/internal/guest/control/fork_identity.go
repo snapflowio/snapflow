@@ -103,9 +103,6 @@ func (s *Server) applyRestoredIdentity(ctx context.Context, request RestoredIden
 	if err := syncGuestClock(time.Unix(0, request.HostUnixNano)); err != nil {
 		return err
 	}
-	if err := s.sessions.ResetSessions(); err != nil {
-		return fmt.Errorf("reset instance process sessions: %w", err)
-	}
 	nextIdentity := guest.Identity{InstanceID: request.InstanceID}
 	if err := callComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, nextIdentity); err != nil {
 		rollbackErr := callComponentHooks(ctx, previous.ComponentHooks, guest.LifecycleOperationIdentity, guest.Identity{InstanceID: previous.InstanceID})
@@ -137,15 +134,15 @@ func (r RestoredIdentity) Validate() error {
 		return fmt.Errorf("generationId is required")
 	}
 	if len(r.ControlAuthToken) < minimumControlTokenLength {
-		return fmt.Errorf("control authentication token must contain at least 32 characters")
+		return fmt.Errorf("control authentication token must contain at least %d characters", minimumControlTokenLength)
 	}
 	for name, token := range r.GuestServiceTokens {
-		if strings.TrimSpace(name) == "" || len(token) < 32 {
-			return fmt.Errorf("guest service tokens require a name and at least 32 characters")
+		if strings.TrimSpace(name) == "" || len(token) < minimumControlTokenLength {
+			return fmt.Errorf("guest service tokens require a name and at least %d characters", minimumControlTokenLength)
 		}
 	}
-	if strings.TrimSpace(r.Hostname) == "" || len(r.Hostname) > 63 {
-		return fmt.Errorf("hostname must contain between 1 and 63 characters")
+	if strings.TrimSpace(r.Hostname) == "" || len(r.Hostname) > maximumHostnameLength {
+		return fmt.Errorf("hostname must contain between 1 and %d characters", maximumHostnameLength)
 	}
 	if !machineIDPattern.MatchString(r.MachineID) {
 		return fmt.Errorf("machineId must be 32 lowercase hexadecimal characters")

@@ -20,6 +20,7 @@ import {
 	createRequestSnapflowError,
 	createSnapflowError,
 	type SnapflowError,
+	type SnapflowRequestError,
 } from './snapflow-error.js';
 
 const MESSAGE_SEPARATOR = ', ';
@@ -66,7 +67,7 @@ function createResponseSnapflowError(
 export function toSnapflowError(
 	error: unknown,
 	response: Response | undefined
-): SnapflowError {
+): SnapflowRequestError {
 	if (response && !response.ok) {
 		return createResponseSnapflowError(error, response);
 	}

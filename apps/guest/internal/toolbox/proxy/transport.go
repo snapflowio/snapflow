@@ -14,7 +14,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"syscall"
 	"time"
 )
 
@@ -27,12 +26,12 @@ const (
 	dialKeepAlive       = 30 * time.Second
 )
 
-type retryTransport struct {
+type replayableTransport struct {
 	base http.RoundTripper
 }
 
-func newTransport() *retryTransport {
-	return &retryTransport{base: &http.Transport{
+func newTransport() *replayableTransport {
+	return &replayableTransport{base: &http.Transport{
 		MaxIdleConns:        maximumIdleConns,
 		MaxIdleConnsPerHost: maximumIdleConns,
 		TLSHandshakeTimeout: tlsHandshakeTimeout,
@@ -41,22 +40,12 @@ func newTransport() *retryTransport {
 	}}
 }
 
-func (t *retryTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+func (t *replayableTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	attempt, err := replayable(request)
 	if err != nil {
 		return nil, err
 	}
-	response, err := t.base.RoundTrip(attempt)
-	if err == nil || attempt.GetBody == nil || !staleConnection(err) {
-		return response, err
-	}
-	retry := attempt.Clone(attempt.Context())
-	body, rewindErr := attempt.GetBody()
-	if rewindErr != nil {
-		return nil, errors.Join(err, fmt.Errorf("rewind proxied request body: %w", rewindErr))
-	}
-	retry.Body = body
-	return t.base.RoundTrip(retry)
+	return t.base.RoundTrip(attempt)
 }
 
 func replayable(request *http.Request) (*http.Request, error) {
@@ -76,12 +65,4 @@ func replayable(request *http.Request) (*http.Request, error) {
 	attempt.Body = io.NopCloser(bytes.NewReader(data))
 	attempt.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(data)), nil }
 	return attempt, nil
-}
-
-func staleConnection(err error) bool {
-	return errors.Is(err, io.EOF) ||
-		errors.Is(err, io.ErrUnexpectedEOF) ||
-		errors.Is(err, syscall.ECONNRESET) ||
-		errors.Is(err, syscall.EPIPE) ||
-		errors.Is(err, net.ErrClosed)
 }

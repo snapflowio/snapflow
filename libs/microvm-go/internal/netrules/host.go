@@ -27,7 +27,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const hostTableName = "snapflow_host"
+const (
+	hostTableName     = "snapflow_host"
+	hostIPv6TableName = "snapflow_host6"
+)
 
 var ErrInvalidHost = errors.New("invalid host network rules")
 
@@ -43,6 +46,14 @@ type Host struct {
 	HostServices []uint16
 	ResolverPort uint16
 	Uplinks      []string
+	Denied       []netip.Prefix
+}
+
+type hostChains struct {
+	table       *nftables.Table
+	input       *nftables.Chain
+	forward     *nftables.Chain
+	postrouting *nftables.Chain
 }
 
 func ApplyHost(host Host) error {
@@ -53,6 +64,21 @@ func ApplyHost(host Host) error {
 	if err != nil {
 		return err
 	}
+	chains := addHostChains(batch)
+	addHostInputRules(batch, chains, host)
+	addHostForwardRules(batch, chains, host)
+	batch.addRule(rule(chains.table, chains.postrouting,
+		addressMatch(ipv4SourceOffset, host.Transit, expr.CmpOpEq),
+		interfacePrefixCompare(expr.MetaKeyOIFNAME, host.VethPrefix, expr.CmpOpNeq),
+		[]expr.Any{&expr.Masq{}}))
+	addHostIPv6Rules(batch, host.VethPrefix)
+	if err := batch.flush(); err != nil {
+		return fmt.Errorf("commit host network rules: %w", err)
+	}
+	return nil
+}
+
+func addHostChains(batch *rulesetBatch) hostChains {
 	table := batch.addTable(&nftables.Table{Name: hostTableName, Family: nftables.TableFamilyIPv4})
 	acceptPolicy := nftables.ChainPolicyAccept
 	chain := func(name string, chainType nftables.ChainType, hook *nftables.ChainHook, priority *nftables.ChainPriority) *nftables.Chain {
@@ -62,24 +88,34 @@ func ApplyHost(host Host) error {
 		batch.flushChain(created)
 		return created
 	}
-	input := chain(inputChainName, nftables.ChainTypeFilter, nftables.ChainHookInput, nftables.ChainPriorityFilter)
-	forward := chain(forwardChainName, nftables.ChainTypeFilter, nftables.ChainHookForward, nftables.ChainPriorityFilter)
-	postrouting := chain(postroutingChain, nftables.ChainTypeNAT, nftables.ChainHookPostrouting, nftables.ChainPriorityNATSource)
+	return hostChains{
+		table:       table,
+		input:       chain(inputChainName, nftables.ChainTypeFilter, nftables.ChainHookInput, nftables.ChainPriorityFilter),
+		forward:     chain(forwardChainName, nftables.ChainTypeFilter, nftables.ChainHookForward, nftables.ChainPriorityFilter),
+		postrouting: chain(postroutingChain, nftables.ChainTypeNAT, nftables.ChainHookPostrouting, nftables.ChainPriorityNATSource),
+	}
+}
 
+func addHostInputRules(batch *rulesetBatch, chains hostChains, host Host) {
 	fromSandbox := interfacePrefixMatch(expr.MetaKeyIIFNAME, host.VethPrefix)
-	toSandbox := interfacePrefixMatch(expr.MetaKeyOIFNAME, host.VethPrefix)
 	for _, port := range host.HostServices {
-		batch.addRule(rule(table, input, fromSandbox, portMatch(unix.IPPROTO_TCP, singlePort(port)), verdict(accept())))
+		batch.addRule(rule(chains.table, chains.input, fromSandbox, portMatch(unix.IPPROTO_TCP, singlePort(port)), verdict(accept())))
 	}
 	if host.ResolverPort != 0 {
 		notFromSandbox := interfacePrefixCompare(expr.MetaKeyIIFNAME, host.VethPrefix, expr.CmpOpNeq)
 		for _, protocol := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
 			resolver := portMatch(protocol, singlePort(host.ResolverPort))
-			batch.addRule(rule(table, input, fromSandbox, resolver, verdict(accept())))
-			batch.addRule(rule(table, input, notFromSandbox, resolver, verdict(drop())))
+			batch.addRule(rule(chains.table, chains.input, fromSandbox, resolver, verdict(accept())))
+			batch.addRule(rule(chains.table, chains.input, notFromSandbox, resolver, verdict(drop())))
 		}
 	}
-	batch.addRule(rule(table, input, fromSandbox, verdict(drop())))
+	batch.addRule(rule(chains.table, chains.input, fromSandbox, verdict(drop())))
+}
+
+func addHostForwardRules(batch *rulesetBatch, chains hostChains, host Host) {
+	table, forward := chains.table, chains.forward
+	fromSandbox := interfacePrefixMatch(expr.MetaKeyIIFNAME, host.VethPrefix)
+	toSandbox := interfacePrefixMatch(expr.MetaKeyOIFNAME, host.VethPrefix)
 	for _, uplink := range host.Uplinks {
 		batch.addRule(rule(table, forward,
 			interfaceMatch(expr.MetaKeyIIFNAME, uplink, expr.CmpOpEq),
@@ -96,16 +132,34 @@ func ApplyHost(host Host) error {
 	batch.addRule(rule(table, forward, fromSandbox, toSandbox, verdict(drop())))
 	batch.addRule(rule(table, forward, toSandbox, establishedMatch(), verdict(accept())))
 	batch.addRule(rule(table, forward, toSandbox, verdict(drop())))
+	for _, prefix := range host.Denied {
+		if prefix.Addr().Is4() {
+			batch.addRule(rule(table, forward, fromSandbox,
+				addressMatch(ipv4DestinationOffset, prefix, expr.CmpOpEq), verdict(drop())))
+		}
+	}
 	batch.addRule(rule(table, forward, fromSandbox, addressMatch(ipv4SourceOffset, host.Transit, expr.CmpOpEq), verdict(accept())))
 	batch.addRule(rule(table, forward, fromSandbox, verdict(drop())))
-	batch.addRule(rule(table, postrouting,
-		addressMatch(ipv4SourceOffset, host.Transit, expr.CmpOpEq),
-		interfacePrefixCompare(expr.MetaKeyOIFNAME, host.VethPrefix, expr.CmpOpNeq),
-		[]expr.Any{&expr.Masq{}}))
-	if err := batch.flush(); err != nil {
-		return fmt.Errorf("commit host network rules: %w", err)
+}
+
+func addHostIPv6Rules(batch *rulesetBatch, vethPrefix string) {
+	table := batch.addTable(&nftables.Table{Name: hostIPv6TableName, Family: nftables.TableFamilyIPv6})
+	acceptPolicy := nftables.ChainPolicyAccept
+	for _, hook := range []struct {
+		name string
+		hook *nftables.ChainHook
+	}{
+		{name: inputChainName, hook: nftables.ChainHookInput},
+		{name: forwardChainName, hook: nftables.ChainHookForward},
+	} {
+		chain := batch.addChain(&nftables.Chain{
+			Name: hook.name, Table: table, Type: nftables.ChainTypeFilter,
+			Hooknum: hook.hook, Priority: nftables.ChainPriorityFilter, Policy: &acceptPolicy,
+		})
+		batch.flushChain(chain)
+		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyIIFNAME, vethPrefix), verdict(drop())))
+		batch.addRule(rule(table, chain, interfacePrefixMatch(expr.MetaKeyOIFNAME, vethPrefix), verdict(drop())))
 	}
-	return nil
 }
 
 func RemoveHost() error {
@@ -113,15 +167,27 @@ func RemoveHost() error {
 	if err != nil {
 		return err
 	}
-	tables, err := batch.connection.ListTablesOfFamily(nftables.TableFamilyIPv4)
-	if err != nil {
-		return fmt.Errorf("list host network tables: %w", err)
+	removed := false
+	for _, family := range []struct {
+		family nftables.TableFamily
+		name   string
+	}{
+		{family: nftables.TableFamilyIPv4, name: hostTableName},
+		{family: nftables.TableFamilyIPv6, name: hostIPv6TableName},
+	} {
+		tables, err := batch.connection.ListTablesOfFamily(family.family)
+		if err != nil {
+			return fmt.Errorf("list host network tables: %w", err)
+		}
+		index := slices.IndexFunc(tables, func(table *nftables.Table) bool { return table.Name == family.name })
+		if index >= 0 {
+			batch.delTable(tables[index])
+			removed = true
+		}
 	}
-	index := slices.IndexFunc(tables, func(table *nftables.Table) bool { return table.Name == hostTableName })
-	if index < 0 {
+	if !removed {
 		return nil
 	}
-	batch.delTable(tables[index])
 	if err := batch.flush(); err != nil {
 		return fmt.Errorf("remove host network rules: %w", err)
 	}

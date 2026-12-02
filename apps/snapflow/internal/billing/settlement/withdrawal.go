@@ -39,8 +39,11 @@ func relayRequest(
 	fee := terms.fee(len(channels))
 	batch := settlePlan{forced: plan.forced, credited: plan.credited, channels: channels}
 	if net, ok := batch.economic(fee, payoutMinimum); !ok {
-		return apiclient.SettleMachineChannels{}, fmt.Errorf("%w: withdrawable %s, relay fee %s, net %s, minimum %s",
-			errUneconomic, batch.withdrawable(), fee, net, payoutMinimum)
+		if !batch.claimable(payoutMinimum) {
+			return apiclient.SettleMachineChannels{}, fmt.Errorf("%w: available %s, relay fee %s, net %s, claims %s, minimum %s",
+				errUneconomic, batch.withdrawable(), fee, net, batch.earned(), payoutMinimum)
+		}
+		fee = new(big.Int)
 	}
 	withdrawal := escrowhash.HostWithdrawal{
 		Host: host.Address(), Relayer: relayer, RelayFee: fee, Nonce: terms.nonce, Deadline: terms.deadline,

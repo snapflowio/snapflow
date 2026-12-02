@@ -23,9 +23,11 @@ import OrganizationInvitationItem from '#lib/features/organizations/components/m
 import { MembersPage } from '#lib/features/organizations/state/members-page.svelte.ts';
 
 const page = new MembersPage();
+let settingsPage = $state<SettingsPage>();
 </script>
 
 <SettingsPage
+	bind:this={settingsPage}
 	title="Members"
 	search={{
 		value: page.search.value,
@@ -48,7 +50,7 @@ const page = new MembersPage();
 	{:else if page.searching && page.visibleCount === 0}
 		<EmptyState icon={Search} title={`No results for “${page.query}”`}>
 			{#snippet actions()}
-				<Chip variant="secondary" onclick={() => (page.search.value = '')}>
+				<Chip variant="secondary" onclick={() => settingsPage?.clearSearch()}>
 					Clear search
 				</Chip>
 			{/snippet}

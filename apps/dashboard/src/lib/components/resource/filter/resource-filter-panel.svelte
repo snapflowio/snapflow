@@ -23,6 +23,7 @@ export interface ResourceQuickFilterField<TValue extends string = string> {
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
+import { Accordion } from 'bits-ui';
 import { toggleSelection } from '#lib/components/ui/chip/chip-selection.ts';
 import {
 	MENU_HEADING_CLASS,
@@ -38,69 +39,73 @@ interface ResourceFilterPanelProps {
 
 let { children, quickFields = [] }: ResourceFilterPanelProps = $props();
 
-let openField = $state<string | null>(null);
+let openField = $state('');
 </script>
 
 <div
 	class="flex max-h-[70vh] w-full flex-col md:w-64 md:max-w-[calc(100vw-0.75rem)] gap-3 overflow-x-hidden overflow-y-auto p-3 text-[13px]"
 >
 	{#if quickFields.length > 0}
-		<div class="-m-2 flex flex-col">
+		<Accordion.Root
+			type="single"
+			bind:value={openField}
+			class="-m-2 flex flex-col"
+		>
 			{#each quickFields as field (field.id)}
-				{const expanded = $derived(openField === field.id)}
-				<button
-					type="button"
-					aria-expanded={expanded}
-					class={cn(
-						MENU_ROW_BASE_CLASS,
-						MENU_ROW_SIZES.md,
-						'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
-					)}
-					onclick={() => (openField = expanded ? null : field.id)}
-				>
-					<span>{field.label}</span>
-					{#if field.values.length > 0}
-						<span class="ml-auto text-(--text-muted) text-xs tabular-nums"
-							>{field.values.length}</span
+				<Accordion.Item value={field.id}>
+					<Accordion.Header>
+						<Accordion.Trigger
+							class={cn(
+								MENU_ROW_BASE_CLASS,
+								MENU_ROW_SIZES.md,
+								'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+							)}
 						>
-					{/if}
-					<ChevronRight
-						class={cn(
-							'transition-transform duration-(--motion-quick)',
-							field.values.length === 0 && 'ml-auto',
-							expanded && 'rotate-90'
-						)}
-					/>
-				</button>
-				{#if expanded}
-					<fieldset class="m-0 flex flex-col border-0 p-0 pl-2">
-						<legend class="sr-only">{field.label}</legend>
-						{#each field.options as option (option.value)}
-							{const selected = $derived(field.values.includes(option.value))}
-							<button
-								type="button"
-								aria-pressed={selected}
-								disabled={option.disabled}
+							<span>{field.label}</span>
+							{#if field.values.length > 0}
+								<span class="ml-auto text-(--text-muted) text-xs tabular-nums"
+									>{field.values.length}</span
+								>
+							{/if}
+							<ChevronRight
 								class={cn(
-									MENU_ROW_BASE_CLASS,
-									MENU_ROW_SIZES.sm,
-									'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+									'transition-transform duration-(--motion-quick)',
+									field.values.length === 0 && 'ml-auto',
+									openField === field.id && 'rotate-90'
 								)}
-								onclick={() =>
-									field.onChange(toggleSelection(field.values, option.value))}
-							>
-								<span>{option.label}</span>
-								{#if selected}
-									<Check class="ml-auto" />
-								{/if}
-							</button>
-						{:else}
-							<span class={MENU_HEADING_CLASS}>No options</span>
-						{/each}
-					</fieldset>
-				{/if}
+							/>
+						</Accordion.Trigger>
+					</Accordion.Header>
+					<Accordion.Content>
+						<fieldset class="m-0 flex flex-col border-0 p-0 pl-2">
+							<legend class="sr-only">{field.label}</legend>
+							{#each field.options as option (option.value)}
+								{const selected = $derived(field.values.includes(option.value))}
+								<button
+									type="button"
+									aria-pressed={selected}
+									disabled={option.disabled}
+									class={cn(
+										MENU_ROW_BASE_CLASS,
+										MENU_ROW_SIZES.sm,
+										'w-full hover-hover:bg-surface-5 focus-visible:bg-surface-5'
+									)}
+									onclick={() =>
+										field.onChange(toggleSelection(field.values, option.value))}
+								>
+									<span>{option.label}</span>
+									{#if selected}
+										<Check class="ml-auto" />
+									{/if}
+								</button>
+							{:else}
+								<span class={MENU_HEADING_CLASS}>No options</span>
+							{/each}
+						</fieldset>
+					</Accordion.Content>
+				</Accordion.Item>
 			{/each}
-		</div>
+		</Accordion.Root>
 	{/if}
 	{@render children?.()}
 </div>

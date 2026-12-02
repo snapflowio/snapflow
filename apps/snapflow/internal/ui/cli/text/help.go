@@ -40,7 +40,7 @@ configuration error, 77 needs root.`,
 
 func HelpEnroll() Help {
 	return Help{
-		Use:   "enroll [key]",
+		Use:   "enroll",
 		Short: "Enroll this machine with a dashboard enrollment key and start the service",
 		Long: `Enroll prepares this machine and links it to your organization:
 
@@ -48,17 +48,20 @@ func HelpEnroll() Help {
      cgroup v2, systemd, disk space, Landlock, KSM and, with an NVIDIA GPU,
      IOMMU and passthrough drivers; each failure prints its fix
   2. the verified Snapflow release
-  3. enrollment with the key from the dashboard's Add machine page; the
-     machine generates its identity key and its host key, which receives
-     its earnings on chain and never leaves the machine
+  3. enrollment with the key from the dashboard's Add machine page, read
+     from --token-file (a file only its owner can read, or - for standard
+     input) or from SNAPFLOW_ENROLLMENT_TOKEN, never from the command line;
+     the machine generates its identity key and its host key, which
+     receives its earnings on chain and never leaves the machine
   4. the system service, started now and on every boot, with automatic updates
 
 Enroll never prompts and is safe to rerun: an enrolled machine keeps its
 identity and no key is needed. The dashboard then shows the machine's
 progress: connected, benchmarking, awaiting approval and listed; run
 "sudo snapflow status" to see what is still missing.`,
-		Example: `  sudo snapflow enroll <key>
-  sudo SNAPFLOW_ENROLLMENT_TOKEN=<key> snapflow enroll --name rack-04`,
+		Example: `  sudo snapflow enroll --token-file -
+  sudo snapflow enroll --token-file /root/snapflow-enrollment-key --name rack-04
+  sudo --preserve-env=SNAPFLOW_ENROLLMENT_TOKEN snapflow enroll`,
 	}
 }
 

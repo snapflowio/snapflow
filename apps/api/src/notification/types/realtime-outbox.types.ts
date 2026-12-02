@@ -27,10 +27,13 @@ import type {
 	HostNoticeEvents,
 	NoticedMachineState,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import type { AbuseNotice } from '../events/abuse-notice.event';
 import type { CounterNoticeForwardEvent } from '../events/counter-notice-forward.event';
 import type { HostNotice } from '../events/host-notice.event';
+import type { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
+import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 
 interface NoticeOutboxPayload<Topic extends string, Notice> {
 	topic: Topic;
@@ -72,7 +75,7 @@ export interface MachineNoticeCheckOutboxPayload {
 	state: NoticedMachineState;
 }
 
-export interface SandboxMachineUnavailableCheckOutboxPayload {
+interface SandboxMachineUnavailableCheckOutboxPayload {
 	topic: typeof SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK;
 	organizationId: string;
 	machineId: string;
@@ -97,6 +100,16 @@ type MachineCheckFailedOutboxPayload = ObservedOutboxPayload<
 	typeof MachineEvents.CHECK_FAILED,
 	MachineCheckFailedEvent
 >;
+
+type WebhookEndpointDisabledNoticeOutboxPayload = ObservedOutboxPayload<
+	typeof WebhookNoticeEvents.ENDPOINT_DISABLED,
+	WebhookEndpointDisabledNoticeEvent
+>;
+
+type SandboxPriceIncreaseNoticeOutboxPayload = {
+	topic: typeof SandboxNoticeEvents.PRICE_INCREASE;
+	priceIncreaseAt: string;
+} & Omit<SandboxPriceIncreaseNoticeEvent, 'priceIncreaseAt'>;
 
 export type RealtimeOutboxPayload =
 	| {
@@ -134,8 +147,10 @@ export type RealtimeOutboxPayload =
 	| AbuseNoticeOutboxPayload
 	| MachineNoticeCheckOutboxPayload
 	| SandboxMachineUnavailableCheckOutboxPayload
+	| SandboxPriceIncreaseNoticeOutboxPayload
 	| LimitsNoticeOutboxPayload
 	| QuotaTierEvaluationOutboxPayload
 	| ApiKeyBudgetExhaustedOutboxPayload
 	| MachineCheckFailedOutboxPayload
-	| CounterNoticeForwardOutboxPayload;
+	| CounterNoticeForwardOutboxPayload
+	| WebhookEndpointDisabledNoticeOutboxPayload;

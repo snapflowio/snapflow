@@ -7,12 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { SettledEach } from '#lib/api/client/settle-each.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import { goto } from '$app/navigation';
 import { errorActionHref } from './error-catalog.ts';
 import { SnapflowError } from './snapflow-error.ts';
 
-type ToastAction = NonNullable<
+export type ToastAction = NonNullable<
 	NonNullable<Parameters<typeof toast.error>[1]>['action']
 >;
 
@@ -26,11 +27,32 @@ function apiErrorToastAction(error: unknown): ToastAction | undefined {
 	);
 }
 
-export function showApiError(error: unknown, message: string) {
+export function showApiError(
+	error: unknown,
+	message: string,
+	fallbackAction?: ToastAction
+) {
 	const apiError = SnapflowError.fromUnknown(error);
 
 	toast.error(message, {
 		description: apiError.message,
-		action: apiErrorToastAction(apiError),
+		action: apiErrorToastAction(apiError) ?? fallbackAction,
 	});
+}
+
+export function toastSettled<T>(
+	{ failed }: SettledEach<T>,
+	message: string,
+	retry?: ToastAction
+): void {
+	const [firstFailure] = failed;
+	if (!firstFailure) {
+		toast.success(message);
+		return;
+	}
+	showApiError(
+		firstFailure.error,
+		`${message}; ${failed.length} failed`,
+		retry
+	);
 }

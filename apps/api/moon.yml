@@ -75,7 +75,8 @@ tasks:
   serve-production:
     script: >-
       exec env SNAPFLOW_PROCESS_ROLE=all
-      node --env-file-if-exists=apps/api/.env dist/apps/api/main.mjs
+      node --env-file-if-exists=apps/api/.env
+      --import ./dist/apps/api/instrumentation.mjs dist/apps/api/main.mjs
     deps:
       - "build-production"
     preset: "server"
@@ -167,12 +168,3 @@ tasks:
     script: "pnpm exec biome ci apps/api --error-on-warnings"
     options:
       runFromWorkspaceRoot: true
-
-  format:
-    command: "biome"
-    args:
-      - "check"
-      - "."
-      - "--write"
-    options:
-      cache: false

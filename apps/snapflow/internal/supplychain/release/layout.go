@@ -30,7 +30,7 @@ func LoadActive(installationRoot string, requireRootOwnership bool) (VerifiedRel
 	info, err := os.Lstat(current)
 	if errors.Is(err, os.ErrNotExist) {
 		return VerifiedRelease{}, errors.New(
-			"no active Snapflow release is installed; enroll the machine with `sudo snapflow enroll <key>`",
+			"no active Snapflow release is installed; enroll the machine with `sudo snapflow enroll --token-file -`",
 		)
 	}
 	if err != nil {
@@ -45,10 +45,7 @@ func LoadActive(installationRoot string, requireRootOwnership bool) (VerifiedRel
 			return VerifiedRelease{}, err
 		}
 	}
-	release, err := LoadVerified(
-		filepath.Join(root, ReleasesDirectoryName, name),
-		VerifyConfig{RequireRootOwnership: requireRootOwnership},
-	)
+	release, err := LoadVerified(filepath.Join(root, ReleasesDirectoryName, name), requireRootOwnership)
 	if err != nil {
 		return VerifiedRelease{}, err
 	}

@@ -120,8 +120,7 @@ export class MembersPage {
 		this.#permission.can({ audit_logs: ['read'] })
 	);
 	readonly query = $derived(this.search.value.trim());
-	readonly #normalizedQuery = $derived(this.query.toLowerCase());
-	readonly searching = $derived(this.#normalizedQuery.length > 0);
+	readonly searching = $derived(this.query.length > 0);
 	readonly #members = $derived(this.membersQuery.data ?? []);
 	readonly #invitations = $derived(this.invitationsQuery.data ?? []);
 	#sort = $state.raw<ResourceSortState | null>(null);
@@ -136,16 +135,14 @@ export class MembersPage {
 	);
 	readonly visibleMembers = $derived(
 		sortRows(
-			this.#members.filter((member) =>
-				matchesMember(member, this.#normalizedQuery)
-			),
+			this.#members.filter((member) => matchesMember(member, this.query)),
 			this.#sort,
 			MEMBER_SORT_ACCESSORS
 		)
 	);
 	readonly visibleInvitations = $derived(
 		this.#invitations.filter((invitation) =>
-			matchesInvitation(invitation, this.#normalizedQuery)
+			matchesInvitation(invitation, this.query)
 		)
 	);
 	readonly visibleCount = $derived(

@@ -24,7 +24,6 @@ type ImageStatus string
 const (
 	ImageStatusResolved ImageStatus = "resolved"
 	ImageStatusReady    ImageStatus = "ready"
-	ImageStatusFailed   ImageStatus = "failed"
 )
 
 type ImageSource string
@@ -35,21 +34,22 @@ const (
 )
 
 type ImageRecord struct {
-	Reference  string            `json:"reference"`
-	Repository string            `json:"repository"`
-	Digest     string            `json:"digest"`
-	Platform   string            `json:"platform"`
-	Status     ImageStatus       `json:"status"`
-	Source     ImageSource       `json:"source"`
-	Error      string            `json:"error,omitempty"`
-	Entrypoint []string          `json:"entrypoint,omitempty"`
-	Cmd        []string          `json:"cmd,omitempty"`
-	Env        map[string]string `json:"env,omitempty"`
-	Labels     map[string]string `json:"labels,omitempty"`
-	WorkingDir string            `json:"workingDir,omitempty"`
-	SizeBytes  int64             `json:"sizeBytes"`
-	CreatedAt  time.Time         `json:"createdAt"`
-	UpdatedAt  time.Time         `json:"updatedAt"`
+	Reference    string            `json:"reference"`
+	Repository   string            `json:"repository"`
+	Digest       string            `json:"digest"`
+	Platform     string            `json:"platform"`
+	Status       ImageStatus       `json:"status"`
+	Source       ImageSource       `json:"source"`
+	Error        string            `json:"error,omitempty"`
+	Entrypoint   []string          `json:"entrypoint,omitempty"`
+	Cmd          []string          `json:"cmd,omitempty"`
+	Env          map[string]string `json:"env,omitempty"`
+	Labels       map[string]string `json:"labels,omitempty"`
+	WorkingDir   string            `json:"workingDir,omitempty"`
+	SizeBytes    int64             `json:"sizeBytes"`
+	Entitlements []string          `json:"entitlements,omitempty"`
+	CreatedAt    time.Time         `json:"createdAt"`
+	UpdatedAt    time.Time         `json:"updatedAt"`
 }
 
 func (r ImageRecord) DigestHex() string {

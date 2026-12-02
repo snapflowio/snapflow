@@ -12,7 +12,6 @@ import { VerificationModule } from '../verification.module';
 import { BenchmarkAppraisalJob } from './jobs/benchmark-appraisal.job';
 import { MachineBenchmarkJob } from './jobs/machine-benchmark.job';
 import { MachineTierJob } from './jobs/machine-tier.job';
-import { NetworkMeterAuditJob } from './jobs/network-meter-audit.job';
 import { SpotCheckExecutorJob } from './jobs/spot-check-executor.job';
 import { SpotCheckSchedulerJob } from './jobs/spot-check-scheduler.job';
 
@@ -22,7 +21,6 @@ import { SpotCheckSchedulerJob } from './jobs/spot-check-scheduler.job';
 		BenchmarkAppraisalJob,
 		MachineBenchmarkJob,
 		MachineTierJob,
-		NetworkMeterAuditJob,
 		SpotCheckExecutorJob,
 		SpotCheckSchedulerJob,
 	],

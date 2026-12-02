@@ -27,17 +27,16 @@ const (
 )
 
 func (server *Server) openProxy(assembled *assembly) error {
-	logger := server.options.logger
 	usage, err := meter.Open(server.config.StateDir, meter.Dependencies{
 		API:     assembled.client,
 		Routes:  assembled.routes,
 		Signer:  assembled.identity,
 		Session: assembled.session,
-	}, meter.WithLogger(logger))
+	})
 	if err != nil {
 		return err
 	}
-	datagrams, err := udp.New(assembled.routes, usage, assembled.admission, udp.WithLogger(logger))
+	datagrams, err := udp.New(assembled.routes, usage, assembled.admission)
 	if err != nil {
 		return err
 	}
@@ -51,7 +50,7 @@ func (server *Server) openProxy(assembled *assembly) error {
 	if err := server.openHTTP(assembled); err != nil {
 		return err
 	}
-	streams, err := tcp.New(assembled.routes, assembled.tunnels, usage, assembled.admission, tcp.WithLogger(logger))
+	streams, err := tcp.New(assembled.routes, assembled.tunnels, usage, assembled.admission)
 	if err != nil {
 		return err
 	}
@@ -64,7 +63,6 @@ func (server *Server) openProxy(assembled *assembly) error {
 }
 
 func (server *Server) openHTTP(assembled *assembly) error {
-	logger := server.options.logger
 	signingKey, err := statefile.LoadOrCreateSecret(
 		server.config.StateDir,
 		accessSigningKeyFile,
@@ -74,16 +72,12 @@ func (server *Server) openHTTP(assembled *assembly) error {
 		return fmt.Errorf("load protected access signing key: %w", err)
 	}
 	defer clear(signingKey)
-	speedtestHandler, err := speedtest.New(
-		assembled.identity,
-		assembled.client,
-		speedtest.WithLogger(logger),
-	)
+	speedtestHandler, err := speedtest.New(assembled.identity, assembled.client)
 	if err != nil {
 		return err
 	}
 	sessions := access.NewSessions()
-	gate, err := access.NewGate(assembled.client, signingKey, sessions, access.WithLogger(logger))
+	gate, err := access.NewGate(assembled.client, signingKey, sessions)
 	if err != nil {
 		return err
 	}
@@ -97,7 +91,7 @@ func (server *Server) openHTTP(assembled *assembly) error {
 		Speedtest:            speedtestHandler,
 		SpeedtestConnContext: speedtest.ConnContext,
 		HTTPSListener:        assembled.router.Fallback(),
-	}, httpproxy.WithLogger(logger))
+	})
 	if err != nil {
 		return err
 	}

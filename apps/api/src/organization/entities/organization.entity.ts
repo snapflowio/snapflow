@@ -36,7 +36,6 @@ export class Organization {
 		| 'suspended'
 		| 'suspensionCleanupGracePeriodHours'
 		| 'quotaTier'
-		| 'quotaTierChangedAt'
 		| 'createdAt'
 		| 'updatedAt';
 
@@ -114,14 +113,6 @@ export class Organization {
 		default: NO_QUOTA_TIER,
 	})
 	quotaTier: number = NO_QUOTA_TIER;
-
-	@Property({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName: 'quotaTierChangedAt',
-		nullable: true,
-	})
-	quotaTierChangedAt: Date | null = null;
 
 	@Property({
 		type: 'datetime',

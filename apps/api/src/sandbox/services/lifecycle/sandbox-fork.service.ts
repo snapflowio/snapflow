@@ -27,15 +27,11 @@ import { MachineService } from '../../../machine/services/machine.service';
 import { runtimeIntentUpdate } from '../../../machine/utils/proto/sandbox-runtime-intent.util';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
+import { sandboxQuotaUsage } from '../../../organization/utils/organization-usage.util';
 import {
 	MachineReservationService,
 	type ReservedMachine,
 } from '../../../placement/services/machine-reservation.service';
-import {
-	type PendingQuotaUsage,
-	pendingQuotaUsage,
-	sandboxQuotaUsage,
-} from '../../../placement/utils/pending-quota-usage.util';
 import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
 import { SecretService } from '../../../secrets/services/secret.service';
 import { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
@@ -46,6 +42,7 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
+import { forkAncestorIds } from '../../queries/sandbox-fork.query';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import { buildForkedSandbox } from '../../utils/sandbox-fork.util';
@@ -57,6 +54,7 @@ import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.servi
 import { SandboxCreateNotifier } from './sandbox-create-notifier.service';
 
 const MAXIMUM_FORK_ANCESTORS = 50;
+const FORK_RESERVATION_REJECTION_LOG_LEVEL = 'warn';
 
 function forkSourceMachineId(
 	sourceSandbox: Sandbox,
@@ -143,7 +141,6 @@ export class SandboxForkService {
 			);
 		}
 
-		let pending: PendingQuotaUsage = {};
 		try {
 			const machineId = forkSourceMachineId(sourceSandbox, hasManagedSecrets);
 			const machine = await this.machineService.findOneOrFail(machineId);
@@ -159,16 +156,8 @@ export class SandboxForkService {
 				forkedSandbox,
 				ownMachinesOnly
 			);
-			const usage = sandboxQuotaUsage(forkedSandbox);
-			const reservation = await this.quota.validateOrganizationQuotas({
-				organizationLimits:
-					await this.organizationLimitsService.get(organizationId),
-				sandboxClass: forkedSandbox.sandboxClass,
-				usage,
-				ephemeral: isEphemeral(forkedSandbox),
-				ownMachinesOnly,
-			});
-			pending = pendingQuotaUsage(reservation, usage);
+			const organizationLimits =
+				await this.organizationLimitsService.get(organizationId);
 
 			Object.assign(
 				forkedSandbox,
@@ -178,26 +167,28 @@ export class SandboxForkService {
 				)
 			);
 
-			const insertedForkedSandbox = await this.insertFork(
-				sourceSandbox,
-				forkedSandbox,
-				machine.id,
-				principal
+			const insertedForkedSandbox = await this.entityManager.transactional(
+				async (manager) => {
+					await this.quota.validateOrganizationQuotas(manager, {
+						organizationLimits,
+						sandboxClass: forkedSandbox.sandboxClass,
+						usage: sandboxQuotaUsage(forkedSandbox),
+						ephemeral: isEphemeral(forkedSandbox),
+						ownMachinesOnly,
+					});
+					return this.insertFork(
+						sourceSandbox,
+						forkedSandbox,
+						machine.id,
+						principal
+					);
+				}
 			);
 
 			this.createNotifier.notifyCreated(insertedForkedSandbox);
 
 			return insertedForkedSandbox;
 		} catch (error) {
-			await this.quota.rollbackPendingUsage(
-				organizationId,
-				sourceSandbox.sandboxClass,
-				pending.cpu,
-				pending.memory,
-				pending.disk,
-				pending.gpu
-			);
-
 			if (isUniqueViolation(error)) {
 				throw new ConflictException(
 					apiError(
@@ -269,7 +260,9 @@ export class SandboxForkService {
 				volumeIds: (forkedSandbox.volumes ?? []).map(
 					({ volumeId }) => volumeId
 				),
-			}
+			},
+			[],
+			FORK_RESERVATION_REJECTION_LOG_LEVEL
 		);
 		if (!reservedMachine) {
 			throw new BadRequestException(
@@ -314,24 +307,6 @@ export class SandboxForkService {
 		};
 	}
 
-	async getForkParent(
-		organizationId: string,
-		sandboxIdOrName: string
-	): Promise<Sandbox | null> {
-		const sandbox = await this.sandboxService.findOneByIdOrName(
-			sandboxIdOrName,
-			organizationId
-		);
-		const fork = await this.entityManager.findOne(SandboxFork, {
-			childId: sandbox.id,
-		});
-		if (!fork) return null;
-		return this.entityManager.findOne(Sandbox, {
-			id: fork.parentId,
-			organizationId,
-		});
-	}
-
 	async getForkAncestors(
 		organizationId: string,
 		sandboxIdOrName: string
@@ -340,42 +315,21 @@ export class SandboxForkService {
 			sandboxIdOrName,
 			organizationId
 		);
-		const rows = await this.entityManager.execute<
-			{ id: string; depth: number }[]
-		>(
-			`WITH RECURSIVE ancestry AS (
-				SELECT fork."parentId" AS id,
-				       1 AS depth,
-				       ARRAY[fork."childId", fork."parentId"]::varchar[] AS path
-				FROM sandbox_fork fork
-				INNER JOIN sandbox parent
-					ON parent.id = fork."parentId"
-					AND parent."organizationId" = ?
-				WHERE fork."childId" = ?
-				UNION ALL
-				SELECT fork."parentId" AS id,
-				       ancestry.depth + 1,
-				       ancestry.path || fork."parentId"
-				FROM ancestry
-				INNER JOIN sandbox_fork fork ON fork."childId" = ancestry.id
-				INNER JOIN sandbox parent
-					ON parent.id = fork."parentId"
-					AND parent."organizationId" = ?
-				WHERE ancestry.depth < ?
-				  AND NOT fork."parentId" = ANY(ancestry.path)
-			)
-			SELECT id, depth FROM ancestry ORDER BY depth DESC`,
-			[organizationId, sandbox.id, organizationId, MAXIMUM_FORK_ANCESTORS]
+		const ids = await forkAncestorIds(
+			this.entityManager,
+			organizationId,
+			sandbox.id,
+			MAXIMUM_FORK_ANCESTORS
 		);
-		if (rows.length === 0) return [];
+		if (ids.length === 0) return [];
 		const ancestors = await this.entityManager.find(Sandbox, {
-			id: { $in: rows.map(({ id }) => id) },
+			id: { $in: ids },
 			organizationId,
 		});
 		const ancestorById = new Map(
 			ancestors.map((ancestor) => [ancestor.id, ancestor])
 		);
-		return rows.flatMap(({ id }) => {
+		return ids.flatMap((id) => {
 			const ancestor = ancestorById.get(id);
 			return ancestor ? [ancestor] : [];
 		});

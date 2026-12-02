@@ -42,6 +42,11 @@ export class MachineReportController {
 		operationId: 'reportMachineTraffic',
 	})
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
+	@ApiResponse({
+		status: HttpStatus.UNPROCESSABLE_ENTITY,
+		description:
+			'The counters were read in the future or outside the reported month',
+	})
 	reportTraffic(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@Body() report: MachineTrafficReportDto
@@ -57,6 +62,11 @@ export class MachineReportController {
 		operationId: 'reportMachineDiagnostics',
 	})
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
+	@ApiResponse({
+		status: HttpStatus.UNPROCESSABLE_ENTITY,
+		description:
+			'The checks ran in the future, or ready disagrees with the required checks',
+	})
 	reportDiagnostics(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@Body() diagnostics: MachineDiagnosticsDto

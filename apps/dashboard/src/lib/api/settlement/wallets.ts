@@ -31,7 +31,7 @@ interface SiweWalletLink {
 
 const paymentWallets = new PaymentWalletService(client);
 
-const WALLET_QUERY_KEYS = [
+const walletQueryKeys = () => [
 	listPaymentWalletsQueryKey(),
 	getEscrowAccountQueryKey(),
 	getHostEscrowBalanceQueryKey(),
@@ -51,7 +51,7 @@ export function linkOwnPaymentWalletMutationOptions() {
 		meta: {
 			success: 'Wallet linked',
 			failure: walletFailure('Failed to link your wallet'),
-			invalidates: WALLET_QUERY_KEYS,
+			invalidates: walletQueryKeys(),
 		},
 	});
 }
@@ -64,7 +64,7 @@ export function linkPaymentWalletMutationOptions() {
 		meta: {
 			success: 'Wallet linked',
 			failure: walletFailure('Failed to link the wallet'),
-			invalidates: WALLET_QUERY_KEYS,
+			invalidates: walletQueryKeys(),
 		},
 	});
 }
@@ -76,7 +76,7 @@ export function unlinkPaymentWalletMutationOptions() {
 		meta: {
 			success: 'Wallet unlinked',
 			failure: 'Failed to unlink the wallet',
-			invalidates: WALLET_QUERY_KEYS,
+			invalidates: walletQueryKeys(),
 		},
 	});
 }

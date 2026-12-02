@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import {
 	Check,
 	Entity,
@@ -15,11 +16,11 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { v4 } from 'uuid';
 import {
 	RealtimeOutboxStatus,
 	type RealtimeOutboxStatus as RealtimeOutboxStatusValue,
 } from '../constants/realtime-outbox.constants';
+import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
 const realtimeOutboxStatuses = Object.values(RealtimeOutboxStatus)
 	.map((status) => `'${status}'`)
@@ -45,11 +46,8 @@ export class RealtimeOutboxEvent {
 	@Property({ type: 'string', columnType: 'varchar' })
 	topic: string;
 
-	@Property({ type: 'uuid', columnType: 'uuid', fieldName: 'aggregateId' })
-	aggregateId: string;
-
 	@Property({ type: 'json', columnType: 'jsonb' })
-	payload: object;
+	payload: RealtimeOutboxPayload;
 
 	@Property({
 		type: 'string',
@@ -122,13 +120,12 @@ export class RealtimeOutboxEvent {
 	})
 	updatedAt: Date;
 
-	constructor(payload?: object & { topic: string }, aggregateId?: string) {
-		if (!payload || !aggregateId) return;
+	constructor(payload?: RealtimeOutboxPayload) {
+		if (!payload) return;
 
 		const now = new Date();
-		this.id = v4();
+		this.id = randomUUID();
 		this.topic = payload.topic;
-		this.aggregateId = aggregateId;
 		this.payload = payload;
 		this.deduplicationKey = this.id;
 		this.status = RealtimeOutboxStatus.PENDING;

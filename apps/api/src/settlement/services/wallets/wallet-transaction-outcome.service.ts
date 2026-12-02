@@ -8,7 +8,7 @@
  */
 
 import { LockMode } from '@mikro-orm/core';
-import type { EntityManager } from '@mikro-orm/postgresql';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import type { SettlementTransaction } from '../../entities/settlement-transaction.entity';
@@ -21,7 +21,10 @@ import {
 	type RecoveryOwner,
 	recoveryFromOwners,
 } from '../../utils/wallets/wallet-recovery.util';
-import { SafeWalletChainService } from './safe-wallet-chain.service';
+import {
+	SafeWalletChainService,
+	type SafeWalletState,
+} from './safe-wallet-chain.service';
 
 const WALLET_RELAY_DROPPED = 'dropped; relaying again';
 
@@ -29,23 +32,48 @@ const NO_FEE_PAID = '0';
 
 @Injectable()
 export class WalletTransactionOutcomeService {
-	constructor(private readonly chain: SafeWalletChainService) {}
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly chain: SafeWalletChainService
+	) {}
+
+	async walletState(walletTransactionId: string): Promise<SafeWalletState> {
+		const manager = this.entityManager.fork();
+		const { userWalletId } = await manager.findOneOrFail(
+			WalletTransaction,
+			{ id: walletTransactionId },
+			{ fields: ['userWalletId'] }
+		);
+		const wallet = await manager.findOneOrFail(
+			UserWallet,
+			{ id: userWalletId },
+			{ fields: ['safeAddress', 'signerAddress'] }
+		);
+		return this.chain.state(
+			wallet.safeAddress,
+			wallet.signerAddress,
+			wallet.signerAddress
+		);
+	}
 
 	async settle(
 		manager: EntityManager,
-		settlement: SettlementTransaction
+		settlement: SettlementTransaction,
+		walletState: SafeWalletState | null
 	): Promise<void> {
-		if (!settlement.walletTransactionId) return;
+		if (!settlement.walletTransactionId || walletState === null) return;
 		const transaction = await manager.findOneOrFail(WalletTransaction, {
 			id: settlement.walletTransactionId,
 		});
 		switch (settlement.status) {
 			case SettlementTransactionStatus.SUCCEEDED:
 				transaction.feePaidMicroUsd = transaction.feeMicroUsd;
-				return this.conclude(manager, transaction, {
-					status: WalletTransactionStatus.SUCCEEDED,
-					error: null,
-				});
+				return this.conclude(
+					manager,
+					transaction,
+					{ status: WalletTransactionStatus.SUCCEEDED, error: null },
+					walletState
+				);
 			case SettlementTransactionStatus.DROPPED:
 				manager.assign(transaction, {
 					status: WalletTransactionStatus.QUEUED,
@@ -55,51 +83,53 @@ export class WalletTransactionOutcomeService {
 				return;
 			default:
 				transaction.feePaidMicroUsd = NO_FEE_PAID;
-				return this.conclude(manager, transaction, {
-					status: WalletTransactionStatus.FAILED,
-					error: settlement.status,
-				});
+				return this.conclude(
+					manager,
+					transaction,
+					{ status: WalletTransactionStatus.FAILED, error: settlement.status },
+					walletState
+				);
 		}
 	}
 
 	async fail(
 		manager: EntityManager,
 		walletTransactionId: string,
-		reason: string
+		reason: string,
+		walletState: SafeWalletState | null
 	): Promise<void> {
 		const transaction = await manager.findOneOrFail(WalletTransaction, {
 			id: walletTransactionId,
 		});
-		await this.conclude(manager, transaction, {
-			status: WalletTransactionStatus.FAILED,
-			error: reason,
-		});
+		await this.conclude(
+			manager,
+			transaction,
+			{ status: WalletTransactionStatus.FAILED, error: reason },
+			walletState
+		);
 	}
 
 	private async conclude(
 		manager: EntityManager,
 		transaction: WalletTransaction,
-		outcome: Pick<WalletTransaction, 'status' | 'error'>
+		outcome: Pick<WalletTransaction, 'status' | 'error'>,
+		state: SafeWalletState | null
 	): Promise<void> {
 		const now = await databaseNow(manager);
 		manager.assign(transaction, { ...outcome, settledAt: now });
-		await this.refresh(manager, transaction, now);
+		if (state !== null) await this.refresh(manager, transaction, now, state);
 	}
 
 	private async refresh(
 		manager: EntityManager,
 		transaction: WalletTransaction,
-		now: Date
+		now: Date,
+		state: SafeWalletState
 	): Promise<void> {
 		const wallet = await manager.findOneOrFail(
 			UserWallet,
 			{ id: transaction.userWalletId },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
-		);
-		const state = await this.chain.state(
-			wallet.safeAddress,
-			wallet.signerAddress,
-			wallet.signerAddress
 		);
 		if (state.safeDeployed && !wallet.deployedAt) wallet.deployedAt = now;
 		const known: RecoveryOwner[] = [];

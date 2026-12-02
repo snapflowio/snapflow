@@ -12,36 +12,23 @@ import (
 	"sync"
 )
 
-type WriteGate interface {
-	RLock()
-	RUnlock()
-}
-
-type writeGate struct {
-	gate WriteGate
-}
-
-func (writes writeGate) handler(next http.Handler) http.Handler {
+func gateWrites(gate *sync.RWMutex, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !mutatesStorage(r.Method) {
 			next.ServeHTTP(w, r)
 			return
 		}
-		writes.gate.RLock()
-		defer writes.gate.RUnlock()
+		gate.RLock()
+		defer gate.RUnlock()
 		next.ServeHTTP(w, r)
 	})
 }
 
 func mutatesStorage(method string) bool {
 	switch method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPatch:
 		return false
 	default:
 		return true
 	}
-}
-
-func defaultWriteGate() writeGate {
-	return writeGate{gate: &sync.RWMutex{}}
 }

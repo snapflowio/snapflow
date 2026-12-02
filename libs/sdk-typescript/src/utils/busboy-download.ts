@@ -33,6 +33,7 @@ import { createChunkTap } from './stream-tap.js';
 const BUSBOY_IMPORT_ERROR_PREFIX = '"downloadFiles" is not supported: ';
 const LOCAL_DOWNLOAD_IMPORT_ERROR_PREFIX =
 	'Downloading files to local files is not supported: ';
+const PARTIAL_DOWNLOAD_SUFFIX = '.partial';
 
 export type FileStreamHandler = (
 	fileStream: Readable,
@@ -85,15 +86,17 @@ async function writeFilePart(
 		'node:stream/promises',
 		LOCAL_DOWNLOAD_IMPORT_ERROR_PREFIX
 	);
+	const partialPath = `${destination}.${globalThis.crypto.randomUUID()}${PARTIAL_DOWNLOAD_SUFFIX}`;
 	try {
-		await pipeline(fileStream, fs.createWriteStream(destination));
+		await pipeline(fileStream, fs.createWriteStream(partialPath));
+		await fs.promises.rename(partialPath, destination);
 		metadata.result = destination;
 	} catch (error) {
 		metadata.error = `Write stream failed: ${errorMessage(error)}`;
 		try {
-			await fs.promises.rm(destination, { force: true });
+			await fs.promises.rm(partialPath, { force: true });
 		} catch (removeError) {
-			metadata.error = `${metadata.error}; partial file ${destination} was not removed: ${errorMessage(removeError)}`;
+			metadata.error = `${metadata.error}; partial file ${partialPath} was not removed: ${errorMessage(removeError)}`;
 		}
 	}
 }

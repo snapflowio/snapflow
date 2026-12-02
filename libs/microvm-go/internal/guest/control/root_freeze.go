@@ -65,7 +65,12 @@ func (s *Server) thawRootLocked() error {
 	if !s.filesystemFrozen {
 		return nil
 	}
-	if err := s.filesystem.Thaw(); err != nil {
+	err := s.filesystem.Thaw()
+	if errors.Is(err, errThawedElsewhere) {
+		slog.Warn("guest root filesystem was thawed outside the agent before the host resumed it", "error", err)
+		err = nil
+	}
+	if err != nil {
 		return fmt.Errorf("thaw root filesystem: %w", err)
 	}
 	s.filesystemFrozen = false

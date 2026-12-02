@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -34,7 +35,7 @@ func (e *Executor) jobResult(job *apiclient.Job, metadata any, failure error, du
 		ExecutionResult: executionResult(failure, duration, e.runtimeIdentity, e.releaseIdentity),
 	}
 	if failure != nil {
-		errorMessage := failure.Error()
+		errorMessage := workload.BoundedReason(failure.Error(), workload.MaximumReasonLength)
 		update.ErrorMessage = &errorMessage
 	}
 	if metadata != nil {

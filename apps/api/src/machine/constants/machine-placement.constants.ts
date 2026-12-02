@@ -15,7 +15,6 @@ export const SANDBOX_STATES_CONVERGING: readonly SandboxState[] = [
 	SandboxState.RESTORING,
 	SandboxState.STARTING,
 	SandboxState.RESUMING,
-	SandboxState.FORKING,
 	SandboxState.BUILDING_SNAPSHOT,
 	SandboxState.UNKNOWN,
 ];

@@ -13,6 +13,7 @@ import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants'
 import {
 	ceilDivide,
 	decimalScale,
+	minBigInt,
 } from '../../../common/utils/fixed-point.util';
 import { BasisPoints } from '../../../common/values/basis-points.value';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
@@ -108,18 +109,18 @@ export function minimumQuantities(
 	attested: UsageQuantities
 ): UsageQuantities {
 	return {
-		runningMillis: smaller(intended.runningMillis, attested.runningMillis),
-		vcpuMillis: smaller(intended.vcpuMillis, attested.vcpuMillis),
-		memoryGibMillis: smaller(
+		runningMillis: minBigInt(intended.runningMillis, attested.runningMillis),
+		vcpuMillis: minBigInt(intended.vcpuMillis, attested.vcpuMillis),
+		memoryGibMillis: minBigInt(
 			intended.memoryGibMillis,
 			attested.memoryGibMillis
 		),
-		gpuMillis: smaller(intended.gpuMillis, attested.gpuMillis),
-		runningDiskGibMillis: smaller(
+		gpuMillis: minBigInt(intended.gpuMillis, attested.gpuMillis),
+		runningDiskGibMillis: minBigInt(
 			intended.runningDiskGibMillis,
 			attested.runningDiskGibMillis
 		),
-		stoppedDiskGibMillis: smaller(
+		stoppedDiskGibMillis: minBigInt(
 			intended.stoppedDiskGibMillis,
 			attested.stoppedDiskGibMillis
 		),
@@ -177,8 +178,4 @@ export function stoppedHourlyPrice(
 	shape: ResourceShapeFields
 ): LinePrice {
 	return priceUsage(terms, usageQuantities(shape, 0n, ONE_HOUR_MILLIS));
-}
-
-function smaller(left: bigint, right: bigint): bigint {
-	return left < right ? left : right;
 }

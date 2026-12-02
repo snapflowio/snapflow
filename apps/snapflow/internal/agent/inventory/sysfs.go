@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"path"
 	"strings"
+	"syscall"
 
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -25,6 +26,9 @@ const (
 	unitSerialLengthIndex = 3
 	unitSerialHeaderBytes = 4
 	identifierSeparator   = "-"
+	blockDeviceRemovable  = "removable"
+	removableFlag         = "1"
+	usbPathSegment        = "/usb"
 )
 
 func dmiIdentifiers() map[machinev1alpha1.FingerprintKind]string {
@@ -70,7 +74,15 @@ func readDiskSerials(system fs.FS) ([]string, error) {
 	}
 	serials := make([]string, 0, len(devices))
 	for _, device := range devices {
-		serial, err := readDiskSerial(system, path.Join(blockDevicesPath, device.Name(), blockDeviceLink))
+		devicePath := path.Join(blockDevicesPath, device.Name())
+		removable, err := removableDisk(system, devicePath)
+		if err != nil {
+			return nil, err
+		}
+		if removable {
+			continue
+		}
+		serial, err := readDiskSerial(system, path.Join(devicePath, blockDeviceLink))
 		if err != nil {
 			return nil, err
 		}
@@ -79,6 +91,21 @@ func readDiskSerials(system fs.FS) ([]string, error) {
 		}
 	}
 	return serials, nil
+}
+
+func removableDisk(system fs.FS, devicePath string) (bool, error) {
+	flag, err := readIdentifier(system, path.Join(devicePath, blockDeviceRemovable))
+	if err != nil || flag == removableFlag {
+		return flag == removableFlag, err
+	}
+	target, err := fs.ReadLink(system, devicePath)
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrInvalid) || errors.Is(err, syscall.EINVAL) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("resolve host block device %s: %w", devicePath, err)
+	}
+	return strings.Contains(target, usbPathSegment), nil
 }
 
 func readDiskSerial(system fs.FS, devicePath string) (string, error) {

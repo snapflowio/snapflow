@@ -35,11 +35,6 @@ type filesystemQuiescer interface {
 	Thaw() error
 }
 
-type noOpFilesystemQuiescer struct{}
-
-func (noOpFilesystemQuiescer) Freeze() error { return nil }
-func (noOpFilesystemQuiescer) Thaw() error   { return nil }
-
 type pathFilesystemQuiescer struct {
 	path             string
 	separateFromRoot bool
@@ -85,14 +80,18 @@ func (quiescer *pathFilesystemQuiescer) Thaw() error {
 		return nil
 	}
 	file := quiescer.file
-	if err := unix.IoctlSetPointerInt(int(file.Fd()), thawFilesystemRequest, 0); err != nil {
-		return fmt.Errorf("issue FITHAW on %s: %w", quiescer.path, err)
+	thawErr := unix.IoctlSetPointerInt(int(file.Fd()), thawFilesystemRequest, 0)
+	if thawErr != nil && !errors.Is(thawErr, unix.EINVAL) {
+		return fmt.Errorf("issue FITHAW on %s: %w", quiescer.path, thawErr)
 	}
 	quiescer.file = nil
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close filesystem %s after thaw: %w", quiescer.path, err)
+	if thawErr != nil {
+		thawErr = fmt.Errorf("%w: %s: %w", errThawedElsewhere, quiescer.path, thawErr)
 	}
-	return nil
+	if err := file.Close(); err != nil {
+		return errors.Join(thawErr, fmt.Errorf("close filesystem %s after thaw: %w", quiescer.path, err))
+	}
+	return thawErr
 }
 
 func requireSeparateFilesystem(file *os.File) error {

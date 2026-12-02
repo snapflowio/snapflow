@@ -15,7 +15,6 @@ import {
 	Logger,
 	NotFoundException,
 } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
 import { ORGANIZATION_CONTEXT_SEARCH_PARAM } from '@snapflow/organization-access';
 import {
 	AUDIT_ACTOR_TYPE,
@@ -25,6 +24,7 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { AuditService } from '../../audit/services/audit.service';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
+import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -118,7 +118,6 @@ export class OrganizationQuotaTierService {
 			organization.quotaTier,
 			standing
 		);
-		organization.quotaTierChangedAt = await databaseNow(manager);
 		await manager.flush();
 	}
 
@@ -194,7 +193,7 @@ export class OrganizationQuotaTierService {
 		return last.id;
 	}
 
-	@OnEvent(QuotaTierEvents.EVALUATE)
+	@OnAsyncEvent({ event: QuotaTierEvents.EVALUATE })
 	@IsolatedEntityManagerContext()
 	async handleEvaluation(event: QuotaTierEvaluationEvent): Promise<void> {
 		await this.evaluate(event.organizationId);
@@ -276,7 +275,6 @@ export class OrganizationQuotaTierService {
 		if (tier === previousTier) return null;
 		const now = await databaseNow(manager);
 		organization.quotaTier = tier;
-		organization.quotaTierChangedAt = now;
 		if (tier > previousTier && previousTier > NO_QUOTA_TIER) {
 			await enqueueLimitsNotice(
 				manager,

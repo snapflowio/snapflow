@@ -11,17 +11,20 @@ import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
+	HttpException,
 	Logger,
 	OnModuleInit,
 	UnauthorizedException,
 } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { ThrottlerException } from '@nestjs/throttler';
 import {
 	OnGatewayInit,
 	WebSocketGateway,
 	WebSocketServer,
 } from '@nestjs/websockets';
 import { ORGANIZATION_CONTEXT_HEADER } from '@snapflow/organization-access';
+import proxyAddr from 'proxy-addr';
 import {
 	type ExtendedError,
 	type RemoteSocket,
@@ -30,15 +33,28 @@ import {
 } from 'socket.io';
 import { AuthAddonService } from '../../auth/services/auth-addon.service';
 import { assertOrganizationContext } from '../../auth/utils/organization-context.util';
+import { COMMON_ERROR_MESSAGES } from '../../common/constants/api-error-code.constants';
+import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import {
 	AUTH_CREDENTIAL_TYPES,
 	isOrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
 import { TypedConfigService } from '../../config/services/typed-config.service';
+import {
+	type TrustedProxy,
+	trustedProxyChain,
+} from '../../http/trusted-proxy.config';
+import {
+	FailedAuthenticationLimiter,
+	presentedCredential,
+} from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
 import { NOTIFICATION_LIMITS } from '../constants/notification.constants';
-import { NotificationConnectionsService } from '../services/notification-connections.service';
+import {
+	NotificationConnectionLimitError,
+	NotificationConnectionsService,
+} from '../services/notification-connections.service';
 import { NotificationRedisService } from '../services/notification-redis.service';
 import {
 	credentialRoom,
@@ -63,6 +79,8 @@ interface NotificationSocketData
 	stopRevalidation: () => void;
 }
 
+const ENGINE_OPEN_STATE = 'open';
+
 type NotificationSocket = Socket<never, never, never, NotificationSocketData>;
 type OrganizationRoomMember = Pick<
 	RemoteSocket<never, NotificationSocketData>,
@@ -80,6 +98,7 @@ export class NotificationGateway
 	implements OnGatewayInit, OnModuleInit
 {
 	private readonly logger = new Logger(NotificationGateway.name);
+	private readonly trustedProxy: TrustedProxy;
 
 	@WebSocketServer()
 	server: Server;
@@ -89,9 +108,13 @@ export class NotificationGateway
 		private readonly authAddonService: AuthAddonService,
 		private readonly configService: TypedConfigService,
 		private readonly connections: NotificationConnectionsService,
-		private readonly notificationRedis: NotificationRedisService
+		private readonly notificationRedis: NotificationRedisService,
+		private readonly failedAuthentication: FailedAuthenticationLimiter
 	) {
 		super();
+		this.trustedProxy = trustedProxyChain(
+			configService.get('trustedProxyHops')
+		);
 	}
 
 	async onModuleInit(): Promise<void> {
@@ -118,8 +141,13 @@ export class NotificationGateway
 		let stopRevalidation: (() => void) | undefined;
 		try {
 			const authorization = await this.withRequestContext(() =>
-				this.authorize(socket)
+				this.failedAuthentication.guardAddress(
+					proxyAddr(socket.request, this.trustedProxy),
+					() => this.authorize(socket),
+					presentedCredential(socket.request.headers, handshakeToken(socket))
+				)
 			);
+			if (socket.conn.readyState !== ENGINE_OPEN_STATE) return;
 			if (authorization.credential.type === AUTH_CREDENTIAL_TYPES.SESSION) {
 				assertOrganizationContext(
 					socket.handshake.auth[ORGANIZATION_CONTEXT_HEADER],
@@ -172,10 +200,7 @@ export class NotificationGateway
 	private async authorize(
 		socket: NotificationSocket
 	): Promise<NotificationAuthorization> {
-		const token =
-			typeof socket.handshake.auth.token === 'string'
-				? socket.handshake.auth.token.trim()
-				: '';
+		const token = handshakeToken(socket);
 
 		if (token) {
 			const user = await this.authAddonService.authenticateApiKeyToken(token);
@@ -206,7 +231,11 @@ export class NotificationGateway
 	): () => void {
 		let revalidating = false;
 		const timer = setInterval(() => {
-			if (revalidating || !socket.connected) return;
+			if (!socket.connected) {
+				clearInterval(timer);
+				return;
+			}
+			if (revalidating) return;
 			revalidating = true;
 			void this.withRequestContext(() => this.authorize(socket))
 				.then((current) => {
@@ -272,11 +301,31 @@ function organizationRooms({
 	return [organizationRoom(organizationId), memberRoom(organizationId, userId)];
 }
 
+function handshakeToken(socket: NotificationSocket): string {
+	return typeof socket.handshake.auth.token === 'string'
+		? socket.handshake.auth.token.trim()
+		: '';
+}
+
 function handshakeError(error: unknown): ExtendedError {
 	if (error instanceof ConflictException) {
 		return Object.assign(new Error(error.message), {
 			data: error.getResponse(),
 		});
 	}
-	return new UnauthorizedException();
+	const code = handshakeErrorCode(error);
+	return Object.assign(new Error(COMMON_ERROR_MESSAGES[code]), {
+		data: { code },
+	});
+}
+
+function handshakeErrorCode(error: unknown): CommonErrorCode {
+	if (
+		error instanceof ThrottlerException ||
+		error instanceof NotificationConnectionLimitError
+	) {
+		return CommonErrorCode.RATE_LIMITED;
+	}
+	if (error instanceof HttpException) return CommonErrorCode.UNAUTHORIZED;
+	return CommonErrorCode.SERVICE_UNAVAILABLE;
 }

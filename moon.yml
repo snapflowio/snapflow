@@ -6,6 +6,10 @@ tags:
 toolchains:
   go: false
 
+workspace:
+  inheritedTasks:
+    exclude: ["lint", "format"]
+
 tasks:
   contracts-bindings:
     deps:

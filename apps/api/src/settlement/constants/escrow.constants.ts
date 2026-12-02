@@ -100,6 +100,8 @@ export const MAXIMUM_DATE_MILLISECONDS = 8_640_000_000_000_000;
 
 export const DEPOSITED_EVENT: EscrowEventKind = 'Deposited';
 
+export const WITHDRAWN_EVENT: EscrowEventKind = 'Withdrawn';
+
 export const ROUTED_DEPOSIT_EVENT: EscrowEventKind = 'RoutedDeposit';
 
 export const ROLE_GRANTED_EVENT: EscrowEventKind = 'RoleGranted';

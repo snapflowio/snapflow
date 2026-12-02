@@ -56,6 +56,8 @@ type Disk struct {
 	Path       string
 	Readonly   bool
 	Direct     bool
+	Persistent bool
+	Private    bool
 	IOBps      int64
 	IOBurstBps int64
 }
@@ -94,6 +96,8 @@ type VM struct {
 }
 
 type JailPaths struct {
+	UID      uint32
+	GID      uint32
 	Root     string
 	Writable []string
 	ReadOnly []string
@@ -110,6 +114,7 @@ type SnapshotRequest struct {
 	SocketPath  string
 	Destination string
 	Kind        SnapshotKind
+	MemoryBytes int64
 }
 
 type ForkPrepareRequest struct {

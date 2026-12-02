@@ -17,6 +17,7 @@ import Copy from '@lucide/svelte/icons/copy';
 import type { AbuseReportDetail } from '@snapflow/api-client';
 import { createQuery } from '@tanstack/svelte-query';
 import { adminAbuseReportQueryOptions } from '#lib/api/admin/abuse-reports.ts';
+import { isNotFoundError } from '#lib/api/errors/snapflow-error.ts';
 import SectionError from '#lib/components/app/section-error.svelte';
 import ContextCard from '#lib/components/detail/context-card.svelte';
 import KeyValueList from '#lib/components/page/key-value-list.svelte';
@@ -36,10 +37,7 @@ import {
 } from '#lib/features/admin/lib/abuse-report-detail-tabs.ts';
 import { ABUSE_REPORT_CATEGORY_LABEL } from '#lib/features/admin/lib/abuse-reports-list.ts';
 import { copyId } from '#lib/features/admin/lib/admin-list.ts';
-import {
-	adminLoadErrorMessage,
-	isAdminNotFound,
-} from '#lib/features/admin/lib/admin-load-error.ts';
+import { adminLoadErrorMessage } from '#lib/features/admin/lib/admin-load-error.ts';
 import { AbuseReportActions } from '#lib/features/admin/state/abuse-report-actions.svelte.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
@@ -184,7 +182,7 @@ function moreActions(detail: AbuseReportDetail): ResourceRowAction[] {
 {:else}
 	<Resource>
 		<ResourceHeader breadcrumbs={[listCrumb]} />
-		{#if isAdminNotFound(reportQuery.error)}
+		{#if isNotFoundError(reportQuery.error)}
 			<SectionError
 				title="Report not found"
 				backHref={listHref}

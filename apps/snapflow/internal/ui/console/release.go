@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -148,7 +147,7 @@ func newSystemFilesCommand(application *App) *cobra.Command {
 		if profile != config.Production {
 			return cli.Fail(cli.ExitConfigurationError, errors.New(text.SystemFilesProductionOnly), "")
 		}
-		return local.InstallSystemFiles(command.Context(), local.ExecCommandRunner{}, systemd.Bus{}, console.Err, console.Err)
+		return local.InstallSystemFiles(command.Context(), console.Err, console.Err)
 	})
 	selection.Register(command)
 	return command

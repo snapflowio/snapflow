@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
 type ReadingStore interface {
@@ -22,9 +21,4 @@ type ReadingStore interface {
 	LoadUsageChainHead(context.Context, state.UsageChainKey) (string, bool, error)
 	AcceptUsageReading(context.Context, int64, state.UsageChainHead) error
 	PruneUsageChainHeads(context.Context, time.Time) error
-}
-
-type usageAPI interface {
-	ListPlacements(context.Context) ([]apiclient.MachineReportablePlacementDto, error)
-	Submit(context.Context, apiclient.MachineUsageReceiptDto) error
 }

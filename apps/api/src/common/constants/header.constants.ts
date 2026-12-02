@@ -7,27 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const CustomHeaders: {
-	[key: string]: {
-		name: string;
-		description?: string;
-		required?: boolean;
-		schema?: {
-			type?: string;
-		};
-	};
-} = {
+import type { ApiHeaderOptions } from '@nestjs/swagger';
+
+export const RETRY_AFTER_HEADER = 'Retry-After';
+
+export const CustomHeaders = {
 	SOURCE: {
 		name: 'X-Snapflow-Source',
 		description: 'Use to specify the source of the request',
-		required: false,
-		schema: {
-			type: 'string',
-		},
-	},
-	SDK_VERSION: {
-		name: 'X-Snapflow-SDK-Version',
-		description: 'Use to specify the version of the SDK',
 		required: false,
 		schema: {
 			type: 'string',
@@ -37,6 +24,14 @@ export const CustomHeaders: {
 		name: 'Idempotency-Key',
 		description:
 			'Uniquely identifies one logical non-idempotent mutation and is preserved across retries',
+		required: true,
+		schema: {
+			type: 'string',
+		},
+	},
+	IF_MATCH: {
+		name: 'If-Match',
+		description: 'The resourceVersion of the resource the change is based on',
 		required: true,
 		schema: {
 			type: 'string',
@@ -60,4 +55,4 @@ export const CustomHeaders: {
 			type: 'boolean',
 		},
 	},
-};
+} as const satisfies Record<string, ApiHeaderOptions>;

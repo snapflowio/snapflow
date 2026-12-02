@@ -50,6 +50,7 @@ export class SnapshotActivationService {
 		const snapshots = await this.entityManager.find(Snapshot, {
 			ref: { $in: [...heldRefs] },
 			state: { $in: ACTIVATABLE_STATES },
+			initialMachineId: machine.id,
 		});
 		for (const snapshot of snapshots) {
 			await this.activateOn(snapshot, machine);
@@ -57,17 +58,17 @@ export class SnapshotActivationService {
 	}
 
 	async activateIfHeld(snapshot: Snapshot): Promise<void> {
-		if (!snapshot.ref) return;
-		const holders = await this.entityManager.find(SnapshotMachine, {
+		if (!snapshot.ref || !snapshot.initialMachineId) return;
+		const held = await this.entityManager.count(SnapshotMachine, {
+			machineId: snapshot.initialMachineId,
 			snapshotRef: snapshot.ref,
 			state: SnapshotMachineState.PRESENT,
 		});
-		const machines = await this.entityManager.find(Machine, {
-			id: { $in: holders.map(({ machineId }) => machineId) },
+		if (held === 0) return;
+		const machine = await this.entityManager.findOne(Machine, {
+			id: snapshot.initialMachineId,
 		});
-		for (const machine of machines) {
-			if (await this.activateOn(snapshot, machine)) return;
-		}
+		if (machine) await this.activateOn(snapshot, machine);
 	}
 
 	private async activateOn(
@@ -77,6 +78,7 @@ export class SnapshotActivationService {
 		if (
 			snapshot.size == null ||
 			!snapshot.ref ||
+			snapshot.initialMachineId !== machine.id ||
 			!ACTIVATABLE_STATES.includes(snapshot.state)
 		) {
 			return false;
@@ -89,7 +91,6 @@ export class SnapshotActivationService {
 				errorReason: null,
 				lastUsedAt: activatedAt,
 			},
-			entity: snapshot,
 		});
 		await this.entityManager.transactional((manager) =>
 			this.targets.add(

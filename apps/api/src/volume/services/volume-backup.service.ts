@@ -9,7 +9,6 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { create } from '@bufbuild/protobuf';
-import { timestampFromDate } from '@bufbuild/protobuf/wkt';
 import {
 	type FilterQuery,
 	LockMode,
@@ -18,150 +17,42 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import {
-	type ObjectStorageUpload,
-	ObjectStorageUploadSchema,
 	type RestoreVolumeBackup,
 	RestoreVolumeBackupSchema,
-	type VolumeBackupObject,
-	VolumeBackupObjectSchema,
 	type VolumeBackupRequest,
 	VolumeBackupRequestSchema,
 	type VolumeBackupResult,
 } from '@snapflow/machine-proto';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { ENCRYPTION_ENVELOPE_VERSION } from '../../infra/encryption/constants/encryption.constants';
-import type { Job } from '../../machine-job/entities/job.entity';
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
-import { OBJECT_CONTENT_TYPE } from '../../object-storage/constants/object-storage.constants';
-import { UPLOAD_CREDENTIAL_LIFETIME_SECONDS } from '../../object-storage/constants/object-storage-credential.constants';
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
-import { ObjectStorageCredentialService } from '../../object-storage/services/object-storage-credential.service';
 import { VOLUME_BACKUP } from '../constants/volume-backup.constants';
 import { Volume } from '../entities/volume.entity';
 import { VolumeBackup } from '../entities/volume-backup.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
+import { maximumBackupGenerations } from '../queries/volume-backup-generation.query';
 import {
 	selectBackupBase,
 	type VolumeBackupChainLink,
 } from '../utils/volume-backup-chain.util';
 import {
-	assertActiveBackupFence,
-	assertBackupMatchesRequest,
-	assertBackupResult,
-	backupFenceKey,
-	backupFenceMatches,
-} from '../utils/volume-backup-fence.util';
+	applyCompletedBackup,
+	applyFailedBackup,
+	expectedVolumeSizeBytes,
+	settledBackup,
+	type VolumeBackupJob,
+} from '../utils/volume-backup-completion.util';
 import {
-	type VolumeBackupObjectKeys,
-	volumeBackupObjectKeys,
-} from '../utils/volume-backup-object-key.util';
+	assertActiveBackupFence,
+	backupFenceKey,
+} from '../utils/volume-backup-fence.util';
 import { VolumeBackupDataKeyService } from './volume-backup-data-key.service';
 
-export type VolumeBackupJob = Pick<
-	Job,
-	'resourceId' | 'machineId' | 'status' | 'errorMessage'
->;
-
 type FencedVolume = Volume & { fencingToken: string };
-
-interface SettledBackup {
-	job: VolumeBackupJob;
-	request: VolumeBackupRequest;
-	backup: VolumeBackup;
-	volume: Volume;
-}
-
-function expectedVolumeSizeBytes(volume: Pick<Volume, 'sizeGiB'>): string {
-	return String(volume.sizeGiB * VOLUME_BACKUP.BYTES_PER_GIB);
-}
-
-function settledBackup(
-	job: VolumeBackupJob,
-	request: VolumeBackupRequest,
-	backupByArtifactId: ReadonlyMap<string, VolumeBackup>,
-	volumeById: ReadonlyMap<string, Volume>
-): SettledBackup | null {
-	const backup = backupByArtifactId.get(request.artifactId);
-	if (!backup) {
-		throw new Error(`Volume backup ${request.artifactId} was not found`);
-	}
-	if (backup.state === VolumeBackupState.COMPLETED) {
-		return null;
-	}
-	assertBackupMatchesRequest(backup, request, job.resourceId, job.machineId);
-	const volume = volumeById.get(request.volumeId);
-	if (!volume) {
-		throw new Error(`Volume ${request.volumeId} was not found`);
-	}
-	return { job, request, backup, volume };
-}
-
-function fenceMatches({ job, request, volume }: SettledBackup): boolean {
-	return backupFenceMatches(volume, request, job.resourceId, job.machineId);
-}
-
-function applyFailedBackup(settled: SettledBackup): void {
-	const { job, backup, volume } = settled;
-	backup.state = VolumeBackupState.ERROR;
-	backup.errorReason = job.errorMessage ?? VOLUME_BACKUP.FAILED_REASON;
-	if (fenceMatches(settled)) {
-		volume.backupState = VolumeBackupState.ERROR;
-	}
-}
-
-function assertReferencedPacks(
-	result: VolumeBackupResult,
-	completedById: ReadonlyMap<string, VolumeBackup>
-): void {
-	for (const artifactId of result.referencedArtifactIds) {
-		if (artifactId === result.artifactId) continue;
-		if (completedById.get(artifactId)?.volumeId !== result.volumeId) {
-			throw new Error(
-				`Volume backup ${result.artifactId} references unknown pack ${artifactId}`
-			);
-		}
-	}
-}
-
-function applyCompletedBackup(
-	settled: SettledBackup,
-	result: VolumeBackupResult | undefined,
-	completedById: ReadonlyMap<string, VolumeBackup>,
-	completedAt: Date
-): void {
-	const { request, backup, volume } = settled;
-	if (!fenceMatches(settled)) {
-		throw new Error(
-			`Volume ${volume.id} attachment changed before backup completion`
-		);
-	}
-	if (!result) {
-		throw new Error(
-			`Volume backup result ${request.artifactId} was not returned`
-		);
-	}
-	assertBackupResult(result, request);
-	assertReferencedPacks(result, completedById);
-	backup.state = VolumeBackupState.COMPLETED;
-	backup.packSizeBytes = result.packSizeBytes.toString();
-	backup.manifestSizeBytes = result.manifestSizeBytes.toString();
-	backup.changedBytes = result.changedBytes.toString();
-	backup.referencedArtifactIds = result.referencedArtifactIds;
-	backup.completedAt = completedAt;
-	backup.errorReason = null;
-	volume.generation = request.backupGeneration;
-	volume.backupArtifactId = request.artifactId;
-	volume.backupGeneration = request.backupGeneration;
-	volume.backupState = VolumeBackupState.COMPLETED;
-	volume.lastBackupAt = completedAt;
-}
 
 @Injectable()
 export class VolumeBackupService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly objectStorageService: ObjectStorageService,
-		private readonly uploadCredentials: ObjectStorageCredentialService,
 		private readonly dataKeys: VolumeBackupDataKeyService
 	) {}
 
@@ -191,7 +82,7 @@ export class VolumeBackupService {
 				if (volumes.length !== uniqueVolumeIds.length) {
 					throw new Error('One or more volumes disappeared before backup');
 				}
-				const maximumByVolumeId = await this.maximumBackupGenerations(
+				const maximumByVolumeId = await maximumBackupGenerations(
 					manager,
 					uniqueVolumeIds
 				);
@@ -235,7 +126,7 @@ export class VolumeBackupService {
 							maximumByVolumeId.get(volume.id) ?? volume.backupGeneration ?? 0,
 							link
 						);
-					requests.push(await this.backupRequest(volume, backup, link.base));
+					requests.push(this.backupReference(volume, backup, link.base));
 					volume.backupState = VolumeBackupState.PENDING;
 				}
 				return requests;
@@ -295,9 +186,29 @@ export class VolumeBackupService {
 						);
 					}
 				}
+				await this.reconcileBackupStates(manager, volumes);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+	}
+
+	async reconcileBackupStates(
+		manager: EntityManager,
+		volumes: readonly Volume[]
+	): Promise<void> {
+		await manager.flush();
+		const pending = await manager.find(VolumeBackup, {
+			volumeId: { $in: volumes.map(({ id }) => id) },
+			state: VolumeBackupState.PENDING,
+		});
+		const stillPending = new Set(pending.map(({ volumeId }) => volumeId));
+		for (const volume of volumes) {
+			if (stillPending.has(volume.id)) {
+				volume.backupState = VolumeBackupState.PENDING;
+			} else if (volume.backupState === VolumeBackupState.PENDING) {
+				volume.backupState = VolumeBackupState.ERROR;
+			}
+		}
 	}
 
 	async createRestoreRequest(volumeId: string): Promise<RestoreVolumeBackup> {
@@ -328,10 +239,8 @@ export class VolumeBackupService {
 			return pack;
 		});
 		return create(RestoreVolumeBackupSchema, {
-			manifest: await this.backupObject(backup, 'manifest'),
-			packs: await Promise.all(
-				packs.map((pack) => this.backupObject(pack, 'pack'))
-			),
+			manifest: { artifactId: backup.artifactId },
+			packs: packs.map(({ artifactId }) => ({ artifactId })),
 			expectedVolumeSizeBytes: BigInt(backup.expectedVolumeSizeBytes),
 		});
 	}
@@ -400,70 +309,18 @@ export class VolumeBackupService {
 		return { volumes, backups };
 	}
 
-	private async maximumBackupGenerations(
-		manager: EntityManager,
-		volumeIds: readonly string[]
-	): Promise<Map<string, number>> {
-		const rows = await manager.execute<{ volumeId: string; maximum: number }[]>(
-			`SELECT "volumeId", MAX("backupGeneration")::integer AS maximum
-			 FROM "volume_backup"
-			 WHERE "volumeId" IN (${volumeIds.map(() => '?').join(', ')})
-			 GROUP BY "volumeId"`,
-			[...volumeIds]
-		);
-		return new Map(rows.map((row) => [row.volumeId, row.maximum]));
-	}
-
-	private async backupObject(
-		backup: VolumeBackup,
-		object: keyof VolumeBackupObjectKeys
-	): Promise<VolumeBackupObject> {
-		return create(VolumeBackupObjectSchema, {
-			artifactId: backup.artifactId,
-			downloadUrl: await this.objectStorageService.createVolumeBackupDownload(
-				volumeBackupObjectKeys(backup)[object]
-			),
-			dataKey: this.dataKeys.decrypt(backup),
-		});
-	}
-
-	private async packUpload(key: string): Promise<ObjectStorageUpload> {
-		const credential = await this.uploadCredentials.issueUpload({
-			keys: [key],
-			ttlSeconds: UPLOAD_CREDENTIAL_LIFETIME_SECONDS.VOLUME_BACKUP_PACK,
-		});
-		return create(ObjectStorageUploadSchema, {
-			...this.objectStorageService.location(),
-			key,
-			contentType: OBJECT_CONTENT_TYPE.VOLUME_BACKUP,
-			accessKeyId: credential.accessKeyId,
-			secretAccessKey: credential.secretAccessKey,
-			sessionToken: credential.sessionToken,
-			expiresAt: timestampFromDate(credential.expiresAt),
-		});
-	}
-
-	private async backupRequest(
+	private backupReference(
 		volume: FencedVolume,
 		backup: VolumeBackup,
 		base: VolumeBackup | null
-	): Promise<VolumeBackupRequest> {
-		const keys = volumeBackupObjectKeys(backup);
-		const [packUpload, manifestUploadUrl, baseObject] = await Promise.all([
-			this.packUpload(keys.pack),
-			this.objectStorageService.createVolumeBackupUpload(keys.manifest),
-			base ? this.backupObject(base, 'manifest') : undefined,
-		]);
+	): VolumeBackupRequest {
 		return create(VolumeBackupRequestSchema, {
 			volumeId: volume.id,
 			artifactId: backup.artifactId,
-			packUpload,
-			manifestUploadUrl,
-			dataKey: this.dataKeys.decrypt(backup),
 			attachmentGeneration: volume.attachmentGeneration,
 			fencingToken: volume.fencingToken,
 			backupGeneration: backup.backupGeneration,
-			base: baseObject,
+			base: base ? { artifactId: base.artifactId } : undefined,
 		});
 	}
 
@@ -498,7 +355,6 @@ export class VolumeBackupService {
 					artifactId,
 					backupGeneration
 				),
-				dataKeyEnvelopeVersion: ENCRYPTION_ENVELOPE_VERSION,
 				state: VolumeBackupState.PENDING,
 				packSizeBytes: null,
 				manifestSizeBytes: null,

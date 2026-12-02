@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -40,6 +41,8 @@ const (
 	idleConnections           = 1
 	maxControlResponseBytes   = 64 * 1024
 	hostSessionIdentityDomain = "snapflow.guest-control.host-session.v1"
+	contentTypeHeader         = "Content-Type"
+	contentTypeJSON           = "application/json"
 )
 
 type Client struct {
@@ -86,23 +89,12 @@ func (c *Client) Close() {
 	c.transport.CloseIdleConnections()
 }
 
-func (c *Client) ExecHealth(ctx context.Context, request control.ExecHealthRequest) (control.ExecHealthResponse, error) {
-	var response control.ExecHealthResponse
-	if err := c.send(ctx, http.MethodPost, control.HealthExecPath, request, &response, false); err != nil {
-		return control.ExecHealthResponse{}, err
-	}
-	return response, nil
-}
-
 func (c *Client) PrepareFork(ctx context.Context) error {
 	return c.post(ctx, control.ForkPreparePath, nil)
 }
 
 func (c *Client) Session(ctx context.Context) (control.SessionResponse, error) {
-	if err := c.ensureSession(ctx); err != nil {
-		return control.SessionResponse{}, err
-	}
-	return *c.session, nil
+	return c.ensureSession(ctx)
 }
 
 func (c *Client) Ready(ctx context.Context) error {
@@ -127,7 +119,7 @@ func (c *Client) Restore(ctx context.Context, identity control.RestoredIdentity,
 		return nil, fmt.Errorf("validate restore request: %w", err)
 	}
 	var response control.RestoreResponse
-	if err := c.send(ctx, http.MethodPost, control.RestorePath, request, &response, false); err != nil {
+	if err := c.send(ctx, http.MethodPost, control.RestorePath, request, &response, ""); err != nil {
 		return nil, err
 	}
 	if err := restored.adoptSession(response.Session); err != nil {
@@ -163,16 +155,8 @@ func (c *Client) ThawVolumes(ctx context.Context) error {
 	return c.post(ctx, control.VolumesThawPath, nil)
 }
 
-func (c *Client) Telemetry(ctx context.Context) (control.TelemetrySnapshot, error) {
-	var snapshot control.TelemetrySnapshot
-	if err := c.get(ctx, control.TelemetryPath, &snapshot); err != nil {
-		return control.TelemetrySnapshot{}, err
-	}
-	return snapshot, nil
-}
-
-func (c *Client) get(ctx context.Context, path string, destination any) error {
-	return c.requestAndDecode(ctx, http.MethodGet, path, nil, destination)
+func (c *Client) RenewVolumeFreeze(ctx context.Context) error {
+	return c.post(ctx, control.VolumesFreezeRenewPath, nil)
 }
 
 func (c *Client) post(ctx context.Context, path string, body any) error {
@@ -180,31 +164,48 @@ func (c *Client) post(ctx context.Context, path string, body any) error {
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body any) error {
-	return c.requestAndDecode(ctx, method, path, body, nil)
-}
-
-func (c *Client) requestAndDecode(ctx context.Context, method, path string, body, destination any) error {
-	if err := c.ensureSession(ctx); err != nil {
+	session, err := c.ensureSession(ctx)
+	if err != nil {
 		return err
 	}
-	return c.send(ctx, method, path, body, destination, true)
+	err = c.send(ctx, method, path, body, nil, session.GuestSessionID)
+	var problem *guest.ControlProblem
+	if !errors.As(err, &problem) || problem.Code != control.GuestSessionInvalidCode {
+		return err
+	}
+	c.dropSession(session.GuestSessionID)
+	if session, err = c.ensureSession(ctx); err != nil {
+		return err
+	}
+	return c.send(ctx, method, path, body, nil, session.GuestSessionID)
 }
 
-func (c *Client) ensureSession(ctx context.Context) error {
+func (c *Client) ensureSession(ctx context.Context) (control.SessionResponse, error) {
 	c.sessionMu.Lock()
 	defer c.sessionMu.Unlock()
 	if c.session != nil {
 		expiresAt, err := time.Parse(time.RFC3339Nano, c.session.ExpiresAt)
-		if err == nil && time.Until(expiresAt) > requestTimeout {
-			return nil
+		if err == nil && time.Until(expiresAt) > control.SessionRenewalMargin {
+			return *c.session, nil
 		}
 		c.session = nil
 	}
 	var response control.SessionResponse
-	if err := c.send(ctx, http.MethodPost, control.SessionPath, c.sessionRequest(), &response, false); err != nil {
-		return fmt.Errorf("negotiate guest control protocol: %w", err)
+	if err := c.send(ctx, http.MethodPost, control.SessionPath, c.sessionRequest(), &response, ""); err != nil {
+		return control.SessionResponse{}, fmt.Errorf("negotiate guest control protocol: %w", err)
 	}
-	return c.verifySession(response)
+	if err := c.verifySession(response); err != nil {
+		return control.SessionResponse{}, err
+	}
+	return response, nil
+}
+
+func (c *Client) dropSession(guestSessionID string) {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	if c.session != nil && c.session.GuestSessionID == guestSessionID {
+		c.session = nil
+	}
 }
 
 func (c *Client) sessionRequest() control.SessionRequest {
@@ -239,8 +240,8 @@ func (c *Client) verifySession(response control.SessionResponse) error {
 	return nil
 }
 
-func (c *Client) send(ctx context.Context, method, path string, body, destination any, authenticatedSession bool) error {
-	request, err := c.newRequest(ctx, method, path, body, authenticatedSession)
+func (c *Client) send(ctx context.Context, method, path string, body, destination any, guestSessionID string) error {
+	request, err := c.newRequest(ctx, method, path, body, guestSessionID)
 	if err != nil {
 		return err
 	}
@@ -263,7 +264,7 @@ func (c *Client) send(ctx context.Context, method, path string, body, destinatio
 	return nil
 }
 
-func (c *Client) newRequest(ctx context.Context, method, path string, body any, authenticatedSession bool) (*http.Request, error) {
+func (c *Client) newRequest(ctx context.Context, method, path string, body any, guestSessionID string) (*http.Request, error) {
 	var reader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -277,14 +278,11 @@ func (c *Client) newRequest(ctx context.Context, method, path string, body any, 
 		return nil, fmt.Errorf("create instance control request: %w", err)
 	}
 	if body != nil {
-		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set(contentTypeHeader, contentTypeJSON)
 	}
 	request.Header.Set(control.ControlTokenHeader, c.token)
-	if authenticatedSession {
-		if c.session == nil {
-			return nil, fmt.Errorf("guest control session is not negotiated")
-		}
-		request.Header.Set(control.GuestSessionHeader, c.session.GuestSessionID)
+	if guestSessionID != "" {
+		request.Header.Set(control.GuestSessionHeader, guestSessionID)
 		request.Header.Set(control.GuestHostSessionHeader, c.hostSessionID)
 	}
 	return request, nil

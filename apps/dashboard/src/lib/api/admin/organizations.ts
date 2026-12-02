@@ -49,7 +49,7 @@ interface OrganizationQuotaSave {
 	values: OrganizationQuotaValues;
 }
 
-const listInvalidates = [adminListOrganizationsQueryKey()];
+const listInvalidates = () => [adminListOrganizationsQueryKey()];
 
 function quotasQueryKey(organizationId: string) {
 	return adminListOrganizationQuotasQueryKey({
@@ -85,7 +85,7 @@ export function suspendOrganizationMutationOptions() {
 		meta: {
 			success: 'Organization suspended',
 			failure: 'Failed to suspend organization',
-			invalidates: listInvalidates,
+			invalidates: listInvalidates(),
 		},
 	});
 }
@@ -99,7 +99,7 @@ export function unsuspendOrganizationMutationOptions() {
 		meta: {
 			success: 'Organization unsuspended',
 			failure: 'Failed to unsuspend organization',
-			invalidates: listInvalidates,
+			invalidates: listInvalidates(),
 		},
 	});
 }

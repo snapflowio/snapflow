@@ -23,10 +23,9 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
-	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -83,9 +82,7 @@ func (b *Backend) prepareCreate(ctx context.Context, spec createSpec, timer *pha
 	}
 	assetsResult.assets.record(&metadata)
 	if err := timer.time(prepareMetadataCommitPhase, func() error {
-		return runLifecycleAction(b, metadata.ID, lifecycle.OperationMetadataCommit, func() error {
-			return b.writeInstance(metadata)
-		})
+		return b.writeInstance(metadata)
 	}); err != nil {
 		return metadata, bootAssets{}, b.releasePreparation(ctx, err, &metadata)
 	}
@@ -95,13 +92,13 @@ func (b *Backend) prepareCreate(ctx context.Context, spec createSpec, timer *pha
 func (b *Backend) releasePreparation(ctx context.Context, cause error, metadata *state.InstanceMetadata) error {
 	err := cause
 	if len(metadata.GPUAssignments) > 0 {
-		err = errors.Join(err, wrapOptionalError("release GPU lease after preparation failure", b.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
+		err = errors.Join(err, resourcecleanup.Wrap("release GPU lease after preparation failure", b.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
 	}
 	if len(metadata.VolumeAttachments) > 0 {
-		err = errors.Join(err, wrapOptionalError("detach instance volumes after preparation failure", b.detachVolumeAttachments(context.WithoutCancel(ctx), *metadata)))
+		err = errors.Join(err, resourcecleanup.Wrap("detach instance volumes after preparation failure", b.detachVolumeAttachments(context.WithoutCancel(ctx), *metadata)))
 	}
 	if instanceHasNetwork(*metadata) {
-		err = errors.Join(err, wrapOptionalError("release instance network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
+		err = errors.Join(err, resourcecleanup.Wrap("release instance network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
 	}
 	return err
 }
@@ -159,25 +156,19 @@ func (b *Backend) instancePreparationSteps(ctx context.Context, spec createSpec,
 	guestAssetPlatform := spec.record.Platform
 	return []preparationStep{
 		{phase: prepareDiskPhase, run: func() error {
-			return runLifecycleAction(b, metadata.ID, lifecycle.OperationDiskPreparation, func() error {
-				if err := os.MkdirAll(b.paths.InstanceLogsDir(request.ID), instanceLogsDirectoryMode); err != nil {
-					return fmt.Errorf("create instance logs directory: %w", err)
-				}
-				return b.createOverlayDisk(ctx, metadata.OverlayDisk, request.StorageQuota)
-			})
+			if err := os.MkdirAll(b.paths.InstanceLogsDir(request.ID), instanceLogsDirectoryMode); err != nil {
+				return fmt.Errorf("create instance logs directory: %w", err)
+			}
+			return b.createOverlayDisk(ctx, metadata.OverlayDisk, request.StorageQuota)
 		}},
 		{phase: prepareVolumesPhase, run: func() error {
-			return runLifecycleAction(b, metadata.ID, lifecycle.OperationVolumePreparation, func() error {
-				return b.prepareVolumeAttachments(ctx, metadata, request.Volumes)
-			})
+			return b.prepareVolumeAttachments(ctx, metadata, request.Volumes)
 		}},
 		{phase: preparePlatformPhase, run: func() error {
 			return b.preparePlatformBundles(ctx, metadata, guestAssetPlatform)
 		}},
 		{phase: prepareIdentityPhase, run: func() error {
-			return runLifecycleAction(b, metadata.ID, lifecycle.OperationIdentityPreparation, func() error {
-				return initializeInstanceIdentity(metadata)
-			})
+			return initializeInstanceIdentity(metadata)
 		}},
 		{phase: prepareNetworkPhase, run: func() error {
 			return b.allocateInstanceNetwork(ctx, metadata)
@@ -186,17 +177,13 @@ func (b *Backend) instancePreparationSteps(ctx context.Context, spec createSpec,
 			return b.applyInstanceEgressPolicy(ctx, *metadata)
 		}},
 		{phase: prepareConfigDrivePhase, run: func() error {
-			return runLifecycleAction(b, metadata.ID, lifecycle.OperationConfigDrive, func() error {
-				return b.writeInstanceConfigDrive(*metadata, spec.record)
-			})
+			return b.writeInstanceConfigDrive(*metadata, spec.record)
 		}},
 	}
 }
 
 func (b *Backend) allocateInstanceNetwork(ctx context.Context, metadata *state.InstanceMetadata) error {
-	allocation, err := runLifecycleOperation(b, metadata.ID, "", lifecycle.OperationNetworkAllocation, func() (*network.Allocation, error) {
-		return b.networks.Allocate(ctx, metadata.ID)
-	})
+	allocation, err := b.networks.Allocate(ctx, metadata.ID)
 	if err != nil {
 		return err
 	}
@@ -209,9 +196,7 @@ func (b *Backend) applyInstanceEgressPolicy(ctx context.Context, metadata state.
 	if err != nil {
 		return mvmerrors.NewInvalidRequest(err)
 	}
-	if err := runLifecycleAction(b, metadata.ID, lifecycle.OperationEgressPolicy, func() error {
-		return b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(metadata, policy))
-	}); err != nil {
+	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(metadata, policy)); err != nil {
 		return fmt.Errorf("apply instance egress policy: %w", err)
 	}
 	return nil

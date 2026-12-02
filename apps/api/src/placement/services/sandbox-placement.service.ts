@@ -17,6 +17,7 @@ import { priceShape } from '../../billing/utils/placement-pricing.util';
 import { SANDBOX_PLACEMENT_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { lockRowsForNoKeyUpdate } from '../../infra/database/utils/row-lock.util';
 import { Machine } from '../../machine/entities/machine.entity';
@@ -31,6 +32,7 @@ import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import type { PlacementLocality } from '../../sandbox/enums/placement-locality.enum';
 import { PlacementErrorCode } from '../enums/placement-error-code.enum';
+import { MAXIMUM_ASSIGNMENT_GENERATION_SQL } from '../queries/sandbox-placement.query';
 import { placementMachineId } from '../utils/placement-assignment.util';
 import {
 	placementReleaseReason,
@@ -60,10 +62,6 @@ interface PlacementOpening {
 	observedAt: Date;
 }
 
-const MAXIMUM_ASSIGNMENT_GENERATION_SQL = `SELECT COALESCE(MAX("assignmentGeneration"), 0) AS maximum
-	FROM "sandbox_placement"
-	WHERE "sandboxId" = ?`;
-
 @Injectable()
 export class SandboxPlacementService {
 	constructor(
@@ -76,10 +74,7 @@ export class SandboxPlacementService {
 		manager: EntityManager,
 		sandboxId: string
 	): Promise<void> {
-		await manager.execute(
-			'SELECT pg_advisory_xact_lock(hashtextextended(?, ?))',
-			[sandboxId, SANDBOX_PLACEMENT_LOCK_NAMESPACE]
-		);
+		await lockAdvisoryKey(manager, sandboxId, SANDBOX_PLACEMENT_LOCK_NAMESPACE);
 	}
 
 	async synchronizeAssignment(

@@ -15,11 +15,8 @@ import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-cod
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
-import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import type { CloudflareCustomHostnameWebhookDto } from '../dto/cloudflare-webhook.dto';
-
-export const CLOUDFLARE_WEBHOOK_AUTH_HEADER = 'cf-webhook-auth';
 
 @Injectable()
 export class CloudflareWebhookService {
@@ -70,10 +67,7 @@ export class CloudflareWebhookService {
 		await this.entityManager.nativeUpdate(
 			CustomDomain,
 			{ $or: matches },
-			{
-				lastSynchronizedAt: null,
-				updatedAt: await databaseNow(this.entityManager),
-			}
+			{ lastSynchronizedAt: null }
 		);
 	}
 

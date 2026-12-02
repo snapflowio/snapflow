@@ -7,8 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import type { EscrowClaimsFreeze } from '../../entities/escrow-claims-freeze.entity';
-import { chainSeconds, minBigInt } from './escrow-amount.util';
+import { chainSeconds } from './escrow-amount.util';
 
 export type ClaimsFreezeState = Pick<
 	EscrowClaimsFreeze,

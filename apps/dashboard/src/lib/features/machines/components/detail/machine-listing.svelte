@@ -43,7 +43,6 @@ import Skeleton, {
 	SKELETON_SECTION_ROWS,
 } from '#lib/components/ui/skeleton/skeleton.svelte';
 import Switch from '#lib/components/ui/switch.svelte';
-import { formatTransferBytes } from '#lib/features/billing/lib/transfer.ts';
 import ChangePayoutWalletModal from '#lib/features/earnings/components/change-payout-wallet-modal.svelte';
 import { earningsViewHref } from '#lib/features/earnings/lib/earnings-links.ts';
 import { EarningsView } from '#lib/features/earnings/lib/earnings-params.ts';
@@ -61,6 +60,7 @@ import ListPubliclyModal from '#lib/features/machines/components/listing/list-pu
 import MachineRatesModal from '#lib/features/machines/components/listing/machine-rates-modal.svelte';
 import MachineVerificationSections from '#lib/features/machines/components/listing/machine-verification-sections.svelte';
 import {
+	formatTrafficBytes,
 	LISTING_STATE_SWITCH,
 	LISTING_VISIBILITY_SWITCH,
 	listedState,
@@ -253,7 +253,7 @@ const payoutStatus = $derived(
 						label="Egress this month"
 						value={listing.egressBytes === null
 							? null
-							: formatTransferBytes(listing.egressBytes)}
+							: formatTrafficBytes(listing.egressBytes)}
 					/>
 				</DetailGrid>
 				<SettingsSection>
@@ -363,6 +363,7 @@ const payoutStatus = $derived(
 								inputmode="numeric"
 								placeholder="No cap"
 								disabled={!listing.canWrite}
+								readonly={listing.saving}
 								error={listing.trafficCapError !== null}
 								aria-invalid={listing.trafficCapError !== null || undefined}
 								value={listing.trafficCapText}

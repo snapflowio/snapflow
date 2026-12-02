@@ -19,10 +19,5 @@ func (application *App) report(err error) {
 	if !show {
 		return
 	}
-	console, consoleErr := application.resolveConsole()
-	if consoleErr != nil {
-		fmt.Fprintln(application.cfg.Err, message)
-		return
-	}
-	fmt.Fprintln(console.Err, view.Failure(message, hint))
+	fmt.Fprintln(application.resolveConsole().Err, view.Failure(message, hint))
 }

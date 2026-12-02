@@ -27,10 +27,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
+	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -39,6 +40,10 @@ const (
 	directBlobCompletePath   = "complete"
 	directBlobPollInterval   = 2 * time.Second
 	directBlobMaxAttempts    = 20
+	directBlobRetryInitial   = 500 * time.Millisecond
+	directBlobRetryMaximum   = time.Minute
+	directBlobRetryFactor    = 1.5
+	directBlobRetryJitter    = 0.5
 	directBlobResponseLimit  = 64 << 10
 	directBlobJSONType       = "application/json"
 	headerContentType        = "Content-Type"
@@ -152,9 +157,10 @@ func (c directBlobClient) await(ctx context.Context, id string) error {
 }
 
 func (c directBlobClient) call(ctx context.Context, method string, payload []byte, path ...string) (directBlobStatus, error) {
-	return backoff.Retry(ctx, func() (directBlobStatus, error) {
+	schedule := retry.Exponential(directBlobRetryInitial, directBlobRetryMaximum, directBlobRetryFactor, directBlobRetryJitter)
+	return retry.Do(ctx, directBlobMaxAttempts, schedule, func() (directBlobStatus, error) {
 		return c.send(ctx, method, payload, c.base.JoinPath(path...))
-	}, backoff.WithMaxTries(directBlobMaxAttempts))
+	})
 }
 
 func (c directBlobClient) send(ctx context.Context, method string, payload []byte, endpoint *url.URL) (_ directBlobStatus, returnErr error) {
@@ -162,9 +168,13 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 	defer cancel()
 	request, err := http.NewRequestWithContext(requestCtx, method, endpoint.String(), bytes.NewReader(payload))
 	if err != nil {
-		return directBlobStatus{}, backoff.Permanent(fmt.Errorf("create registry upload request: %w", err))
+		return directBlobStatus{}, retry.Permanent(fmt.Errorf("create registry upload request: %w", err))
 	}
-	request.SetBasicAuth(c.registry.Username, c.registry.Password)
+	credentials, err := authn.Authorization(requestCtx, registryAuthenticator(c.registry))
+	if err != nil {
+		return directBlobStatus{}, retry.Permanent(fmt.Errorf("resolve registry credentials: %w", err))
+	}
+	request.SetBasicAuth(credentials.Username, credentials.Password)
 	if payload != nil {
 		request.Header.Set(headerContentType, directBlobJSONType)
 	}
@@ -184,7 +194,7 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 	switch response.StatusCode {
 	case http.StatusOK, http.StatusCreated, http.StatusAccepted:
 		if decodeErr != nil {
-			return directBlobStatus{}, backoff.Permanent(fmt.Errorf("decode registry upload response: %w", decodeErr))
+			return directBlobStatus{}, retry.Permanent(fmt.Errorf("decode registry upload response: %w", decodeErr))
 		}
 		return status, nil
 	}
@@ -195,9 +205,9 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 	case http.StatusServiceUnavailable, statusOriginTimeout:
 		return directBlobStatus{}, failure
 	case http.StatusNotFound:
-		return directBlobStatus{}, backoff.Permanent(fmt.Errorf("%w: %w", errDirectBlobNotFound, failure))
+		return directBlobStatus{}, retry.Permanent(fmt.Errorf("%w: %w", errDirectBlobNotFound, failure))
 	default:
-		return directBlobStatus{}, backoff.Permanent(failure)
+		return directBlobStatus{}, retry.Permanent(failure)
 	}
 }
 
@@ -213,5 +223,5 @@ func throttled(failure error, retryAfter string) error {
 	if err != nil || seconds < 1 {
 		return failure
 	}
-	return errors.Join(failure, backoff.RetryAfter(seconds))
+	return errors.Join(failure, retry.After(time.Duration(seconds)*time.Second))
 }

@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/snapflowio/origin/internal/config"
@@ -27,26 +28,27 @@ const (
 	signPath            = "/v1/pki/sign/snapflow-tunnel-origin"
 	loginRole           = "snapflow-origin"
 	tokenHeader         = "X-Vault-Token"
-	proxyRequestHeader  = "X-Vault-Request"
-	proxyRequestValue   = "true"
+	contentTypeHeader   = "Content-Type"
 	certificateFormat   = "pem"
 	requestTimeout      = 15 * time.Second
 	maxResponseBytes    = 1 << 20
 	maxErrorDetailBytes = 512
 	jsonContentType     = "application/json"
+	tokenReuseDivisor   = 2
 )
 
 type Client struct {
-	address   string
-	auth      config.OpenBaoAuth
-	tokenFile string
-	http      *http.Client
+	address      string
+	tokenFile    string
+	http         *http.Client
+	tokenMu      sync.Mutex
+	token        string
+	tokenRenewAt time.Time
 }
 
 func New(settings config.Config) *Client {
 	return &Client{
 		address:   settings.OpenBaoAddress,
-		auth:      settings.OpenBaoAuth,
 		tokenFile: settings.OpenBaoTokenFile,
 		http:      &http.Client{Timeout: requestTimeout},
 	}
@@ -54,7 +56,8 @@ func New(settings config.Config) *Client {
 
 type loginResponse struct {
 	Auth struct {
-		ClientToken string `json:"client_token"`
+		ClientToken   string `json:"client_token"`
+		LeaseDuration int64  `json:"lease_duration"`
 	} `json:"auth"`
 }
 
@@ -67,7 +70,7 @@ type signResponse struct {
 }
 
 func (client *Client) Sign(ctx context.Context, csr, identityURI string, ttl time.Duration) (string, error) {
-	token, err := client.token(ctx)
+	token, err := client.reusableToken(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -79,6 +82,7 @@ func (client *Client) Sign(ctx context.Context, csr, identityURI string, ttl tim
 		"format":               certificateFormat,
 		"ttl":                  ttl.String(),
 	}, &signed); err != nil {
+		client.forgetToken(token)
 		return "", fmt.Errorf("sign origin tunnel certificate: %w", err)
 	}
 	if signed.Data.Certificate == "" {
@@ -91,25 +95,44 @@ func (client *Client) Sign(ctx context.Context, csr, identityURI string, ttl tim
 	return strings.Join(chain, "\n"), nil
 }
 
-func (client *Client) token(ctx context.Context) (string, error) {
-	if client.auth == config.OpenBaoAuthProxy {
-		return "", nil
+func (client *Client) reusableToken(ctx context.Context) (string, error) {
+	client.tokenMu.Lock()
+	defer client.tokenMu.Unlock()
+	if client.token != "" && time.Now().Before(client.tokenRenewAt) {
+		return client.token, nil
 	}
+	token, lease, err := client.login(ctx)
+	if err != nil {
+		return "", err
+	}
+	client.token, client.tokenRenewAt = token, time.Now().Add(lease/tokenReuseDivisor)
+	return token, nil
+}
+
+func (client *Client) forgetToken(token string) {
+	client.tokenMu.Lock()
+	defer client.tokenMu.Unlock()
+	if client.token == token {
+		client.token = ""
+	}
+}
+
+func (client *Client) login(ctx context.Context) (string, time.Duration, error) {
 	jwt, err := os.ReadFile(client.tokenFile)
 	if err != nil {
-		return "", fmt.Errorf("read the service account token: %w", err)
+		return "", 0, fmt.Errorf("read the service account token: %w", err)
 	}
 	var login loginResponse
 	if err := client.post(ctx, loginPath, "", map[string]string{
 		"role": loginRole,
 		"jwt":  strings.TrimSpace(string(jwt)),
 	}, &login); err != nil {
-		return "", fmt.Errorf("log in to OpenBao: %w", err)
+		return "", 0, fmt.Errorf("log in to OpenBao: %w", err)
 	}
 	if login.Auth.ClientToken == "" {
-		return "", errors.New("OpenBao returned no client token")
+		return "", 0, errors.New("OpenBao returned no client token")
 	}
-	return login.Auth.ClientToken, nil
+	return login.Auth.ClientToken, time.Duration(login.Auth.LeaseDuration) * time.Second, nil
 }
 
 func (client *Client) post(ctx context.Context, path, token string, body, destination any) (resultErr error) {
@@ -121,8 +144,7 @@ func (client *Client) post(ctx context.Context, path, token string, body, destin
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}
-	request.Header.Set("Content-Type", jsonContentType)
-	request.Header.Set(proxyRequestHeader, proxyRequestValue)
+	request.Header.Set(contentTypeHeader, jsonContentType)
 	if token != "" {
 		request.Header.Set(tokenHeader, token)
 	}

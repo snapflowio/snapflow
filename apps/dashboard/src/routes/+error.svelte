@@ -8,17 +8,16 @@
 -->
 
 <script lang="ts">
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import NotFoundPage from '#lib/components/app/not-found-page.svelte';
 import RootErrorPage from '#lib/components/app/root-error-page.svelte';
 import { refreshAll } from '$app/navigation';
 import { page } from '$app/state';
 import type { ErrorProps } from './$types';
 
-const NOT_FOUND_STATUS = 404;
-
 let { error: routeError }: ErrorProps = $props();
 
-const notFound = $derived(page.status === NOT_FOUND_STATUS);
+const notFound = $derived(page.status === HttpStatus.NOT_FOUND);
 </script>
 
 <svelte:head>

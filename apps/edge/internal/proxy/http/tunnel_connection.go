@@ -8,7 +8,6 @@
 package http
 
 import (
-	"errors"
 	"net"
 	"time"
 
@@ -49,10 +48,7 @@ type writeTimeoutConnection struct {
 }
 
 func (connection *writeTimeoutConnection) Write(payload []byte) (int, error) {
-	if err := connection.SetWriteDeadline(time.Now().Add(connection.timeout)); err != nil {
-		return 0, err
-	}
-	written, writeErr := connection.Conn.Write(payload)
-	clearErr := connection.SetWriteDeadline(time.Time{})
-	return written, errors.Join(writeErr, clearErr)
+	return withProgressDeadline(connection.SetWriteDeadline, connection.timeout, func() (int, error) {
+		return connection.Conn.Write(payload)
+	})
 }

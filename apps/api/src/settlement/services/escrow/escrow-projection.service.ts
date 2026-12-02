@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { type Address, type Hex, isAddressEqual } from 'viem';
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { SETTLEMENT_WAKE_TOPIC } from '../../constants/payment-channel.constants';
 import { EscrowAccount } from '../../entities/escrow-account.entity';
@@ -35,12 +36,11 @@ import {
 	projectAutoTopUpSet,
 } from '../../utils/escrow/auto-top-up-projection.util';
 import { nextClaimsFreeze } from '../../utils/escrow/claims-freeze.util';
-import { microUsd, minBigInt } from '../../utils/escrow/escrow-amount.util';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import {
 	adjustAmount,
 	blockedMovements,
-	creditBucket,
 	movement,
 	pairedMovements,
 	projected,
@@ -226,7 +226,8 @@ export class EscrowProjectionService {
 			channel.claimedMicroUsd = log.args.claimed.toString();
 			channel.lastClaimedAt = context.blockTimestamp;
 		}
-		if (!isAddressEqual(signer, customer)) {
+		const selfSigned = isAddressEqual(signer, customer);
+		if (!selfSigned) {
 			const grant = await this.signer(context, signer);
 			if (grant) {
 				context.manager.assign(grant, {
@@ -239,15 +240,11 @@ export class EscrowProjectionService {
 		const fromFree = minBigInt(paid, microUsd(payer.freeMicroUsd));
 		adjustAmount(payer, 'freeMicroUsd', -fromFree);
 		adjustAmount(payer, 'pendingMicroUsd', fromFree - paid);
-		const hostAccount = await this.account(context, host);
-		const hostBucket = creditBucket(
-			hostAccount,
-			EscrowBucket.HOST_CREDITED,
-			context.blockTimestamp
+		adjustAmount(
+			await this.account(context, host),
+			'hostBalanceMicroUsd',
+			paid - fee
 		);
-		if (hostBucket === EscrowBucket.HOST_CREDITED) {
-			adjustAmount(hostAccount, 'hostBalanceMicroUsd', paid - fee);
-		}
 		adjustAmount(await this.platform(context), 'feesAccruedMicroUsd', fee);
 		return projected({
 			customerAddress: customer,
@@ -259,7 +256,7 @@ export class EscrowProjectionService {
 					{ bucket: EscrowBucket.PENDING, amount: paid - fromFree },
 				],
 				[
-					{ bucket: hostBucket, amount: paid - fee },
+					{ bucket: EscrowBucket.HOST_CREDITED, amount: paid - fee },
 					{ bucket: EscrowBucket.FEES_ACCRUED, amount: fee },
 				]
 			),
@@ -405,22 +402,23 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'HostWithdrawn'>
 	): Promise<ProjectedEscrowEvent> {
-		const { host, amount } = log.args;
+		const { host, amount, relayFee } = log.args;
 		const account = await this.account(context, host);
 		const balance = microUsd(account.hostBalanceMicroUsd);
-		if (balance < amount) {
+		const taken = amount + relayFee;
+		if (balance < taken) {
 			throw new Error(
-				`Host ${host} withdrew ${amount} with ${balance} credited`
+				`Host ${host} withdrew ${taken} with ${balance} credited`
 			);
 		}
-		account.hostBalanceMicroUsd = ZERO;
+		adjustAmount(account, 'hostBalanceMicroUsd', -taken);
 		adjustAmount(account, 'hostWithdrawnMicroUsd', amount);
 		return projected({
 			hostAddress: host,
 			movements: movement(
 				EscrowBucket.HOST_CREDITED,
 				EscrowBucket.EXTERNAL,
-				balance
+				taken
 			),
 		});
 	}
@@ -461,7 +459,6 @@ export class EscrowProjectionService {
 			freeMicroUsd: ZERO,
 			pendingMicroUsd: ZERO,
 			withdrawalUnlockAt: null,
-			hostBalanceMicroUsd: ZERO,
 		});
 		return projected({
 			customerAddress: address,
@@ -487,35 +484,26 @@ export class EscrowProjectionService {
 		context: ProjectionContext,
 		log: EscrowLogOf<'Frozen'>
 	): Promise<ProjectedEscrowEvent> {
-		const { account: address, amount, hostAmount } = log.args;
+		const { account: address, amount } = log.args;
 		adjustAmount(
 			await this.account(context, address),
 			'frozenMicroUsd',
-			amount + hostAmount
+			amount
 		);
-		return projected({ customerAddress: address, hostAddress: address });
+		return projected({ customerAddress: address });
 	}
 
 	private async frozenReleased(
 		context: ProjectionContext,
 		log: EscrowLogOf<'FrozenReleased'>
 	): Promise<ProjectedEscrowEvent> {
-		const { account: address, amount, hostAmount } = log.args;
+		const { account: address, amount } = log.args;
 		const account = await this.account(context, address);
-		adjustAmount(account, 'frozenMicroUsd', -(amount + hostAmount));
+		adjustAmount(account, 'frozenMicroUsd', -amount);
 		adjustAmount(account, 'freeMicroUsd', amount);
-		adjustAmount(account, 'hostBalanceMicroUsd', hostAmount);
 		return projected({
 			customerAddress: address,
-			hostAddress: address,
-			movements: [
-				...movement(EscrowBucket.FROZEN, EscrowBucket.FREE, amount),
-				...movement(
-					EscrowBucket.FROZEN,
-					EscrowBucket.HOST_CREDITED,
-					hostAmount
-				),
-			],
+			movements: movement(EscrowBucket.FROZEN, EscrowBucket.FREE, amount),
 		});
 	}
 

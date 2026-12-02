@@ -46,6 +46,10 @@ const nullableTimestampColumn = (fieldName: string) =>
 	where: OPEN_PRICE,
 })
 @Index({
+	name: 'IDX_placement_price_sandbox',
+	properties: ['sandboxId'],
+})
+@Index({
 	name: 'IDX_placement_price_machine_open',
 	properties: ['machineId'],
 	where: OPEN_PRICE,

@@ -18,7 +18,6 @@ export class AuditJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'resolve-dangling-audit-logs',
-		waitForCompletion: true,
 	})
 	resolveDanglingLogs(): Promise<void> {
 		return this.auditService.resolveDanglingLogs();

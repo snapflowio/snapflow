@@ -9,5 +9,3 @@ objectStorage:
   endpoint: https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com
   bucket: snapflow-objects
   snapshotBucket: snapflow-snapshots
-snapshotManager:
-  replicas: 2

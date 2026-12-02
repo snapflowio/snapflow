@@ -55,11 +55,7 @@ func StartService(store *guestconfig.Store, listen ListenerFactory) (*Service, e
 	if listen == nil {
 		return nil, fmt.Errorf("guest init listener factory is required")
 	}
-	controlServer, err := NewServer(
-		NopSessionResetter{},
-		store,
-		withFilesystemQuiescer(newRootFilesystemQuiescer()),
-	)
+	controlServer, err := NewServer(store)
 	if err != nil {
 		return nil, fmt.Errorf("create sandbox control server: %w", err)
 	}
@@ -83,9 +79,13 @@ func StartService(store *guestconfig.Store, listen ListenerFactory) (*Service, e
 }
 
 func ListenVSock() (net.Listener, error) {
-	listener, err := vsock.Listen(uint32(Port), nil)
+	return ListenHostVSock(Port)
+}
+
+func ListenHostVSock(port uint32) (net.Listener, error) {
+	listener, err := vsock.Listen(port, nil)
 	if err != nil {
-		return nil, fmt.Errorf("listen on vsock port %d: %w", Port, err)
+		return nil, fmt.Errorf("listen on vsock port %d: %w", port, err)
 	}
 	return hostOnlyListener{Listener: listener}, nil
 }

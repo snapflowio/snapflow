@@ -33,6 +33,7 @@ import {
 import { ApiKeysPage } from '#lib/features/organizations/state/api-keys-page.svelte.ts';
 
 const page = new ApiKeysPage();
+let settingsPage = $state<SettingsPage>();
 </script>
 
 {#snippet keyRows(keys: readonly ApiKeyListItem[])}
@@ -59,6 +60,7 @@ const page = new ApiKeysPage();
 {/snippet}
 
 <SettingsPage
+	bind:this={settingsPage}
 	title="API keys"
 	search={page.allKeys.length > 0
 		? {
@@ -100,7 +102,7 @@ const page = new ApiKeysPage();
 	{:else if page.apiKeys.length === 0}
 		<EmptyState icon={Search} title={`No results for “${page.query}”`}>
 			{#snippet actions()}
-				<Chip variant="secondary" onclick={() => (page.search.value = '')}>
+				<Chip variant="secondary" onclick={() => settingsPage?.clearSearch()}>
 					Clear search
 				</Chip>
 			{/snippet}

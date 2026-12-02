@@ -8,9 +8,8 @@
  */
 
 import { adminMfaStepUp } from '#lib/api/admin/mfa-step-up.svelte.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { isAdminMfaRequired } from './mfa.ts';
-
-const FORBIDDEN_STATUS = 403;
 
 export type Fetcher = (
 	input: RequestInfo | URL,
@@ -29,7 +28,7 @@ export function withAdminMfaStepUp(fetcher: Fetcher): Fetcher {
 	return async (input, init) => {
 		const request = new Request(input, init);
 		const response = await fetcher(request.clone());
-		if (response.status !== FORBIDDEN_STATUS) return response;
+		if (response.status !== HttpStatus.FORBIDDEN) return response;
 		if (!isAdminMfaRequired(await readResponseBody(response))) return response;
 		if (!(await adminMfaStepUp.request())) return response;
 		return fetcher(request);

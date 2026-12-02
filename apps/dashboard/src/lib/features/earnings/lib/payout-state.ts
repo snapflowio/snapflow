@@ -11,9 +11,8 @@ import {
 	type HostMachineEarnings,
 	MachinePayoutState,
 } from '@snapflow/api-client';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 import type { EarningsStatus } from './earnings-status.ts';
-
-const MILLISECONDS_PER_SECOND = 1000;
 
 export type PayoutChange = Pick<
 	HostMachineEarnings,

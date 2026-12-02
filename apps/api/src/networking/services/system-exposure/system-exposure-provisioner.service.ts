@@ -44,6 +44,7 @@ import {
 	PROXY_PROTOCOL,
 } from '../../constants/networking.constants';
 import { Exposure } from '../../entities/exposure.entity';
+import { sandboxIdsMissingSystemExposures } from '../../queries/system-exposure.query';
 import type { ExposurePolicy } from '../../types/networking.types';
 import { isSecurePublicOrigin } from '../../utils/exposure/platform-exposure-url.util';
 import { ExposureReconciliationQueueService } from '../exposure/exposure-reconciliation-queue.service';
@@ -129,41 +130,16 @@ export class SystemExposureProvisionerService {
 
 	async reconcileMissing(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const rows = await this.entityManager.execute<{ id: string }[]>(
-				`SELECT sandbox.id
-				 FROM "sandbox" sandbox
-				 WHERE sandbox."desiredState" <> ?
-				   AND ((
-					SELECT COUNT(DISTINCT exposure."systemService")
-					FROM "sandbox_exposure" exposure
-					WHERE exposure."sandboxId" = sandbox.id
-					  AND exposure.kind = ?
-				   ) < ? OR EXISTS (
-					SELECT 1
-					FROM "sandbox_exposure" exposure
-					WHERE exposure."sandboxId" = sandbox.id
-					  AND exposure.kind = ?
-					  AND exposure.protocol = ?
-					  AND (
-						exposure.policy -> 'allowedOrigins' <> CAST(? AS jsonb)
-						OR exposure.policy ->> 'allowCredentials' <> 'true'
-						OR exposure.policy ->> 'forceHttps' <> ?
-					  )
-				   ))
-				 ORDER BY sandbox."createdAt" ASC
-				 LIMIT ?`,
-				[
-					SandboxDesiredState.DESTROYED,
-					EXPOSURE_KIND.SYSTEM,
-					SYSTEM_EXPOSURES.length,
-					EXPOSURE_KIND.SYSTEM,
-					NETWORK_PROTOCOL.HTTP,
-					JSON.stringify([this.dashboardOrigin]),
-					String(this.forceHttps),
-					SYSTEM_EXPOSURE_RECONCILIATION_BATCH_SIZE,
-				]
+			const sandboxIds = await sandboxIdsMissingSystemExposures(
+				this.entityManager,
+				{
+					serviceCount: SYSTEM_EXPOSURES.length,
+					dashboardOrigin: this.dashboardOrigin,
+					forceHttps: this.forceHttps,
+					limit: SYSTEM_EXPOSURE_RECONCILIATION_BATCH_SIZE,
+				}
 			);
-			for (const { id: sandboxId } of rows) {
+			for (const sandboxId of sandboxIds) {
 				try {
 					await this.entityManager.transactional(
 						(manager) => this.ensure(manager, sandboxId),

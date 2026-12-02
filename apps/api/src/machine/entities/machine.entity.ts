@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { BigIntType } from '@mikro-orm/core';
 import {
 	Check,
@@ -19,7 +20,6 @@ import {
 	Property,
 	Unique,
 } from '@mikro-orm/decorators/legacy';
-import { v4 } from 'uuid';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import {
@@ -68,16 +68,8 @@ import { MachineHostSettings } from './machine-host-settings.embeddable';
 	properties: ['organizationId', 'name'],
 })
 @Index({
-	name: 'IDX_machine_state_unschedulable',
-	properties: ['state', 'unschedulable'],
-})
-@Index({
 	name: 'IDX_machine_location',
 	properties: ['continent', 'country'],
-})
-@Index({
-	name: 'IDX_machine_organization',
-	properties: ['organizationId'],
 })
 @Index({
 	name: 'IDX_machine_organization_list',
@@ -101,6 +93,11 @@ import { MachineHostSettings } from './machine-host-settings.embeddable';
 	name: 'IDX_machine_draining_worker',
 	expression:
 		'create index "IDX_machine_draining_worker" on "machine" ("id") where "draining" = true and "state" <> \'decommissioned\'',
+})
+@Index({
+	name: 'IDX_machine_withdrawn_worker',
+	expression:
+		'create index "IDX_machine_withdrawn_worker" on "machine" ("id") where "withdrawnAt" is not null and "state" <> \'decommissioned\'',
 })
 @Index({
 	name: 'IDX_machine_unschedulable_worker',
@@ -470,15 +467,6 @@ export class Machine {
 	})
 	tierReasons: string[] = [];
 
-	@Property({
-		type: 'datetime',
-		columnType: 'timestamptz(3)',
-		fieldName: 'tierChangedAt',
-		defaultRaw: 'now()',
-		onCreate: () => new Date(),
-	})
-	tierChangedAt: Date;
-
 	@Property({ ...MACHINE_OPTIONAL_STRING_COLUMN, fieldName: 'adminTierCap' })
 	adminTierCap: MachineTier | null = null;
 
@@ -690,7 +678,7 @@ export class Machine {
 		sandboxClass?: SandboxClass;
 	}) {
 		if (!params) return;
-		this.id = v4();
+		this.id = randomUUID();
 		this.organizationId = params.organizationId;
 		this.name = params.name;
 		this.cpu = params.cpu ?? 0;

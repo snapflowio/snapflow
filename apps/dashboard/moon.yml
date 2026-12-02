@@ -55,19 +55,3 @@ tasks:
       - "organization-access:build"
     inputs:
       - "@group(production)"
-
-  lint:
-    command: "biome"
-    args:
-      - "ci"
-      - "."
-      - "--error-on-warnings"
-
-  format:
-    command: "biome"
-    args:
-      - "check"
-      - "."
-      - "--write"
-    options:
-      cache: false

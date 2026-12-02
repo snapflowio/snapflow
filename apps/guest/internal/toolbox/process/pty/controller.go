@@ -17,23 +17,20 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	cmap "github.com/orcaman/concurrent-map/v2"
-	"github.com/snapflowio/guest/internal/childreap"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func NewPTYController(logger *slog.Logger, reaper *childreap.Reaper, workDir string) *PTYController {
+func NewPTYController(logger *slog.Logger, workDir string) *PTYController {
 	return &PTYController{
 		logger:   logger.With(slog.String("component", "PTY_controller")),
-		reaper:   reaper,
 		workDir:  workDir,
 		sessions: NewPTYManager(),
 	}
 }
 
-func (p *PTYController) sessionInfo(req PTYCreateRequest) (PTYSessionInfo, error) {
+func (p *PTYController) sessionInfo(req PTYCreateRequest) PTYSessionInfo {
 	info := PTYSessionInfo{
 		ID:        req.ID,
 		Cwd:       req.Cwd,
@@ -58,13 +55,7 @@ func (p *PTYController) sessionInfo(req PTYCreateRequest) (PTYSessionInfo, error
 	if req.Rows != nil {
 		info.Rows = *req.Rows
 	}
-	if info.Cols > maximumDimension {
-		return info, errors.New("invalid value for cols - must be less than 1000")
-	}
-	if info.Rows > maximumDimension {
-		return info, errors.New("invalid value for rows - must be less than 1000")
-	}
-	return info, nil
+	return info
 }
 
 // @Summary		Create a new PTY session
@@ -86,16 +77,12 @@ func (p *PTYController) CreatePTYSession(c *echo.Context) error {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
 	}
 
-	info, err := p.sessionInfo(req)
-	if err != nil {
-		return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-	}
+	info := p.sessionInfo(req)
 	session := &PTYSession{
 		info:     info,
-		clients:  cmap.New[*wsClient](),
+		clients:  make(map[string]*wsClient),
 		logger:   p.logger.With(slog.String("sessionId", req.ID)),
 		registry: p.sessions,
-		reaper:   p.reaper,
 	}
 
 	if !p.sessions.Add(session) {
@@ -223,13 +210,6 @@ func (p *PTYController) ResizePTYSession(c *echo.Context) error {
 	var req PTYResizeRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": err.Error()})
-	}
-
-	if req.Cols > maximumDimension {
-		return c.JSON(http.StatusBadRequest, map[string]any{"error": "cols must be less than 1000"})
-	}
-	if req.Rows > maximumDimension {
-		return c.JSON(http.StatusBadRequest, map[string]any{"error": "rows must be less than 1000"})
 	}
 
 	session, err := p.sessions.VerifyPTYSessionForResize(id)

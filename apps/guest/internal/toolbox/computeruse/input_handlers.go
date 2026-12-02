@@ -88,8 +88,8 @@ func WrapScrollHandler(fn func(*plugin.MouseScrollRequest) (*plugin.ScrollRespon
 // @Success		200		{object}	plugin.Empty
 // @Router			/computeruse/keyboard/type [post]
 // @id				TypeText
-func WrapTypeTextHandler(fn func(*plugin.KeyboardTypeRequest) (*plugin.Empty, error)) echo.HandlerFunc {
-	return bindAndCall("Invalid input", fn)
+func WrapTypeTextHandler(fn func(*plugin.KeyboardTypeRequest) error) echo.HandlerFunc {
+	return bindAndRun("Invalid input", fn)
 }
 
 // @Summary		Press key
@@ -101,8 +101,8 @@ func WrapTypeTextHandler(fn func(*plugin.KeyboardTypeRequest) (*plugin.Empty, er
 // @Success		200		{object}	plugin.Empty
 // @Router			/computeruse/keyboard/key [post]
 // @id				PressKey
-func WrapPressKeyHandler(fn func(*plugin.KeyboardPressRequest) (*plugin.Empty, error)) echo.HandlerFunc {
-	return bindAndCall("Invalid key", fn)
+func WrapPressKeyHandler(fn func(*plugin.KeyboardPressRequest) error) echo.HandlerFunc {
+	return bindAndRun("Invalid key", fn)
 }
 
 // @Summary		Press hotkey
@@ -114,8 +114,8 @@ func WrapPressKeyHandler(fn func(*plugin.KeyboardPressRequest) (*plugin.Empty, e
 // @Success		200		{object}	plugin.Empty
 // @Router			/computeruse/keyboard/hotkey [post]
 // @id				PressHotkey
-func WrapPressHotkeyHandler(fn func(*plugin.KeyboardHotkeyRequest) (*plugin.Empty, error)) echo.HandlerFunc {
-	return bindAndCall("Invalid hotkey", fn)
+func WrapPressHotkeyHandler(fn func(*plugin.KeyboardHotkeyRequest) error) echo.HandlerFunc {
+	return bindAndRun("Invalid hotkey", fn)
 }
 
 // @Summary		Get display information
@@ -141,7 +141,7 @@ func WrapWindowsHandler(fn func() (*plugin.WindowsResponse, error)) echo.Handler
 }
 
 // @Summary		Get computer use status
-// @Description	Get the current status of the computer use system
+// @Description	Get the status of the computer use system; while the plugin is not ready it reports loading, unavailable or error instead of failing
 // @Tags			Computer use
 // @Produce		json
 // @Success		200	{object}	plugin.ComputerUseStatusResponse
@@ -177,4 +177,10 @@ func bindAndCall[Request, Response any](invalidMessage string, fn func(*Request)
 		}
 		return c.JSON(http.StatusOK, response)
 	}
+}
+
+func bindAndRun[Request any](invalidMessage string, fn func(*Request) error) echo.HandlerFunc {
+	return bindAndCall(invalidMessage, func(request *Request) (*plugin.Empty, error) {
+		return &plugin.Empty{}, fn(request)
+	})
 }

@@ -18,7 +18,6 @@ export class AbuseCounterNoticeJob {
 
 	@ScheduledJob(DMCA_RESTORATION_JOB.expression, {
 		name: DMCA_RESTORATION_JOB.name,
-		waitForCompletion: true,
 	})
 	restore(): Promise<void> {
 		return this.counterNotices.restoreDue();

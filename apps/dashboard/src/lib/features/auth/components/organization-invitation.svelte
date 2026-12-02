@@ -10,13 +10,12 @@
 <script lang="ts" module>
 import { AuthError } from '#lib/api/auth/auth-error-codes.ts';
 import { hasErrorCode } from '#lib/api/errors/api-error-details.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
-const BAD_REQUEST_STATUS = 400;
-const NOT_FOUND_STATUS = 404;
 const INVALID_INVITATION_STATUSES: ReadonlySet<unknown> = new Set([
-	BAD_REQUEST_STATUS,
-	NOT_FOUND_STATUS,
+	HttpStatus.BAD_REQUEST,
+	HttpStatus.NOT_FOUND,
 ]);
 const INVALID_INVITATION_TITLE = 'Invitation not found';
 const INVALID_INVITATION_MESSAGE = 'It may have expired or been revoked.';

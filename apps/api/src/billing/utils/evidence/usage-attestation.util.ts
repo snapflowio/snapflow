@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { minBigInt } from '../../../common/utils/fixed-point.util';
 import type {
 	PriceTerms,
 	UsageQuantities,
@@ -47,6 +48,7 @@ export interface UsageAttestation extends AttestedCharge {
 	computeMillis: bigint;
 	storageMillis: bigint;
 	receiptCount: number;
+	mismatchedReceiptCount: number;
 	attestedQuantities: UsageQuantities;
 }
 
@@ -60,8 +62,12 @@ export function attestUsageWindow(
 	let computeMillis = 0n;
 	let storageMillis = 0n;
 	let receiptCount = 0;
+	let mismatchedReceiptCount = 0;
 	for (const receipt of receipts) {
-		if (!metersWindowAllocation(allocation, receipt)) continue;
+		if (!metersWindowAllocation(allocation, receipt)) {
+			mismatchedReceiptCount += 1;
+			continue;
+		}
 		const overlap = receiptWindowOverlap(receipt, window);
 		computeMillis += overlap.computeMillis;
 		storageMillis += overlap.storageMillis;
@@ -74,8 +80,8 @@ export function attestUsageWindow(
 		durationMillis > elapsedMillis ? durationMillis - elapsedMillis : 0n;
 	computeMillis = storesDiskOnly(allocation)
 		? 0n
-		: minimum(computeMillis, elapsedMillis);
-	storageMillis = minimum(storageMillis, elapsedMillis);
+		: minBigInt(computeMillis, elapsedMillis);
+	storageMillis = minBigInt(storageMillis, elapsedMillis);
 	if (computeMillis > 0n) {
 		computeMillis += minimumTopUp;
 		storageMillis += minimumTopUp;
@@ -85,6 +91,7 @@ export function attestUsageWindow(
 		computeMillis,
 		storageMillis,
 		receiptCount,
+		mismatchedReceiptCount,
 		attestedQuantities: attested,
 		...attestedCharge(terms, parseQuantityColumns(window), attested),
 	};
@@ -115,8 +122,4 @@ function storesDiskOnly(allocation: AllocationUnits): boolean {
 		allocation.memoryGiB === 0n &&
 		allocation.gpu === 0n
 	);
-}
-
-function minimum(left: bigint, right: bigint): bigint {
-	return left < right ? left : right;
 }

@@ -47,20 +47,18 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/computer-use/plugin"
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/guest/internal/credentials"
-	"github.com/snapflowio/guest/internal/serve"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse"
 	"github.com/snapflowio/guest/internal/toolbox/computeruse/manager"
-	"github.com/snapflowio/guest/internal/toolbox/port"
 	"github.com/snapflowio/guest/internal/toolbox/process/interpreter"
 )
 
 const listenNetwork = "tcp"
 
 type Config struct {
+	Version               string
 	WorkDir               string
 	ComputerUsePluginPath string
 	AuthTokenFile         string
@@ -70,14 +68,12 @@ type Config struct {
 
 type Dependencies struct {
 	Logger   *slog.Logger
-	Reaper   *childreap.Reaper
 	Sessions *session.Service
 }
 
 type Server struct {
 	cfg         Config
 	logger      *slog.Logger
-	reaper      *childreap.Reaper
 	sessions    *session.Service
 	computerUse *computeruse.LazyComputerUse
 }
@@ -89,7 +85,6 @@ func New(cfg Config, deps Dependencies) *Server {
 	return &Server{
 		cfg:         cfg,
 		logger:      deps.Logger.With(slog.String("component", "toolbox_server")),
-		reaper:      deps.Reaper,
 		sessions:    deps.Sessions,
 		computerUse: computeruse.NewLazyComputerUse(),
 	}
@@ -108,20 +103,17 @@ func (s *Server) Run(ctx context.Context) error {
 		return fmt.Errorf("listen on toolbox address %s: %w", address, err)
 	}
 
-	interpreterController := interpreter.NewInterpreterController(s.logger, s.reaper, s.cfg.WorkDir)
-	portDetector := port.NewDetector()
+	interpreterController := interpreter.NewInterpreterController(s.logger, s.cfg.WorkDir)
 	router := s.newRouter(routerDeps{ //nolint:contextcheck // registers echo handlers, which take their context from the request at serve time
 		ComputerUse: s.computerUse,
 		Interpreter: interpreterController,
-		Ports:       portDetector,
 	})
 	interpreterController.PrewarmDefaultContext(ctx)
-	go portDetector.Run(ctx)
 	loaded := make(chan *manager.Plugin, 1)
 	go func() { loaded <- s.loadComputerUse(ctx) }()
 
 	s.logger.Info("Starting toolbox server", "address", address)
-	serveErr := serve.HTTP(ctx, &http.Server{Handler: router}, listener)
+	serveErr := httpserver.Serve(ctx, &http.Server{Handler: router}, listener)
 	s.stopComputerUse(<-loaded)
 	return serveErr
 }
@@ -132,28 +124,17 @@ func (s *Server) loadComputerUse(ctx context.Context) *manager.Plugin {
 		s.logger.Info("Computer use is unavailable because the sandbox was created without the desktop capability")
 		return nil
 	}
-	loaded, err := manager.Load(ctx, s.logger, s.reaper, s.cfg.ComputerUsePluginPath)
+	loaded, err := manager.Load(ctx, s.logger, s.cfg.ComputerUsePluginPath)
 	if err != nil {
 		s.computerUse.MarkFailed(err)
 		s.logger.Error("Failed to load the computer-use plugin; continuing without computer use", "error", err)
 		return nil
 	}
 	s.computerUse.Set(loaded.ComputerUse)
-	if err := startDesktop(loaded.ComputerUse); err != nil {
+	if err := loaded.ComputerUse.Start(); err != nil {
 		s.logger.Error("Failed to start the desktop; it can still be started on demand", "error", err)
 	}
 	return loaded
-}
-
-func startDesktop(computerUse plugin.ComputerUse) error {
-	started, err := computerUse.Start()
-	if err != nil {
-		return fmt.Errorf("start computer use: %w", err)
-	}
-	if started == nil {
-		return errors.New("start computer use: the plugin returned no response")
-	}
-	return nil
 }
 
 func (s *Server) stopComputerUse(loaded *manager.Plugin) {
@@ -162,7 +143,7 @@ func (s *Server) stopComputerUse(loaded *manager.Plugin) {
 	}
 	defer loaded.Close()
 	s.logger.Info("Stopping computer use")
-	if _, err := loaded.ComputerUse.Stop(); err != nil {
+	if err := loaded.ComputerUse.Stop(); err != nil {
 		s.logger.Error("Failed to stop computer use", "error", err)
 	}
 }

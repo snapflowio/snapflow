@@ -295,7 +295,7 @@ export type InterpreterContext = {
 };
 
 export type IsPortInUseResponse = {
-    isInUse?: boolean;
+    isInUse: boolean;
 };
 
 export type KeyboardHotkeyRequest = {
@@ -409,7 +409,7 @@ export type MouseScrollRequest = {
 };
 
 export type PortList = {
-    ports?: Array<number>;
+    ports: Array<number>;
 };
 
 export type Position = {
@@ -575,6 +575,10 @@ export type Status = typeof Status[keyof typeof Status];
 
 export type UserHomeDirResponse = {
     dir: string;
+};
+
+export type VersionResponse = {
+    version: string;
 };
 
 export type WindowInfo = {
@@ -1784,6 +1788,14 @@ export type GetCommitHistoryData = {
          * Repository path
          */
         path: string;
+        /**
+         * Commits per page (1-500, default 50)
+         */
+        limit?: number;
+        /**
+         * Commits to skip before the page (default 0)
+         */
+        offset?: number;
     };
     url: '/git/history';
 };
@@ -2017,7 +2029,7 @@ export type IsPortInUseData = {
     body?: never;
     path: {
         /**
-         * Port number (3000-9999)
+         * Port number (1-65535)
          */
         port: number;
     };
@@ -2532,9 +2544,7 @@ export type GetVersionResponses = {
     /**
      * OK
      */
-    200: {
-        [key: string]: string;
-    };
+    200: VersionResponse;
 };
 
 export type GetVersionResponse = GetVersionResponses[keyof GetVersionResponses];

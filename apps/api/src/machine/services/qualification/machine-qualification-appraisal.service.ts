@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { v4 } from 'uuid';
 import {
 	BillingLedgerAccountCode,
 	BillingLedgerDescriptionCode,
@@ -42,6 +42,7 @@ import {
 	enqueueMachineCheckFailed,
 	noticeKey,
 } from '../../../notification/utils/notice-outbox.util';
+import { machineBenchmarkCorroborated } from '../../../verification/queries/verification.query';
 import { MachineCheck } from '../../constants/machine-check.constants';
 import { MachineEvents } from '../../constants/machine-events.constants';
 import {
@@ -113,7 +114,12 @@ export class MachineQualificationAppraisalService {
 		if (!accepted) {
 			await this.recordFailure(manager, machine, challenge, envelope, reason);
 		}
-		if (accepted && machine?.organizationId) {
+		if (
+			accepted &&
+			machine?.organizationId &&
+			machine.restrictedAt === null &&
+			(await machineBenchmarkCorroborated(manager, machine, observedAt))
+		) {
 			await this.creditCanary(
 				manager,
 				machine.organizationId,
@@ -220,7 +226,7 @@ function evidenceRecord(
 	observedAt: Date
 ): MachineQualificationEvidence {
 	const evidence = new MachineQualificationEvidence();
-	evidence.id = v4();
+	evidence.id = randomUUID();
 	evidence.challengeId = challenge.id;
 	evidence.canonicalPayload = payload;
 	evidence.payloadDigest = sha256(canonicalJson(payload));

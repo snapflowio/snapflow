@@ -14,6 +14,7 @@ import {
 	HttpException,
 	Injectable,
 	Logger,
+	type LogLevel,
 } from '@nestjs/common';
 import { BillingRestrictedException } from '../../billing/exceptions/billing-restricted.exception';
 import { PlacementBillingCapacityService } from '../../billing/services/placement/placement-billing-capacity.service';
@@ -43,9 +44,12 @@ const RESERVATION_REJECTION = {
 	INELIGIBLE: 'ineligible',
 	LISTING_MISSING: 'listing_missing',
 	CAPACITY: 'capacity',
+	PRICE_ABOVE_MAXIMUM: 'price_above_maximum',
 } as const;
 type ReservationRejection =
 	(typeof RESERVATION_REJECTION)[keyof typeof RESERVATION_REJECTION];
+
+type ReservationRejectionLogLevel = Extract<LogLevel, 'debug' | 'warn'>;
 
 export interface ReservedMachine {
 	machine: Machine;
@@ -143,22 +147,40 @@ export class MachineReservationService {
 		manager: EntityManager,
 		machineId: string,
 		params: CustomerMachineParams,
-		coLockedMachineIds: readonly string[] = []
+		coLockedMachineIds: readonly string[] = [],
+		rejectionLogLevel: ReservationRejectionLogLevel = 'debug'
 	): Promise<ReservedMachine | null> {
 		try {
 			const outcome = await this.attempt(
 				manager,
 				machineId,
 				params,
-				coLockedMachineIds
+				coLockedMachineIds,
+				undefined,
+				rejectionLogLevel
 			);
 			if (!(outcome instanceof ReservationRejectedError)) return outcome;
 			if (outcome.restriction) throw outcome.restriction;
 			return null;
 		} catch (error) {
-			if (error instanceof PriceAboveMaximumError) return null;
-			throw error;
+			if (!(error instanceof PriceAboveMaximumError)) throw error;
+			this.logRejection(
+				rejectionLogLevel,
+				machineId,
+				RESERVATION_REJECTION.PRICE_ABOVE_MAXIMUM
+			);
+			return null;
 		}
+	}
+
+	private logRejection(
+		level: ReservationRejectionLogLevel,
+		machineId: string,
+		reason: ReservationRejection
+	): void {
+		this.logger[level](
+			`Machine ${machineId} rejected for reservation: ${reason}`
+		);
 	}
 
 	private async reservePinned(
@@ -207,7 +229,8 @@ export class MachineReservationService {
 		machineId: string,
 		params: CustomerMachineParams,
 		coLockedMachineIds: readonly string[],
-		expectedPriceCardId?: string
+		expectedPriceCardId?: string,
+		rejectionLogLevel: ReservationRejectionLogLevel = 'debug'
 	): Promise<ReservedMachine | ReservationRejectedError> {
 		if (!manager.isInTransaction()) {
 			throw new Error(
@@ -228,9 +251,7 @@ export class MachineReservationService {
 			);
 		} catch (error) {
 			if (!(error instanceof ReservationRejectedError)) throw error;
-			this.logger.debug(
-				`Machine ${machineId} rejected for reservation: ${error.reason}`
-			);
+			this.logRejection(rejectionLogLevel, machineId, error.reason);
 			return error;
 		}
 	}

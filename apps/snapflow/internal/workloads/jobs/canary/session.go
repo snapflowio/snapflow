@@ -8,21 +8,13 @@
 package canary
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-)
-
-const (
-	contentTypeHeader = "Content-Type"
-	jsonMediaType     = "application/json"
+	"github.com/snapflowio/snapflow/internal/workloads/runtime"
 )
 
 type Session struct {
@@ -30,41 +22,14 @@ type Session struct {
 	sandboxID string
 }
 
-func (session *Session) Execute(ctx context.Context, request toolboxapi.ExecuteRequest) (result toolboxapi.ExecuteResponse, resultErr error) {
+func (session *Session) Execute(ctx context.Context, request toolboxapi.ExecuteRequest) (toolboxapi.ExecuteResponse, error) {
 	target, err := session.runtime.GuestServiceTarget(ctx, session.sandboxID, guestspec.ToolboxService)
 	if err != nil {
-		return result, fmt.Errorf("resolve the canary toolbox: %w", err)
+		return toolboxapi.ExecuteResponse{}, fmt.Errorf("resolve the canary toolbox: %w", err)
 	}
-	body, err := json.Marshal(request)
-	if err != nil {
-		return result, fmt.Errorf("encode the canary toolbox request: %w", err)
-	}
-	endpoint := target.URL.ResolveReference(&url.URL{Path: toolboxapi.ExecutePath})
-	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), bytes.NewReader(body))
-	if err != nil {
-		return result, fmt.Errorf("create the canary toolbox request: %w", err)
-	}
-	target.ApplyHeaders(httpRequest.Header)
-	httpRequest.Header.Set(contentTypeHeader, jsonMediaType)
-	response, err := (&http.Client{Transport: target.Transport}).Do(httpRequest)
-	if err != nil {
-		return result, fmt.Errorf("call the canary toolbox: %w", err)
-	}
-	defer func() {
-		if closeErr := response.Body.Close(); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close the canary toolbox response: %w", closeErr))
-		}
-	}()
-	if target.ObserveResponse != nil {
-		if err := target.ObserveResponse(ctx, response.StatusCode); err != nil {
-			return result, fmt.Errorf("record the canary toolbox response: %w", err)
-		}
-	}
-	if response.StatusCode != http.StatusOK {
-		return result, fmt.Errorf("the canary toolbox returned HTTP %d", response.StatusCode)
-	}
-	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
-		return result, fmt.Errorf("decode the canary toolbox response: %w", err)
+	var result toolboxapi.ExecuteResponse
+	if err := runtime.CallGuestService(ctx, target, http.MethodPost, toolboxapi.ExecutePath, request, &result); err != nil {
+		return toolboxapi.ExecuteResponse{}, fmt.Errorf("call the canary toolbox: %w", err)
 	}
 	return result, nil
 }

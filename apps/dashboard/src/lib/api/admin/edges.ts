@@ -26,7 +26,7 @@ interface EdgeStatusChange {
 	status: EdgeStatus;
 }
 
-const invalidates = [adminListEdgesQueryKey()];
+const edgeListInvalidates = () => [adminListEdgesQueryKey()];
 
 export function adminAllEdgesQueryOptions() {
 	return allPagesOptions(
@@ -43,7 +43,7 @@ export function createEdgeMutationOptions() {
 		meta: {
 			success: 'Edge created',
 			failure: 'Failed to create edge',
-			invalidates,
+			invalidates: edgeListInvalidates(),
 		},
 	});
 }
@@ -55,7 +55,7 @@ export function setEdgeStatusMutationOptions() {
 		meta: {
 			success: 'Edge status updated',
 			failure: 'Failed to update edge status',
-			invalidates,
+			invalidates: edgeListInvalidates(),
 		},
 	});
 }
@@ -64,7 +64,10 @@ export function reissueEdgeSecretMutationOptions() {
 	return mutationOptions({
 		mutationFn: async (edge: EdgeDto) =>
 			(await adminReissueEdgeEnrollmentSecret({ path: { id: edge.id } })).data,
-		meta: { failure: 'Failed to issue an enrollment secret', invalidates },
+		meta: {
+			failure: 'Failed to issue an enrollment secret',
+			invalidates: edgeListInvalidates(),
+		},
 	});
 }
 
@@ -74,7 +77,7 @@ export function deleteEdgeMutationOptions() {
 		meta: {
 			success: 'Edge deleted',
 			failure: 'Failed to delete edge',
-			invalidates,
+			invalidates: edgeListInvalidates(),
 		},
 	});
 }

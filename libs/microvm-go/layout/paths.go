@@ -90,8 +90,20 @@ func (p Paths) SystemTemplateManifest(key string) string {
 	return filepath.Join(p.SystemTemplate(key), "manifest.json")
 }
 
+func (p Paths) SystemJailIdentitiesDir() string {
+	return filepath.Join(p.SystemDir(), "jail-identities")
+}
+
+func (p Paths) SystemImageEntitlementKey() string {
+	return filepath.Join(p.SystemDir(), "image-entitlement.key")
+}
+
+func (p Paths) SystemVolumeBackupsDir() string {
+	return filepath.Join(p.SystemDir(), "volume-backups")
+}
+
 func (p Paths) SystemVolumeBackup(id string) string {
-	return filepath.Join(p.SystemDir(), "volume-backups", id)
+	return filepath.Join(p.SystemVolumeBackupsDir(), id)
 }
 
 const ImageCacheFormat = "v3"

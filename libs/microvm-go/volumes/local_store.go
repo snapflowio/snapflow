@@ -20,54 +20,53 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"golang.org/x/sys/unix"
+
+	"github.com/snapflowio/microvm-go/ext4"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/layout"
 )
 
-const LocalBlockStoreKind = "local"
+const (
+	LocalBlockStoreKind  = "local"
+	restoreStagingSuffix = ".restore"
+)
 
 type LocalBlockStore struct {
-	paths layout.Paths
+	paths       layout.Paths
+	filesystems ext4.Maintainer
 }
 
-func NewLocalBlockStore(paths layout.Paths) *LocalBlockStore {
-	return &LocalBlockStore{paths: paths}
+func NewLocalBlockStore(paths layout.Paths, filesystems ext4.Maintainer) *LocalBlockStore {
+	return &LocalBlockStore{paths: paths, filesystems: filesystems}
 }
 
 func (store *LocalBlockStore) Kind() string { return LocalBlockStoreKind }
 
-func (store *LocalBlockStore) Ensure(ctx context.Context, request EnsureRequest) (returnErr error) {
+func (store *LocalBlockStore) Ensure(ctx context.Context, request EnsureRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	diskPath := store.paths.VolumeData(request.ID)
+	expectedBytes := request.SizeGiB * gib
 	info, err := os.Stat(diskPath)
 	if err == nil {
-		expectedBytes := request.SizeGiB * gib
 		if info.Size() != expectedBytes {
 			return fmt.Errorf("local volume size is %d bytes, expected %d", info.Size(), expectedBytes)
 		}
-		return nil
+		return removeInterruptedStaging(diskPath)
 	}
 	if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect local volume: %w", err)
 	}
-	empty, err := os.MkdirTemp(store.paths.VolumeDir(request.ID), ".empty-*")
-	if err != nil {
-		return fmt.Errorf("create volume filesystem source: %w", err)
-	}
-	defer func() {
-		if cleanupErr := os.RemoveAll(empty); cleanupErr != nil {
-			returnErr = errors.Join(returnErr, fmt.Errorf("remove volume filesystem source: %w", cleanupErr))
-		}
-	}()
-	if _, err := imagecache.CreateExt4Disk(ctx, empty, diskPath, request.SizeGiB*gib); err != nil {
+	if err := ext4.Create(ctx, diskPath, expectedBytes, func(staging string) error {
+		return preallocate(staging, expectedBytes)
+	}); err != nil {
 		return fmt.Errorf("create volume filesystem: %w", err)
 	}
-	return preallocate(diskPath, request.SizeGiB*gib)
+	return nil
 }
 
 func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (string, error) {
@@ -81,23 +80,33 @@ func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (stri
 	return path, nil
 }
 
-func (store *LocalBlockStore) Detach(context.Context, string, string) error { return nil }
+func (store *LocalBlockStore) Detach(_ context.Context, _, diskPath string) error {
+	if err := atomicfile.Commit(diskPath); err != nil {
+		return fmt.Errorf("sync detached local volume: %w", err)
+	}
+	return nil
+}
 
 func (store *LocalBlockStore) Delete(ctx context.Context, volumeID string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := os.Remove(store.paths.VolumeData(volumeID)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("delete local volume data: %w", err)
-	}
-	return nil
+	current := store.paths.VolumeData(volumeID)
+	return errors.Join(resourcecleanup.Remove(current, "local volume data"), removeInterruptedStaging(current))
+}
+
+func removeInterruptedStaging(current string) error {
+	return errors.Join(
+		resourcecleanup.Remove(restoreStaging(current), "interrupted local volume restore"),
+		resourcecleanup.Remove(ext4.MaintenanceStaging(current), "interrupted local volume maintenance"),
+	)
 }
 
 func (store *LocalBlockStore) Snapshot(ctx context.Context, volumeID, destination string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := forkvm.CopyFile(store.paths.VolumeData(volumeID), destination); err != nil {
+	if err := forkvm.CopyFile(ctx, store.paths.VolumeData(volumeID), destination); err != nil {
 		return fmt.Errorf("snapshot local volume %s: %w", volumeID, err)
 	}
 	return nil
@@ -115,46 +124,47 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 		return fmt.Errorf("restored local volume has size %d, expected %d", info.Size(), expectedBytes)
 	}
 	current := store.paths.VolumeData(volumeID)
-	temporary := current + ".restore-" + uuid.NewString()
-	if err := forkvm.CopyFile(source, temporary); err != nil {
+	staging := restoreStaging(current)
+	if err := resourcecleanup.Remove(staging, "interrupted local volume restore"); err != nil {
+		return err
+	}
+	defer func() {
+		returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "replaced local volume image"))
+	}()
+	if err := moveFile(ctx, source, staging); err != nil {
 		return fmt.Errorf("stage restored local volume: %w", err)
 	}
-	committed := false
-	defer func() {
-		if !committed {
-			returnErr = errors.Join(returnErr, resourcecleanup.Remove(temporary, "staged restored local volume"))
+	if err := atomicfile.Commit(staging); err != nil {
+		return fmt.Errorf("sync staged restored local volume: %w", err)
+	}
+	if err := swapIntoPlace(staging, current); err != nil {
+		return fmt.Errorf("commit restored local volume: %w", err)
+	}
+	if err := atomicfile.Commit(current); err != nil {
+		return fmt.Errorf("sync restored local volume: %w", err)
+	}
+	return nil
+}
+
+func moveFile(ctx context.Context, source, destination string) error {
+	err := os.Rename(source, destination)
+	if !errors.Is(err, unix.EXDEV) {
+		return err
+	}
+	if err := forkvm.CopyFile(ctx, source, destination); err != nil {
+		return err
+	}
+	return resourcecleanup.Remove(source, "restored local volume source")
+}
+
+func swapIntoPlace(staging, current string) error {
+	err := unix.Renameat2(unix.AT_FDCWD, staging, unix.AT_FDCWD, current, unix.RENAME_EXCHANGE)
+	if errors.Is(err, unix.ENOENT) {
+		if _, statErr := os.Lstat(current); errors.Is(statErr, os.ErrNotExist) {
+			return os.Rename(staging, current)
 		}
-	}()
-	file, err := os.OpenFile(temporary, os.O_RDWR, 0)
-	if err != nil {
-		return fmt.Errorf("open staged restored local volume: %w", err)
 	}
-	if err := file.Sync(); err != nil {
-		return errors.Join(
-			fmt.Errorf("sync staged restored local volume: %w", err),
-			resourcecleanup.Close(file, "staged restored local volume"),
-		)
-	}
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close staged restored local volume: %w", err)
-	}
-	previous := current + ".previous-" + uuid.NewString()
-	if err := os.Rename(current, previous); err != nil {
-		return fmt.Errorf("preserve current local volume before restore: %w", err)
-	}
-	if err := os.Rename(temporary, current); err != nil {
-		return errors.Join(
-			fmt.Errorf("commit restored local volume: %w", err),
-			func() error {
-				if rollbackErr := os.Rename(previous, current); rollbackErr != nil {
-					return fmt.Errorf("restore previous local volume: %w", rollbackErr)
-				}
-				return nil
-			}(),
-		)
-	}
-	committed = true
-	return resourcecleanup.Remove(previous, "previous local volume after restore")
+	return err
 }
 
 func (store *LocalBlockStore) Resize(ctx context.Context, volumeID string, targetBytes int64) error {
@@ -169,13 +179,14 @@ func (store *LocalBlockStore) Resize(ctx context.Context, volumeID string, targe
 	if targetBytes < info.Size() {
 		return fmt.Errorf("local volume cannot shrink from %d to %d bytes", info.Size(), targetBytes)
 	}
-	if targetBytes > info.Size() {
-		if err := os.Truncate(path, targetBytes); err != nil {
-			return fmt.Errorf("grow local volume image: %w", err)
-		}
-		if err := preallocate(path, targetBytes); err != nil {
-			return err
-		}
+	if err := store.filesystems.Grow(ctx, path, targetBytes, func(staging string) error {
+		return preallocate(staging, targetBytes)
+	}); err != nil {
+		return fmt.Errorf("grow volume filesystem: %w", err)
 	}
-	return resizeExt4(ctx, path)
+	return nil
+}
+
+func restoreStaging(current string) string {
+	return current + restoreStagingSuffix
 }

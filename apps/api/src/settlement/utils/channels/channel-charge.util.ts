@@ -7,10 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
 import type { PaymentChannelCharge } from '../../entities/payment-channel-charge.entity';
 import { PaymentChannelKind } from '../../enums/payment-channel-kind.enum';
-import { maxBigInt, microUsd } from '../escrow/escrow-amount.util';
+import { microUsd } from '../escrow/escrow-amount.util';
 
 export function accountedCharge(
 	channel: Pick<PaymentChannel, 'refundedMicroUsd'>,

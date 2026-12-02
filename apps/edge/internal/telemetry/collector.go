@@ -60,6 +60,7 @@ func newMetricsCollector(source Source) *metricsCollector {
 		gauge("udp_flow_headroom", "Remaining hard UDP flow headroom.", func(s Snapshot) float64 { return s.UDPFlowHeadroom }),
 		gauge("udp_response_queue_bytes", "Payload bytes retained in bounded UDP response queues.", func(s Snapshot) float64 { return s.UDPResponseQueueBytes }),
 		counter("udp_response_queue_rejections_total", "UDP responses rejected because bounded response queues were saturated.", func(s Snapshot) float64 { return s.UDPResponseQueueRejections }),
+		counter("udp_dropped_packets_total", "UDP client packets dropped by rate limits, admission, route state, size limits, or an unavailable Machine.", func(s Snapshot) float64 { return s.UDPDroppedPackets }),
 		gauge("udp_sockets", "Active public UDP ingress sockets.", func(s Snapshot) float64 { return s.UDPSockets }),
 		gauge("udp_socket_receive_buffer_bytes", "Smallest effective receive buffer among public UDP sockets.", func(s Snapshot) float64 { return s.UDPSocketReceiveBufferBytes }),
 		gauge("udp_socket_send_buffer_bytes", "Smallest effective send buffer among public UDP sockets.", func(s Snapshot) float64 { return s.UDPSocketSendBufferBytes }),

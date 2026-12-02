@@ -15,20 +15,25 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/logging"
 	"github.com/snapflowio/guest/cmd/snapflow-guest/config"
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/git"
 	"github.com/snapflowio/guest/internal/lifecycle"
+	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/ssh"
 	"github.com/snapflowio/guest/internal/terminal"
 	"github.com/snapflowio/guest/internal/toolbox"
-	"github.com/snapflowio/guest/internal/util"
+	"github.com/snapflowio/microvm-go/guest"
 	"golang.org/x/sync/errgroup"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
+
+var version = "v0.0.0-dev"
 
 const (
 	exitSuccess            = 0
@@ -38,6 +43,16 @@ const (
 	entrypointCommand      = "entrypoint"
 	entrypointLogsCommand  = "logs"
 )
+
+const (
+	logFilePath   = "/tmp/snapflow-guest.log"
+	logMaxSizeMB  = 100
+	logMaxBackups = 5
+	logMaxAgeDays = 14
+	logCompress   = true
+)
+
+const terminationGracePeriod = 5 * time.Second
 
 type component struct {
 	name string
@@ -69,14 +84,13 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	configDir, err := prepareConfigDirectory()
-	if err != nil {
-		logger.Error("Failed to prepare the configuration directory", "error", err)
-		return exitConfigurationError
-	}
 	args := os.Args[1:]
 	if len(args) == 2 && args[0] == entrypointCommand && args[1] == entrypointLogsCommand {
-		return printEntrypointLogs(ctx, logger, configDir)
+		return printEntrypointLogs(ctx, logger)
+	}
+	if err := os.MkdirAll(common.StateDirectory, stateDirectoryMode); err != nil {
+		logger.Error("Failed to prepare the state directory", "path", common.StateDirectory, "error", err)
+		return exitConfigurationError
 	}
 
 	cfg, err := config.Load()
@@ -85,25 +99,27 @@ func run() int {
 		return exitConfigurationError
 	}
 	logWriter := &lumberjack.Logger{
-		Filename:   guestspec.LogFilePath,
-		MaxSize:    guestspec.LogMaxSizeMB,
-		MaxAge:     guestspec.LogMaxAgeDays,
-		MaxBackups: guestspec.LogMaxBackups,
+		Filename:   logFilePath,
+		MaxSize:    logMaxSizeMB,
+		MaxAge:     logMaxAgeDays,
+		MaxBackups: logMaxBackups,
 		LocalTime:  true,
-		Compress:   guestspec.LogCompress,
+		Compress:   logCompress,
 	}
 	defer func() {
 		if err := logWriter.Close(); err != nil {
-			logger.Error("Failed to close daemon log file", "path", guestspec.LogFilePath, "error", err)
+			logger.Error("Failed to close daemon log file", "path", logFilePath, "error", err)
 		}
 	}()
 	fileHandler := logging.NewHandler(logging.Options{Writer: logWriter, Level: logging.BuildLevel, NoColor: true})
-	logger = slog.New(logging.NewMultiHandler(consoleHandler, fileHandler))
+	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
 	slog.SetDefault(logger)
-	reaper := childreap.New()
-	reaper.Start()
+	git.ConfigureTransport()
+	if err := sandbox.ProtectAgentFromOOM(); err != nil {
+		logger.Warn("Failed to protect the guest daemon from the OOM killer", "error", err)
+	}
 
-	if err := serve(ctx, logger, reaper, cfg, configDir, args); err != nil {
+	if err := serve(ctx, logger, cfg); err != nil {
 		logger.Error("Guest daemon stopped", "error", err)
 		return exitRuntimeError
 	}
@@ -111,15 +127,8 @@ func run() int {
 	return exitSuccess
 }
 
-func prepareConfigDirectory() (string, error) {
-	if err := os.MkdirAll(guestspec.StateDirectory, stateDirectoryMode); err != nil {
-		return "", fmt.Errorf("create %s: %w", guestspec.StateDirectory, err)
-	}
-	return guestspec.StateDirectory, nil
-}
-
-func printEntrypointLogs(ctx context.Context, logger *slog.Logger, configDir string) int {
-	err := session.PrintEntrypointLogs(ctx, configDir, os.Stdout, os.Stderr)
+func printEntrypointLogs(ctx context.Context, logger *slog.Logger) int {
+	err := session.PrintEntrypointLogs(ctx, os.Stdout, os.Stderr)
 	switch {
 	case err == nil:
 		return exitSuccess
@@ -131,61 +140,39 @@ func printEntrypointLogs(ctx context.Context, logger *slog.Logger, configDir str
 	return exitRuntimeError
 }
 
-func serve(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, cfg config.Config, configDir string, args []string) error {
+func serve(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
 	workDir, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
 	sessions := session.New(session.Config{
-		ConfigDir:                configDir,
-		TerminationGracePeriod:   guestspec.TerminationGracePeriod,
-		TerminationCheckInterval: guestspec.TerminationCheckInterval,
-	}, session.Dependencies{Logger: logger, Reaper: reaper})
-	if len(args) > 0 {
-		cleanup, err := startEntrypoint(ctx, logger, sessions, args)
-		if err != nil {
-			return err
-		}
-		defer cleanup()
+		ConfigDir:              common.StateDirectory,
+		TerminationGracePeriod: terminationGracePeriod,
+	}, session.Dependencies{Logger: logger})
+	if err := sessions.Prepare(); err != nil {
+		return err
 	}
 	return supervise(ctx, []component{
 		{name: "lifecycle", run: lifecycle.New(logger, guestspec.LifecycleSocket).Run},
 		{name: "toolbox", run: toolbox.New(toolbox.Config{
+			Version:               version,
 			WorkDir:               workDir,
 			ComputerUsePluginPath: cfg.ComputerUsePluginPath,
-			AuthTokenFile:         guestspec.ToolboxCredentialFile,
+			AuthTokenFile:         guest.ServiceCredentialPath(guestspec.ToolboxService),
 			AuthHeader:            guestspec.AuthHeader,
 			BindAddress:           cfg.BindAddress,
-		}, toolbox.Dependencies{Logger: logger, Reaper: reaper, Sessions: sessions}).Run},
+		}, toolbox.Dependencies{Logger: logger, Sessions: sessions}).Run},
 		{name: "terminal", run: terminal.New(terminal.Config{
 			BindAddress:   cfg.BindAddress,
 			AuthHeader:    guestspec.AuthHeader,
-			AuthTokenFile: guestspec.TerminalCredentialFile,
-		}, terminal.Dependencies{Logger: logger, Reaper: reaper}).Run},
+			AuthTokenFile: guest.ServiceCredentialPath(guestspec.TerminalService),
+		}, terminal.Dependencies{Logger: logger}).Run},
 		{name: "ssh", run: ssh.New(ssh.Config{
 			WorkDir:       workDir,
-			AuthTokenFile: guestspec.SSHCredentialFile,
+			AuthTokenFile: guest.ServiceCredentialPath(guestspec.SSHService),
 			BindAddress:   cfg.BindAddress,
-		}, ssh.Dependencies{Logger: logger, Reaper: reaper}).Run},
+		}, ssh.Dependencies{Logger: logger}).Run},
 	})
-}
-
-func startEntrypoint(ctx context.Context, logger *slog.Logger, sessions *session.Service, args []string) (func(), error) {
-	if err := sessions.Create(ctx, session.EntrypointID); err != nil {
-		return nil, fmt.Errorf("create the entrypoint session: %w", err)
-	}
-	cleanup := func() {
-		if err := sessions.Delete(context.WithoutCancel(ctx), session.EntrypointID); err != nil {
-			logger.Error("Failed to delete entrypoint session", "error", err)
-		}
-	}
-	started, err := sessions.Execute(ctx, session.EntrypointID, session.EntrypointCommand, util.ShellQuoteJoin(args), true, true)
-	if err != nil {
-		cleanup()
-		return nil, fmt.Errorf("execute the entrypoint command: %w", err)
-	}
-	logger.Debug("Started entrypoint command", "command_id", started.CommandID)
-	return cleanup, nil
 }
 
 func supervise(ctx context.Context, components []component) error {

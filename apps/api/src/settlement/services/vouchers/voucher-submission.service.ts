@@ -172,7 +172,7 @@ export class VoucherSubmissionService {
 			throw this.rejection(SettlementErrorCode.SIGNATURE_INVALID);
 		}
 		if (isAddressEqual(submitted.signerAddress, channel.customerAddress)) {
-			return;
+			throw this.rejection(SettlementErrorCode.SIGNER_NOT_USABLE);
 		}
 		const scope = await this.scopes.forSubmission(
 			manager,

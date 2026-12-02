@@ -16,74 +16,75 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/snapflowio/common-go/pkg/httpserver"
 	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	listenNetwork       = "tcp"
-	shutdownTimeout     = 5 * time.Second
 	serverComponentName = "server"
 )
 
-type Config struct {
-	Port    int
-	Version string
-}
-
 type Dependencies struct {
 	ConnectionToken string
+	UpdateSocket    string
 	Metrics         metricsCollector
 	Registry        prometheus.Gatherer
 	Runtime         runtimeHealth
+	Updates         machineUpdates
+}
+
+type endpoint struct {
+	server   *http.Server
+	listener net.Listener
 }
 
 type Server struct {
-	logger          *slog.Logger
-	cfg             Config
 	connectionToken string
+	updateSocket    string
 	registry        prometheus.Gatherer
 	handlers        *handlers
-	httpServer      *http.Server
 	mu              sync.Mutex
-	listener        net.Listener
+	prepared        bool
+	endpoints       []endpoint
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Server, error) {
-	if deps.ConnectionToken == "" || deps.Metrics == nil || deps.Runtime == nil || deps.Registry == nil || cfg.Version == "" {
-		return nil, errors.New("the Snapflow API connection token, metrics, registry, runtime, and version are required")
-	}
-	logger := newOptions(opts).logger.With(slog.String("component", serverComponentName))
+func New(version string, deps Dependencies) *Server {
+	logger := slog.Default().With(slog.String("component", serverComponentName))
 	return &Server{
-		logger:          logger,
-		cfg:             cfg,
 		connectionToken: deps.ConnectionToken,
+		updateSocket:    deps.UpdateSocket,
 		registry:        deps.Registry,
-		handlers:        &handlers{logger: logger, metrics: deps.Metrics, runtime: deps.Runtime, version: cfg.Version},
-	}, nil
+		handlers: &handlers{
+			logger: logger, metrics: deps.Metrics, runtime: deps.Runtime, updates: deps.Updates, version: version,
+		},
+	}
 }
 
 func (server *Server) Prepare(ctx context.Context) error {
 	server.mu.Lock()
 	defer server.mu.Unlock()
-	if server.httpServer != nil {
+	if server.prepared {
 		return errors.New("the Snapflow API server is already prepared")
 	}
-	httpServer := &http.Server{
-		Addr:    net.JoinHostPort(contract.Host, strconv.Itoa(server.cfg.Port)),
-		Handler: server.routes(),
-	}
-	httpserver.ApplyTimeouts(httpServer)
-	listener, err := (&net.ListenConfig{}).Listen(ctx, listenNetwork, httpServer.Addr)
+	address := net.JoinHostPort(contract.Host, strconv.Itoa(contract.Port))
+	listener, err := (&net.ListenConfig{}).Listen(ctx, listenNetwork, address)
 	if err != nil {
-		return fmt.Errorf("listen on Snapflow API address %s: %w", httpServer.Addr, err)
+		return fmt.Errorf("listen on Snapflow API address %s: %w", address, err)
 	}
-	server.httpServer = httpServer
-	server.listener = listener
+	updateListener, err := listenUpdateSocket(ctx, server.updateSocket)
+	if err != nil {
+		return errors.Join(err, listener.Close())
+	}
+	server.prepared = true
+	server.endpoints = []endpoint{
+		{server: &http.Server{Addr: address, Handler: server.routes()}, listener: listener},
+		{server: &http.Server{Handler: server.handlers.updateRoutes()}, listener: updateListener},
+	}
 	return nil
 }
 
@@ -99,42 +100,29 @@ func (server *Server) routes() *http.ServeMux {
 
 func (server *Server) Run(ctx context.Context) error {
 	server.mu.Lock()
-	httpServer, listener := server.httpServer, server.listener
-	server.listener = nil
+	endpoints := server.endpoints
+	server.endpoints = nil
 	server.mu.Unlock()
-	if httpServer == nil || listener == nil {
+	if len(endpoints) == 0 {
 		return errors.New("the Snapflow API server is not prepared")
 	}
-	httpServer.BaseContext = func(net.Listener) context.Context { return ctx }
-	served := make(chan error, 1)
-	go func() { served <- serve(httpServer, listener) }()
-	select {
-	case err := <-served:
-		return err
-	case <-ctx.Done():
+	group, groupContext := errgroup.WithContext(ctx)
+	for _, served := range endpoints {
+		group.Go(func() error { return httpserver.Serve(groupContext, served.server, served.listener) })
 	}
-	shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-	return errors.Join(httpServer.Shutdown(shutdownContext), <-served)
-}
-
-func serve(httpServer *http.Server, listener net.Listener) error {
-	if err := httpServer.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+	return group.Wait()
 }
 
 func (server *Server) Close() error {
 	server.mu.Lock()
-	listener := server.listener
-	server.listener = nil
+	endpoints := server.endpoints
+	server.endpoints = nil
 	server.mu.Unlock()
-	if listener == nil {
-		return nil
+	var closeErr error
+	for _, served := range endpoints {
+		if err := served.listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			closeErr = errors.Join(closeErr, fmt.Errorf("close Snapflow API listener: %w", err))
+		}
 	}
-	if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-		return fmt.Errorf("close Snapflow API listener: %w", err)
-	}
-	return nil
+	return closeErr
 }

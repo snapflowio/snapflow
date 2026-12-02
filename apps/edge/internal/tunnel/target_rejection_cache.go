@@ -113,6 +113,10 @@ func (registry *Registry) clearNegativeTarget(
 }
 
 func (registry *Registry) pruneNegativeTargetsLocked(now time.Time) {
+	if now.Before(registry.nextNegativeTargetPrune) {
+		return
+	}
+	registry.nextNegativeTargetPrune = now.Add(targetCapacityCacheTTL)
 	for key, expiresAt := range registry.negativeTargets {
 		if !now.Before(expiresAt) {
 			delete(registry.negativeTargets, key)

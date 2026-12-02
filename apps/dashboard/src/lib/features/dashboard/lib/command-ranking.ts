@@ -7,44 +7,28 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-const EXACT_SCORE = 4;
-const PREFIX_SCORE = 3;
-const WORD_PREFIX_SCORE = 2;
-const SUBSTRING_SCORE = 1;
+import { computeCommandScore } from 'bits-ui';
+
 const NO_MATCH = 0;
-const WORD_BOUNDARY = /[\s/_-]+/;
 
 export interface RankableCommand {
 	label: string;
 	keywords?: readonly string[];
 }
 
-function scoreText(text: string, query: string): number {
-	const normalized = text.toLowerCase();
-	if (normalized === query) return EXACT_SCORE;
-	if (normalized.startsWith(query)) return PREFIX_SCORE;
-	if (normalized.split(WORD_BOUNDARY).some((word) => word.startsWith(query))) {
-		return WORD_PREFIX_SCORE;
-	}
-	return normalized.includes(query) ? SUBSTRING_SCORE : NO_MATCH;
-}
-
 export function rankCommands<T extends RankableCommand>(
 	commands: readonly T[],
 	search: string
 ): T[] {
-	const query = search.trim().toLowerCase();
+	const query = search.trim();
 	if (!query) return [...commands];
 	return commands
 		.map((command, index) => ({
 			command,
 			index,
-			score: Math.max(
-				scoreText(command.label, query),
-				...(command.keywords ?? []).map((keyword) =>
-					Math.min(scoreText(keyword, query), SUBSTRING_SCORE)
-				)
-			),
+			score: computeCommandScore(command.label, query, [
+				...(command.keywords ?? []),
+			]),
 		}))
 		.filter((entry) => entry.score > NO_MATCH)
 		.sort((left, right) => right.score - left.score || left.index - right.index)

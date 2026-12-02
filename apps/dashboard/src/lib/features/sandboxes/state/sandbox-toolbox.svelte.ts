@@ -34,7 +34,10 @@ export class SandboxToolbox {
 		this.client = $derived(
 			origin === null
 				? null
-				: { client: createToolboxClient(origin), sandboxId }
+				: {
+						client: createToolboxClient(origin, () => void this.refresh()),
+						sandboxId,
+					}
 		);
 	}
 

@@ -42,58 +42,57 @@ type Manager struct {
 	slots    *slotRegistry
 	firewall firewallIntegration
 
+	applyMu    sync.Mutex
+	resolverMu sync.Mutex
+	firewallMu sync.Mutex
+
 	mu            sync.Mutex
 	bindings      map[string]PolicyBinding
-	domains       map[string]domainCache
+	unenforced    map[string]struct{}
+	transits      map[netip.Addr]string
+	resolved      map[string]*resolvedState
 	denied        []netip.Prefix
 	public        []netip.Addr
 	traffic       TrafficPolicy
 	resolver      *resolverGuard
 	pool          []netip.Addr
+	resolvers     []netip.Addr
 	poolCheckedAt time.Time
 	inspectors    map[string]*stratumInspector
+	firewallReady bool
 }
 
 func NewManager(config Config) *Manager {
-	config = config.Normalized()
-	transit, err := netip.ParsePrefix(config.Transit)
-	if err != nil {
-		slog.Error("invalid sandbox transit range; sandbox networking is disabled", "transit", config.Transit, "error", err)
-		config.Enabled = false
-	}
-	transit = transit.Masked()
+	transit := netip.MustParsePrefix(defaultTransit).Masked()
 	return &Manager{
 		config:     config,
 		transit:    transit,
 		slots:      newSlotRegistry(slotCapacity(transit)),
 		firewall:   firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
 		bindings:   make(map[string]PolicyBinding),
-		domains:    make(map[string]domainCache),
+		unenforced: make(map[string]struct{}),
+		transits:   make(map[netip.Addr]string),
+		resolved:   make(map[string]*resolvedState),
 		inspectors: make(map[string]*stratumInspector),
+		resolvers:  publicResolverAddresses(),
 	}
 }
 
 func (m *Manager) Capacity() int64 {
-	if !m.config.Enabled {
-		return 0
-	}
 	return int64(slotCapacity(m.transit))
 }
 
 func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) {
-	if !m.config.Enabled {
-		return nil, nil
-	}
 	slot, err := m.slots.reserve(id)
 	if err != nil {
 		return nil, err
 	}
-	allocation, err := allocationFor(id, slot, m.transit, m.config.DNS)
+	allocation, err := allocationFor(id, slot, m.transit, defaultResolver)
 	if err != nil {
 		m.slots.release(id)
 		return nil, err
 	}
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHostReady(ctx); err != nil {
 		m.slots.release(id)
 		return nil, err
 	}
@@ -104,25 +103,32 @@ func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) 
 }
 
 func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allocation, owner int) error {
+	tap, err := m.tapOwner(id)
+	if err != nil {
+		return err
+	}
 	ns, err := openNamespace(allocation.Namespace, owner)
 	if err != nil {
 		return err
 	}
 	defer ns.Close()
-	if err := wireNamespace(ns, id, allocation); err != nil {
+	if err := wireNamespace(ns, tap, allocation); err != nil {
 		return err
 	}
 	if err := m.ensureInspector(ctx, id, allocation.Namespace); err != nil {
 		slog.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "instance_id", id, "error", err)
 	}
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
 	binding, bound := m.binding(id)
 	if !bound {
 		binding = PolicyBinding{
-			InstanceID: id, Namespace: allocation.Namespace, DNS: allocation.DNS,
+			InstanceID: id, Namespace: allocation.Namespace,
 			TransitSandbox: allocation.TransitSandbox, TransitHost: allocation.TransitHost,
+			Policy: EgressPolicy{BlockAll: true},
 		}
 	}
-	return m.applySandboxRules(ns, binding, nil)
+	return m.applySandboxRules(ns, binding, bound)
 }
 
 func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
@@ -133,8 +139,8 @@ func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
 	err := errors.Join(m.stopInspector(id), deleteNamespace(allocation.Namespace), deleteLink(allocation.HostVeth))
 	m.slots.release(id)
 	m.mu.Lock()
-	delete(m.bindings, id)
-	delete(m.domains, id)
+	m.unbindLocked(id)
+	delete(m.resolved, id)
 	resolver := m.resolver
 	m.mu.Unlock()
 	if resolver != nil {
@@ -145,16 +151,13 @@ func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
 }
 
 func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocation, owners map[string]int) error {
-	if !m.config.Enabled {
-		return nil
-	}
 	if err := m.slots.replace(allocations); err != nil {
 		return err
 	}
 	if err := m.ensureHost(ctx); err != nil {
 		return err
 	}
-	var failures []error
+	failures := []error{m.ensureFirewall(ctx)}
 	expectedNamespaces := make(map[string]struct{}, len(allocations))
 	expectedVeths := make(map[string]struct{}, len(allocations))
 	for id, allocation := range allocations {
@@ -210,12 +213,6 @@ func deleteLink(name string) error {
 }
 
 func (m *Manager) Maintain(ctx context.Context) error {
-	if !m.config.Enabled {
-		return nil
-	}
-	if err := m.ensureHost(ctx); err != nil {
-		return err
-	}
 	m.mu.Lock()
 	public := m.public
 	m.mu.Unlock()
@@ -223,33 +220,62 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	poolChanged := m.refreshPool(ctx)
 	m.mu.Lock()
-	changed := poolChanged || !slices.Equal(denied, m.denied)
+	deniedChanged := !slices.Equal(denied, m.denied)
 	m.denied = denied
-	bindings := make([]PolicyBinding, 0, len(m.bindings))
-	for _, binding := range m.bindings {
-		bindings = append(bindings, binding)
+	m.mu.Unlock()
+	if err := m.ensureHost(ctx); err != nil {
+		return err
+	}
+	firewallErr := m.ensureFirewall(ctx)
+	poolChanged := m.refreshPool(ctx)
+	reapplyAll := deniedChanged || poolChanged
+	m.mu.Lock()
+	instanceIDs := make([]string, 0, len(m.bindings))
+	for instanceID := range m.bindings {
+		if _, failed := m.unenforced[instanceID]; reapplyAll || failed {
+			instanceIDs = append(instanceIDs, instanceID)
+		}
 	}
 	m.mu.Unlock()
-	if !changed {
-		return nil
-	}
-	var failures []error
-	for _, binding := range bindings {
-		if err := m.applyBinding(ctx, binding); err != nil {
-			failures = append(failures, err)
+	failures := []error{firewallErr}
+	for _, instanceID := range instanceIDs {
+		if err := m.applyBinding(instanceID); err != nil {
+			failures = append(failures, fmt.Errorf("instance %s: %w", instanceID, err))
 		}
 	}
 	return errors.Join(failures...)
 }
 
+func (m *Manager) ensureHostReady(ctx context.Context) error {
+	if err := m.ensureHost(ctx); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	ready := m.firewallReady
+	m.mu.Unlock()
+	if ready {
+		return nil
+	}
+	return m.ensureFirewall(ctx)
+}
+
+func (m *Manager) ensureFirewall(ctx context.Context) error {
+	m.firewallMu.Lock()
+	defer m.firewallMu.Unlock()
+	err := m.firewall.ensure(ctx)
+	m.mu.Lock()
+	m.firewallReady = err == nil
+	m.mu.Unlock()
+	if err != nil {
+		return fmt.Errorf("integrate with the host firewall; new sandbox networks stay off until it succeeds: %w", err)
+	}
+	return nil
+}
+
 func (m *Manager) ensureHost(ctx context.Context) error {
 	if err := m.applyHost(); err != nil {
 		return err
-	}
-	if err := m.firewall.ensure(ctx); err != nil {
-		slog.WarnContext(ctx, "could not integrate with the host firewall; sandboxes may lack internet access", "error", err)
 	}
 	if err := m.ensureResolver(ctx); err != nil {
 		return fmt.Errorf("start the sandbox DNS guard; sandbox networking stays off without it: %w", err)
@@ -258,9 +284,8 @@ func (m *Manager) ensureHost(ctx context.Context) error {
 }
 
 func (m *Manager) applyHost() error {
-	if !m.config.Enabled {
-		return nil
-	}
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
 	m.mu.Lock()
 	var peers []netrules.PeerLink
 	for _, binding := range m.bindings {
@@ -279,10 +304,15 @@ func (m *Manager) applyHost() error {
 	if err != nil {
 		return err
 	}
+	denied, err := m.currentDenied()
+	if err != nil {
+		return err
+	}
 	return errors.Join(
 		netrules.ApplyHost(netrules.Host{
 			VethPrefix: VethPrefix, Transit: m.transit, Peers: peers,
 			HostServices: m.config.HostServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
+			Denied: denied,
 		}),
 		applyHouseholdCap(traffic),
 	)
@@ -345,12 +375,9 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 	return slices.Compact(denied), nil
 }
 
-func (m *Manager) ReadMeter(ctx context.Context, allocation *Allocation) (MeterReading, error) {
-	if !m.config.Enabled || allocation == nil || allocation.Namespace == "" {
+func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterReading, error) {
+	if allocation == nil || allocation.Namespace == "" {
 		return MeterReading{}, nil
-	}
-	if err := m.refreshDomains(ctx, strings.TrimPrefix(allocation.Namespace, namespacePrefix)); err != nil {
-		return MeterReading{}, err
 	}
 	ns, err := netns.GetFromName(allocation.Namespace)
 	if errors.Is(err, os.ErrNotExist) {
@@ -419,7 +446,22 @@ func isLinkNotFound(err error) bool {
 	return errors.As(err, &notFound) || errors.Is(err, unix.ENODEV)
 }
 
-type domainCache struct {
-	prefixes    []netip.Prefix
-	nextRefresh time.Time
+func (m *Manager) bindLocked(binding PolicyBinding) {
+	m.unbindLocked(binding.InstanceID)
+	m.bindings[binding.InstanceID] = binding
+	if transit, err := netip.ParseAddr(binding.TransitSandbox); err == nil {
+		m.transits[transit] = binding.InstanceID
+	}
+}
+
+func (m *Manager) unbindLocked(id string) {
+	previous, bound := m.bindings[id]
+	if !bound {
+		return
+	}
+	delete(m.bindings, id)
+	delete(m.unenforced, id)
+	if transit, err := netip.ParseAddr(previous.TransitSandbox); err == nil && m.transits[transit] == id {
+		delete(m.transits, transit)
+	}
 }

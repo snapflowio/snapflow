@@ -9,11 +9,21 @@
 
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import {
+	type Address,
+	type Hash,
+	type PublicClient,
+	type TransactionReceipt,
+	TransactionReceiptNotFoundError,
+} from 'viem';
 import { BillingLedgerService } from '../../../billing/services/ledger/billing-ledger.service';
+import { PAYMENT_CHANNEL_REFUND_TRANSFER_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { SettlementErrorCode } from '../../constants/payment-channel.constants';
+import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
 	PaymentChannelRefundDto,
 	type RecordPaymentChannelRefundDto,
@@ -23,12 +33,15 @@ import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { PaymentChannelCharge } from '../../entities/payment-channel-charge.entity';
 import { PaymentChannelRefund } from '../../entities/payment-channel-refund.entity';
 import { PaymentChannelNotFoundException } from '../../exceptions/payment-channel-not-found.exception';
+import { refundTransferRecorded } from '../../queries/refund-transfer-recorded.query';
 import { refundsDue } from '../../queries/refunds-due.query';
 import { refundDue } from '../../utils/channels/channel-charge.util';
 import { channelRefundPosting } from '../../utils/channels/channel-refund-posting.util';
+import { usdcTransferred } from '../../utils/channels/refund-transfer.util';
 import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { normalizedTransactionHash } from '../../utils/escrow/settlement-transaction-hash.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 
 function refundNotDue(): ConflictException {
 	return new ConflictException({
@@ -45,12 +58,21 @@ function refundAmountChanged(dueMicroUsd: bigint): ConflictException {
 	});
 }
 
+function refundTransferUnverified(message: string): ConflictException {
+	return new ConflictException({
+		code: SettlementErrorCode.REFUND_TRANSFER_UNVERIFIED,
+		message,
+	});
+}
+
 @Injectable()
 export class PaymentChannelRefundService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
-		private readonly ledger: BillingLedgerService
+		private readonly ledger: BillingLedgerService,
+		private readonly escrowTerms: EscrowTermsService,
+		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient
 	) {}
 
 	async due(): Promise<RefundDueDto[]> {
@@ -66,6 +88,8 @@ export class PaymentChannelRefundService {
 		userId: string,
 		input: RecordPaymentChannelRefundDto
 	): Promise<PaymentChannelRefundDto> {
+		const transactionHash = normalizedTransactionHash(input.transactionHash);
+		const receipt = await this.receipt(transactionHash);
 		try {
 			return await this.entityManager.fork().transactional(async (manager) => {
 				const channel = await manager.findOne(
@@ -85,13 +109,19 @@ export class PaymentChannelRefundService {
 				if (amount !== microUsd(input.dueMicroUsd)) {
 					throw refundAmountChanged(amount);
 				}
+				await this.assertTransferCovers(
+					manager,
+					receipt,
+					channel.customerAddress,
+					amount
+				);
 				channel.refundedMicroUsd = (
 					microUsd(channel.refundedMicroUsd) + amount
 				).toString();
 				const refund = manager.create(PaymentChannelRefund, {
 					paymentChannelId,
 					amountMicroUsd: amount.toString(),
-					transactionHash: normalizedTransactionHash(input.transactionHash),
+					transactionHash,
 					refundedByUserId: userId,
 				});
 				await manager.flush();
@@ -105,6 +135,46 @@ export class PaymentChannelRefundService {
 				message:
 					'A refund with this transaction hash is already recorded for this payment channel',
 			});
+		}
+	}
+
+	private async receipt(transactionHash: Hash): Promise<TransactionReceipt> {
+		try {
+			return await this.client.getTransactionReceipt({ hash: transactionHash });
+		} catch (error) {
+			if (!(error instanceof TransactionReceiptNotFoundError)) throw error;
+			throw refundTransferUnverified(
+				`Transaction ${transactionHash} has no receipt on the settlement chain; wait until it is mined, then record it again`
+			);
+		}
+	}
+
+	private async assertTransferCovers(
+		manager: EntityManager,
+		receipt: TransactionReceipt,
+		recipient: Address,
+		amount: bigint
+	): Promise<void> {
+		await lockAdvisoryKey(
+			manager,
+			receipt.transactionHash,
+			PAYMENT_CHANNEL_REFUND_TRANSFER_LOCK_NAMESPACE
+		);
+		const { feeReceiver } = await this.escrowTerms.governed();
+		const transferred = usdcTransferred(
+			receipt,
+			this.config.get('settlement.usdcAddress'),
+			{ sender: feeReceiver, recipient }
+		);
+		const recorded = await refundTransferRecorded(
+			manager,
+			receipt.transactionHash,
+			recipient
+		);
+		if (transferred - recorded < amount) {
+			throw refundTransferUnverified(
+				`Transaction ${receipt.transactionHash} moved ${transferred - recorded} unrecorded micro-USD of USDC from the fee receiver ${feeReceiver} to ${recipient}, less than the ${amount} due; refunds are paid from the fee receiver`
+			);
 		}
 	}
 }

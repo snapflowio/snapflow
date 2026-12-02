@@ -9,16 +9,60 @@ package daemon
 
 import (
 	"context"
+	"time"
 
 	"github.com/snapflowio/snapflow/internal/install"
+	"github.com/snapflowio/snapflow/internal/network/control"
 )
 
+const updateFingerprintSeparator = "@"
+
+type updateStatusReporter struct {
+	daemon *Daemon
+}
+
+func (reporter updateStatusReporter) Run(ctx context.Context) error {
+	ticker := time.NewTicker(control.ReportInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+			reporter.daemon.reportUpdateStatus(ctx)
+		}
+	}
+}
+
 func (daemon *Daemon) reportUpdateStatus(ctx context.Context) {
-	status, err := install.InspectUpdateStatus(daemon.cfg.Profile)
-	if err == nil {
-		err = daemon.client.ReportUpdateStatus(ctx, status)
-	}
+	updating, err := install.ReconcileAbandonedUpdate(daemon.cfg.Profile)
 	if err != nil {
-		daemon.logger.WarnContext(ctx, "Failed to report the machine's update status", "error", err)
+		daemon.logger.WarnContext(ctx, "Failed to check for an abandoned update", "error", err)
 	}
+	if updating {
+		return
+	}
+	status, err := install.InspectUpdateStatus(daemon.cfg.Profile)
+	if err != nil {
+		daemon.logger.WarnContext(ctx, "Failed to read the machine's update status", "error", err)
+		return
+	}
+	fingerprint := updateFingerprint(status)
+	if fingerprint == daemon.reportedUpdate {
+		return
+	}
+	if err := daemon.client.ReportUpdateStatus(ctx, status); err != nil {
+		if ctx.Err() == nil {
+			daemon.logger.WarnContext(ctx, "Failed to report the machine's update status", "error", err)
+		}
+		return
+	}
+	daemon.reportedUpdate = fingerprint
+}
+
+func updateFingerprint(status install.UpdateStatus) string {
+	if status.Phase == install.UpdatePhaseIdle {
+		return string(status.Phase)
+	}
+	return string(status.Phase) + updateFingerprintSeparator + status.UpdatedAt.Format(time.RFC3339Nano)
 }

@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, createHmac } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { SignJWT } from 'jose';
 import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import {
 	R2_TEMPORARY_CREDENTIAL,
@@ -26,35 +27,25 @@ export interface R2SigningContext {
 	parent: StaticObjectStorageCredential;
 }
 
-const encodeSegment = (value: object): string =>
-	Buffer.from(JSON.stringify(value)).toString('base64url');
-
-export function signR2UploadCredential(
+export async function signR2UploadCredential(
 	context: R2SigningContext,
 	grant: ObjectUploadGrant,
 	now: Date
-): ObjectStorageCredential {
+): Promise<ObjectStorageCredential> {
 	const issuedAt = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
 	const expiresAt = issuedAt + grant.ttlSeconds;
-	const unsigned = `${encodeSegment(R2_TEMPORARY_CREDENTIAL.JWT_HEADER)}.${encodeSegment(
-		{
-			bucket: context.bucket,
-			actions: R2_UPLOAD_ACTIONS,
-			paths: { prefixPaths: [], objectPaths: grant.keys },
-			sub: context.accountId,
-			iss: context.parent.accessKeyId,
-			aud: new URL(context.endpoint).host,
-			iat: issuedAt,
-			exp: expiresAt,
-		}
-	)}`;
-	const signature = createHmac(
-		R2_TEMPORARY_CREDENTIAL.HMAC_ALGORITHM,
-		context.parent.secretAccessKey
-	)
-		.update(unsigned)
-		.digest('base64url');
-	const jwt = `${unsigned}.${signature}`;
+	const jwt = await new SignJWT({
+		bucket: context.bucket,
+		actions: R2_UPLOAD_ACTIONS,
+		paths: { prefixPaths: [], objectPaths: grant.keys },
+		sub: context.accountId,
+		iss: context.parent.accessKeyId,
+		aud: new URL(context.endpoint).host,
+		iat: issuedAt,
+		exp: expiresAt,
+	})
+		.setProtectedHeader(R2_TEMPORARY_CREDENTIAL.JWT_HEADER)
+		.sign(new TextEncoder().encode(context.parent.secretAccessKey));
 	return {
 		accessKeyId: context.parent.accessKeyId,
 		secretAccessKey: createHash(R2_TEMPORARY_CREDENTIAL.SECRET_DIGEST_ALGORITHM)

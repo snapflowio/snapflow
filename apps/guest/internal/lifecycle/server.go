@@ -21,8 +21,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/guest/internal/serve"
+	"github.com/snapflowio/common-go/pkg/httpserver"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
@@ -57,8 +57,8 @@ func (s *Server) Run(ctx context.Context) error {
 
 func (s *Server) serve(ctx context.Context, listener net.Listener) error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST "+guestspec.LifecycleWorkloadPath, s.applyWorkload)
-	if err := serve.HTTP(ctx, &http.Server{Handler: mux}, listener); err != nil {
+	mux.HandleFunc("POST "+guest.LifecycleOperationPath(guest.LifecycleOperationWorkload), s.applyWorkload)
+	if err := httpserver.Serve(ctx, &http.Server{Handler: mux}, listener); err != nil {
 		return fmt.Errorf("serve lifecycle socket: %w", err)
 	}
 	return nil
@@ -82,7 +82,7 @@ func (s *Server) listen(ctx context.Context) (net.Listener, error) {
 }
 
 func (s *Server) applyWorkload(writer http.ResponseWriter, request *http.Request) {
-	var workload guestspec.Workload
+	var workload guest.Workload
 	decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, maxWorkloadBytes))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&workload); err != nil {

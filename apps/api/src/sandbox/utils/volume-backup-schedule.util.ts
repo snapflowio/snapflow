@@ -7,107 +7,25 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { Volume } from '../../volume/entities/volume.entity';
-import { BackupState } from '../../volume/enums/backup-state.enum';
-import { VolumeBackupState } from '../../volume/enums/volume-backup-state.enum';
-import { VolumeState } from '../../volume/enums/volume-state.enum';
-import type { Sandbox } from '../entities/sandbox.entity';
-import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
-import { SandboxState } from '../enums/sandbox-state.enum';
+import type { DueVolumeBackupRow } from '../queries/volume-backup-schedule.query';
 
-type ScheduledVolume = Pick<
-	Volume,
-	| 'id'
-	| 'state'
-	| 'backupState'
-	| 'lastBackupAt'
-	| 'activeAttachmentId'
-	| 'activeMachineId'
->;
+export type DueVolumeBackup = Omit<DueVolumeBackupRow, 'volumeId'> & {
+	volumeIds: DueVolumeBackupRow['volumeId'][];
+};
 
-type ScheduledSandbox = Pick<
-	Sandbox,
-	| 'id'
-	| 'organizationId'
-	| 'machineId'
-	| 'state'
-	| 'desiredState'
-	| 'backupState'
->;
-
-export interface VolumeBackupScheduleInput {
-	volumes: readonly ScheduledVolume[];
-	sandboxes: readonly ScheduledSandbox[];
-	busySandboxIds: ReadonlySet<string>;
-	readyMachineIds: ReadonlySet<string>;
-	cutoff: Date;
-}
-
-export interface DueVolumeBackup {
-	sandboxId: string;
-	organizationId: string;
-	machineId: string;
-	volumeIds: string[];
-}
-
-const SANDBOX_BACKUP_IN_FLIGHT: ReadonlySet<BackupState> = new Set([
-	BackupState.PENDING,
-	BackupState.IN_PROGRESS,
-]);
-
-function isVolumeBackupDue(volume: ScheduledVolume, cutoff: Date): boolean {
-	return (
-		volume.state === VolumeState.READY &&
-		volume.backupState !== VolumeBackupState.PENDING &&
-		Boolean(volume.activeAttachmentId) &&
-		(!volume.lastBackupAt || volume.lastBackupAt < cutoff)
-	);
-}
-
-function isRunning(
-	sandbox: ScheduledSandbox,
-	input: VolumeBackupScheduleInput
-): sandbox is ScheduledSandbox & { machineId: string } {
-	return (
-		sandbox.state === SandboxState.STARTED &&
-		sandbox.desiredState === SandboxDesiredState.STARTED &&
-		!SANDBOX_BACKUP_IN_FLIGHT.has(sandbox.backupState) &&
-		!input.busySandboxIds.has(sandbox.id) &&
-		sandbox.machineId !== null &&
-		input.readyMachineIds.has(sandbox.machineId)
-	);
-}
-
-export function selectDueVolumeBackups(
-	input: VolumeBackupScheduleInput
+export function groupDueVolumeBackups(
+	rows: readonly DueVolumeBackupRow[]
 ): DueVolumeBackup[] {
-	const sandboxById = new Map(
-		input.sandboxes.map((sandbox) => [sandbox.id, sandbox])
-	);
 	const dueBySandboxId = new Map<string, DueVolumeBackup>();
-	for (const volume of input.volumes) {
-		if (
-			!volume.activeAttachmentId ||
-			!isVolumeBackupDue(volume, input.cutoff)
-		) {
-			continue;
-		}
-		const sandbox = sandboxById.get(volume.activeAttachmentId);
-		if (
-			!sandbox ||
-			!isRunning(sandbox, input) ||
-			volume.activeMachineId !== sandbox.machineId
-		) {
-			continue;
-		}
-		const due = dueBySandboxId.get(sandbox.id) ?? {
-			sandboxId: sandbox.id,
-			organizationId: sandbox.organizationId,
-			machineId: sandbox.machineId,
+	for (const { volumeId, sandboxId, organizationId, machineId } of rows) {
+		const due = dueBySandboxId.get(sandboxId) ?? {
+			sandboxId,
+			organizationId,
+			machineId,
 			volumeIds: [],
 		};
-		due.volumeIds.push(volume.id);
-		dueBySandboxId.set(sandbox.id, due);
+		due.volumeIds.push(volumeId);
+		dueBySandboxId.set(sandboxId, due);
 	}
 	return [...dueBySandboxId.values()];
 }

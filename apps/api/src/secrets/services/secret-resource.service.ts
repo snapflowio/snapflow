@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -15,7 +16,6 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import type { HumanPrincipal } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
@@ -23,7 +23,6 @@ import { isUniqueViolation } from '../../common/utils/error/database-error.util'
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { tenantScopedRelationKey } from '../../infra/database/utils/composite-relation-key.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import {
 	SECRET_PROBLEM_CODE,
 	SECRET_RESOURCE_VERSION_INITIAL,
@@ -38,6 +37,7 @@ import {
 import { SandboxSecretBinding } from '../entities/sandbox-secret-binding.entity';
 import { Secret } from '../entities/secret.entity';
 import { SecretVersion } from '../entities/secret-version.entity';
+import { hasActiveSandboxBinding } from '../queries/secret-binding.query';
 import { SecretVersionCipherService } from './secret-version-cipher.service';
 
 const DUPLICATE_SECRET_NAME_MESSAGE =
@@ -77,7 +77,7 @@ export class SecretResourceService {
 		const now = await databaseNow(manager);
 
 		const secret = new Secret();
-		secret.id = v4();
+		secret.id = randomUUID();
 		secret.organizationId = organizationId;
 		secret.name = input.name.trim();
 		secret.normalizedName = this.normalizeName(input.name);
@@ -242,9 +242,7 @@ export class SecretResourceService {
 					secretId
 				);
 				this.assertVersion(secret, expectedVersion);
-				if (
-					await this.hasActiveSandboxBinding(manager, organizationId, secretId)
-				) {
+				if (await hasActiveSandboxBinding(manager, organizationId, secretId)) {
 					throw new ConflictException({
 						code: SECRET_PROBLEM_CODE.IN_USE,
 						message: 'Secret is referenced by a non-destroyed sandbox',
@@ -262,25 +260,6 @@ export class SecretResourceService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-	}
-
-	private async hasActiveSandboxBinding(
-		manager: EntityManager,
-		organizationId: string,
-		secretId: string
-	): Promise<boolean> {
-		const rows = await manager.execute<{ exists: boolean }[]>(
-			`select exists (
-				select 1
-				from "sandbox_secret_binding" as "binding"
-				inner join "sandbox" on "sandbox"."id" = "binding"."sandboxId"
-				where "binding"."organizationId" = ?
-					and "binding"."secretId" = ?
-					and "sandbox"."desiredState" <> ?
-			) as "exists"`,
-			[organizationId, secretId, SandboxDesiredState.DESTROYED]
-		);
-		return rows[0]?.exists ?? false;
 	}
 
 	private async requireSecret(

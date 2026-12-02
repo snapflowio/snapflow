@@ -28,6 +28,7 @@ import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
 import { SandboxAbuseHoldException } from '../exceptions/sandbox-abuse-hold.exception';
 import { SandboxConflictException } from '../exceptions/sandbox-conflict.exception';
 import { SandboxRepository } from '../repositories/sandbox.repository';
+import { SandboxCaptureService } from '../services/lifecycle/sandbox-capture.service';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
 import { getStateChangeLockKey } from '../utils/lock-key.util';
 import { sanitizeSandboxError } from '../utils/sanitize-error.util';
@@ -40,6 +41,7 @@ import { SandboxArchiveAction } from './actions/sandbox-archive.action';
 import { SandboxDestroyAction } from './actions/sandbox-destroy.action';
 import { SandboxStartAction } from './actions/sandbox-start.action';
 import { SandboxStopAction } from './actions/sandbox-stop.action';
+import { SandboxForkSourceListener } from './sandbox-fork-source.listener';
 
 const SANDBOX_LOCK_TTL_SECONDS = 30;
 const STATE_SYNC_BUDGET_MS = 10_000;
@@ -56,7 +58,9 @@ export class SandboxManager extends TrackedJobs {
 		private readonly sandboxStopAction: SandboxStopAction,
 		private readonly sandboxDestroyAction: SandboxDestroyAction,
 		private readonly sandboxArchiveAction: SandboxArchiveAction,
-		private readonly lifecycle: SandboxLifecycleService
+		private readonly lifecycle: SandboxLifecycleService,
+		private readonly forkSources: SandboxForkSourceListener,
+		private readonly captures: SandboxCaptureService
 	) {
 		super();
 	}
@@ -95,6 +99,16 @@ export class SandboxManager extends TrackedJobs {
 			return false;
 		}
 
+		if (sandbox.state === SandboxState.FORKING) {
+			await this.forkSources.settle(sandbox);
+			return false;
+		}
+
+		if (sandbox.state === SandboxState.SNAPSHOTTING) {
+			await this.captures.failCaptureOnSilentMachine(sandbox);
+			return false;
+		}
+
 		let syncState: SyncState;
 		try {
 			syncState = await this.runDesiredStateAction(sandbox, force);
@@ -123,6 +137,8 @@ export class SandboxManager extends TrackedJobs {
 				return this.sandboxDestroyAction.run(sandbox);
 			case SandboxDesiredState.ARCHIVED:
 				return this.sandboxArchiveAction.run(sandbox);
+			case SandboxDesiredState.PAUSED:
+				return this.sandboxStopAction.settlePause(sandbox);
 		}
 		return DONT_SYNC_AGAIN;
 	}
@@ -160,17 +176,24 @@ export class SandboxManager extends TrackedJobs {
 
 		const { recoverable, errorReason } = sanitizeSandboxError(error);
 
-		await this.sandboxRepository.updateWhere(sandbox.id, {
-			updateData: {
-				state: SandboxState.ERROR,
-				errorReason,
-				recoverable,
-			},
-			whereCondition: {
-				state: sandbox.state,
-				specGeneration: sandbox.specGeneration,
-			},
-		});
+		try {
+			await this.sandboxRepository.updateWhere(sandbox.id, {
+				updateData: {
+					state: SandboxState.ERROR,
+					errorReason,
+					recoverable,
+				},
+				whereCondition: {
+					state: sandbox.state,
+					specGeneration: sandbox.specGeneration,
+				},
+			});
+		} catch (writeError) {
+			if (!(writeError instanceof SandboxConflictException)) throw writeError;
+			this.logger.warn(
+				`Sandbox ${sandbox.id} changed before its sync error was recorded, skipping error transition`
+			);
+		}
 	}
 
 	@OnAsyncEvent({

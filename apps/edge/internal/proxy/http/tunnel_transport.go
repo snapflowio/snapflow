@@ -10,10 +10,11 @@ package http
 import (
 	"context"
 	"errors"
-	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -133,56 +134,49 @@ func (roundTripper *tunnelTransport) roundTripOnce(
 	request *http.Request,
 ) (*http.Response, error) {
 	request = withInformationalHeaderFilter(roundTripper.meteredRequest(request))
-	if roundTripper.route.Policy.UpstreamProtocol == routes.HTTPUpstreamH2C {
-		return roundTripper.roundTripH2C(request)
-	}
-	return (&http.Transport{
-		DialContext:            roundTripper.dial,
+	upstream := &http.Transport{
+		DialContext:            roundTripper.dialer(web.IsUpgrade(request)),
 		DisableKeepAlives:      true,
 		MaxResponseHeaderBytes: maximumUpstreamHeaderBytes,
 		ResponseHeaderTimeout:  roundTripper.route.Policy.ReadTimeout,
-	}).RoundTrip(request)
-}
-
-func (roundTripper *tunnelTransport) roundTripH2C(
-	request *http.Request,
-) (*http.Response, error) {
+	}
+	if roundTripper.route.Policy.UpstreamProtocol != routes.HTTPUpstreamH2C {
+		return upstream.RoundTrip(request)
+	}
 	var protocols http.Protocols
 	protocols.SetUnencryptedHTTP2(true)
-	upstream := &http.Transport{
-		Protocols: &protocols,
-		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-			connection, err := roundTripper.dial(ctx, network, address)
-			if err != nil {
-				return nil, fmt.Errorf("dial cleartext HTTP/2 upstream %s: %w", address, err)
-			}
-			return connection, nil
-		},
-		MaxResponseHeaderBytes: maximumUpstreamHeaderBytes,
-		HTTP2: &http.HTTP2Config{
-			SendPingTimeout:  h2cReadIdleTimeout,
-			PingTimeout:      h2cPingTimeout,
-			WriteByteTimeout: roundTripper.route.Policy.SendTimeout,
-		},
+	upstream.Protocols = &protocols
+	upstream.DisableKeepAlives = false
+	upstream.HTTP2 = &http.HTTP2Config{
+		SendPingTimeout:  h2cReadIdleTimeout,
+		PingTimeout:      h2cPingTimeout,
+		WriteByteTimeout: roundTripper.route.Policy.SendTimeout,
 	}
-	response, err := roundTripWithHeaderTimeout(
-		upstream,
-		request,
-		roundTripper.route.Policy.ReadTimeout,
-	)
+	response, err := upstream.RoundTrip(request)
 	if err != nil {
 		upstream.CloseIdleConnections()
 		return nil, err
-	}
-	if response.Body == nil {
-		upstream.CloseIdleConnections()
-		return response, nil
 	}
 	response.Body = &callbackOnCloseBody{
 		ReadCloser: response.Body,
 		callback:   upstream.CloseIdleConnections,
 	}
 	return response, nil
+}
+
+func (roundTripper *tunnelTransport) dialer(
+	upgrade bool,
+) func(context.Context, string, string) (net.Conn, error) {
+	if !upgrade {
+		return roundTripper.dial
+	}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		connection, err := roundTripper.dial(ctx, network, address)
+		if err != nil {
+			return nil, err
+		}
+		return idleDeadlineConn{Conn: connection}, nil
+	}
 }
 
 func (roundTripper *tunnelTransport) dial(
@@ -228,4 +222,16 @@ func retryableRequest(request *http.Request) bool {
 	default:
 		return false
 	}
+}
+
+type callbackOnCloseBody struct {
+	io.ReadCloser
+	callback func()
+	once     sync.Once
+}
+
+func (body *callbackOnCloseBody) Close() error {
+	err := body.ReadCloser.Close()
+	body.once.Do(body.callback)
+	return err
 }

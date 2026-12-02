@@ -7,14 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import type { JsonObject } from '@bufbuild/protobuf';
-import {
-	BigIntType,
-	DecimalType,
-	type FormulaColumns,
-	type FormulaTable,
-	type Rel,
-} from '@mikro-orm/core';
+import { BigIntType, DecimalType, type Rel } from '@mikro-orm/core';
 import {
 	Check,
 	Entity,
@@ -28,19 +23,14 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
-import { v4 as uuidv4 } from 'uuid';
 import { ApiKey } from '../../auth/entities/api-key.entity';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
-import {
-	CITY_COLUMN,
-	CONTINENT_COLUMN,
-	COUNTRY_COLUMN,
-	GEO_COORDINATE_COLUMN,
-} from '../../location/entities/location.columns';
+import { GEO_COORDINATE_COLUMN } from '../../location/entities/location.columns';
 import type { Continent } from '../../location/enums/continent.enum';
 import { Machine } from '../../machine/entities/machine.entity';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { protoEnumCheckExpression } from '../../machine/utils/proto/proto-enum.util';
+import { JobErrorCode } from '../../machine-job/enums/job-error-code.enum';
 import { MARKETPLACE_MONEY_COLUMN_TYPE } from '../../marketplace/constants/marketplace.constants';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
@@ -71,25 +61,15 @@ import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
+import {
+	paymentHoldLimitSql,
+	placedMachineLocationSql,
+} from '../queries/sandbox-formula.query';
 import type { SandboxVolumeMount } from '../types/sandbox-storage.types';
 import { awaitsAutomaticRestart } from '../utils/state/automatic-restart.util';
 import { getSandboxInvariantChanges } from '../utils/state/sandbox-invariants.util';
 import { assertSandboxDesiredStateAcceptsState } from '../utils/state/sandbox-state-validation.util';
 import { SandboxLastActivity } from './sandbox-last-activity.entity';
-
-function paymentHoldLimitSql(
-	_columns: FormulaColumns<Sandbox>,
-	table: FormulaTable
-): string {
-	return `(CASE WHEN ${table.alias}."pausedForPayment" THEN (
-		SELECT hold_channel."voucherError"
-		FROM payment_channel_charge hold_charge
-		JOIN payment_channel hold_channel ON hold_channel.id = hold_charge."paymentChannelId"
-		WHERE hold_charge."sandboxId" = ${table.alias}.id
-		ORDER BY hold_charge."createdAt" DESC
-		LIMIT 1
-	) END)`;
-}
 
 @Entity({ tableName: 'sandbox' })
 @Unique({
@@ -115,14 +95,9 @@ function paymentHoldLimitSql(
 	properties: ['machineId', 'state'],
 })
 @Index({
-	name: 'IDX_sandbox_organization',
-	properties: ['organizationId'],
-})
-@Index({
 	name: 'IDX_sandbox_organization_state_created',
 	properties: ['organizationId', 'state', 'createdAt', 'id'],
 })
-@Index({ name: 'sandbox_location_idx', properties: ['continent', 'country'] })
 @Index({
 	name: 'sandbox_resources_idx',
 	properties: ['cpu', 'mem', 'disk', 'gpu'],
@@ -265,28 +240,45 @@ export class Sandbox {
 	})
 	name: string;
 
-	@Property({ ...COUNTRY_COLUMN, fieldName: 'country' })
+	@Formula<Sandbox>(placedMachineLocationSql('country'), {
+		type: 'string',
+		nullable: true,
+	})
 	country: string | null = null;
 
-	@Enum({ ...CONTINENT_COLUMN, fieldName: 'continent' })
+	@Formula<Sandbox>(placedMachineLocationSql('continent'), {
+		type: 'string',
+		nullable: true,
+	})
 	continent: Continent | null = null;
 
-	@Property({ ...CITY_COLUMN, fieldName: 'city' })
+	@Formula<Sandbox>(placedMachineLocationSql('city'), {
+		type: 'string',
+		nullable: true,
+	})
 	city: string | null = null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'machineId',
 		columnType: 'uuid',
-		fieldName: 'machineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_sandbox_machine',
 	})
 	machineId: string | null;
 
-	@Property({
-		type: 'uuid',
+	@ManyToOne({
+		entity: () => Machine,
+		mapToPk: true,
+		joinColumn: 'prevMachineId',
 		columnType: 'uuid',
-		fieldName: 'prevMachineId',
 		nullable: true,
+		deleteRule: 'set null',
+		updateRule: 'no action',
+		foreignKeyName: 'FK_sandbox_prev_machine',
 	})
 	prevMachineId?: string | null;
 
@@ -620,6 +612,13 @@ export class Sandbox {
 	})
 	backupErrorReason: string | null;
 
+	@Enum({
+		items: () => JobErrorCode,
+		fieldName: 'backupErrorCode',
+		nullable: true,
+	})
+	backupErrorCode: JobErrorCode | null = null;
+
 	@Property({
 		type: 'integer',
 		columnType: 'integer',
@@ -681,6 +680,15 @@ export class Sandbox {
 		onUpdate: () => new Date(),
 	})
 	updatedAt: Date;
+
+	@Property({
+		type: 'datetime',
+		columnType: 'timestamptz(3)',
+		fieldName: 'stateChangedAt',
+		defaultRaw: 'now()',
+		onCreate: () => new Date(),
+	})
+	stateChangedAt: Date;
 
 	@OneToOne({
 		entity: () => SandboxLastActivity,
@@ -801,7 +809,7 @@ export class Sandbox {
 	constructor(params?: { name?: string }) {
 		if (!params) return;
 
-		this.id = uuidv4();
+		this.id = randomUUID();
 		this.name = params.name || this.id;
 	}
 
@@ -827,6 +835,7 @@ export class Sandbox {
 			case BackupState.COMPLETED: {
 				update.lastBackupAt = new Date();
 				update.backupErrorReason = null;
+				update.backupErrorCode = null;
 				break;
 			}
 		}

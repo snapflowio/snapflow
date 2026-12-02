@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -28,6 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -39,18 +41,12 @@ const (
 )
 
 func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request types.ExportImageRequest) (types.ImageInfo, error) {
-	target := request.Reference
-	if target == "" {
-		target = request.Repository
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return types.ImageInfo{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
-	return runLifecycleOperation(b, instanceID, target, lifecycle.OperationExportImage, func() (types.ImageInfo, error) {
-		guard, err := b.lockInstanceMutation(ctx, instanceID)
-		if err != nil {
-			return types.ImageInfo{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
-		}
-		defer guard.Release()
-		return b.exportInstanceImageLocked(ctx, instanceID, request)
-	})
+	defer guard.Release()
+	return b.exportInstanceImageLocked(ctx, instanceID, request)
 }
 
 func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID string, request types.ExportImageRequest) (result types.ImageInfo, returnErr error) {
@@ -85,6 +81,8 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 	if err != nil {
 		return types.ImageInfo{}, fmt.Errorf("read source image metadata: %w", err)
 	}
+	exportDisk := &imageExportDisk{}
+	defer exportDisk.Finish()
 	workDir, err := b.createImageExportWorkspace(instanceID)
 	if err != nil {
 		return types.ImageInfo{}, err
@@ -95,11 +93,17 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 		}
 	}()
 
-	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir)
+	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir, func(
+		ctx context.Context,
+		source state.InstanceMetadata,
+		destination io.Writer,
+	) (rootfsexport.Archive, error) {
+		return b.archiveRootfsInVM(ctx, source, destination, exportDisk)
+	})
 	if err != nil {
 		return types.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
 	}
-	return b.pushExportedImage(ctx, image, reference, request)
+	return b.pushExportedImage(ctx, image, reference, request.Registry)
 }
 
 func (b *Backend) createImageExportWorkspace(instanceID string) (string, error) {
@@ -113,43 +117,11 @@ func (b *Backend) createImageExportWorkspace(instanceID string) (string, error) 
 	return workDir, nil
 }
 
-func exportedImageReference(image imagecache.Image, reference string, request types.ExportImageRequest) (imagecache.ImageRef, error) {
-	digest, err := image.Digest()
-	if err != nil {
-		return imagecache.ImageRef{}, fmt.Errorf("compute exported image digest: %w", err)
-	}
-	if reference == "" {
-		digestID := strings.TrimPrefix(digest.String(), "sha256:")
-		if digestID == "" {
-			return imagecache.ImageRef{}, errors.New("exported image digest is empty")
-		}
-		reference = fmt.Sprintf(
-			"%s/%s%s:%s",
-			strings.TrimSuffix(strings.TrimSpace(request.Repository), "/"),
-			request.NamePrefix,
-			digestID,
-			strings.TrimSpace(request.Tag),
-		)
-	}
-	parsedReference, err := imagecache.ParseImageRef(reference)
-	if err != nil {
-		return imagecache.ImageRef{}, fmt.Errorf("validate exported image reference: %w", err)
-	}
-	if parsedReference.IsDigest() {
-		return imagecache.ImageRef{}, errors.New("exported image reference must use a tag")
-	}
-	return parsedReference, nil
-}
-
-func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image, reference string, request types.ExportImageRequest) (types.ImageInfo, error) {
-	parsedReference, err := exportedImageReference(image, reference, request)
-	if err != nil {
+func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image, reference imagecache.ImageRef, registry *types.Registry) (types.ImageInfo, error) {
+	if err := b.images.Push(ctx, image, reference.String(), registry); err != nil {
 		return types.ImageInfo{}, err
 	}
-	if err := b.images.Push(ctx, image, parsedReference.String(), request.Registry); err != nil {
-		return types.ImageInfo{}, err
-	}
-	imageMetadata, err := imagecache.MetadataFromImage(parsedReference.String(), parsedReference.Repository(), image)
+	imageMetadata, err := imagecache.MetadataFromImage(reference.String(), reference.Repository(), image)
 	if err != nil {
 		return types.ImageInfo{}, err
 	}
@@ -164,30 +136,19 @@ func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image,
 	}, nil
 }
 
-func exportImageReference(request types.ExportImageRequest) (string, error) {
+func exportImageReference(request types.ExportImageRequest) (imagecache.ImageRef, error) {
 	reference := strings.TrimSpace(request.Reference)
-	repository := strings.TrimSpace(request.Repository)
-	tag := strings.TrimSpace(request.Tag)
-	if reference != "" {
-		if repository != "" || tag != "" || request.NamePrefix != "" {
-			return "", errors.New("exact export reference cannot be combined with repository naming")
-		}
-		parsed, err := imagecache.ParseImageRef(reference)
-		if err != nil {
-			return "", fmt.Errorf("validate exact export reference: %w", err)
-		}
-		if parsed.IsDigest() {
-			return "", errors.New("exact export reference must use a tag")
-		}
-		return parsed.String(), nil
+	if reference == "" {
+		return imagecache.ImageRef{}, errors.New("export reference is required")
 	}
-	if repository == "" {
-		return "", errors.New("export repository is required")
+	parsed, err := imagecache.ParseImageRef(reference)
+	if err != nil {
+		return imagecache.ImageRef{}, fmt.Errorf("validate export reference: %w", err)
 	}
-	if tag == "" {
-		return "", errors.New("export image tag is required")
+	if parsed.IsDigest() {
+		return imagecache.ImageRef{}, errors.New("export reference must use a tag")
 	}
-	return "", nil
+	return parsed, nil
 }
 
 func (b *Backend) exportImageMetadata(
@@ -247,7 +208,7 @@ func (b *Backend) captureQuiescedExportMetadata(
 	}
 
 	snapshotID := uuid.NewString()
-	_, snapshotErr := b.snapshots.CreateStoppedWithID(snapshotID, metadata, "portable-export")
+	_, snapshotErr := b.snapshots.CreateStoppedWithID(ctx, snapshotID, metadata, "portable-export")
 	resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), exportResumeTimeout)
 	resumeErr := b.resumeSnapshotSource(resumeCtx, &metadata)
 	cancel()
@@ -308,6 +269,9 @@ func (b *Backend) RemoveImage(ctx context.Context, imageName string) error {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
+	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+		return b.quarantineCorruptImage(ctx, imageName, err)
+	}
 	if err != nil {
 		return err
 	}
@@ -356,10 +320,28 @@ func (b *Backend) ImageInfo(ctx context.Context, imageName string) (types.ImageI
 		return types.ImageInfo{}, err
 	}
 	record, err := b.images.ReadReference(imageName)
+	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+		if quarantineErr := b.quarantineCorruptImage(ctx, imageName, err); quarantineErr != nil {
+			return types.ImageInfo{}, errors.Join(err, quarantineErr)
+		}
+		return types.ImageInfo{}, fmt.Errorf("%w: %w", os.ErrNotExist, err)
+	}
 	if err != nil {
 		return types.ImageInfo{}, err
 	}
 	return imageInfoFromRecord(record), nil
+}
+
+func (b *Backend) quarantineCorruptImage(ctx context.Context, imageName string, cause error) error {
+	slog.ErrorContext(ctx, "Quarantining an image whose metadata is corrupt", "image", imageName, "error", cause)
+	protected, err := b.protectedImageDirs()
+	if err != nil {
+		return fmt.Errorf("find images held by runtimes: %w", err)
+	}
+	if err := b.images.Quarantine(imageName, protected); err != nil {
+		return fmt.Errorf("quarantine corrupt image %s: %w", imageName, err)
+	}
+	return nil
 }
 
 func (b *Backend) InspectImage(ctx context.Context, imageName string, registry *types.Registry, platform string) (types.ImageInfo, error) {

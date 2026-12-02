@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { QueryOrder, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
@@ -18,12 +18,14 @@ import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
+import { LIVE_JOB_FILTER } from '../../../machine-job/queries/job-liveness.query';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { VolumeBackupService } from '../../../volume/services/volume-backup.service';
 import {
 	concurrentBackupLimit,
 	MACHINE_BACKUP_LOCK_TTL_SECONDS,
+	MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS,
 	machineBackupLockKey,
 } from '../../constants/backup.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
@@ -69,51 +71,59 @@ export class SandboxBackupExecutionService {
 		if (await this.volumeBackupInFlight(sandbox.id)) {
 			return;
 		}
-		const lease = await this.redisLockProvider.acquire(
+		const lease = await this.redisLockProvider.acquireWithin(
 			machineBackupLockKey(machineId),
-			MACHINE_BACKUP_LOCK_TTL_SECONDS
+			MACHINE_BACKUP_LOCK_TTL_SECONDS,
+			MACHINE_BACKUP_LOCK_WAIT_MILLISECONDS
 		);
-		try {
-			const machine = await this.machineService.findOneOrFail(machineId);
-			const backupsInProgress = await this.entityManager.count(Sandbox, {
-				machineId,
-				backupState: BackupState.IN_PROGRESS,
-			});
-			if (backupsInProgress >= concurrentBackupLimit(machine.cpu)) {
-				return;
-			}
+		if (!lease) return;
+		await this.redisLockProvider.holding(lease, async () => {
+			try {
+				const machine = await this.machineService.findOneOrFail(machineId);
+				const backupsInProgress = await this.entityManager.count(Sandbox, {
+					machineId,
+					backupState: BackupState.IN_PROGRESS,
+				});
+				if (backupsInProgress >= concurrentBackupLimit(machine.cpu)) {
+					return;
+				}
 
-			const registry =
-				await this.dockerRegistryService.findOne(backupRegistryId);
-			if (!registry) {
-				throw new Error('Registry not found');
-			}
+				const registry =
+					await this.dockerRegistryService.findOne(backupRegistryId);
+				if (!registry) {
+					throw new Error('Registry not found');
+				}
 
-			const volumeBackups = await this.volumeBackupService.prepareForSandbox(
-				sandbox.id,
-				machine.id,
-				sandbox.organizationId,
-				sandbox.volumes.map((volume) => volume.volumeId)
-			);
-			await this.machineJobDispatch.createBackup(
-				machine,
-				sandbox,
-				backupSnapshot,
-				registry,
-				volumeBackups
-			);
+				await this.entityManager.transactional(
+					async () => {
+						const volumeBackups =
+							await this.volumeBackupService.prepareForSandbox(
+								sandbox.id,
+								machine.id,
+								sandbox.organizationId,
+								sandbox.volumes.map((volume) => volume.volumeId)
+							);
+						await this.machineJobDispatch.createBackup(
+							machine,
+							sandbox,
+							backupSnapshot,
+							registry,
+							volumeBackups
+						);
+					},
+					{ propagation: TransactionPropagation.REQUIRED }
+				);
 
-			await this.backupState.markInProgressIfPending(sandbox.id);
-		} catch (error) {
-			if (error instanceof JobConflictException) {
 				await this.backupState.markInProgressIfPending(sandbox.id);
-				return;
+			} catch (error) {
+				if (error instanceof JobConflictException) {
+					await this.backupState.markInProgressIfPending(sandbox.id);
+					return;
+				}
+				await this.backupState.recordFailure(sandbox, error);
+				throw error;
 			}
-			await this.backupState.recordFailure(sandbox, error);
-			throw error;
-		} finally {
-			await lease.release();
-		}
+		});
 	}
 
 	private async volumeBackupInFlight(sandboxId: string): Promise<boolean> {
@@ -121,7 +131,7 @@ export class SandboxBackupExecutionService {
 			resourceType: ResourceType.SANDBOX,
 			resourceId: sandboxId,
 			type: JobType.BACKUP_VOLUMES,
-			completedAt: null,
+			...LIVE_JOB_FILTER,
 		});
 		return inFlight > 0;
 	}

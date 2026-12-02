@@ -25,15 +25,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const hostnameIDLength = 12
+const (
+	hostnameIDLength = 12
+	machineIDBytes   = 16
+
+	operationRestoreVolumes = "restore"
+)
 
 func (b *Backend) prepareGuestForSnapshot(ctx context.Context, metadata state.InstanceMetadata) error {
 	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
@@ -44,6 +50,16 @@ func (b *Backend) prepareGuestForSnapshot(ctx context.Context, metadata state.In
 	if err := client.PrepareFork(ctx); err != nil {
 		return fmt.Errorf("quiesce instance identity before snapshot: %w", err)
 	}
+	mountPaths := writableVolumeMountPaths(metadata)
+	if len(mountPaths) == 0 {
+		return nil
+	}
+	if _, err := b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths); err != nil {
+		return errors.Join(
+			fmt.Errorf("quiesce guest volumes before snapshot: %w", err),
+			resourcecleanup.Wrap("resume instance identity after volume quiesce failure", client.ResumeAfterFork(context.WithoutCancel(ctx))),
+		)
+	}
 	return nil
 }
 
@@ -53,10 +69,13 @@ func (b *Backend) resumeGuestAfterSnapshot(ctx context.Context, metadata state.I
 		return err
 	}
 	defer client.Close()
-	if err := retryVsockHandshake(ctx, client.ResumeAfterFork); err != nil {
+	if err := retryVsockHandshake(ctx, b.runningProcess(ctx, metadata), client.ResumeAfterFork); err != nil {
 		return fmt.Errorf("resume instance identity after snapshot: %w", err)
 	}
-	return nil
+	if len(writableVolumeMountPaths(metadata)) == 0 {
+		return nil
+	}
+	return thawGuestVolumesAfterSnapshot(ctx, client)
 }
 
 func (b *Backend) quiesceGuestForSnapshot(ctx context.Context, metadata *state.InstanceMetadata) error {
@@ -74,7 +93,7 @@ func (b *Backend) quiesceGuestForSnapshot(ctx context.Context, metadata *state.I
 		metadata.SnapshotControlAuthToken = ""
 		return errors.Join(
 			fmt.Errorf("persist quiesced instance identity: %w", err),
-			wrapOptionalError("resume instance identity after persistence failure", resumeErr),
+			resourcecleanup.Wrap("resume instance identity after persistence failure", resumeErr),
 		)
 	}
 	return nil
@@ -149,7 +168,12 @@ func (b *Backend) recoverQuiescedSnapshotSource(ctx context.Context, metadata *s
 	return nil
 }
 
-func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMetadata, initialization *types.WorkloadInitialization) (*guestcontrol.Client, error) {
+func (b *Backend) restoreGuest(
+	ctx context.Context,
+	metadata *state.InstanceMetadata,
+	process hypervisor.Process,
+	initialization *types.WorkloadInitialization,
+) (*guestcontrol.Client, error) {
 	if metadata == nil {
 		return nil, fmt.Errorf("instance metadata is required")
 	}
@@ -181,36 +205,27 @@ func (b *Backend) restoreGuest(ctx context.Context, metadata *state.InstanceMeta
 		return nil, err
 	}
 	var restored *guestcontrol.Client
-	if err := runLifecycleAction(b, metadata.ID, lifecycle.OperationGuestRestore, func() error {
-		return retryVsockHandshake(ctx, func(requestCtx context.Context) error {
-			var restoreErr error
-			restored, restoreErr = client.Restore(requestCtx, identity, workload)
-			return restoreErr
-		})
+	if err := retryVsockHandshake(ctx, process, func(requestCtx context.Context) error {
+		var restoreErr error
+		restored, restoreErr = client.Restore(requestCtx, identity, workload)
+		return restoreErr
 	}); err != nil {
 		return nil, fmt.Errorf("restore guest: %w", err)
 	}
-	session, err := restored.Session(ctx)
-	if err != nil {
-		restored.Close()
-		return nil, fmt.Errorf("read restored guest session: %w", err)
+	if len(writableVolumeMountPaths(*metadata)) > 0 {
+		warnGuestVolumeThaw(ctx, metadata.ID, operationRestoreVolumes, thawGuestVolumesAfterSnapshot(ctx, restored))
 	}
-	observedAt := time.Now().UTC()
 	metadata.RestoreControlAuthToken = ""
 	metadata.WorkloadInitialized = metadata.WorkloadInitialized || workload != nil
-	metadata.GuestProtocolVersion = session.ProtocolVersion
-	metadata.GuestBuildDigest = session.BuildDigest
-	metadata.GuestBootID = session.BootID
-	metadata.GuestKeyID = session.GuestKeyID
-	metadata.GuestObservedAt = &observedAt
 	return restored, nil
 }
 
-func retryVsockHandshake(ctx context.Context, operation func(context.Context) error) error {
+func retryVsockHandshake(ctx context.Context, process hypervisor.Process, operation func(context.Context) error) error {
 	retryCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
-	return retryGuestOperation(
+	return retryWhileRunning(
 		retryCtx,
+		process,
 		func() error { return operation(retryCtx) },
 		retryableVsockHandshakeError,
 	)
@@ -228,7 +243,7 @@ func retryableVsockHandshakeError(err error) bool {
 
 func instanceMachineID(id string) string {
 	digest := sha256.Sum256([]byte(id))
-	return fmt.Sprintf("%x", digest[:16])
+	return fmt.Sprintf("%x", digest[:machineIDBytes])
 }
 
 func instanceHostname(id string) string {

@@ -57,7 +57,6 @@ import { EscrowAttributionService } from './services/escrow/escrow-attribution.s
 import { EscrowIngestionService } from './services/escrow/escrow-ingestion.service';
 import { EscrowLedgerService } from './services/escrow/escrow-ledger.service';
 import { EscrowPendingService } from './services/escrow/escrow-pending.service';
-import { EscrowPolicyService } from './services/escrow/escrow-policy.service';
 import { EscrowProjectionService } from './services/escrow/escrow-projection.service';
 import { HostEarningsService } from './services/payouts/host-earnings.service';
 import { HostPayoutHistoryService } from './services/payouts/host-payout-history.service';
@@ -73,6 +72,7 @@ import { HostSettlementOutcomeService } from './services/settlements/host-settle
 import { VoucherDelegationService } from './services/vouchers/voucher-delegation.service';
 import { VoucherIssuanceService } from './services/vouchers/voucher-issuance.service';
 import { VoucherSubmissionService } from './services/vouchers/voucher-submission.service';
+import { MemberWalletRevocationService } from './services/wallets/member-wallet-revocation.service';
 import { PaymentWalletService } from './services/wallets/payment-wallet.service';
 import { SanctionsScreeningService } from './services/wallets/sanctions-screening.service';
 import { SiweLinkService } from './services/wallets/siwe-link.service';
@@ -139,7 +139,6 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		EscrowIngestionService,
 		EscrowLedgerService,
 		EscrowPendingService,
-		EscrowPolicyService,
 		EscrowProjectionService,
 		HostEarningsService,
 		HostPayoutHistoryService,
@@ -148,6 +147,7 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		HostSettlementOutcomeService,
 		HostSettlementService,
 		MachinePayoutStateService,
+		MemberWalletRevocationService,
 		PaymentChannelReadService,
 		PaymentChannelRefundService,
 		PaymentChannelService,
@@ -172,12 +172,12 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		SettlementSignerModule,
 		EscrowAttributionService,
 		EscrowIngestionService,
-		EscrowPolicyService,
 		HostPayoutRegistrationService,
 		HostSettlementChainService,
 		HostSettlementOutcomeService,
 		HostSettlementService,
 		MachinePayoutStateService,
+		MemberWalletRevocationService,
 		PaymentChannelService,
 		PaymentWalletService,
 		SanctionsScreeningService,

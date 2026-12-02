@@ -13,7 +13,6 @@ import { RETENTION_POLICY } from '../../../common/constants/retention-policy.con
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { pruneInBatches } from '../../../infra/database/utils/batched-prune.util';
 import { MachineUsageReceipt } from '../../../machine/entities/machine-usage-receipt.entity';
-import { ExposureNetworkUsage } from '../../../network-usage/entities/exposure-network-usage.entity';
 import { EdgeUsageCheckpoint } from '../../../networking/entities/edge-usage-checkpoint.entity';
 import { BILLING_EVIDENCE_RETENTION } from '../../constants/billing.constants';
 import { BillingEvidenceBundle } from '../../entities/billing-evidence-bundle.entity';
@@ -21,7 +20,6 @@ import {
 	PRUNABLE_RECEIPT_PLACEMENTS_SQL,
 	placementReceipts,
 	postedEvidenceBundles,
-	ratedNetworkUsage,
 	supersededEdgeCheckpoints,
 } from '../../queries/billing-evidence-retention.query';
 
@@ -32,7 +30,6 @@ const BATCH_LIMITS = {
 
 interface PrunedBillingEvidence {
 	evidenceBundles: number;
-	networkUsage: number;
 	edgeCheckpoints: number;
 	usageReceipts: number;
 }
@@ -60,13 +57,6 @@ export class BillingEvidenceRetentionService {
 					...BATCH_LIMITS,
 					...postedEvidenceBundles(retentionDays),
 					entity: BillingEvidenceBundle,
-				})
-			),
-			networkUsage: await this.attempt('network usage', () =>
-				pruneInBatches(this.entityManager, {
-					...BATCH_LIMITS,
-					...ratedNetworkUsage(retentionDays),
-					entity: ExposureNetworkUsage,
 				})
 			),
 			edgeCheckpoints: await this.attempt('Edge usage checkpoints', () =>

@@ -46,3 +46,14 @@ export function deletionSteps(
 		...blockers.heldFunds.map((fund) => HELD_FUND_STEP[fund]),
 	];
 }
+
+const DELETION_BLOCKED_REASON = 'Resolve the steps above first';
+
+export function deleteBlockedReason(
+	blocked: boolean,
+	ready: boolean,
+	unconfirmedReason: string
+): string | undefined {
+	if (blocked) return DELETION_BLOCKED_REASON;
+	return ready ? undefined : unconfirmedReason;
+}

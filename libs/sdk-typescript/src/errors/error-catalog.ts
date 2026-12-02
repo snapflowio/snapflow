@@ -39,17 +39,25 @@ export const HttpStatus = {
 	NOT_FOUND: 404,
 	REQUEST_TIMEOUT: 408,
 	CONFLICT: 409,
+	TOO_EARLY: 425,
 	TOO_MANY_REQUESTS: 429,
 	INTERNAL_SERVER_ERROR: 500,
+	BAD_GATEWAY: 502,
+	SERVICE_UNAVAILABLE: 503,
+	GATEWAY_TIMEOUT: 504,
 } as const;
 
-const RETRY_LATER_NEXT_STEP =
-	'Retry after a short delay. If it keeps failing, contact support@snapflow.io with the request time.';
+const SUPPORT_EMAIL = 'support@snapflow.io';
+
+const RETRY_LATER_NEXT_STEP = `Retry after a short delay. If it keeps failing, contact ${SUPPORT_EMAIL} with the request time.`;
 const UNAUTHORIZED_NEXT_STEP =
 	'Check that the API key is valid and not revoked, then set SNAPFLOW_API_KEY or pass { apiKey }.';
 const ADD_FUNDS_NEXT_STEP =
 	'Add funds to the escrow on the Funding page of the dashboard, then retry.';
 const RATE_LIMITED_NEXT_STEP = 'Back off and retry after a short delay.';
+const SESSION_ONLY_ERROR_CODE = 'AUTH_METHOD_NOT_ALLOWED';
+const SESSION_ONLY_NEXT_STEP =
+	'API keys cannot make this change. Sign in to the Snapflow dashboard and change it there: automatic top-up on the Funding page, budgets on the Billing page.';
 
 const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 	[SdkErrorCode.CONFIGURATION_MISSING]:
@@ -65,8 +73,7 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 		"Fix the resources field named in the message, or omit it to use the snapshot's value.",
 	[SdkErrorCode.SANDBOX_FAILED]:
 		'Read sandbox.errorReason. Call sandbox.recover() when sandbox.recoverable is true, otherwise delete the sandbox and create a new one.',
-	[SdkErrorCode.SNAPSHOT_FAILED]:
-		'The sandbox is unchanged and stopped. Delete the failed snapshot, then try the capture again; if it keeps failing, contact support@snapflow.io.',
+	[SdkErrorCode.SNAPSHOT_FAILED]: `The sandbox is unchanged and stopped. Delete the failed snapshot, then try the capture again; if it keeps failing, contact ${SUPPORT_EMAIL}.`,
 	[ApiErrorCode.Unauthorized]: UNAUTHORIZED_NEXT_STEP,
 	[ApiErrorCode.ValidationFailed]:
 		'Fix the parameters listed in the message and retry.',
@@ -82,14 +89,11 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 		'Raise the compute spending limit of this API key in the dashboard, stop some of the running sandboxes it started, or use another key.',
 	[ApiErrorCode.ApiKeyConcurrencyExhausted]:
 		'Stop a sandbox started with this API key, or raise its budget in the dashboard.',
-	[ApiErrorCode.SandboxQuotaExceeded]:
-		'Stop, archive or delete sandboxes you no longer need, or contact support@snapflow.io to raise the organization limits. Settings > Limits in the dashboard shows current usage.',
-	[ApiErrorCode.SandboxResourceLimitExceeded]:
-		'Request fewer resources, or contact support@snapflow.io to raise the per-sandbox limit.',
+	[ApiErrorCode.SandboxQuotaExceeded]: `Stop, archive or delete sandboxes you no longer need, or contact ${SUPPORT_EMAIL} to raise the organization limits. Settings > Limits in the dashboard shows current usage.`,
+	[ApiErrorCode.SandboxResourceLimitExceeded]: `Request fewer resources, or contact ${SUPPORT_EMAIL} to raise the per-sandbox limit.`,
 	[ApiErrorCode.PersistentSandboxNotAllowed]:
 		'Create the sandbox with mode: SandboxMode.Ephemeral.',
-	[ApiErrorCode.SandboxClassNotAllowed]:
-		'Choose another sandbox class, or contact support@snapflow.io to enable it.',
+	[ApiErrorCode.SandboxClassNotAllowed]: `Choose another sandbox class, or contact ${SUPPORT_EMAIL} to enable it.`,
 	[ApiErrorCode.NoAvailableMachine]:
 		'Widen placement.locations or the GPU types, remove placement.machineId, or retry later.',
 	[ApiErrorCode.MachineUnavailable]:
@@ -118,8 +122,7 @@ const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 		'Request at least the disk size named in the message, or use a smaller snapshot.',
 	[ApiErrorCode.VolumeNotFound]:
 		'Check the volume ID or name; the volume may have been deleted.',
-	[ApiErrorCode.GpuTypeNotAllowed]:
-		'Request one of the GPU types listed in the message, or contact support@snapflow.io to enable more.',
+	[ApiErrorCode.GpuTypeNotAllowed]: `Request one of the GPU types listed in the message, or contact ${SUPPORT_EMAIL} to enable more.`,
 	[ApiErrorCode.CursorInvalid]:
 		'List again from the first page without a cursor.',
 	[ApiErrorCode.ResourceVersionRequired]:
@@ -164,6 +167,7 @@ export function nextStepFor(
 	errorCode: string | undefined,
 	statusCode: number | undefined
 ): string | undefined {
+	if (errorCode === SESSION_ONLY_ERROR_CODE) return SESSION_ONLY_NEXT_STEP;
 	if (errorCode !== undefined && isSnapflowErrorCode(errorCode)) {
 		return NEXT_STEPS[errorCode];
 	}

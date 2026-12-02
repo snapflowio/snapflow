@@ -103,10 +103,6 @@ export function bulkResultMessage(
 	return `${SANDBOX_ACTION_COPY[action].doneLabel} ${sandboxCountLabel(succeeded)}`;
 }
 
-export function bulkFailureMessage(failed: number, total: number): string {
-	return `${failed} of ${total} failed`;
-}
-
 export function visibleLifecycleActions(
 	sandbox: Pick<SandboxListItem, 'recoverable' | 'state'>
 ): SandboxLifecycleAction[] {

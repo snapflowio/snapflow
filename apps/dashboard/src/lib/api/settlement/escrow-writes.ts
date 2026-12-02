@@ -14,21 +14,30 @@ import {
 	type Escrow,
 	type EscrowExecutorClients,
 	type EscrowPublicClient,
+	EscrowTransactionOutcome,
 	type PasskeySigner,
 	SettlementService,
 	type SignerLimitRaise,
 	type SignerScope,
+	SnapflowEscrowError,
 	type WalletFeeConfirmation,
 	WalletService,
 } from '@snapflow/sdk';
 import { mutationOptions } from '@tanstack/svelte-query';
-import { type Address, getAddress, type TransactionReceipt } from 'viem';
+import {
+	type Address,
+	type ContractFunctionName,
+	type erc20Abi,
+	getAddress,
+	type Hash,
+	type TransactionReceipt,
+} from 'viem';
 import {
 	ESCROW_DEPOSIT_MUTATION_KEY,
-	ESCROW_QUERY_KEYS,
 	ESCROW_WITHDRAWAL_CANCEL_MUTATION_KEY,
 	ESCROW_WITHDRAWAL_COMPLETE_MUTATION_KEY,
 	ESCROW_WITHDRAWAL_REQUEST_MUTATION_KEY,
+	escrowQueryKeys,
 } from '#lib/api/settlement/escrow.ts';
 import { USDC_BALANCE_QUERY_KEY } from '#lib/integrations/wallet/usdc-balance.ts';
 import {
@@ -61,23 +70,24 @@ export const FundingDepositStep = {
 export type FundingDepositStep =
 	(typeof FundingDepositStep)[keyof typeof FundingDepositStep];
 
-export interface AutomaticPaymentsGrant extends EscrowFunderOnly {
+export interface SignerAuthorizationChange extends EscrowFunderOnly {
 	scope: SignerScope;
-	batched: boolean;
+}
+
+export interface DepositSubmission {
+	transactionHash: Hash;
+	receipt: TransactionReceipt | null;
 }
 
 export interface FundingDeposit extends EscrowDepositFor {
-	automaticPayments: AutomaticPaymentsGrant | null;
+	batchedSignerScope: SignerScope | null;
 	onStep: (step: FundingDepositStep) => void;
+	onDeposited: () => void;
 }
 
 interface AutoTopUpChange extends EscrowFunderOnly {
 	settings: UpdateAutoTopUp;
 	allowance: bigint;
-}
-
-interface SignerAuthorizationChange extends EscrowFunderOnly {
-	scope: SignerScope;
 }
 
 interface SignerChange extends EscrowFunderOnly {
@@ -97,6 +107,9 @@ export interface PayoutChangeCancellation extends EscrowFunderOnly {
 }
 
 const INDEXING_NOTE = 'It shows here once Snapflow indexes the block.';
+
+const ALLOWANCE_APPROVAL: ContractFunctionName<typeof erc20Abi, 'nonpayable'> =
+	'approve';
 
 const settlement = new SettlementService(client);
 const wallets = new WalletService(client);
@@ -131,46 +144,77 @@ export async function safeEscrowFunder(
 	};
 }
 
-async function depositWithAutomaticPayments({
+function unconfirmedHash(error: unknown): Hash | null {
+	return error instanceof SnapflowEscrowError &&
+		error.transactionOutcome === EscrowTransactionOutcome.Unconfirmed &&
+		error.functionName !== ALLOWANCE_APPROVAL
+		? (error.transactionHash ?? null)
+		: null;
+}
+
+async function unlessUnconfirmed(
+	send: () => Promise<DepositSubmission>
+): Promise<DepositSubmission> {
+	try {
+		return await send();
+	} catch (error) {
+		const transactionHash = unconfirmedHash(error);
+		if (transactionHash === null) throw error;
+		return { transactionHash, receipt: null };
+	}
+}
+
+async function batchedDeposit(
+	funder: EscrowFunderSource,
+	amount: bigint,
+	signerScope: SignerScope
+): Promise<DepositSubmission> {
+	const clients = await funder();
+	const hashes = await settlement.setUpDelegatedPayments(
+		await settlement.escrow(clients),
+		{ deposit: amount, signerScope }
+	);
+	const hash = hashes.at(-1);
+	if (!hash) throw new Error('The deposit sent no transaction');
+	const receipt = await clients.publicClient
+		.getTransactionReceipt({ hash })
+		.catch(() => null);
+	return { transactionHash: hash, receipt };
+}
+
+async function fundingDeposit({
 	funder,
 	customer,
 	amount,
-	automaticPayments,
+	batchedSignerScope,
 	onStep,
-}: FundingDeposit): Promise<TransactionReceipt> {
-	if (!automaticPayments) {
+	onDeposited,
+}: FundingDeposit): Promise<DepositSubmission> {
+	if (!batchedSignerScope) {
 		onStep(FundingDepositStep.Deposit);
-		return (await escrowOf(funder)).depositFor(customer, amount);
+		const submission = await unlessUnconfirmed(async () => {
+			const receipt = await (await escrowOf(funder)).depositFor(
+				customer,
+				amount
+			);
+			return { transactionHash: receipt.transactionHash, receipt };
+		});
+		onDeposited();
+		return submission;
 	}
-	const { scope } = automaticPayments;
-	if (automaticPayments.batched) {
-		onStep(FundingDepositStep.Batched);
-		const clients = await funder();
-		const hashes = await settlement.setUpDelegatedPayments(
-			await settlement.escrow(clients),
-			{ deposit: amount, signerScope: scope }
-		);
-		const hash = hashes.at(-1);
-		if (!hash) throw new Error('The deposit sent no transaction');
-		return clients.publicClient.getTransactionReceipt({ hash });
-	}
-	onStep(FundingDepositStep.Deposit);
-	const receipt = await (await escrowOf(funder)).depositFor(customer, amount);
-	onStep(FundingDepositStep.AutomaticPayments);
-	await settlement.authorizeDelegatedSigner(
-		await escrowOf(automaticPayments.funder),
-		scope
+	onStep(FundingDepositStep.Batched);
+	return unlessUnconfirmed(() =>
+		batchedDeposit(funder, amount, batchedSignerScope)
 	);
-	return receipt;
 }
 
 export function escrowDepositMutationOptions() {
 	return mutationOptions({
 		mutationKey: ESCROW_DEPOSIT_MUTATION_KEY,
-		mutationFn: walletMutationFn(depositWithAutomaticPayments),
+		mutationFn: walletMutationFn(fundingDeposit),
 		meta: {
 			failure: walletFailure('The deposit failed'),
-			invalidates: [...ESCROW_QUERY_KEYS, USDC_BALANCE_QUERY_KEY],
+			invalidates: [...escrowQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},
 	});
 }
@@ -183,7 +227,7 @@ export function requestWithdrawalMutationOptions() {
 		),
 		meta: {
 			failure: walletFailure('The withdrawal could not be requested'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -196,7 +240,7 @@ export function cancelWithdrawalMutationOptions() {
 		),
 		meta: {
 			failure: walletFailure('The withdrawal could not be cancelled'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -210,7 +254,7 @@ export function completeWithdrawalMutationOptions() {
 		meta: {
 			success: 'Withdrawal sent to your funding wallet',
 			failure: walletFailure('The withdrawal could not be completed'),
-			invalidates: [...ESCROW_QUERY_KEYS, USDC_BALANCE_QUERY_KEY],
+			invalidates: [...escrowQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},
 	});
 }
@@ -228,7 +272,7 @@ export function enableAutoTopUpMutationOptions() {
 		meta: {
 			success: `Auto top-up is on. ${INDEXING_NOTE}`,
 			failure: walletFailure('Auto top-up could not be turned on'),
-			invalidates: [...ESCROW_QUERY_KEYS, USDC_BALANCE_QUERY_KEY],
+			invalidates: [...escrowQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},
 	});
 }
@@ -251,7 +295,7 @@ export function disableAutoTopUpMutationOptions() {
 		meta: {
 			success: 'Auto top-up is off',
 			failure: walletFailure('Auto top-up could not be turned off'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -265,7 +309,7 @@ export function delegatedSignerMutationOptions() {
 		meta: {
 			success: `Automatic payments are on. ${INDEXING_NOTE}`,
 			failure: walletFailure('Automatic payments could not be turned on'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -279,7 +323,7 @@ export function raiseSignerLimitMutationOptions() {
 		meta: {
 			success: `Spending limits raised. ${INDEXING_NOTE}`,
 			failure: walletFailure('The spending limits could not be raised'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -293,7 +337,7 @@ export function lowerSignerLimitMutationOptions() {
 		meta: {
 			success: `Lower hourly spending limit scheduled. ${INDEXING_NOTE}`,
 			failure: walletFailure('The hourly spending limit could not be lowered'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -306,7 +350,7 @@ export function thawSignerMutationOptions() {
 		meta: {
 			success: `Automatic payments are stopping. ${INDEXING_NOTE}`,
 			failure: walletFailure('Automatic payments could not be stopped'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -319,7 +363,7 @@ export function revokeSignerMutationOptions() {
 		meta: {
 			success: `Automatic payments key revoked. ${INDEXING_NOTE}`,
 			failure: walletFailure('The automatic payments key could not be revoked'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }
@@ -333,7 +377,7 @@ export function cancelPayoutChangesMutationOptions() {
 		meta: {
 			success: `Payout change cancelled. ${INDEXING_NOTE}`,
 			failure: walletFailure('The payout change could not be cancelled'),
-			invalidates: ESCROW_QUERY_KEYS,
+			invalidates: escrowQueryKeys(),
 		},
 	});
 }

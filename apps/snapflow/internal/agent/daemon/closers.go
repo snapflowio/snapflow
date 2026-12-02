@@ -7,7 +7,10 @@
 
 package daemon
 
-import "log/slog"
+import (
+	"log/slog"
+	"slices"
+)
 
 type closer struct {
 	name  string
@@ -23,8 +26,7 @@ func (stack *closers) push(name string, close func() error) {
 }
 
 func (stack *closers) closeAll(logger *slog.Logger) {
-	for index := len(stack.stack) - 1; index >= 0; index-- {
-		resource := stack.stack[index]
+	for _, resource := range slices.Backward(stack.stack) {
 		if err := resource.close(); err != nil {
 			logger.Warn("Failed to release Snapflow resource", "resource", resource.name, "error", err)
 		}

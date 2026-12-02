@@ -10,11 +10,11 @@ package garbage
 import (
 	"context"
 	"fmt"
-	"path"
 	"time"
 
 	"github.com/distribution/distribution/v3/registry/storage"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 type orphan struct {
@@ -22,25 +22,25 @@ type orphan struct {
 	size int64
 }
 
-func removeLayerLinks(ctx context.Context, opened store, links []layerLink) (int, error) {
-	vacuum := storage.NewVacuum(ctx, opened.driver)
+func removeLayerLinks(ctx context.Context, opened registrystore.Store, links []layerLink) (int, error) {
+	vacuum := storage.NewVacuum(ctx, opened.Driver)
 	for index, link := range links {
-		if err := ignoreMissing(vacuum.RemoveLayer(link.repository, link.blob)); err != nil {
+		if err := registrystore.IgnoreMissing(vacuum.RemoveLayer(link.repository, link.blob)); err != nil {
 			return index, fmt.Errorf("remove layer link %s of %s: %w", link.blob, link.repository, err)
 		}
 	}
 	return len(links), nil
 }
 
-func sweepBlobs(ctx context.Context, opened store, referenced digestSet, cutoff time.Time) (int, int64, error) {
+func sweepBlobs(ctx context.Context, opened registrystore.Store, referenced registrystore.DigestSet, cutoff time.Time) (int, int64, error) {
 	orphans, err := findOrphans(ctx, opened, referenced, cutoff)
 	if err != nil {
 		return 0, 0, err
 	}
-	vacuum := storage.NewVacuum(ctx, opened.driver)
+	vacuum := storage.NewVacuum(ctx, opened.Driver)
 	freed := int64(0)
 	for index, candidate := range orphans {
-		if err := ignoreMissing(vacuum.RemoveBlob(candidate.blob.String())); err != nil {
+		if err := registrystore.IgnoreMissing(vacuum.RemoveBlob(candidate.blob.String())); err != nil {
 			return index, freed, fmt.Errorf("remove orphaned blob %s: %w", candidate.blob, err)
 		}
 		freed += candidate.size
@@ -48,14 +48,14 @@ func sweepBlobs(ctx context.Context, opened store, referenced digestSet, cutoff 
 	return len(orphans), freed, nil
 }
 
-func findOrphans(ctx context.Context, opened store, referenced digestSet, cutoff time.Time) ([]orphan, error) {
+func findOrphans(ctx context.Context, opened registrystore.Store, referenced registrystore.DigestSet, cutoff time.Time) ([]orphan, error) {
 	var orphans []orphan
-	err := opened.namespace.Blobs().Enumerate(ctx, func(blob digest.Digest) error {
-		if referenced.has(blob) {
+	err := opened.Namespace.Blobs().Enumerate(ctx, func(blob digest.Digest) error {
+		if referenced.Has(blob) {
 			return nil
 		}
-		info, err := opened.driver.Stat(ctx, blobDataPath(blob))
-		if ignoreMissing(err) != nil {
+		info, err := opened.Driver.Stat(ctx, registrystore.BlobDataPath(blob))
+		if registrystore.IgnoreMissing(err) != nil {
 			return fmt.Errorf("inspect blob %s: %w", blob, err)
 		}
 		if err != nil || info.ModTime().After(cutoff) {
@@ -64,13 +64,8 @@ func findOrphans(ctx context.Context, opened store, referenced digestSet, cutoff
 		orphans = append(orphans, orphan{blob: blob, size: info.Size()})
 		return nil
 	})
-	if err := ignoreMissing(err); err != nil {
+	if err := registrystore.IgnoreMissing(err); err != nil {
 		return nil, fmt.Errorf("enumerate registry blobs: %w", err)
 	}
 	return orphans, nil
-}
-
-func blobDataPath(blob digest.Digest) string {
-	encoded := blob.Encoded()
-	return path.Join(blobsRoot, blob.Algorithm().String(), encoded[:blobShardLength], encoded, blobDataFile)
 }

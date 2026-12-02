@@ -9,7 +9,6 @@ package readiness
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -60,12 +59,6 @@ type Collector interface {
 }
 
 func BuildPayload(ctx context.Context, cfg PayloadConfig) (apiclient.MachineHealthcheck, error) {
-	if cfg.Runtime == nil {
-		return apiclient.MachineHealthcheck{}, errors.New("sandbox runtime is required")
-	}
-	if cfg.Collector == nil {
-		return apiclient.MachineHealthcheck{}, errors.New("metrics collector is required")
-	}
 	payload := Healthcheck(cfg.Version, cfg.State, cfg.Reason)
 	payload.SshHostPublicKey = optional(cfg.SSHHostPublicKey)
 	payload.InventoryDigest = optional(cfg.InventoryDigest)

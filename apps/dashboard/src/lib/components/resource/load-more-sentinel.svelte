@@ -8,24 +8,35 @@
 -->
 
 <script lang="ts">
-import { useIntersectionObserver } from 'runed';
+import { useIntersectionObserver, watch } from 'runed';
 import Spinner from '#lib/components/ui/spinner.svelte';
 
 interface LoadMoreSentinelProps {
 	loading: boolean;
+	loadedCount: number;
 	onLoadMore: () => void;
 }
 
-let { loading, onLoadMore }: LoadMoreSentinelProps = $props();
+let { loading, loadedCount, onLoadMore }: LoadMoreSentinelProps = $props();
 
 let sentinel = $state<HTMLElement>();
+let visible = $state(false);
+let requestedAtCount: number | null = null;
 
 useIntersectionObserver(
 	() => sentinel,
 	(entries) => {
-		if (!loading && entries.some((entry) => entry.isIntersecting)) {
-			onLoadMore();
-		}
+		visible = entries.at(-1)?.isIntersecting ?? false;
+		if (!visible) requestedAtCount = null;
+	}
+);
+
+watch(
+	[() => visible, () => loading, () => loadedCount],
+	([isVisible, isLoading, count]) => {
+		if (!isVisible || isLoading || count === requestedAtCount) return;
+		requestedAtCount = count;
+		onLoadMore();
 	}
 );
 </script>

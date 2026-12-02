@@ -26,7 +26,6 @@ import { Session } from './entities/session.entity';
 import { TwoFactor } from './entities/two-factor.entity';
 import { AdministratorBootstrapService } from './services/administrator-bootstrap.service';
 import { AuthAddonService } from './services/auth-addon.service';
-import { DisposableEmailService } from './services/disposable-email.service';
 import { HumanVerificationService } from './services/human-verification.service';
 import { MachineEnrollmentKeyService } from './services/machine-enrollment-key.service';
 import { OrganizationAccessService } from './services/organization-access.service';
@@ -52,7 +51,6 @@ import { OrganizationDeletionService } from './services/organization-deletion.se
 		betterAuthProvider,
 		AdministratorBootstrapService,
 		AuthAddonService,
-		DisposableEmailService,
 		HumanVerificationService,
 		MachineEnrollmentKeyService,
 		OrganizationAccessService,
@@ -62,7 +60,6 @@ import { OrganizationDeletionService } from './services/organization-deletion.se
 	exports: [
 		AdministratorBootstrapService,
 		AuthAddonService,
-		DisposableEmailService,
 		HumanVerificationService,
 		MachineEnrollmentKeyService,
 		OrganizationAccessService,

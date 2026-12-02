@@ -31,15 +31,17 @@ func HostSettingsFromDocument(document *apiclient.MachineHostSettingsDocument) (
 	if document.SchemaVersion != HostSettingsSchemaVersion {
 		return state.HostSettings{}, fmt.Errorf("unsupported host settings schema %d", document.SchemaVersion)
 	}
-	settings := state.HostSettings{
-		OfferedVCPUs:     optionalCount(document.Offer.Vcpus),
-		OfferedMemoryGiB: optionalCount(document.Offer.MemoryGiB),
-		OfferedDiskGiB:   optionalCount(document.Offer.DiskGiB),
+	settings, err := offerSettings(document.Offer)
+	if err != nil {
+		return state.HostSettings{}, err
 	}
 	if document.MaxUnclaimedFloat != nil {
 		float, err := strconv.ParseInt(*document.MaxUnclaimedFloat, decimalBase, int64Bits)
 		if err != nil {
 			return state.HostSettings{}, fmt.Errorf("invalid maximum unclaimed float %q: %w", *document.MaxUnclaimedFloat, err)
+		}
+		if float <= 0 {
+			return state.HostSettings{}, fmt.Errorf("the maximum unclaimed float %d must be positive", float)
 		}
 		settings.MaxUnclaimedFloat = &float
 	}
@@ -112,10 +114,29 @@ func bandwidthKbps(direction string, megabits int) (int64, error) {
 	return kilobits, nil
 }
 
-func optionalCount(value *int) *int64 {
+func offerSettings(offer apiclient.MachineOffer) (state.HostSettings, error) {
+	vcpus, err := optionalCount("vCPU", offer.Vcpus)
+	if err != nil {
+		return state.HostSettings{}, err
+	}
+	memory, err := optionalCount("memory", offer.MemoryGiB)
+	if err != nil {
+		return state.HostSettings{}, err
+	}
+	disk, err := optionalCount("disk", offer.DiskGiB)
+	if err != nil {
+		return state.HostSettings{}, err
+	}
+	return state.HostSettings{OfferedVCPUs: vcpus, OfferedMemoryGiB: memory, OfferedDiskGiB: disk}, nil
+}
+
+func optionalCount(resource string, value *int) (*int64, error) {
 	if value == nil {
-		return nil
+		return nil, nil
+	}
+	if *value <= 0 {
+		return nil, fmt.Errorf("the offered %s count %d must be positive", resource, *value)
 	}
 	count := int64(*value)
-	return &count
+	return &count, nil
 }

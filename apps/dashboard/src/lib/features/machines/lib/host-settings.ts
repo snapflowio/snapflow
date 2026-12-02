@@ -13,14 +13,16 @@ import type {
 	MachineOffer,
 } from '@snapflow/api-client';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
-import { formatCount } from '#lib/utils/format.ts';
+import {
+	formatCount,
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 import {
 	DEFAULT_MAINTENANCE_WINDOW,
 	MACHINE_OFFER_LIMITS,
 	MAINTENANCE_WINDOW_LIMITS,
-	MINUTES_PER_DAY,
-	MINUTES_PER_HOUR,
 	UNCLAIMED_FLOAT_LIMITS,
 } from './host-settings-limits.ts';
 

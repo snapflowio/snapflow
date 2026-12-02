@@ -21,7 +21,6 @@ export class BenchmarkAppraisalJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: BENCHMARK_JOB.APPRAISE,
-		waitForCompletion: true,
 	})
 	appraiseSettled(): Promise<void> {
 		return this.benchmarkAppraisalService.appraiseSettled();

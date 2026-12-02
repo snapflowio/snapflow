@@ -32,8 +32,7 @@ interface BuildSnapshotPayloadInput {
 	snapshot: string;
 	dockerfile?: string;
 	ownerId: string;
-	contexts: { hash: string; downloadUrl: string }[];
-	buildLogUploadUrl: string;
+	contextHashes: readonly string[];
 	pushToInternalRegistry?: boolean;
 	sourceRegistries?: RegistryCredentials[];
 	registry?: RegistryCredentials;
@@ -101,8 +100,7 @@ export function buildSnapshotPayload(input: BuildSnapshotPayloadInput): string {
 		snapshot: input.snapshot,
 		dockerfile: input.dockerfile,
 		ownerId: input.ownerId,
-		contexts: input.contexts,
-		buildLogUploadUrl: input.buildLogUploadUrl,
+		contexts: input.contextHashes.map((hash) => ({ hash })),
 		pushToInternalRegistry: input.pushToInternalRegistry,
 		sourceRegistries: input.sourceRegistries?.map(registryMessage),
 		registry: optionalRegistryMessage(input.registry),

@@ -19,7 +19,6 @@ export class PlatformServiceBillerJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_MINUTES, {
 		name: PLATFORM_SERVICE_BILLER.JOB,
-		waitForCompletion: true,
 	})
 	billPlatformServices(): Promise<void> {
 		return this.biller.billPlatformServices();

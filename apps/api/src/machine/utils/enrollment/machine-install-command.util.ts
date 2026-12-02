@@ -7,12 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MACHINE_INSTALL_SCRIPT_PATH } from '../../constants/machine-enrollment.constants';
+import {
+	MACHINE_ENROLLMENT_TOKEN_ENVIRONMENT,
+	MACHINE_INSTALL_SCRIPT_PATH,
+} from '../../constants/machine-enrollment.constants';
 
 export function machineInstallCommand(
 	websiteUrl: string,
 	token: string
 ): string {
 	const scriptUrl = new URL(MACHINE_INSTALL_SCRIPT_PATH, websiteUrl);
-	return `curl -fsSL ${scriptUrl.toString()} | sh -s ${token}`;
+	return `curl -fsSL ${scriptUrl.toString()} | ${MACHINE_ENROLLMENT_TOKEN_ENVIRONMENT}=${token} sh`;
 }

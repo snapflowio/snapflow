@@ -15,6 +15,7 @@
 package hypervisor
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,8 +50,8 @@ func IdentifyProcess(pid int) (Process, error) {
 	return Process{PID: pid, StartToken: token}, nil
 }
 
-func ResolveProcess(socketPath string) (Process, error) {
-	pid, err := socketOwnerPID(socketPath)
+func ResolveProcess(ctx context.Context, socketPath, instanceID string) (Process, error) {
+	pid, err := socketOwnerPID(ctx, socketPath, instanceID)
 	if err != nil {
 		return Process{}, err
 	}

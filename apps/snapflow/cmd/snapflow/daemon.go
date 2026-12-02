@@ -52,7 +52,7 @@ func newDaemonCommand() *cobra.Command {
 		configuration.Runtime.OfferedVCPUs = offeredVCPUs
 		configuration.Runtime.OfferedMemoryGiB = offeredMemoryGiB
 		configuration.Runtime.OfferedDiskGiB = offeredDiskGiB
-		configuration.Runtime.Cache.MaximumUnusedAge = templateMaxUnusedAge
+		configuration.Runtime.TemplateMaxUnusedAge = templateMaxUnusedAge
 		if err := configuration.Validate(); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, "")
 		}
@@ -60,32 +60,26 @@ func newDaemonCommand() *cobra.Command {
 		if err := configuration.Settlement.Validate(); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, "")
 		}
-		logger := newLogger(configuration.Log.Level)
-		machine, err := daemon.New(configuration, daemon.WithLogger(logger), daemon.WithVersion(version))
-		if err != nil {
-			return err
-		}
-		return cli.ExitWith(daemon.ExitCode(machine.Run(command.Context())))
+		installLogger(configuration.Log.Level)
+		return cli.ExitWith(daemon.ExitCode(daemon.New(configuration, version).Run(command.Context())))
 	}
 	selection.Register(command)
 	command.Flags().Int64Var(&offeredVCPUs, offeredVCPUsFlag, microvm.AllAdmittable, text.FlagOfferedVCPUs)
 	command.Flags().Int64Var(&offeredMemoryGiB, offeredMemoryFlag, microvm.AllAdmittable, text.FlagOfferedMemory)
 	command.Flags().Int64Var(&offeredDiskGiB, offeredDiskFlag, microvm.AllAdmittable, text.FlagOfferedDisk)
 	command.Flags().Int64Var(&maxUnclaimedFloat, maxUnclaimedFlag, config.DefaultMaxUnclaimedFloat, text.FlagMaxUnclaimed)
-	command.Flags().DurationVar(&templateMaxUnusedAge, templateUnusedFlag, config.DefaultCacheMaximumUnusedAge, text.FlagTemplateUnused)
+	command.Flags().DurationVar(&templateMaxUnusedAge, templateUnusedFlag, config.DefaultTemplateMaxUnusedAge, text.FlagTemplateUnused)
 	return command
 }
 
-func newLogger(level slog.Level) *slog.Logger {
+func installLogger(level slog.Level) {
 	journaled, err := systemd.StdoutIsJournal()
 	if !journaled {
 		logger := logging.SetDefault(logging.Options{Writer: os.Stdout, Level: level})
 		if err != nil {
 			logger.Warn("Logging in the console format", "error", err)
 		}
-		return logger
+		return
 	}
-	logger := slog.New(systemd.NewJournalHandler(os.Stdout, level))
-	slog.SetDefault(logger)
-	return logger
+	slog.SetDefault(slog.New(systemd.NewJournalHandler(os.Stdout, level)))
 }

@@ -15,19 +15,12 @@ func BindBody(ctx *echo.Context, target any) error {
 	if err := echo.BindBody(ctx, target); err != nil {
 		return err
 	}
-	return validate(ctx, target)
+	return ctx.Validate(target)
 }
 
 func BindQuery(ctx *echo.Context, target any) error {
 	if err := echo.BindQueryParams(ctx, target); err != nil {
 		return err
-	}
-	return validate(ctx, target)
-}
-
-func validate(ctx *echo.Context, target any) error {
-	if ctx.Echo().Validator == nil {
-		return nil
 	}
 	return ctx.Validate(target)
 }

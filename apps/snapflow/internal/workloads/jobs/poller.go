@@ -10,7 +10,6 @@ package jobs
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -20,102 +19,81 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/control"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/reconnect"
+	"golang.org/x/sync/semaphore"
 )
 
 const (
 	pollRetryDelay       = 5 * time.Second
 	minimumIdlePollDelay = time.Second
 	pollOperation        = "poll jobs"
+	pollLimit            = 10
 )
 
-type PollerConfig struct {
-	Timeout time.Duration
-	Limit   int
-}
-
-type PollerDependencies struct {
-	Client   *control.Client
-	Executor *Executor
-}
-
 type Poller struct {
-	log         *slog.Logger
-	pollTimeout time.Duration
-	pollLimit   int
-	executor    *Executor
-	client      *control.Client
+	log      *slog.Logger
+	executor *Executor
+	client   *control.Client
 }
 
-func NewPoller(cfg PollerConfig, deps PollerDependencies, opts ...Option) (*Poller, error) {
-	if deps.Client == nil || deps.Executor == nil {
-		return nil, errors.New("poller control-plane client and executor are required")
-	}
-	if cfg.Timeout <= 0 || cfg.Timeout > control.LongPollWait {
-		return nil, fmt.Errorf("poll timeout must be positive and at most %s", control.LongPollWait)
-	}
-	if cfg.Limit <= 0 {
-		return nil, errors.New("poll limit must be positive")
-	}
+func NewPoller(client *control.Client, executor *Executor) *Poller {
 	return &Poller{
-		log:         newOptions(opts).logger.With(slog.String("component", "poller")),
-		pollTimeout: cfg.Timeout,
-		pollLimit:   cfg.Limit,
-		executor:    deps.Executor,
-		client:      deps.Client,
-	}, nil
+		log:      slog.Default().With(slog.String("component", "poller")),
+		executor: executor,
+		client:   client,
+	}
 }
 
 func (s *Poller) Run(ctx context.Context) error {
 	var workers sync.WaitGroup
 	defer workers.Wait()
-	slots := make(chan struct{}, s.pollLimit)
-	dispatch := func(job apiclient.Job) bool {
-		select {
-		case slots <- struct{}{}:
-		case <-ctx.Done():
-			return false
-		}
+	slots := semaphore.NewWeighted(pollLimit)
+	dispatch := func(job apiclient.Job) {
 		workers.Go(func() {
-			defer func() { <-slots }()
+			defer slots.Release(1)
 			s.executor.Execute(ctx, &job)
 		})
-		return true
 	}
 
 	s.log.InfoContext(ctx, "Starting job poller")
 	defer s.log.InfoContext(ctx, "Job poller stopped")
-	for ctx.Err() == nil {
-		next, err := s.pollOnce(ctx, dispatch)
+	for {
+		if slots.Acquire(ctx, 1) != nil {
+			return nil
+		}
+		free := 1
+		for free < pollLimit && slots.TryAcquire(1) {
+			free++
+		}
+		jobs, next, err := s.pollOnce(ctx, free)
+		jobs = jobs[:min(len(jobs), free)]
+		for _, job := range jobs {
+			dispatch(job)
+		}
+		slots.Release(int64(free - len(jobs)))
 		if err != nil || !next {
 			return err
 		}
 	}
-	return nil
 }
 
-func (s *Poller) pollOnce(ctx context.Context, dispatch func(apiclient.Job) bool) (bool, error) {
+func (s *Poller) pollOnce(ctx context.Context, limit int) ([]apiclient.Job, bool, error) {
 	pollStartedAt := time.Now()
-	jobs, err := s.pollJobs(ctx)
+	jobs, err := s.pollJobs(ctx, limit)
 	switch {
 	case err == nil:
 	case ctx.Err() != nil:
-		return false, nil
+		return nil, false, nil
 	case errors.Is(err, control.ErrMachineRemoved):
-		return false, err
+		return nil, false, err
 	default:
 		s.log.ErrorContext(ctx, "Failed to poll jobs", "error", err)
-		return reconnect.Wait(ctx, pollRetryDelay), nil
+		return nil, reconnect.Wait(ctx, pollRetryDelay), nil
 	}
 	if len(jobs) > 0 {
 		s.log.DebugContext(ctx, "Received jobs", "count", len(jobs))
-		for _, job := range jobs {
-			if !dispatch(job) {
-				return false, nil
-			}
-		}
-		return true, nil
+		return jobs, true, nil
 	}
-	return waitForMinimumPollCycle(ctx, pollStartedAt, minimumIdlePollDelay), nil
+	return nil, waitForMinimumPollCycle(ctx, pollStartedAt, minimumIdlePollDelay), nil
 }
 
 func waitForMinimumPollCycle(
@@ -130,10 +108,10 @@ func waitForMinimumPollCycle(
 	return reconnect.Wait(ctx, remaining)
 }
 
-func (s *Poller) pollJobs(ctx context.Context) ([]apiclient.Job, error) {
-	timeout := float32(s.pollTimeout.Seconds())
-	limit := float32(s.pollLimit)
-	response, err := s.client.PollJobsWithResponse(ctx, &apiclient.PollJobsParams{Timeout: &timeout, Limit: &limit})
+func (s *Poller) pollJobs(ctx context.Context, limit int) ([]apiclient.Job, error) {
+	timeout := float32(control.LongPollWait.Seconds())
+	requested := float32(limit)
+	response, err := s.client.PollJobsWithResponse(ctx, &apiclient.PollJobsParams{Timeout: &timeout, Limit: &requested})
 	if err := apierror.CheckResponse(pollOperation, response, err); err != nil {
 		if apierror.HasStatus(err, http.StatusRequestTimeout) {
 			return nil, nil

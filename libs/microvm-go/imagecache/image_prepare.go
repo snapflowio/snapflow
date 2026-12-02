@@ -23,7 +23,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 func preparationKey(repository, digest string) string {
@@ -32,15 +34,11 @@ func preparationKey(repository, digest string) string {
 
 func (s *ImageStore) prepareOnce(ctx context.Context, key string, prepare func(context.Context) (ImageRecord, error)) (ImageRecord, error) {
 	results := s.flights.DoChan(key, func() (any, error) {
-		select {
-		case s.slots <- struct{}{}:
-		case <-ctx.Done():
-			return ImageRecord{}, fmt.Errorf("wait to prepare image: %w", ctx.Err())
-		}
+		s.slots <- struct{}{}
 		defer func() { <-s.slots }()
 		s.releases.RLock()
 		defer s.releases.RUnlock()
-		return prepare(ctx)
+		return prepare(context.WithoutCancel(ctx))
 	})
 	select {
 	case <-ctx.Done():
@@ -135,16 +133,20 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 		return result, err
 	}
 	defer func() {
-		if err := os.Remove(temporaryPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary rootfs disk: %w", err))
-		}
+		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary rootfs disk"))
 	}()
 	written, err := write(temporaryPath)
 	if err != nil {
 		return result, err
 	}
+	if err := atomicfile.Commit(temporaryPath); err != nil {
+		return result, fmt.Errorf("sync prepared rootfs disk: %w", err)
+	}
 	if err := os.Rename(temporaryPath, diskPath); err != nil {
 		return result, fmt.Errorf("install prepared rootfs disk: %w", err)
+	}
+	if err := atomicfile.Commit(diskPath); err != nil {
+		return result, fmt.Errorf("commit prepared rootfs disk: %w", err)
 	}
 	return written, nil
 }

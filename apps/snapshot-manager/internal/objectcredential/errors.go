@@ -9,7 +9,4 @@ package objectcredential
 
 import "errors"
 
-var (
-	ErrR2AccountID         = errors.New("r2 endpoint host does not start with an account id")
-	ErrUnsupportedEndpoint = errors.New("direct uploads need a Cloudflare R2 endpoint")
-)
+var ErrR2AccountID = errors.New("r2 endpoint host does not start with an account id")

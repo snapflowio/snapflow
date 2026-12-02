@@ -37,6 +37,7 @@ import type { Response } from 'express';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
+import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -66,6 +67,7 @@ export class SshAccessController {
 	) {}
 
 	@Post(':sandboxIdOrName/ssh-access')
+	@ForbidImpersonation()
 	@HttpCode(HttpStatus.OK)
 	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
 	@ApiOperation({

@@ -7,15 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import http from 'node:http';
-import https from 'node:https';
 import { MikroORM } from '@mikro-orm/postgresql';
 import { Logger, type Type, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
-import CacheableLookup from 'cacheable-lookup';
 import type { Express } from 'express';
 import { LoggerErrorInterceptor, Logger as PinoLogger } from 'nestjs-pino';
 import { AuditInterceptor } from './audit/interceptors/audit.interceptor';
@@ -24,7 +21,6 @@ import { BETTER_AUTH } from './auth/better-auth/better-auth.provider';
 import { AUTH_BASE_PATH } from './auth/constants/auth-paths.constants';
 import { API_GLOBAL_PREFIX } from './common/constants/api-path.constants';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
-import { ContentTypeInterceptor } from './common/interceptors/content-type.interceptor';
 import { errorMessage } from './common/utils/error/error.util';
 import { ProcessRole } from './config/enums/process-role.enum';
 import { TypedConfigService } from './config/services/typed-config.service';
@@ -33,16 +29,13 @@ import { configureBodyParsers } from './http/body-parsers.config';
 import { resolveClientIpHeader } from './http/client-ip.config';
 import { corsOptions } from './http/cors-options.config';
 import { createOpenApiDocument } from './http/openapi.config';
+import { trustedProxyChain } from './http/trusted-proxy.config';
 import { assertDatabaseSchemaReady } from './infra/database/utils/database-schema-readiness.util';
-import { startTelemetry, stopTelemetry } from './telemetry';
+import { startTelemetry } from './telemetry';
 
 const PROCESS_FAILURE_EXIT_CODE = 1;
 const AUTH_HANDLER_ROUTE = `${AUTH_BASE_PATH}/*splat`;
 const processLogger = new Logger('Process');
-
-const cacheableLookup = new CacheableLookup();
-cacheableLookup.install(http.globalAgent);
-cacheableLookup.install(https.globalAgent);
 
 const ROOT_MODULES = {
 	[ProcessRole.API]: async () => (await import('./app.module')).ApiAppModule,
@@ -73,7 +66,10 @@ export async function bootstrap() {
 	const configService = app.get(TypedConfigService);
 	app.enableCors(corsOptions(configService.get('trustedWebOrigins')));
 	const server: Express = app.getHttpAdapter().getInstance();
-	app.set('trust proxy', configService.get('trustedProxyCidrs'));
+	app.set(
+		'trust proxy',
+		trustedProxyChain(configService.get('trustedProxyHops'))
+	);
 	server.use(resolveClientIpHeader);
 	server.all(AUTH_HANDLER_ROUTE, toNodeHandler(app.get<Auth>(BETTER_AUTH)));
 	configureBodyParsers(app);
@@ -83,7 +79,6 @@ export async function bootstrap() {
 
 	app.useGlobalFilters(new AllExceptionsFilter());
 	app.useGlobalInterceptors(new LoggerErrorInterceptor());
-	app.useGlobalInterceptors(new ContentTypeInterceptor());
 	app.useGlobalInterceptors(app.get(AuditInterceptor));
 	app.useGlobalPipes(
 		new ValidationPipe({
@@ -107,6 +102,10 @@ export async function bootstrap() {
 	const host = '0.0.0.0';
 	const port = configService.get('port');
 
+	const httpServer = app.getHttpServer();
+	const httpTimeouts = configService.get('httpTimeouts');
+	httpServer.keepAliveTimeout = httpTimeouts.keepAliveTimeoutMilliseconds;
+	httpServer.headersTimeout = httpTimeouts.headersTimeoutMilliseconds;
 	await app.listen(port, host);
 	Logger.log(
 		`Snapflow API is running on: http://${host}:${port}/${API_GLOBAL_PREFIX}`
@@ -144,11 +143,3 @@ process.on('uncaughtException', (error: Error) =>
 );
 
 bootstrap().catch((error: unknown) => failFast('API bootstrap failed', error));
-
-process.once('SIGTERM', () => {
-	stopTelemetry().catch((error: unknown) => {
-		processLogger.error(
-			`OpenTelemetry shutdown failed: ${describeError(error)}`
-		);
-	});
-});

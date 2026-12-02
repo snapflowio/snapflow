@@ -7,22 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { error } from '@sveltejs/kit';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import { loadOrNotFound } from '#lib/api/client/load-or-not-found.ts';
 import { sandboxQueryOptions } from '#lib/api/sandboxes/sandboxes.ts';
 import type { LayoutLoad } from './$types';
 
-const NOT_FOUND_STATUS = 404;
-
-function isNotFound(cause: unknown): boolean {
-	return cause instanceof SnapflowError && cause.status === NOT_FOUND_STATUS;
-}
-
 export const load: LayoutLoad = async ({ params, parent }) => {
 	const { queryClient } = await parent();
-	try {
-		await queryClient.query(sandboxQueryOptions(params.sandboxId));
-	} catch (cause) {
-		if (isNotFound(cause)) error(NOT_FOUND_STATUS, 'Sandbox not found');
-	}
+	await loadOrNotFound(
+		queryClient,
+		sandboxQueryOptions(params.sandboxId),
+		'Sandbox not found'
+	);
 };

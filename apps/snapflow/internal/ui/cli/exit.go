@@ -44,8 +44,7 @@ func ExitCode(err error) int {
 	if err == nil {
 		return ExitSuccess
 	}
-	var coded *ExitError
-	if errors.As(err, &coded) {
+	if coded, ok := errors.AsType[*ExitError](err); ok {
 		return coded.Code
 	}
 	return ExitConfigurationError
@@ -63,8 +62,7 @@ func Fail(code int, err error, hint string) error {
 }
 
 func RuntimeFailure(err error) error {
-	var coded *ExitError
-	if err == nil || errors.As(err, &coded) {
+	if _, coded := errors.AsType[*ExitError](err); err == nil || coded {
 		return err
 	}
 	return Fail(ExitRuntimeError, err, "")
@@ -75,16 +73,15 @@ func ConfigurationFailure(err error) error {
 }
 
 func UsageFailure(err error, hint string) error {
-	var coded *ExitError
-	if err == nil || errors.As(err, &coded) {
+	if _, coded := errors.AsType[*ExitError](err); err == nil || coded {
 		return err
 	}
 	return Fail(ExitConfigurationError, err, hint)
 }
 
 func Report(err error) (message, hint string, show bool) {
-	var coded *ExitError
-	if !errors.As(err, &coded) {
+	coded, ok := errors.AsType[*ExitError](err)
+	if !ok {
 		return err.Error(), "", true
 	}
 	if coded.Err == nil {

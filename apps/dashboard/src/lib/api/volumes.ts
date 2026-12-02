@@ -18,11 +18,7 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
-
-export interface BulkDeleteResult {
-	failed: number;
-	succeeded: number;
-}
+import { settleEach } from '#lib/api/client/settle-each.ts';
 
 export function allVolumesQueryOptions() {
 	return allPagesOptions(
@@ -58,16 +54,10 @@ export function deleteVolumeMutationOptions() {
 
 export function bulkDeleteVolumesMutationOptions() {
 	return mutationOptions({
-		mutationFn: async (volumes: VolumeDto[]): Promise<BulkDeleteResult> => {
-			const results = await Promise.allSettled(
-				volumes.map((volume) => deleteVolume({ path: { volumeId: volume.id } }))
-			);
-			return {
-				failed: results.filter((result) => result.status === 'rejected').length,
-				succeeded: results.filter((result) => result.status === 'fulfilled')
-					.length,
-			};
-		},
+		mutationFn: (volumes: readonly VolumeDto[]) =>
+			settleEach(volumes, (volume) =>
+				deleteVolume({ path: { volumeId: volume.id } })
+			),
 		meta: {
 			invalidates: [listVolumesQueryKey()],
 			failure: 'Failed to delete volumes',

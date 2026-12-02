@@ -70,35 +70,22 @@ type AbuseSample struct {
 }
 
 type RuntimeUsageSample struct {
-	Sequence              uint64
-	InternetEgressBytes   uint64
-	InternetIngressBytes  uint64
-	HostEgressBytes       uint64
-	HostIngressBytes      uint64
-	TapEgressBytes        uint64
-	TapIngressBytes       uint64
-	SampledAt             time.Time
-	GenerationID          string
-	AssignmentGeneration  int
-	State                 string
-	RunningMillis         uint64
-	CPUVCPUs              int64
-	MemoryGiB             int64
-	StorageGiB            int64
-	GPUCount              int64
-	TelemetryMeasurement  string
-	TelemetryBootID       string
-	CPUTotalTicks         uint64
-	CPUBusyTicks          uint64
-	MemoryTotalBytes      uint64
-	MemoryUsedBytes       uint64
-	StorageTotalBytes     uint64
-	StorageUsedBytes      uint64
-	NetworkReceiveBytes   uint64
-	NetworkTransmitBytes  uint64
-	GPUUtilizationPercent *float64
-	GPUMemoryUsedBytes    *uint64
-	GPUMemoryTotalBytes   *uint64
+	Sequence             uint64
+	InternetEgressBytes  uint64
+	InternetIngressBytes uint64
+	HostEgressBytes      uint64
+	HostIngressBytes     uint64
+	TapEgressBytes       uint64
+	TapIngressBytes      uint64
+	SampledAt            time.Time
+	GenerationID         string
+	AssignmentGeneration int
+	State                string
+	RunningMillis        uint64
+	CPUVCPUs             int64
+	MemoryGiB            int64
+	StorageGiB           int64
+	GPUCount             int64
 }
 
 type ProxyTarget struct {

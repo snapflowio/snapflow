@@ -29,21 +29,23 @@ const updateDecisionRequest = "ask the control plane whether this machine may up
 var ErrDevelopmentMaintenance = errors.New("the development profile is updated with Moon tasks")
 
 type UpdateCheck struct {
-	Channel          updates.Channel `json:"channel"`
-	AvailableVersion string          `json:"availableVersion"`
-	InstalledVersion string          `json:"installedVersion,omitempty"`
-	UpdateAvailable  bool            `json:"updateAvailable"`
+	Channel          updates.Channel        `json:"channel"`
+	AvailableVersion string                 `json:"availableVersion"`
+	InstalledVersion string                 `json:"installedVersion,omitempty"`
+	UpdateAvailable  bool                   `json:"updateAvailable"`
+	Release          updates.ChannelRelease `json:"-"`
 }
 
 type MaintenanceConfig struct {
 	Profile           config.ProfileName
-	Channel           updates.Channel
+	Release           updates.ChannelRelease
 	Service           *ServiceManager
 	ReleaseFilesInUse update.ReleaseFilesInUse
 	Log               io.Writer
+	Version           string
 }
 
-func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apiclient.MachineUpdateDecision, error) {
+func UpdateDecision(ctx context.Context, profileName config.ProfileName, version string) (*apiclient.MachineUpdateDecision, error) {
 	if _, err := maintenanceProfile(profileName); err != nil {
 		return nil, err
 	}
@@ -55,7 +57,7 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apicl
 	if err != nil {
 		return nil, err
 	}
-	client, err := control.NewForIdentity(identity)
+	client, err := control.NewForIdentity(identity, nil, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}
@@ -63,10 +65,8 @@ func UpdateDecision(ctx context.Context, profileName config.ProfileName) (*apicl
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
-	defer cancel()
 	response, err := client.GetMachineUpdateDecisionWithResponse(
-		requestContext, &apiclient.GetMachineUpdateDecisionParams{MachineId: machineID},
+		ctx, &apiclient.GetMachineUpdateDecisionParams{MachineId: machineID},
 	)
 	decision, err := apierror.Decode(updateDecisionRequest, response, err, (*apiclient.GetMachineUpdateDecisionResult).GetJSON200)
 	if err != nil {
@@ -84,19 +84,11 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 	if err != nil {
 		return UpdateCheck{}, err
 	}
-	source, err := profile.UpdateConfig(nil)
-	if err != nil {
-		return UpdateCheck{}, err
-	}
-	client, err := updates.NewClient(source)
-	if err != nil {
-		return UpdateCheck{}, fmt.Errorf("open the signed release channel: %w", err)
-	}
-	selected, err := client.Resolve(ctx, updates.ProductRuntime, channel)
+	selected, err := install.Resolve(ctx, profile, channel)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("check the signed release channel: %w", err)
 	}
-	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true}
+	check := UpdateCheck{Channel: channel, AvailableVersion: selected.Version, UpdateAvailable: true, Release: selected}
 	current, err := install.InspectState(profile)
 	if err != nil {
 		return UpdateCheck{}, fmt.Errorf("inspect the installed release: %w", err)
@@ -108,6 +100,26 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 	return check, nil
 }
 
+func ResumeStoppedService(ctx context.Context, profileName config.ProfileName, service *ServiceManager) error {
+	profile, err := maintenanceProfile(profileName)
+	if err != nil {
+		return err
+	}
+	return install.UnlessUpdating(profile, func() error {
+		status, err := service.Status(ctx)
+		if err != nil {
+			return err
+		}
+		if !status.Enabled || status.Active {
+			return nil
+		}
+		if err := service.Start(ctx); err != nil {
+			return fmt.Errorf("start the stopped Snapflow service: %w", err)
+		}
+		return nil
+	})
+}
+
 func ApplyUpdate(ctx context.Context, cfg MaintenanceConfig) (update.Result, error) {
 	options, err := cfg.updateConfig()
 	if err != nil {
@@ -117,9 +129,6 @@ func ApplyUpdate(ctx context.Context, cfg MaintenanceConfig) (update.Result, err
 }
 
 func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
-	if cfg.Service == nil || cfg.Log == nil {
-		return update.Config{}, errors.New("the Snapflow service manager and log output are required")
-	}
 	profile, err := maintenanceProfile(cfg.Profile)
 	if err != nil {
 		return update.Config{}, err
@@ -129,11 +138,11 @@ func (cfg MaintenanceConfig) updateConfig() (update.Config, error) {
 		return update.Config{}, fmt.Errorf("load Snapflow configuration: %w", err)
 	}
 	return update.Config{
-		Profile: profile, Channel: cfg.Channel, StateDirectory: configuration.Machine.StateDirectory,
+		Profile: profile, Release: cfg.Release, StateDirectory: configuration.Machine.StateDirectory,
 		WorkloadDataDirectory: configuration.Runtime.DataDirectory, ReleaseFilesInUse: cfg.ReleaseFilesInUse,
-		Service: cfg.Service, Stderr: cfg.Log,
+		Service: cfg.Service, Stderr: cfg.Log, Version: cfg.Version,
 		SystemFiles: func(ctx context.Context) error {
-			return SyncActiveSystemFiles(ctx, profile, cfg.Service.commands, cfg.Log)
+			return SyncActiveSystemFiles(ctx, profile, cfg.Log)
 		},
 	}, nil
 }

@@ -14,15 +14,12 @@ import { SandboxUsagePeriod } from '../../usage/entities/sandbox-usage-period.en
 import { usagePeriodCharge } from '../utils/usage-period-charge.util';
 import { pricedPlacements } from './placement-price.query';
 
-const USAGE_PERIOD_STREAM_CHUNK_SIZE = 100;
-
 export async function liveAccrualByPlacement(
 	manager: EntityManager,
 	where: FilterQuery<SandboxUsagePeriod>,
 	observedAt: Date
 ): Promise<Map<string, MicroUsd>> {
-	const stream = manager.stream(SandboxUsagePeriod, {
-		where,
+	const periods = await manager.find(SandboxUsagePeriod, where, {
 		fields: [
 			'placementId',
 			'placementPriceId',
@@ -34,12 +31,7 @@ export async function liveAccrualByPlacement(
 			'gpu',
 		],
 		orderBy: { id: QueryOrder.ASC },
-		chunkSize: USAGE_PERIOD_STREAM_CHUNK_SIZE,
 	});
-	type StreamedPeriod =
-		typeof stream extends AsyncIterable<infer Period> ? Period : never;
-	const periods: StreamedPeriod[] = [];
-	for await (const period of stream) periods.push(period);
 	const terms = await pricedPlacements(
 		manager,
 		periods.map(({ placementPriceId }) => placementPriceId)

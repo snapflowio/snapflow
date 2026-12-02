@@ -122,7 +122,7 @@ const interruptibleError = $derived(
 				{id}
 				prefix=""
 				suffix="%"
-				inputmode="numeric"
+				inputmode="decimal"
 				error={interruptibleError !== null}
 				bind:value={calculator.interruptiblePercent}
 			/>

@@ -19,6 +19,7 @@ import (
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapshot-manager/internal/access"
 	"github.com/snapflowio/snapshot-manager/internal/objectcredential"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 const (
@@ -26,7 +27,7 @@ const (
 	baseCredentialTTL    = time.Hour
 	credentialTTLStep    = time.Hour
 	credentialStepBytes  = 50 << 30
-	maximumCredentialTTL = 12 * time.Hour
+	MaximumCredentialTTL = 12 * time.Hour
 )
 
 type createRequest struct {
@@ -108,15 +109,17 @@ func parseCreate(w http.ResponseWriter, r *http.Request) (blobRequest, int, erro
 
 func credentialTTL(size int64) time.Duration {
 	steps := (size + credentialStepBytes - 1) / credentialStepBytes
-	return min(baseCredentialTTL+time.Duration(steps)*credentialTTLStep, maximumCredentialTTL)
+	return min(baseCredentialTTL+time.Duration(steps)*credentialTTLStep, MaximumCredentialTTL)
 }
 
 func (service *Service) linkExisting(ctx context.Context, requested blobRequest) (bool, error) {
 	service.config.Gate.RLock()
 	defer service.config.Gate.RUnlock()
-	present, err := service.exists(ctx, blobDataPath(requested.digest))
-	if err != nil || !present {
-		return false, err
+	for _, required := range []string{registrystore.LayerLinkPath(requested.repository, requested.digest), registrystore.BlobDataPath(requested.digest)} {
+		present, err := service.exists(ctx, required)
+		if err != nil || !present {
+			return false, err
+		}
 	}
 	return true, service.writeLink(ctx, requested.repository, requested.digest)
 }

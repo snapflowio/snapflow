@@ -20,7 +20,9 @@ export type {
 	AutoTopUp,
 	CustomDomainDto,
 	EscrowAccount,
+	ExposureDto,
 	HostEscrowBalance,
+	HttpExposurePolicyDto,
 	Location,
 	MoveSandbox,
 	PaymentChannel,
@@ -29,10 +31,15 @@ export type {
 	PaymentWallet,
 	PublicSettlementConfig,
 	RecoveryOwner,
+	ResizeVolumeDto,
 	SandboxPlacementAlternative,
 	SandboxPrice,
 	SandboxQuote,
+	SecretBindingDto,
+	SecretDto,
 	SiweNonce,
+	TcpExposurePolicyDto,
+	UdpExposurePolicyDto,
 	UpdateApiKeyBudget,
 	UpdateAutoTopUp,
 	UserWallet,
@@ -43,13 +50,20 @@ export {
 	ApiErrorCode,
 	AutoTopUpStatus,
 	Continent,
+	ExposureDesiredState,
+	ExposureKind,
+	ExposureObservedState,
+	ExposureVisibility,
 	GpuType,
+	HttpUpstreamProtocol,
 	MachineCategory,
 	MachineTier,
 	MachineUnavailableReason,
+	NetworkProtocol,
 	PaymentChannelKind,
 	PaymentWalletPurpose,
 	PlacementKind,
+	ProxyProtocol,
 	RecoveryOwnerKind,
 	RecoveryStatus,
 	SandboxCapability,
@@ -76,12 +90,20 @@ export type {
 export { channelIdOf } from '@snapflow/contracts';
 export type {
 	FileInfo,
+	GitCommitInfo,
 	GitStatus,
 	ListBranchResponse,
 	Match,
 	ReplaceResult,
 	SearchFilesResponse,
 } from '@snapflow/toolbox-api-client';
+export type {
+	BillingLineItem,
+	BillingReceipt,
+	BillingReceiptSummary,
+	SandboxBillingSummary,
+} from './billing.js';
+export { BillingService } from './billing.js';
 export { BudgetService } from './budget.js';
 export { CodeInterpreter } from './code-interpreter.js';
 export type {
@@ -107,15 +129,19 @@ export {
 	SnapflowPriceChangedError,
 } from './errors/sandbox-placement-error.js';
 export {
+	EscrowTransactionOutcome,
 	SnapflowEscrowError,
 	SnapflowVoucherRejectedError,
 	VoucherRejectionReason,
 } from './errors/settlement-error.js';
 export type {
 	ResponseHeaders,
+	SnapflowAbortError,
 	SnapflowErrorOptions,
+	SnapflowRequestError,
 } from './errors/snapflow-error.js';
 export {
+	isAbortError,
 	SnapflowAuthenticationError,
 	SnapflowAuthorizationError,
 	SnapflowConflictError,
@@ -145,8 +171,10 @@ export type {
 	UploadSource,
 	UploadStreamOptions,
 } from './file-system.types.js';
-export type { GitCommitResponse } from './git.js';
+export type { GitCommitResponse, GitHistoryPage } from './git.js';
 export { Git } from './git.js';
+export type { HostMachine } from './host-machine.js';
+export { HostMachineService } from './host-machine.js';
 export { Image } from './image.js';
 export type {
 	Context as ImageContext,
@@ -155,14 +183,27 @@ export type {
 } from './image.types.js';
 export type { Position as LspPosition } from './lsp-server.js';
 export { LspLanguageId, LspServer } from './lsp-server.js';
+export { Ports } from './ports.js';
 export { Process } from './process.js';
 export * from './process.types.js';
 export * from './pty-handle.js';
+export type { DockerRegistry } from './registry.js';
+export { RegistryService } from './registry.js';
+export type {
+	CreateExposureParams,
+	ExposurePolicy,
+	UpdateExposureParams,
+} from './sandbox/sandbox-exposures.js';
+export { SandboxExposures } from './sandbox/sandbox-exposures.js';
+export type { SandboxSecretBindingSet } from './sandbox/sandbox-secret-bindings.js';
+export { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 export { Sandbox } from './sandbox.js';
 export type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 } from './sandbox.types.js';
+export type { SecretVersion, SecretVersionPage } from './secret.js';
+export { SecretService } from './secret.js';
 export type { SignedDepositAuthorization } from './settlement/deposit-authorization.js';
 export { DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS } from './settlement/deposit-authorization.js';
 export type {
@@ -269,6 +310,7 @@ export type {
 } from './types/code-interpreter.js';
 export type { ExecuteResponse } from './types/execute-response.js';
 export * from './types/pty.js';
+export type { AbortOptions } from './utils/async.js';
 export type { IdempotentOperationOptions } from './utils/idempotency.js';
 export { DEFAULT_SANDBOX_TIMEOUT_SECONDS } from './utils/timeout.js';
 export type { Volume, VolumePage } from './volume.js';
@@ -324,3 +366,5 @@ export {
 	DEFAULT_WALLET_TRANSACTION_TIMEOUT_SECONDS,
 	WalletService,
 } from './wallet/wallet-service.js';
+export type { WebhookEndpoint } from './webhook.js';
+export { WebhookService } from './webhook.js';

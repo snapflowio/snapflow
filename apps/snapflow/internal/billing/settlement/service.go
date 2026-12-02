@@ -9,7 +9,6 @@ package settlement
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"math/big"
 	"sync/atomic"
@@ -36,7 +35,7 @@ type Holds interface {
 }
 
 type Dependencies struct {
-	Control      ControlSource
+	Client       *control.Client
 	DesiredState *control.DesiredState
 	Store        Store
 	Runtime      sandboxruntime.Inventory
@@ -53,7 +52,7 @@ type Config struct {
 type Service struct {
 	log            *slog.Logger
 	chainOffset    atomic.Int64
-	control        ControlSource
+	client         *control.Client
 	store          Store
 	runtime        sandboxruntime.Inventory
 	holds          Holds
@@ -69,20 +68,10 @@ type Service struct {
 	settling       settleState
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
-	if deps.Control == nil || deps.DesiredState == nil || deps.Store == nil || deps.Runtime == nil || deps.Holds == nil || deps.HostKey == nil {
-		return nil, errors.New("settlement control source, desired state, store, runtime, holds and host key are required")
-	}
-	if cfg.MaxUnclaimedFloat == nil || cfg.MaxUnclaimedFloat.Sign() <= 0 {
-		return nil, errors.New("the maximum unclaimed float must be positive")
-	}
-	if cfg.StateDirectory == "" {
-		return nil, errors.New("the settlement state directory is required")
-	}
-	configured := newOptions(opts)
+func New(cfg Config, deps Dependencies) *Service {
 	return &Service{
-		log:            configured.logger.With(slog.String("component", componentName)),
-		control:        deps.Control,
+		log:            slog.Default().With(slog.String("component", componentName)),
+		client:         deps.Client,
 		desired:        deps.DesiredState,
 		store:          deps.Store,
 		runtime:        deps.Runtime,
@@ -93,7 +82,7 @@ func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
 		chainEndpoint:  cfg.ChainRPCURL,
 		accepted:       make(chan struct{}, 1),
 		watchdog:       newWatchdog(),
-	}, nil
+	}
 }
 
 func (service *Service) Restore(ctx context.Context) error {

@@ -88,12 +88,7 @@ func (manager *Manager) acknowledge(ctx context.Context, tunnelPlan plan.Plan) e
 func (manager *Manager) acknowledgeTargetPlans(ctx context.Context, tunnelPlan plan.Plan) error {
 	var failures []error
 	for _, binding := range tunnelPlan.Bindings {
-		acknowledgementContext, cancel := context.WithTimeout(ctx, tunnelControlTimeout)
-		err := manager.control.AcknowledgeTargetPlan(
-			acknowledgementContext,
-			binding,
-		)
-		cancel()
+		err := acknowledgeTargetPlan(ctx, manager.client, binding)
 		if err == nil {
 			continue
 		}
@@ -121,6 +116,7 @@ func (manager *Manager) install(ctx context.Context, tunnelPlan plan.Plan) error
 		}
 	}
 	manager.current.Store(&tunnelPlan)
+	manager.retainingExpiredPlan = false
 	manager.reconcile(ctx, tunnelPlan)
 	return nil
 }
@@ -132,8 +128,24 @@ func (manager *Manager) expirePlan(now time.Time) {
 	if current == nil || current.ValidAt(now) {
 		return
 	}
+	sessionExpiresAt := manager.session.ExpiresAt()
+	if manager.serves(current, now) {
+		if !manager.retainingExpiredPlan {
+			manager.retainingExpiredPlan = true
+			manager.log.Info(
+				"Machine tunnel plan was not refreshed before it expired; serving it while the machine session is valid",
+				"version", current.Version,
+				"session_expires_at", sessionExpiresAt,
+			)
+		}
+		return
+	}
 	if manager.current.CompareAndSwap(current, nil) {
-		manager.log.Warn("Machine tunnel plan expired; closing all tunnels", "version", current.Version)
+		manager.log.Warn(
+			"Machine tunnel plan and machine session expired; closing all tunnels",
+			"version", current.Version,
+			"session_expires_at", sessionExpiresAt,
+		)
 		manager.closeTunnels()
 	}
 }

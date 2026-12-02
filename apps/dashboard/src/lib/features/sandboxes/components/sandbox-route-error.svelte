@@ -7,13 +7,10 @@
   ~ SPDX-License-Identifier: AGPL-3.0
 -->
 
-<script lang="ts" module>
-const NOT_FOUND_STATUS = 404;
-</script>
-
 <script lang="ts">
 import { createMutation } from '@tanstack/svelte-query';
 import { setActiveOrganizationMutationOptions } from '#lib/api/auth/organization.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import SectionError from '#lib/components/app/section-error.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
@@ -22,8 +19,7 @@ import { refreshAll } from '$app/navigation';
 import { page } from '$app/state';
 
 const auth = getAuth();
-let retrying = $state(false);
-const notFound = $derived(page.status === NOT_FOUND_STATUS);
+const notFound = $derived(page.status === HttpStatus.NOT_FOUND);
 const title = $derived(
 	notFound ? 'Sandbox not found' : "Couldn't load this sandbox"
 );
@@ -41,15 +37,6 @@ const switchOrganization = createMutation(() => ({
 		await refreshAll();
 	},
 }));
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await refreshAll();
-	} finally {
-		retrying = false;
-	}
-}
 </script>
 
 <svelte:head>
@@ -58,11 +45,10 @@ async function retry(): Promise<void> {
 
 <SectionError
 	{title}
-	details={notFound ? undefined : page.error?.message}
+	details={notFound ? undefined : page.error?.details}
 	backHref={resolvePath(Path.SANDBOXES)}
 	backLabel="Back to sandboxes"
-	{retrying}
-	onRetry={notFound ? undefined : () => void retry()}
+	onRetry={notFound ? undefined : refreshAll}
 >
 	{#snippet actions()}
 		{#each otherOrganizations as organization (organization.id)}

@@ -20,6 +20,8 @@ interface ResourceSearchFieldProps {
 	class?: ClassValue;
 }
 
+let input = $state<HTMLInputElement>();
+
 let {
 	value = $bindable(''),
 	onValueChange,
@@ -31,6 +33,7 @@ let {
 function clear(): void {
 	value = '';
 	onValueChange?.('');
+	input?.focus();
 }
 </script>
 
@@ -44,6 +47,7 @@ function clear(): void {
 		class="pointer-events-none absolute left-3 size-3.5 shrink-0 text-(--text-muted)"
 	/>
 	<input
+		bind:this={input}
 		type="text"
 		bind:value
 		oninput={() => onValueChange?.(value)}

@@ -14,27 +14,33 @@ import type { FundingNoticeEvent } from '../../billing/events/funding-notice.eve
 import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { addSeconds } from '../../common/utils/time.util';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
+import { Machine } from '../../machine/entities/machine.entity';
 import type { MachineCheckFailedEvent } from '../../machine/events/machine-check-failed.event';
 import {
 	LimitsNoticeEvents,
 	QuotaTierEvents,
 } from '../../organization/constants/organization-quota-tier.constants';
 import type { LimitsNoticeEvent } from '../../organization/events/limits-notice.event';
+import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
+import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
 import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
 	NOTICE_KEY_SEPARATOR,
+	SANDBOX_NOTICE_BATCH_SECONDS,
 	SandboxNoticeEvents,
+	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import { RealtimeOutboxDeduplication } from '../entities/realtime-outbox-deduplication.entity';
 import { RealtimeOutboxEvent } from '../entities/realtime-outbox-event.entity';
 import type { AbuseNoticeEvent } from '../events/abuse-notice.event';
 import type { CounterNoticeForwardEvent } from '../events/counter-notice-forward.event';
 import type { HostNoticeEvent } from '../events/host-notice.event';
+import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type {
 	MachineNoticeCheckOutboxPayload,
 	RealtimeOutboxPayload,
-	SandboxMachineUnavailableCheckOutboxPayload,
 } from '../types/realtime-outbox.types';
 
 async function enqueue(
@@ -43,24 +49,26 @@ async function enqueue(
 	deduplicationKey: string,
 	delaySeconds = 0
 ): Promise<void> {
-	const claimed = await manager
-		.createQueryBuilder(RealtimeOutboxDeduplication)
-		.insert({ deduplicationKey })
-		.onConflict(['deduplicationKey'])
-		.ignore()
-		.execute('run');
-	if (claimed.affectedRows === 0) return;
-	const event = new RealtimeOutboxEvent(payload, payload.organizationId);
-	await manager
-		.createQueryBuilder(RealtimeOutboxEvent)
-		.insert({
-			...event,
-			deduplicationKey,
-			availableAt: addSeconds(event.availableAt, delaySeconds),
-		})
-		.onConflict(['deduplicationKey'])
-		.ignore()
-		.execute('run');
+	await manager.transactional(async (transaction) => {
+		const claimed = await transaction
+			.createQueryBuilder(RealtimeOutboxDeduplication)
+			.insert({ deduplicationKey })
+			.onConflict(['deduplicationKey'])
+			.ignore()
+			.execute('run');
+		if (claimed.affectedRows === 0) return;
+		const event = new RealtimeOutboxEvent(payload);
+		await transaction
+			.createQueryBuilder(RealtimeOutboxEvent)
+			.insert({
+				...event,
+				deduplicationKey,
+				availableAt: addSeconds(event.availableAt, delaySeconds),
+			})
+			.onConflict(['deduplicationKey'])
+			.ignore()
+			.execute('run');
+	});
 }
 
 export function noticeKey(...parts: readonly (string | number)[]): string {
@@ -198,20 +206,60 @@ export function machineUnavailableNoticeKey(
 	);
 }
 
-export function enqueueSandboxMachineUnavailableCheck(
+export async function enqueueSandboxMachineUnavailableNotice(
 	manager: EntityManager,
-	payload: Omit<SandboxMachineUnavailableCheckOutboxPayload, 'topic'>,
-	delaySeconds: number
+	sandbox: Pick<Sandbox, 'organizationId' | 'machineId' | 'state'>
+): Promise<void> {
+	if (
+		sandbox.state !== SandboxState.MACHINE_UNAVAILABLE ||
+		!sandbox.machineId
+	) {
+		return;
+	}
+	const machine = await manager.findOne(
+		Machine,
+		{ id: sandbox.machineId },
+		{ fields: ['lastHealthyAt', 'createdAt'] }
+	);
+	if (!machine) return;
+	const unavailableSince = machine.lastHealthyAt ?? machine.createdAt;
+	await enqueue(
+		manager,
+		{
+			topic: SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK,
+			organizationId: sandbox.organizationId,
+			machineId: machine.id,
+			unavailableSince: unavailableSince.toISOString(),
+		},
+		machineUnavailableNoticeKey(
+			sandbox.organizationId,
+			machine.id,
+			unavailableSince
+		),
+		SANDBOX_NOTICE_BATCH_SECONDS
+	);
+}
+
+export function enqueueSandboxPriceIncreaseNotice(
+	manager: EntityManager,
+	event: SandboxPriceIncreaseScheduledEvent
 ): Promise<void> {
 	return enqueue(
 		manager,
-		{ topic: SandboxNoticeEvents.MACHINE_UNAVAILABLE_CHECK, ...payload },
-		machineUnavailableNoticeKey(
-			payload.organizationId,
-			payload.machineId,
-			new Date(payload.unavailableSince)
-		),
-		delaySeconds
+		{
+			topic: SandboxNoticeEvents.PRICE_INCREASE,
+			organizationId: event.sandbox.organizationId,
+			sandboxId: event.sandbox.id,
+			placementPriceId: event.placementPriceId,
+			priceIncreaseAt: event.priceIncreaseAt.toISOString(),
+			currentHourlyMicroUsd: event.currentHourlyMicroUsd,
+			newHourlyMicroUsd: event.newHourlyMicroUsd,
+		},
+		noticeKey(
+			SandboxNoticeEvents.PRICE_INCREASE,
+			event.placementPriceId,
+			event.priceIncreaseAt.getTime()
+		)
 	);
 }
 
@@ -241,5 +289,20 @@ export function enqueueQuotaTierEvaluation(
 		manager,
 		{ topic: QuotaTierEvents.EVALUATE, organizationId },
 		deduplicationKey
+	);
+}
+
+export function enqueueWebhookEndpointDisabledNotice(
+	manager: EntityManager,
+	event: WebhookEndpointDisabledNoticeEvent
+): Promise<void> {
+	return enqueue(
+		manager,
+		{
+			...event,
+			topic: WebhookNoticeEvents.ENDPOINT_DISABLED,
+			observedAt: event.observedAt.toISOString(),
+		},
+		event.noticeId
 	);
 }

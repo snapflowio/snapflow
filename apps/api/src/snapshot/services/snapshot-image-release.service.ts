@@ -9,8 +9,12 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { DockerRegistryService } from '../../docker-registry/services/docker-registry.service';
+import { SNAPSHOT_IMAGE_REF_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
+import { DockerRegistryImageCleanupService } from '../../docker-registry/services/docker-registry-image-cleanup.service';
+import { DockerRegistryLookupService } from '../../docker-registry/services/docker-registry-lookup.service';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
 import { Snapshot } from '../entities/snapshot.entity';
+import { SnapshotState } from '../enums/snapshot-state.enum';
 
 @Injectable()
 export class SnapshotImageReleaseService {
@@ -18,25 +22,30 @@ export class SnapshotImageReleaseService {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly dockerRegistryService: DockerRegistryService
+		private readonly registryLookup: DockerRegistryLookupService,
+		private readonly registryImages: DockerRegistryImageCleanupService
 	) {}
 
 	async release(snapshot: Snapshot): Promise<void> {
 		const { ref } = snapshot;
 		if (!ref || ref === snapshot.imageName) return;
 		const registry =
-			this.dockerRegistryService.findPlatformOwnedRegistryBySnapshotRef(ref);
+			this.registryLookup.findPlatformOwnedRegistryBySnapshotRef(ref);
 		if (!registry) return;
-		const sharers = await this.entityManager.count(Snapshot, {
-			ref,
-			id: { $ne: snapshot.id },
+		await this.entityManager.transactional(async (manager) => {
+			await lockAdvisoryKey(manager, ref, SNAPSHOT_IMAGE_REF_LOCK_NAMESPACE);
+			const sharers = await manager.count(Snapshot, {
+				ref,
+				id: { $ne: snapshot.id },
+				state: { $ne: SnapshotState.REMOVING },
+			});
+			if (sharers > 0) {
+				this.logger.debug(
+					`Keeping image ${ref} of snapshot ${snapshot.id}: ${sharers} other snapshots use it`
+				);
+				return;
+			}
+			await this.registryImages.deleteImageFromRegistry(ref, registry);
 		});
-		if (sharers > 0) {
-			this.logger.debug(
-				`Keeping image ${ref} of snapshot ${snapshot.id}: ${sharers} other snapshots use it`
-			);
-			return;
-		}
-		await this.dockerRegistryService.deleteImageFromRegistry(ref, registry);
 	}
 }

@@ -38,7 +38,6 @@ import {
 	BillingEvidenceStatus,
 	BillingExportFormat,
 	BillingForecastConfidence,
-	BillingForecastMethod,
 	BillingLineCategory,
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
 	SandboxBillingState,
@@ -63,10 +62,7 @@ const SERVICE_WINDOW_TO =
 
 export class BillingMoneyBreakdownDto {
 	@ApiProperty() actualMicroUsd: string;
-	@ApiProperty() committedMicroUsd: string;
 	@ApiProperty() forecastMicroUsd: string;
-	@ApiProperty({ enum: BillingForecastMethod })
-	forecastMethod: BillingForecastMethod;
 	@ApiProperty({ enum: BillingForecastConfidence })
 	forecastConfidence: BillingForecastConfidence;
 	@ApiProperty() forecastObservationDays: number;

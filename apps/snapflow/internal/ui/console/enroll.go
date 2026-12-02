@@ -12,10 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -25,23 +25,24 @@ import (
 )
 
 type enrollOptions struct {
-	profile cli.ProfileFlags
-	channel string
-	apiURL  string
-	name    string
-	token   string
-	json    bool
-	version string
+	profile   cli.ProfileFlags
+	channel   string
+	apiURL    string
+	name      string
+	tokenFile string
+	token     string
+	json      bool
+	version   string
 }
 
 func newEnrollCommand(application *App) *cobra.Command {
-	options := enrollOptions{version: application.options.version}
+	options := enrollOptions{version: application.cfg.Version}
 	help := text.HelpEnroll()
 	command := &cobra.Command{
-		Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.MaximumNArgs(1),
+		Use: help.Use, Short: help.Short, Long: help.Long, Example: help.Example, Args: cobra.NoArgs,
 	}
 	command.RunE = application.action(command, func(console *cli.Console) error {
-		token, err := enrollmentToken(options.token, command.Flags().Args())
+		token, err := enrollmentToken(options.tokenFile, console.In, os.LookupEnv)
 		if err != nil {
 			return err
 		}
@@ -50,23 +51,12 @@ func newEnrollCommand(application *App) *cobra.Command {
 	})
 	options.profile.Register(command)
 	flags := command.Flags()
-	flags.StringVar(&options.token, tokenFlag, "", text.FlagToken)
+	flags.StringVar(&options.tokenFile, tokenFileFlag, "", text.FlagTokenFile)
 	flags.StringVar(&options.name, nameFlag, "", text.FlagName)
 	flags.StringVar(&options.apiURL, apiURLFlag, "", text.FlagAPIURL)
 	flags.StringVar(&options.channel, channelFlag, "", text.FlagChannel)
 	flags.BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
-	cli.SetEnvironmentName(command, tokenFlag, tokenEnvironment)
 	return command
-}
-
-func enrollmentToken(flagToken string, arguments []string) (string, error) {
-	if len(arguments) == 0 {
-		return flagToken, nil
-	}
-	if flagToken != "" && flagToken != arguments[0] {
-		return "", cli.Fail(cli.ExitConfigurationError, errors.New(text.EnrollTwoKeys), text.EnrollTwoKeysHint)
-	}
-	return arguments[0], nil
 }
 
 func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions) error {
@@ -83,9 +73,7 @@ func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions)
 		Token: options.token, Version: options.version, Log: console.Err,
 	}
 	if profile != config.Development {
-		if cfg.Service, err = local.NewServiceManager(local.ServiceManagerConfig{
-			Commands: local.ExecCommandRunner{}, Systemd: systemd.Bus{}, Profile: profile,
-		}); err != nil {
+		if cfg.Service, err = local.NewServiceManager(profile); err != nil {
 			return err
 		}
 	}

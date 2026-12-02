@@ -27,16 +27,14 @@ import ChipModalError from '#lib/components/ui/chip-modal/chip-modal-error.svelt
 import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelte';
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
-import {
-	dateUnixSeconds,
-	formatSeconds,
-} from '#lib/features/billing/lib/escrow-terms.ts';
+import { dateUnixSeconds } from '#lib/features/billing/lib/escrow-terms.ts';
 import { signerSpentLabel } from '#lib/features/billing/lib/signer-budget.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import {
 	SignerLimitChange,
 	SignerLimitDraft,
 } from '#lib/features/billing/state/signer-limit-draft.svelte.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatHourlyPrice } from '#lib/utils/usd.ts';
 
 interface SignerLimitModalProps {
@@ -71,7 +69,7 @@ const changeNote = $derived.by(() => {
 				? 'Higher limits apply as soon as the transaction lands and cancel the scheduled lowering.'
 				: 'Higher limits apply as soon as the transaction lands.';
 		case SignerLimitChange.Lower:
-			return `A lower hourly limit takes effect after ${formatSeconds(windows.signerThawSeconds)}, so payments hosts already hold stay claimable.`;
+			return `A lower hourly limit takes effect after ${formatDuration(windows.signerThawSeconds, DurationStyle.Long)}, so payments hosts already hold stay claimable.`;
 		default:
 			return null;
 	}

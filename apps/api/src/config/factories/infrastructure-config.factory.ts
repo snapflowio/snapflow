@@ -7,11 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DATABASE_TCP_KEEPALIVE } from '../constants/database-connection.constants';
 import { ObjectStorageProvider } from '../enums/object-storage-provider.enum';
 import type { databaseEnvironment } from '../environment/namespaces/database.environment';
 import { LOG_LEVELS } from '../environment/namespaces/observability.environment';
 import type { ParsedEnvironment } from '../environment/utils/read-environment.util';
 import type { ConfigurationInput } from '../types/configuration-input.types';
+import { postgresSessionOptions } from '../utils/postgres-session-options.util';
 import { r2AccountId } from '../utils/r2-endpoint.util';
 import { parseVaultProxyUrl } from '../utils/vault-proxy-url.util';
 
@@ -40,6 +42,12 @@ export function createDatabaseConfig(
 		driverOptions: {
 			connectionString: values.DATABASE_URL,
 			connectionTimeoutMillis: values.DATABASE_CONNECTION_TIMEOUT_MS,
+			...DATABASE_TCP_KEEPALIVE,
+			options: postgresSessionOptions({
+				idle_in_transaction_session_timeout:
+					values.DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+				lock_timeout: values.DATABASE_LOCK_TIMEOUT_MS,
+			}),
 		},
 		pool: {
 			max: poolMax,
@@ -101,6 +109,7 @@ function createEmailConfig(values: ConfigurationInput['values']) {
 	return {
 		resendApiKey: values.RESEND_API_KEY,
 		resendBaseUrl: values.RESEND_BASE_URL,
+		requestTimeoutMilliseconds: values.EMAIL_REQUEST_TIMEOUT_MS,
 		from: values.EMAIL_FROM,
 		replyTo: values.EMAIL_REPLY_TO,
 		websiteUrl: values.WEBSITE_URL,
@@ -116,7 +125,10 @@ export function createInfrastructureConfig(input: ConfigurationInput) {
 	const objectStorageProvider = selectObjectStorageProvider(values);
 	return {
 		database: createDatabaseConfig(input, values.DATABASE_POOL_MAX),
-		redis: { url: values.REDIS_URL },
+		redis: {
+			url: values.REDIS_URL,
+			stallTimeoutMilliseconds: values.REDIS_STALL_TIMEOUT_MS,
+		},
 		email: createEmailConfig(values),
 		s3: {
 			endpoint: OBJECT_STORAGE_ENDPOINT[objectStorageProvider](values),
@@ -147,6 +159,7 @@ export function createInfrastructureConfig(input: ConfigurationInput) {
 		cloudflareIngress: {
 			apiToken: values.SNAPFLOW_CLOUDFLARE_API_TOKEN,
 			webhookSecret: values.SNAPFLOW_CLOUDFLARE_WEBHOOK_SECRET,
+			dnsTimeoutMilliseconds: values.CUSTOM_DOMAIN_DNS_TIMEOUT_MS,
 		},
 	};
 }

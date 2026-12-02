@@ -50,7 +50,6 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 	}
 	gpuDevices, err := b.gpuDevices.Assign(ctx, devices.GPURequest{
 		Count: metadata.GPUQuota,
-		Model: metadata.GPUType,
 		Commit: func(assignments []devices.GPUDevice) error {
 			return b.writeGPULeaseJournal(metadata.ID, assignments)
 		},

@@ -8,6 +8,8 @@
  */
 
 import { useInterval } from 'runed';
+import { createSubscriber } from 'svelte/reactivity';
+import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
 export class Clock {
 	#now = $state(Date.now());
@@ -24,3 +26,26 @@ export class Clock {
 		return this.#now;
 	}
 }
+
+class SharedClock {
+	#now = Date.now();
+	readonly #subscribe: () => void;
+
+	constructor(tickMilliseconds: number) {
+		this.#subscribe = createSubscriber((update) => {
+			this.#now = Date.now();
+			const interval = setInterval(() => {
+				this.#now = Date.now();
+				update();
+			}, tickMilliseconds);
+			return () => clearInterval(interval);
+		});
+	}
+
+	get now(): number {
+		this.#subscribe();
+		return this.#now;
+	}
+}
+
+export const minuteClock = new SharedClock(MILLISECONDS_PER_MINUTE);

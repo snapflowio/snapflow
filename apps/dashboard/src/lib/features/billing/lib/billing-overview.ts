@@ -19,26 +19,24 @@ import {
 } from '@snapflow/api-client';
 import { SUPPORT_HREF } from '#lib/config/support.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
-import { formatDate, formatDateTime } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDate,
+	formatDateTime,
+	formatDuration,
+	MILLISECONDS_PER_SECOND,
+	SECONDS_PER_DAY,
+	SECONDS_PER_HOUR,
+} from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
-import { formatSeconds } from './escrow-terms.ts';
 import { fundingDialogHref } from './funding-dialog-link.ts';
 import { signerBudgetLow, signerSpentLabel } from './signer-budget.ts';
 
-const BASIS_POINTS_PER_PERCENT = 100;
-const MAXIMUM_PERCENT = 100;
-const SECONDS_PER_HOUR = 3_600;
-const HOURS_PER_DAY = 24;
 const SIGNER_EXPIRY_WARNING_DAYS = 3;
-const MILLISECONDS_PER_SECOND = 1_000;
+const START_RUNWAY_SECONDS = SECONDS_PER_HOUR;
+const SIGNER_EXPIRY_WARNING_SECONDS =
+	SIGNER_EXPIRY_WARNING_DAYS * SECONDS_PER_DAY;
 
-export const START_RUNWAY_SECONDS = SECONDS_PER_HOUR;
-export const LOW_RUNWAY_SECONDS = HOURS_PER_DAY * SECONDS_PER_HOUR;
-export const SIGNER_EXPIRY_WARNING_SECONDS =
-	SIGNER_EXPIRY_WARNING_DAYS * HOURS_PER_DAY * SECONDS_PER_HOUR;
-
-type Funding = BillingOverviewDto['funding'];
-type FundingState = Funding['state'];
 type SignerGrant = NonNullable<VoucherDelegation['delegatedSigner']>;
 
 export const BillingFix = {
@@ -124,7 +122,7 @@ export function runwaySecondsOf(
 
 export function formatRunway(runwaySeconds: string | null | undefined) {
 	const seconds = runwaySecondsOf(runwaySeconds);
-	return seconds === null ? null : formatSeconds(seconds);
+	return seconds === null ? null : formatDuration(seconds, DurationStyle.Long);
 }
 
 function frozenNotice(
@@ -210,21 +208,6 @@ export function automaticPaymentsAuthorizable(
 	return grant === null || signerReplaceable(grant.status);
 }
 
-export function lowestHourlyCap(grant: SignerGrant): bigint {
-	const current = BigInt(grant.hourlyCap);
-	const scheduled =
-		grant.pendingHourlyCap === null ? null : BigInt(grant.pendingHourlyCap);
-	return scheduled !== null && scheduled < current ? scheduled : current;
-}
-
-export function signerLimitShort(delegation: VoucherDelegation): boolean {
-	const grant = delegation.delegatedSigner;
-	return (
-		grant?.status === EscrowSignerStatus.Active &&
-		lowestHourlyCap(grant) < BigInt(delegation.hourlySpendMicroUsd)
-	);
-}
-
 function secondsUntilExpiry(delegation: VoucherDelegation, grant: SignerGrant) {
 	const expiresAt =
 		new Date(grant.expiresAt).getTime() / MILLISECONDS_PER_SECOND;
@@ -271,6 +254,16 @@ export const PAYMENT_HOLD_COPY = {
 		title: 'Funds are exhausted',
 		paused: 'the escrow balance ran out',
 		fix: BillingFix.Funding,
+	},
+	[VoucherLimit.MonthlyBudget]: {
+		title: 'Monthly spend limit reached',
+		paused: 'the monthly spend limit was reached',
+		fix: BillingFix.SpendLimits,
+	},
+	[VoucherLimit.HostKeyRetired]: {
+		title: 'The host replaced its payment key',
+		paused: 'the host replaced its payment key',
+		fix: BillingFix.Support,
 	},
 } as const satisfies Record<
 	VoucherLimit,
@@ -360,11 +353,14 @@ function lowRunwayNotice(
 	overview: BillingOverviewDto | undefined,
 	autoTopUp: AutoTopUp | undefined
 ): BillingNotice | null {
-	const runway = runwaySecondsOf(overview?.funding.runwaySeconds);
-	if (runway === null || runway >= LOW_RUNWAY_SECONDS) return null;
+	const funding = overview?.funding;
+	if (funding?.state !== 'warning') return null;
+	const runway = runwaySecondsOf(funding.runwaySeconds);
 	return notice(
 		'warning',
-		`About ${formatSeconds(runway)} of funds left`,
+		runway === null
+			? 'Funds are running low'
+			: `About ${formatDuration(runway, DurationStyle.Long)} of funds left`,
 		refillAdvice(autoTopUp),
 		BillingFix.Funding,
 		NoticeReach.Billing
@@ -399,20 +395,6 @@ function signerNotice(
 	);
 }
 
-function fundingStateNotice(
-	state: FundingState | undefined,
-	autoTopUp: AutoTopUp | undefined
-): BillingNotice | null {
-	if (state !== 'warning') return null;
-	return notice(
-		'warning',
-		'Funds are running low',
-		refillAdvice(autoTopUp),
-		BillingFix.Funding,
-		NoticeReach.Billing
-	);
-}
-
 function billingNotices({
 	overview,
 	delegation,
@@ -428,7 +410,6 @@ function billingNotices({
 		budgetNotice(overview),
 		lowRunwayNotice(overview, autoTopUp),
 		signerNotice(delegation),
-		fundingStateNotice(overview?.funding.state, autoTopUp),
 	].filter((each) => each !== null);
 }
 
@@ -445,19 +426,5 @@ export function billingAttentionNotice(
 		billingNotices(sources).find(
 			(each) => each.appWide && each.tone === 'error'
 		) ?? null
-	);
-}
-
-export function hasActiveBurn(funding: Funding): boolean {
-	return BigInt(funding.currentBurnMicroUsdPerHour) > 0n;
-}
-
-export function budgetUsedPercent(
-	month: BillingOverviewDto['month']
-): number | null {
-	if (month.utilizationBasisPoints === undefined) return null;
-	return Math.min(
-		MAXIMUM_PERCENT,
-		Math.round(month.utilizationBasisPoints / BASIS_POINTS_PER_PERCENT)
 	);
 }

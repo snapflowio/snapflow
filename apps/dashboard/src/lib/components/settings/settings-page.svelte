@@ -48,6 +48,13 @@ let {
 	onDiscard,
 	children,
 }: SettingsPageProps = $props();
+
+let searchInput = $state<HTMLInputElement | null>(null);
+
+export function clearSearch(): void {
+	search?.onChange('');
+	searchInput?.focus();
+}
 </script>
 
 <PageColumn
@@ -60,6 +67,7 @@ let {
 >
 	{#if search}
 		<ChipInput
+			bind:ref={searchInput}
 			icon={Search}
 			value={search.value}
 			oninput={(event) => search.onChange(event.currentTarget.value)}

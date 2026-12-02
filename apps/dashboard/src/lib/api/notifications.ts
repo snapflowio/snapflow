@@ -7,37 +7,34 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	Machine,
-	Sandbox,
-	SnapshotDto,
-	VolumeDto,
-} from '@snapflow/api-client';
+import type { Machine, Sandbox, SnapshotDto } from '@snapflow/api-client';
 import {
 	getAllSnapshotsQueryKey,
 	getMachineByIdQueryKey,
+	getSandboxPriceQueryKey,
 	getSandboxQueryKey,
 	getSnapshotQueryKey,
-	getVolumeQueryKey,
 	listMachinesQueryKey,
 	listSandboxesQueryKey,
 	listVolumesQueryKey,
 } from '@snapflow/api-client/svelte-query';
 import type { QueryKey } from '@tanstack/svelte-query';
+import { escrowQueryKeys } from '#lib/api/settlement/escrow.ts';
 
 export const notificationQueryKeys = {
 	sandbox: (sandbox: Sandbox): readonly QueryKey[] => [
 		listSandboxesQueryKey(),
 		getSandboxQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
 	],
+	sandboxPrice: (sandbox: Sandbox): readonly QueryKey[] => [
+		getSandboxPriceQueryKey({ path: { sandboxIdOrName: sandbox.id } }),
+	],
+	funding: (): readonly QueryKey[] => escrowQueryKeys(),
 	snapshot: (snapshot: SnapshotDto): readonly QueryKey[] => [
 		getAllSnapshotsQueryKey(),
 		getSnapshotQueryKey({ path: { id: snapshot.id } }),
 	],
-	volume: (volume: VolumeDto): readonly QueryKey[] => [
-		listVolumesQueryKey(),
-		getVolumeQueryKey({ path: { volumeId: volume.id } }),
-	],
+	volume: (): readonly QueryKey[] => [listVolumesQueryKey()],
 	machine: (machine: Machine): readonly QueryKey[] => [
 		listMachinesQueryKey(),
 		getMachineByIdQueryKey({ path: { id: machine.id } }),

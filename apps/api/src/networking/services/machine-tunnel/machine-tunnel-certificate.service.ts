@@ -7,10 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { IsolationLevel, TransactionPropagation } from '@mikro-orm/core';
+import { IsolationLevel } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { runRetriedTransaction } from '../../../infra/database/utils/serializable-transaction.util';
 import type { MachineSession } from '../../../machine/entities/machine-session.entity';
 import { MachineSessionService } from '../../../machine/services/connection/machine-session.service';
 import {
@@ -22,11 +23,8 @@ import type {
 	MachineTunnelCertificateDto,
 } from '../../dto/machine-tunnel-certificate.dto';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
-import {
-	TUNNEL_CERTIFICATE_SIGNER,
-	type TunnelCertificateSigner,
-} from '../../types/tunnel-certificate-signer.types';
 import { MACHINE_TUNNEL_FENCED } from '../../utils/networking-error.util';
+import { VaultTunnelCertificateSigner } from './vault-tunnel-certificate-signer.service';
 
 const TUNNEL_TRUST_DOMAIN = 'tunnel.snapflow.internal';
 
@@ -35,8 +33,7 @@ export class MachineTunnelCertificateService {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machineSessions: MachineSessionService,
-		@Inject(TUNNEL_CERTIFICATE_SIGNER)
-		private readonly signer: TunnelCertificateSigner
+		private readonly signer: VaultTunnelCertificateSigner
 	) {}
 
 	async issue(
@@ -44,7 +41,9 @@ export class MachineTunnelCertificateService {
 		session: MachineSession,
 		input: IssueMachineTunnelCertificateDto
 	): Promise<MachineTunnelCertificateDto> {
-		const identity = await this.entityManager.transactional(
+		const identity = await runRetriedTransaction(
+			this.entityManager,
+			IsolationLevel.REPEATABLE_READ,
 			async (manager) => {
 				const observedAt = await databaseNow(manager);
 				await this.machineSessions.assertCurrent(
@@ -73,10 +72,6 @@ export class MachineTunnelCertificateService {
 					binding.id,
 					binding.revision
 				);
-			},
-			{
-				isolationLevel: IsolationLevel.REPEATABLE_READ,
-				propagation: TransactionPropagation.REQUIRED,
 			}
 		);
 		const signed = await this.signer.sign({

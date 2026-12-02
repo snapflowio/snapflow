@@ -1,0 +1,94 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+//go:build linux
+
+package fsmaintenance
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	progressSampleInterval = time.Second
+	sysBlockDirectory      = "/sys/block"
+	blockStatFile          = "stat"
+	readsCompletedField    = 0
+	writesCompletedField   = 4
+	counterBase            = 10
+	counterBits            = 64
+)
+
+func reportProgress(ctx context.Context, writer io.Writer, flush func() error) error {
+	last, err := deviceActivity()
+	if err != nil {
+		return err
+	}
+	ticker := time.NewTicker(progressSampleInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+		current, err := deviceActivity()
+		if err != nil {
+			return err
+		}
+		if current == last {
+			continue
+		}
+		last = current
+		if _, err := io.WriteString(writer, progressMarker); err != nil {
+			return fmt.Errorf("report filesystem maintenance progress: %w", err)
+		}
+		if err := flush(); err != nil {
+			return fmt.Errorf("flush filesystem maintenance progress: %w", err)
+		}
+	}
+}
+
+func deviceActivity() (uint64, error) {
+	var completed uint64
+	for _, device := range []string{TargetDevice, ScratchDevice} {
+		content, err := os.ReadFile(filepath.Join(sysBlockDirectory, filepath.Base(device), blockStatFile))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return 0, fmt.Errorf("read the %s I/O counters: %w", device, err)
+		}
+		fields := strings.Fields(string(content))
+		if len(fields) <= writesCompletedField {
+			return 0, fmt.Errorf("the %s I/O counters are malformed", device)
+		}
+		for _, field := range []int{readsCompletedField, writesCompletedField} {
+			value, err := strconv.ParseUint(fields[field], counterBase, counterBits)
+			if err != nil {
+				return 0, fmt.Errorf("parse the %s I/O counters: %w", device, err)
+			}
+			completed += value
+		}
+	}
+	return completed, nil
+}

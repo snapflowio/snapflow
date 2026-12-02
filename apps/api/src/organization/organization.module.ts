@@ -33,11 +33,7 @@ import { OrganizationSettingsService } from './services/organization-settings.se
 import { OrganizationStorageCapService } from './services/organization-storage-cap.service';
 import { OrganizationSuspensionService } from './services/organization-suspension.service';
 import { PersonalOrganizationService } from './services/personal-organization.service';
-import { OrganizationUsageService } from './services/usage/organization-usage.service';
-import { OrganizationUsageCacheService } from './services/usage/organization-usage-cache.service';
-import { OrganizationUsageEventsService } from './services/usage/organization-usage-events.service';
 import { OrganizationUsageOverviewService } from './services/usage/organization-usage-overview.service';
-import { OrganizationUsageRecountService } from './services/usage/organization-usage-recount.service';
 
 @Module({
 	imports: [
@@ -70,11 +66,7 @@ import { OrganizationUsageRecountService } from './services/usage/organization-u
 		OrganizationSettingsService,
 		OrganizationStorageCapService,
 		OrganizationSuspensionService,
-		OrganizationUsageCacheService,
-		OrganizationUsageEventsService,
 		OrganizationUsageOverviewService,
-		OrganizationUsageRecountService,
-		OrganizationUsageService,
 		PersonalOrganizationService,
 	],
 	exports: [
@@ -87,7 +79,6 @@ import { OrganizationUsageRecountService } from './services/usage/organization-u
 		OrganizationStorageCapService,
 		OrganizationSuspensionService,
 		OrganizationUsageOverviewService,
-		OrganizationUsageService,
 		PersonalOrganizationService,
 	],
 })

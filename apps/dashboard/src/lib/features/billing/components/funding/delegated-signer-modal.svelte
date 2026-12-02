@@ -24,13 +24,11 @@ import ChipModalError from '#lib/components/ui/chip-modal/chip-modal-error.svelt
 import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelte';
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
-import {
-	formatSeconds,
-	signerHostLabel,
-} from '#lib/features/billing/lib/escrow-terms.ts';
+import { signerHostLabel } from '#lib/features/billing/lib/escrow-terms.ts';
 import { feeConsentNote } from '#lib/features/billing/lib/fee-terms.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
 import { SignerScopeDraft } from '#lib/features/billing/state/signer-scope-draft.svelte.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
 
 interface DelegatedSignerModalProps {
@@ -155,7 +153,7 @@ function submit(event: SubmitEvent): void {
 			/>
 		</ChipModalField>
 		<p class="text-(--text-muted) text-xs">
-			{`The hourly limit starts empty, refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it. Lowering it later takes effect after ${formatSeconds(delegation.windows.signerThawSeconds)}. ${feeConsentNote(platformMarkupBasisPoints)} Hosts: ${signerHostLabel(draft.host)}.`}
+			{`The hourly limit starts empty, refills at this rate and holds at most ${SIGNER_BURST_HOURS} hours of it. Lowering it later takes effect after ${formatDuration(delegation.windows.signerThawSeconds, DurationStyle.Long)}. ${feeConsentNote(platformMarkupBasisPoints)} Hosts: ${signerHostLabel(draft.host)}.`}
 		</p>
 		<ChipModalError message={draft.error} />
 	</ChipModalBody>

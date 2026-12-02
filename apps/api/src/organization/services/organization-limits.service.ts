@@ -12,11 +12,14 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { withoutUndefined } from '../../common/utils/defined-fields.util';
+import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
+import type { SettingsSnapshot } from '../../settings/types/settings.types';
 import { organizationRateLimitsCacheKey } from '../constants/organization-limits.constants';
 import type { UpdateOrganizationLimitsDto } from '../dto/update-organization-limits.dto';
 import { Organization } from '../entities/organization.entity';
 import { OrganizationLimits } from '../entities/organization-limits.entity';
+import type { EffectiveOrganizationLimits } from '../types/organization-limits.types';
 import { organizationNotFound } from '../utils/organization-error.util';
 
 @Injectable()
@@ -27,19 +30,19 @@ export class OrganizationLimitsService {
 		@InjectRedis() private readonly redis: Redis
 	) {}
 
-	async get(organizationId: string): Promise<OrganizationLimits> {
-		return (
-			(await this.entityManager.findOne(OrganizationLimits, {
-				organizationId,
-			})) ?? this.defaults(organizationId)
-		);
+	async get(organizationId: string): Promise<EffectiveOrganizationLimits> {
+		const [stored, settings] = await Promise.all([
+			this.entityManager.fork().findOne(OrganizationLimits, { organizationId }),
+			this.settings.get(),
+		]);
+		return effectiveLimits(organizationId, stored, settings);
 	}
 
 	async update(
 		organizationId: string,
 		dto: UpdateOrganizationLimitsDto
-	): Promise<OrganizationLimits> {
-		const limits = await this.entityManager.transactional(async (manager) => {
+	): Promise<EffectiveOrganizationLimits> {
+		await this.entityManager.fork().transactional(async (manager) => {
 			const organization = await manager.findOne(
 				Organization,
 				{ id: organizationId },
@@ -48,25 +51,45 @@ export class OrganizationLimitsService {
 			if (!organization) {
 				throw new NotFoundException(organizationNotFound(organizationId));
 			}
-			const stored = await manager.findOne(OrganizationLimits, {
-				organizationId,
-			});
-			const current = stored ?? (await this.defaults(organizationId));
-			if (!stored) manager.persist(current);
-			manager.assign(current, withoutUndefined(dto));
-			return current;
+			await manager.upsert(
+				OrganizationLimits,
+				{
+					...withoutUndefined(dto),
+					organizationId,
+					updatedAt: await databaseNow(manager),
+				},
+				{ onConflictFields: ['organizationId'] }
+			);
 		});
 		await this.redis.del(organizationRateLimitsCacheKey(organizationId));
-		return limits;
+		return this.get(organizationId);
 	}
+}
 
-	private async defaults(organizationId: string): Promise<OrganizationLimits> {
-		const settings = await this.settings.get();
-		return new OrganizationLimits(organizationId, {
-			maxCpuPerSandbox: settings.maxCpuPerSandbox,
-			maxMemoryPerSandbox: settings.maxMemoryPerSandbox,
-			maxDiskPerSandbox: settings.maxDiskPerSandbox,
-			sandboxLimitedNetworkEgress: settings.sandboxDefaultLimitedNetworkEgress,
-		});
-	}
+function effectiveLimits(
+	organizationId: string,
+	stored: OrganizationLimits | null,
+	settings: SettingsSnapshot
+): EffectiveOrganizationLimits {
+	return {
+		organizationId,
+		maxCpuPerSandbox: stored?.maxCpuPerSandbox ?? settings.maxCpuPerSandbox,
+		maxMemoryPerSandbox:
+			stored?.maxMemoryPerSandbox ?? settings.maxMemoryPerSandbox,
+		maxDiskPerSandbox: stored?.maxDiskPerSandbox ?? settings.maxDiskPerSandbox,
+		sandboxLimitedNetworkEgress:
+			stored?.sandboxLimitedNetworkEgress ??
+			settings.sandboxDefaultLimitedNetworkEgress,
+		storageCapGib: stored?.storageCapGib ?? null,
+		archiveAfterStoppedDays: stored?.archiveAfterStoppedDays ?? null,
+		authenticatedRateLimit: stored?.authenticatedRateLimit ?? null,
+		sandboxCreateRateLimit: stored?.sandboxCreateRateLimit ?? null,
+		sandboxLifecycleRateLimit: stored?.sandboxLifecycleRateLimit ?? null,
+		authenticatedRateLimitTtlSeconds:
+			stored?.authenticatedRateLimitTtlSeconds ?? null,
+		sandboxCreateRateLimitTtlSeconds:
+			stored?.sandboxCreateRateLimitTtlSeconds ?? null,
+		sandboxLifecycleRateLimitTtlSeconds:
+			stored?.sandboxLifecycleRateLimitTtlSeconds ?? null,
+	};
 }

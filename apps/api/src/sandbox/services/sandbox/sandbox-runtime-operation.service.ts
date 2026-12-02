@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	BadRequestException,
 	Injectable,
@@ -33,8 +34,10 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import {
+	assertExplicitUnblockPolicy,
 	assertOrganizationEgressBandwidth,
 	networkSettingsUpdate,
 } from '../../utils/runtime/sandbox-network-settings.util';
@@ -51,6 +54,7 @@ type ResizedResources = Pick<Sandbox, 'cpu' | 'mem' | 'disk'>;
 @Injectable()
 export class SandboxRuntimeOperationService {
 	constructor(
+		private readonly entityManager: EntityManager,
 		private readonly sandboxService: SandboxService,
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly organizationLimitsService: OrganizationLimitsService,
@@ -130,35 +134,36 @@ export class SandboxRuntimeOperationService {
 		resizeDto: ResizeSandboxDto,
 		organizationId: string
 	): Promise<Sandbox> {
-		let pendingDiskIncrement: number | undefined;
-
 		const sandbox = await this.sandboxService.findOneByIdOrName(
 			sandboxIdOrName,
 			organizationId
 		);
 
-		try {
-			const resources = resizedResources(sandbox, resizeDto);
-			pendingDiskIncrement = await this.reserveResize(sandbox, resources);
+		const resources = resizedResources(sandbox, resizeDto);
+		const quotaRequest = await this.resizeQuotaRequest(sandbox, resources);
 
-			if (!sandbox.machineId || sandbox.runtimeLifecycle === null) {
-				throw new BadRequestException(
-					apiError(
-						SandboxErrorCode.NOT_PLACED,
-						'The sandbox is not placed on a machine. Start the sandbox once, then resize it.'
-					)
-				);
-			}
+		if (!sandbox.machineId || sandbox.runtimeLifecycle === null) {
+			throw new BadRequestException(
+				apiError(
+					SandboxErrorCode.NOT_PLACED,
+					'The sandbox is not placed on a machine. Start the sandbox once, then resize it.'
+				)
+			);
+		}
 
-			const spec = await this.runtimeSpecs.patchedSpec(sandbox, (current) => {
-				current.resources = sandboxResources({
-					cpu: resources.cpu,
-					mem: resources.mem,
-					disk: resources.disk,
-					gpu: sandbox.gpu,
-				});
+		const spec = await this.runtimeSpecs.patchedSpec(sandbox, (current) => {
+			current.resources = sandboxResources({
+				cpu: resources.cpu,
+				mem: resources.mem,
+				disk: resources.disk,
+				gpu: sandbox.gpu,
 			});
-			return await this.sandboxRepository.updateWhere(sandbox.id, {
+		});
+		return this.entityManager.transactional(async (manager) => {
+			if (quotaRequest) {
+				await this.quota.validateOrganizationQuotas(manager, quotaRequest);
+			}
+			return this.sandboxRepository.updateWhere(sandbox.id, {
 				updateData: { state: SandboxState.RESIZING },
 				whereCondition: {
 					pending: false,
@@ -167,22 +172,13 @@ export class SandboxRuntimeOperationService {
 				},
 				runtimeIntent: { lifecycle: SandboxLifecycle.STOPPED, spec },
 			});
-		} catch (error) {
-			await this.quota.rollbackPendingUsage(
-				organizationId,
-				sandbox.sandboxClass,
-				undefined,
-				undefined,
-				pendingDiskIncrement
-			);
-			throw error;
-		}
+		});
 	}
 
-	private async reserveResize(
+	private async resizeQuotaRequest(
 		sandbox: Sandbox,
 		resources: ResizedResources
-	): Promise<number | undefined> {
+	): Promise<SandboxQuotaRequest | null> {
 		await this.organizations.assertActive(sandbox.organizationId);
 		const organizationLimits = await this.organizationLimitsService.get(
 			sandbox.organizationId
@@ -211,19 +207,17 @@ export class SandboxRuntimeOperationService {
 
 		const diskDelta = resources.disk - sandbox.disk;
 		if (diskDelta === 0) {
-			return undefined;
+			return null;
 		}
-		const { pendingDiskIncremented } =
-			await this.quota.validateOrganizationQuotas({
-				organizationLimits,
-				sandboxClass: sandbox.sandboxClass,
-				usage: { ...STOPPED_RESIZE_QUOTA_DELTA, disk: diskDelta },
-				ephemeral: isEphemeral(sandbox),
-				ownMachinesOnly,
-				quota,
-				gpuEnabled: sandbox.gpu > 0,
-			});
-		return pendingDiskIncremented ? diskDelta : undefined;
+		return {
+			organizationLimits,
+			sandboxClass: sandbox.sandboxClass,
+			usage: { ...STOPPED_RESIZE_QUOTA_DELTA, disk: diskDelta },
+			ephemeral: isEphemeral(sandbox),
+			ownMachinesOnly,
+			quota,
+			gpuEnabled: sandbox.gpu > 0,
+		};
 	}
 
 	async updateNetworkSettings(
@@ -265,6 +259,12 @@ export class SandboxRuntimeOperationService {
 				)
 			);
 		}
+		assertExplicitUnblockPolicy(
+			sandbox.networkBlockAll,
+			networkBlockAll,
+			networkAllowList,
+			domainAllowList
+		);
 
 		const updateData = networkSettingsUpdate(
 			networkBlockAll,

@@ -10,7 +10,7 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MAX_BATCH_SIZE } from '@snapflow/contracts';
-import { type Address, isAddressEqual } from 'viem';
+import type { Address } from 'viem';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
@@ -31,10 +31,15 @@ import type { ClaimBatchCall } from '../../../types/operator-transaction.types';
 import {
 	contractRevertReason,
 	isChainUnreachable,
+	isDefinitiveRevert,
 } from '../../../utils/chain-error.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { EscrowWriterService } from '../escrow/escrow-writer.service';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
+
+function claimRoomKey(customer: Address, host: Address): string {
+	return `${customer}:${host}`.toLowerCase();
+}
 
 @Injectable()
 export class DeadlineClaimService {
@@ -97,18 +102,15 @@ export class DeadlineClaimService {
 		cutoff: Date
 	): Promise<HostSettlementItem[]> {
 		const items = await settlementClaims(manager, due);
-		const rooms = new Map<Address, ClaimRoom>();
+		const rooms = new Map<string, ClaimRoom>();
 		const claimable: HostSettlementItem[] = [];
 		let limited = 0;
 		for (const [index, claim] of due.entries()) {
-			const item = items[index];
-			if (isAddressEqual(item.signer, item.voucher.customer)) {
-				claimable.push(claim);
-				continue;
-			}
-			const host = item.voucher.host;
-			const room = rooms.get(host) ?? (await this.chain.claimRoom(host));
-			rooms.set(host, room);
+			const { customer, host } = items[index].voucher;
+			const key = claimRoomKey(customer, host);
+			const room =
+				rooms.get(key) ?? (await this.chain.claimRoom(customer, host));
+			rooms.set(key, room);
 			if (room.room === 0n) {
 				limited += 1;
 				continue;
@@ -121,7 +123,7 @@ export class DeadlineClaimService {
 
 	private async alertLimited(
 		limited: number,
-		rooms: ReadonlyMap<Address, ClaimRoom>,
+		rooms: ReadonlyMap<string, ClaimRoom>,
 		cutoff: Date
 	): Promise<void> {
 		if (limited === 0) return;
@@ -132,7 +134,7 @@ export class DeadlineClaimService {
 		if ([...rooms.values()].some(({ globalRoom }) => globalRoom === 0n)) {
 			await this.alerts.raise(
 				SettlementAlertKind.CLAIM_LIMIT_SATURATED,
-				"The escrow's global hourly claim limit is used up; delegated claims to every host wait for the next hour. Look for a customer filling it and block them, or raise the limit from the admin Safe"
+				"The escrow's global hourly claim limit is used up; claims to every host wait for the next hour. Look for a customer filling it and block them, or raise the limit from the admin Safe"
 			);
 		}
 	}
@@ -147,7 +149,7 @@ export class DeadlineClaimService {
 		try {
 			simulated = await this.writer.claimBatch(items);
 		} catch (error) {
-			if (isChainUnreachable(error)) throw error;
+			if (!isDefinitiveRevert(error)) throw error;
 			await this.alerts.raise(
 				SettlementAlertKind.DEADLINE_CLAIM_FAILED,
 				`Claiming ${batch.length} host channels whose deadline comes before ${cutoff.toISOString()} failed; retrying on the next run: ${contractRevertReason(error)}`

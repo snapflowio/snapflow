@@ -10,9 +10,10 @@
 import type { EscrowAccount, VoucherDelegation } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import {
-	type AutomaticPaymentsGrant,
+	delegatedSignerMutationOptions,
 	escrowDepositMutationOptions,
-	type FundingDepositStep,
+	FundingDepositStep,
+	type SignerAuthorizationChange,
 } from '#lib/api/settlement/escrow-writes.ts';
 import { automaticPaymentsAuthorizable } from '#lib/features/billing/lib/billing-overview.ts';
 import {
@@ -53,7 +54,18 @@ export class EscrowDeposit {
 	turnOnAutomaticPayments = $state(true);
 	step = $state<FundingDepositStep | null>(null);
 
+	#authorizationRequest = $state<SignerAuthorizationChange | null>(null);
+
 	readonly mutation = createMutation(() => escrowDepositMutationOptions());
+	readonly authorization = createMutation(() =>
+		delegatedSignerMutationOptions()
+	);
+	readonly pending = $derived(
+		this.mutation.isPending || this.authorization.isPending
+	);
+	readonly automaticPaymentsFailed = $derived(
+		this.authorization.isError && this.#authorizationRequest !== null
+	);
 	readonly room = $derived(
 		this.#account ? BigInt(this.#account.depositRoomMicroUsd) : null
 	);
@@ -84,7 +96,7 @@ export class EscrowDeposit {
 		this.#source.payer !== null &&
 			this.amount !== null &&
 			this.error === null &&
-			!this.mutation.isPending
+			!this.pending
 	);
 	readonly availableAfter = $derived(
 		BigInt(this.#account?.availableMicroUsd ?? '0') + (this.amount ?? 0n)
@@ -95,16 +107,17 @@ export class EscrowDeposit {
 			BigInt(this.#account?.burnMicroUsdPerHour ?? '0')
 		)
 	);
-	readonly receipt = $derived(this.mutation.data ?? null);
+	readonly submission = $derived(this.mutation.data ?? null);
 	readonly progress: DepositProgress | null = $derived.by(() => {
-		if (this.mutation.isPending) return DepositProgress.Signing;
-		const receipt = this.receipt;
-		if (!receipt) return null;
-		if (this.#inputs.observed(receipt.transactionHash)) {
+		if (this.pending) return DepositProgress.Signing;
+		const submission = this.submission;
+		if (!submission) return null;
+		if (this.#inputs.observed(submission.transactionHash)) {
 			return DepositProgress.Confirming;
 		}
 		const indexed = this.#account?.indexedThroughBlock ?? null;
-		return indexed !== null && BigInt(indexed) >= receipt.blockNumber
+		const block = submission.receipt?.blockNumber;
+		return indexed !== null && block !== undefined && BigInt(indexed) >= block
 			? DepositProgress.Added
 			: DepositProgress.Sent;
 	});
@@ -113,7 +126,7 @@ export class EscrowDeposit {
 		this.#inputs = inputs;
 	}
 
-	#automaticPayments(): AutomaticPaymentsGrant | null {
+	#automaticPayments(): SignerAuthorizationChange | null {
 		const delegation = this.#delegation;
 		if (!(this.withAutomaticPayments && delegation)) return null;
 		const scope = new SignerScopeDraft(
@@ -123,34 +136,56 @@ export class EscrowDeposit {
 		if (!scope) {
 			throw new Error('The suggested automatic payment scope is invalid');
 		}
-		return { funder: this.#source.funder, scope, batched: this.batched };
+		return { funder: this.#source.funder, scope };
 	}
 
 	reset = (): void => {
-		if (this.mutation.isPending) return;
+		if (this.pending) return;
 		this.amount = null;
 		this.step = null;
+		this.#authorizationRequest = null;
 		this.mutation.reset();
+		this.authorization.reset();
 	};
 
 	submit = (): void => {
 		const customer = this.#source.account;
 		if (!(this.ready && this.amount !== null && customer)) return;
+		const automaticPayments = this.#automaticPayments();
+		const batched = automaticPayments !== null && this.batched;
+		this.#authorizationRequest = batched ? null : automaticPayments;
 		this.mutation.mutate(
 			{
 				funder: this.#source.payerFunder,
 				customer,
 				amount: this.amount,
-				automaticPayments: this.#automaticPayments(),
+				batchedSignerScope: batched ? automaticPayments.scope : null,
 				onStep: (step) => {
 					this.step = step;
 				},
+				onDeposited: this.authorizeAutomaticPayments,
 			},
 			{
-				onSettled: () => {
+				onError: () => {
 					this.step = null;
+				},
+				onSuccess: () => {
+					if (this.step !== FundingDepositStep.AutomaticPayments) {
+						this.step = null;
+					}
 				},
 			}
 		);
+	};
+
+	authorizeAutomaticPayments = (): void => {
+		const request = this.#authorizationRequest;
+		if (!request || this.authorization.isPending) return;
+		this.step = FundingDepositStep.AutomaticPayments;
+		this.authorization.mutate(request, {
+			onSettled: () => {
+				this.step = null;
+			},
+		});
 	};
 }

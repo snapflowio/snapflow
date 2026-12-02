@@ -17,6 +17,8 @@ import type { KeysOfType } from '#lib/utils/type-utils.ts';
 
 const TIER_BASED_CPU = 'Follows the quota tier';
 const PLATFORM_DEFAULT = 'Platform default';
+const REQUESTS_PER_WINDOW = 'per window';
+const SECONDS = 's';
 
 export const ORGANIZATION_LIMIT_FIELDS: readonly QuantityField<
 	KeysOfType<UpdateOrganizationLimits, number>
@@ -31,6 +33,45 @@ export const ORGANIZATION_STORAGE_FIELDS = [
 		name: 'storageCapGib',
 		label: 'Snapflow storage cap',
 		unit: 'GiB',
+		placeholder: PLATFORM_DEFAULT,
+	},
+] as const satisfies readonly QuantityField<keyof UpdateOrganizationLimits>[];
+
+export const ORGANIZATION_RATE_LIMIT_FIELDS = [
+	{
+		name: 'authenticatedRateLimit',
+		label: 'API requests',
+		unit: REQUESTS_PER_WINDOW,
+		placeholder: PLATFORM_DEFAULT,
+	},
+	{
+		name: 'authenticatedRateLimitTtlSeconds',
+		label: 'API request window',
+		unit: SECONDS,
+		placeholder: PLATFORM_DEFAULT,
+	},
+	{
+		name: 'sandboxCreateRateLimit',
+		label: 'Sandbox creations',
+		unit: REQUESTS_PER_WINDOW,
+		placeholder: PLATFORM_DEFAULT,
+	},
+	{
+		name: 'sandboxCreateRateLimitTtlSeconds',
+		label: 'Sandbox creation window',
+		unit: SECONDS,
+		placeholder: PLATFORM_DEFAULT,
+	},
+	{
+		name: 'sandboxLifecycleRateLimit',
+		label: 'Lifecycle actions',
+		unit: REQUESTS_PER_WINDOW,
+		placeholder: PLATFORM_DEFAULT,
+	},
+	{
+		name: 'sandboxLifecycleRateLimitTtlSeconds',
+		label: 'Lifecycle action window',
+		unit: SECONDS,
 		placeholder: PLATFORM_DEFAULT,
 	},
 ] as const satisfies readonly QuantityField<keyof UpdateOrganizationLimits>[];
@@ -58,17 +99,14 @@ export const QUOTA_LIMIT_FIELDS = [
 		label: 'Disk per persistent sandbox',
 		unit: 'GiB',
 	},
+	{ name: 'maxCpuPerGpuSandbox', label: 'CPU per GPU sandbox', unit: 'vCPUs' },
+	{
+		name: 'maxMemoryPerGpuSandbox',
+		label: 'Memory per GPU sandbox',
+		unit: 'GiB',
+	},
+	{ name: 'maxDiskPerGpuSandbox', label: 'Disk per GPU sandbox', unit: 'GiB' },
 ] as const satisfies readonly QuantityField<keyof OrganizationQuotaValues>[];
-
-const PER_SANDBOX_LIMIT_FIELDS = QUOTA_LIMIT_FIELDS.filter(
-	(field) => field.name !== 'totalCpuQuota'
-);
-
-const NO_LIMIT = 'no limit';
-
-function limitLabel(value: number | null, unit: string): string {
-	return value === null ? NO_LIMIT : `${value} ${unit}`;
-}
 
 export function quotaSummary(quota: OrganizationQuota): string {
 	const cpu =
@@ -76,10 +114,4 @@ export function quotaSummary(quota: OrganizationQuota): string {
 			? TIER_BASED_CPU.toLowerCase()
 			: `${quota.totalCpuQuota} vCPUs`;
 	return `${cpu} · ${quota.totalMemoryQuota} GiB memory · ${quota.totalDiskQuota} GiB disk · ${quota.totalGpuQuota} GPUs`;
-}
-
-export function quotaLimitSummary(quota: OrganizationQuota): string {
-	return PER_SANDBOX_LIMIT_FIELDS.map(
-		(field) => `${field.label}: ${limitLabel(quota[field.name], field.unit)}`
-	).join(' · ');
 }

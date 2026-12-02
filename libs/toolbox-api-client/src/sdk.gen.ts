@@ -273,7 +273,7 @@ export const startComputerUse = <ThrowOnError extends boolean = true>(options?: 
 /**
  * Get computer use status
  *
- * Get the current status of the computer use system
+ * Get the status of the computer use system; while the plugin is not ready it reports loading, unavailable or error instead of failing
  */
 export const getComputerUseSystemStatus = <ThrowOnError extends boolean = true>(options?: Options<GetComputerUseSystemStatusData, ThrowOnError>): RequestResult<GetComputerUseSystemStatusResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetComputerUseSystemStatusResponses, unknown, ThrowOnError>({ url: '/computeruse/status', ...options });
 
@@ -491,7 +491,7 @@ export const commitChanges = <ThrowOnError extends boolean = true>(options: Opti
 /**
  * Get commit history
  *
- * Get the commit history of the Git repository
+ * Get one page of the commit history reachable from HEAD, newest first. A page shorter than the limit is the last one.
  */
 export const getCommitHistory = <ThrowOnError extends boolean = true>(options: Options<GetCommitHistoryData, ThrowOnError>): RequestResult<GetCommitHistoryResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetCommitHistoryResponses, unknown, ThrowOnError>({ url: '/git/history', ...options });
 
@@ -617,14 +617,14 @@ export const workspaceSymbols = <ThrowOnError extends boolean = true>(options: O
 /**
  * Get active ports
  *
- * Get a list of all currently active ports
+ * List the TCP ports something listens on inside the sandbox, read when the request arrives
  */
 export const getPorts = <ThrowOnError extends boolean = true>(options?: Options<GetPortsData, ThrowOnError>): RequestResult<GetPortsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPortsResponses, unknown, ThrowOnError>({ url: '/port', ...options });
 
 /**
  * Check if port is in use
  *
- * Check if a specific port is currently in use
+ * Check whether something listens on a TCP port inside the sandbox
  */
 export const isPortInUse = <ThrowOnError extends boolean = true>(options: Options<IsPortInUseData, ThrowOnError>): RequestResult<IsPortInUseResponses, unknown, ThrowOnError> => (options.client ?? client).get<IsPortInUseResponses, unknown, ThrowOnError>({ url: '/port/{port}/in-use', ...options });
 

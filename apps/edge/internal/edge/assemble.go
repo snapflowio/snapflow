@@ -66,7 +66,7 @@ func (assembled *assembly) registerComponents() {
 	assembled.components.register("Edge control session", assembled.session)
 	assembled.components.register("TLS bundle sync", assembled.tlsSync)
 	assembled.components.register("coordinator", assembled.coordinator)
-	assembled.components.register("usage meter", assembled.meter)
+	assembled.components.registerStopsLast("usage meter", assembled.meter)
 	assembled.components.register("UDP socket metrics", assembled.udp.Sockets())
 	assembled.components.register("HTTP ingress", assembled.http)
 	assembled.components.register("TCP and UDP ingress", assembled.ports)

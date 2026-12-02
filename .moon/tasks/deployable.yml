@@ -14,10 +14,6 @@ tasks:
     description: "Builds and pushes the build-<sha>-<timestamp> image of a main commit that Flux pins on main"
     command: "bash"
     args: ["deploy/scripts/image.sh", "publish"]
-    deps:
-      - "~:typecheck"
-      - "~:lint"
-      - "deploy:validate"
     options:
       cache: false
       runFromWorkspaceRoot: true

@@ -11,9 +11,6 @@ import { QueryOrder } from '@mikro-orm/core';
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../../common/utils/concurrency/tracked-jobs.util';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
@@ -21,6 +18,7 @@ import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.
 import { SettingsService } from '../../../../settings/services/settings.service';
 import { VOUCHER_ISSUER } from '../../../constants/payment-channel.constants';
 import { PaymentChannel } from '../../../entities/payment-channel.entity';
+import { ChainClockService } from '../../../services/escrow/chain-clock.service';
 import {
 	VoucherIssuanceService,
 	type VoucherSettings,
@@ -28,25 +26,22 @@ import {
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 
 @Injectable()
-export class VoucherIssuerService extends TrackedJobs {
-	protected readonly logger = new Logger(VoucherIssuerService.name);
+export class VoucherIssuerService {
+	private readonly logger = new Logger(VoucherIssuerService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly config: TypedConfigService,
 		private readonly settings: SettingsService,
 		private readonly locks: RedisLockProvider,
-		private readonly issuance: VoucherIssuanceService
-	) {
-		super();
-	}
+		private readonly issuance: VoucherIssuanceService,
+		private readonly chainClock: ChainClockService
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
-	@LogExecution(VOUCHER_ISSUER.JOB)
 	@CreateRequestContext()
 	async issueDueVouchers(): Promise<void> {
 		await this.locks.runExclusive(
@@ -77,10 +72,19 @@ export class VoucherIssuerService extends TrackedJobs {
 		settings: VoucherSettings
 	): Promise<void> {
 		try {
+			const chainClock = {
+				now: await this.chainClock.now(),
+				reachedSeconds: await this.chainClock.reachedSeconds(),
+			};
 			await this.entityManager
 				.fork()
 				.transactional((manager) =>
-					this.issuance.evaluate(manager, paymentChannelId, settings)
+					this.issuance.evaluate(
+						manager,
+						paymentChannelId,
+						settings,
+						chainClock
+					)
 				);
 		} catch (error) {
 			this.logger.error(

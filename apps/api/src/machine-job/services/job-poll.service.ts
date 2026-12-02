@@ -10,13 +10,11 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { apiError } from '../../common/utils/error/api-error.util';
-import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import { MACHINE_JOB_WAKE_TOPIC } from '../../machine/constants/machine-job-wake.constants';
-import { JOB_POLL_DEFAULT_LIMIT } from '../constants/job-execution.constants';
 import type { JobDto } from '../dto/job.dto';
 import { MachineJobApiErrorCode } from '../enums/machine-job-api-error-code.enum';
-import { JobLeaseService } from './job-lease.service';
+import { type ClaimedJobs, JobLeaseService } from './job-lease.service';
 
 const SHUTDOWN_MESSAGE =
 	'Job polling is paused while Snapflow restarts. Poll again in a few seconds.';
@@ -31,34 +29,49 @@ export class JobPollService {
 	async pollJobs(
 		machineId: string,
 		machineSessionId: string,
-		limit = JOB_POLL_DEFAULT_LIMIT,
-		timeoutSeconds = CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS,
-		abortSignal?: AbortSignal
+		limit: number,
+		timeoutSeconds: number,
+		abortSignal: AbortSignal
 	): Promise<JobDto[]> {
 		this.assertAvailable();
-		if (abortSignal?.aborted) return [];
+		if (abortSignal.aborted) return [];
 		const wakeVersion = this.wakes.capture(MACHINE_JOB_WAKE_TOPIC, machineId);
 		const claimed = await this.jobLeaseService.claimPendingJobs(
 			machineId,
 			machineSessionId,
 			limit
 		);
-		if (claimed.length > 0) return claimed;
+		if (claimed.jobs.length > 0) {
+			return this.deliverable(machineSessionId, claimed, abortSignal);
+		}
 		await this.wakes.waitForChange(
 			MACHINE_JOB_WAKE_TOPIC,
 			machineId,
 			wakeVersion,
-			Math.min(timeoutSeconds, CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS) *
-				MILLISECONDS_PER_SECOND,
+			timeoutSeconds * MILLISECONDS_PER_SECOND,
 			abortSignal
 		);
-		if (abortSignal?.aborted) return [];
+		if (abortSignal.aborted) return [];
 		this.assertAvailable();
-		return this.jobLeaseService.claimPendingJobs(
-			machineId,
+		return this.deliverable(
 			machineSessionId,
-			limit
+			await this.jobLeaseService.claimPendingJobs(
+				machineId,
+				machineSessionId,
+				limit
+			),
+			abortSignal
 		);
+	}
+
+	private async deliverable(
+		machineSessionId: string,
+		claimed: ClaimedJobs,
+		abortSignal: AbortSignal
+	): Promise<JobDto[]> {
+		if (!abortSignal.aborted) return claimed.jobs;
+		await this.jobLeaseService.returnUndelivered(machineSessionId, claimed);
+		return [];
 	}
 
 	private assertAvailable(): void {

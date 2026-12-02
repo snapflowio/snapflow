@@ -8,6 +8,7 @@ go:
   - ".golangci.yml"
   - "images/erofs-utils/**"
   - ".devcontainer/scripts/build-erofs-utils.sh"
+  - ".devcontainer/scripts/build-e2fsprogs.sh"
   - "apps/guest/tools/**"
 
 typescript:

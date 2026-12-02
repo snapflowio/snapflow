@@ -78,7 +78,7 @@ export class BillingReceiptController {
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
-			'The month has not ended (code billing_receipt_month_open) or the organization has no billing details (code billing_profile_required)',
+			'The month has not ended (code billing_receipt_month_open), its charges and payments are still settling (code billing_receipt_month_settling), or the organization has no billing details (code billing_profile_required)',
 	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	issueBillingReceipt(

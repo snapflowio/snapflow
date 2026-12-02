@@ -11,6 +11,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import { recordOperationDuration } from '../../../infra/logging/utils/operation-observability.util';
+import { TRUSTED_SNAPSHOT_BUILDER_IMAGES } from '../../../machine/constants/machine-snapshot.constants';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineSnapshotTarget } from '../../../machine/entities/machine-snapshot-target.entity';
 import { MachineSnapshotTargetReason } from '../../../machine/enums/machine-snapshot-target-reason.enum';
@@ -96,7 +97,9 @@ export class SnapshotPrewarmService {
 		const wanted = new Map<string, SnapshotTemplatePreparation | null>();
 		if (!PREWARM_MACHINE_STATES.includes(machine.state)) return wanted;
 		const builderImage = machine.runtimeCapabilities?.builderImage;
-		if (builderImage) wanted.set(builderImage, null);
+		if (builderImage && TRUSTED_SNAPSHOT_BUILDER_IMAGES.has(builderImage)) {
+			wanted.set(builderImage, null);
+		}
 		const defaultSnapshot = await this.defaultSnapshot(machine);
 		if (defaultSnapshot?.ref) {
 			wanted.set(

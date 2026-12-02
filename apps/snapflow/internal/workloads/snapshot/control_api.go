@@ -9,7 +9,6 @@ package snapshot
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
@@ -25,19 +24,8 @@ const (
 	reportInventoryOperation  = "report snapshot inventory"
 )
 
-type generatedControlPlane struct {
-	client *control.Client
-}
-
-func NewControlPlane(client *control.Client) (ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("snapshot control-plane client is required")
-	}
-	return &generatedControlPlane{client: client}, nil
-}
-
-func (api *generatedControlPlane) RegistryCredentials(ctx context.Context, registryID string) (*machinev1alpha1.Registry, error) {
-	response, err := api.client.GetMachineSnapshotRegistryCredentialsWithResponse(ctx, registryID)
+func registryCredentials(ctx context.Context, client *control.Client, registryID string) (*machinev1alpha1.Registry, error) {
+	response, err := client.GetMachineSnapshotRegistryCredentialsWithResponse(ctx, registryID)
 	delivered, err := apierror.Decode(
 		fetchCredentialsOperation, response, err,
 		(*apiclient.GetMachineSnapshotRegistryCredentialsResult).GetJSON200,
@@ -55,12 +43,12 @@ func (api *generatedControlPlane) RegistryCredentials(ctx context.Context, regis
 	return credentials.GetRegistry(), nil
 }
 
-func (api *generatedControlPlane) ReportInventory(ctx context.Context, inventory *machinev1alpha1.MachineSnapshotInventory) error {
+func reportInventory(ctx context.Context, client *control.Client, inventory *machinev1alpha1.MachineSnapshotInventory) error {
 	encoded, err := protojson.Marshal(inventory)
 	if err != nil {
 		return fmt.Errorf("encode snapshot inventory: %w", err)
 	}
-	response, err := api.client.ReportMachineSnapshotInventoryWithResponse(
+	response, err := client.ReportMachineSnapshotInventoryWithResponse(
 		ctx,
 		apiclient.MachineSnapshotInventoryReportDto{Inventory: string(encoded)},
 	)

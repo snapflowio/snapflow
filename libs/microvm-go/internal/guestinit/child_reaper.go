@@ -120,6 +120,9 @@ func (children *childReaper) wait(command *exec.Cmd) (int, error) {
 	if errors.As(err, &exitError) {
 		return normalizedExitCode(exitError.Sys()), nil
 	}
+	if errors.Is(err, exec.ErrWaitDelay) && command.ProcessState != nil {
+		return normalizedExitCode(command.ProcessState.Sys()), nil
+	}
 	if status, exists := children.claim(pid, registration.registeredAt); exists {
 		return normalizedExitCode(status), nil
 	}

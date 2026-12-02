@@ -13,10 +13,15 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ReactElement } from 'react';
 import { render, toPlainText } from 'react-email';
 import type { CreateEmailResponse } from 'resend';
+import {
+	scopedAbortSignal,
+	withScopedAbortSignal,
+} from '../../../common/utils/concurrency/abort-scope.util';
 import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { measureEmailSend } from '../../metrics/utils/email-metrics.util';
 import {
 	ABUSE_REPORT_FOOTER,
+	ALREADY_SENT_RESEND_ERROR,
 	EMAIL_CATEGORY,
 	EMAIL_DELIVERY,
 	EMAIL_DELIVERY_POLICY,
@@ -155,7 +160,7 @@ export class EmailService {
 			category: EMAIL_CATEGORY.PRICE_INCREASE,
 			to: input.recipient,
 			subject: `A price change for ${input.sandboxName} on ${EMAIL_PRODUCT_NAME}`,
-			idempotencyKey: `${EMAIL_CATEGORY.PRICE_INCREASE}/${digest(input.placementPriceId, input.recipient)}`,
+			idempotencyKey: `${EMAIL_CATEGORY.PRICE_INCREASE}/${digest(input.placementPriceId, String(input.effectiveAt.getTime()), input.recipient)}`,
 			template: (brand) =>
 				PriceIncreaseEmail({
 					brand,
@@ -227,7 +232,8 @@ export class EmailService {
 		if (!this.delivery) {
 			throw new EmailDeliveryError(email.category, 'RESEND_API_KEY is not set');
 		}
-		const { emails, from, replyTo, brand } = this.delivery;
+		const { emails, from, replyTo, brand, requestTimeoutMilliseconds } =
+			this.delivery;
 		const html = await render(email.template(brand));
 		const payload = {
 			from,
@@ -246,6 +252,9 @@ export class EmailService {
 		for (let attempt = 1; ; attempt += 1) {
 			const response = await emails.send(payload, {
 				idempotencyKey: email.idempotencyKey,
+				signal: withScopedAbortSignal(
+					AbortSignal.timeout(requestTimeoutMilliseconds)
+				),
 			});
 			if (response.error === null) {
 				this.logger.log(
@@ -254,6 +263,12 @@ export class EmailService {
 				return;
 			}
 			const { error } = response;
+			if (error.name === ALREADY_SENT_RESEND_ERROR) {
+				this.logger.log(
+					`Resend already sent ${email.category} email under this key; skipping the changed copy`
+				);
+				return;
+			}
 			const retry =
 				isRetryable(error) && attempt < EMAIL_DELIVERY_POLICY.maxAttempts;
 			this.logger.warn(
@@ -266,7 +281,9 @@ export class EmailService {
 				fullJitterBackoffMilliseconds(
 					attempt - 1,
 					EMAIL_DELIVERY_POLICY.backoff
-				)
+				),
+				undefined,
+				{ signal: scopedAbortSignal() }
 			);
 		}
 	}

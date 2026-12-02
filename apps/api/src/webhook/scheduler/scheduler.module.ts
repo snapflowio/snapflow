@@ -9,16 +9,11 @@
 
 import { Module } from '@nestjs/common';
 import { WebhookModule } from '../webhook.module';
-import { WebhookDisabledNoticeJob } from './jobs/webhook-disabled-notice.job';
 import { WebhookDispatchJob } from './jobs/webhook-dispatch.job';
 import { WebhookRetentionJob } from './jobs/webhook-retention.job';
 
 @Module({
 	imports: [WebhookModule],
-	providers: [
-		WebhookDispatchJob,
-		WebhookDisabledNoticeJob,
-		WebhookRetentionJob,
-	],
+	providers: [WebhookDispatchJob, WebhookRetentionJob],
 })
 export class WebhookSchedulerModule {}

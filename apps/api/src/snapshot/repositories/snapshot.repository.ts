@@ -22,7 +22,6 @@ import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotCreatedEvent } from '../events/snapshot-created.event';
 import { SnapshotRemovedEvent } from '../events/snapshot-removed.event';
 import { SnapshotStateUpdatedEvent } from '../events/snapshot-state-updated.event';
-import { SnapshotConflictException } from '../exceptions/snapshot-conflict.exception';
 import { SnapshotNotFoundException } from '../exceptions/snapshot-not-found.exception';
 
 @Injectable()
@@ -67,44 +66,30 @@ export class SnapshotRepository {
 
 	async update(
 		id: string,
-		params: { updateData: Partial<Snapshot>; entity?: Snapshot }
+		{ updateData }: { updateData: Partial<Snapshot> }
 	): Promise<Snapshot> {
-		const { updateData, entity } = params;
-
-		const candidate =
-			entity ?? (await this.entityManager.findOne(Snapshot, { id }));
-		if (!candidate) {
-			throw new SnapshotNotFoundException(id);
-		}
-
-		const previousSnapshot = { ...candidate };
-		const snapshot = await this.entityManager.transactional(
+		const { snapshot, previousState } = await this.entityManager.transactional(
 			async (manager) => {
 				const current = await manager.findOne(
 					Snapshot,
 					{ id },
 					{ lockMode: LockMode.PESSIMISTIC_WRITE }
 				);
-				if (!current) throw new SnapshotConflictException();
-				const previousState = current.state;
+				if (!current) throw new SnapshotNotFoundException(id);
+				const lockedState = current.state;
 				Object.assign(current, updateData);
 				current.updatedAt = new Date();
 				const publication = snapshotStateWebhook(current, {
-					state: previousState,
+					state: lockedState,
 				});
 				if (publication) await publishWebhook(manager, publication);
-				return current;
+				return { snapshot: current, previousState: lockedState };
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
 
-		await this.emitUpdateEvents(snapshot, previousSnapshot);
+		this.emitUpdateEvents(snapshot, previousState);
 
-		return snapshot;
-	}
-
-	async removeAndFlush(snapshot: Snapshot): Promise<Snapshot> {
-		await this.removeManyAndFlush([snapshot]);
 		return snapshot;
 	}
 
@@ -130,16 +115,16 @@ export class SnapshotRepository {
 		}
 	}
 
-	private async emitUpdateEvents(
+	private emitUpdateEvents(
 		updatedSnapshot: Snapshot,
-		previousSnapshot: Pick<Snapshot, 'state'>
-	): Promise<void> {
-		if (previousSnapshot.state !== updatedSnapshot.state) {
+		previousState: Snapshot['state']
+	): void {
+		if (previousState !== updatedSnapshot.state) {
 			this.committedEvents.publish(
 				SnapshotEvents.STATE_UPDATED,
 				new SnapshotStateUpdatedEvent(
 					updatedSnapshot,
-					previousSnapshot.state,
+					previousState,
 					updatedSnapshot.state
 				)
 			);

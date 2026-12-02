@@ -56,13 +56,3 @@ tasks:
       - "@group(references)"
     options:
       envFile: ".env"
-
-  lint:
-    command: "biome"
-    args: ["ci", ".", "--error-on-warnings"]
-
-  format:
-    command: "biome"
-    args: ["check", ".", "--write"]
-    options:
-      cache: false

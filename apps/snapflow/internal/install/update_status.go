@@ -8,13 +8,20 @@
 package install
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
+	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
-const maximumFailureRunes = 2048
+const (
+	maximumFailureRunes    = 2048
+	abandonedUpdateFailure = "the update process ended before it finished"
+)
 
 type UpdatePhase string
 
@@ -82,6 +89,54 @@ func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
 		Candidate: attempt.Candidate, Active: current.Active, Previous: current.Previous,
 		LastFailure: attempt.LastFailure, UpdatedAt: attempt.UpdatedAt,
 	}, nil
+}
+
+func ReconcileAbandonedUpdate(profile config.Profile) (bool, error) {
+	if profile.Name != config.Production {
+		return false, nil
+	}
+	if pending, err := updateInProgress(profile); err != nil || !pending {
+		return false, err
+	}
+	return withoutRunningUpdate(profile, func() error {
+		if pending, err := updateInProgress(profile); err != nil || !pending {
+			return err
+		}
+		return RecordUpdate(profile, UpdatePhaseFailed, nil, abandonedUpdateFailure)
+	})
+}
+
+func UnlessUpdating(profile config.Profile, action func() error) error {
+	_, err := withoutRunningUpdate(profile, action)
+	return err
+}
+
+func withoutRunningUpdate(profile config.Profile, action func() error) (updating bool, resultErr error) {
+	client, err := releaseClient(profile)
+	if err != nil {
+		return false, err
+	}
+	lock, err := client.LockDownloads(updates.ProductRuntime)
+	if errors.Is(err, processlock.ErrHeld) {
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	defer func() {
+		if closeErr := lock.Close(); closeErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("release the Snapflow download lock: %w", closeErr))
+		}
+	}()
+	return false, action()
+}
+
+func updateInProgress(profile config.Profile) (bool, error) {
+	status, err := InspectUpdateStatus(profile)
+	if err != nil {
+		return false, err
+	}
+	return status.Phase == UpdatePhaseStaged || status.Phase == UpdatePhaseDraining, nil
 }
 
 func truncateFailure(failure string) string {

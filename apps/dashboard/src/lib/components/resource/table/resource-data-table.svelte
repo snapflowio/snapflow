@@ -44,7 +44,6 @@ interface ResourceDataTableProps<TData extends RowData> {
 	isLoading?: boolean;
 	isFetching?: boolean;
 	errorMessage?: string;
-	errorAction?: Snippet;
 	emptyMessage?: string;
 	emptyIcon?: IconComponent;
 	empty?: Snippet;
@@ -54,7 +53,6 @@ interface ResourceDataTableProps<TData extends RowData> {
 	selection?: ResourceTableSelection<TData>;
 	bulkActions?: readonly ResourceBulkAction[];
 	onDeleteSelection?: (ids: string[]) => void;
-	onPartialFailure?: (failedIds: string[]) => void;
 	hasMore?: boolean;
 	loadingMore?: boolean;
 	onLoadMore?: () => void;
@@ -103,7 +101,6 @@ let {
 	isLoading = false,
 	isFetching = false,
 	errorMessage,
-	errorAction,
 	emptyMessage,
 	emptyIcon,
 	empty,
@@ -113,7 +110,6 @@ let {
 	selection,
 	bulkActions = [],
 	onDeleteSelection,
-	onPartialFailure,
 	hasMore = false,
 	loadingMore = false,
 	onLoadMore,
@@ -228,7 +224,11 @@ function handleKeydown(event: KeyboardEvent): void {
 		{/if}
 
 		{#if hasMore && onLoadMore && data.length > 0}
-			<LoadMoreSentinel loading={loadingMore} {onLoadMore} />
+			<LoadMoreSentinel
+				loading={loadingMore}
+				loadedCount={data.length}
+				{onLoadMore}
+			/>
 		{/if}
 
 		{#if !isLoading && data.length === 0}
@@ -238,7 +238,6 @@ function handleKeydown(event: KeyboardEvent): void {
 				<ResourceTableEmptyState
 					{emptyMessage}
 					{emptyIcon}
-					{errorAction}
 					{errorMessage}
 					{onRetry}
 				/>
@@ -255,9 +254,6 @@ function handleKeydown(event: KeyboardEvent): void {
 		selectedIds={selection?.selectedRowIds ?? []}
 		actions={bulkActions}
 		onClear={() => tableState.clearSelection()}
-		onPartialFailure={(failedIds) => {
-			selection?.onChange(failedIds);
-			onPartialFailure?.(failedIds);
-		}}
+		onPartialFailure={(failedIds) => selection?.onChange(failedIds)}
 	/>
 {/if}

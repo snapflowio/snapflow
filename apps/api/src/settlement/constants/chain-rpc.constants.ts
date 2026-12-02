@@ -26,3 +26,12 @@ export const CHAIN_RPC_READ_METHODS = [
 ] as const;
 
 export type ChainRpcReadMethod = (typeof CHAIN_RPC_READ_METHODS)[number];
+
+export const CHAIN_RPC_HEAVY_METHODS: ReadonlySet<string> = new Set([
+	'eth_call',
+	'eth_estimateGas',
+] satisfies ChainRpcReadMethod[]);
+
+export const CHAIN_RPC_MAXIMUM_PARAMS = 4;
+
+export const CHAIN_RPC_PLATFORM_TRACKER = 'platform';

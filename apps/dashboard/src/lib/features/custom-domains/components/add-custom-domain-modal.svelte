@@ -10,6 +10,7 @@
 <script lang="ts">
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import { addCustomDomainMutationOptions } from '#lib/api/sandboxes/custom-domains.ts';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
 import {
@@ -36,7 +37,10 @@ interface AddCustomDomainModalProps {
 let { open = $bindable(false), sandboxId }: AddCustomDomainModalProps =
 	$props();
 
-const add = createMutation(() => addCustomDomainMutationOptions(sandboxId));
+const domainCreation = new IdempotentSubmission();
+const add = createMutation(() =>
+	addCustomDomainMutationOptions(sandboxId, domainCreation)
+);
 const form = createAppForm(() => ({
 	defaultValues: { port: '', hostname: '' },
 	validationLogic: revalidateLogic(),

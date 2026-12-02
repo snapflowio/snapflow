@@ -9,28 +9,34 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import {
+	type HostEarnings,
 	MAX_RELAY_FEE,
 	type PayoutPin,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
-import { type Address, BaseError, type Hex, type PublicClient } from 'viem';
+import type { Address, Hex, PublicClient } from 'viem';
+import { maxBigInt, minBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
 	HOST_SETTLEMENT_FAILURE,
 	HOST_SETTLEMENT_GAS,
 } from '../../constants/host-settlement.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
+import type { EscrowClaimItem } from '../../types/escrow.types';
 import {
 	callRevertReason,
-	isChainUnreachable,
+	contractRevertReason,
+	isDefinitiveRevert,
 } from '../../utils/chain-error.util';
-import { maxBigInt, minBigInt } from '../../utils/escrow/escrow-amount.util';
+import { hostShareBetween } from '../../utils/payouts/payout-due.util';
 import { claimBatchGasFloor } from '../../utils/settlements/claim-batch-gas.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
 
 export interface ClaimRoom {
 	globalRoom: bigint;
 	hostRoom: bigint;
+	customerRoom: bigint;
 	room: bigint;
 }
 
@@ -38,12 +44,17 @@ export type SettlementSimulation =
 	| { gas: bigint; requiredFee: bigint; failure: null }
 	| { gas: null; requiredFee: null; failure: string };
 
+export type ClaimBatchSimulation =
+	| { paid: bigint; hostShare: bigint; failure: null }
+	| { paid: null; hostShare: null; failure: string };
+
 @Injectable()
 export class HostSettlementChainService {
 	constructor(
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
 		private readonly config: TypedConfigService,
-		private readonly quotes: RelayFeeQuoteService
+		private readonly quotes: RelayFeeQuoteService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	withdrawalNonce(host: Address): Promise<bigint> {
@@ -70,13 +81,57 @@ export class HostSettlementChainService {
 		});
 	}
 
-	async claimRoom(host: Address): Promise<ClaimRoom> {
-		const [globalRoom, hostRoom] = await this.client.readContract({
+	async claimRoom(customer: Address, host: Address): Promise<ClaimRoom> {
+		const [globalRoom, hostRoom, customerRoom] = await this.client.readContract(
+			{
+				...this.contract,
+				functionName: 'claimRoomOf',
+				args: [customer, host],
+			}
+		);
+		return {
+			globalRoom,
+			hostRoom,
+			customerRoom,
+			room: minBigInt(globalRoom, minBigInt(hostRoom, customerRoom)),
+		};
+	}
+
+	hostEarnings(host: Address): Promise<HostEarnings> {
+		return this.client.readContract({
 			...this.contract,
-			functionName: 'claimRoomOf',
+			functionName: 'hostEarningsOf',
 			args: [host],
 		});
-		return { globalRoom, hostRoom, room: minBigInt(globalRoom, hostRoom) };
+	}
+
+	async simulateClaimBatch(
+		items: readonly EscrowClaimItem[]
+	): Promise<ClaimBatchSimulation> {
+		try {
+			const { result } = await this.client.simulateContract({
+				...this.contract,
+				account: this.config.get('settlement.relayerAddress'),
+				functionName: 'claimBatch',
+				args: [items],
+			});
+			return {
+				paid: result,
+				hostShare: hostShareBetween(
+					0n,
+					result,
+					this.escrowTerms.platformMarkupBps
+				),
+				failure: null,
+			};
+		} catch (error) {
+			if (!isDefinitiveRevert(error)) throw error;
+			return {
+				paid: null,
+				hostShare: null,
+				failure: contractRevertReason(error),
+			};
+		}
 	}
 
 	private get contract() {
@@ -93,9 +148,7 @@ export class HostSettlementChainService {
 		try {
 			estimate = await this.client.estimateGas({ account, to, data });
 		} catch (error) {
-			if (!(error instanceof BaseError) || isChainUnreachable(error)) {
-				throw error;
-			}
+			if (!isDefinitiveRevert(error)) throw error;
 			return {
 				gas: null,
 				requiredFee: null,

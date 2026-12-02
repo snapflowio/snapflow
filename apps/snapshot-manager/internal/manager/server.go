@@ -9,35 +9,21 @@ package manager
 
 import (
 	"context"
-	"sync"
+	"log/slog"
 )
 
 type Server struct {
 	components componentSet
-	mu         sync.Mutex
-	started    bool
 }
 
-func New(config Config, opts ...Option) (*Server, error) {
-	if err := config.Validate(); err != nil {
-		return nil, err
-	}
-	components, err := assemble(config, newOptions(opts))
+func New(config Config, logger *slog.Logger, version string) (*Server, error) {
+	components, err := assemble(config, logger, version)
 	if err != nil {
 		return nil, err
 	}
-	return &Server{
-		components: components,
-	}, nil
+	return &Server{components: components}, nil
 }
 
 func (server *Server) Run(ctx context.Context) error {
-	server.mu.Lock()
-	if server.started {
-		server.mu.Unlock()
-		return ErrAlreadyStarted
-	}
-	server.started = true
-	server.mu.Unlock()
 	return supervise(ctx, server.components)
 }

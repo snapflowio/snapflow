@@ -25,6 +25,7 @@ export const SETTLEMENT_ALERT = {
 } as const;
 
 export const SettlementAlertKind = {
+	BILLING_EVIDENCE_HELD: 'billing-evidence-held',
 	CHAIN_IDENTITY_MISMATCH: 'chain-identity-mismatch',
 	CHAIN_UNREACHABLE: 'chain-unreachable',
 	CLAIM_LIMIT_SATURATED: 'claim-limit-saturated',

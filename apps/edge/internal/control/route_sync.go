@@ -10,6 +10,7 @@ package control
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/snapflowio/tunnel-go/reconnect"
@@ -63,7 +64,7 @@ func (coordinator *Coordinator) refreshRoutes(ctx context.Context) error {
 	if applyErr != nil {
 		coordinator.routes.RecordRefreshFailure()
 		coordinator.routeAvailability.Failure(routeApplicationOperation, applyErr)
-		return nil
+		return fmt.Errorf("apply route table: %w", applyErr)
 	}
 	coordinator.routeAvailability.Success(routeApplicationOperation)
 	coordinator.requestHeartbeat()

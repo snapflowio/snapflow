@@ -8,7 +8,6 @@
  */
 
 import type { BaseAuthContext } from '../../common/types/base-auth-context.types';
-import { isHealthCheckAuthContext } from '../../common/types/health-check-auth-context.types';
 import { isMachineAuthContext } from '../../common/types/machine-auth-context.types';
 import {
 	AUTH_CREDENTIAL_TYPES,
@@ -48,13 +47,6 @@ export function auditActorFromContext(context: BaseAuthContext): AuditActor {
 			actorId: context.machineId,
 			actorDisplayName: context.machine.name,
 			credentialType: AUDIT_CREDENTIAL_TYPE.MACHINE_DPOP,
-		};
-	}
-	if (isHealthCheckAuthContext(context)) {
-		return {
-			actorType: AUDIT_ACTOR_TYPE.HEALTH_CHECK,
-			actorId: AUDIT_ACTOR_TYPE.HEALTH_CHECK,
-			credentialType: AUDIT_CREDENTIAL_TYPE.HEALTH_KEY,
 		};
 	}
 	return {

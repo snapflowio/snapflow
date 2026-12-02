@@ -72,14 +72,19 @@ export class MachineSettlementController {
 	@HttpCode(HttpStatus.ACCEPTED)
 	@ApiOperation({
 		summary:
-			"Submit the host key's EIP-712 HostWithdrawal with the channels to claim; Snapflow's relayer sends claimBatchAndWithdraw and is repaid the relay fee",
+			"Submit the host key's EIP-712 HostWithdrawal with the channels to claim; Snapflow's relayer sends claimBatchAndWithdraw and is repaid the relay fee from the earnings past the withdrawal delay, or only claimBatch at its own gas when the relay fee is 0",
 		operationId: 'settleMachineChannels',
 	})
 	@ApiResponse({ status: HttpStatus.ACCEPTED, type: HostSettlementDto })
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
-			"No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight",
+			"No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, claims the escrow would pay nothing for, a stale nonce or a settlement still in flight",
+	})
+	@ApiResponse({
+		status: HttpStatus.TOO_MANY_REQUESTS,
+		description:
+			'The host key already handed the relayer a settlement without a relay fee in this claim hour',
 	})
 	@ApiResponse({
 		status: HttpStatus.UNPROCESSABLE_ENTITY,

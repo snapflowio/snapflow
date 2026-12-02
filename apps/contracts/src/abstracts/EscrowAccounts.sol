@@ -17,6 +17,8 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
 
     DepositCaps private _depositCaps;
 
+    uint256 private _freeHeld;
+
     function depositFor(address customer, uint256 amount) external nonReentrant {
         _deposit(customer, amount);
     }
@@ -37,9 +39,11 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         Account storage account = _accounts[msg.sender];
         uint128 pending = account.pending;
         if (pending == 0) revert NoWithdrawalPending(msg.sender);
+        _requireTotalDepositRoom(pending);
         account.pending = 0;
         account.unlockAt = 0;
         account.free += pending;
+        _freeHeld += pending;
         emit WithdrawalCancelled(msg.sender, pending);
     }
 
@@ -83,9 +87,11 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         uint128 free = account.free;
         if (amount <= free) {
             account.free = free - amount;
+            _freeHeld -= amount;
             return;
         }
         account.free = 0;
+        _freeHeld -= free;
         account.pending -= amount - free;
     }
 
@@ -96,11 +102,14 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
     function _takeAccountBalance(address account) internal override returns (uint256 amount) {
         Account storage balances = _accounts[account];
         amount = uint256(balances.free) + balances.pending;
+        // forge-lint: disable-next-line(missing-events-arithmetic)
+        _freeHeld -= balances.free;
         delete _accounts[account];
     }
 
     function _creditReleased(address account, uint256 amount) internal override {
         _accounts[account].free += SafeCast.toUint128(amount);
+        _freeHeld += amount;
     }
 
     function _debitFree(address account, uint256 amount) private {
@@ -109,6 +118,7 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         if (amount > available) revert InsufficientFreeBalance(account, amount, available);
         // forge-lint: disable-next-line(unsafe-typecast)
         _accounts[account].free = available - uint128(amount);
+        _freeHeld -= amount;
     }
 
     function _deposit(address customer, uint256 amount) private {
@@ -123,11 +133,11 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         _requireNotBlocked(customer);
         _requireNotBlocked(payer);
         _requireNotBlocked(msg.sender);
-        uint256 totalRoom = _totalDepositRoom();
-        if (amount > totalRoom) revert TotalDepositCapExceeded(amount, totalRoom);
+        _requireTotalDepositRoom(amount);
         uint256 accountRoom = _accountDepositRoom(customer);
         if (amount > accountRoom) revert AccountDepositCapExceeded(customer, amount, accountRoom);
         _accounts[customer].free += SafeCast.toUint128(amount);
+        _freeHeld += amount;
         emit Deposited(customer, payer, amount);
     }
 
@@ -137,8 +147,13 @@ abstract contract EscrowAccounts is EscrowCompliance, EscrowPause {
         emit DepositCapsSet(caps.total, caps.perAccount);
     }
 
+    function _requireTotalDepositRoom(uint256 amount) private view {
+        uint256 totalRoom = _totalDepositRoom();
+        if (amount > totalRoom) revert TotalDepositCapExceeded(amount, totalRoom);
+    }
+
     function _totalDepositRoom() private view returns (uint256) {
-        return _room(_depositCaps.total, totalHeld());
+        return _room(_depositCaps.total, _freeHeld);
     }
 
     function _accountDepositRoom(address customer) private view returns (uint256) {

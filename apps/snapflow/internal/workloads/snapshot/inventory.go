@@ -36,9 +36,7 @@ func (store *Store) reportInventory(ctx context.Context) error {
 	if err != nil || !ready {
 		return err
 	}
-	requestContext, cancel := context.WithTimeout(ctx, store.requestTimeout)
-	defer cancel()
-	return store.control.ReportInventory(requestContext, inventory)
+	return reportInventory(ctx, store.client, inventory)
 }
 
 func (store *Store) Inventory() (*machinev1alpha1.MachineSnapshotInventory, bool, error) {

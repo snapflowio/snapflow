@@ -130,7 +130,7 @@ is reproduced in [GNU General Public License version 2](#gnu-general-public-lice
   `7d135aa2550326a5acf20f53c518aea5a8900015ce50700044e40f818c31dd80`)
 - License: MIT; the bundled liberofs is GPL-2.0-or-later OR MIT, used here
   under MIT
-- File: `mkfs.erofs`
+- File: `mkfs.erofs`, embedded in `initrd`
 
 `mkfs.erofs` is built statically from the source archive above by
 `images/erofs-utils/Dockerfile` on Alpine Linux 3.22 and links musl libc
@@ -304,6 +304,25 @@ USE OF THIS SOFTWARE, EVEN IF NOT ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 ```
 
+It runs only inside short-lived utility microVMs, where it builds root
+filesystems.
+
+## e2fsprogs 1.47.4 (e2fsck, resize2fs, tune2fs)
+
+- Upstream: https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.4/
+  (source archive `e2fsprogs-1.47.4.tar.gz`, SHA-256
+  `da274408bebbfd13a5a2fc3cfc66e3ffff17c48534673aa67f88d49b99123b96`)
+- License: GPL-2.0 for the programs; libext2fs, libe2p and libblkid are
+  LGPL-2.0; libuuid is BSD-3-Clause; libcom_err is MIT-style
+- Files: `e2fsck`, `resize2fs` and `tune2fs`, embedded in `initrd`
+
+The programs are built statically from the source archive above by
+`images/erofs-utils/Dockerfile` on Alpine Linux 3.24 and link musl libc
+(MIT). They run only inside short-lived utility microVMs that check, grow and
+journal guest filesystems. The source archive above is the corresponding
+source. The GPL-2.0 text is reproduced in
+[GNU General Public License version 2](#gnu-general-public-license-version-2).
+
 ## Go modules
 
 The `snapflow` program and the
@@ -313,6 +332,22 @@ version; modules under the Apache License 2.0 refer to the text in
 [Apache License 2.0](#apache-license-20) and reproduce their NOTICE file when
 they have one. Source for every module is available from
 https://proxy.golang.org at the listed version.
+
+### buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
+
+License: Apache-2.0 (see [Apache License 2.0](#apache-license-20)).
+
+### buf.build/go/protovalidate v1.4.1
+
+License: Apache-2.0 (see [Apache License 2.0](#apache-license-20)).
+
+### cel.dev/cel-go v0.33.2
+
+License: Apache-2.0 (see [Apache License 2.0](#apache-license-20)).
+
+### cel.dev/expr v0.25.3
+
+License: Apache-2.0 (see [Apache License 2.0](#apache-license-20)).
 
 ### filippo.io/edwards25519 v1.2.0
 
@@ -344,6 +379,39 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### github.com/antlr4-go/antlr/v4 v4.13.1
+
+```text
+Copyright (c) 2012-2023 The ANTLR Project. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+3. Neither name of copyright holders nor the names of its contributors
+may be used to endorse or promote products derived from this software
+without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ### github.com/apapsch/go-jsonmerge/v2 v2.0.0
@@ -4000,6 +4068,38 @@ limitations under the License.
 ```
 
 ### golang.org/x/crypto v0.59.0
+
+```text
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+### golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4
 
 ```text
 Copyright 2009 The Go Authors.

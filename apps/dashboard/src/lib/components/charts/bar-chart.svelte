@@ -12,7 +12,6 @@ const BAR_TOKEN = 'var(--chart-primary)';
 const HIGHLIGHT_TOKEN = 'var(--chart-highlight)';
 const AXIS_TOKEN = 'var(--text-subtle)';
 const GRID_TOKEN = 'var(--chart-axis)';
-const PALETTE_KEYS = ['bar', 'highlight', 'axis', 'grid'] as const;
 </script>
 
 <script lang="ts">
@@ -22,7 +21,7 @@ import {
 	type BarChartPoint,
 	buildBarChartOption,
 } from './bar-chart-option.ts';
-import { resolveChartPalette } from './chart-config.ts';
+import { readCssColor } from './chart-config.ts';
 import ChartGhostGrid from './chart-ghost-grid.svelte';
 import { CHART_HEIGHT_PX } from './chart-layout.ts';
 import EChart from './echart.svelte';
@@ -34,6 +33,7 @@ interface BarChartProps {
 	label: string;
 	xFormat?: (label: string, index: number) => string;
 	yFormat?: (value: number) => string;
+	valueFormat?: (value: number) => string;
 	onHover?: (point: BarChartPoint | null, index: number | null) => void;
 	class?: ClassValue;
 }
@@ -45,6 +45,7 @@ let {
 	label,
 	xFormat,
 	yFormat,
+	valueFormat = yFormat ?? String,
 	onHover,
 	class: className,
 }: BarChartProps = $props();
@@ -56,6 +57,7 @@ const option = $derived(
 	palette &&
 		buildBarChartOption({
 			data,
+			label,
 			palette,
 			highlightIndex,
 			hoverIndex,
@@ -64,22 +66,12 @@ const option = $derived(
 		})
 );
 
-function resolvePalette(node: HTMLDivElement): void {
-	const resolved = resolveChartPalette(
-		node,
-		{
-			bar: { label: 'bar', color: BAR_TOKEN },
-			highlight: { label: 'highlight', color: HIGHLIGHT_TOKEN },
-			axis: { label: 'axis', color: AXIS_TOKEN },
-			grid: { label: 'grid', color: GRID_TOKEN },
-		},
-		PALETTE_KEYS
-	);
+function resolvePalette(node: HTMLElement): void {
 	palette = {
-		bar: resolved.series.get('bar') ?? '',
-		highlight: resolved.series.get('highlight') ?? '',
-		axis: resolved.series.get('axis') ?? '',
-		grid: resolved.series.get('grid') ?? '',
+		bar: readCssColor(node, BAR_TOKEN),
+		highlight: readCssColor(node, HIGHLIGHT_TOKEN),
+		axis: readCssColor(node, AXIS_TOKEN),
+		grid: readCssColor(node, GRID_TOKEN),
 	};
 }
 
@@ -89,16 +81,28 @@ function handleHover(index: number | null): void {
 }
 </script>
 
-<div
+<figure
 	{@attach resolvePalette}
-	role="img"
 	aria-label={label}
-	class={['relative w-full', className]}
+	class={['relative m-0 w-full', className]}
 	style:height={`${CHART_HEIGHT_PX}px`}
 >
 	{#if loading}
 		<ChartGhostGrid />
 	{:else if option}
 		<EChart {option} onHoverIndex={handleHover} class="h-full w-full" />
+		<table class="sr-only">
+			<caption>
+				{label}
+			</caption>
+			<tbody>
+				{#each data as point, index (point.label)}
+					<tr>
+						<th scope="row">{xFormat?.(point.label, index) ?? point.label}</th>
+						<td>{valueFormat(point.value)}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
 	{/if}
-</div>
+</figure>

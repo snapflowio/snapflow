@@ -44,6 +44,7 @@ export class AbuseAppealController {
 	constructor(private readonly appeals: AbuseAppealService) {}
 
 	@Get(':caseId/appeal')
+	@RequiredOrganizationPermissions({ sandboxes: ['read'] })
 	@ApiOperation({
 		summary:
 			"What happened to one of your organization's sandboxes and whether the decision can be appealed",

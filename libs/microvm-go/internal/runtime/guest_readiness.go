@@ -19,8 +19,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -32,23 +32,23 @@ func (b *Backend) waitForGuestReady(ctx context.Context, metadata state.Instance
 		return fmt.Errorf("create instance readiness client: %w", err)
 	}
 	defer client.Close()
-	return b.waitForGuestReadyWithClient(ctx, metadata, client)
+	return b.waitForGuestReadyWithClient(ctx, metadata, b.runningProcess(ctx, metadata), client)
 }
 
-func (b *Backend) waitForGuestReadyWithClient(ctx context.Context, metadata state.InstanceMetadata, client *guestcontrol.Client) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationGuestHandshake, func() error {
-		return b.waitForGuestReadyPhase(ctx, metadata, client)
-	})
-}
-
-func (b *Backend) waitForGuestReadyPhase(ctx context.Context, metadata state.InstanceMetadata, client *guestcontrol.Client) error {
+func (b *Backend) waitForGuestReadyWithClient(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	process hypervisor.Process,
+	client *guestcontrol.Client,
+) error {
 	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
 
-	if err := retryGuestOperation(
+	if err := retryWhileRunning(
 		readinessCtx,
+		process,
 		func() error { return client.Ready(readinessCtx) },
-		retryEveryError,
+		retryableGuestError,
 	); err != nil {
 		return fmt.Errorf("wait for instance guest readiness: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
 	}
@@ -60,15 +60,6 @@ func (b *Backend) waitForGuestReadyPhase(ctx context.Context, metadata state.Ins
 		session.InstanceID != metadata.Identity.InstanceID ||
 		session.GenerationID != metadata.GenerationID {
 		return fmt.Errorf("negotiated guest identity does not match runtime metadata")
-	}
-	observedAt := time.Now().UTC()
-	metadata.GuestProtocolVersion = session.ProtocolVersion
-	metadata.GuestBuildDigest = session.BuildDigest
-	metadata.GuestBootID = session.BootID
-	metadata.GuestKeyID = session.GuestKeyID
-	metadata.GuestObservedAt = &observedAt
-	if err := state.WriteInstanceMetadata(b.paths, metadata); err != nil {
-		return fmt.Errorf("persist negotiated guest identity: %w", err)
 	}
 	return nil
 }

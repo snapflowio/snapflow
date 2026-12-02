@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { sql } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -14,7 +15,6 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { tenantScopedRelationKey } from '../../infra/database/utils/composite-relation-key.util';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import type { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
@@ -25,6 +25,7 @@ import {
 import { SandboxSecretBinding } from '../entities/sandbox-secret-binding.entity';
 import { SecretDeliveryEvent } from '../entities/secret-delivery-event.entity';
 import { SecretVersion } from '../entities/secret-version.entity';
+import { sandboxIdsWithSecrets } from '../queries/secret-binding.query';
 import { SecretVersionCipherService } from './secret-version-cipher.service';
 
 interface SandboxSecretDelivery {
@@ -37,9 +38,6 @@ interface SandboxSecretDelivery {
 	specGeneration: number;
 }
 
-const SANDBOXES_WITH_SECRETS_SQL =
-	'select distinct "sandboxId" from "sandbox_secret_binding" where "sandboxId" = any(array[?]::varchar[])';
-
 type SandboxSecretDeliveryResult =
 	| { delivered: true; environment: Record<string, string> }
 	| { delivered: false };
@@ -48,16 +46,11 @@ type SandboxSecretDeliveryResult =
 export class MachineSandboxSecretDeliveryService {
 	constructor(private readonly cipher: SecretVersionCipherService) {}
 
-	async sandboxesWithSecrets(
+	sandboxesWithSecrets(
 		manager: EntityManager,
 		sandboxIds: readonly string[]
 	): Promise<ReadonlySet<string>> {
-		if (sandboxIds.length === 0) return new Set();
-		const rows = await manager.execute<{ sandboxId: string }[]>(
-			SANDBOXES_WITH_SECRETS_SQL,
-			[sandboxIds]
-		);
-		return new Set(rows.map(({ sandboxId }) => sandboxId));
+		return sandboxIdsWithSecrets(manager, sandboxIds);
 	}
 
 	async deliverEnvironment(
@@ -128,7 +121,7 @@ export class MachineSandboxSecretDeliveryService {
 			.createQueryBuilder(SecretDeliveryEvent)
 			.insert(
 				bindings.map((binding) => ({
-					id: v4(),
+					id: randomUUID(),
 					organizationId: delivery.sandbox.organizationId,
 					secretVersionId: binding.secretVersionId,
 					sandboxId: delivery.sandbox.id,

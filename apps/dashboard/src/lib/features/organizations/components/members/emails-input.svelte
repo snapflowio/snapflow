@@ -19,6 +19,7 @@ interface EmailTag {
 const TRIGGER_KEYS = new Set(['Enter', ',', ' ']);
 const PASTE_SEPARATORS = /[\s,;]+/;
 const emailSchema = z.email();
+const INVALID_EMAIL_MESSAGE = 'Invalid email format';
 
 function normalizeEmail(value: string): string {
 	return value.trim().toLowerCase();
@@ -55,6 +56,7 @@ let {
 let tags = $state<EmailTag[]>([]);
 let draft = $state('');
 let inputRef = $state<HTMLInputElement | null>(null);
+let lastRejection = $state('');
 
 watch.pre(
 	() => value,
@@ -84,13 +86,12 @@ function addValues(rawValues: readonly string[]): void {
 		const email = normalizeEmail(raw);
 		if (!email || seen.has(email)) continue;
 		seen.add(email);
-		if (!emailSchema.safeParse(email).success) {
-			next.push({ value: email, valid: false, error: 'Invalid email format' });
-			continue;
-		}
-		const reason = validate?.(email);
+		const reason = emailSchema.safeParse(email).success
+			? validate?.(email)
+			: INVALID_EMAIL_MESSAGE;
 		if (reason) {
 			next.push({ value: email, valid: false, error: reason });
+			lastRejection = `${email}: ${reason}`;
 			continue;
 		}
 		next.push({ value: email, valid: true });
@@ -239,8 +240,8 @@ function handlePaste(event: ClipboardEvent): void {
 				aria-label="Add email"
 				{disabled}
 				class="relative flex shrink-0 items-center opacity-80 transition-opacity before:absolute before:-inset-2.5 before:content-[''] hover-hover:opacity-100 focus:outline-hidden"
-				onmousedown={(event) => {
-					event.preventDefault();
+				onmousedown={(event) => event.preventDefault()}
+				onclick={() => {
 					commitDraft();
 					inputRef?.focus();
 				}}
@@ -250,3 +251,4 @@ function handlePaste(event: ClipboardEvent): void {
 		{/if}
 	</div>
 </label>
+<span class="sr-only" aria-live="polite">{lastRejection}</span>

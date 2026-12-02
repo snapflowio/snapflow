@@ -12,7 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -22,10 +21,7 @@ import (
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-const (
-	cleanupTimeout    = 15 * time.Second
-	initialGeneration = 1
-)
+const initialGeneration = 1
 
 type Runtime interface {
 	runtime.Sandboxes
@@ -81,9 +77,6 @@ func Run(ctx context.Context, cfg Config, spec *machinev1alpha1.SandboxSpec, bod
 }
 
 func newInstance(cfg Config, spec *machinev1alpha1.SandboxSpec) (*instance, error) {
-	if cfg.Runtime == nil || cfg.LocalRuntimes == nil || cfg.Converger == nil {
-		return nil, errors.New("the canary microVM needs a runtime, local runtimes and a converger")
-	}
 	specDigest, err := workload.ProtoJSONDigest(spec)
 	if err != nil {
 		return nil, fmt.Errorf("digest canary microVM spec: %w", err)
@@ -116,9 +109,7 @@ func (canary *instance) cleanup(ctx context.Context, sandboxRuntime Runtime) err
 	if destroyed {
 		return nil
 	}
-	cleanupContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
-	defer cancel()
-	if err := sandboxRuntime.Destroy(cleanupContext, canary.desired.GetSandboxId()); err != nil {
+	if err := sandboxRuntime.Destroy(context.WithoutCancel(ctx), canary.desired.GetSandboxId()); err != nil {
 		return fmt.Errorf("destroy canary microVM: %w", err)
 	}
 	return nil

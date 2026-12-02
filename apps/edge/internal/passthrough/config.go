@@ -10,24 +10,26 @@ package passthrough
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/tunnel-go/protocol"
 )
 
 const (
-	hostListSeparator = ","
-	maxOriginHosts    = 32
+	hostListSeparator  = ","
+	maxOriginHosts     = 32
+	DefaultIdleTimeout = 10 * time.Minute
 )
 
 var hostnamePattern = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$`)
 
 type Config struct {
-	Site  string
-	Hosts []string
+	Site        string
+	Hosts       []string
+	IdleTimeout time.Duration
 }
 
 func (config Config) Enabled() bool {
@@ -55,6 +57,9 @@ func (config Config) Validate() error {
 	if err := protocol.ValidateOriginSite(config.Site); err != nil {
 		return err
 	}
+	if config.IdleTimeout <= 0 {
+		return errors.New("the origin passthrough idle timeout must be positive")
+	}
 	if len(config.Hosts) == 0 || len(config.Hosts) > maxOriginHosts {
 		return fmt.Errorf("an origin site needs 1-%d origin hosts", maxOriginHosts)
 	}
@@ -64,24 +69,4 @@ func (config Config) Validate() error {
 		}
 	}
 	return nil
-}
-
-type options struct {
-	logger *slog.Logger
-}
-
-type Option func(*options)
-
-func WithLogger(logger *slog.Logger) Option {
-	return func(configured *options) {
-		configured.logger = logger
-	}
-}
-
-func newOptions(opts []Option) options {
-	configured := options{logger: slog.Default()}
-	for _, apply := range opts {
-		apply(&configured)
-	}
-	return configured
 }

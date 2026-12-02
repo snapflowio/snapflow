@@ -8,11 +8,8 @@
 package microvm
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"net"
-	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -20,19 +17,17 @@ import (
 
 	distributionreference "github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
+	microvmgo "github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
-	microvmvolumes "github.com/snapflowio/microvm-go/volumes"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 )
 
 const (
 	initialLifecycleGeneration     = 1
 	initialSpecificationGeneration = 0
-	toolboxVersionKey              = "version"
 	toolboxReadinessTimeout        = 30 * time.Second
 	profileLabel                   = hypervisor.InstanceProfileLabel
 	sandboxNameLabel               = "snapflow.io/sandbox.name"
@@ -43,53 +38,8 @@ const (
 	pausedRuntimeUsageState        = "paused"
 )
 
-type microvmEngine interface {
-	Create(context.Context, types.CreateRequest) (string, error)
-	AdmitAssignment(context.Context, string, int) error
-	Destroy(context.Context, string) error
-	Start(context.Context, string, types.StartOptions) error
-	StopWithOptions(context.Context, string, types.StopOptions) error
-	Resume(context.Context, string) error
-	Pause(context.Context, string) error
-	Standby(context.Context, string) error
-	Fork(context.Context, string, types.ForkRequest) (string, error)
-	Resize(context.Context, string, types.ResizeRequest) error
-	RuntimeInfo(context.Context, string) (types.RuntimeInfo, error)
-	PrepareTemplate(context.Context, types.CreateRequest) (string, error)
-	RetainTemplates([]string)
-	RuntimeInventory(context.Context) ([]types.RuntimeObservation, error)
-	RuntimeObservation(context.Context, string) (types.RuntimeObservation, bool, error)
-	PreparedImageDigests(context.Context) ([]string, error)
-	PreparedTemplateKeys(context.Context) ([]string, error)
-	ExportInstanceImage(context.Context, string, types.ExportImageRequest) (types.ImageInfo, error)
-	PullImage(context.Context, string, *types.Registry, string) error
-	BuildImage(context.Context, types.BuildRequest) error
-	TagImage(context.Context, string, string) error
-	PushImage(context.Context, string, *types.Registry) error
-	RemoveImage(context.Context, string) error
-	ImageInfo(context.Context, string) (types.ImageInfo, error)
-	InspectImage(context.Context, string, *types.Registry, string) (types.ImageInfo, error)
-	UpdateNetworkSettings(context.Context, string, types.NetworkSettings) error
-	RuntimeUsageSample(context.Context, string) (types.RuntimeUsageSample, error)
-	AbuseSample(context.Context, string) (types.AbuseSample, error)
-	ReleasedConnections() types.ReleasedConnectionBatch
-	SetTrafficPolicy(context.Context, network.TrafficPolicy) error
-	SetPublicAddresses(context.Context, []netip.Addr) error
-	EnsureVolume(context.Context, microvmvolumes.EnsureRequest) (types.Volume, error)
-	DeleteVolume(context.Context, string) error
-	ResizeVolume(context.Context, string, int64) (types.Volume, error)
-	CreateInstanceVolumeBackup(context.Context, string, types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error)
-	RestoreVolumeBackup(context.Context, string, types.RestoreVolumeBackup) error
-	AllocatedResources(context.Context) (types.AllocatedResources, error)
-	SupportResources(context.Context) (types.AllocatedResources, error)
-	Capacity(context.Context) (types.MachineCapacity, error)
-	ImageCount(context.Context) (int, error)
-	GuestServiceTarget(context.Context, string, string) (*types.ProxyTarget, error)
-	DialRuntimePort(context.Context, string, types.RuntimePortTarget) (net.Conn, error)
-}
-
 type RuntimeConfig struct {
-	Engine                  microvmEngine
+	Engine                  *microvmgo.Runtime
 	Preflight               host.PreflightReport
 	GuestReleaseDigest      string
 	PlatformArtifacts       []sandboxruntime.PlatformArtifact
@@ -97,7 +47,6 @@ type RuntimeConfig struct {
 	KernelIdentity          string
 	InitrdIdentity          string
 	GuestPlatforms          []string
-	ToolboxReadinessTimeout time.Duration
 	FirecrackerVersion      string
 	CloudHypervisorVersion  string
 	MachineReleaseVersion   string
@@ -114,7 +63,7 @@ type RuntimeConfig struct {
 var _ sandboxruntime.SandboxRuntime = (*Runtime)(nil)
 
 type Runtime struct {
-	engine                  microvmEngine
+	engine                  *microvmgo.Runtime
 	preflight               host.PreflightReport
 	guestReleaseDigest      string
 	platformArtifacts       []sandboxruntime.PlatformArtifact
@@ -122,7 +71,6 @@ type Runtime struct {
 	kernelIdentity          string
 	initrdIdentity          string
 	guestPlatforms          []string
-	toolboxReadinessTimeout time.Duration
 	firecrackerVersion      string
 	cloudHypervisorVersion  string
 	machineReleaseVersion   string
@@ -178,10 +126,6 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("supported sandbox capabilities: %w", err)
 	}
-	timeout := cfg.ToolboxReadinessTimeout
-	if timeout <= 0 {
-		timeout = toolboxReadinessTimeout
-	}
 
 	return &Runtime{
 		engine:                  cfg.Engine,
@@ -192,7 +136,6 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 		kernelIdentity:          strings.TrimSpace(cfg.KernelIdentity),
 		initrdIdentity:          strings.TrimSpace(cfg.InitrdIdentity),
 		guestPlatforms:          slices.Clone(cfg.GuestPlatforms),
-		toolboxReadinessTimeout: timeout,
 		firecrackerVersion:      strings.TrimSpace(cfg.FirecrackerVersion),
 		cloudHypervisorVersion:  strings.TrimSpace(cfg.CloudHypervisorVersion),
 		machineReleaseVersion:   strings.TrimSpace(cfg.MachineReleaseVersion),

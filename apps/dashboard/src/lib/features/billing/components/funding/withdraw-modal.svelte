@@ -29,13 +29,14 @@ import {
 	WalletTab,
 	walletTabHref,
 } from '#lib/features/billing/lib/billing-wallet.ts';
-import {
-	formatRemaining,
-	formatSeconds,
-} from '#lib/features/billing/lib/escrow-terms.ts';
 import { EscrowWithdrawal } from '#lib/features/billing/state/escrow-withdrawal.svelte.ts';
 import type { FundingSource } from '#lib/features/billing/state/funding-source.svelte.ts';
-import { formatDate, formatDateTime } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDate,
+	formatDateTime,
+	formatDuration,
+} from '#lib/utils/format.ts';
 import { formatUsd } from '#lib/utils/usd.ts';
 import ModalIntro from '../finance/modal-intro.svelte';
 
@@ -56,7 +57,9 @@ const pending = $derived(withdrawal.request.isPending);
 const failure = $derived(
 	withdrawal.request.isError ? userErrorMessage(withdrawal.request.error) : null
 );
-const delay = $derived(formatSeconds(account.windows.withdrawalDelaySeconds));
+const delay = $derived(
+	formatDuration(account.windows.withdrawalDelaySeconds, DurationStyle.Long)
+);
 const blocker = $derived.by(() => {
 	if (account.blockedAt) {
 		return account.blockedUntil
@@ -68,7 +71,7 @@ const blocker = $derived.by(() => {
 		const when =
 			remaining === 0
 				? 'It is ready to complete from Billing.'
-				: `It unlocks in ${formatRemaining(remaining ?? account.windows.withdrawalDelaySeconds)}; cancel or complete it from Billing.`;
+				: `It unlocks in ${formatDuration(remaining ?? account.windows.withdrawalDelaySeconds, DurationStyle.Long)}; cancel or complete it from Billing.`;
 		return `You already asked to withdraw ${formatUsd(account.pendingMicroUsd)}. ${when}`;
 	}
 	if (withdrawal.free === 0n) return NOTHING_TO_WITHDRAW;
@@ -165,7 +168,10 @@ function submit(event: SubmitEvent): void {
 					label="Lasts"
 					value={withdrawal.runwayAfterSeconds === null
 						? 'Nothing running'
-						: formatSeconds(withdrawal.runwayAfterSeconds)}
+						: formatDuration(
+								Number(withdrawal.runwayAfterSeconds),
+								DurationStyle.Long
+							)}
 				/>
 			</ChipModalReviewSection>
 			<p class="text-(--text-muted) text-sm">

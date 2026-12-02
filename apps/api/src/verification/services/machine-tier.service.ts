@@ -11,8 +11,6 @@ import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { addDays, millisecondsBetween } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -72,8 +70,8 @@ interface TierFacts {
 }
 
 @Injectable()
-export class MachineTierService extends TrackedJobs {
-	protected readonly logger = new Logger(MachineTierService.name);
+export class MachineTierService {
+	private readonly logger = new Logger(MachineTierService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -81,25 +79,25 @@ export class MachineTierService extends TrackedJobs {
 		private readonly settings: SettingsService,
 		private readonly payoutReadiness: PayoutReadinessService,
 		private readonly benchmarks: MachineBenchmarkService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async evaluateAll(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			const settings = await this.settings.get();
 			let cursor: string | null = null;
 			for (;;) {
-				const batch: Machine[] = await this.entityManager.find(
-					Machine,
-					cursor ? { id: { $gt: cursor } } : {},
-					{
+				const batch: Pick<Machine, 'id'>[] = await this.entityManager
+					.fork()
+					.find(Machine, cursor ? { id: { $gt: cursor } } : {}, {
+						fields: ['id'],
 						orderBy: { id: 'ASC' },
 						limit: MACHINE_TIER_POLICY.BATCH_SIZE,
-					}
+					});
+				await this.evaluateBatch(
+					batch.map(({ id }) => id),
+					settings
 				);
-				await this.evaluateBatch(batch, settings);
+				this.entityManager.clear();
 				if (batch.length < MACHINE_TIER_POLICY.BATCH_SIZE) return;
 				cursor = batch[batch.length - 1].id;
 			}
@@ -107,15 +105,15 @@ export class MachineTierService extends TrackedJobs {
 	}
 
 	private async evaluateBatch(
-		batch: readonly Machine[],
+		machineIds: readonly string[],
 		settings: SettingsSnapshot
 	): Promise<void> {
-		for (const machine of batch) {
+		for (const machineId of machineIds) {
 			try {
-				await this.reevaluate(machine.id, settings);
+				await this.reevaluate(machineId, settings);
 			} catch (error) {
 				this.logger.error(
-					`Failed to evaluate the tier of machine ${machine.id}`,
+					`Failed to evaluate the tier of machine ${machineId}`,
 					error
 				);
 			}

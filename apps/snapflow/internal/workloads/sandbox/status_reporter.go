@@ -16,6 +16,7 @@ import (
 	"time"
 
 	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -30,14 +31,12 @@ const (
 
 type statusReporter struct {
 	log      *slog.Logger
-	control  ConvergenceAPI
+	client   *control.Client
 	runtime  sandboxruntime.Inventory
 	records  *records
 	activity *activity
 	local    *LocalRuntimes
 	document func() *machinev1alpha1.MachineDesiredState
-	interval time.Duration
-	timeout  time.Duration
 	trigger  chan struct{}
 }
 
@@ -49,7 +48,7 @@ func (reporter *statusReporter) request() {
 }
 
 func (reporter *statusReporter) run(ctx context.Context) {
-	ticker := time.NewTicker(reporter.interval)
+	ticker := time.NewTicker(control.ReportInterval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -82,9 +81,7 @@ func (reporter *statusReporter) report(ctx context.Context) error {
 		return err
 	}
 	for _, report := range reports {
-		requestContext, cancel := context.WithTimeout(ctx, reporter.timeout)
-		result, err := reporter.control.ReportStatus(requestContext, report)
-		cancel()
+		result, err := reportStatus(ctx, reporter.client, report)
 		if err != nil {
 			return err
 		}

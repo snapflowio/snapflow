@@ -7,9 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
-const WEEK_DAYS = 7;
+import {
+	DAYS_PER_WEEK,
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '#lib/utils/format.ts';
+
 const MONTH_DAYS = 30;
 
 export const MINIMUM_DURATION_MINUTES = 1;
@@ -19,7 +22,7 @@ export function durationMinuteOptions(indefiniteLabel: string) {
 		{ label: indefiniteLabel, value: '' },
 		{ label: '1 hour', value: String(MINUTES_PER_HOUR) },
 		{ label: '1 day', value: String(MINUTES_PER_DAY) },
-		{ label: '7 days', value: String(WEEK_DAYS * MINUTES_PER_DAY) },
+		{ label: '7 days', value: String(DAYS_PER_WEEK * MINUTES_PER_DAY) },
 		{ label: '30 days', value: String(MONTH_DAYS * MINUTES_PER_DAY) },
 	];
 }

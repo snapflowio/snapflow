@@ -7,11 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { v4 } from 'uuid';
 import { MACHINE_QUALIFICATION_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { canonicalJson } from '../../../common/utils/canonical-json.util';
 import { addSeconds } from '../../../common/utils/time.util';
@@ -101,7 +100,7 @@ function qualificationJobPayload(
 		schemaVersion: MACHINE_QUALIFICATION_SCHEMA_VERSION,
 		policyVersion: MACHINE_QUALIFICATION_POLICY.VERSION,
 		audience: MACHINE_QUALIFICATION_POLICY.AUDIENCE,
-		challengeId: v4(),
+		challengeId: randomUUID(),
 		machineId: input.machineId,
 		sessionId: input.session.id,
 		sessionGeneration: input.session.generation,

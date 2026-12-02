@@ -13,6 +13,7 @@ import { TypedConfigModule } from '../config/typed-config.module';
 import { DatabaseModule } from './database/database.module';
 import { EmailModule } from './email/email.module';
 import { LoggingModule } from './logging/logging.module';
+import { TelemetryShutdownService } from './metrics/services/telemetry-shutdown.service';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { RedisConnectionModule } from './redis/redis.module';
 
@@ -32,5 +33,6 @@ const EVENT_EMITTER_MAX_LISTENERS = 100;
 		}),
 		EmailModule,
 	],
+	providers: [TelemetryShutdownService],
 })
 export class InfraModule {}

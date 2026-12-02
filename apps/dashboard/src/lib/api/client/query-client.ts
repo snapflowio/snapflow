@@ -12,6 +12,7 @@ import { isTermsAcceptanceRequired } from '#lib/api/account/terms.ts';
 import { isAdminMfaRequired } from '#lib/api/admin/mfa.ts';
 import { resolveMutationMessage } from '#lib/api/client/mutation-meta.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
+import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 
 const QUERY_RETRY_COUNT = 1;
@@ -25,6 +26,7 @@ export function createQueryClient(): QueryClient {
 				refetchOnWindowFocus: true,
 				notifyOnChangeProps: 'all',
 				retry: (failureCount, error) =>
+					(!(error instanceof SnapflowError) || error.retryable) &&
 					!isAdminMfaRequired(error) &&
 					!isTermsAcceptanceRequired(error) &&
 					failureCount < QUERY_RETRY_COUNT,

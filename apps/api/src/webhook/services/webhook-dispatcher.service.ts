@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import {
 	MILLISECONDS_PER_SECOND,
 	SECONDS_PER_DAY,
@@ -20,8 +20,14 @@ import { errorMessage, errorStack } from '../../common/utils/error/error.util';
 import { addSeconds } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
+import { WebhookEndpointDisabledNoticeEvent } from '../../notification/events/webhook-endpoint-disabled-notice.event';
+import {
+	enqueueWebhookEndpointDisabledNotice,
+	noticeKey,
+} from '../../notification/utils/notice-outbox.util';
 import {
 	WEBHOOK_CONTENT_TYPE,
+	WEBHOOK_DISABLED_NOTICE_KEY_PREFIX,
 	WEBHOOK_DISPATCH,
 	WEBHOOK_HEADER,
 	WEBHOOK_LIMITS,
@@ -29,6 +35,7 @@ import {
 	WEBHOOK_RETRY_DELAYS_SECONDS,
 	WEBHOOK_RETRY_JITTER_RATIO,
 	WEBHOOK_SUCCESS_STATUS,
+	WEBHOOK_UNSTORABLE_CHARACTER,
 	WEBHOOK_USER_AGENT,
 } from '../constants/webhook.constants';
 import { WebhookDelivery } from '../entities/webhook-delivery.entity';
@@ -37,54 +44,15 @@ import { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
 import { WebhookMessage } from '../entities/webhook-message.entity';
 import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
 import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
-import { WebhookEndpointDisabledReason } from '../enums/webhook-endpoint-disabled-reason.enum';
+import {
+	claimDueWebhookDeliveries,
+	recordWebhookEndpointFailure,
+	releaseWebhookDeliveryAfterFailure,
+} from '../queries/webhook-dispatch.query';
 import { WebhookHttpClientService } from './webhook-http-client.service';
 import { WebhookSecretService } from './webhook-secret.service';
 
 const ENDPOINT_DISABLED_ERROR = 'The endpoint is disabled';
-
-const CLAIM_SQL = `
-	WITH candidates AS (
-		SELECT id
-		FROM webhook_delivery
-		WHERE status = ?
-		  AND "nextAttemptAt" <= transaction_timestamp()
-		  AND ("lockedUntil" IS NULL OR "lockedUntil" <= transaction_timestamp())
-		ORDER BY "nextAttemptAt" ASC, id ASC
-		FOR UPDATE SKIP LOCKED
-		LIMIT ?
-	)
-	UPDATE webhook_delivery AS delivery
-	SET "lockId" = ?,
-		"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
-		"updatedAt" = transaction_timestamp()
-	FROM candidates
-	WHERE delivery.id = candidates.id
-	RETURNING delivery.id`;
-
-const RELEASE_AFTER_FAILURE_SQL = `
-	UPDATE webhook_delivery
-	SET "lockId" = NULL,
-		"lockedUntil" = transaction_timestamp() + make_interval(secs => ?),
-		"updatedAt" = transaction_timestamp()
-	WHERE id = ? AND "lockId" = ?`;
-
-const MARK_ENDPOINT_FAILING_SQL = `
-	UPDATE webhook_endpoint
-	SET "failingSince" = COALESCE("failingSince", ?),
-		"updatedAt" = ?
-	WHERE id = ?`;
-
-const DISABLE_FAILING_ENDPOINT_SQL = `
-	UPDATE webhook_endpoint
-	SET enabled = false,
-		"disabledReason" = ?,
-		"disabledAt" = ?,
-		"disabledNoticeSentAt" = NULL,
-		"updatedAt" = ?
-	WHERE id = ?
-	  AND enabled
-	  AND "failingSince" <= ?`;
 
 interface AttemptOutcome {
 	succeeded: boolean;
@@ -92,6 +60,10 @@ interface AttemptOutcome {
 	responseBody: string | null;
 	error: string | null;
 	durationMilliseconds: number;
+}
+
+function storableText(text: string): string {
+	return text.replaceAll(WEBHOOK_UNSTORABLE_CHARACTER, '');
 }
 
 function isSuccessStatus(status: number): boolean {
@@ -102,8 +74,9 @@ function isSuccessStatus(status: number): boolean {
 }
 
 @Injectable()
-export class WebhookDispatcherService {
+export class WebhookDispatcherService implements OnApplicationShutdown {
 	private readonly logger = new Logger(WebhookDispatcherService.name);
+	private readonly inFlight = new Set<Promise<void>>();
 	private readonly disableAfterSeconds: number;
 
 	constructor(
@@ -117,22 +90,44 @@ export class WebhookDispatcherService {
 	}
 
 	async dispatch(): Promise<void> {
+		const capacity = WEBHOOK_DISPATCH.batchSize - this.inFlight.size;
+		if (capacity <= 0) return;
 		await RequestContext.create(this.entityManager, async () => {
 			const lockId = randomUUID();
-			const claimed = await this.entityManager.execute<{ id: string }[]>(
-				CLAIM_SQL,
-				[
-					WebhookDeliveryStatus.PENDING,
-					WEBHOOK_DISPATCH.batchSize,
-					lockId,
+			const claimed = await claimDueWebhookDeliveries(this.entityManager, {
+				batchSize: capacity,
+				perEndpointLimit: WEBHOOK_DISPATCH.perEndpointLimit,
+				lockId,
+				leaseSeconds:
 					this.http.leaseSeconds + WEBHOOK_DISPATCH.leaseMarginSeconds,
-				]
-			);
-			await Promise.all(claimed.map(({ id }) => this.deliverOne(id, lockId)));
+			});
+			for (const deliveryId of claimed) {
+				this.track(this.deliverOne(deliveryId, lockId));
+			}
 		});
 	}
 
+	async onApplicationShutdown(): Promise<void> {
+		await Promise.all(this.inFlight);
+	}
+
+	private track(delivery: Promise<void>): void {
+		this.inFlight.add(delivery);
+		void delivery.finally(() => this.inFlight.delete(delivery));
+	}
+
 	private async deliverOne(deliveryId: string, lockId: string): Promise<void> {
+		try {
+			await this.process(deliveryId, lockId);
+		} catch (error) {
+			this.logger.error(
+				`Webhook delivery ${deliveryId} could not be released: ${errorMessage(error)}`,
+				errorStack(error)
+			);
+		}
+	}
+
+	private async process(deliveryId: string, lockId: string): Promise<void> {
 		const manager = this.entityManager.fork();
 		try {
 			const delivery = await manager.findOne(WebhookDelivery, {
@@ -157,11 +152,12 @@ export class WebhookDispatcherService {
 				`Webhook delivery ${deliveryId} could not be processed: ${errorMessage(error)}`,
 				errorStack(error)
 			);
-			await manager.execute(RELEASE_AFTER_FAILURE_SQL, [
-				WEBHOOK_DISPATCH.failureBackoffSeconds,
+			await releaseWebhookDeliveryAfterFailure(manager, {
 				deliveryId,
 				lockId,
-			]);
+				backoffSeconds: WEBHOOK_DISPATCH.failureBackoffSeconds,
+				maximumAttempts: WEBHOOK_MAXIMUM_SCHEDULED_ATTEMPTS,
+			});
 		}
 	}
 
@@ -201,7 +197,7 @@ export class WebhookDispatcherService {
 			return {
 				succeeded: isSuccessStatus(response.status),
 				responseStatus: response.status,
-				responseBody: response.body,
+				responseBody: storableText(response.body),
 				error: null,
 				durationMilliseconds: Math.round(performance.now() - startedAt),
 			};
@@ -210,7 +206,10 @@ export class WebhookDispatcherService {
 				succeeded: false,
 				responseStatus: null,
 				responseBody: null,
-				error: errorMessage(error).slice(0, WEBHOOK_LIMITS.ERROR_MAX_LENGTH),
+				error: storableText(errorMessage(error)).slice(
+					0,
+					WEBHOOK_LIMITS.ERROR_MAX_LENGTH
+				),
 				durationMilliseconds: Math.round(performance.now() - startedAt),
 			};
 		}
@@ -283,18 +282,26 @@ export class WebhookDispatcherService {
 			);
 			return;
 		}
-		await transaction.execute(MARK_ENDPOINT_FAILING_SQL, [
-			now,
-			now,
+		const disabled = await recordWebhookEndpointFailure(transaction, {
 			endpointId,
-		]);
-		await transaction.execute(DISABLE_FAILING_ENDPOINT_SQL, [
-			WebhookEndpointDisabledReason.FAILING,
 			now,
-			now,
-			endpointId,
-			addSeconds(now, -this.disableAfterSeconds),
-		]);
+			failingSinceCutoff: addSeconds(now, -this.disableAfterSeconds),
+		});
+		if (!disabled) return;
+		await enqueueWebhookEndpointDisabledNotice(
+			transaction,
+			new WebhookEndpointDisabledNoticeEvent(
+				disabled.organizationId,
+				noticeKey(
+					WEBHOOK_DISABLED_NOTICE_KEY_PREFIX,
+					disabled.id,
+					now.getTime()
+				),
+				disabled.id,
+				disabled.url,
+				now
+			)
+		);
 	}
 }
 

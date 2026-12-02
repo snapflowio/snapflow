@@ -35,7 +35,6 @@ export interface ResourceHeaderProps {
 	crumbActions?: readonly ResourceRowAction[];
 	status?: Snippet;
 	tabs?: readonly ResourceTab[];
-	tabsLabel?: string;
 	search?: ResourceSearchConfig;
 	filter?: ResourceFilterConfig;
 	sort?: ResourceSortConfig;
@@ -91,7 +90,6 @@ let {
 	crumbActions,
 	status,
 	tabs,
-	tabsLabel,
 	search,
 	filter,
 	sort,
@@ -203,7 +201,7 @@ function menuOpenChange(menu: ToolbarMenu) {
 					options={viewOptions}
 					value={activeView}
 					onChange={(href) => goto(href)}
-					aria-label={tabsLabel ?? `${title ?? 'Page'} views`}
+					aria-label={`${title ?? 'Page'} views`}
 				/>
 			</div>
 		{/if}

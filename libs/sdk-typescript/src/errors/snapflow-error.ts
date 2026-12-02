@@ -114,11 +114,24 @@ export function createSnapflowError(
 }
 
 const TIMEOUT_ERROR_NAME = 'TimeoutError';
+const ABORT_ERROR_NAME = 'AbortError';
 const TIMEOUT_MESSAGE = 'The request to the Snapflow API timed out';
 const CONNECTION_MESSAGE = 'Could not reach Snapflow';
 
-export function createRequestSnapflowError(error: unknown): SnapflowError {
-	if (error instanceof SnapflowError) {
+export type SnapflowAbortError = Error & {
+	readonly name: typeof ABORT_ERROR_NAME;
+};
+
+export type SnapflowRequestError = SnapflowError | SnapflowAbortError;
+
+export function isAbortError(error: unknown): error is SnapflowAbortError {
+	return error instanceof Error && error.name === ABORT_ERROR_NAME;
+}
+
+export function createRequestSnapflowError(
+	error: unknown
+): SnapflowRequestError {
+	if (error instanceof SnapflowError || isAbortError(error)) {
 		return error;
 	}
 	if (error instanceof Error && error.name === TIMEOUT_ERROR_NAME) {

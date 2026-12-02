@@ -359,6 +359,10 @@ export class WalletTransactionService {
 			signatures,
 			state
 		);
+		const repaymentChecked =
+			(await this.openNonces(this.entityManager.fork(), wallet.id)).length ===
+			0;
+		if (repaymentChecked) await this.assertRepaid(wallet, call, relay);
 		return this.entityManager.fork().transactional(async (manager) => {
 			const locked = await manager.findOneOrFail(
 				UserWallet,
@@ -382,7 +386,7 @@ export class WalletTransactionService {
 					message: `The transaction must carry nonce ${expected}; prepare it again`,
 				});
 			}
-			if (open.length === 0) {
+			if (open.length === 0 && !repaymentChecked) {
 				await this.assertRepaid(wallet, call, relay);
 			}
 			if (recovery) {

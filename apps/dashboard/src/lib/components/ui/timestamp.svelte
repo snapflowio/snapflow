@@ -9,15 +9,13 @@
 
 <script lang="ts" module>
 import type { ClassValue } from 'svelte/elements';
-import { DISPLAY_LOCALE } from '#lib/utils/format.ts';
+import { DISPLAY_LOCALE, MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 export interface TimestampProps {
 	value: string | Date;
 	class?: ClassValue;
 }
 
-const REFRESH_INTERVAL_MS = 60_000;
-const MILLISECONDS_PER_SECOND = 1000;
 const PREVIEW_OPEN_DELAY_MS = 300;
 const PREVIEW_SIDE_OFFSET = 6;
 
@@ -35,29 +33,23 @@ const UTC_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
 
 <script lang="ts">
 import { LinkPreview } from 'bits-ui';
-import { useInterval } from 'runed';
 import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import {
 	POPOVER_ANIMATION_CLASS,
 	POPOVER_SURFACE_CLASS,
 } from '#lib/components/ui/chip/chip-chrome.ts';
 import { CopyToClipboard } from '#lib/components/ui/clipboard/copy-to-clipboard.svelte.ts';
+import { minuteClock } from '#lib/utils/clock.svelte.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 import { cn } from '#lib/utils/utils.ts';
 
 let { value, class: className }: TimestampProps = $props();
 
-let now = $state(new Date());
-useInterval(REFRESH_INTERVAL_MS, {
-	callback: () => {
-		now = new Date();
-	},
-});
 const clipboard = new CopyToClipboard();
 let copiedRow = $state<string | null>(null);
 
 const date = $derived(value instanceof Date ? value : new Date(value));
-const label = $derived(formatRelativeTime(date, now));
+const label = $derived(formatRelativeTime(date, new Date(minuteClock.now)));
 const rows = $derived([
 	{ id: 'local', label: 'Local', text: formatDateTime(date) },
 	{ id: 'utc', label: 'UTC', text: UTC_FORMAT.format(date) },

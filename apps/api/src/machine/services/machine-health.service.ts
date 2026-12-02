@@ -10,8 +10,6 @@
 import { LockMode, QueryOrder, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import {
 	addMilliseconds,
 	millisecondsBetween,
@@ -100,7 +98,6 @@ export class MachineHealthService {
 		});
 	}
 
-	@LogExecution(MACHINE_HEALTH_CHECK.JOB_NAME)
 	async handleCheckMachines() {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.redisLockProvider.runExclusive(
@@ -122,37 +119,22 @@ export class MachineHealthService {
 			await databaseNow(this.entityManager),
 			-MACHINE_HEALTH_STALE_THRESHOLD_MS
 		);
-		const machines = await this.entityManager.find(
-			Machine,
-			staleMachineFilter(staleBefore),
-			{
-				fields: ['id'],
-				orderBy: { lastChecked: QueryOrder.ASC },
-				limit: SANDBOX_WORKER_LIMITS.machineHealthBatchSize,
-			}
-		);
-		await settleSequentially(machines, (machine) =>
-			this.markUnresponsive(machine.id, staleBefore)
-		);
-	}
-
-	private async markUnresponsive(
-		machineId: string,
-		staleBefore: Date
-	): Promise<void> {
 		await this.entityManager.transactional(async (manager) => {
-			const machine = await manager.findOne(
+			const machines = await manager.find(
 				Machine,
-				{ id: machineId, ...staleMachineFilter(staleBefore) },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true }
+				staleMachineFilter(staleBefore),
+				{
+					orderBy: { lastChecked: QueryOrder.ASC },
+					limit: SANDBOX_WORKER_LIMITS.machineHealthBatchSize,
+					lockMode: LockMode.PESSIMISTIC_PARTIAL_WRITE,
+				}
 			);
-			if (!machine) {
-				return;
+			for (const machine of machines) {
+				this.logger.warn(
+					`Machine ${machine.id} last reported health at ${machine.lastChecked?.toISOString()}, marking as UNRESPONSIVE`
+				);
+				machine.state = MachineState.UNRESPONSIVE;
 			}
-			this.logger.warn(
-				`Machine ${machineId} last reported health at ${machine.lastChecked?.toISOString()}, marking as UNRESPONSIVE`
-			);
-			machine.state = MachineState.UNRESPONSIVE;
 		});
 	}
 

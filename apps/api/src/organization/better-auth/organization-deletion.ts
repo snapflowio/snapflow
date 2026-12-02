@@ -13,15 +13,26 @@ import {
 	runWithTransaction,
 } from '@better-auth/core/context';
 import type { DBTransactionAdapter } from '@better-auth/core/db/adapter';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { DELETED_ORGANIZATION_SLUG_PREFIX } from '@snapflow/organization-access';
+import { ORGANIZATION_QUOTA_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
+import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
+import type { LiveOrganizationResource } from '../constants/live-organization-resource.constants';
 import { OrganizationEvents } from '../constants/organization-events.constants';
 import { OrganizationDeletedEvent } from '../events/organization-deleted.event';
+import type { OrganizationOwnershipService } from '../services/organization-ownership.service';
 
 type OrganizationDeletionContext<Options extends BetterAuthOptions> = Pick<
 	AuthContext<Options>,
 	'adapter' | 'internalAdapter'
 >;
+
+export interface LockedOrganizationDeletionDependencies {
+	entityManager: EntityManager;
+	eventEmitter: Pick<EventEmitter2, 'emitAsync'>;
+	ownership: Pick<OrganizationOwnershipService, 'findLiveResources'>;
+}
 
 const ORGANIZATION_MODEL = 'organization';
 const SESSION_MODEL = 'session';
@@ -65,6 +76,33 @@ export async function softDeleteOrganization<Options extends BetterAuthOptions>(
 		OrganizationEvents.DELETED,
 		new OrganizationDeletedEvent(organizationId)
 	);
+}
+
+export async function softDeleteOrganizationLocked<
+	Options extends BetterAuthOptions,
+>(
+	{
+		entityManager,
+		eventEmitter,
+		ownership,
+	}: LockedOrganizationDeletionDependencies,
+	context: OrganizationDeletionContext<Options>,
+	organizationId: string,
+	assertNoLiveResources: (
+		liveResources: readonly LiveOrganizationResource[]
+	) => void
+): Promise<void> {
+	await entityManager.transactional(async (manager) => {
+		await lockAdvisoryKey(
+			manager,
+			organizationId,
+			ORGANIZATION_QUOTA_LOCK_NAMESPACE
+		);
+		assertNoLiveResources(
+			await ownership.findLiveResources(organizationId, manager)
+		);
+		await softDeleteOrganization(context, eventEmitter, organizationId);
+	});
 }
 
 async function clearActiveOrganization<Options extends BetterAuthOptions>(

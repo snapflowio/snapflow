@@ -9,7 +9,6 @@
 
 import {
 	RecoveryOwnerKind,
-	RecoveryStatus,
 	WalletTransactionStatus,
 } from '@snapflow/api-client';
 import type { StatusBadge } from '#lib/components/ui/status-badge.ts';
@@ -18,12 +17,6 @@ interface RecoveryKindCopy {
 	label: string;
 	description: string;
 }
-
-export const RECOVERY_STATUS_BADGES = {
-	[RecoveryStatus.None]: { label: 'No recovery', variant: 'warning' },
-	[RecoveryStatus.Pending]: { label: 'Recovery pending', variant: 'neutral' },
-	[RecoveryStatus.Active]: { label: 'Recoverable', variant: 'success' },
-} as const satisfies Record<RecoveryStatus, StatusBadge>;
 
 export const WALLET_TRANSACTION_BADGES = {
 	[WalletTransactionStatus.Queued]: { label: 'Queued', variant: 'neutral' },

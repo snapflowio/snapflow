@@ -15,25 +15,31 @@ import {
 	STORAGE_CAP_GIB_MINIMUM,
 } from '../constants/organization-limits.constants';
 
+const INHERITED_LIMIT = {
+	type: Number,
+	nullable: true,
+	description: 'null restores the platform default',
+} as const;
+
 @ApiSchema({ name: 'UpdateOrganizationLimits' })
 export class UpdateOrganizationLimitsDto {
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	maxCpuPerSandbox?: number;
+	maxCpuPerSandbox?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	maxMemoryPerSandbox?: number;
+	maxMemoryPerSandbox?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	maxDiskPerSandbox?: number;
+	maxDiskPerSandbox?: number | null;
 
 	@ApiPropertyOptional({
 		type: Number,
@@ -60,54 +66,49 @@ export class UpdateOrganizationLimitsDto {
 	@IsOptional()
 	archiveAfterStoppedDays?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	authenticatedRateLimit?: number;
+	authenticatedRateLimit?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	sandboxCreateRateLimit?: number;
+	sandboxCreateRateLimit?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	sandboxLifecycleRateLimit?: number;
+	sandboxLifecycleRateLimit?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	authenticatedRateLimitTtlSeconds?: number;
+	authenticatedRateLimitTtlSeconds?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	sandboxCreateRateLimitTtlSeconds?: number;
+	sandboxCreateRateLimitTtlSeconds?: number | null;
 
-	@ApiPropertyOptional()
+	@ApiPropertyOptional(INHERITED_LIMIT)
 	@IsInt()
 	@Min(ORGANIZATION_LIMIT_MINIMUM)
 	@IsOptional()
-	sandboxLifecycleRateLimitTtlSeconds?: number;
-
-	@ApiPropertyOptional({
-		description: 'Time in minutes before an unused snapshot is deactivated',
-	})
-	@IsInt()
-	@Min(ORGANIZATION_LIMIT_MINIMUM)
-	@IsOptional()
-	snapshotDeactivationTimeoutMinutes?: number;
+	sandboxLifecycleRateLimitTtlSeconds?: number | null;
 
 	@ApiPropertyOptional({
-		description: 'Limit network egress of new sandboxes by default',
+		type: Boolean,
+		nullable: true,
+		description:
+			'Limit network egress of new sandboxes by default; null restores the platform default',
 	})
 	@IsBoolean()
 	@IsOptional()
-	sandboxLimitedNetworkEgress?: boolean;
+	sandboxLimitedNetworkEgress?: boolean | null;
 }

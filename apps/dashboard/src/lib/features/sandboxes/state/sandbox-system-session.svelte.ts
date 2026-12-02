@@ -12,10 +12,12 @@ import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 import {
 	redeemSandboxAccess,
 	requestSandboxSystemAccess,
+	SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS,
 } from '#lib/api/sandboxes/exposure.ts';
+import { shouldRetryToolboxRequest } from '#lib/api/sandboxes/toolbox.ts';
 
 const SESSION_REFRESH_LEAD_MILLISECONDS = 5_000;
-const MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS = 1;
+const MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS = 30_000;
 const SANDBOX_SYSTEM_SESSION_QUERY_SCOPE = 'sandbox-system-session';
 
 export interface SandboxSystemSessionArgs {
@@ -25,18 +27,35 @@ export interface SandboxSystemSessionArgs {
 }
 
 const sandboxSystemSessionKey = (
-	sandboxId: string,
+	sandbox: Pick<Sandbox, 'id' | 'machineId'>,
 	service: SystemExposureService
-) => [SANDBOX_SYSTEM_SESSION_QUERY_SCOPE, sandboxId, service] as const;
+) =>
+	[
+		SANDBOX_SYSTEM_SESSION_QUERY_SCOPE,
+		sandbox.id,
+		sandbox.machineId ?? null,
+		service,
+	] as const;
 
 interface SandboxSystemSessionData {
 	expiresAt: number;
 	url: string;
 }
 
+function sessionStaleTime(
+	{ expiresAt }: SandboxSystemSessionData,
+	fetchedAt: number
+): number {
+	return Math.max(expiresAt - SESSION_REFRESH_LEAD_MILLISECONDS - fetchedAt, 0);
+}
+
 function sessionRefreshDelay({ expiresAt }: SandboxSystemSessionData): number {
+	const remaining = Math.min(
+		expiresAt - Date.now(),
+		SANDBOX_ACCESS_SESSION_DURATION_MILLISECONDS
+	);
 	return Math.max(
-		expiresAt - Date.now() - SESSION_REFRESH_LEAD_MILLISECONDS,
+		remaining - SESSION_REFRESH_LEAD_MILLISECONDS,
 		MINIMUM_SESSION_REFRESH_DELAY_MILLISECONDS
 	);
 }
@@ -60,7 +79,7 @@ export class SandboxSystemSession {
 
 	constructor(args: () => SandboxSystemSessionArgs) {
 		this.#queryKey = $derived(
-			sandboxSystemSessionKey(args().sandbox.id, args().service)
+			sandboxSystemSessionKey(args().sandbox, args().service)
 		);
 		this.query = createQuery(() => {
 			const { enabled, sandbox, service } = args();
@@ -68,7 +87,9 @@ export class SandboxSystemSession {
 				queryKey: this.#queryKey,
 				queryFn: () => openSandboxSystemSession(sandbox, service),
 				enabled,
-				staleTime: Number.POSITIVE_INFINITY,
+				staleTime: ({ state }) =>
+					state.data ? sessionStaleTime(state.data, state.dataUpdatedAt) : 0,
+				retry: shouldRetryToolboxRequest,
 				refetchInterval: ({ state }) =>
 					state.data ? sessionRefreshDelay(state.data) : false,
 				refetchIntervalInBackground: true,
@@ -77,5 +98,8 @@ export class SandboxSystemSession {
 	}
 
 	refresh = (): Promise<void> =>
-		this.#queryClient.invalidateQueries({ queryKey: this.#queryKey });
+		this.#queryClient.invalidateQueries(
+			{ queryKey: this.#queryKey },
+			{ cancelRefetch: false }
+		);
 }

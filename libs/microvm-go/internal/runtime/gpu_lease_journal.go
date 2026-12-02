@@ -27,13 +27,49 @@ import (
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/layout"
 )
 
-const gpuLeaseJournalExtension = ".json"
-
-type gpuLeaseJournal struct {
+type GPULeaseJournal struct {
+	Path        string              `json:"-"`
 	InstanceID  string              `json:"instanceId"`
 	Assignments []devices.GPUDevice `json:"assignments"`
+}
+
+func ReadGPULeaseJournals(paths layout.Paths) (journals []GPULeaseJournal, unreadable []error, err error) {
+	directory := paths.SystemGPULeasesDir()
+	entries, err := os.ReadDir(directory)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("list GPU lease journals: %w", err)
+	}
+	extension := filepath.Ext(paths.SystemGPULease(""))
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != extension {
+			continue
+		}
+		journal, err := readGPULeaseJournal(filepath.Join(directory, entry.Name()))
+		if err != nil {
+			unreadable = append(unreadable, err)
+			continue
+		}
+		journals = append(journals, journal)
+	}
+	return journals, unreadable, nil
+}
+
+func readGPULeaseJournal(path string) (GPULeaseJournal, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return GPULeaseJournal{}, fmt.Errorf("read GPU lease journal %s: %w", path, err)
+	}
+	journal := GPULeaseJournal{Path: path}
+	if err := json.Unmarshal(data, &journal); err != nil {
+		return GPULeaseJournal{}, fmt.Errorf("decode GPU lease journal %s: %w", path, err)
+	}
+	return journal, nil
 }
 
 func (b *Backend) writeGPULeaseJournal(instanceID string, assignments []devices.GPUDevice) error {
@@ -44,7 +80,7 @@ func (b *Backend) writeGPULeaseJournal(instanceID string, assignments []devices.
 	if err := os.MkdirAll(directory, filemode.PrivateDirectory); err != nil {
 		return fmt.Errorf("create GPU lease journal directory: %w", err)
 	}
-	data, err := json.Marshal(gpuLeaseJournal{InstanceID: instanceID, Assignments: assignments})
+	data, err := json.Marshal(GPULeaseJournal{InstanceID: instanceID, Assignments: assignments})
 	if err != nil {
 		return fmt.Errorf("encode GPU lease journal: %w", err)
 	}
@@ -73,24 +109,19 @@ func removeFileDurably(path string) error {
 }
 
 func (b *Backend) reconcileGPULeaseJournals(ctx context.Context) error {
-	entries, err := os.ReadDir(b.paths.SystemGPULeasesDir())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
+	journals, result, err := ReadGPULeaseJournals(b.paths)
 	if err != nil {
 		return err
+	}
+	if len(journals) == 0 {
+		return errors.Join(result...)
 	}
 	active, err := b.activeGPULeases()
 	if err != nil {
-		return err
+		return errors.Join(append(result, err)...)
 	}
-	var result []error
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != gpuLeaseJournalExtension {
-			continue
-		}
-		path := filepath.Join(b.paths.SystemGPULeasesDir(), entry.Name())
-		if err := b.reconcileGPULeaseJournal(ctx, path, active); err != nil {
+	for _, journal := range journals {
+		if err := b.reconcileGPULeaseJournal(ctx, journal, active); err != nil {
 			result = append(result, err)
 		}
 	}
@@ -123,17 +154,9 @@ func (b *Backend) activeGPULeases() (activeGPULeases, error) {
 	return active, nil
 }
 
-func (b *Backend) reconcileGPULeaseJournal(ctx context.Context, path string, active activeGPULeases) error {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	var journal gpuLeaseJournal
-	if err := json.Unmarshal(data, &journal); err != nil {
-		return fmt.Errorf("decode GPU lease journal %s: %w", path, err)
-	}
+func (b *Backend) reconcileGPULeaseJournal(ctx context.Context, journal GPULeaseJournal, active activeGPULeases) error {
 	if strings.TrimSpace(journal.InstanceID) == "" {
-		return fmt.Errorf("gpu lease journal %s has no instance id", path)
+		return fmt.Errorf("gpu lease journal %s has no instance id", journal.Path)
 	}
 	if _, exists := active.instances[journal.InstanceID]; exists {
 		return nil
@@ -142,7 +165,7 @@ func (b *Backend) reconcileGPULeaseJournal(ctx context.Context, path string, act
 	if err := b.gpuDevices.Release(ctx, restorable); err != nil {
 		return fmt.Errorf("restore orphaned GPU lease %s: %w", journal.InstanceID, err)
 	}
-	return removeFileDurably(path)
+	return removeFileDurably(journal.Path)
 }
 
 func markGPUAssignmentActive(active map[string]struct{}, assignment devices.GPUDevice) {

@@ -22,7 +22,7 @@ import {
 import type { Client } from '@snapflow/api-client/client';
 import { readSandboxBuildLog } from '../build-logs.js';
 import { waitForSandboxState } from '../sandbox/state-wait.js';
-import { remainingTimeoutSeconds } from '../utils/timeout.js';
+import type { Deadline } from '../utils/timeout.js';
 
 const IMAGE_BUILD_STATES: readonly SandboxState[] = [
 	SandboxState.PendingBuild,
@@ -37,7 +37,7 @@ export async function waitForImageBuild(
 	client: Client,
 	sandbox: SandboxDto,
 	timeout: number,
-	startTime: number,
+	deadline: Deadline,
 	signal?: AbortSignal
 ): Promise<SandboxDto> {
 	let current = sandbox;
@@ -59,7 +59,7 @@ export async function waitForImageBuild(
 		failureMessage: () => undefined,
 		timeoutMessage: `Sandbox ${sandbox.id} did not finish building its image within ${timeout} seconds`,
 		currentState: () => current.state,
-		timeoutSeconds: remainingTimeoutSeconds(timeout, startTime),
+		timeoutSeconds: deadline.remainingTimeoutSeconds(),
 		signal,
 	});
 	return current;

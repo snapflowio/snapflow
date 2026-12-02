@@ -10,6 +10,7 @@
 <script lang="ts">
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import Compass from '@lucide/svelte/icons/compass';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import ErrorShell from '#lib/components/app/error-shell.svelte';
 import SectionError from '#lib/components/app/section-error.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
@@ -18,21 +19,10 @@ import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
 
-const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_TITLE = 'Page not found';
 const ERROR_TITLE = 'Something went wrong';
 
-let retrying = $state(false);
-const notFound = $derived(page.status === NOT_FOUND_STATUS);
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await refreshAll();
-	} finally {
-		retrying = false;
-	}
-}
+const notFound = $derived(page.status === HttpStatus.NOT_FOUND);
 </script>
 
 <svelte:head>
@@ -61,8 +51,7 @@ async function retry(): Promise<void> {
 			details={page.error?.details}
 			backHref={resolve(Path.DASHBOARD)}
 			backLabel="Go to dashboard"
-			{retrying}
-			onRetry={() => void retry()}
+			onRetry={refreshAll}
 		/>
 	{/if}
 </div>

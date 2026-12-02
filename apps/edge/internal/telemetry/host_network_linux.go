@@ -5,8 +5,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-//go:build linux
-
 package telemetry
 
 import (
@@ -18,12 +16,13 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/prometheus/procfs"
 )
 
 var errNoDefaultRouteInterface = errors.New("no default-route network interface found")
 
 const (
-	networkDevicePath = "/proc/net/dev"
 	ipv4RoutePath     = "/proc/net/route"
 	ipv6RoutePath     = "/proc/net/ipv6_route"
 	ipv4DefaultRoute  = "00000000"
@@ -31,7 +30,6 @@ const (
 	ipv6DefaultPrefix = "00"
 	routeFlagUp       = 0x1
 	hexadecimalBase   = 16
-	decimalBase       = 10
 	counterBits       = 64
 
 	ipv4RouteInterfaceField     = 0
@@ -41,15 +39,7 @@ const (
 	ipv6RouteDestinationField   = 0
 	ipv6RoutePrefixLengthField  = 1
 	ipv6RouteMinimumFields      = 10
-	networkDeviceMinimumFields  = 16
-	receiveBytesField           = 0
-	receivePacketsField         = 1
-	receiveDropsField           = 3
-	transmitBytesField          = 8
-	transmitPacketsField        = 9
-	transmitDropsField          = 11
 	loopbackInterfaceName       = "lo"
-	networkDeviceNameSeparator  = ":"
 	networkInterfaceListDivider = ", "
 )
 
@@ -121,84 +111,49 @@ func ipv6DefaultRouteInterface(fields []string) (string, bool) {
 	return name, name != loopbackInterfaceName
 }
 
-func readNetwork(interfaces map[string]struct{}) (networkCounters, error) {
-	data, err := os.ReadFile(networkDevicePath)
+func readNetwork(proc procfs.FS, interfaces map[string]struct{}) (networkCounters, error) {
+	devices, err := proc.NetDev()
 	if err != nil {
-		return networkCounters{}, fmt.Errorf("read %s: %w", networkDevicePath, err)
+		return networkCounters{}, fmt.Errorf("read network device counters: %w", err)
 	}
-	return parseNetworkCounters(data, interfaces)
-}
-
-func parseNetworkCounters(
-	data []byte,
-	interfaces map[string]struct{},
-) (networkCounters, error) {
 	var total networkCounters
-	found := make(map[string]struct{}, len(interfaces))
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		interfaceName, counters, present := strings.Cut(line, networkDeviceNameSeparator)
-		interfaceName = strings.TrimSpace(interfaceName)
+	var missing []string
+	for interfaceName := range interfaces {
+		device, present := devices[interfaceName]
 		if !present {
+			missing = append(missing, interfaceName)
 			continue
 		}
-		if _, selected := interfaces[interfaceName]; !selected {
-			continue
+		counters, err := deviceCounters(device)
+		if err == nil {
+			total, err = total.add(counters)
 		}
-		device, err := parseNetworkDeviceCounters(interfaceName, strings.Fields(counters))
 		if err != nil {
-			return networkCounters{}, err
+			return networkCounters{}, fmt.Errorf("sum network interface %s counters: %w", interfaceName, err)
 		}
-		if total, err = total.add(device); err != nil {
-			return networkCounters{}, fmt.Errorf(
-				"sum network interface %s counters: %w",
-				interfaceName,
-				err,
-			)
-		}
-		found[interfaceName] = struct{}{}
 	}
-	if err := scanner.Err(); err != nil {
-		return networkCounters{}, fmt.Errorf("scan %s: %w", networkDevicePath, err)
-	}
-	if err := requireAllInterfaces(interfaces, found); err != nil {
-		return networkCounters{}, err
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		return networkCounters{}, fmt.Errorf(
+			"network interfaces not found: %s",
+			strings.Join(missing, networkInterfaceListDivider),
+		)
 	}
 	return total, nil
 }
 
-func parseNetworkDeviceCounters(interfaceName string, fields []string) (networkCounters, error) {
-	if len(fields) < networkDeviceMinimumFields {
-		return networkCounters{}, fmt.Errorf(
-			"network interface %s has invalid counters",
-			interfaceName,
-		)
-	}
-	values := make([]uint64, len(fields))
-	for index, field := range fields {
-		value, err := strconv.ParseUint(field, decimalBase, counterBits)
-		if err != nil {
-			return networkCounters{}, fmt.Errorf(
-				"parse network interface %s counter %d: %w",
-				interfaceName,
-				index,
-				err,
-			)
-		}
-		values[index] = value
-	}
-	packets, err := addCounter(values[receivePacketsField], values[transmitPacketsField])
+func deviceCounters(device procfs.NetDevLine) (networkCounters, error) {
+	packets, err := addCounter(device.RxPackets, device.TxPackets)
 	if err != nil {
-		return networkCounters{}, fmt.Errorf("sum network interface %s packets: %w", interfaceName, err)
+		return networkCounters{}, fmt.Errorf("sum packets: %w", err)
 	}
-	drops, err := addCounter(values[receiveDropsField], values[transmitDropsField])
+	drops, err := addCounter(device.RxDropped, device.TxDropped)
 	if err != nil {
-		return networkCounters{}, fmt.Errorf("sum network interface %s drops: %w", interfaceName, err)
+		return networkCounters{}, fmt.Errorf("sum drops: %w", err)
 	}
 	return networkCounters{
-		bytesIn:  values[receiveBytesField],
-		bytesOut: values[transmitBytesField],
+		bytesIn:  device.RxBytes,
+		bytesOut: device.TxBytes,
 		packets:  packets,
 		drops:    drops,
 	}, nil
@@ -218,23 +173,6 @@ func (counters networkCounters) add(other networkCounters) (networkCounters, err
 		packets:  packets,
 		drops:    drops,
 	}, nil
-}
-
-func requireAllInterfaces(interfaces, found map[string]struct{}) error {
-	if len(found) == len(interfaces) {
-		return nil
-	}
-	missing := make([]string, 0, len(interfaces)-len(found))
-	for interfaceName := range interfaces {
-		if _, present := found[interfaceName]; !present {
-			missing = append(missing, interfaceName)
-		}
-	}
-	sort.Strings(missing)
-	return fmt.Errorf(
-		"network interfaces not found: %s",
-		strings.Join(missing, networkInterfaceListDivider),
-	)
 }
 
 func addCounter(total, value uint64) (uint64, error) {

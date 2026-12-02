@@ -22,39 +22,44 @@ import (
 
 type Candidate struct {
 	InstallationRequest
+	download updates.Download
 }
 
-func Download(ctx context.Context, profile config.Profile, channel updates.Channel) (Candidate, error) {
+func Resolve(ctx context.Context, profile config.Profile, channel updates.Channel) (updates.ChannelRelease, error) {
+	client, err := releaseClient(profile)
+	if err != nil {
+		return updates.ChannelRelease{}, err
+	}
+	return client.Resolve(ctx, updates.ProductRuntime, channel)
+}
+
+func Download(ctx context.Context, profile config.Profile, selected updates.ChannelRelease) (Candidate, error) {
+	if selected.Product != updates.ProductRuntime {
+		return Candidate{}, fmt.Errorf("the selected %s release is not a Snapflow runtime release", selected.Product)
+	}
+	client, err := releaseClient(profile)
+	if err != nil {
+		return Candidate{}, err
+	}
+	download, err := client.Download(ctx, selected)
+	if err != nil {
+		return Candidate{}, err
+	}
+	return Candidate{InstallationRequest: InstallationRequest{
+		BundlePath: download.Path, Channel: selected.Channel, Digest: selected.SHA256, Version: selected.Version,
+	}, download: download}, nil
+}
+
+func releaseClient(profile config.Profile) (*updates.Client, error) {
 	source, err := profile.UpdateConfig(nil)
 	if err != nil {
-		return Candidate{}, err
+		return nil, err
 	}
-	client, err := updates.NewClient(source)
-	if err != nil {
-		return Candidate{}, err
-	}
-	selected, err := client.Resolve(ctx, updates.ProductRuntime, channel)
-	if err != nil {
-		return Candidate{}, err
-	}
-	bundlePath, err := client.Download(ctx, selected)
-	if err != nil {
-		return Candidate{}, err
-	}
-	return Candidate{InstallationRequest{
-		BundlePath: bundlePath, Channel: channel, Digest: selected.SHA256, Version: selected.Version,
-	}}, nil
+	return updates.NewClient(source)
 }
 
 func (candidate Candidate) Cleanup() error {
-	path := strings.TrimSpace(candidate.BundlePath)
-	if path == "" {
-		return nil
-	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove verified Snapflow release download: %w", err)
-	}
-	return nil
+	return candidate.download.Close()
 }
 
 func Stage(profile config.Profile, candidate Candidate) (ReleaseRecord, error) {
@@ -74,7 +79,11 @@ func Activate(ctx context.Context, profile config.Profile, record ReleaseRecord)
 }
 
 func Install(ctx context.Context, profile config.Profile, channel updates.Channel) (record ReleaseRecord, resultErr error) {
-	candidate, err := Download(ctx, profile, channel)
+	selected, err := Resolve(ctx, profile, channel)
+	if err != nil {
+		return ReleaseRecord{}, err
+	}
+	candidate, err := Download(ctx, profile, selected)
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
@@ -104,7 +113,7 @@ func InstallLocal(ctx context.Context, profile config.Profile, bundlePath string
 	if err != nil {
 		return ReleaseRecord{}, err
 	}
-	return installCandidate(ctx, profile, Candidate{InstallationRequest{
+	return installCandidate(ctx, profile, Candidate{InstallationRequest: InstallationRequest{
 		BundlePath: bundlePath, Channel: profile.Channel, Digest: bundleDigest,
 	}})
 }

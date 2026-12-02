@@ -85,28 +85,28 @@ type TextDocumentIdentifier struct {
 
 type VersionedTextDocumentIdentifier struct {
 	URI     string `json:"uri" validate:"required"`
-	Version int    `json:"version" validate:"required"`
+	Version int    `json:"version" binding:"required"`
 } //	@name	VersionedTextDocumentIdentifier
 
 type CompletionParams struct {
 	TextDocument TextDocumentIdentifier `json:"textDocument" validate:"required"`
-	Position     LspPosition            `json:"position" validate:"required"`
-	Context      *CompletionContext     `json:"context,omitempty" validate:"optional"`
+	Position     LspPosition            `json:"position" binding:"required"`
+	Context      *CompletionContext     `json:"context,omitempty"`
 } //	@name	CompletionParams
 
 type CompletionContext struct {
 	TriggerKind      int     `json:"triggerKind" validate:"required"`
-	TriggerCharacter *string `json:"triggerCharacter,omitempty" validate:"optional"`
+	TriggerCharacter *string `json:"triggerCharacter,omitempty"`
 } //	@name	CompletionContext
 
 type CompletionItem struct {
 	Label         string      `json:"label" validate:"required"`
-	Kind          *int        `json:"kind,omitempty" validate:"optional"`
-	Detail        *string     `json:"detail,omitempty" validate:"optional"`
-	Documentation interface{} `json:"documentation,omitempty" validate:"optional"`
-	SortText      *string     `json:"sortText,omitempty" validate:"optional"`
-	FilterText    *string     `json:"filterText,omitempty" validate:"optional"`
-	InsertText    *string     `json:"insertText,omitempty" validate:"optional"`
+	Kind          *int        `json:"kind,omitempty"`
+	Detail        *string     `json:"detail,omitempty"`
+	Documentation interface{} `json:"documentation,omitempty"`
+	SortText      *string     `json:"sortText,omitempty"`
+	FilterText    *string     `json:"filterText,omitempty"`
+	InsertText    *string     `json:"insertText,omitempty"`
 } //	@name	CompletionItem
 
 type CompletionList struct {
@@ -131,8 +131,8 @@ type LspRange struct {
 } //	@name	LspRange
 
 type LspPosition struct {
-	Character int `json:"character" validate:"required"`
-	Line      int `json:"line" validate:"required"`
+	Character int `json:"character" validate:"min=0" binding:"required"`
+	Line      int `json:"line" validate:"min=0" binding:"required"`
 } //	@name	LspPosition
 
 type WorkspaceSymbolParams struct {
@@ -224,5 +224,8 @@ func (c *Client) Initialize(ctx context.Context, params InitializeParams) error 
 }
 
 func (c *Client) Shutdown(ctx context.Context) error {
-	return c.conn.Notify(ctx, "shutdown", nil)
+	if err := c.conn.Call(ctx, "shutdown", nil, nil); err != nil {
+		return err
+	}
+	return c.conn.Notify(ctx, "exit", nil)
 }

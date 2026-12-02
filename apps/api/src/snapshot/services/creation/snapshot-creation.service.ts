@@ -7,18 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import type { EntityData } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { v4 as uuidv4 } from 'uuid';
 import { entrypointFromDockerfile } from '../../../common/utils/docker/dockerfile.util';
 import { apiError } from '../../../common/utils/error/api-error.util';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
 import { GpuType } from '../../../machine/enums/gpu-type.enum';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
+import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
 import { trustedPlatformPlacement } from '../../../placement/utils/sandbox-placement.util';
 import {
 	DEFAULT_SANDBOX_CPU,
@@ -45,8 +46,6 @@ import { persistUniquelyNamed } from '../../utils/unique-snapshot-name.util';
 import { SnapshotQuotaService } from '../snapshot-quota.service';
 import { SnapshotBuildRegistrationService } from './snapshot-build-registration.service';
 
-const CREATED_SNAPSHOT_COUNT = 1;
-
 type CreationPlan = Readonly<{
 	sandboxClass: SandboxClass;
 	gpuType: GpuType | null;
@@ -60,7 +59,7 @@ export class SnapshotCreationService {
 		private readonly quotas: OrganizationQuotaService,
 		private readonly organizations: OrganizationService,
 		private readonly machineScheduling: MachineSchedulingService,
-		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly registrySources: DockerRegistrySourceService,
 		private readonly settings: SettingsService,
 		private readonly snapshotQuota: SnapshotQuotaService,
 		private readonly buildRegistration: SnapshotBuildRegistrationService
@@ -85,7 +84,7 @@ export class SnapshotCreationService {
 			dto,
 			async (plan) => {
 				const data: EntityData<Snapshot> = {
-					id: uuidv4(),
+					id: randomUUID(),
 					organizationId,
 					...dto,
 					gpuType: plan.gpuType,
@@ -104,7 +103,7 @@ export class SnapshotCreationService {
 				assertValidImageName(imageName);
 				if (general) return;
 				assertPublicImageRegistry(imageName);
-				await this.dockerRegistryService.assertSnapshotSourceAllowed(
+				await this.registrySources.assertSnapshotSourceAllowed(
 					imageName,
 					organizationId
 				);
@@ -129,7 +128,7 @@ export class SnapshotCreationService {
 		return this.create(organizationId, dto, (plan) =>
 			this.entityManager.transactional(async (manager) => {
 				const snapshot = manager.create(Snapshot, {
-					id: uuidv4(),
+					id: randomUUID(),
 					organizationId,
 					name: dto.name,
 					imageName: dto.imageName ?? DEFAULT_SNAPSHOT_IMAGE_NAME,
@@ -161,46 +160,43 @@ export class SnapshotCreationService {
 		validateSource?: () => Promise<void>
 	): Promise<Snapshot> {
 		await this.organizations.assertActive(organizationId);
-		let reservedSnapshotCount: number | undefined;
-		try {
-			assertValidSnapshotName(dto.name);
-			await validateSource?.();
+		assertValidSnapshotName(dto.name);
+		await validateSource?.();
 
-			const sandboxClass =
-				dto.sandboxClass ?? (await this.settings.get()).defaultSandboxClass;
-			await this.assertHasSchedulableMachine(sandboxClass);
+		const sandboxClass =
+			dto.sandboxClass ?? (await this.settings.get()).defaultSandboxClass;
+		await this.assertHasSchedulableMachine(sandboxClass);
 
-			const quota = await this.quotas.find(organizationId, sandboxClass);
-			const gpuTypePreferences = resolveGpuTypePreferences(
-				dto.gpu ?? 0,
-				dto.gpuType,
-				quota?.allowedGpuTypes
-			);
+		const quota = await this.quotas.find(organizationId, sandboxClass);
+		const gpuTypePreferences = resolveGpuTypePreferences(
+			dto.gpu ?? 0,
+			dto.gpuType,
+			quota?.allowedGpuTypes
+		);
 
-			await this.snapshotQuota.reserve(
-				organizationId,
-				sandboxClass,
-				CREATED_SNAPSHOT_COUNT,
-				{ cpu: dto.cpu, memory: dto.memory, disk: dto.disk, gpu: dto.gpu }
-			);
-			reservedSnapshotCount = CREATED_SNAPSHOT_COUNT;
+		await this.snapshotQuota.assertAllowed(organizationId, sandboxClass, {
+			cpu: dto.cpu,
+			memory: dto.memory,
+			disk: dto.disk,
+			gpu: dto.gpu,
+		});
 
-			const gpuType = await this.resolveSnapshotGpuType(
-				organizationId,
-				sandboxClass,
-				dto.gpu,
-				gpuTypePreferences
-			);
-			return await persistUniquelyNamed(dto.name, () =>
-				persist({
-					sandboxClass,
-					gpuType,
-				})
-			);
-		} catch (error) {
-			await this.snapshotQuota.release(organizationId, reservedSnapshotCount);
-			throw error;
-		}
+		const gpuType = await this.resolveSnapshotGpuType(
+			organizationId,
+			sandboxClass,
+			dto.gpu,
+			gpuTypePreferences
+		);
+		return persistUniquelyNamed(dto.name, () =>
+			this.entityManager.transactional(async (manager) => {
+				await lockOrganizationAdmission(
+					manager,
+					this.organizations,
+					organizationId
+				);
+				return persist({ sandboxClass, gpuType });
+			})
+		);
 	}
 
 	private async assertHasSchedulableMachine(

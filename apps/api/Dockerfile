@@ -105,4 +105,4 @@ EXPOSE 3001
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
 	CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/api/health`).then((response) => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
 
-CMD ["node", "dist/apps/api/main.mjs"]
+CMD ["node", "--import", "./dist/apps/api/instrumentation.mjs", "dist/apps/api/main.mjs"]

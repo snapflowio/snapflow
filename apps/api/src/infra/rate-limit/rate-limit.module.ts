@@ -14,7 +14,11 @@ import { getRedisConnectionToken } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { THROTTLER_REDIS_CONNECTION } from '../redis/constants/redis.constants';
 import { RedisConnectionModule } from '../redis/redis.module';
-import { RATE_LIMIT_POLICY } from './constants/rate-limit-policy.constants';
+import {
+	RATE_LIMIT_POLICY,
+	type RateLimitThrottler,
+} from './constants/rate-limit-policy.constants';
+import { RATE_LIMIT_THROTTLER_OPTIONS } from './constants/rate-limit-throttler-options.constants';
 import { FailedAuthenticationLimiter } from './services/failed-authentication-limiter.service';
 
 @Global()
@@ -29,6 +33,7 @@ import { FailedAuthenticationLimiter } from './services/failed-authentication-li
 						name,
 						ttl: seconds(ttlSeconds),
 						limit,
+						...RATE_LIMIT_THROTTLER_OPTIONS[name as RateLimitThrottler],
 					})
 				),
 				storage: new ThrottlerStorageRedisService(redis),

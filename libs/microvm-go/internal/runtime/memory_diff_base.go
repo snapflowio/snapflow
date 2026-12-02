@@ -27,6 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -207,7 +208,7 @@ func (b *Backend) retainMemorySnapshot(metadata *state.InstanceMetadata, plan me
 	}
 	temporary := b.paths.InstanceMemoryBaseTemporary(metadata.ID)
 	target := b.paths.InstanceMemoryBase(metadata.ID)
-	if err := removeFileIfExists(temporary); err != nil {
+	if err := resourcecleanup.Remove(temporary, "unretained diff base"); err != nil {
 		return fmt.Errorf("clear the previous diff base staging file: %w", err)
 	}
 	startedAt := time.Now()
@@ -216,7 +217,7 @@ func (b *Backend) retainMemorySnapshot(metadata *state.InstanceMetadata, plan me
 	}
 	defer func() {
 		if returnErr != nil {
-			returnErr = errors.Join(returnErr, wrapOptionalError("remove the unretained diff base", removeFileIfExists(temporary)))
+			returnErr = errors.Join(returnErr, resourcecleanup.Remove(temporary, "the unretained diff base"))
 		}
 	}()
 	if elapsed := time.Since(startedAt); elapsed > diffBaseReflinkBudget {
@@ -241,14 +242,7 @@ func (b *Backend) retainMemorySnapshot(metadata *state.InstanceMetadata, plan me
 
 func (b *Backend) discardRetainedMemoryBase(instanceID string) error {
 	return errors.Join(
-		removeFileIfExists(b.paths.InstanceMemoryBaseTemporary(instanceID)),
-		removeFileIfExists(b.paths.InstanceMemoryBase(instanceID)),
+		resourcecleanup.Remove(b.paths.InstanceMemoryBaseTemporary(instanceID), "temporary memory diff base"),
+		resourcecleanup.Remove(b.paths.InstanceMemoryBase(instanceID), "memory diff base"),
 	)
-}
-
-func removeFileIfExists(path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
 }

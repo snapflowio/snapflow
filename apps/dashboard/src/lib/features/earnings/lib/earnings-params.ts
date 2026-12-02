@@ -9,7 +9,6 @@
 
 import * as z from 'zod';
 import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
-import type { SearchParamsValues } from '#lib/routing/search-params.ts';
 
 export const EarningsView = {
 	Machines: 'machines',
@@ -29,8 +28,6 @@ export const earningsSearchSchema = z.object({
 	view: z.enum(EarningsView).catch(EarningsView.Payouts),
 	machine: z.string().nullable().catch(null),
 });
-
-export type EarningsParams = SearchParamsValues<typeof earningsSearchSchema>;
 
 export function isEarningsView(value: string): value is EarningsView {
 	return Object.values<string>(EarningsView).includes(value);

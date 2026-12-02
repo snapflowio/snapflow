@@ -16,12 +16,9 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-type generatedUsageAPI struct {
-	client *control.Client
-}
-
-func (api *generatedUsageAPI) ListPlacements(
+func listPlacements(
 	ctx context.Context,
+	client *control.Client,
 ) ([]apiclient.MachineReportablePlacementDto, error) {
 	var placements []apiclient.MachineReportablePlacementDto
 	cursor := ""
@@ -32,7 +29,7 @@ func (api *generatedUsageAPI) ListPlacements(
 		if cursor != "" {
 			params.Cursor = &cursor
 		}
-		response, err := api.client.ListMachineUsagePlacementsWithResponse(ctx, params)
+		response, err := client.ListMachineUsagePlacementsWithResponse(ctx, params)
 		page, err := apierror.Decode(
 			listPlacementsOperation, response, err, (*apiclient.ListMachineUsagePlacementsResult).GetJSON200,
 		)
@@ -53,11 +50,12 @@ func (api *generatedUsageAPI) ListPlacements(
 	}
 }
 
-func (api *generatedUsageAPI) Submit(
+func submitReceipt(
 	ctx context.Context,
+	client *control.Client,
 	receipt apiclient.MachineUsageReceiptDto,
 ) error {
-	response, err := api.client.SubmitMachineUsageReceiptWithResponse(ctx, receipt)
+	response, err := client.SubmitMachineUsageReceiptWithResponse(ctx, receipt)
 	accepted, err := apierror.Decode(
 		submitReceiptOperation, response, err, (*apiclient.SubmitMachineUsageReceiptResult).GetJSON202,
 	)

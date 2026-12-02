@@ -8,9 +8,9 @@
  */
 
 import type { PublicSettlementConfig } from '@snapflow/api-client';
-import { readUsdcBalanceOf } from '@snapflow/contracts/actions';
 import { queryOptions, skipToken } from '@tanstack/svelte-query';
-import { type Address, getAddress } from 'viem';
+import { readContract } from '@wagmi/core';
+import { type Address, erc20Abi, getAddress } from 'viem';
 import { settlementWallets } from './wallet-config.ts';
 import { walletCall } from './wallet-error.ts';
 
@@ -27,8 +27,10 @@ export function usdcBalanceQueryOptions(
 		queryFn: account
 			? () =>
 					walletCall(() =>
-						readUsdcBalanceOf(settlementWallets(settlement).config, {
+						readContract(settlementWallets(settlement).config, {
+							abi: erc20Abi,
 							address: getAddress(settlement.usdcAddress),
+							functionName: 'balanceOf',
 							args: [account],
 							chainId: settlement.chainId,
 						})

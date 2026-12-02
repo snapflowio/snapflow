@@ -13,11 +13,19 @@ import {
 	BaseError,
 	ContractFunctionRevertedError,
 	decodeErrorResult,
+	ExecutionRevertedError,
+	type Hex,
 	HttpRequestError,
+	InternalRpcError,
+	isHex,
+	LimitExceededRpcError,
 	RawContractError,
+	RpcRequestError,
 	TimeoutError,
 } from 'viem';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
+
+const SOLIDITY_REVERT_ERROR = 'Error';
 
 export function isChainUnreachable(error: unknown): boolean {
 	return (
@@ -26,6 +34,23 @@ export function isChainUnreachable(error: unknown): boolean {
 			(cause) =>
 				cause instanceof HttpRequestError || cause instanceof TimeoutError
 		) !== null
+	);
+}
+
+export function isDefinitiveRevert(error: unknown): error is BaseError {
+	return (
+		error instanceof BaseError &&
+		error.walk(
+			(cause) =>
+				cause instanceof ContractFunctionRevertedError ||
+				cause instanceof ExecutionRevertedError ||
+				cause instanceof RawContractError
+		) !== null &&
+		error.walk(
+			(cause) =>
+				cause instanceof InternalRpcError ||
+				cause instanceof LimitExceededRpcError
+		) === null
 	);
 }
 
@@ -59,16 +84,29 @@ export function contractRevertReason(error: unknown): string {
 	return error.shortMessage;
 }
 
+function revertData(error: BaseError): Hex | undefined {
+	const raw = error.walk((cause) => cause instanceof RawContractError);
+	if (raw instanceof RawContractError) {
+		return typeof raw.data === 'object' ? raw.data.data : raw.data;
+	}
+	const rpc = error.walk(
+		(cause) => cause instanceof RpcRequestError && isHex(cause.data)
+	);
+	return rpc instanceof RpcRequestError && isHex(rpc.data)
+		? rpc.data
+		: undefined;
+}
+
 export function callRevertReason(error: unknown, abi: Abi): string {
 	if (!(error instanceof BaseError)) throw error;
-	const raw = error.walk((cause) => cause instanceof RawContractError);
-	const revert = raw instanceof RawContractError ? raw.data : undefined;
-	const data = typeof revert === 'object' ? revert.data : revert;
+	const data = revertData(error);
 	if (data === undefined) return error.shortMessage;
 	try {
 		const { errorName, args } = decodeErrorResult({ abi, data });
 		const [first] = args ?? [];
-		return typeof first === 'string' ? first : errorName;
+		return errorName === SOLIDITY_REVERT_ERROR && typeof first === 'string'
+			? first
+			: errorName;
 	} catch {
 		return error.shortMessage;
 	}

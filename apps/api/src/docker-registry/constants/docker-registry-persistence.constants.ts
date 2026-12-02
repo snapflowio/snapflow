@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const DOCKER_REGISTRY_PERSISTENCE = {
-	CREATION_LOCK_NAMESPACE: 9,
-	MAXIMUM_ORGANIZATION_REGISTRIES: 100,
-} as const;
+export const MAXIMUM_ORGANIZATION_REGISTRIES = 100;
 
 export const DOCKER_HUB_URL = 'docker.io';
 

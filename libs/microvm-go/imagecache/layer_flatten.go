@@ -75,6 +75,9 @@ func (f *layerFlattener) applyEntry(header *tar.Header, content io.Reader) error
 	if header.Typeflag == tar.TypeXGlobalHeader {
 		return nil
 	}
+	if err := errors.Join(validEntryPath(header.Name), validEntryPath(header.Linkname)); err != nil {
+		return err
+	}
 	name := cleanEntryPath(header.Name)
 	parent, base := path.Split(name)
 	parent = strings.TrimSuffix(parent, "/")

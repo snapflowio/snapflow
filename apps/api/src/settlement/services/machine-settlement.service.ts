@@ -12,7 +12,7 @@ import { QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { escrowDomain, MAX_BATCH_SIZE } from '@snapflow/contracts';
-import { type Address, isAddressEqual } from 'viem';
+import type { Address } from 'viem';
 import { canonicalJson } from '../../common/utils/canonical-json.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
@@ -35,11 +35,12 @@ import { EscrowWindowsDto } from '../dto/escrow.dto';
 import { EscrowDomainDto } from '../dto/escrow-domain.dto';
 import { HostPayoutRegistrationDto } from '../dto/host-payout-registration.dto';
 import { HostSettlementDto } from '../dto/host-settlement.dto';
-import type {
-	MachineRelayFeeQuoteDto,
-	MachineSettlementChannelDto,
-	MachineSettlementDocumentDto,
-	MachineVoucherSignerDto,
+import {
+	MachineHostEarningsDto,
+	type MachineRelayFeeQuoteDto,
+	type MachineSettlementChannelDto,
+	type MachineSettlementDocumentDto,
+	type MachineVoucherSignerDto,
 } from '../dto/machine-settlement.dto';
 import { VoucherMessageDto } from '../dto/payment-voucher.dto';
 import { EscrowAccount } from '../entities/escrow-account.entity';
@@ -63,6 +64,7 @@ import type { EscrowIdentity } from '../types/escrow.types';
 import { microUsd } from '../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../utils/escrow/escrow-identity.util';
 import { machinePayoutState } from '../utils/payouts/effective-payout.util';
+import { hostEarningsState } from '../utils/payouts/host-earnings.util';
 import { EscrowTermsService } from './chain/escrow-terms.service';
 import { ChainClockService } from './escrow/chain-clock.service';
 import { RelayFeeQuoteService } from './relay/relay-fee-quote.service';
@@ -165,7 +167,7 @@ export class MachineSettlementService {
 			payoutMinimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
 			).toString(),
-			creditedAmount: account?.hostBalanceMicroUsd ?? ZERO,
+			earnings: hostAddress ? await this.earnings(hostAddress) : null,
 			relayer: {
 				address: this.config.get('settlement.relayerAddress'),
 				maxBatchSize: MAX_BATCH_SIZE,
@@ -195,6 +197,21 @@ export class MachineSettlementService {
 			payoutNonce,
 			relayer: { ...document.relayer, quote },
 		};
+	}
+
+	private async earnings(
+		hostAddress: Address
+	): Promise<MachineHostEarningsDto | null> {
+		try {
+			return MachineHostEarningsDto.from(
+				hostEarningsState(await this.settlementChain.hostEarnings(hostAddress))
+			);
+		} catch (error) {
+			this.logger.warn(
+				`Serving the settlement document without the host earnings: ${errorMessage(error)}`
+			);
+			return null;
+		}
 	}
 
 	private async payoutNonce(hostAddress: Address): Promise<string | null> {
@@ -332,7 +349,7 @@ export class MachineSettlementService {
 						}
 					: null,
 			signer: voucher?.signerAddress
-				? this.signerState(channel, voucher.signerAddress, signers)
+				? signerState(voucher.signerAddress, signers)
 				: null,
 			customerPendingAmount: customer?.pendingMicroUsd ?? ZERO,
 			customerWithdrawalUnlockAt: customer?.withdrawalUnlockAt ?? null,
@@ -363,30 +380,6 @@ export class MachineSettlementService {
 		}
 	}
 
-	private signerState(
-		channel: PaymentChannel,
-		signerAddress: Address,
-		signers: ReadonlyMap<Address, EscrowSigner>
-	): MachineVoucherSignerDto {
-		if (isAddressEqual(signerAddress, channel.customerAddress)) {
-			return {
-				signerAddress,
-				customerWallet: true,
-				expiresAt: null,
-				thawEndsAt: null,
-				revokedAt: null,
-			};
-		}
-		const grant = signers.get(signerAddress);
-		return {
-			signerAddress,
-			customerWallet: false,
-			expiresAt: grant?.expiresAt ?? null,
-			thawEndsAt: grant?.thawEndsAt ?? null,
-			revokedAt: grant?.revokedAt ?? null,
-		};
-	}
-
 	private async signers(
 		manager: EntityManager,
 		escrow: EscrowIdentity,
@@ -402,4 +395,17 @@ export class MachineSettlementService {
 		});
 		return new Map(grants.map((grant) => [grant.signerAddress, grant]));
 	}
+}
+
+function signerState(
+	signerAddress: Address,
+	signers: ReadonlyMap<Address, EscrowSigner>
+): MachineVoucherSignerDto {
+	const grant = signers.get(signerAddress);
+	return {
+		signerAddress,
+		expiresAt: grant?.expiresAt ?? null,
+		thawEndsAt: grant?.thawEndsAt ?? null,
+		revokedAt: grant?.revokedAt ?? null,
+	};
 }

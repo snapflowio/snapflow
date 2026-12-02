@@ -71,12 +71,12 @@ type MouseDragRequest struct {
 type MouseScrollRequest struct {
 	Position
 	Direction string `json:"direction"`
-	Amount    int    `json:"amount" minimum:"0" default:"1"`
+	Amount    int    `json:"amount" minimum:"0" maximum:"100" default:"1"`
 } //	@name	MouseScrollRequest
 
 type KeyboardTypeRequest struct {
 	Text  string `json:"text"`
-	Delay int    `json:"delay"`
+	Delay int    `json:"delay" maximum:"1000"`
 } //	@name	KeyboardTypeRequest
 
 type KeyboardPressRequest struct {

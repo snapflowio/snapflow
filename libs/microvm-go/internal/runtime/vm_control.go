@@ -81,9 +81,14 @@ func (b *Backend) snapshotVM(
 	if err := b.prepareSnapshot(metadata.ID, path); err != nil {
 		return err
 	}
+	disks, err := instanceDisks(*metadata)
+	if err != nil {
+		return err
+	}
 	restoreLimits, err := hypervisor.LiftSnapshotWriteLimits(ctx, hypervisor.VM{
 		ID:    metadata.ID,
 		VCPUs: int(maxInt64(1, metadata.CPUQuota)),
+		Disks: disks,
 		Jail:  hypervisor.JailPaths{Root: b.paths.InstanceJailRoot(metadata.ID)},
 	})
 	if err != nil {
@@ -94,7 +99,9 @@ func (b *Backend) snapshotVM(
 			returnErr = errors.Join(returnErr, fmt.Errorf("restore VMM disk write limits after the snapshot: %w", restoreErr))
 		}
 	}()
-	if err := backend.Snapshot(ctx, hypervisor.SnapshotRequest{SocketPath: metadata.SocketPath, Destination: path, Kind: plan.kind}); err != nil {
+	if err := backend.Snapshot(ctx, hypervisor.SnapshotRequest{
+		SocketPath: metadata.SocketPath, Destination: path, Kind: plan.kind, MemoryBytes: instanceMemoryBytes(*metadata),
+	}); err != nil {
 		return err
 	}
 	writtenAt := time.Now()
@@ -146,11 +153,15 @@ func (b *Backend) restoreVM(ctx context.Context, spec hypervisor.VM, snapshotPat
 	return process, nil
 }
 
-func prepareSnapshotDirectory(instanceID, path string) error {
+func (b *Backend) prepareSnapshotDirectory(instanceID, path string) error {
 	if err := os.MkdirAll(path, instanceVMMDirectoryMode); err != nil {
 		return fmt.Errorf("create snapshot directory: %w", err)
 	}
-	if err := jailidentity.GrantInstanceTree(instanceID, path); err != nil {
+	identity, err := b.jailIdentities.Assign(instanceID)
+	if err != nil {
+		return fmt.Errorf("resolve VMM identity: %w", err)
+	}
+	if err := jailidentity.GrantTree(path, identity.UID, identity.GID); err != nil {
 		return fmt.Errorf("give the VMM its snapshot directory: %w", err)
 	}
 	return nil

@@ -27,12 +27,11 @@ func (daemon *Daemon) disableServices(ctx context.Context) error {
 	if daemon.cfg.Profile.Name == config.Development {
 		return nil
 	}
-	manager := systemd.Bus{}
 	units := []string{system.UpdateTimerUnit, system.ServiceUnit}
-	if err := manager.Disable(ctx, units...); err != nil {
+	if err := systemd.Disable(ctx, units...); err != nil {
 		return fmt.Errorf("disable the Snapflow services: %w", err)
 	}
-	if err := manager.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
+	if err := systemd.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
 		return fmt.Errorf("stop the Snapflow services: %w", err)
 	}
 	return nil

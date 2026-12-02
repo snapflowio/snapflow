@@ -9,6 +9,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
+import { errorMessage } from '../../../common/utils/error/error.util';
 import { SandboxActivityService } from '../../../sandbox/services/sandbox/sandbox-activity.service';
 import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
 import {
@@ -30,18 +31,13 @@ export class EdgeActivityService {
 		sessionIds: string[],
 		observedAt: Date
 	): Promise<Omit<AccessSessionObservation, 'activeSandboxIds'>> {
-		try {
-			const { activeSandboxIds, ...decisions } = await this.sessions.observe(
-				edgeId,
-				sessionIds,
-				observedAt
-			);
-			await this.recordSandboxActivity(activeSandboxIds, observedAt);
-			return decisions;
-		} catch (error) {
-			this.logger.warn('Could not reconcile Edge access sessions', error);
-			return { sessions: [], revokedSessionIds: [] };
-		}
+		const { activeSandboxIds, ...decisions } = await this.sessions.observe(
+			edgeId,
+			sessionIds,
+			observedAt
+		);
+		await this.recordSandboxActivity(activeSandboxIds, observedAt);
+		return decisions;
 	}
 
 	async recordSandboxActivity(
@@ -65,8 +61,7 @@ export class EdgeActivityService {
 			for (const result of results) {
 				if (result.status === 'rejected') {
 					this.logger.warn(
-						'Could not record sandbox activity from Edge traffic',
-						result.reason
+						`Could not record sandbox activity from Edge traffic: ${errorMessage(result.reason)}`
 					);
 				}
 			}

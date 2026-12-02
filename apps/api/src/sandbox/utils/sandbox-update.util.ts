@@ -18,12 +18,7 @@ import { SandboxState } from '../enums/sandbox-state.enum';
 import { SandboxBackupCompletedEvent } from '../events/sandbox-backup-completed.event';
 import { SandboxDesiredStateUpdatedEvent } from '../events/sandbox-desired-state-updated.event';
 import { SandboxMachineUpdatedEvent } from '../events/sandbox-machine-updated.event';
-import { SandboxResourceHoldUpdatedEvent } from '../events/sandbox-resource-hold-updated.event';
 import { SandboxStateUpdatedEvent } from '../events/sandbox-state-updated.event';
-import {
-	CAPACITY_HOLD,
-	sameHeldResources,
-} from '../values/sandbox-hold-policy.value';
 
 type SandboxConcurrencyGuard = Pick<
 	Sandbox,
@@ -132,18 +127,6 @@ export function sandboxUpdateEvents(
 				updatedSandbox,
 				previousSandbox.desiredState,
 				updatedSandbox.desiredState
-			),
-		]);
-	}
-	const previousHold = CAPACITY_HOLD.held(previousSandbox);
-	const currentHold = CAPACITY_HOLD.held(updatedSandbox);
-	if (!sameHeldResources(previousHold, currentHold)) {
-		events.push([
-			SandboxEvents.RESOURCE_HOLD_UPDATED,
-			new SandboxResourceHoldUpdatedEvent(
-				updatedSandbox,
-				previousHold,
-				currentHold
 			),
 		]);
 	}

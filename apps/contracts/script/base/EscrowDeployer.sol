@@ -15,8 +15,8 @@ import { ClaimLimits, DepositCaps, EscrowRoles, EscrowWindows, FeeTerms } from "
 import { DeterministicDeployer } from "./DeterministicDeployer.sol";
 
 abstract contract EscrowDeployer is DeterministicDeployer {
-    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v1";
-    bytes11 internal constant ROUTER_SALT_LABEL = "router.v1";
+    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v3";
+    bytes11 internal constant ROUTER_SALT_LABEL = "router.v3";
 
     string private constant REGISTRY_DIRECTORY = "deployments/";
     string private constant REGISTRY_EXTENSION = ".json";
@@ -60,6 +60,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
     function _envClaimLimits() internal view returns (ClaimLimits memory limits) {
         limits.globalHourly = SafeCast.toUint128(vm.envUint("ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY"));
         limits.hostHourly = SafeCast.toUint128(vm.envUint("ESCROW_CLAIM_LIMIT_HOST_HOURLY"));
+        limits.customerHourly = SafeCast.toUint128(vm.envUint("ESCROW_CLAIM_LIMIT_CUSTOMER_HOURLY"));
     }
 
     function _envFees(address receiver) internal view returns (FeeTerms memory fees) {
@@ -96,7 +97,8 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         string memory depositCaps = vm.serializeUint("depositCaps", "perAccount", config.depositCaps.perAccount);
 
         vm.serializeUint("claimLimits", "globalHourly", config.claimLimits.globalHourly);
-        string memory claimLimits = vm.serializeUint("claimLimits", "hostHourly", config.claimLimits.hostHourly);
+        vm.serializeUint("claimLimits", "hostHourly", config.claimLimits.hostHourly);
+        string memory claimLimits = vm.serializeUint("claimLimits", "customerHourly", config.claimLimits.customerHourly);
 
         vm.serializeAddress("constructorArgs", "token", address(config.token));
         vm.serializeString("constructorArgs", "roles", roles);
@@ -134,6 +136,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         _require(escrow.depositCaps().perAccount == config.depositCaps.perAccount, "depositCaps.perAccount");
         _require(escrow.claimLimits().globalHourly == config.claimLimits.globalHourly, "claimLimits.globalHourly");
         _require(escrow.claimLimits().hostHourly == config.claimLimits.hostHourly, "claimLimits.hostHourly");
+        _require(escrow.claimLimits().customerHourly == config.claimLimits.customerHourly, "claimLimits.customerHourly");
         _require(escrow.hasRole(escrow.DEFAULT_ADMIN_ROLE(), config.roles.admin), "DEFAULT_ADMIN_ROLE");
         _require(escrow.hasRole(escrow.PAUSER_ROLE(), config.roles.admin), "PAUSER_ROLE");
         _require(escrow.hasRole(escrow.CLAIMS_FREEZE_ROLE(), config.roles.admin), "CLAIMS_FREEZE_ROLE");

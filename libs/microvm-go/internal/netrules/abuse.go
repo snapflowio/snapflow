@@ -40,13 +40,14 @@ const (
 	CounterTCPAttempts          = "tcp_attempts"
 	CounterTCPRefused           = "tcp_refused"
 
-	SetRecentEndpoints = "recent_endpoints"
-	SetMiningFlows     = "mining_flows"
-	setMiningPorts     = "mining_ports"
-	setPoolAddresses   = "pool_addresses"
-	setDestinationRate = "destination_rate"
-	setConnectionCount = "connection_count"
-	setSensitiveRate   = "sensitive_rate"
+	SetRecentEndpoints   = "recent_endpoints"
+	SetMiningFlows       = "mining_flows"
+	setMiningPorts       = "mining_ports"
+	setPoolAddresses     = "pool_addresses"
+	setResolverAddresses = "resolver_addresses"
+	setDestinationRate   = "destination_rate"
+	setConnectionCount   = "connection_count"
+	setSensitiveRate     = "sensitive_rate"
 
 	RecentEndpointsCapacity = 16384
 	recentEndpointsTimeout  = time.Minute
@@ -65,6 +66,7 @@ const (
 	icmpBurst                = 50
 	bruteForceRatePerMinute  = 20
 	bruteForceBurst          = 20
+	resolverTCPConnections   = 32
 
 	StratumMarkInspected = uint32(1)
 	StratumMarkMatched   = uint32(2)
@@ -106,7 +108,7 @@ func (limits Limits) action(counter string) []expr.Any {
 	return []expr.Any{countInto(counter)}
 }
 
-func addGuardSets(batch *rulesetBatch, table *nftables.Table, pool []nftables.SetElement) {
+func addGuardSets(batch *rulesetBatch, table *nftables.Table, pool, resolvers []nftables.SetElement) {
 	endpoints := nftables.MustConcatSetType(nftables.TypeIPAddr, nftables.TypeInetService)
 	batch.addSet(&nftables.Set{
 		Table: table, Name: SetRecentEndpoints, KeyType: endpoints, Concatenation: true,
@@ -137,6 +139,8 @@ func addGuardSets(batch *rulesetBatch, table *nftables.Table, pool []nftables.Se
 	batch.replaceSetElements(miningPortSet, portElements(miningPorts()))
 	poolSet := batch.addSet(&nftables.Set{Table: table, Name: setPoolAddresses, KeyType: nftables.TypeIPAddr}, nil)
 	batch.replaceSetElements(poolSet, pool)
+	resolverSet := batch.addSet(&nftables.Set{Table: table, Name: setResolverAddresses, KeyType: nftables.TypeIPAddr}, nil)
+	batch.replaceSetElements(resolverSet, resolvers)
 }
 
 func portElements(ports []uint16) []nftables.SetElement {
@@ -226,6 +230,12 @@ func addBlockRules(batch *rulesetBatch, table *nftables.Table, chain *nftables.C
 	for _, protocol := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
 		batch.addRule(rule(table, chain, portMatch(protocol, singlePort(dotPort)),
 			[]expr.Any{countInto(CounterDoTBlocked), drop()}))
+		batch.addRule(rule(table, chain, portMatch(protocol, singlePort(httpsPort)),
+			[]expr.Any{
+				&expr.Payload{DestRegister: matchRegister, Base: expr.PayloadBaseNetworkHeader, Offset: ipv4DestinationOffset, Len: ipv4AddressBytes},
+				setLookup(matchRegister, setResolverAddresses),
+			},
+			[]expr.Any{countInto(CounterDoTBlocked), drop()}))
 	}
 }
 
@@ -264,6 +274,10 @@ func addResolverRules(batch *rulesetBatch, table *nftables.Table, forward, prero
 		return
 	}
 	hostTransit := sandbox.HostTransit.As4()
+	toResolver := addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.HostTransit), expr.CmpOpEq)
+	batch.addRule(rule(table, forward, newConnectionMatch(), toResolver,
+		portMatch(unix.IPPROTO_TCP, singlePort(sandbox.ResolverPort)),
+		verdict(&expr.Connlimit{Count: resolverTCPConnections, Flags: expr.NFT_CONNLIMIT_F_INV}), verdict(drop())))
 	for _, protocol := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
 		batch.addRule(rule(table, prerouting,
 			interfaceMatch(expr.MetaKeyIIFNAME, sandbox.TAP, expr.CmpOpEq),
@@ -276,9 +290,7 @@ func addResolverRules(batch *rulesetBatch, table *nftables.Table, forward, prero
 					RegAddrMin: natRegisterAddress, RegProtoMin: natPortRegister,
 				},
 			}))
-		batch.addRule(rule(table, forward,
-			addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.HostTransit), expr.CmpOpEq),
-			portMatch(protocol, singlePort(sandbox.ResolverPort)), verdict(accept())))
+		batch.addRule(rule(table, forward, toResolver, portMatch(protocol, singlePort(sandbox.ResolverPort)), verdict(accept())))
 	}
 }
 

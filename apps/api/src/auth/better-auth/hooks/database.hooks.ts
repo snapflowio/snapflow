@@ -7,10 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { MikroORM } from '@mikro-orm/postgresql';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import type { BetterAuthOptions } from 'better-auth';
 import type { AuditService } from '../../../audit/services/audit.service';
-import { softDeleteOrganization } from '../../../organization/better-auth/organization-deletion';
+import { softDeleteOrganizationLocked } from '../../../organization/better-auth/organization-deletion';
 import type { OrganizationService } from '../../../organization/services/organization.service';
 import type { OrganizationSuspensionService } from '../../../organization/services/organization-suspension.service';
 import type { PersonalOrganizationService } from '../../../organization/services/personal-organization.service';
@@ -23,9 +24,11 @@ import { AuthEvents } from '../../constants/auth-events.constants';
 import { AUTH_PATH } from '../../constants/auth-paths.constants';
 import { SessionRevokedEvent } from '../../events/session-revoked.event';
 import {
-	assertPermanentEmail,
-	type DisposableEmailDependencies,
-} from '../account/disposable-email';
+	type AccountDeletionDependencies,
+	assertNoAccountLiveResources,
+} from '../account/account-deletion';
+import { assertPermanentEmail } from '../account/disposable-email';
+import { releaseRestrictedEvidenceOnDemotion } from '../account/restricted-evidence';
 import {
 	assertSignUpRegionAllowed,
 	type SanctionedRegionDependencies,
@@ -42,11 +45,12 @@ import {
 import { auditImpersonation } from './impersonation-audit.hook';
 
 export interface AuthDatabaseHookDependencies
-	extends DisposableEmailDependencies,
-		SanctionedRegionDependencies,
-		UserAccessDependencies {
+	extends SanctionedRegionDependencies,
+		UserAccessDependencies,
+		AccountDeletionDependencies {
 	auditService: AuditService;
 	eventEmitter: EventEmitter2;
+	orm: MikroORM;
 	organizations: Pick<
 		OrganizationService,
 		'resolveInitialActiveOrganizationId'
@@ -61,10 +65,11 @@ export interface AuthDatabaseHookDependencies
 
 export function createAuthDatabaseHooks({
 	auditService,
-	disposableEmails,
 	eventEmitter,
 	geoIp,
+	orm,
 	organizations,
+	ownership,
 	personalOrganizations,
 	suspensions,
 	userAccess,
@@ -93,6 +98,13 @@ export function createAuthDatabaseHooks({
 				after: (session, context) =>
 					auditImpersonation(auditService, session, context),
 			},
+			update: {
+				before: async (data, context) => {
+					const current = context?.context.session?.session;
+					if (!data.expiresAt || !current?.impersonatedBy) return;
+					return { data: { ...data, expiresAt: current.expiresAt } };
+				},
+			},
 			delete: {
 				after: async (session, context) => {
 					await eventEmitter.emitAsync(
@@ -107,7 +119,7 @@ export function createAuthDatabaseHooks({
 			create: {
 				before: async (user, context) => {
 					assertSignUpRegionAllowed({ geoIp }, context?.headers);
-					await assertPermanentEmail({ disposableEmails }, user.email);
+					assertPermanentEmail(user.email);
 					return {
 						data: {
 							...user,
@@ -131,20 +143,27 @@ export function createAuthDatabaseHooks({
 				},
 			},
 			update: {
-				before: async (data) =>
-					typeof data.banned === 'boolean'
+				before: async (data, context) => {
+					await releaseRestrictedEvidenceOnDemotion(
+						{ userService },
+						data.role,
+						context?.body?.userId
+					);
+					return typeof data.banned === 'boolean'
 						? { data: { ...data, bannedAt: data.banned ? new Date() : null } }
-						: undefined,
+						: undefined;
+				},
 				after: async (user) => {
 					if (user.emailVerified) {
 						await personalOrganizations.liftEmailVerificationSuspension(
 							user.id
 						);
 					}
-					if (isBanActive(toBanState(user))) {
+					const ban = toBanState(user);
+					if (isBanActive(ban)) {
 						await eventEmitter.emitAsync(
 							UserEvents.BANNED,
-							new UserBannedEvent(user.id)
+							new UserBannedEvent(user.id, ban.banExpires)
 						);
 						return;
 					}
@@ -160,10 +179,11 @@ export function createAuthDatabaseHooks({
 							'Account deletion must run inside a Better Auth endpoint'
 						);
 					}
-					await softDeleteOrganization(
+					await softDeleteOrganizationLocked(
+						{ entityManager: orm.em.fork(), eventEmitter, ownership },
 						context.context,
-						eventEmitter,
-						personal.id
+						personal.id,
+						assertNoAccountLiveResources
 					);
 				},
 				after: async (user) => userService.notifyAuthenticationDeleted(user.id),

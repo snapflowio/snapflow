@@ -24,8 +24,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -150,7 +152,7 @@ func (b *Backend) beginRestore(ctx context.Context, attempt *restoreAttempt) err
 			return persistErr
 		}
 		releaseErr := b.releaseNetwork(context.WithoutCancel(ctx), attempt.metadata)
-		return errors.Join(persistErr, wrapOptionalError("release uncommitted standby restore network", releaseErr))
+		return errors.Join(persistErr, resourcecleanup.Wrap("release uncommitted standby restore network", releaseErr))
 	}
 	return nil
 }
@@ -166,11 +168,7 @@ func (b *Backend) runRestore(
 		return err
 	}
 	timings.specReadyAt = time.Now()
-	if err := runLifecycleAction(b, attempt.metadata.ID, lifecycle.OperationSnapshotRestore, func() error {
-		var restoreErr error
-		attempt.process, restoreErr = b.restoreVM(ctx, spec, attempt.snapshotDir)
-		return restoreErr
-	}); err != nil {
+	if attempt.process, err = b.restoreVM(ctx, spec, attempt.snapshotDir); err != nil {
 		return err
 	}
 	timings.vmmRestoredAt = time.Now()
@@ -185,14 +183,14 @@ func (b *Backend) runRestore(
 	if err != nil {
 		return newRestoreFailure(restoreFailureGuestReadiness, err)
 	}
-	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, initialization)
+	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && restoreReachedWorkload(err))
 	if err != nil {
 		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
 	}
 	defer guestClient.Close()
 	timings.guestRestoredAt = time.Now()
-	if timings.guest, err = b.completeRestoredGuest(ctx, &attempt.metadata, guestClient); err != nil {
+	if timings.guest, err = b.completeRestoredGuest(ctx, &attempt.metadata, attempt.process, guestClient); err != nil {
 		return classifyPostResumeRestoreFailure(spec, attempt.process, err)
 	}
 	committed := attempt.metadata
@@ -216,11 +214,11 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 			attempt.metadata.PID = attempt.process.PID
 		}
 		persistErr := b.persistRuntimeState(&attempt.metadata, types.RuntimeStateError)
-		return errors.Join(cause, cleanupErr, wrapOptionalError("persist instance with incomplete restore cleanup", persistErr))
+		return errors.Join(cause, cleanupErr, resourcecleanup.Wrap("persist instance with incomplete restore cleanup", persistErr))
 	}
 	if attempt.allocatedNetwork {
 		releaseErr := b.releaseNetwork(cleanupCtx, attempt.metadata)
-		cause = errors.Join(cause, wrapOptionalError("release failed standby restore network", releaseErr))
+		cause = errors.Join(cause, resourcecleanup.Wrap("release failed standby restore network", releaseErr))
 		clearNetworkIdentity(&attempt.metadata)
 		attempt.allocatedNetwork = false
 	}
@@ -228,10 +226,10 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 	nextState := types.RuntimeStateStandby
 	if !b.ownsLatestSnapshot(attempt.metadata) {
 		nextState = types.RuntimeStateStopped
-		cause = errors.Join(cause, wrapOptionalError("discard the snapshot the resumed guest moved past", b.forgetInstanceSnapshot(&attempt.metadata)))
+		cause = errors.Join(cause, resourcecleanup.Wrap("discard the snapshot the resumed guest moved past", b.forgetInstanceSnapshot(&attempt.metadata)))
 	}
 	persistErr := b.persistRuntimeState(&attempt.metadata, nextState)
-	failure := errors.Join(cause, wrapOptionalError("persist failed instance restore", persistErr))
+	failure := errors.Join(cause, resourcecleanup.Wrap("persist failed instance restore", persistErr))
 	if attempt.metadata.TemplateKey != "" && !attempt.initializationStarted {
 		return templateUnavailable(failure)
 	}
@@ -244,6 +242,9 @@ func (b *Backend) releaseRestoredSnapshot(metadata *state.InstanceMetadata) erro
 	if err := b.persistRuntimeState(metadata, types.RuntimeStateRestoring); err != nil {
 		metadata.OwnSnapshot = owned
 		return fmt.Errorf("release the restored snapshot before the guest resumes: %w", err)
+	}
+	if err := atomicfile.Commit(b.paths.InstanceMetadata(metadata.ID)); err != nil {
+		return fmt.Errorf("commit the restored snapshot release before the guest resumes: %w", err)
 	}
 	return nil
 }

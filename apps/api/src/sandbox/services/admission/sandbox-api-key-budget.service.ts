@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ApiKeyBudgetService } from '../../../billing/services/api-key-budget.service';
 import type { OrganizationAuthContext } from '../../../common/types/organization-auth-context.types';
@@ -53,28 +54,34 @@ export class SandboxApiKeyBudgetService {
 	) {}
 
 	assertCreate(
+		manager: EntityManager,
 		authContext: OrganizationAuthContext,
 		dto: CreateSandboxDto,
 		callerAddress: string | undefined
 	): Promise<void> {
-		return this.apiKeyBudgets.assertCanStart(authContext.credential, async () =>
-			MicroUsd.parse(
-				(
-					await this.quotes.quote(
-						createQuote(dto),
-						authContext.organizationId,
-						callerAddress
-					)
-				).hourlyPriceMicroUsd
-			)
+		return this.apiKeyBudgets.assertCanStart(
+			manager,
+			authContext.credential,
+			async () =>
+				MicroUsd.parse(
+					(
+						await this.quotes.quote(
+							createQuote(dto),
+							authContext.organizationId,
+							callerAddress
+						)
+					).hourlyPriceMicroUsd
+				)
 		);
 	}
 
 	assertRuns(
+		manager: EntityManager,
 		authContext: OrganizationAuthContext,
 		sandboxIdOrName: string
 	): Promise<void> {
 		return this.apiKeyBudgets.assertCanStart(
+			manager,
 			authContext.credential,
 			async () => {
 				const sandbox = await this.sandboxes.findOneByIdOrName(

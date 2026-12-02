@@ -45,4 +45,7 @@ export class SshRelayDto {
 export class MachineSshAccessDto {
 	@ApiProperty()
 	sandboxId: string;
+
+	@ApiProperty({ format: 'date-time' })
+	expiresAt: string;
 }

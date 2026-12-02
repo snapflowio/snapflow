@@ -12,7 +12,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
-import { MachineState } from '../../machine/enums/machine-state.enum';
 import {
 	HostNoticeKind,
 	NOTICE_COOLDOWN_SECONDS,
@@ -26,20 +25,13 @@ import { IDLE_MACHINE_NOTICE } from '../constants/marketplace.constants';
 import { PRIMARY_RATE } from '../constants/pricing.constants';
 import { MachineListing } from '../entities/machine-listing.entity';
 import { MachinePriceCard } from '../entities/machine-price-card.entity';
-import { ListingState } from '../enums/listing-state.enum';
-import { ListingVisibility } from '../enums/listing-visibility.enum';
 import { MachineCategory } from '../enums/machine-category.enum';
+import { publicListedMachineIds } from '../queries/idle-machine.query';
 import {
 	machineUtilization,
 	utilizationOf,
 } from '../queries/machine-utilization.query';
 import { MachineMarketService } from './machine-market.service';
-
-const IDLE_CANDIDATES_SQL = `SELECT machine.id FROM machine
-	JOIN machine_listing listing ON listing."machineId" = machine.id
-	WHERE listing.state = ? AND listing.visibility = ? AND machine.state = ?
-	  AND machine."listedSince" < now() - (? * interval '1 day')
-	ORDER BY machine.id LIMIT ?`;
 
 @Injectable()
 export class IdleMachineNoticeService {
@@ -52,17 +44,26 @@ export class IdleMachineNoticeService {
 
 	async scan(): Promise<void> {
 		const manager = this.entityManager.fork();
-		const candidates = await manager.execute<{ id: string }[]>(
-			IDLE_CANDIDATES_SQL,
-			[
-				ListingState.LISTED,
-				ListingVisibility.PUBLIC,
-				MachineState.READY,
-				IDLE_MACHINE_NOTICE.MINIMUM_LISTED_DAYS,
-				IDLE_MACHINE_NOTICE.BATCH_SIZE,
-			]
-		);
-		const ids = candidates.map(({ id }) => id);
+		let after: string | null = null;
+		for (;;) {
+			const ids = await publicListedMachineIds(manager, {
+				listedForDays: IDLE_MACHINE_NOTICE.MINIMUM_LISTED_DAYS,
+				after,
+				limit: IDLE_MACHINE_NOTICE.BATCH_SIZE,
+			});
+			await this.noticeIdle(manager, ids);
+			manager.clear();
+			const last = ids.at(-1);
+			if (ids.length < IDLE_MACHINE_NOTICE.BATCH_SIZE || !last) return;
+			after = last;
+		}
+	}
+
+	private async noticeIdle(
+		manager: EntityManager,
+		ids: readonly string[]
+	): Promise<void> {
+		if (ids.length === 0) return;
 		const utilization = await machineUtilization(manager, ids);
 		const idle = ids.filter((id) => {
 			const lastWeek = utilizationOf(utilization, id).lastWeekBasisPoints;

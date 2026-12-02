@@ -9,7 +9,7 @@
 
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { validate as isUUID } from 'uuid';
+import { isUUID } from 'class-validator';
 import {
 	ResourceAccessGuard,
 	type ResourceRequest,

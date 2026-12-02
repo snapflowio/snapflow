@@ -22,6 +22,7 @@ import {
 	DASHBOARD_NOTICE_PATH,
 	ENABLE_AUTO_PAY_SEARCH,
 	RAISE_SIGNER_LIMIT_SEARCH,
+	RAISE_SPEND_LIMIT_SEARCH,
 } from '../constants/notice.constants';
 import type { NoticeAction, NoticeCopy } from '../types/notice.types';
 import { NOTICE_DATE_FORMAT } from './notice-format.util';
@@ -53,6 +54,17 @@ const RAISE_SIGNER_LIMIT: NoticeAction = {
 	search: RAISE_SIGNER_LIMIT_SEARCH,
 };
 
+const RAISE_SPEND_LIMIT: NoticeAction = {
+	label: 'Raise the monthly spend limit',
+	path: DASHBOARD_NOTICE_PATH.BILLING_FUNDING,
+	search: RAISE_SPEND_LIMIT_SEARCH,
+};
+
+const RESTART_SANDBOX: NoticeAction = {
+	label: 'Restart the sandbox',
+	path: DASHBOARD_NOTICE_PATH.SANDBOXES,
+};
+
 const PAYMENT_HOLD_CAUSE = {
 	[VoucherLimit.SIGNER_MISSING]: 'automatic payments are off',
 	[VoucherLimit.SIGNER_REVOKED]: 'the automatic payment key was revoked',
@@ -63,6 +75,8 @@ const PAYMENT_HOLD_CAUSE = {
 	[VoucherLimit.SIGNER_CAP]: 'the hourly automatic payment limit was reached',
 	[VoucherLimit.SIGNER_BUDGET]: 'the total automatic payment limit was reached',
 	[VoucherLimit.CUSTOMER_BALANCE]: 'the escrow balance ran out',
+	[VoucherLimit.MONTHLY_BUDGET]: 'the monthly spend limit was reached',
+	[VoucherLimit.HOST_KEY_RETIRED]: 'the host replaced its payment key',
 } as const satisfies Record<VoucherLimit, string>;
 
 const PAYMENT_HOLD_CATCHING_UP = 'its payments fell behind';
@@ -79,6 +93,8 @@ const PAYMENT_HOLD_FIX = {
 	[VoucherLimit.SIGNER_CAP]: RAISE_SIGNER_LIMIT,
 	[VoucherLimit.SIGNER_BUDGET]: RAISE_SIGNER_LIMIT,
 	[VoucherLimit.CUSTOMER_BALANCE]: ADD_FUNDS,
+	[VoucherLimit.MONTHLY_BUDGET]: RAISE_SPEND_LIMIT,
+	[VoucherLimit.HOST_KEY_RETIRED]: RESTART_SANDBOX,
 } as const satisfies Record<VoucherLimit, NoticeAction>;
 
 function plural(count: bigint, unit: string): string {
@@ -106,7 +122,7 @@ export function fundingNoticeCopy(
 				heading: RUNWAY_HEADING[notice.warning],
 				paragraphs: [
 					`At $${MicroUsd.parse(notice.burnMicroUsdPerHour).toUsd()} an hour, the balance of ${organizationName} lasts about ${duration(BigInt(notice.runwaySeconds))}.`,
-					'When it runs out, every sandbox stops and is archived.',
+					'When it runs out, every sandbox stops and is archived, or deleted if it is set to delete when stopped.',
 				],
 				note: DEPOSIT_NOTE,
 				action: ADD_FUNDS,
@@ -116,7 +132,7 @@ export function fundingNoticeCopy(
 				subject: `${organizationName}: sandboxes stopped, balance used up`,
 				heading: 'Your sandboxes were stopped',
 				paragraphs: [
-					`The balance of ${organizationName} ran out, so its sandboxes were stopped and archived.`,
+					`The balance of ${organizationName} ran out, so its sandboxes were stopped. Sandboxes set to delete when stopped were deleted; the others were archived.`,
 					`Its archives, snapshots and volumes are kept until ${formatDate(notice.archivesDeleteAt)}, then deleted.`,
 				],
 				note: 'Deposit before then to restore your sandboxes.',

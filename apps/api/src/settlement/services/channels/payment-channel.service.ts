@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { channelIdOf, escrowDomain } from '@snapflow/contracts';
 import type { Address, Hex } from 'viem';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import type { PlacementPrice } from '../../../marketplace/entities/placement-price.entity';
@@ -39,6 +40,7 @@ import {
 	platformChannelSalt,
 	sandboxChannelSalt,
 } from '../../utils/channels/channel-salt.util';
+import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { payoutReadiness } from '../../utils/payouts/payout-readiness.util';
 import { EscrowTermsService } from '../chain/escrow-terms.service';
@@ -173,10 +175,39 @@ export class PaymentChannelService {
 			},
 			at
 		);
-		if (BigInt(channel.chargedMicroUsd) >= chargedMicroUsd) return;
-		activate(channel, at);
-		channel.chargedMicroUsd = chargedMicroUsd.toString();
+		const owed =
+			chargedMicroUsd -
+			(await this.freezeOtherPlatformChannels(manager, channel));
+		if (microUsd(channel.chargedMicroUsd) < owed) {
+			activate(channel, at);
+			channel.chargedMicroUsd = owed.toString();
+		}
 		await manager.flush();
+	}
+
+	private async freezeOtherPlatformChannels(
+		manager: EntityManager,
+		current: PaymentChannel
+	): Promise<bigint> {
+		const others = await manager.find(
+			PaymentChannel,
+			{
+				customerOrganizationId: current.customerOrganizationId,
+				kind: PaymentChannelKind.PLATFORM,
+				id: { $ne: current.id },
+			},
+			{ lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { id: QueryOrder.ASC } }
+		);
+		let secured = 0n;
+		for (const other of others) {
+			const authorized = maxBigInt(
+				microUsd(other.signedMicroUsd),
+				microUsd(other.claimedMicroUsd)
+			);
+			other.chargedMicroUsd = authorized.toString();
+			secured += authorized;
+		}
+		return secured;
 	}
 
 	private async channel(
@@ -227,10 +258,11 @@ export class PaymentChannelService {
 		manager: EntityManager,
 		organizationId: string
 	): Promise<Address> {
-		const funding = await manager.findOne(PaymentWallet, {
-			organizationId,
-			purpose: PaymentWalletPurpose.FUNDING,
-		});
+		const funding = await manager.findOne(
+			PaymentWallet,
+			{ organizationId, purpose: PaymentWalletPurpose.FUNDING },
+			{ lockMode: LockMode.PESSIMISTIC_READ }
+		);
 		if (!funding) {
 			throw new ConflictException({
 				code: SettlementErrorCode.FUNDING_WALLET_REQUIRED,

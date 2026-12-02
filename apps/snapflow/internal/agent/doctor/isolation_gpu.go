@@ -59,9 +59,9 @@ const (
 	usrLib64Directory      = "usr/lib64"
 
 	gpuDiscoveryRemediation = "make sure /sys/bus/pci is readable; GPU isolation checks run only once PCI devices can be listed"
-	iommuDetail             = "every NVIDIA GPU sits in an IOMMU group that holds only its own functions"
+	iommuDetail             = "every NVIDIA GPU sits in an IOMMU group that holds only its own functions and PCI bridges"
 	iommuRemediation        = "enable VT-d or AMD-Vi in the firmware, boot with `intel_iommu=on iommu=pt` or `amd_iommu=on iommu=pt`, " +
-		"and move the GPU to a slot whose IOMMU group holds no other device, since the whole group is handed to the guest"
+		"and move the GPU to a slot whose IOMMU group holds no other endpoint device, since every endpoint in the group is handed to the guest"
 	modesetDetail      = "nvidia-drm kernel modesetting is off, so the host can release the GPU"
 	modesetRemediation = "set `options nvidia-drm modeset=0` in /etc/modprobe.d, remove `nvidia-drm.modeset=1` from the kernel " +
 		"command line, rebuild the initramfs and reboot"
@@ -115,7 +115,7 @@ func (inspector hostInspector) iommuGroups(gpus []microvmhost.GPUDevice) error {
 		slot := pciSlot(gpu.PCIAddress)
 		var foreign []string
 		for _, entry := range entries {
-			if pciSlot(entry.Name()) != slot {
+			if pciSlot(entry.Name()) != slot && !microvmhost.IsPCIBridge(entry.Name()) {
 				foreign = append(foreign, entry.Name())
 			}
 		}

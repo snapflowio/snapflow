@@ -11,9 +11,34 @@ import { BASE_ERROR_CODES } from '@better-auth/core/error';
 import { SANCTIONED_REGION_MESSAGE } from '../../location/constants/sanctioned-region.constants';
 
 export const AUTH_ERROR = {
+	API_KEY_METADATA_SERVER_ONLY: {
+		code: 'API_KEY_METADATA_SERVER_ONLY',
+		message:
+			'API key metadata is set by Snapflow and cannot be changed. Update only the name or enabled state.',
+	},
+	MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED: {
+		code: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
+		message:
+			'Enrollment keys cannot be changed. Revoke the key and create a new one instead.',
+	},
+	API_KEY_DELETE_BUSY: {
+		code: 'API_KEY_DELETE_BUSY',
+		message:
+			'The API key is in use by a request that is still running. Wait a moment and delete it again.',
+	},
 	FRESH_SESSION_REQUIRED: {
 		code: BASE_ERROR_CODES.SESSION_NOT_FRESH.code,
 		message: 'Recent authentication is required. Sign in again and retry.',
+	},
+	IMPERSONATION_FORBIDDEN: {
+		code: 'IMPERSONATION_FORBIDDEN',
+		message:
+			'This action needs the account owner and is not available while impersonating. Stop impersonating and ask the user to do it.',
+	},
+	AUTH_METHOD_NOT_ALLOWED: {
+		code: 'AUTH_METHOD_NOT_ALLOWED',
+		message:
+			'This endpoint does not accept this kind of credential. Make account and billing changes in the Snapflow dashboard, and call API-key endpoints with an API key.',
 	},
 	DISPOSABLE_EMAIL: {
 		code: 'DISPOSABLE_EMAIL',

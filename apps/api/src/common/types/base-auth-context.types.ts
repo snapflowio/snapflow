@@ -9,7 +9,7 @@
 
 import { SystemRole } from '../../user/enums/system-role.enum';
 export interface BaseAuthContext {
-	role: SystemRole | 'machine' | 'edge' | 'health-check';
+	role: SystemRole | 'machine' | 'edge';
 }
 
 export function isBaseAuthContext(user: unknown): user is BaseAuthContext {

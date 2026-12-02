@@ -20,11 +20,15 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 func (b *Backend) removeInstanceStateDirectories(instanceID string) error {
 	err := os.RemoveAll(b.paths.InstanceDir(instanceID))
+	if err == nil {
+		err = b.jailIdentities.Release(instanceID)
+	}
 	b.refreshInstanceAllocation(instanceID)
 	b.requestSupportDiskSample()
 	return err
@@ -32,22 +36,27 @@ func (b *Backend) removeInstanceStateDirectories(instanceID string) error {
 
 func (b *Backend) cleanupExitedRuntimeArtifacts(ctx context.Context, metadata state.InstanceMetadata) error {
 	cleanupErrors := []error{
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM PID record",
 			removeStaleRuntimeArtifact(b.paths.InstancePID(metadata.ID)),
 		),
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM API socket",
-			removeVerifiedStaleSocket(ctx, metadata.SocketPath),
+			removeVerifiedStaleSocket(ctx, metadata.SocketPath, metadata.ID),
 		),
-		wrapOptionalError(
+		resourcecleanup.Wrap(
 			"remove stale VMM vsock socket",
-			removeVerifiedStaleSocket(ctx, metadata.VsockSocket),
+			removeVerifiedStaleSocket(ctx, metadata.VsockSocket, metadata.ID),
 		),
-		wrapOptionalError("release stale VMM resources", b.releaseVMMResources(metadata)),
+		resourcecleanup.Wrap("release stale VMM resources", b.releaseVMMResources(metadata)),
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {
 		return fmt.Errorf("clean exited runtime artifacts for %s: %w", metadata.ID, err)
 	}
 	return nil
+}
+
+func (b *Backend) instanceStateExists(instanceID string) bool {
+	_, err := os.Stat(b.paths.InstanceDir(instanceID))
+	return !errors.Is(err, os.ErrNotExist)
 }

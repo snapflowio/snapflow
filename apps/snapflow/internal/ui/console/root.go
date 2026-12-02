@@ -19,7 +19,7 @@ func newRootCommand(application *App) *cobra.Command {
 		Use:           help.Use,
 		Short:         help.Short,
 		Long:          help.Long,
-		Version:       application.options.version,
+		Version:       application.cfg.Version,
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -43,6 +43,6 @@ func newRootCommand(application *App) *cobra.Command {
 		newPayoutCommand(application),
 		newEscrowCommand(application),
 	)
-	root.AddCommand(application.options.commands...)
+	root.AddCommand(application.cfg.Commands...)
 	return root
 }

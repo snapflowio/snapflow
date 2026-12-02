@@ -65,8 +65,7 @@ const tabs = $derived(
 		details={detail.query.error?.message}
 		backHref={MACHINES_HREF}
 		backLabel="Back to machines"
-		retrying={detail.query.isFetching}
-		onRetry={() => void detail.query.refetch()}
+		onRetry={detail.query.refetch}
 	/>
 {:else}
 	{const machine = $derived(detail.query.data)}

@@ -59,35 +59,19 @@ func (policy ControlPolicy) Validate(observedAt time.Time) error {
 	return nil
 }
 
-type policyAPI interface {
-	Get(context.Context) (*apiclient.MachineControlPolicyDto, error)
-}
-
-type generatedPolicyAPI struct {
-	client *Client
-}
-
 type PolicyMaintainer struct {
 	log        *slog.Logger
-	api        *generatedPolicyAPI
+	client     *Client
 	production bool
 	initial    ControlPolicy
 }
 
-func NewPolicyMaintainer(client *Client, production bool, initial ControlPolicy, opts ...Option) (*PolicyMaintainer, error) {
-	if client == nil {
-		return nil, errors.New("policy control-plane client is required")
-	}
-	return &PolicyMaintainer{
-		log:        newOptions(opts).logger,
-		api:        &generatedPolicyAPI{client: client},
-		production: production,
-		initial:    initial,
-	}, nil
+func NewPolicyMaintainer(client *Client, production bool, initial ControlPolicy) *PolicyMaintainer {
+	return &PolicyMaintainer{log: slog.Default(), client: client, production: production, initial: initial}
 }
 
 func (maintainer *PolicyMaintainer) Run(ctx context.Context) error {
-	logger, control, production, active := maintainer.log, maintainer.api, maintainer.production, maintainer.initial
+	logger, client, production, active := maintainer.log, maintainer.client, maintainer.production, maintainer.initial
 	ticker := time.NewTicker(policyRefreshInterval)
 	defer ticker.Stop()
 	for {
@@ -95,7 +79,7 @@ func (maintainer *PolicyMaintainer) Run(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case observedAt := <-ticker.C:
-			refreshed, fetchErr := fetchPolicy(ctx, production, control, observedAt)
+			refreshed, fetchErr := fetchPolicy(ctx, production, client, observedAt)
 			if fetchErr != nil {
 				if observedAt.Before(active.ExpiresAt) {
 					logger.WarnContext(ctx, "Control policy refresh failed; retaining the in-memory policy until expiry", "error", fetchErr, "expires_at", active.ExpiresAt)
@@ -135,22 +119,17 @@ func ResolvePolicy(
 	client *Client,
 	production bool,
 ) (ControlPolicy, error) {
-	if client == nil {
-		return ControlPolicy{}, errors.New("policy control-plane client is required")
-	}
-	return fetchPolicy(ctx, production, &generatedPolicyAPI{client: client}, time.Now())
+	return fetchPolicy(ctx, production, client, time.Now())
 }
 
 func fetchPolicy(
 	ctx context.Context,
 	production bool,
-	control policyAPI,
+	client *Client,
 	observedAt time.Time,
 ) (ControlPolicy, error) {
-	if control == nil {
-		return ControlPolicy{}, errors.New("policy control plane is required")
-	}
-	response, err := control.Get(ctx)
+	result, err := client.GetMachineControlPolicyWithResponse(ctx)
+	response, err := apierror.Decode(policyFetchOperation, result, err, (*apiclient.GetMachineControlPolicyResult).GetJSON200)
 	if err != nil {
 		return ControlPolicy{}, err
 	}
@@ -177,9 +156,4 @@ func fetchPolicy(
 		}
 	}
 	return resolved, nil
-}
-
-func (control *generatedPolicyAPI) Get(ctx context.Context) (*apiclient.MachineControlPolicyDto, error) {
-	result, err := control.client.GetMachineControlPolicyWithResponse(ctx)
-	return apierror.Decode(policyFetchOperation, result, err, (*apiclient.GetMachineControlPolicyResult).GetJSON200)
 }

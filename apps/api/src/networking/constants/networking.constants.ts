@@ -46,7 +46,6 @@ export const NETWORKING_LIMITS = {
 	maximumVersionLength: 128,
 	maximumErrorLength: 1_000,
 	maximumIdentityKeyIdLength: 128,
-	maximumDnsLabelLength: MAXIMUM_DNS_LABEL_LENGTH,
 	minimumPort: 1,
 	maximumPort: 65_535,
 	sha256HexLength: 64,
@@ -72,9 +71,7 @@ export const NETWORKING_RECONCILIATION = {
 	drainDurationMilliseconds: 30 * 1_000,
 	baseRetryDelayMilliseconds: 1_000,
 	maximumRetryDelayMilliseconds: 5 * 60 * 1_000,
-	maximumRetryExponent: 8,
 	claimBatchSize: 32,
-	maximumPortCandidates: NETWORKING_LIMITS.maximumPort,
 } as const;
 
 export const NETWORKING_THROTTLE = {

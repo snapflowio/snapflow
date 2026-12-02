@@ -15,9 +15,11 @@ import {
 	exposureAbuseHostnames,
 	recordAbuseHostnames,
 } from '../../../abuse/queries/abuse-hostname.query';
+import { EXPOSURE_PROVISIONING_LOCK_NAMESPACE } from '../../../common/constants/advisory-lock.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
+import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SandboxService } from '../../../sandbox/services/sandbox/sandbox.service';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -49,8 +51,6 @@ import { isSecurePublicOrigin } from '../../utils/exposure/platform-exposure-url
 import { assertUserExposureTargetPort } from '../../utils/exposure/user-exposure-target-port.util';
 import { lockExposuresWhere } from '../../utils/network-lock.util';
 import { ExposureReconciliationQueueService } from './exposure-reconciliation-queue.service';
-
-const EXPOSURE_CREATION_LOCK_PREFIX = 'snapflow-exposure-create';
 
 type NewUserExposure = Pick<
 	Exposure,
@@ -97,7 +97,11 @@ export class ExposureProvisioningService {
 					false,
 					entityManager
 				);
-				await this.lockCreation(entityManager, sandbox.id);
+				await lockAdvisoryKey(
+					entityManager,
+					sandbox.id,
+					EXPOSURE_PROVISIONING_LOCK_NAMESPACE
+				);
 				const protocol = input.policy.protocol;
 				const exposure = await this.insert(entityManager, sandbox.id, {
 					organizationId,
@@ -140,7 +144,11 @@ export class ExposureProvisioningService {
 		);
 		return this.entityManager.transactional(
 			async (manager) => {
-				await this.lockCreation(manager, sandbox.id);
+				await lockAdvisoryKey(
+					manager,
+					sandbox.id,
+					EXPOSURE_PROVISIONING_LOCK_NAMESPACE
+				);
 				const [existing] = await lockExposuresWhere(manager, {
 					organizationId,
 					sandboxId: sandbox.id,
@@ -156,17 +164,6 @@ export class ExposureProvisioningService {
 								NetworkingErrorCode.EXPOSURE_DELETING,
 								'The preview exposure of this sandbox is being deleted. Try again in a few seconds.'
 							)
-						);
-					}
-					if (existing.desiredState !== EXPOSURE_DESIRED_STATE.ACTIVE) {
-						existing.desiredState = EXPOSURE_DESIRED_STATE.ACTIVE;
-						existing.observedState = EXPOSURE_OBSERVED_STATE.PENDING;
-						existing.generation += 1;
-						existing.lastError = null;
-						await this.reconciliationQueue.enqueue(
-							manager,
-							existing.id,
-							existing.generation
 						);
 					}
 					return toExposureDto(existing);
@@ -200,15 +197,6 @@ export class ExposureProvisioningService {
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
-	}
-
-	private async lockCreation(
-		manager: EntityManager,
-		sandboxId: string
-	): Promise<void> {
-		await manager.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [
-			`${EXPOSURE_CREATION_LOCK_PREFIX}:${sandboxId}`,
-		]);
 	}
 
 	private async insert(

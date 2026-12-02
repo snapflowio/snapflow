@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, KeyObject, timingSafeEqual } from 'node:crypto';
+import { createHash, KeyObject } from 'node:crypto';
 import {
 	Injectable,
 	ServiceUnavailableException,
@@ -18,6 +18,7 @@ import type { Request } from 'express';
 import type Redis from 'ioredis';
 import { EmbeddedJWK, errors, type JWTPayload, jwtVerify } from 'jose';
 import { apiError } from '../../../common/utils/error/api-error.util';
+import { secretsEqual } from '../../../common/utils/secret-comparison.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { MACHINE_IDENTITY_KEY_PREFIX } from '../../constants/machine-registration.constants';
 import {
@@ -83,7 +84,7 @@ export class MachineProofService {
 		}
 		const { claims, key } = await this.verifyProof(this.readProof(request));
 		const identifier = this.validateBinding(claims, request, accessToken);
-		if (!this.equalText(this.keyId(key), machine.identityKeyId)) {
+		if (!secretsEqual(this.keyId(key), machine.identityKeyId)) {
 			throw machineProofRejected(PROOF_KEY_MISMATCH);
 		}
 		await this.claimReplayIdentifier(machine.id, identifier);
@@ -191,7 +192,7 @@ export class MachineProofService {
 			.digest('base64url');
 		if (
 			typeof claims.ath !== 'string' ||
-			!this.equalText(claims.ath, expectedHash)
+			!secretsEqual(claims.ath, expectedHash)
 		) {
 			throw machineProofRejected(PROOF_SESSION_MISMATCH);
 		}
@@ -213,15 +214,6 @@ export class MachineProofService {
 		return `${MACHINE_IDENTITY_KEY_PREFIX}${createHash(KEY_ID_DIGEST)
 			.update(spki)
 			.digest('hex')}`;
-	}
-
-	private equalText(left: string, right: string): boolean {
-		const leftBuffer = Buffer.from(left);
-		const rightBuffer = Buffer.from(right);
-		return (
-			leftBuffer.length === rightBuffer.length &&
-			timingSafeEqual(leftBuffer, rightBuffer)
-		);
 	}
 
 	private async claimReplayIdentifier(

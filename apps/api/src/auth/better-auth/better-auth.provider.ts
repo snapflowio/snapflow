@@ -25,7 +25,6 @@ import { HeldFundsService } from '../../settlement/services/funds/held-funds.ser
 import { SafeWalletChainService } from '../../settlement/services/wallets/safe-wallet-chain.service';
 import { UserService } from '../../user/services/user.service';
 import { UserAccessService } from '../../user/services/user-access.service';
-import { DisposableEmailService } from '../services/disposable-email.service';
 import { type Auth, createAuthConfig } from './better-auth.config';
 
 export const BETTER_AUTH = Symbol('BETTER_AUTH');
@@ -50,7 +49,6 @@ export const betterAuthProvider: FactoryProvider<Auth> = {
 		OrganizationSuspensionService,
 		SafeWalletChainService,
 		HeldFundsService,
-		DisposableEmailService,
 		GeoIpService,
 	],
 	useFactory: (
@@ -69,13 +67,11 @@ export const betterAuthProvider: FactoryProvider<Auth> = {
 		suspensions: OrganizationSuspensionService,
 		walletChain: SafeWalletChainService,
 		heldFunds: HeldFundsService,
-		disposableEmails: DisposableEmailService,
 		geoIp: GeoIpService
 	) =>
 		createAuthConfig({
 			auditService,
 			configService,
-			disposableEmails,
 			emailService,
 			eventEmitter,
 			geoIp,

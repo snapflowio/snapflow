@@ -36,7 +36,7 @@ write_role() {
 		bound_service_account_names="$2" \
 		bound_service_account_namespaces="$3" \
 		audience="${token_audience}" \
-		token_policies="$1" \
+		token_policies="${4:-$1}" \
 		token_ttl="${service_token_ttl}" >/dev/null
 }
 
@@ -48,6 +48,9 @@ write_service_policies
 write_policy external-secrets <<POLICY
 path "${kv_mount}/data/snapflow/*" {
   capabilities = ["read"]
+}
+path "${kv_mount}/data/${keyring_prefix}/*" {
+  capabilities = ["deny"]
 }
 POLICY
 
@@ -75,7 +78,7 @@ path "sys/storage/raft/snapshot" {
 }
 POLICY
 
-write_role "${api_policy}" snapflow-api snapflow
+write_role "${api_role}" snapflow-api snapflow "${api_policies}"
 write_role external-secrets external-secrets external-secrets
 write_role snapflow-openbao-backup openbao-backup openbao
 write_role snapflow-operator snapflow-openbao-operator openbao

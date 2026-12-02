@@ -11,18 +11,20 @@ WORKDIR /src
 COPY apps/guest ./apps/guest
 COPY libs/common-go ./libs/common-go
 COPY libs/computer-use ./libs/computer-use
+COPY libs/microvm-go ./libs/microvm-go
 
 RUN go work init \
     ./apps/guest \
     ./libs/common-go \
-    ./libs/computer-use
+    ./libs/computer-use \
+    ./libs/microvm-go
 
 ARG VERSION=0.0.0-dev
 ARG TARGETARCH
 RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH}" go build \
     -trimpath \
-    -ldflags="-s -w -X github.com/snapflowio/guest/internal/buildinfo.Version=${VERSION}" \
+    -ldflags="-s -w -X main.version=${VERSION}" \
     -o /out/snapflow-guest ./apps/guest/cmd/snapflow-guest
 
 FROM scratch

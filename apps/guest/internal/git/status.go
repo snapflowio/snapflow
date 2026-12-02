@@ -9,16 +9,13 @@ package git
 
 import (
 	"context"
-	"os/exec"
 	"strconv"
 	"strings"
 
 	"github.com/go-git/go-git/v5"
-	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 const (
-	gitExecutable      = "git"
 	aheadBehindColumns = 2
 	countSeparator     = "\t"
 )
@@ -101,17 +98,8 @@ func (s *Service) aheadBehind(ctx context.Context, upstream string) (int, int) {
 }
 
 func (s *Service) gitOutput(ctx context.Context, args ...string) (string, bool) {
-	user, err := sandbox.DefaultUser()
-	if err != nil {
-		return "", false
-	}
-	cmd := exec.CommandContext(ctx, gitExecutable, append([]string{"-C", s.WorkDir}, args...)...)
-	user.Configure(cmd)
-	out, exitCode, err := s.Reaper.CombinedOutput(cmd)
-	if err != nil || exitCode != 0 {
-		return "", false
-	}
-	return string(out), true
+	out, err := runGit(ctx, gitCommand{dir: s.WorkDir, args: args})
+	return out, err == nil
 }
 
 func parseAheadBehind(output []byte) (int, int) {

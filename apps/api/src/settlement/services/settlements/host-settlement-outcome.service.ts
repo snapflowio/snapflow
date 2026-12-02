@@ -26,6 +26,7 @@ import type { SettlementTransaction } from '../../entities/settlement-transactio
 import { HostSettlementStatus } from '../../enums/host-settlement-status.enum';
 import { SettlementTransactionStatus } from '../../enums/settlement-transaction-status.enum';
 import { microUsd } from '../../utils/escrow/escrow-amount.util';
+import { withdrawsEarnings } from '../../utils/settlements/host-settlement-call.util';
 
 @Injectable()
 export class HostSettlementOutcomeService {
@@ -104,7 +105,10 @@ export class HostSettlementOutcomeService {
 		this.wakes.notifyAfterCommit(manager, SETTLEMENT_WAKE_TOPIC, [
 			settlement.machineId,
 		]);
-		if (outcome.status !== HostSettlementStatus.FAILED) {
+		if (
+			outcome.status !== HostSettlementStatus.FAILED &&
+			withdrawsEarnings(microUsd(settlement.relayFeeMicroUsd))
+		) {
 			await this.notifyPayoutSent(manager, settlement, settledAt);
 		}
 	}

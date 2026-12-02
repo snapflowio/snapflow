@@ -23,17 +23,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/stallwatch"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -42,7 +46,45 @@ const (
 	maxContextRedirects        = 3
 	contextParentDirMode       = 0o755
 	gzipMagic                  = "\x1f\x8b"
+	dockerfileName             = "Dockerfile"
+	archiveRootEntry           = "."
 )
+
+var ErrInvalidContext = errors.New("invalid build context")
+
+type invalidContextError struct{ cause error }
+
+func (e invalidContextError) Error() string { return e.cause.Error() }
+
+func (e invalidContextError) Unwrap() []error { return []error{e.cause, ErrInvalidContext} }
+
+func invalidContextf(format string, args ...any) error {
+	return invalidContextError{cause: fmt.Errorf(format, args...)}
+}
+
+func contextEntryError(err error) error {
+	if errors.Is(err, ErrInvalidContext) {
+		return err
+	}
+	var pathErr *fs.PathError
+	if !errors.As(err, &pathErr) {
+		return err
+	}
+	var errno syscall.Errno
+	if errors.As(pathErr.Err, &errno) && !archiveShapedErrno(errno) {
+		return err
+	}
+	return invalidContextError{cause: err}
+}
+
+func archiveShapedErrno(errno syscall.Errno) bool {
+	switch errno {
+	case syscall.ELOOP, syscall.ENOTDIR, syscall.EEXIST, syscall.EISDIR:
+		return true
+	default:
+		return false
+	}
+}
 
 func PrepareContext(
 	ctx context.Context,
@@ -58,18 +100,32 @@ func PrepareContext(
 	if err := os.Chmod(root, filemode.PrivateDirectory); err != nil {
 		return fmt.Errorf("secure build context: %w", err)
 	}
-	if len(request.Contexts) == 0 {
-		return os.WriteFile(filepath.Join(root, "Dockerfile"), []byte(request.Dockerfile), filemode.SharedFile)
-	}
 	for _, archive := range request.Contexts {
 		if err := downloadAndExtractContext(ctx, root, archive, config, transfers); err != nil {
 			return err
 		}
 	}
-	if strings.TrimSpace(request.Dockerfile) != "" {
-		if err := os.WriteFile(filepath.Join(root, "Dockerfile"), []byte(request.Dockerfile), filemode.SharedFile); err != nil {
-			return fmt.Errorf("write Dockerfile: %w", err)
+	if len(request.Contexts) > 0 && strings.TrimSpace(request.Dockerfile) == "" {
+		return nil
+	}
+	return writeDockerfile(root, request.Dockerfile)
+}
+
+func writeDockerfile(root, dockerfile string) (returnErr error) {
+	contextRoot, err := os.OpenRoot(root)
+	if err != nil {
+		return fmt.Errorf("open build context root: %w", err)
+	}
+	defer func() {
+		if closeErr := contextRoot.Close(); closeErr != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("close build context root: %w", closeErr))
 		}
+	}()
+	if err := contextRoot.Remove(dockerfileName); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("replace the context Dockerfile: %w", err)
+	}
+	if err := contextRoot.WriteFile(dockerfileName, []byte(dockerfile), filemode.SharedFile); err != nil {
+		return fmt.Errorf("write Dockerfile: %w", err)
 	}
 	return nil
 }
@@ -158,12 +214,12 @@ func storeContextArchive(body io.Reader, directory string, maxArchiveBytes, maxA
 	return temp.Name(), hex.EncodeToString(hasher.Sum(nil)), nil
 }
 
-func buildContextTransport(target *url.URL, transfers transferpolicy.Policy) *http.Transport {
+func buildContextTransport(target *url.URL, transfers transferpolicy.Policy) http.RoundTripper {
 	dialContext := dialPublicContext
 	if transfers.Trusts(target) {
-		dialContext = (&net.Dialer{}).DialContext
+		dialContext = stallwatch.Dialer().DialContext
 	}
-	return &http.Transport{DialContext: dialContext, DisableKeepAlives: true}
+	return stallwatch.Transport(&http.Transport{DialContext: dialContext, DisableKeepAlives: true})
 }
 
 func buildContextSHA256(value string) (string, error) {
@@ -178,21 +234,6 @@ func buildContextSHA256(value string) (string, error) {
 	return normalized, nil
 }
 
-func nonPublicContextNetworks() []netip.Prefix {
-	return []netip.Prefix{
-		netip.MustParsePrefix("100.64.0.0/10"),
-		netip.MustParsePrefix("192.0.0.0/24"),
-		netip.MustParsePrefix("192.0.2.0/24"),
-		netip.MustParsePrefix("198.18.0.0/15"),
-		netip.MustParsePrefix("198.51.100.0/24"),
-		netip.MustParsePrefix("203.0.113.0/24"),
-		netip.MustParsePrefix("240.0.0.0/4"),
-		netip.MustParsePrefix("64:ff9b:1::/48"),
-		netip.MustParsePrefix("100::/64"),
-		netip.MustParsePrefix("2001:db8::/32"),
-	}
-}
-
 func dialPublicContext(ctx context.Context, network, address string) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
@@ -202,9 +243,9 @@ func dialPublicContext(ctx context.Context, network, address string) (net.Conn, 
 	if err != nil {
 		return nil, fmt.Errorf("resolve build context host: %w", err)
 	}
-	dialer := net.Dialer{}
+	dialer := stallwatch.Dialer()
 	for _, candidate := range addresses {
-		if !isPublicContextAddress(candidate) {
+		if !netrules.PublicAddress(candidate) {
 			continue
 		}
 		connection, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(candidate.String(), port))
@@ -217,19 +258,6 @@ func dialPublicContext(ctx context.Context, network, address string) (net.Conn, 
 		err = fmt.Errorf("host resolved only to non-public addresses")
 	}
 	return nil, fmt.Errorf("dial build context host: %w", err)
-}
-
-func isPublicContextAddress(address netip.Addr) bool {
-	address = address.Unmap()
-	if !address.IsValid() || !address.IsGlobalUnicast() || address.IsPrivate() {
-		return false
-	}
-	for _, blocked := range nonPublicContextNetworks() {
-		if blocked.Contains(address) {
-			return false
-		}
-	}
-	return true
 }
 
 func extractTarArchive(archivePath, root string, maxExpandedBytes int64, maxEntries int) (returnErr error) {
@@ -284,15 +312,8 @@ func openArchiveStream(file *os.File) (io.Reader, func() error, error) {
 		return nil, nil, fmt.Errorf("open compressed build context stream: %w", err)
 	}
 	return gzipReader, func() error {
-		return wrapCloseError("close compressed build context stream", gzipReader.Close())
+		return resourcecleanup.Wrap("close compressed build context stream", gzipReader.Close())
 	}, nil
-}
-
-func wrapCloseError(message string, err error) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf("%s: %w", message, err)
 }
 
 type contextExtractor struct {
@@ -314,7 +335,7 @@ func (extractor *contextExtractor) extractAll() error {
 			return fmt.Errorf("read build context tar entry: %w", err)
 		}
 		if err := extractor.extractEntry(header); err != nil {
-			return err
+			return contextEntryError(err)
 		}
 	}
 }
@@ -322,11 +343,17 @@ func (extractor *contextExtractor) extractAll() error {
 func (extractor *contextExtractor) extractEntry(header *tar.Header) error {
 	extractor.entries++
 	if extractor.entries > extractor.maxEntries {
-		return fmt.Errorf("build context contains more than %d entries", extractor.maxEntries)
+		return invalidContextf("build context contains more than %d entries", extractor.maxEntries)
 	}
 	name, err := safeArchivePath(header.Name)
 	if err != nil {
 		return err
+	}
+	if name == archiveRootEntry {
+		if header.Typeflag != tar.TypeDir {
+			return invalidContextf("unsafe build context path %q", header.Name)
+		}
+		return nil
 	}
 	mode := os.FileMode(header.Mode).Perm()
 	switch header.Typeflag {
@@ -338,20 +365,42 @@ func (extractor *contextExtractor) extractEntry(header *tar.Header) error {
 	case tar.TypeReg:
 		return extractor.extractRegular(name, mode, header.Size)
 	case tar.TypeSymlink:
-		return fmt.Errorf("build context symlinks are not supported: %s", header.Name)
+		return extractor.extractSymlink(name, header.Linkname)
 	default:
-		return fmt.Errorf("unsupported build context entry %s type %d", header.Name, header.Typeflag)
+		return invalidContextf("unsupported build context entry %s type %d", header.Name, header.Typeflag)
 	}
+}
+
+func (extractor *contextExtractor) extractSymlink(name, target string) error {
+	if err := safeSymlinkTarget(name, target); err != nil {
+		return err
+	}
+	if err := extractor.ensureParent(name); err != nil {
+		return err
+	}
+	if err := extractor.root.Symlink(target, name); err != nil {
+		return fmt.Errorf("create context symlink %s: %w", name, err)
+	}
+	return nil
+}
+
+func (extractor *contextExtractor) ensureParent(name string) error {
+	parent := path.Dir(name)
+	if parent == archiveRootEntry {
+		return nil
+	}
+	if err := extractor.root.MkdirAll(parent, contextParentDirMode); err != nil {
+		return fmt.Errorf("create context parent of %s: %w", name, err)
+	}
+	return nil
 }
 
 func (extractor *contextExtractor) extractRegular(name string, mode os.FileMode, size int64) error {
 	if size < 0 || size > extractor.maxExpandedBytes-extractor.expandedBytes {
-		return fmt.Errorf("build context exceeds %d byte expanded limit", extractor.maxExpandedBytes)
+		return invalidContextf("build context exceeds %d byte expanded limit", extractor.maxExpandedBytes)
 	}
-	if parent := path.Dir(name); parent != "." {
-		if err := extractor.root.MkdirAll(parent, contextParentDirMode); err != nil {
-			return fmt.Errorf("create context file parent %s: %w", name, err)
-		}
+	if err := extractor.ensureParent(name); err != nil {
+		return err
 	}
 	file, err := extractor.root.OpenFile(name, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
@@ -373,11 +422,25 @@ func (extractor *contextExtractor) extractRegular(name string, mode os.FileMode,
 
 func safeArchivePath(name string) (string, error) {
 	if strings.ContainsRune(name, '\x00') || strings.Contains(name, `\`) || strings.HasPrefix(name, "/") {
-		return "", fmt.Errorf("unsafe build context path %q", name)
+		return "", invalidContextf("unsafe build context path %q", name)
 	}
 	clean := path.Clean(name)
-	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
-		return "", fmt.Errorf("unsafe build context path %q", name)
+	if escapesArchiveRoot(clean) {
+		return "", invalidContextf("unsafe build context path %q", name)
 	}
 	return clean, nil
+}
+
+func safeSymlinkTarget(name, target string) error {
+	if target == "" || strings.ContainsRune(target, '\x00') || strings.Contains(target, `\`) || path.IsAbs(target) {
+		return invalidContextf("build context symlink %s must point to a relative path inside the context", name)
+	}
+	if escapesArchiveRoot(path.Join(path.Dir(name), target)) {
+		return invalidContextf("build context symlink %s points outside the context", name)
+	}
+	return nil
+}
+
+func escapesArchiveRoot(clean string) bool {
+	return clean == ".." || strings.HasPrefix(clean, "../")
 }

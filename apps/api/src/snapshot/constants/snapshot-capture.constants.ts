@@ -10,7 +10,8 @@
 export const SNAPSHOT_CAPTURE = {
 	REPOSITORY_PREFIX: 'snapshot-',
 	TAG: 'captured',
-	COUNT: 1,
+	INVALID_SIZE_REASON:
+		'The machine reported an impossible snapshot size. Try again; if it keeps failing, contact support@snapflow.io.',
 	UNKNOWN_FAILURE_REASON:
 		'The machine could not save the sandbox as a snapshot. Try again; if it keeps failing, contact support@snapflow.io.',
 } as const;

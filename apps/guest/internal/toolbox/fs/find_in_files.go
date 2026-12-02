@@ -10,6 +10,7 @@ package fs
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -21,7 +22,10 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
-const binarySniffLength = 512
+const (
+	binarySniffLength  = 512
+	maxSearchLineBytes = 1 << 20
+)
 
 // @Summary		Find text in files
 // @Description	Search for text pattern within files in a directory
@@ -38,23 +42,38 @@ func FindInFiles(c *echo.Context) error {
 	if root == "" || pattern == "" {
 		return badRequest("path and pattern are required")
 	}
+	ctx := c.Request().Context()
+	matches, err := findInFiles(ctx, filepath.Clean(root), pattern)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	if err != nil {
+		return badRequest(err.Error())
+	}
+	return c.JSON(http.StatusOK, matches)
+}
+
+func findInFiles(ctx context.Context, root, pattern string) ([]Match, error) {
 	matches := make([]Match, 0)
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
 		if err != nil {
 			if entry != nil && entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+		if entry.IsDir() && path != root && virtualFilesystem(path) {
+			return filepath.SkipDir
+		}
 		if entry.Type().IsRegular() {
 			matches = append(matches, searchFile(path, pattern)...)
 		}
 		return nil
 	})
-	if err != nil {
-		return badRequest(err.Error())
-	}
-	return c.JSON(http.StatusOK, matches)
+	return matches, err
 }
 
 func searchFile(path, pattern string) []Match {
@@ -70,6 +89,7 @@ func searchFile(path, pattern string) []Match {
 	}
 	var matches []Match
 	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxSearchLineBytes)
 	for line := 1; scanner.Scan(); line++ {
 		if text := scanner.Text(); strings.Contains(text, pattern) {
 			matches = append(matches, Match{File: path, Line: line, Content: text})

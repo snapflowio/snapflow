@@ -38,7 +38,6 @@ export const STS_SESSION_NAME_PREFIX = 'snapflow-upload';
 
 export const R2_TEMPORARY_CREDENTIAL = {
 	JWT_HEADER: { alg: 'HS256', typ: 'JWT' },
-	HMAC_ALGORITHM: 'sha256',
 	SECRET_DIGEST_ALGORITHM: 'sha256',
 	SESSION_TOKEN_PREFIX: 'jwt/',
 } as const;

@@ -15,6 +15,9 @@
 package httpserver
 
 import (
+	"context"
+	"errors"
+	"net"
 	"net/http"
 	"time"
 )
@@ -22,6 +25,7 @@ import (
 const (
 	IdleTimeout       = 70 * time.Second
 	ReadHeaderTimeout = 10 * time.Second
+	shutdownTimeout   = 5 * time.Second
 )
 
 func ApplyTimeouts(server *http.Server) {
@@ -31,4 +35,30 @@ func ApplyTimeouts(server *http.Server) {
 	if server.ReadHeaderTimeout == 0 {
 		server.ReadHeaderTimeout = ReadHeaderTimeout
 	}
+}
+
+func Serve(ctx context.Context, server *http.Server, listener net.Listener) error {
+	ApplyTimeouts(server)
+	server.BaseContext = func(net.Listener) context.Context { return ctx }
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(listener) }()
+	select {
+	case err := <-served:
+		return ignoreClosed(err)
+	case <-ctx.Done():
+	}
+	shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	defer cancel()
+	shutdownErr := server.Shutdown(shutdownContext)
+	if errors.Is(shutdownErr, context.DeadlineExceeded) {
+		shutdownErr = server.Close()
+	}
+	return errors.Join(shutdownErr, ignoreClosed(<-served))
+}
+
+func ignoreClosed(err error) error {
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }

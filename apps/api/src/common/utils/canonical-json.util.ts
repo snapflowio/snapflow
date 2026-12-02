@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+const PLAIN_OBJECT_TAG = '[object Object]';
+
 export function canonicalJson(value: unknown): string {
 	if (
 		value === null ||
@@ -24,7 +26,14 @@ export function canonicalJson(value: unknown): string {
 	if (Array.isArray(value)) {
 		return `[${value.map(canonicalJson).join(',')}]`;
 	}
+	if (value instanceof Date) {
+		return JSON.stringify(value.toISOString());
+	}
 	if (typeof value === 'object') {
+		const tag = Object.prototype.toString.call(value);
+		if (tag !== PLAIN_OBJECT_TAG || 'toJSON' in value) {
+			throw new Error(`Canonical JSON cannot encode ${tag}`);
+		}
 		const record = value as Record<string, unknown>;
 		return `{${Object.keys(record)
 			.sort()

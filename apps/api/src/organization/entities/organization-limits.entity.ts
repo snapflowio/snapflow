@@ -15,16 +15,7 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
-import { SNAPSHOT_DEACTIVATION_TIMEOUT_MINUTES } from '../constants/organization-limits.constants';
 import { Organization } from './organization.entity';
-
-export type OrganizationLimitsDefaults = Pick<
-	OrganizationLimits,
-	| 'maxCpuPerSandbox'
-	| 'maxMemoryPerSandbox'
-	| 'maxDiskPerSandbox'
-	| 'sandboxLimitedNetworkEgress'
->;
 
 @Entity({ tableName: 'organization_limits' })
 @Check({
@@ -47,22 +38,25 @@ export class OrganizationLimits {
 		type: 'integer',
 		columnType: 'integer',
 		fieldName: 'max_cpu_per_sandbox',
+		nullable: true,
 	})
-	maxCpuPerSandbox: number;
+	maxCpuPerSandbox: number | null = null;
 
 	@Property({
 		type: 'integer',
 		columnType: 'integer',
 		fieldName: 'max_memory_per_sandbox',
+		nullable: true,
 	})
-	maxMemoryPerSandbox: number;
+	maxMemoryPerSandbox: number | null = null;
 
 	@Property({
 		type: 'integer',
 		columnType: 'integer',
 		fieldName: 'max_disk_per_sandbox',
+		nullable: true,
 	})
-	maxDiskPerSandbox: number;
+	maxDiskPerSandbox: number | null = null;
 
 	@Property({
 		type: 'integer',
@@ -129,19 +123,11 @@ export class OrganizationLimits {
 	sandboxLifecycleRateLimitTtlSeconds: number | null = null;
 
 	@Property({
-		type: 'integer',
-		columnType: 'integer',
-		fieldName: 'snapshot_deactivation_timeout_minutes',
-		default: SNAPSHOT_DEACTIVATION_TIMEOUT_MINUTES,
-	})
-	snapshotDeactivationTimeoutMinutes: number =
-		SNAPSHOT_DEACTIVATION_TIMEOUT_MINUTES;
-
-	@Property({
 		type: 'boolean',
 		fieldName: 'sandboxLimitedNetworkEgress',
+		nullable: true,
 	})
-	sandboxLimitedNetworkEgress: boolean;
+	sandboxLimitedNetworkEgress: boolean | null = null;
 
 	@Property({
 		type: 'datetime',
@@ -163,12 +149,4 @@ export class OrganizationLimits {
 	updatedAt: Date;
 
 	[PrimaryKeyProp]?: 'organizationId';
-
-	constructor(organizationId: string, defaults: OrganizationLimitsDefaults) {
-		this.organizationId = organizationId;
-		this.maxCpuPerSandbox = defaults.maxCpuPerSandbox;
-		this.maxMemoryPerSandbox = defaults.maxMemoryPerSandbox;
-		this.maxDiskPerSandbox = defaults.maxDiskPerSandbox;
-		this.sandboxLimitedNetworkEgress = defaults.sandboxLimitedNetworkEgress;
-	}
 }

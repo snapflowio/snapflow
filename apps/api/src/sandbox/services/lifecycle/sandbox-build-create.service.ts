@@ -18,7 +18,6 @@ import type { HumanPrincipal } from '../../../common/types/platform-principal.ty
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { ResourceShape } from '../../../common/values/resource-shape.value';
-import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { Machine } from '../../../machine/entities/machine.entity';
 import type { CustomerMachineParams } from '../../../machine/types/machine-scheduling.types';
 import { machineWorkloadFingerprint } from '../../../machine/utils/machine-workload-fingerprint.util';
@@ -30,12 +29,9 @@ import { MachineReservationService } from '../../../placement/services/machine-r
 import { MachineSchedulingService } from '../../../placement/services/machine-scheduling.service';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
-import {
-	type PendingQuotaUsage,
-	pendingQuotaUsage,
-} from '../../../placement/utils/pending-quota-usage.util';
 import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
 import { SecretService } from '../../../secrets/services/secret.service';
+import { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
 import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,
@@ -54,12 +50,9 @@ import { SandboxAdmissionService } from '../admission/sandbox-admission.service'
 import { SandboxQuotaService } from '../sandbox/sandbox-quota.service';
 import { SandboxCreateNotifier } from './sandbox-create-notifier.service';
 
-const BUILD_INFO_UPDATE_LOCK_TTL_SECONDS = 60;
-
 @Injectable()
 export class SandboxBuildCreateService {
 	constructor(
-		private readonly entityManager: EntityManager,
 		private readonly admission: SandboxAdmissionService,
 		private readonly placements: SandboxPlacementResolverService,
 		private readonly sandboxRepository: SandboxRepository,
@@ -69,7 +62,6 @@ export class SandboxBuildCreateService {
 		private readonly organizationLimitsService: OrganizationLimitsService,
 		private readonly quotas: OrganizationQuotaService,
 		private readonly organizations: OrganizationService,
-		private readonly redisLockProvider: RedisLockProvider,
 		private readonly secretService: SecretService,
 		private readonly createNotifier: SandboxCreateNotifier
 	) {}
@@ -79,8 +71,8 @@ export class SandboxBuildCreateService {
 		organizationId: string,
 		principal: HumanPrincipal,
 		managedSecretUseAuthorized: boolean,
-		callerAddress?: string,
-		manager?: EntityManager
+		callerAddress: string | undefined,
+		manager: EntityManager
 	): Promise<Sandbox> {
 		if (createSandboxDto.secretEnv?.length && !managedSecretUseAuthorized) {
 			throw new AccessDeniedException();
@@ -102,8 +94,6 @@ export class SandboxBuildCreateService {
 				)
 			);
 		}
-		let pending: PendingQuotaUsage = {};
-
 		try {
 			const whole = placement.wholeMachine;
 			const usage = {
@@ -139,7 +129,7 @@ export class SandboxBuildCreateService {
 				quota?.allowedGpuTypes
 			);
 
-			const reservation = await this.quota.validateOrganizationQuotas({
+			await this.quota.validateOrganizationQuotas(manager, {
 				organizationLimits,
 				sandboxClass: BUILD_SANDBOX_CLASS,
 				usage,
@@ -147,7 +137,6 @@ export class SandboxBuildCreateService {
 				ownMachinesOnly: placement.ownMachinesOnly,
 				quota,
 			});
-			pending = pendingQuotaUsage(reservation, usage);
 
 			const resolvedVolumes = await this.admission.resolveVolumes(
 				organizationId,
@@ -173,6 +162,7 @@ export class SandboxBuildCreateService {
 			);
 
 			const buildInfoSnapshotRef = generateBuildSnapshotRef(
+				organizationId,
 				buildInfo.dockerfileContent,
 				buildInfo.contextHashes
 			);
@@ -182,7 +172,7 @@ export class SandboxBuildCreateService {
 				gpuTypePreferences
 			);
 			sandbox.buildInfo = await this.useBuildInfo(
-				createSandboxDto,
+				buildInfo,
 				buildInfoSnapshotRef,
 				manager
 			);
@@ -208,15 +198,6 @@ export class SandboxBuildCreateService {
 
 			return insertedSandbox;
 		} catch (error) {
-			await this.quota.rollbackPendingUsage(
-				organizationId,
-				BUILD_SANDBOX_CLASS,
-				pending.cpu,
-				pending.memory,
-				pending.disk,
-				pending.gpu
-			);
-
 			if (isUniqueViolation(error)) {
 				throw new ConflictException(
 					apiError(
@@ -235,7 +216,7 @@ export class SandboxBuildCreateService {
 		schedulingParameters: CustomerMachineParams,
 		expectedPriceCardId: string | undefined,
 		persistRelated: (manager: EntityManager) => Promise<void>,
-		manager: EntityManager | undefined
+		manager: EntityManager
 	): Promise<Sandbox> {
 		try {
 			return await this.sandboxRepository.insertWithMachineReservation(
@@ -274,52 +255,32 @@ export class SandboxBuildCreateService {
 			sandbox.machineId = null;
 			sandbox.gpuType = null;
 			sandbox.state = SandboxState.PENDING_BUILD;
-			return this.sandboxRepository.insert(
-				sandbox,
-				undefined,
-				persistRelated,
-				manager
-			);
+			return this.sandboxRepository.insert(sandbox, persistRelated, manager);
 		}
 	}
 
 	private async useBuildInfo(
-		createSandboxDto: CreateSandboxDto,
+		{ dockerfileContent, contextHashes }: CreateBuildInfoDto,
 		snapshotRef: string,
-		manager: EntityManager | undefined
+		manager: EntityManager
 	): Promise<BuildInfo> {
-		const entityManager = manager ?? this.entityManager;
-		const buildInfoRepository = entityManager.getRepository(BuildInfo);
-		const existingBuildInfo = await buildInfoRepository.findOne({
-			snapshotRef,
-		});
-
-		if (existingBuildInfo) {
-			if (
-				await this.redisLockProvider.claim(
-					`build-info:${existingBuildInfo.snapshotRef}:update`,
-					BUILD_INFO_UPDATE_LOCK_TTL_SECONDS
-				)
-			) {
-				const lastUsedAt = new Date();
-				await buildInfoRepository.nativeUpdate(
-					{ snapshotRef: existingBuildInfo.snapshotRef },
-					{ lastUsedAt, updatedAt: lastUsedAt }
-				);
-			}
-			return existingBuildInfo;
-		}
-
 		const now = new Date();
-		const buildInfoEntity = buildInfoRepository.create({
-			...createSandboxDto.buildInfo,
-			snapshotRef,
-			lastUsedAt: now,
-			createdAt: now,
-			updatedAt: now,
-		});
-		entityManager.persist(buildInfoEntity);
-		return buildInfoEntity;
+		return manager.upsert(
+			BuildInfo,
+			{
+				snapshotRef,
+				dockerfileContent,
+				contextHashes,
+				lastUsedAt: now,
+				createdAt: now,
+				updatedAt: now,
+			},
+			{
+				onConflictFields: ['snapshotRef'],
+				onConflictAction: 'merge',
+				onConflictMergeFields: ['lastUsedAt', 'updatedAt'],
+			}
+		);
 	}
 }
 

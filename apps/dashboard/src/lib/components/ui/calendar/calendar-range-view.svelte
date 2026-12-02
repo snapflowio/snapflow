@@ -19,6 +19,9 @@ import {
 import type { DateRange } from 'bits-ui';
 import { calendarDateOf, parseDateValue } from './calendar-date-utils.ts';
 
+const START_TIME_LABEL = 'Start time';
+const END_TIME_LABEL = 'End time';
+
 function dayCellState(
 	date: DateValue,
 	{ start, end }: DateRange
@@ -142,9 +145,17 @@ function apply() {
 
 			{#if showTime}
 				<div class="mt-1 flex items-center gap-2">
-					<ChipTimePicker bind:value={startTime} fullWidth />
+					<ChipTimePicker
+						bind:value={startTime}
+						aria-label={START_TIME_LABEL}
+						fullWidth
+					/>
 					<span class="shrink-0 text-(--text-subtle) text-sm">to</span>
-					<ChipTimePicker bind:value={endTime} fullWidth />
+					<ChipTimePicker
+						bind:value={endTime}
+						aria-label={END_TIME_LABEL}
+						fullWidth
+					/>
 				</div>
 			{/if}
 

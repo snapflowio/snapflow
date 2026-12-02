@@ -26,12 +26,16 @@ import {
 	SandboxState,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
+import { BillingService } from './billing.js';
 import { BudgetService } from './budget.js';
+import { HostMachineService } from './host-machine.js';
+import { RegistryService } from './registry.js';
 import { Sandbox } from './sandbox.js';
 import type {
 	ListSandboxesQuery,
 	StartSandboxOptions,
 } from './sandbox.types.js';
+import { SecretService } from './secret.js';
 import { SettlementService } from './settlement.js';
 import {
 	createApiClient,
@@ -60,17 +64,15 @@ import type {
 	SnapflowConfig,
 } from './snapflow.types.js';
 import { SnapshotService } from './snapshot.js';
-import { requestSignal } from './utils/http.js';
+import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
 } from './utils/idempotency.js';
 import { toResourceRequest } from './utils/resources.js';
-import {
-	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-	remainingTimeoutSeconds,
-} from './utils/timeout.js';
+import { DEFAULT_SANDBOX_TIMEOUT_SECONDS, Deadline } from './utils/timeout.js';
 import { VolumeService } from './volume.js';
+import { WebhookService } from './webhook.js';
 
 export class Snapflow {
 	private readonly client: Client;
@@ -78,13 +80,23 @@ export class Snapflow {
 	public readonly snapshot: SnapshotService;
 	public readonly settlement: SettlementService;
 	public readonly budgets: BudgetService;
+	public readonly secrets: SecretService;
+	public readonly billing: BillingService;
+	public readonly hostMachines: HostMachineService;
+	public readonly webhooks: WebhookService;
+	public readonly registries: RegistryService;
 
 	constructor(config?: SnapflowConfig) {
 		this.client = createApiClient(resolveClientConfig(config), SDK_VERSION);
 		this.volume = new VolumeService(this.client);
+		this.secrets = new SecretService(this.client);
 		this.snapshot = new SnapshotService(this.client);
 		this.settlement = new SettlementService(this.client);
 		this.budgets = new BudgetService(this.client);
+		this.billing = new BillingService(this.client);
+		this.hostMachines = new HostMachineService(this.client);
+		this.webhooks = new WebhookService(this.client);
+		this.registries = new RegistryService(this.client);
 	}
 
 	public async quote(params: QuoteSandboxParams = {}): Promise<SandboxQuote> {
@@ -97,28 +109,20 @@ export class Snapflow {
 
 	public async create(
 		params?: CreateSandboxFromSnapshotParams,
-		options?: IdempotentOperationOptions & {
-			timeout?: number;
-			signal?: AbortSignal;
-		}
+		options?: Omit<CreateSandboxOptions, 'onSnapshotCreateLogs'>
 	): Promise<Sandbox>;
 	public async create(
 		params: CreateSandboxFromImageParams,
-		options?: {
-			idempotencyKey?: string;
-			onSnapshotCreateLogs?: (chunk: string) => void;
-			timeout?: number;
-			signal?: AbortSignal;
-		}
+		options?: CreateSandboxOptions
 	): Promise<Sandbox>;
 	public async create(
 		requested: CreateSandboxParams = {},
 		options: CreateSandboxOptions = {}
 	): Promise<Sandbox> {
 		options.signal?.throwIfAborted();
-		const startTime = Date.now();
-		const params = withCreateDefaults(requested);
 		const timeout = options.timeout ?? DEFAULT_SANDBOX_TIMEOUT_SECONDS;
+		const deadline = Deadline.after(timeout);
+		const params = withCreateDefaults(requested);
 		const labels = prepareCreateSandboxLabels(params, timeout);
 		const resources = toResourceRequest(params.resources);
 		const idempotencyKey = resolveIdempotencyKey(options.idempotencyKey);
@@ -126,7 +130,7 @@ export class Snapflow {
 
 		const response = await createSandbox({
 			client: this.client,
-			headers: { 'Idempotency-Key': idempotencyKey },
+			headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
 			body: toCreateSandboxRequest(params, { labels, resources, buildInfo }),
 			signal: requestSignal(timeout, options.signal),
 		});
@@ -141,7 +145,7 @@ export class Snapflow {
 				this.client,
 				sandboxInstance,
 				timeout,
-				startTime,
+				deadline,
 				options.signal
 			);
 			await forwardSandboxBuildLog(
@@ -157,7 +161,7 @@ export class Snapflow {
 
 		if (sandbox.state !== SandboxState.Started) {
 			await sandbox.waitUntilStarted(
-				remainingTimeoutSeconds(timeout, startTime),
+				deadline.remainingTimeoutSeconds(),
 				options.signal
 			);
 		}

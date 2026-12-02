@@ -70,7 +70,6 @@ func NewGate(
 	redeemer GrantRedeemer,
 	signingKey []byte,
 	sessions *Sessions,
-	opts ...Option,
 ) (*Gate, error) {
 	if redeemer == nil || sessions == nil || len(signingKey) != SigningKeyBytes {
 		return nil, errors.New(
@@ -78,7 +77,7 @@ func NewGate(
 		)
 	}
 	return &Gate{
-		logger:     newOptions(opts).logger,
+		logger:     slog.Default(),
 		redeemer:   redeemer,
 		signingKey: append([]byte(nil), signingKey...),
 		sessions:   sessions,

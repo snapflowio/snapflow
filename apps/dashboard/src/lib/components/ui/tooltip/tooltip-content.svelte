@@ -41,7 +41,6 @@ const tooltip = getTooltip();
 		<div
 			id={tooltip.contentId}
 			role="tooltip"
-			data-native-surface-overlay=""
 			class={cn(
 				TOOLTIP_SURFACE_CLASS,
 				'pointer-events-none fixed top-0 left-0 z-(--z-tooltip) opacity-100 transition-[opacity,translate] duration-(--motion-quick) ease-out',

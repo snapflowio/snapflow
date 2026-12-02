@@ -8,12 +8,9 @@
 package meter
 
 import (
-	"bytes"
 	"cmp"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 var errCorruptState = errors.New("edge usage state is corrupt")
@@ -88,8 +86,8 @@ func (queue *intervalQueue) loadEntry(entry os.DirEntry) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if queue.totalSamples > queue.limits.samples-metadata.samples ||
-		queue.totalBytes > queue.limits.bytes-metadata.bytes {
+	if queue.totalSamples > maximumQueuedSamples-metadata.samples ||
+		queue.totalBytes > maximumQueueBytes-metadata.bytes {
 		return false, fmt.Errorf("%w while loading persisted intervals", ErrQueueCapacity)
 	}
 	queue.intervals = append(queue.intervals, metadata)
@@ -116,7 +114,7 @@ func (queue *intervalQueue) loadCursor() error {
 		return fmt.Errorf("read Edge usage cursor: %w", err)
 	}
 	var cursor queueCursor
-	if err := decodeStrictJSON(payload, &cursor); err != nil {
+	if err := canonicaljson.DecodeStrict(payload, &cursor); err != nil {
 		return fmt.Errorf("%w: decode Edge usage cursor: %w", errCorruptState, err)
 	}
 	if !cursor.valid() {
@@ -188,7 +186,7 @@ func (queue *intervalQueue) readInterval(
 	if err != nil {
 		return nil, metadata, fmt.Errorf("inspect Edge usage interval %q: %w", path, err)
 	}
-	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > queue.limits.checkpointBytes {
+	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maximumCheckpointBytes {
 		return nil, metadata, fmt.Errorf("%w: Edge usage interval %q has invalid size or type", errCorruptState, path)
 	}
 	payload, err := os.ReadFile(path)
@@ -196,10 +194,10 @@ func (queue *intervalQueue) readInterval(
 		return nil, metadata, fmt.Errorf("read Edge usage interval %q: %w", path, err)
 	}
 	var interval usageInterval
-	if err := decodeStrictJSON(payload, &interval); err != nil {
+	if err := canonicaljson.DecodeStrict(payload, &interval); err != nil {
 		return nil, metadata, fmt.Errorf("%w: decode Edge usage interval %q: %w", errCorruptState, path, err)
 	}
-	if len(interval.Samples) > queue.limits.checkpointSamples {
+	if len(interval.Samples) > maximumCheckpointSamples {
 		return nil, metadata, fmt.Errorf("%w: Edge usage interval %q exceeds the sample limit", errCorruptState, path)
 	}
 	if err := interval.validate(); err != nil {
@@ -220,20 +218,4 @@ func parseIntervalDirectoryPosition(name string) (uint64, error) {
 		return 0, fmt.Errorf("invalid Edge usage interval name %q", name)
 	}
 	return position, nil
-}
-
-func decodeStrictJSON(payload []byte, destination any) error {
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(destination); err != nil {
-		return err
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return errors.New("unexpected trailing JSON value")
-		}
-		return err
-	}
-	return nil
 }

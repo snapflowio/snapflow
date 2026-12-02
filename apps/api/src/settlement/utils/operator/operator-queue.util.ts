@@ -9,52 +9,59 @@
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 import type { Logger } from '@nestjs/common';
-import { BaseError } from 'viem';
-import { isChainUnreachable } from '../chain-error.util';
-
-const RELAY_FAILURE_UNEXPECTED = 'the relayer could not send it';
+import { RelayRefusedException } from '../../exceptions/relay-refused.exception';
+import { isChainUnreachable, isDefinitiveRevert } from '../chain-error.util';
 
 export interface QueuedRelay<T> {
 	relay(item: T): Promise<void>;
 	fail(item: T, reason: string): Promise<void>;
+	retried?(item: T): Promise<void>;
+}
+
+function relayFailureReason(error: unknown): string | null {
+	if (isDefinitiveRevert(error)) return error.shortMessage;
+	if (error instanceof RelayRefusedException) return error.message;
+	return null;
+}
+
+async function settleFailure(
+	logger: Logger,
+	outcome: () => Promise<void> | undefined
+): Promise<void> {
+	try {
+		await outcome();
+	} catch (error) {
+		if (isChainUnreachable(error)) throw error;
+		logger.error(
+			'Recording the outcome of a queued item failed; it stays queued for the next run',
+			error
+		);
+	}
 }
 
 export async function relayEach<T>(
 	queued: readonly T[],
 	logger: Logger,
-	{ relay, fail }: QueuedRelay<T>
+	{ relay, fail, retried }: QueuedRelay<T>
 ): Promise<void> {
 	for (const item of queued) {
 		try {
 			await relay(item);
 		} catch (error) {
 			if (isChainUnreachable(error)) throw error;
+			const reason = relayFailureReason(error);
+			if (reason === null) {
+				logger.error(
+					'Relaying a queued item failed; it stays queued for the next run',
+					error
+				);
+				await settleFailure(logger, () => retried?.(item));
+				continue;
+			}
 			logger.error('Relaying a queued item failed', error);
-			await fail(
-				item,
-				error instanceof BaseError
-					? error.shortMessage
-					: RELAY_FAILURE_UNEXPECTED
-			);
+			await settleFailure(logger, () => fail(item, reason));
 		}
 	}
-}
-
-export function relayOnePerKey<T>(
-	queued: readonly T[],
-	inFlightKeys: Iterable<string>,
-	keyOf: (item: T) => string,
-	logger: Logger,
-	queuedRelay: QueuedRelay<T>
-): Promise<void> {
-	const busy = new Set(inFlightKeys);
-	const next = queued.filter((item) => {
-		const key = keyOf(item);
-		if (busy.has(key)) return false;
-		busy.add(key);
-		return true;
-	});
-	return relayEach(next, logger, queuedRelay);
 }
 
 interface QueuedOutcomes {

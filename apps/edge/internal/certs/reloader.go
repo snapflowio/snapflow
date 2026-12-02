@@ -38,7 +38,7 @@ type Reloader struct {
 	reloadMu  sync.Mutex
 }
 
-func Open(config Config, opts ...Option) (*Reloader, error) {
+func Open(config Config) (*Reloader, error) {
 	if config.CertificateFile == "" || config.PrivateKeyFile == "" {
 		return nil, errors.New(
 			"TLS certificate and private-key files are required",
@@ -46,7 +46,7 @@ func Open(config Config, opts ...Option) (*Reloader, error) {
 	}
 	reloader := &Reloader{
 		config: config,
-		logger: newOptions(opts).logger,
+		logger: slog.Default(),
 	}
 	if _, err := reloader.reload(); err != nil {
 		return nil, err
@@ -56,7 +56,6 @@ func Open(config Config, opts ...Option) (*Reloader, error) {
 
 func (reloader *Reloader) TLSConfig() *tls.Config {
 	return &tls.Config{
-		MinVersion: tls.VersionTLS13,
 		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
 			certificate := reloader.current.Load()
 			if certificate == nil {

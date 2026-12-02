@@ -17,6 +17,8 @@ package imagecache
 import (
 	"context"
 	"fmt"
+	"maps"
+	"strings"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
@@ -111,7 +113,7 @@ func FetchImage(ctx context.Context, guard *RegistryGuard, imageRef string, regi
 		Entrypoint: append([]string(nil), config.Config.Entrypoint...),
 		Cmd:        append([]string(nil), config.Config.Cmd...),
 		Env:        envSliceToMap(config.Config.Env),
-		Labels:     cloneStringMap(config.Config.Labels),
+		Labels:     maps.Clone(config.Config.Labels),
 		WorkingDir: config.Config.WorkingDir,
 		SizeBytes:  imageSizeBytes(manifest),
 	}, image, nil
@@ -146,7 +148,7 @@ func MetadataFromImage(reference, repository string, image gcr.Image) (ImageMeta
 		Entrypoint: append([]string(nil), config.Config.Entrypoint...),
 		Cmd:        append([]string(nil), config.Config.Cmd...),
 		Env:        envSliceToMap(config.Config.Env),
-		Labels:     cloneStringMap(config.Config.Labels),
+		Labels:     maps.Clone(config.Config.Labels),
 		WorkingDir: config.Config.WorkingDir,
 		SizeBytes:  imageSizeBytes(manifest),
 	}, nil
@@ -170,13 +172,23 @@ func remoteOptions(ctx context.Context, guard *RegistryGuard, registry *types.Re
 }
 
 func registryAuth(registry *types.Registry) remote.Option {
-	if registry != nil && (registry.Username != "" || registry.Password != "") {
-		return remote.WithAuth(authn.FromConfig(authn.AuthConfig{
+	return remote.WithAuth(registryAuthenticator(registry))
+}
+
+func registryAuthenticator(registry *types.Registry) authn.Authenticator {
+	switch {
+	case registry == nil:
+		return authn.Anonymous
+	case registry.Authenticator != nil:
+		return registry.Authenticator
+	case registry.Username != "" || registry.Password != "":
+		return authn.FromConfig(authn.AuthConfig{
 			Username: registry.Username,
 			Password: registry.Password,
-		}))
+		})
+	default:
+		return authn.Anonymous
 	}
-	return remote.WithAuth(authn.Anonymous)
 }
 
 func envSliceToMap(values []string) map[string]string {
@@ -185,26 +197,12 @@ func envSliceToMap(values []string) map[string]string {
 	}
 
 	env := make(map[string]string, len(values))
-	for _, value := range values {
-		for i := 0; i < len(value); i++ {
-			if value[i] == '=' {
-				env[value[:i]] = value[i+1:]
-				break
-			}
+	for _, entry := range values {
+		if key, value, found := strings.Cut(entry, "="); found {
+			env[key] = value
 		}
 	}
 	return env
-}
-
-func cloneStringMap(values map[string]string) map[string]string {
-	if len(values) == 0 {
-		return nil
-	}
-	cloned := make(map[string]string, len(values))
-	for key, value := range values {
-		cloned[key] = value
-	}
-	return cloned
 }
 
 func imageSizeBytes(manifest *gcr.Manifest) int64 {

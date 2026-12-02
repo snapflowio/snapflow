@@ -8,26 +8,28 @@
 package http
 
 import (
-	"errors"
-	"fmt"
+	"log/slog"
 	"net"
-	"net/netip"
 
 	"github.com/snapflowio/edge/internal/admit"
+	"github.com/snapflowio/edge/internal/proxy"
 )
 
 type admissionListener struct {
 	net.Listener
 	admission admitter
+	logger    *slog.Logger
 }
 
 func newAdmissionListener(
 	listener net.Listener,
 	admissionController admitter,
+	logger *slog.Logger,
 ) net.Listener {
 	return &admissionListener{
 		Listener:  listener,
 		admission: admissionController,
+		logger:    logger,
 	}
 }
 
@@ -37,36 +39,20 @@ func (admitting *admissionListener) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		source, err := httpConnectionSource(connection.RemoteAddr())
-		if err != nil {
-			closeErr := connection.Close()
-			return nil, errors.Join(
-				fmt.Errorf("resolve HTTP connection source: %w", err),
-				closeErr,
-			)
+		source, valid := proxy.SourceAddress(connection.RemoteAddr())
+		if !valid {
+			proxy.CloseAndLog(admitting.logger, "HTTP connection without a valid source", connection)
+			continue
 		}
-		permit, result := admitting.admission.AdmitHTTPConnection(source)
+		permit, result := admitting.admission.AdmitHTTPConnection(source.Addr())
 		if result == admit.ResultAllowed {
 			return &admittedConnection{
 				Conn:   connection,
 				permit: permit,
 			}, nil
 		}
-		if err := connection.Close(); err != nil {
-			return nil, fmt.Errorf(
-				"close rejected HTTP connection: %w",
-				err,
-			)
-		}
+		proxy.CloseAndLog(admitting.logger, "admission-rejected HTTP connection", connection)
 	}
-}
-
-func httpConnectionSource(address net.Addr) (netip.Addr, error) {
-	source, err := netip.ParseAddrPort(address.String())
-	if err != nil {
-		return netip.Addr{}, err
-	}
-	return source.Addr().Unmap(), nil
 }
 
 type admittedConnection struct {

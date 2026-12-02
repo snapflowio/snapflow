@@ -9,7 +9,6 @@ package control
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -25,7 +24,6 @@ import (
 const (
 	enrollMachineOperation    = "enroll this machine"
 	readPublicConfigOperation = "read the Snapflow deployment settings"
-	enrollmentHTTPTimeout     = 30 * time.Second
 
 	enrollmentKeyInvalidCode = "machine_enrollment_key_invalid"
 	enrollmentKeyUsedCode    = "machine_enrollment_key_used"
@@ -46,10 +44,6 @@ type Enrollment struct {
 	Name    string
 	Token   string
 	Version string
-}
-
-type errorBody struct {
-	Code string `json:"code"`
 }
 
 type enrollmentClient struct {
@@ -75,7 +69,7 @@ func Enroll(ctx context.Context, enrollment Enrollment, keys state.EnrollmentKey
 	})
 	enrolled, err := apierror.Decode(enrollMachineOperation, response, err, (*apiclient.EnrollMachineResult).GetJSON200)
 	if err != nil {
-		return nil, enrollmentFailure(responseBody(response), err)
+		return nil, enrollmentFailure(err)
 	}
 	return client.identity(enrolled, keys)
 }
@@ -93,7 +87,7 @@ func prepareEnrollment(
 	if err != nil {
 		return enrollmentClient{}, err
 	}
-	api, err := newAPIClient(serverURL, &http.Client{Timeout: enrollmentHTTPTimeout})
+	api, err := newAPIClient(serverURL, version, newHTTPClient(newTransport()))
 	if err != nil {
 		return enrollmentClient{}, err
 	}
@@ -132,28 +126,17 @@ func (client enrollmentClient) identity(enrolled *apiclient.MachineEnrollment, k
 	return state.NewIdentity(client.apiURL, enrolled.MachineId.String(), enrolled.OrganizationId.String(), keys)
 }
 
-func responseBody(response *apiclient.EnrollMachineResult) []byte {
-	if response == nil {
-		return nil
-	}
-	return response.Body
-}
-
-func enrollmentFailure(body []byte, err error) error {
+func enrollmentFailure(err error) error {
 	status, found := apierror.StatusOf(err)
 	if !found {
 		return err
 	}
-	var failure errorBody
-	if json.Unmarshal(body, &failure) != nil {
-		failure.Code = ""
-	}
 	switch {
-	case failure.Code == enrollmentKeyInvalidCode, status == http.StatusUnauthorized:
+	case apierror.HasCode(err, enrollmentKeyInvalidCode), status == http.StatusUnauthorized:
 		return fmt.Errorf("%w: %w", ErrEnrollmentKeyInvalid, err)
-	case failure.Code == enrollmentKeyUsedCode:
+	case apierror.HasCode(err, enrollmentKeyUsedCode):
 		return fmt.Errorf("%w: %w", ErrEnrollmentKeyUsed, err)
-	case failure.Code == hostKeyInUseCode:
+	case apierror.HasCode(err, hostKeyInUseCode):
 		return fmt.Errorf("%w: %w", ErrHostKeyInUse, err)
 	case status == http.StatusConflict:
 		return fmt.Errorf("%w: %w", ErrEnrollmentConflict, err)

@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Equals, IsArray, IsDefined, IsIn, IsOptional } from 'class-validator';
 import {
+	ArrayMaxSize,
+	Equals,
+	IsArray,
+	IsDefined,
+	IsIn,
+	IsOptional,
+} from 'class-validator';
+import {
+	CHAIN_RPC_MAXIMUM_PARAMS,
 	CHAIN_RPC_READ_METHODS,
 	CHAIN_RPC_VERSION,
 	type ChainRpcReadMethod,
@@ -26,5 +34,6 @@ export class ChainRpcRequestDto {
 
 	@IsOptional()
 	@IsArray()
+	@ArrayMaxSize(CHAIN_RPC_MAXIMUM_PARAMS)
 	params?: unknown[];
 }

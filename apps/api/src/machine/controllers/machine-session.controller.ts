@@ -31,7 +31,10 @@ import {
 	RenewMachineSessionDto,
 } from '../dto/machine-session.dto';
 import type { MachineSession } from '../entities/machine-session.entity';
-import { MachineSessionGuard } from '../guards/machine-session.guard';
+import {
+	MachineSessionGuard,
+	MachineSessionRenewalGuard,
+} from '../guards/machine-session.guard';
 import { MachineProofService } from '../services/connection/machine-proof.service';
 import { MachineSessionService } from '../services/connection/machine-session.service';
 import { MachineService } from '../services/machine.service';
@@ -92,7 +95,7 @@ export class MachineSessionController {
 		operationId: 'renewMachineSession',
 	})
 	@ApiResponse({ status: HttpStatus.OK, type: RenewMachineSessionDto })
-	@SessionGuarded(MachineSessionGuard)
+	@SessionGuarded(MachineSessionRenewalGuard)
 	async renew(
 		@ActiveMachineSession() session: MachineSession
 	): Promise<RenewMachineSessionDto> {

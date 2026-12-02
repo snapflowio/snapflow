@@ -53,9 +53,11 @@ func Counters() []string {
 var ErrInvalidSandbox = errors.New("invalid sandbox network rules")
 
 type Policy struct {
-	BlockAll   bool
-	Allowed    []netip.Prefix
-	Restricted bool
+	BlockAll          bool
+	Allowed           []netip.Prefix
+	Restricted        bool
+	ResetResolved     bool
+	WithdrawnResolved []netip.Addr
 }
 
 type Sandbox struct {
@@ -74,6 +76,7 @@ type Sandbox struct {
 	PoolAddresses []netip.Addr
 	ResolverPort  uint16
 	StratumQueue  *uint16
+	Resolvers     []netip.Addr
 }
 
 func (sandbox Sandbox) validate() error {
@@ -88,6 +91,20 @@ func (sandbox Sandbox) validate() error {
 		return fmt.Errorf("%w: guest and transit addresses must be IPv4", ErrInvalidSandbox)
 	}
 	return nil
+}
+
+func (sandbox Sandbox) reachablePeers() []netip.Addr {
+	if sandbox.Policy.BlockAll {
+		return nil
+	}
+	return sandbox.Peers
+}
+
+func (sandbox Sandbox) reachableHostServices() []uint16 {
+	if sandbox.Policy.BlockAll {
+		return nil
+	}
+	return sandbox.HostServices
 }
 
 func ApplySandbox(namespaceFd int, sandbox Sandbox) error {
@@ -131,7 +148,8 @@ func addFilterRules(batch *rulesetBatch, sandbox Sandbox) {
 	for _, name := range SandboxCounters() {
 		batch.addObject(&nftables.CounterObj{Table: table, Name: name})
 	}
-	addGuardSets(batch, table, addressElements(sandbox.PoolAddresses))
+	addGuardSets(batch, table, addressElements(sandbox.PoolAddresses), addressElements(sandbox.Resolvers))
+	addResolvedAllowedSet(batch, table, sandbox.Policy)
 	dropPolicy := nftables.ChainPolicyDrop
 	acceptPolicy := nftables.ChainPolicyAccept
 	filter := func(name string, hook *nftables.ChainHook, policy *nftables.ChainPolicy) *nftables.Chain {
@@ -175,7 +193,7 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	toGuest := interfaceMatch(expr.MetaKeyOIFNAME, sandbox.TAP, expr.CmpOpEq)
 	egress := []expr.Any{countInto(CounterInternetEgress), accept()}
 	addEstablishedEgress(batch, table, chain, sandbox)
-	for _, peer := range sandbox.Peers {
+	for _, peer := range sandbox.reachablePeers() {
 		batch.addRule(rule(table, chain,
 			interfaceMatch(expr.MetaKeyIIFNAME, sandbox.Uplink, expr.CmpOpEq),
 			addressMatch(ipv4SourceOffset, hostPrefix(peer), expr.CmpOpEq),
@@ -183,14 +201,14 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	}
 	batch.addRule(rule(table, chain, interfaceMatch(expr.MetaKeyIIFNAME, sandbox.TAP, expr.CmpOpNeq), verdict(drop())))
 	addTrackingRules(batch, table, chain, sandbox)
+	if sandbox.Policy.BlockAll {
+		batch.addRule(rule(table, chain, verdict(drop())))
+		return
+	}
 	for _, port := range sandbox.HostServices {
 		batch.addRule(rule(table, chain,
 			addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.HostTransit), expr.CmpOpEq),
 			portMatch(unix.IPPROTO_TCP, singlePort(port)), egress))
-	}
-	if sandbox.Policy.BlockAll {
-		batch.addRule(rule(table, chain, verdict(drop())))
-		return
 	}
 	addResolverRules(batch, table, chain, prerouting, sandbox)
 	for _, peer := range sandbox.Peers {
@@ -209,6 +227,9 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	for _, prefix := range sandbox.Policy.Allowed {
 		batch.addRule(rule(table, chain, addressMatch(ipv4DestinationOffset, prefix, expr.CmpOpEq), egress))
 	}
+	if sandbox.Policy.Restricted {
+		batch.addRule(rule(table, chain, resolvedAllowedMatch(), egress))
+	}
 	if !sandbox.Policy.Restricted && len(sandbox.Policy.Allowed) == 0 {
 		batch.addRule(rule(table, chain, egress))
 	}
@@ -217,7 +238,7 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 func addPeerTranslation(batch *rulesetBatch, table *nftables.Table, chain *nftables.Chain, sandbox Sandbox) {
 	guestIP := sandbox.GuestIP.As4()
 	hostTransit := sandbox.HostTransit.As4()
-	for _, port := range sandbox.HostServices {
+	for _, port := range sandbox.reachableHostServices() {
 		batch.addRule(rule(table, chain,
 			interfaceMatch(expr.MetaKeyIIFNAME, sandbox.TAP, expr.CmpOpEq),
 			addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.Gateway), expr.CmpOpEq),
@@ -227,7 +248,7 @@ func addPeerTranslation(batch *rulesetBatch, table *nftables.Table, chain *nftab
 				&expr.NAT{Type: expr.NATTypeDestNAT, Family: unix.NFPROTO_IPV4, RegAddrMin: natRegisterAddress},
 			}))
 	}
-	for _, peer := range sandbox.Peers {
+	for _, peer := range sandbox.reachablePeers() {
 		batch.addRule(rule(table, chain,
 			interfaceMatch(expr.MetaKeyIIFNAME, sandbox.Uplink, expr.CmpOpEq),
 			addressMatch(ipv4SourceOffset, hostPrefix(peer), expr.CmpOpEq),

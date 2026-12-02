@@ -45,7 +45,6 @@ init_settings() {
 	token="${SNAPFLOW_ENROLLMENT_TOKEN:-}"
 	dry_run=0
 	cli_only=0
-	positional_token=
 	sudo_command=""
 	work_directory=""
 	if [ "$BASE_URL" = "$DEFAULT_BASE_URL" ] && [ "$RELEASES_API_URL" = "$DEFAULT_RELEASES_API_URL" ]; then
@@ -98,10 +97,10 @@ usage() {
 	cat <<'USAGE'
 Install Snapflow and enroll this machine.
 
-Usage: install.sh [KEY] [--version X.Y.Z] [--channel stable|beta] [--cli-only] [--dry-run]
+Usage: SNAPFLOW_ENROLLMENT_TOKEN=KEY install.sh [--version X.Y.Z] [--channel stable|beta] [--cli-only] [--dry-run]
 
-  KEY               enrollment key from the dashboard's Add machine page; also
-                    --token KEY or SNAPFLOW_ENROLLMENT_TOKEN for scripted installs
+  SNAPFLOW_ENROLLMENT_TOKEN  enrollment key from the dashboard's Add machine page;
+                    it is read from the environment so it never shows in the process list
   --version X.Y.Z   install this release instead of the latest stable one (SNAPFLOW_VERSION)
   --channel NAME    release channel: stable or beta (SNAPFLOW_CHANNEL)
   --cli-only        install only the verified snapflow command, for example on an edge host
@@ -134,15 +133,6 @@ parse_arguments() {
 			channel=${1#--channel=}
 			shift
 			;;
-		--token)
-			[ $# -ge 2 ] || fail "$EXIT_USAGE" "--token needs a value" "copy the install command from the dashboard's Add machine page"
-			token=$2
-			shift 2
-			;;
-		--token=*)
-			token=${1#--token=}
-			shift
-			;;
 		--cli-only)
 			cli_only=1
 			shift
@@ -159,10 +149,8 @@ parse_arguments() {
 			fail "$EXIT_USAGE" "unknown option: $1" "run with --help to see the options"
 			;;
 		*)
-			[ -z "$positional_token" ] || fail "$EXIT_USAGE" "only one enrollment key is accepted" "copy the install command from the dashboard's Add machine page"
-			positional_token=1
-			token=$1
-			shift
+			fail "$EXIT_USAGE" "the enrollment key is not accepted as an argument" \
+				"pass it as $TOKEN_ENVIRONMENT, as the install command on the dashboard's Add machine page does"
 			;;
 		esac
 	done
@@ -430,7 +418,7 @@ enroll_machine() {
 	if [ -z "$token" ]; then
 		channel_flag=""
 		[ "$channel" = "stable" ] || channel_flag=" --channel $channel"
-		say "Next: sudo snapflow enroll <key>$channel_flag"
+		say "Next: sudo snapflow enroll --token-file -$channel_flag, then paste the key"
 		note "create the key on the dashboard's Add machine page: $ADD_MACHINE_URL"
 		note "already enrolled? sudo snapflow enroll$channel_flag needs no key and keeps the enrollment"
 		return

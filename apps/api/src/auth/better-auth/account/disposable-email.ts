@@ -8,30 +8,21 @@
  */
 
 import { APIError } from 'better-auth/api';
+import { isDisposableEmail } from 'disposable-email-domains-js';
 import { AUTH_ERROR } from '../../constants/auth-errors.constants';
-import type { DisposableEmailService } from '../../services/disposable-email.service';
 import type { AuthMiddlewareContext } from '../hooks/request-session';
 
-export interface DisposableEmailDependencies {
-	disposableEmails: Pick<DisposableEmailService, 'isDisposable'>;
-}
-
-export async function assertPermanentEmail(
-	{ disposableEmails }: DisposableEmailDependencies,
-	email: string
-): Promise<void> {
-	if (await disposableEmails.isDisposable(email)) {
+export function assertPermanentEmail(email: string): void {
+	if (isDisposableEmail(email)) {
 		throw APIError.from('BAD_REQUEST', AUTH_ERROR.DISPOSABLE_EMAIL);
 	}
 }
 
 export async function assertSignUpEmailPermanent(
-	{ disposableEmails }: DisposableEmailDependencies,
 	context: AuthMiddlewareContext
 ): Promise<void> {
 	const email: unknown = context.body?.email;
-	if (typeof email !== 'string') return;
-	if (!(await disposableEmails.isDisposable(email))) return;
+	if (typeof email !== 'string' || !isDisposableEmail(email)) return;
 	if (await context.context.internalAdapter.findUserByEmail(email)) return;
 	throw APIError.from('BAD_REQUEST', AUTH_ERROR.DISPOSABLE_EMAIL);
 }

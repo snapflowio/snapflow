@@ -8,11 +8,11 @@
  */
 
 import type { IncomingHttpHeaders } from 'node:http';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { parseOrganizationRoles } from '@snapflow/organization-access';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
-import type { HealthCheckAuthContext } from '../../common/types/health-check-auth-context.types';
 import {
 	AUTH_CREDENTIAL_TYPES,
 	type AuthCredential,
@@ -20,8 +20,6 @@ import {
 } from '../../common/types/organization-auth-context.types';
 import { PLATFORM_PRINCIPAL_TYPE } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
-import { secretsEqual } from '../../common/utils/secret-comparison.util';
-import { TypedConfigService } from '../../config/services/typed-config.service';
 import type { Member } from '../../organization/entities/member.entity';
 import { OrganizationService } from '../../organization/services/organization.service';
 import { toCredentialPermissions } from '../../organization/utils/organization-permissions.util';
@@ -39,14 +37,13 @@ import {
 	readCredentialHeaders,
 } from '../utils/api-key-header.util';
 import { apiKeyCreator } from '../utils/api-key-metadata.util';
+import { assertGenuineApiKeyRejection } from '../utils/api-key-rejection.util';
 import { hasVerifiedSecondFactor } from '../utils/second-factor.util';
 
 export type AuthSessionPayload = Auth['$Infer']['Session'];
 
-type PlatformAuthContext = OrganizationAuthContext | HealthCheckAuthContext;
-
 export type AuthenticationResult =
-	| { user: PlatformAuthContext; method: 'api-key' }
+	| { user: OrganizationAuthContext; method: 'api-key' }
 	| {
 			user: OrganizationAuthContext;
 			method: 'session';
@@ -60,9 +57,9 @@ export class AuthAddonService {
 
 	constructor(
 		@InjectBetterAuth() private readonly auth: Auth,
+		private readonly entityManager: EntityManager,
 		private readonly userService: UserService,
-		private readonly organizations: OrganizationService,
-		private readonly configService: TypedConfigService
+		private readonly organizations: OrganizationService
 	) {}
 
 	async authenticate(
@@ -83,13 +80,12 @@ export class AuthAddonService {
 		}
 
 		const token = apiKeyHeader ?? bearer;
-		if (methods.has('api-key') && token) {
-			if (this.isHealthCheckKey(token)) {
-				return { method: 'api-key', user: { role: 'health-check' } };
-			}
-			if (apiKeyHeader || isApiKeyToken(token)) {
-				return this.validateApiKey(token);
-			}
+		if (
+			methods.has('api-key') &&
+			token &&
+			(apiKeyHeader || isApiKeyToken(token))
+		) {
+			return this.validateApiKey(token);
 		}
 		if (methods.has('session')) {
 			return this.getSessionAuthContext(request.headers);
@@ -124,7 +120,7 @@ export class AuthAddonService {
 
 	async authenticateApiKeyToken(
 		token: string
-	): Promise<PlatformAuthContext | null> {
+	): Promise<OrganizationAuthContext | null> {
 		return (await this.validateApiKey(token))?.user ?? null;
 	}
 
@@ -166,18 +162,21 @@ export class AuthAddonService {
 			: null;
 	}
 
-	private isHealthCheckKey(token: string): boolean {
-		const healthCheckKey = this.configService.get('healthCheck.apiKey');
-		return healthCheckKey ? secretsEqual(healthCheckKey, token) : false;
-	}
-
 	private async validateApiKey(
 		token: string
 	): Promise<AuthenticationResult | null> {
 		const result = await this.auth.api.verifyApiKey({
 			body: { key: token, configId: API_KEY_CONFIG_ID.DEFAULT },
 		});
-		if (!result.valid || !result.key) return null;
+		if (!result.valid || !result.key) {
+			await assertGenuineApiKeyRejection(
+				this.entityManager.fork(),
+				token,
+				API_KEY_CONFIG_ID.DEFAULT,
+				result.error?.code
+			);
+			return null;
+		}
 
 		const creatorId = apiKeyCreator(result.key.metadata);
 		const membership = creatorId

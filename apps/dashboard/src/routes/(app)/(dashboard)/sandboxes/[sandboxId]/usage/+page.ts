@@ -8,11 +8,10 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { sandboxChargesHref } from '#lib/features/sandboxes/lib/sandbox-cost.ts';
 import type { PageLoad } from './$types';
 
-const PERMANENT_REDIRECT_STATUS = 308;
-
 export const load: PageLoad = ({ params }) => {
-	redirect(PERMANENT_REDIRECT_STATUS, sandboxChargesHref(params.sandboxId));
+	redirect(HttpStatus.PERMANENT_REDIRECT, sandboxChargesHref(params.sandboxId));
 };

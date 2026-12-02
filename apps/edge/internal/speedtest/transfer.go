@@ -43,6 +43,10 @@ func (handler *Handler) download(writer http.ResponseWriter, request *http.Reque
 		http.Error(writer, "the speedtest stream is unavailable", http.StatusInternalServerError)
 		return
 	}
+	if err := http.NewResponseController(writer).SetWriteDeadline(time.Now().Add(time.Duration(seconds)*time.Second + transferDeadlineGrace)); err != nil {
+		http.Error(writer, "the speedtest download cannot be bounded", http.StatusInternalServerError)
+		return
+	}
 	writer.Header().Set(contentTypeHeader, octetStream)
 	writer.Header().Set(trailerHeader, receiptTrailer)
 	writer.WriteHeader(http.StatusOK)
@@ -84,7 +88,7 @@ func (handler *Handler) upload(writer http.ResponseWriter, request *http.Request
 	defer admitted.release()
 	completed := handler.startTransfer(admitted.token, machinev1alpha1.SpeedtestDirection_SPEEDTEST_DIRECTION_UPLOAD)
 	controller := http.NewResponseController(writer)
-	if err := controller.SetReadDeadline(time.Now().Add(maximumSeconds*time.Second + uploadReadGrace)); err != nil {
+	if err := controller.SetReadDeadline(time.Now().Add(maximumSeconds*time.Second + transferDeadlineGrace)); err != nil {
 		http.Error(writer, "the speedtest upload cannot be bounded", http.StatusInternalServerError)
 		return
 	}

@@ -22,19 +22,16 @@ type RPCClient struct {
 	client *rpc.Client
 }
 
-func (m *RPCClient) Initialize() (*Empty, error) {
-	err := m.client.Call("Plugin.Initialize", new(any), new(Empty))
-	return new(Empty), err
+func (m *RPCClient) Initialize() error {
+	return m.client.Call("Plugin.Initialize", new(any), new(Empty))
 }
 
-func (m *RPCClient) Start() (*Empty, error) {
-	err := m.client.Call("Plugin.Start", new(any), new(Empty))
-	return new(Empty), err
+func (m *RPCClient) Start() error {
+	return m.client.Call("Plugin.Start", new(any), new(Empty))
 }
 
-func (m *RPCClient) Stop() (*Empty, error) {
-	err := m.client.Call("Plugin.Stop", new(any), new(Empty))
-	return new(Empty), err
+func (m *RPCClient) Stop() error {
+	return m.client.Call("Plugin.Stop", new(any), new(Empty))
 }
 
 func (m *RPCClient) GetProcessStatus() (map[string]ProcessStatus, error) {
@@ -49,9 +46,8 @@ func (m *RPCClient) IsProcessRunning(req *ProcessRequest) (bool, error) {
 	return resp, err
 }
 
-func (m *RPCClient) RestartProcess(req *ProcessRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.RestartProcess", req, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) RestartProcess(req *ProcessRequest) error {
+	return m.client.Call("Plugin.RestartProcess", req, new(Empty))
 }
 
 func (m *RPCClient) GetProcessLogs(req *ProcessRequest) (string, error) {
@@ -120,19 +116,16 @@ func (m *RPCClient) Scroll(request *MouseScrollRequest) (*ScrollResponse, error)
 	return &resp, err
 }
 
-func (m *RPCClient) TypeText(request *KeyboardTypeRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.TypeText", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) TypeText(request *KeyboardTypeRequest) error {
+	return m.client.Call("Plugin.TypeText", request, new(Empty))
 }
 
-func (m *RPCClient) PressKey(request *KeyboardPressRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.PressKey", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) PressKey(request *KeyboardPressRequest) error {
+	return m.client.Call("Plugin.PressKey", request, new(Empty))
 }
 
-func (m *RPCClient) PressHotkey(request *KeyboardHotkeyRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.PressHotkey", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) PressHotkey(request *KeyboardHotkeyRequest) error {
+	return m.client.Call("Plugin.PressHotkey", request, new(Empty))
 }
 
 func (m *RPCClient) GetDisplayInfo() (*DisplayInfoResponse, error) {
@@ -165,17 +158,14 @@ func (m *RPCClient) FindAccessibilityNodes(request *FindAccessibilityNodesReques
 	return &resp, err
 }
 
-func (m *RPCClient) FocusAccessibilityNode(request *AccessibilityNodeRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.FocusAccessibilityNode", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) FocusAccessibilityNode(request *AccessibilityNodeRequest) error {
+	return m.client.Call("Plugin.FocusAccessibilityNode", request, new(Empty))
 }
 
-func (m *RPCClient) InvokeAccessibilityNode(request *AccessibilityInvokeRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.InvokeAccessibilityNode", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) InvokeAccessibilityNode(request *AccessibilityInvokeRequest) error {
+	return m.client.Call("Plugin.InvokeAccessibilityNode", request, new(Empty))
 }
 
-func (m *RPCClient) SetAccessibilityNodeValue(request *AccessibilitySetValueRequest) (*Empty, error) {
-	err := m.client.Call("Plugin.SetAccessibilityNodeValue", request, new(Empty))
-	return new(Empty), err
+func (m *RPCClient) SetAccessibilityNodeValue(request *AccessibilitySetValueRequest) error {
+	return m.client.Call("Plugin.SetAccessibilityNodeValue", request, new(Empty))
 }

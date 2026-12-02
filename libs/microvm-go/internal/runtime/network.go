@@ -19,13 +19,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/healthcheck"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
@@ -79,7 +77,7 @@ func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID st
 		if policyErr == nil {
 			policyErr = b.networks.ApplyEgressPolicy(context.WithoutCancel(ctx), instancePolicyBinding(previous, previousPolicy))
 		}
-		return errors.Join(err, wrapOptionalError("restore previous instance egress policy", policyErr))
+		return errors.Join(err, resourcecleanup.Wrap("restore previous instance egress policy", policyErr))
 	}
 	return nil
 }
@@ -103,7 +101,6 @@ func instancePolicyBinding(metadata state.InstanceMetadata, policy network.Egres
 		binding.Namespace = allocation.Namespace
 		binding.TransitSandbox = allocation.TransitSandbox
 		binding.TransitHost = allocation.TransitHost
-		binding.DNS = allocation.DNS
 	}
 	if metadata.LinkedPeer != nil && metadata.LinkedPeer.TransitAddress != "" {
 		binding.PeerTransits = []string{metadata.LinkedPeer.TransitAddress}
@@ -135,7 +132,7 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (ty
 	if err := b.writeInstance(metadata); err != nil {
 		return types.RuntimeUsageSample{}, fmt.Errorf("persist instance usage sequence: %w", err)
 	}
-	sample := types.RuntimeUsageSample{
+	return types.RuntimeUsageSample{
 		Sequence:             metadata.UsageSequence,
 		InternetEgressBytes:  metadata.NetworkMeter.Totals.InternetEgressBytes,
 		InternetIngressBytes: metadata.NetworkMeter.Totals.InternetIngressBytes,
@@ -152,31 +149,7 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (ty
 		MemoryGiB:            metadata.MemoryQuota,
 		StorageGiB:           metadata.StorageQuota + metadata.AdditionalDiskQuota,
 		GPUCount:             metadata.GPUQuota,
-		TelemetryMeasurement: "unavailable",
-	}
-	if metadata.State == types.RuntimeStateStarted && metadata.VsockSocket != "" && metadata.ControlAuthToken != "" {
-		client, clientErr := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
-		if clientErr == nil {
-			defer client.Close()
-			telemetry, telemetryErr := client.Telemetry(ctx)
-			if telemetryErr == nil {
-				sample.TelemetryMeasurement = "guest"
-				sample.TelemetryBootID = telemetry.BootID
-				sample.CPUTotalTicks = telemetry.CPUTotalTicks
-				sample.CPUBusyTicks = telemetry.CPUBusyTicks
-				sample.MemoryTotalBytes = telemetry.MemoryTotalBytes
-				sample.MemoryUsedBytes = telemetry.MemoryUsedBytes
-				sample.StorageTotalBytes = telemetry.StorageTotalBytes
-				sample.StorageUsedBytes = telemetry.StorageUsedBytes
-				sample.NetworkReceiveBytes = telemetry.NetworkReceiveBytes
-				sample.NetworkTransmitBytes = telemetry.NetworkTransmitBytes
-				sample.GPUUtilizationPercent = telemetry.GPUUtilizationPercent
-				sample.GPUMemoryUsedBytes = telemetry.GPUMemoryUsedBytes
-				sample.GPUMemoryTotalBytes = telemetry.GPUMemoryTotalBytes
-			}
-		}
-	}
-	return sample, nil
+	}, nil
 }
 
 func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.InstanceMetadata) (bool, error) {
@@ -191,14 +164,11 @@ func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.Ins
 	if err != nil {
 		return false, fmt.Errorf("allocate instance network: %w", err)
 	}
-	if allocation == nil {
-		return false, errors.New("instance requires networking but the machine network is disabled")
-	}
 	applyNetworkAllocation(metadata, allocation)
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(*metadata, policy)); err != nil {
 		releaseErr := b.networks.Release(context.WithoutCancel(ctx), allocation)
 		clearNetworkIdentity(metadata)
-		return false, errors.Join(fmt.Errorf("apply instance egress policy: %w", err), wrapOptionalError("release instance network", releaseErr))
+		return false, errors.Join(fmt.Errorf("apply instance egress policy: %w", err), resourcecleanup.Wrap("release instance network", releaseErr))
 	}
 	return true, nil
 }
@@ -234,14 +204,4 @@ func (b *Backend) releaseMeteredNetwork(ctx context.Context, metadata *state.Ins
 	}
 	metadata.NetworkMeter.ReleaseDevice()
 	return nil
-}
-
-func (b *Backend) guestDialer(metadata state.InstanceMetadata) healthcheck.GuestDialer {
-	allocation := metadata.Network
-	if allocation == nil {
-		return nil
-	}
-	return func(ctx context.Context, networkName string, port int) (net.Conn, error) {
-		return b.networks.DialGuest(ctx, *allocation, networkName, port)
-	}
 }

@@ -11,17 +11,6 @@
 import SectionError from '#lib/components/app/section-error.svelte';
 import { refreshAll } from '$app/navigation';
 import { page } from '$app/state';
-
-let retrying = $state(false);
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await refreshAll();
-	} finally {
-		retrying = false;
-	}
-}
 </script>
 
 <svelte:head>
@@ -30,7 +19,6 @@ async function retry(): Promise<void> {
 
 <SectionError
 	title="Couldn't load earnings"
-	details={page.error?.message}
-	{retrying}
-	onRetry={() => void retry()}
+	details={page.error?.details}
+	onRetry={refreshAll}
 />

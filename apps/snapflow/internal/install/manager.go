@@ -107,15 +107,11 @@ func (manager *Manager) place(
 	if err != nil {
 		return release.Manifest{}, err
 	}
-	verified, err := release.LoadVerified(directory, manager.verifyConfig())
+	verified, err := release.LoadVerified(directory, manager.cfg.RequireRoot)
 	if err != nil {
 		return release.Manifest{}, fmt.Errorf("verify retained Snapflow release: %w", err)
 	}
 	return verified.Manifest, current.admit(verified.Manifest.Version, request, bundleDigest.String())
-}
-
-func (manager *Manager) verifyConfig() release.VerifyConfig {
-	return release.VerifyConfig{RequireRootOwnership: manager.cfg.RequireRoot}
 }
 
 func (manager *Manager) Verify() (release.VerifiedRelease, error) {

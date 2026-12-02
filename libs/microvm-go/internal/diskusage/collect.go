@@ -26,7 +26,6 @@ import (
 type Breakdown struct {
 	Images            int64
 	OCICache          int64
-	InstanceOverlays  int64
 	InstanceSnapshots int64
 	Snapshots         int64
 	TemplateSeeds     int64
@@ -63,10 +62,6 @@ func Collect(paths layout.Paths, support SupportInstances) (Breakdown, error) {
 		return Breakdown{}, fmt.Errorf("measure OCI cache: %w", err)
 	}
 
-	instanceOverlays, err := sumDirectChildAllocatedFileBytes(paths.InstancesDir(), "overlay.raw")
-	if err != nil {
-		return Breakdown{}, fmt.Errorf("measure instance overlays: %w", err)
-	}
 	instanceSnapshots, err := sumDirectChildTreeAllocatedBytes(paths.InstancesDir(), "snapshots")
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure instance standby snapshots: %w", err)
@@ -95,7 +90,6 @@ func Collect(paths layout.Paths, support SupportInstances) (Breakdown, error) {
 	return Breakdown{
 		Images:            images,
 		OCICache:          ociCache,
-		InstanceOverlays:  instanceOverlays,
 		InstanceSnapshots: max(0, instanceSnapshots-seedSnapshotBytes),
 		Snapshots:         snapshots,
 		TemplateSeeds:     seedSnapshotBytes + FilesAllocatedBytes(overlayPaths(paths, support.TemplateSeeds)),
@@ -140,25 +134,6 @@ func sumDirectChildTreeAllocatedBytes(root, childDir string) (int64, error) {
 			return 0, err
 		}
 		total += allocated
-	}
-	return total, nil
-}
-
-func sumDirectChildAllocatedFileBytes(root, childFile string) (int64, error) {
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return 0, nil
-		}
-		return 0, err
-	}
-	var total int64
-	seen := make(map[fileIdentity]struct{})
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		total += allocatedBytesOnce(filepath.Join(root, entry.Name(), childFile), seen)
 	}
 	return total, nil
 }

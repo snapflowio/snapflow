@@ -9,15 +9,14 @@
 
 import { redirect } from '@sveltejs/kit';
 import type { AuthSession } from '#lib/api/auth/session.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { loginHref, normalizeAuthReturnTo } from './auth-return-to.ts';
-
-const TEMPORARY_REDIRECT = 307;
 
 export function requireSession(
 	session: AuthSession | null,
 	url: URL
 ): AuthSession {
-	if (!session) redirect(TEMPORARY_REDIRECT, loginHref(url));
+	if (!session) redirect(HttpStatus.TEMPORARY_REDIRECT, loginHref(url));
 	return session;
 }
 
@@ -25,5 +24,6 @@ export function redirectSignedIn(
 	session: AuthSession | null,
 	returnTo: string | null
 ): void {
-	if (session) redirect(TEMPORARY_REDIRECT, normalizeAuthReturnTo(returnTo));
+	if (session)
+		redirect(HttpStatus.TEMPORARY_REDIRECT, normalizeAuthReturnTo(returnTo));
 }

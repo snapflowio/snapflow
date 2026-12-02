@@ -32,6 +32,7 @@ import { CONVERGENCE_OUTCOME } from '../../constants/sandbox-state-machine.const
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
+import { STORE_OBSERVED_STATUS_SQL } from '../../queries/sandbox-observed-status.query';
 import { runtimeConvergenceOutcome } from '../../utils/runtime/runtime-convergence.util';
 import {
 	decodeObservedStatusReport,
@@ -41,23 +42,8 @@ import {
 } from '../../utils/state/observed-status-report.util';
 import { SandboxObservedStatusProjector } from './sandbox-observed-status.projector';
 
-const STORE_OBSERVED_STATUS_SQL = `
-insert into "sandbox_observed_status" ("sandboxId", "machineId", "assignmentGeneration", "observedSpecGeneration", "state", "errorReason", "recoverable", "daemonVersion", "observedAt", "receivedAt")
-values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-on conflict ("sandboxId") do update set
-	"machineId" = excluded."machineId",
-	"assignmentGeneration" = excluded."assignmentGeneration",
-	"observedSpecGeneration" = excluded."observedSpecGeneration",
-	"state" = excluded."state",
-	"errorReason" = excluded."errorReason",
-	"recoverable" = excluded."recoverable",
-	"daemonVersion" = excluded."daemonVersion",
-	"observedAt" = excluded."observedAt",
-	"receivedAt" = excluded."receivedAt"
-where ("sandbox_observed_status"."assignmentGeneration", "sandbox_observed_status"."observedSpecGeneration", "sandbox_observed_status"."observedAt")
-	<= (excluded."assignmentGeneration", excluded."observedSpecGeneration", excluded."observedAt")
-	and ("sandbox_observed_status"."machineId", "sandbox_observed_status"."assignmentGeneration", "sandbox_observed_status"."observedSpecGeneration", "sandbox_observed_status"."state", "sandbox_observed_status"."errorReason", "sandbox_observed_status"."recoverable", "sandbox_observed_status"."daemonVersion")
-	is distinct from (excluded."machineId", excluded."assignmentGeneration", excluded."observedSpecGeneration", excluded."state", excluded."errorReason", excluded."recoverable", excluded."daemonVersion")`;
+const INACTIVE_ASSIGNMENT_REASON =
+	'The assignment is not active on this machine';
 
 interface AcceptedStatus {
 	acknowledgement: SandboxObservedStatusAcknowledgement;
@@ -153,27 +139,20 @@ export class SandboxObservedStatusService {
 				session.id,
 				receivedAt
 			);
-			const sandbox = await manager.findOne(Sandbox, {
-				id: status.sandboxId,
-			});
-			if (!sandbox) {
-				return unattributed(
-					status.sandboxId,
-					SandboxObservedStatusVerdict.UNKNOWN
-				);
-			}
 			const placement = await manager.findOne(SandboxPlacement, {
-				sandboxId: sandbox.id,
+				sandboxId: status.sandboxId,
+				machineId,
 				releasedAt: null,
 			});
-			if (
-				placement?.machineId !== machineId ||
-				placement.assignmentGeneration !== status.assignmentGeneration
-			) {
+			const sandbox =
+				placement?.assignmentGeneration === status.assignmentGeneration
+					? await manager.findOne(Sandbox, { id: status.sandboxId })
+					: null;
+			if (!placement || !sandbox) {
 				return unattributed(
-					sandbox.id,
+					status.sandboxId,
 					SandboxObservedStatusVerdict.STALE,
-					'The assignment is not active on this machine'
+					INACTIVE_ASSIGNMENT_REASON
 				);
 			}
 			if (status.observedSpecGeneration > sandbox.specGeneration) {

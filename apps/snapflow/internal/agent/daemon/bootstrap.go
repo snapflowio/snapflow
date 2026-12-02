@@ -12,9 +12,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
+	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
@@ -54,11 +56,8 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 		{PhaseOpenState, func() error { return daemon.openState(ctx, ready) }},
 		{PhaseLoadIdentity, func() error { return daemon.loadIdentity(ctx, ready) }},
 		{PhaseCreateSession, func() error {
-			stopExits, err := daemon.settleExitsUntilSession(ctx, ready)
-			if err != nil {
-				return err
-			}
-			err = daemon.openSession(ctx, ready)
+			stopExits := daemon.settleExitsUntilSession(ctx, ready)
+			err := daemon.openSession(ctx, ready)
 			stopExits()
 			if err != nil {
 				return err
@@ -84,7 +83,7 @@ func (daemon *Daemon) acquireLease() error {
 }
 
 func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (host.PreflightReport, error) {
-	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory, verified.Assets.MkfsErofs)
+	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory)
 	if err != nil {
 		return host.PreflightReport{}, err
 	}
@@ -112,11 +111,7 @@ func (daemon *Daemon) openState(ctx context.Context, ready *foundation) error {
 	if err != nil {
 		return fmt.Errorf("open machine credential vault: %w", err)
 	}
-	store, err := state.NewStore(state.StoreConfig{Database: database, Vault: vault})
-	if err != nil {
-		return fmt.Errorf("initialize machine identity: %w", err)
-	}
-	ready.database, ready.store = database, store
+	ready.database, ready.store = database, state.NewStore(state.StoreConfig{Database: database, Vault: vault})
 	return nil
 }
 
@@ -136,22 +131,24 @@ func (daemon *Daemon) loadIdentity(ctx context.Context, ready *foundation) error
 }
 
 func (daemon *Daemon) openSession(ctx context.Context, ready *foundation) error {
-	client, err := control.NewForIdentity(ready.identity, control.WithTransport(otelhttp.NewTransport(http.DefaultTransport)))
+	client, err := control.NewForIdentity(ready.identity, instrumentTransport, daemon.version)
 	if err != nil {
 		return fmt.Errorf("configure control-plane client: %w", err)
 	}
-	machineSession, err := control.CreateSession(ctx, client, ready.identity.MachineID, control.WithLogger(daemon.logger))
+	machineSession, err := control.CreateSession(ctx, client, ready.identity.MachineID, daemon.extendStartupWhileRetrying)
 	if err != nil {
 		return err
 	}
 	daemon.client, ready.session = client, machineSession
 	closeContext := context.WithoutCancel(ctx)
 	daemon.closers.push("machine session", func() error {
-		revokeContext, cancel := context.WithTimeout(closeContext, daemon.cfg.Health.Timeout)
-		defer cancel()
-		return machineSession.Close(revokeContext)
+		return machineSession.Close(closeContext)
 	})
 	return nil
+}
+
+func (daemon *Daemon) extendStartupWhileRetrying(delay time.Duration) {
+	daemon.notify(systemd.ExtendTimeout(delay + startupFailureGrace))
 }
 
 func (daemon *Daemon) resolvePolicy(ctx context.Context, ready *foundation) error {
@@ -163,10 +160,10 @@ func (daemon *Daemon) resolvePolicy(ctx context.Context, ready *foundation) erro
 	if err := daemon.cfg.Profile.ValidateGuestRegistry(resolved.GuestRegistryURL, ready.release.Manifest.Guest.Reference); err != nil {
 		return fmt.Errorf("machine control policy guest registry does not match the installed profile release: %w", err)
 	}
-	policies, err := control.NewPolicyMaintainer(daemon.client, production, resolved, control.WithLogger(daemon.logger))
-	if err != nil {
-		return err
-	}
-	ready.policy, ready.policies = resolved, policies
+	ready.policy, ready.policies = resolved, control.NewPolicyMaintainer(daemon.client, production, resolved)
 	return nil
+}
+
+func instrumentTransport(transport http.RoundTripper) http.RoundTripper {
+	return otelhttp.NewTransport(transport)
 }

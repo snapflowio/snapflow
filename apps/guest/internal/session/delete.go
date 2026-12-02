@@ -16,8 +16,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/process"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/common"
 )
 
 func (s *Service) Delete(ctx context.Context, sessionID string) error {
@@ -32,7 +32,7 @@ func (s *Service) Delete(ctx context.Context, sessionID string) error {
 	if err := os.RemoveAll(found.dir); err != nil {
 		return common_errors.NewInternalServerError(fmt.Errorf("remove session directory: %w", err))
 	}
-	s.sessions.Remove(found.id)
+	s.sessions.Pop(found.id)
 	return nil
 }
 
@@ -43,15 +43,13 @@ func (s *Service) terminate(ctx context.Context, found *session) error {
 	}
 	pid := shell.Process.Pid
 	s.signalSession(ctx, found.id, pid, syscall.SIGTERM)
-	if s.waitForTermination(ctx, pid) {
+	if s.waitForTermination(ctx, found) {
 		s.logger.DebugContext(ctx, "Session terminated gracefully", "sessionId", found.id)
-		s.reap(found.id, shell)
 		return nil
 	}
 	s.logger.DebugContext(ctx, "Session timeout, sending SIGKILL to process group", "sessionId", found.id)
 	s.signalSession(ctx, found.id, pid, syscall.SIGKILL)
 	err := shell.Process.Kill()
-	s.reap(found.id, shell)
 	if errors.Is(err, os.ErrProcessDone) {
 		return nil
 	}
@@ -62,54 +60,29 @@ func (s *Service) signalSession(ctx context.Context, sessionID string, pid int, 
 	if err := syscall.Kill(-pid, signal); err != nil && !errors.Is(err, syscall.ESRCH) {
 		s.logger.DebugContext(ctx, "Failed to signal session process group", "sessionId", sessionID, "signal", signal, "error", err)
 	}
-	s.signalProcessTree(ctx, pid, signal)
+	common.SignalProcessTree(ctx, s.logger, pid, signal)
 }
 
-func (s *Service) reap(sessionID string, shell *exec.Cmd) {
-	go func() {
-		if _, err := s.reaper.Reap(shell); err != nil {
-			s.logger.Debug("Failed to reap session process", "sessionId", sessionID, "error", err)
-		}
-	}()
-}
-
-func (s *Service) signalProcessTree(ctx context.Context, pid int, signal syscall.Signal) {
-	parent, err := process.NewProcessWithContext(ctx, int32(pid))
+func (s *Service) reap(found *session, shell *exec.Cmd) {
+	defer found.cancel()
+	exitCode, err := common.ExitCode(shell.Wait())
 	if err != nil {
+		s.logger.Debug("Failed to reap session process", "sessionId", found.id, "error", err)
 		return
 	}
-	descendants, err := parent.ChildrenWithContext(ctx)
-	if err != nil {
-		return
-	}
-	for _, child := range descendants {
-		s.signalProcessTree(ctx, int(child.Pid), signal)
-	}
-	for _, child := range descendants {
-		if err := syscall.Kill(int(child.Pid), signal); err != nil && !errors.Is(err, syscall.ESRCH) {
-			s.logger.Debug("Failed to signal descendant process", "pid", child.Pid, "signal", signal, "error", err)
-		}
-	}
+	found.recordShellExit(exitCode)
+	s.logger.Debug("Session shell exited", "sessionId", found.id, "exitCode", exitCode)
 }
 
-func (s *Service) waitForTermination(ctx context.Context, pid int) bool {
-	timeoutContext, cancel := context.WithTimeout(ctx, s.cfg.TerminationGracePeriod)
-	defer cancel()
-	ticker := time.NewTicker(s.cfg.TerminationCheckInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-timeoutContext.Done():
-			return false
-		case <-ticker.C:
-			parent, err := process.NewProcessWithContext(timeoutContext, int32(pid))
-			if err != nil {
-				return true
-			}
-			children, err := parent.ChildrenWithContext(timeoutContext)
-			if err != nil || len(children) == 0 {
-				return true
-			}
-		}
+func (s *Service) waitForTermination(ctx context.Context, found *session) bool {
+	grace := time.NewTimer(s.cfg.TerminationGracePeriod)
+	defer grace.Stop()
+	select {
+	case <-found.ended:
+		return true
+	case <-grace.C:
+		return false
+	case <-ctx.Done():
+		return false
 	}
 }

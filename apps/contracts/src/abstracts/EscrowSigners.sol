@@ -125,9 +125,11 @@ abstract contract EscrowSigners is EscrowCompliance, EscrowPause {
         if (!_isSignedBy(signer, digest, signature)) revert InvalidSignature(signer);
         uint64 now_ = unfrozenTime();
         uint64 expiry = grant.expiry;
-        if (voucher.timestamp >= expiry || now_ >= expiry - grant.freezeOffset + claimWindow) {
-            revert SignerExpired(signer);
-        }
+        uint64 thawEnd = grant.thawEnd;
+        if (
+            voucher.timestamp >= expiry || now_ >= expiry - grant.freezeOffset + claimWindow
+                || (thawEnd != 0 && now_ >= thawEnd)
+        ) revert SignerExpired(signer);
         address restrictedTo = grant.host;
         if (restrictedTo != address(0) && restrictedTo != voucher.host) {
             revert SignerHostMismatch(signer, voucher.host);

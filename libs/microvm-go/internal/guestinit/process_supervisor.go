@@ -40,6 +40,7 @@ type processSpec struct {
 	path         string
 	args         []string
 	env          []string
+	socket       string
 	afterRestart func(context.Context) error
 }
 
@@ -70,6 +71,11 @@ func startProcessSupervisor(spec processSpec, children *childReaper) (*processSu
 }
 
 func (supervisor *processSupervisor) start(ctx context.Context) (*exec.Cmd, error) {
+	if supervisor.spec.socket != "" {
+		if err := os.Remove(supervisor.spec.socket); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("remove stale %s socket: %w", supervisor.spec.name, err)
+		}
+	}
 	command := exec.CommandContext(context.WithoutCancel(ctx), supervisor.spec.path, supervisor.spec.args...)
 	command.Env = supervisor.spec.env
 	command.Stdout = os.Stdout
@@ -118,19 +124,33 @@ func (supervisor *processSupervisor) restart(ctx context.Context, retryDelay tim
 			return nil, retryDelay, false
 		}
 		retryDelay = nextProcessRestartDelay(retryDelay)
-		command, err := supervisor.start(ctx)
+		command, err := supervisor.respawn(ctx)
 		if err == nil {
-			supervisor.adopt(ctx, command)
+			supervisor.reconfigure(ctx, command)
 			return command, retryDelay, true
+		}
+		if ctx.Err() != nil {
+			return nil, retryDelay, false
 		}
 		Log("%s restart failed; retrying in %s: %v", supervisor.spec.name, retryDelay, err)
 	}
 }
 
-func (supervisor *processSupervisor) adopt(ctx context.Context, command *exec.Cmd) {
+func (supervisor *processSupervisor) respawn(ctx context.Context) (*exec.Cmd, error) {
 	supervisor.mu.Lock()
+	defer supervisor.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	command, err := supervisor.start(ctx)
+	if err != nil {
+		return nil, err
+	}
 	supervisor.command = command
-	supervisor.mu.Unlock()
+	return command, nil
+}
+
+func (supervisor *processSupervisor) reconfigure(ctx context.Context, command *exec.Cmd) {
 	if supervisor.spec.afterRestart == nil {
 		return
 	}
@@ -139,43 +159,48 @@ func (supervisor *processSupervisor) adopt(ctx context.Context, command *exec.Cm
 		return
 	}
 	Log("%s restart configuration failed; restarting again: %v", supervisor.spec.name, restartErr)
-	if err := signalProcessGroup(command.Process.Pid, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := signalLiveProcessGroup(command.Process.Pid, syscall.SIGTERM); err != nil {
 		Log("%s could not be stopped after a failed restart configuration: %v", supervisor.spec.name, err)
 	}
 }
 
 func (supervisor *processSupervisor) Stop() error {
-	return supervisor.stop(processTerminationTimeout)
-}
-
-func (supervisor *processSupervisor) stop(timeout time.Duration) error {
 	supervisor.cancel()
 	supervisor.mu.Lock()
 	command := supervisor.command
 	supervisor.mu.Unlock()
-
-	var terminationErr error
-	if command != nil && command.Process != nil {
-		if err := signalProcessGroup(command.Process.Pid, syscall.SIGTERM); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-			terminationErr = fmt.Errorf("terminate %s: %w", supervisor.spec.name, err)
-		}
+	if command == nil {
+		<-supervisor.done
+		return nil
 	}
+	_, err := terminateProcessGroup(command.Process.Pid, supervisor.done, supervisor.spec.name)
+	return err
+}
 
-	timer := time.NewTimer(timeout)
+func terminateProcessGroup[T any](pid int, exited <-chan T, description string) (T, error) {
+	var none T
+	if err := signalLiveProcessGroup(pid, syscall.SIGTERM); err != nil {
+		return none, fmt.Errorf("terminate %s: %w", description, err)
+	}
+	timer := time.NewTimer(processTerminationTimeout)
 	defer timer.Stop()
 	select {
-	case <-supervisor.done:
-		return terminationErr
+	case result := <-exited:
+		return result, nil
 	case <-timer.C:
-		if command == nil || command.Process == nil {
-			return fmt.Errorf("wait for %s shutdown: timed out", supervisor.spec.name)
-		}
-		if err := signalProcessGroup(command.Process.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, os.ErrProcessDone) && !errors.Is(err, syscall.ESRCH) {
-			return errors.Join(terminationErr, fmt.Errorf("kill %s after shutdown timeout: %w", supervisor.spec.name, err))
-		}
-		<-supervisor.done
-		return errors.Join(terminationErr, fmt.Errorf("%s required forced termination", supervisor.spec.name))
 	}
+	if err := signalLiveProcessGroup(pid, syscall.SIGKILL); err != nil {
+		return none, fmt.Errorf("kill %s after shutdown timeout: %w", description, err)
+	}
+	return <-exited, fmt.Errorf("%s required forced termination", description)
+}
+
+func signalLiveProcessGroup(pid int, signal syscall.Signal) error {
+	err := signalProcessGroup(pid, signal)
+	if errors.Is(err, os.ErrProcessDone) || errors.Is(err, syscall.ESRCH) {
+		return nil
+	}
+	return err
 }
 
 func signalProcessGroup(pid int, signal syscall.Signal) error {

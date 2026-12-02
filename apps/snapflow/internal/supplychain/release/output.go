@@ -26,10 +26,6 @@ func BundleFileName(version, architecture string) string {
 	return fmt.Sprintf("%s-%s-%s-%s.tar.zst", Product, version, manifestOS, architecture)
 }
 
-func BundleAssetPath(version, architecture string) string {
-	return "v" + version + "/" + BundleFileName(version, architecture)
-}
-
 func WriteBundle(outputPath string, manifest Manifest, sources BundleSources) error {
 	outputPath = filepath.Clean(strings.TrimSpace(outputPath))
 	if outputPath == "." {

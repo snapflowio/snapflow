@@ -24,12 +24,14 @@ import (
 	"sort"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const imageMetadataFile = "metadata.json"
 
-func (s *ImageStore) Write(record ImageRecord) (resultErr error) {
+func (s *ImageStore) Write(record ImageRecord) error {
 	if record.Repository == "" || record.Digest == "" {
 		return errors.New("image record repository and digest are required")
 	}
@@ -37,44 +39,17 @@ func (s *ImageStore) Write(record ImageRecord) (resultErr error) {
 	if record.CreatedAt.IsZero() {
 		record.CreatedAt = record.UpdatedAt
 	}
-
-	target := s.paths.ImageMetadata(record.Repository, digestHex(record.Digest))
-	if err := os.MkdirAll(filepath.Dir(target), filemode.SharedDirectory); err != nil {
-		return fmt.Errorf("create image metadata directory: %w", err)
-	}
-
 	data, err := json.MarshalIndent(record, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode image metadata: %w", err)
 	}
-
-	temp, err := os.CreateTemp(filepath.Dir(target), ".image-*.json")
-	if err != nil {
-		return fmt.Errorf("create temporary image metadata: %w", err)
-	}
-	tempPath := temp.Name()
-	cleanup := true
-	defer func() {
-		if cleanup {
-			if removeErr := os.Remove(tempPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-				resultErr = errors.Join(resultErr, fmt.Errorf("remove temporary image metadata: %w", removeErr))
-			}
-		}
-	}()
-
-	if _, err := temp.Write(data); err != nil {
-		return errors.Join(
-			fmt.Errorf("write temporary image metadata: %w", err),
-			wrapCloseError("close temporary image metadata", temp.Close()),
-		)
-	}
-	if err := temp.Close(); err != nil {
-		return fmt.Errorf("close temporary image metadata: %w", err)
-	}
-	if err := os.Rename(tempPath, target); err != nil {
+	target := s.paths.ImageMetadata(record.Repository, digestHex(record.Digest))
+	if err := atomicfile.Replace(target, data, filemode.PrivateFile); err != nil {
 		return fmt.Errorf("install image metadata: %w", err)
 	}
-	cleanup = false
+	if err := atomicfile.Commit(target); err != nil {
+		return fmt.Errorf("commit image metadata: %w", err)
+	}
 	return nil
 }
 
@@ -88,7 +63,7 @@ func (s *ImageStore) Read(repository, digest string) (ImageRecord, error) {
 	}
 	var record ImageRecord
 	if err := json.Unmarshal(data, &record); err != nil {
-		return ImageRecord{}, fmt.Errorf("decode image metadata: %w", err)
+		return ImageRecord{}, fmt.Errorf("%w: decode image metadata: %w", ErrCorruptMetadata, err)
 	}
 	return record, nil
 }
@@ -248,8 +223,8 @@ func writeReferenceLink(link, digestHexValue string) error {
 	if err := os.MkdirAll(filepath.Dir(link), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create image reference directory: %w", err)
 	}
-	if err := os.Remove(link); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove existing image reference link: %w", err)
+	if err := resourcecleanup.Remove(link, "existing image reference link"); err != nil {
+		return err
 	}
 	if err := os.Symlink(digestHexValue, link); err != nil {
 		return fmt.Errorf("write image reference link: %w", err)

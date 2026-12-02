@@ -12,11 +12,9 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
+import { incrementInSlidingWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
@@ -34,6 +32,13 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../../enums/sandbox-mode.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
+import {
+	ERRORED_DRAINING_BACKUP_CANDIDATES_SQL,
+	IN_PROGRESS_BACKUP_CANDIDATES_SQL,
+	PENDING_BACKUP_CANDIDATES_SQL,
+	STOP_STATE_BACKUP_CANDIDATES_SQL,
+} from '../../queries/sandbox-backup-candidates.query';
 import { SandboxBackupExecutionService } from '../../services/backup/sandbox-backup-execution.service';
 import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
@@ -59,8 +64,8 @@ const SANDBOX_CONTEXT = 'sandbox';
 type IdRow = { id: string };
 
 @Injectable()
-export class BackupManager extends TrackedJobs {
-	protected readonly logger = new Logger(BackupManager.name);
+export class BackupManager {
+	private readonly logger = new Logger(BackupManager.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -69,28 +74,17 @@ export class BackupManager extends TrackedJobs {
 		private readonly backupRequests: SandboxBackupRequestService,
 		private readonly backupExecution: SandboxBackupExecutionService,
 		private readonly backupState: SandboxBackupStateService
-	) {
-		super();
-	}
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@TrackJobExecution()
-	@LogExecution(BackupJobName.CHECK_PENDING)
 	@CreateRequestContext()
 	async checkBackupStates(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_PENDING, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT DISTINCT ON (sandbox."machineId") sandbox.id
-				FROM sandbox JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox."backupState" = ?
-					AND sandbox."desiredState" <> ? AND machine.state = ?
-				ORDER BY sandbox."machineId",
-					CASE sandbox.state WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 ELSE 999 END,
-					sandbox."lastBackupAt" ASC NULLS FIRST
-				LIMIT ?`,
+				PENDING_BACKUP_CANDIDATES_SQL,
 				[
 					BACKUP_WORKER_STATES,
 					BackupState.PENDING,
@@ -106,19 +100,12 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
-	@LogExecution(BackupJobName.CHECK_IN_PROGRESS)
 	@CreateRequestContext()
 	async checkBackupStatesInProgress(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_IN_PROGRESS, async () => {
 			const cursor = await this.redis.get(BACKUP_PROGRESS_CURSOR_KEY);
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox."backupState" = ?
-					AND sandbox."desiredState" <> ? AND machine.state = ?
-					AND (?::varchar IS NULL OR sandbox.id > ?)
-				ORDER BY sandbox.id ASC LIMIT ?`,
+				IN_PROGRESS_BACKUP_CANDIDATES_SQL,
 				[
 					BACKUP_WORKER_STATES,
 					BackupState.IN_PROGRESS,
@@ -139,18 +126,11 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
-	@LogExecution(BackupJobName.CHECK_ERRORED_DRAINING)
 	@CreateRequestContext()
 	async checkBackupStatesForErroredDraining(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_ERRORED_DRAINING, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ? AND sandbox."backupState" = ANY(ARRAY[?]::sandbox_backupstate_enum[])
-					AND machine.state = ? AND machine.draining = true
-				ORDER BY sandbox."lastBackupAt" ASC NULLS FIRST, sandbox."createdAt" ASC
-				LIMIT ?`,
+				ERRORED_DRAINING_BACKUP_CANDIDATES_SQL,
 				[
 					SandboxState.ERROR,
 					[...PENDING_OR_IN_PROGRESS],
@@ -166,17 +146,11 @@ export class BackupManager extends TrackedJobs {
 		});
 	}
 
-	@TrackJobExecution()
-	@LogExecution(BackupJobName.SYNC_STOP_STATE)
 	@CreateRequestContext()
 	async syncStopStateCreateBackups(): Promise<void> {
 		await this.runWorker(BackupJobName.SYNC_STOP_STATE, async () => {
 			const rows = await this.entityManager.execute<IdRow[]>(
-				`SELECT sandbox.id FROM sandbox
-				JOIN machine ON machine.id = sandbox."machineId"
-				WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox.mode = ?
-					AND sandbox."backupState" = ? AND sandbox."desiredState" <> ?
-					AND machine.state = ? LIMIT ?`,
+				STOP_STATE_BACKUP_CANDIDATES_SQL,
 				[
 					STOPPED_STATES,
 					SandboxMode.STANDARD,
@@ -201,11 +175,26 @@ export class BackupManager extends TrackedJobs {
 		try {
 			await this.backupRequests.setBackupPending(sandbox);
 		} catch (error) {
+			if (this.skipConcurrentChange(error, SANDBOX_CONTEXT, sandbox.id)) {
+				return;
+			}
 			this.logger.error(
 				`Error processing backup for sandbox ${sandbox.id}:`,
 				error
 			);
 		}
+	}
+
+	private skipConcurrentChange(
+		error: unknown,
+		context: string,
+		sandboxId: string
+	): boolean {
+		if (!(error instanceof SandboxConflictException)) return false;
+		this.logger.warn(
+			`Skipped the backup step for ${context} ${sandboxId} because another request changed it; the next tick retries`
+		);
+		return true;
 	}
 
 	private async runWorker(
@@ -230,12 +219,11 @@ export class BackupManager extends TrackedJobs {
 		handledStates: ReadonlySet<BackupState>,
 		context: string
 	): Promise<void> {
-		const sandboxes = await hydrateSandboxes(this.entityManager, rows);
-		await settleSequentially(sandboxes, (candidate) =>
+		await settleSequentially(rows, ({ id }) =>
 			this.redisLockProvider.runExclusive(
-				sandboxBackupLockKey(candidate.id),
+				sandboxBackupLockKey(id),
 				SANDBOX_BACKUP_LOCK_TTL_SECONDS,
-				() => this.advanceBackup(candidate.id, handledStates, context)
+				() => this.advanceBackup(id, handledStates, context)
 			)
 		);
 	}
@@ -254,6 +242,7 @@ export class BackupManager extends TrackedJobs {
 			try {
 				await this.backupExecution.advance(sandbox, handledStates);
 			} catch (error) {
+				if (this.skipConcurrentChange(error, context, sandbox.id)) return;
 				await this.recordWorkerError(sandbox, error, context);
 			}
 		} catch (error) {
@@ -270,8 +259,11 @@ export class BackupManager extends TrackedJobs {
 		context: string
 	): Promise<void> {
 		const counterKey = `${sandboxBackupLockKey(sandbox.id)}-error-retry`;
-		const errorCount = await this.redis.incr(counterKey);
-		await this.redis.expire(counterKey, BACKUP_WORKER_ERROR_WINDOW_SECONDS);
+		const errorCount = await incrementInSlidingWindow(
+			this.redis,
+			counterKey,
+			BACKUP_WORKER_ERROR_WINDOW_SECONDS
+		);
 		if (errorCount <= BACKUP_MAX_WORKER_ERRORS) return;
 
 		this.logger.error(

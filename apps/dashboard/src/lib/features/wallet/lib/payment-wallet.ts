@@ -10,7 +10,6 @@
 import {
 	type PaymentWallet,
 	PaymentWalletPurpose,
-	PayoutReadiness,
 	SanctionsStatus,
 } from '@snapflow/api-client';
 import { isAddress, isAddressEqual } from 'viem';
@@ -29,33 +28,6 @@ export const ESCROW_FROZEN_BADGE: StatusBadge = {
 	label: 'Frozen',
 	variant: 'error',
 };
-
-interface PayoutReadinessCopy {
-	badge: StatusBadge;
-	title: string;
-	description: string;
-}
-
-export const PAYOUT_READINESS = {
-	[PayoutReadiness.Ready]: {
-		badge: { label: 'Ready', variant: 'success' },
-		title: 'Payouts are ready',
-		description:
-			'Claims credit your earnings in the escrow and payouts send them to your payout wallet.',
-	},
-	[PayoutReadiness.Blocked]: {
-		badge: { label: 'Blocked', variant: 'error' },
-		title: 'Payouts are blocked',
-		description:
-			'Sanctions screening blocked the payout wallet, so payouts and public listings are paused. Contact support if you believe this is a mistake.',
-	},
-	[PayoutReadiness.NotSetUp]: {
-		badge: { label: 'Not set up', variant: 'warning' },
-		title: 'No payout wallet',
-		description:
-			'Link a payout wallet to list machines and receive earnings in USDC.',
-	},
-} as const satisfies Record<PayoutReadiness, PayoutReadinessCopy>;
 
 interface WalletPurposeCopy {
 	label: string;

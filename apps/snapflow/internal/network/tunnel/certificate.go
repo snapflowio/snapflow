@@ -16,31 +16,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 	"github.com/snapflowio/tunnel-go/certrequest"
 	"github.com/snapflowio/tunnel-go/protocol"
 )
 
 type certificateIssuer struct {
-	control    *ControlPlane
+	client     *control.Client
 	generation uint32
 	machineID  uuid.UUID
-}
-
-func newCertificateIssuer(
-	control *ControlPlane,
-	generation uint32,
-	machineID uuid.UUID,
-) (*certificateIssuer, error) {
-	if control == nil {
-		return nil, errors.New("tunnel control plane is required")
-	}
-	if generation == 0 || machineID == uuid.Nil {
-		return nil, errors.New("machine tunnel identity is required")
-	}
-	return &certificateIssuer{
-		control: control, generation: generation, machineID: machineID,
-	}, nil
 }
 
 func (issuer *certificateIssuer) TLSConfig(
@@ -62,7 +47,7 @@ func (issuer *certificateIssuer) TLSConfig(
 	if err != nil {
 		return nil, time.Time{}, err
 	}
-	issued, err := issuer.control.IssueCertificate(ctx, binding, request.PEM)
+	issued, err := issueCertificate(ctx, issuer.client, binding, request.PEM)
 	if err != nil {
 		return nil, time.Time{}, err
 	}

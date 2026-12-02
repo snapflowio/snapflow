@@ -17,8 +17,6 @@ import (
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
-const replacedFileMode = 0o644
-
 // @Summary		Replace text in files
 // @Description	Replace text pattern with new value in multiple files
 // @Tags			File system
@@ -34,41 +32,33 @@ func ReplaceInFiles(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Errorf("invalid request body: %w", err).Error())
 	}
 
+	newValue := ""
+	if req.NewValue != nil {
+		newValue = *req.NewValue
+	}
+
 	results := make([]ReplaceResult, 0, len(req.Files))
-
 	for _, filePath := range req.Files {
-		content, err := os.ReadFile(filePath)
-		if err != nil {
-			results = append(results, ReplaceResult{
-				File:    filePath,
-				Success: false,
-				Error:   err.Error(),
-			})
-			continue
+		result := ReplaceResult{File: filePath, Success: true}
+		if err := replaceInFile(filePath, req.Pattern, newValue); err != nil {
+			result.Success = false
+			result.Error = err.Error()
 		}
-
-		newValue := ""
-		if req.NewValue != nil {
-			newValue = *req.NewValue
-		}
-
-		newContent := strings.ReplaceAll(string(content), req.Pattern, newValue)
-
-		err = os.WriteFile(filePath, []byte(newContent), replacedFileMode)
-		if err != nil {
-			results = append(results, ReplaceResult{
-				File:    filePath,
-				Success: false,
-				Error:   err.Error(),
-			})
-			continue
-		}
-
-		results = append(results, ReplaceResult{
-			File:    filePath,
-			Success: true,
-		})
+		results = append(results, result)
 	}
 
 	return c.JSON(http.StatusOK, results)
+}
+
+func replaceInFile(filePath, pattern, newValue string) error {
+	content, err := os.ReadFile(filePath)
+	if err != nil {
+		return err
+	}
+	original := string(content)
+	if !strings.Contains(original, pattern) {
+		return nil
+	}
+	_, err = writeFile(filePath, strings.NewReader(strings.ReplaceAll(original, pattern, newValue)))
+	return err
 }

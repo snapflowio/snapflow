@@ -29,13 +29,8 @@ const (
 )
 
 func CheckExt4Tools() error {
-	var missing []error
-	for _, resolve := range []func() (string, error){ext4.MkfsPath, ext4.FsckPath, ext4.ResizePath} {
-		if _, err := resolve(); err != nil {
-			missing = append(missing, err)
-		}
-	}
-	return errors.Join(missing...)
+	_, err := ext4.MkfsPath()
+	return err
 }
 
 func CheckIPv4Forwarding() error {

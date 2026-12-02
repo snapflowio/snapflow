@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type {
-	MachineBrowseSort,
-	MachineCategory,
-	MachineListing,
-} from '@snapflow/api-client';
+import type { MachineBrowseSort, MachineListing } from '@snapflow/api-client';
 import {
 	createInfiniteQuery,
 	createQuery,
@@ -25,6 +21,7 @@ import {
 	type ResourceSegment,
 } from '#lib/components/resource/resource-options.ts';
 import {
+	isMachineCategory,
 	MACHINE_CATEGORY_LABELS,
 	MACHINE_CATEGORY_ORDER,
 } from '#lib/features/listings/lib/listing-format.ts';
@@ -61,11 +58,6 @@ type MachineBrowsePatch = SearchParamsPatch<typeof machineBrowseSchema>;
 
 const ALL_CATEGORIES = 'all';
 const CATEGORY_KEY: MachineBrowseKey = 'category';
-const CATEGORY_VALUES: ReadonlySet<string> = new Set(MACHINE_CATEGORY_ORDER);
-
-function isMachineCategory(value: string): value is MachineCategory {
-	return CATEGORY_VALUES.has(value);
-}
 
 export const LISTING_SEGMENTS: readonly ResourceSegment[] = [
 	{ value: ALL_CATEGORIES, label: 'All' },

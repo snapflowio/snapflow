@@ -8,32 +8,41 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
 import Redis from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
-import { millisecondsBetween } from '../../../common/utils/time.util';
+import { errorMessage } from '../../../common/utils/error/error.util';
+import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/machine.constants';
+import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { SandboxEvents } from '../../constants/sandbox-events.constants';
+import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
+import {
+	ARCHIVABLE_STATES,
+	ARCHIVE_STRANDABLE_BACKUP_STATES,
+} from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
-import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
-import { DONT_SYNC_AGAIN, SandboxAction, SyncState } from './sandbox.action';
+import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
+import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
+import {
+	DONT_SYNC_AGAIN,
+	machineSilent,
+	SandboxAction,
+	SyncState,
+} from './sandbox.action';
 
 const ARCHIVE_BACKUP_RETRY_LIMIT = 3;
 const ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES = 12;
 const ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS =
 	ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES * SECONDS_PER_MINUTE;
 const ARCHIVE_BACKUP_RETRIES_EXHAUSTED_REASON = `Failed to archive sandbox after ${ARCHIVE_BACKUP_RETRY_LIMIT} retries`;
-const ARCHIVABLE_STATES = new Set<SandboxState>([
-	SandboxState.STOPPED,
-	SandboxState.ARCHIVING,
-	SandboxState.ERROR,
-]);
+const SILENT_MACHINE_BACKUP_FAILURE =
+	'The machine of the sandbox is offline, so it could not back up the sandbox for archiving.';
 
 function archiveBackupRetryKey(sandboxId: string): string {
 	return `archive-error-retry-${sandboxId}`;
@@ -45,18 +54,24 @@ export class SandboxArchiveAction extends SandboxAction {
 		protected readonly machineService: MachineService,
 		protected readonly sandboxRepository: SandboxRepository,
 		@InjectRedis() private readonly redis: Redis,
-		private readonly eventEmitter: EventEmitter2
+		private readonly backupRequests: SandboxBackupRequestService,
+		private readonly backupState: SandboxBackupStateService
 	) {
 		super(machineService, sandboxRepository);
 	}
 
 	async run(sandbox: Sandbox): Promise<SyncState> {
-		if (!ARCHIVABLE_STATES.has(sandbox.state)) {
+		if (!ARCHIVABLE_STATES.includes(sandbox.state)) {
 			return DONT_SYNC_AGAIN;
 		}
 
 		if (sandbox.backupState === BackupState.ERROR) {
 			await this.retryBackup(sandbox);
+			return DONT_SYNC_AGAIN;
+		}
+
+		if (ARCHIVE_STRANDABLE_BACKUP_STATES.includes(sandbox.backupState)) {
+			await this.failBackupOnSilentMachine(sandbox);
 			return DONT_SYNC_AGAIN;
 		}
 
@@ -67,7 +82,10 @@ export class SandboxArchiveAction extends SandboxAction {
 		if (
 			!sandbox.machineId ||
 			sandbox.runtimeLifecycle === null ||
-			(await this.machineSilent(sandbox.machineId))
+			machineSilent(
+				await this.machineService.findOne(sandbox.machineId),
+				MACHINE_HEALTH_STALE_THRESHOLD_MS
+			)
 		) {
 			await this.markArchived(sandbox);
 			return DONT_SYNC_AGAIN;
@@ -82,14 +100,20 @@ export class SandboxArchiveAction extends SandboxAction {
 		return DONT_SYNC_AGAIN;
 	}
 
-	private async machineSilent(machineId: string): Promise<boolean> {
-		const machine = await this.machineService.findOne(machineId);
-		return (
-			machine === null ||
-			machine.lastHealthyAt === null ||
-			millisecondsBetween(machine.lastHealthyAt, new Date()) >
-				MACHINE_HEALTH_STALE_THRESHOLD_MS
-		);
+	private async failBackupOnSilentMachine(sandbox: Sandbox): Promise<void> {
+		const machine = sandbox.machineId
+			? await this.machineService.findOne(sandbox.machineId)
+			: null;
+		if (
+			machine?.state === MachineState.READY ||
+			!machineSilent(machine, MACHINE_UNAVAILABLE_GRACE_MILLISECONDS)
+		) {
+			return;
+		}
+		await this.backupState.update(sandbox.id, BackupState.ERROR, {
+			backupErrorReason: SILENT_MACHINE_BACKUP_FAILURE,
+			backupErrorCode: JobErrorCode.RUNTIME_UNAVAILABLE,
+		});
 	}
 
 	private async markArchived(sandbox: Sandbox): Promise<void> {
@@ -107,11 +131,12 @@ export class SandboxArchiveAction extends SandboxAction {
 
 	private async retryBackup(sandbox: Sandbox): Promise<void> {
 		const retryKey = archiveBackupRetryKey(sandbox.id);
-		const retryCount = Number.parseInt(
-			(await this.redis.get(retryKey)) ?? '0',
-			10
+		const attempt = await incrementInFixedWindow(
+			this.redis,
+			retryKey,
+			ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS
 		);
-		if (retryCount >= ARCHIVE_BACKUP_RETRY_LIMIT) {
+		if (attempt > ARCHIVE_BACKUP_RETRY_LIMIT) {
 			if (sandbox.state !== SandboxState.ERROR) {
 				await this.updateSandboxState(sandbox, {
 					state: SandboxState.ERROR,
@@ -119,18 +144,17 @@ export class SandboxArchiveAction extends SandboxAction {
 					recoverable: sandbox.recoverable,
 				});
 			}
-			await this.redis.del(retryKey);
 			return;
 		}
 
-		await this.redis.setex(
-			retryKey,
-			ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS,
-			String(retryCount + 1)
-		);
-		this.eventEmitter.emit(
-			SandboxEvents.BACKUP_CREATED,
-			new SandboxBackupCreatedEvent(sandbox)
-		);
+		try {
+			await this.backupRequests.setBackupPending(sandbox, {
+				replaceCompleted: true,
+			});
+		} catch (error) {
+			this.logger.warn(
+				`Archive backup retry ${attempt} of sandbox ${sandbox.id} failed: ${errorMessage(error)}`
+			);
+		}
 	}
 }

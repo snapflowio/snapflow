@@ -8,7 +8,6 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
 import { LocationDto } from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import type { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
@@ -18,6 +17,7 @@ import {
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 	SANDBOX_OS_USER_DESCRIPTION,
 } from '../constants/sandbox.constants';
+import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
@@ -26,40 +26,7 @@ import { deriveSandboxResponseState } from '../utils/sandbox-response-state.util
 import {
 	PAUSE_REASON_PROPERTY,
 	PAUSED_FOR_PAYMENT_PROPERTY,
-} from './sandbox.dto';
-
-interface SandboxListItemDtoFields {
-	id: string;
-	organizationId: string;
-	name: string;
-	mode: SandboxMode;
-	location: LocationDto | null;
-	machineId?: string;
-	sandboxClass?: SandboxClass;
-	state: SandboxState;
-	desiredState?: SandboxDesiredState;
-	pausedForPayment: boolean;
-	pauseReason: VoucherLimit | null;
-	snapshot?: string;
-	user: string;
-	errorReason?: string;
-	stopReason?: string;
-	recoverable?: boolean;
-	cpu: number;
-	gpu: number;
-	gpuType?: GpuType;
-	memory: number;
-	disk: number;
-	labels: { [key: string]: string };
-	backupState?: BackupState;
-	autoStopInterval?: number;
-	autoArchiveInterval?: number;
-	autoDeleteInterval?: number;
-	createdAt?: string;
-	updatedAt?: string;
-	lastActivityAt?: string;
-	daemonVersion?: string;
-}
+} from './sandbox-payment-hold.properties';
 
 @ApiSchema({ name: 'SandboxListItem' })
 export class SandboxListItemDto {
@@ -88,7 +55,6 @@ export class SandboxListItemDto {
 		enumName: 'SandboxMode',
 		example: SandboxMode.EPHEMERAL,
 	})
-	@IsEnum(SandboxMode)
 	mode: SandboxMode;
 
 	@ApiProperty({
@@ -104,7 +70,6 @@ export class SandboxListItemDto {
 		example: 'machine123',
 		required: false,
 	})
-	@IsOptional()
 	machineId?: string;
 
 	@ApiPropertyOptional({
@@ -114,8 +79,6 @@ export class SandboxListItemDto {
 		example: Object.values(SandboxClass)[0],
 		required: false,
 	})
-	@IsEnum(SandboxClass)
-	@IsOptional()
 	sandboxClass?: SandboxClass;
 
 	@ApiPropertyOptional({
@@ -125,8 +88,6 @@ export class SandboxListItemDto {
 		example: Object.values(SandboxState)[0],
 		required: false,
 	})
-	@IsEnum(SandboxState)
-	@IsOptional()
 	state?: SandboxState;
 
 	@ApiPropertyOptional({
@@ -136,8 +97,6 @@ export class SandboxListItemDto {
 		example: Object.values(SandboxDesiredState)[0],
 		required: false,
 	})
-	@IsEnum(SandboxDesiredState)
-	@IsOptional()
 	desiredState?: SandboxDesiredState;
 
 	@ApiProperty(PAUSED_FOR_PAYMENT_PROPERTY)
@@ -163,7 +122,6 @@ export class SandboxListItemDto {
 		example: 'The sandbox is not running',
 		required: false,
 	})
-	@IsOptional()
 	errorReason?: string;
 
 	@ApiPropertyOptional({
@@ -172,7 +130,6 @@ export class SandboxListItemDto {
 		example: 'the sandbox VM exited unexpectedly',
 		required: false,
 	})
-	@IsOptional()
 	stopReason?: string;
 
 	@ApiPropertyOptional({
@@ -180,7 +137,6 @@ export class SandboxListItemDto {
 		example: true,
 		required: false,
 	})
-	@IsOptional()
 	recoverable?: boolean;
 
 	@ApiProperty({
@@ -201,8 +157,6 @@ export class SandboxListItemDto {
 		enumName: 'GpuType',
 		example: GpuType.H100,
 	})
-	@IsEnum(GpuType)
-	@IsOptional()
 	gpuType?: GpuType;
 
 	@ApiProperty({
@@ -232,8 +186,6 @@ export class SandboxListItemDto {
 		example: Object.values(BackupState)[0],
 		required: false,
 	})
-	@IsEnum(BackupState)
-	@IsOptional()
 	backupState?: BackupState;
 
 	@ApiPropertyOptional({
@@ -241,7 +193,6 @@ export class SandboxListItemDto {
 		example: 30,
 		required: false,
 	})
-	@IsOptional()
 	autoStopInterval?: number;
 
 	@ApiPropertyOptional({
@@ -249,7 +200,6 @@ export class SandboxListItemDto {
 		example: EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
 		required: false,
 	})
-	@IsOptional()
 	autoArchiveInterval?: number;
 
 	@ApiPropertyOptional({
@@ -258,7 +208,6 @@ export class SandboxListItemDto {
 		example: 30,
 		required: false,
 	})
-	@IsOptional()
 	autoDeleteInterval?: number;
 
 	@ApiPropertyOptional({
@@ -266,7 +215,6 @@ export class SandboxListItemDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	createdAt?: string;
 
 	@ApiPropertyOptional({
@@ -274,7 +222,6 @@ export class SandboxListItemDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	updatedAt?: string;
 
 	@ApiPropertyOptional({
@@ -282,7 +229,6 @@ export class SandboxListItemDto {
 		example: '2024-10-01T12:00:00Z',
 		required: false,
 	})
-	@IsOptional()
 	lastActivityAt?: string;
 
 	@ApiPropertyOptional({
@@ -290,70 +236,40 @@ export class SandboxListItemDto {
 		example: '1.0.0',
 		required: false,
 	})
-	@IsOptional()
 	daemonVersion?: string;
 
-	constructor({
-		id,
-		organizationId,
-		name,
-		mode,
-		location,
-		machineId,
-		sandboxClass,
-		state,
-		desiredState,
-		pausedForPayment,
-		pauseReason,
-		snapshot,
-		user,
-		errorReason,
-		stopReason,
-		recoverable,
-		cpu,
-		gpu,
-		gpuType,
-		memory,
-		disk,
-		labels,
-		backupState,
-		autoStopInterval,
-		autoArchiveInterval,
-		autoDeleteInterval,
-		createdAt,
-		updatedAt,
-		lastActivityAt,
-		daemonVersion,
-	}: SandboxListItemDtoFields) {
-		this.id = id;
-		this.organizationId = organizationId;
-		this.name = name;
-		this.mode = mode;
-		this.location = location;
-		this.machineId = machineId;
-		this.sandboxClass = sandboxClass;
-		this.state = deriveSandboxResponseState(state, desiredState);
-		this.desiredState = desiredState;
-		this.pausedForPayment = pausedForPayment;
-		this.pauseReason = pauseReason;
-		this.snapshot = snapshot;
-		this.user = user;
-		this.errorReason = errorReason;
-		this.stopReason = stopReason;
-		this.recoverable = recoverable;
-		this.cpu = cpu;
-		this.gpu = gpu;
-		this.gpuType = gpuType;
-		this.memory = memory;
-		this.disk = disk;
-		this.labels = labels;
-		this.backupState = backupState;
-		this.autoStopInterval = autoStopInterval;
-		this.autoArchiveInterval = autoArchiveInterval;
-		this.autoDeleteInterval = autoDeleteInterval;
-		this.createdAt = createdAt;
-		this.updatedAt = updatedAt;
-		this.lastActivityAt = lastActivityAt;
-		this.daemonVersion = daemonVersion;
+	static from(sandbox: Sandbox): SandboxListItemDto {
+		return {
+			id: sandbox.id,
+			organizationId: sandbox.organizationId,
+			name: sandbox.name,
+			mode: sandbox.mode,
+			location: LocationDto.from(sandbox),
+			machineId: sandbox.machineId ?? undefined,
+			sandboxClass: sandbox.sandboxClass,
+			state: deriveSandboxResponseState(sandbox.state, sandbox.desiredState),
+			desiredState: sandbox.desiredState,
+			pausedForPayment: sandbox.pausedForPayment,
+			pauseReason: sandbox.paymentHoldLimit,
+			snapshot: sandbox.snapshot ?? undefined,
+			user: sandbox.osUser,
+			errorReason: sandbox.errorReason ?? undefined,
+			stopReason: sandbox.stopReason ?? undefined,
+			recoverable: sandbox.recoverable,
+			cpu: sandbox.cpu,
+			gpu: sandbox.gpu,
+			gpuType: sandbox.gpuType ?? undefined,
+			memory: sandbox.mem,
+			disk: sandbox.disk,
+			labels: sandbox.labels ?? {},
+			backupState: sandbox.backupState,
+			autoStopInterval: sandbox.autoStopInterval,
+			autoArchiveInterval: sandbox.autoArchiveInterval,
+			autoDeleteInterval: sandbox.autoDeleteInterval,
+			createdAt: sandbox.createdAt.toISOString(),
+			updatedAt: sandbox.updatedAt.toISOString(),
+			lastActivityAt: sandbox.lastActivityAt?.lastActivityAt.toISOString(),
+			daemonVersion: sandbox.daemonVersion ?? undefined,
+		};
 	}
 }

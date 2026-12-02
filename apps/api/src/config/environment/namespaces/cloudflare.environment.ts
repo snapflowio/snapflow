@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 import { PRODUCTION_ONLY } from '../../constants/deployment-environment.constants';
-import { text } from '../utils/environment-schemas.util';
+import { positiveIntegerText, text } from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
@@ -31,5 +31,12 @@ export const cloudflareEnvironment = defineEnvironment(
 			secret: true,
 			requiredIn: PRODUCTION_ONLY,
 		}),
+		CUSTOM_DOMAIN_DNS_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('5000'),
+			{
+				description:
+					'Milliseconds one DNS query may take when checking the ownership TXT record of a custom domain.',
+			}
+		),
 	}
 );

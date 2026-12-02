@@ -9,13 +9,11 @@ package control
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/useragent"
-	"github.com/snapflowio/edge/internal/httptransport"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
@@ -25,6 +23,7 @@ const (
 	conditionalReadRequestOverhead = 5 * time.Second
 	apiRequestTimeout              = conditionalControlReadWait + conditionalReadRequestOverhead
 	userAgentProduct               = "snapflow-edge"
+	urlPathSeparator               = "/"
 )
 
 type Config struct {
@@ -32,26 +31,34 @@ type Config struct {
 	EnrollmentSecret string
 }
 
-func NewAPIClient(apiURL string) (*apiclient.ClientWithResponses, error) {
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (roundTrip roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return roundTrip(request)
+}
+
+func boundedResponses(request *http.Request) (*http.Response, error) {
+	response, err := http.DefaultTransport.RoundTrip(request)
+	if err != nil {
+		return nil, err
+	}
+	response.Body = http.MaxBytesReader(nil, response.Body, maximumAPIResponseBytes)
+	return response, nil
+}
+
+func NewAPIClient(apiURL, version string) (*apiclient.ClientWithResponses, error) {
 	if strings.TrimSpace(apiURL) == "" {
 		return nil, errors.New("edge API URL is required")
 	}
-	responseTransport, err := httptransport.NewBoundedResponseTransport(
-		http.DefaultTransport,
-		maximumAPIResponseBytes,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("configure Snapflow API response limit: %w", err)
-	}
 	return apiclient.NewClientWithResponses(
-		strings.TrimRight(apiURL, "/"),
+		strings.TrimRight(apiURL, urlPathSeparator),
 		apiclient.WithHTTPClient(&http.Client{
-			Transport: responseTransport,
+			Transport: roundTripperFunc(boundedResponses),
 			Timeout:   apiRequestTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
 		}),
-		apiclient.WithRequestEditorFn(useragent.RequestEditor(userAgentProduct)),
+		apiclient.WithRequestEditorFn(useragent.RequestEditor(userAgentProduct, version)),
 	)
 }

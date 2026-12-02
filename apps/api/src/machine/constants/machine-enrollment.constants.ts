@@ -11,9 +11,12 @@ export const MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH = 256;
 
 export const MACHINE_INSTALL_SCRIPT_PATH = '/install.sh';
 
+export const MACHINE_ENROLLMENT_TOKEN_ENVIRONMENT = 'SNAPFLOW_ENROLLMENT_TOKEN';
+
 export const MACHINE_ENROLLMENT_KEY_NAME_MIN_LENGTH = 1;
 
 export const MachineEnrollmentErrorCode = {
 	HOST_KEY_IN_USE: 'machine_host_key_in_use',
+	HOST_KEY_ROTATION_BUSY: 'machine_host_key_rotation_busy',
 	WEBSITE_URL_REQUIRED: 'machine_install_url_unavailable',
 } as const;

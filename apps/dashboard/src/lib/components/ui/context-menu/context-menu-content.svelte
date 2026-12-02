@@ -38,6 +38,5 @@ let {
 			className
 		)}
 		{...rest}
-		data-native-surface-overlay=""
 	/>
 </ContextMenuPrimitive.Portal>

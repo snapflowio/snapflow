@@ -27,6 +27,7 @@ import { NetworkingEvents } from '../../constants/networking-events.constants';
 import { Edge } from '../../entities/edge.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { deletingExposureIdsWithDns } from '../../queries/exposure-dns.query';
 import { requiresExposureCutover } from '../../utils/exposure/exposure-cutover.util';
 import {
 	findLiveBackends,
@@ -98,31 +99,8 @@ export class ExposureDnsReconcilerService {
 	}
 
 	private async reconcileDeleting(): Promise<void> {
-		const liveStatePlaceholders = ACTIVE_BACKEND_STATES.map(() => '?').join(
-			', '
-		);
-		const rows = await this.entityManager.execute<{ id: string }[]>(
-			`SELECT exposure.id
-				 FROM "sandbox_exposure" exposure
-				 WHERE exposure.protocol = ?
-				   AND exposure."desiredState" = ?
-				   AND exposure."managedDnsDeletedAt" IS NULL
-				   AND NOT EXISTS (
-					SELECT 1 FROM "sandbox_exposure_backend" backend
-					WHERE backend."exposureId" = exposure.id
-					  AND backend.state IN (${liveStatePlaceholders})
-				   )
-				 ORDER BY exposure."deletionRequestedAt" ASC
-				 LIMIT ?`,
-			[
-				NETWORK_PROTOCOL.HTTP,
-				EXPOSURE_DESIRED_STATE.DELETING,
-				...ACTIVE_BACKEND_STATES,
-				NETWORKING_RECONCILIATION.claimBatchSize,
-			]
-		);
 		const exposures = await this.entityManager.find(Exposure, {
-			id: { $in: rows.map(({ id }) => id) },
+			id: { $in: await deletingExposureIdsWithDns(this.entityManager) },
 		});
 		for (const exposure of exposures) {
 			try {
@@ -175,32 +153,62 @@ export class ExposureDnsReconcilerService {
 		);
 		if (!candidate) return;
 
+		const target = await this.entityManager.transactional(
+			(manager) => this.resolveTarget(manager, candidate.exposureId, backendId),
+			{ propagation: TransactionPropagation.REQUIRED }
+		);
+		if (!target) return;
+
+		await this.managedDns.pointAt(target.exposure, target.edge);
+
 		await this.entityManager.transactional(
 			async (manager) => {
-				const [exposure] = await lockExposures(manager, [candidate.exposureId]);
-				if (!exposure) return;
-				const observedAt = await databaseNow(manager);
-				const edge = await this.dnsTargetEdge(
+				const current = await this.resolveTarget(
 					manager,
-					exposure,
-					backendId,
-					observedAt
+					candidate.exposureId,
+					backendId
 				);
-				if (!edge) return;
-
-				await this.managedDns.pointAt(exposure, edge);
-
-				const network = await lockExposureNetwork(manager, [exposure.id]);
-				const current = network.backends.find(({ id }) => id === backendId);
-				if (!current || !this.awaitsDns(exposure, current, observedAt)) return;
-				current.dnsActivatedAt = observedAt;
-				if (current.state === EXPOSURE_BACKEND_STATE.PENDING) {
+				if (
+					!current ||
+					current.exposure.generation !== target.exposure.generation ||
+					current.edge.id !== target.edge.id ||
+					current.edge.publicHost !== target.edge.publicHost
+				)
+					return;
+				const network = await lockExposureNetwork(manager, [
+					current.exposure.id,
+				]);
+				const backend = network.backends.find(({ id }) => id === backendId);
+				if (
+					!backend ||
+					!this.awaitsDns(current.exposure, backend, current.observedAt)
+				)
+					return;
+				backend.dnsActivatedAt = current.observedAt;
+				if (backend.state === EXPOSURE_BACKEND_STATE.PENDING) {
 					await manager.flush();
-					await this.activation.activateReadyBackend(manager, current.id);
+					await this.activation.activateReadyBackend(manager, backend.id);
 				}
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
+	}
+
+	private async resolveTarget(
+		manager: EntityManager,
+		exposureId: string,
+		backendId: string
+	) {
+		const [exposure] = await lockExposures(manager, [exposureId]);
+		if (!exposure) return null;
+		const observedAt = await databaseNow(manager);
+		const edge = await this.dnsTargetEdge(
+			manager,
+			exposure,
+			backendId,
+			observedAt
+		);
+		return edge ? { exposure, edge, observedAt } : null;
 	}
 
 	private async dnsTargetEdge(
@@ -234,6 +242,7 @@ export class ExposureDnsReconcilerService {
 				backend.state === EXPOSURE_BACKEND_STATE.ACTIVE) &&
 			backend.edgeAcknowledgedAt !== null &&
 			backend.machineAcknowledgedAt !== null &&
+			backend.dnsActivatedAt === null &&
 			exposure.desiredState === EXPOSURE_DESIRED_STATE.ACTIVE &&
 			backend.exposureGeneration === exposure.generation &&
 			backend.leaseExpiresAt > observedAt

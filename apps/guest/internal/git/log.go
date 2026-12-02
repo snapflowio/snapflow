@@ -8,29 +8,44 @@
 package git
 
 import (
-	"github.com/go-git/go-git/v5/plumbing/object"
+	"fmt"
+	"time"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
-func (s *Service) Log() ([]GitCommitInfo, error) {
+type GitCommitInfo struct {
+	Hash      string    `json:"hash" validate:"required"`
+	Author    string    `json:"author" validate:"required"`
+	Email     string    `json:"email" validate:"required"`
+	Message   string    `json:"message" validate:"required"`
+	Timestamp time.Time `json:"timestamp" validate:"required"`
+} // @name GitCommitInfo
+
+func (s *Service) Log(offset, limit int) ([]GitCommitInfo, error) {
 	repo, err := git.PlainOpen(s.WorkDir)
 	if err != nil {
-		return []GitCommitInfo{}, err
+		return nil, fmt.Errorf("open repository %s: %w", s.WorkDir, err)
 	}
-
 	ref, err := repo.Head()
 	if err != nil {
-		return []GitCommitInfo{}, err
+		return nil, fmt.Errorf("resolve HEAD: %w", err)
 	}
-
-	commits, err := repo.Log(&git.LogOptions{From: ref.Hash()})
+	commits, err := repo.Log(&git.LogOptions{From: ref.Hash(), Order: git.LogOrderCommitterTime})
 	if err != nil {
-		return []GitCommitInfo{}, err
+		return nil, fmt.Errorf("read commit log: %w", err)
 	}
+	defer commits.Close()
 
-	var history []GitCommitInfo
+	history := make([]GitCommitInfo, 0, limit)
+	skipped := 0
 	err = commits.ForEach(func(commit *object.Commit) error {
+		if skipped < offset {
+			skipped++
+			return nil
+		}
 		history = append(history, GitCommitInfo{
 			Hash:      commit.Hash.String(),
 			Author:    commit.Author.Name,
@@ -38,8 +53,13 @@ func (s *Service) Log() ([]GitCommitInfo, error) {
 			Message:   commit.Message,
 			Timestamp: commit.Author.When,
 		})
+		if len(history) == limit {
+			return storer.ErrStop
+		}
 		return nil
 	})
-
-	return history, err
+	if err != nil {
+		return nil, fmt.Errorf("walk commit log: %w", err)
+	}
+	return history, nil
 }

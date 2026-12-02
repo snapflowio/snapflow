@@ -27,6 +27,8 @@ const (
 	windowsPathSegment = "\\"
 	currentDirectory   = "."
 	parentDirectory    = ".."
+
+	invalidRequestMetadata = "invalid request metadata"
 )
 
 type routeSelection struct {
@@ -42,7 +44,7 @@ func (frontend *Frontend) serveHTTP(writer http.ResponseWriter, request *http.Re
 		return
 	}
 	if isSpeedtest(request) {
-		frontend.speedtest.ServeHTTP(writer, request)
+		frontend.serveSpeedtest(writer, request)
 		return
 	}
 	if isEdgeHealthCheck(request) {
@@ -80,6 +82,19 @@ func (frontend *Frontend) serveHTTP(writer http.ResponseWriter, request *http.Re
 		return
 	}
 	frontend.proxy(writer, authorized, selection, metadata)
+}
+
+func (frontend *Frontend) serveSpeedtest(writer http.ResponseWriter, request *http.Request) {
+	metadata, err := resolveRequestMetadata(request, frontend.routes.Load())
+	if err != nil {
+		http.Error(writer, invalidRequestMetadata, http.StatusBadRequest)
+		return
+	}
+	if result := frontend.admission.AllowHTTP(metadata.source.Addr()); result != admit.ResultAllowed {
+		writeAdmissionError(writer, result)
+		return
+	}
+	frontend.speedtest.ServeHTTP(writer, request)
 }
 
 func isEdgeHealthCheck(request *http.Request) bool {
@@ -137,7 +152,7 @@ func (frontend *Frontend) applyRequestPolicy(
 ) (requestMetadata, bool) {
 	metadata, err := resolveRequestMetadata(request, snapshot)
 	if err != nil {
-		http.Error(writer, "invalid request metadata", http.StatusBadRequest)
+		http.Error(writer, invalidRequestMetadata, http.StatusBadRequest)
 		return requestMetadata{}, false
 	}
 	request.Header.Set(requestIDHeader, normalizedRequestID(request.Header.Get(requestIDHeader)))
@@ -170,7 +185,7 @@ func (frontend *Frontend) authorize(
 			"reason", decision.DenialReason,
 			"backend_id", route.BackendID,
 		)
-		denyProtectedAccess(writer, request, route.Policy)
+		denyProtectedAccess(writer, request, route.Policy, decision.DenialReason)
 		return nil, nil, false
 	}
 	if decision.SessionID == uuid.Nil {
@@ -181,7 +196,7 @@ func (frontend *Frontend) authorize(
 	if !allowed {
 		cancel()
 		access.ExpireCookie(writer, route.BackendID)
-		denyProtectedAccess(writer, request, route.Policy)
+		denyProtectedAccess(writer, request, route.Policy, access.DenialReasonSessionInvalid)
 		return nil, nil, false
 	}
 	return request.WithContext(ctx), func() {
@@ -190,9 +205,19 @@ func (frontend *Frontend) authorize(
 	}, true
 }
 
-func denyProtectedAccess(writer http.ResponseWriter, request *http.Request, policy routes.HTTPPolicy) {
+func denyProtectedAccess(
+	writer http.ResponseWriter,
+	request *http.Request,
+	policy routes.HTTPPolicy,
+	reason access.DenialReason,
+) {
 	web.ApplyCORSHeaders(writer.Header(), request, policy)
-	writeEdgeError(writer, edgeErrorProtectedAccessRequired)
+	switch reason {
+	case access.DenialReasonWebSocketOrigin, access.DenialReasonCrossOrigin:
+		writeEdgeError(writer, edgeErrorOriginRejected)
+	default:
+		writeEdgeError(writer, edgeErrorProtectedAccessRequired)
+	}
 }
 
 func isSafeIncomingPath(value string) bool {

@@ -34,13 +34,6 @@ export function projectedPayoutPin(account: ProjectedPayout | null): PayoutPin {
 	};
 }
 
-export function projectedEffectivePayout(
-	account: ProjectedPayout | null,
-	now: Date
-): Address | null {
-	return effectivePayout(projectedPayoutPin(account), chainSeconds(now));
-}
-
 interface PayoutStateInput {
 	account: ProjectedPayout | null;
 	payoutWallet: Address | null;

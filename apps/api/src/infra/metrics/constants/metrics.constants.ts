@@ -7,16 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const METRICS_ENDPOINT = {
-	host: '0.0.0.0',
-	path: '/metrics',
-} as const;
+export const METRICS_ENDPOINT_PATH = '/metrics';
+
+export const SCHEDULED_JOB_STALL_PERIODS = 3;
 
 export const SNAPFLOW_METER_NAME = 'snapflow';
 
 export const METRIC_NAME = {
 	SCHEDULED_JOB_RUNS: 'snapflow.scheduled_job.runs',
 	SCHEDULED_JOB_DURATION: 'snapflow.scheduled_job.duration',
+	SCHEDULED_JOB_IN_FLIGHT_AGE: 'snapflow.scheduled_job.in_flight_age',
+	SCHEDULED_JOB_STALL_AFTER: 'snapflow.scheduled_job.stall_after',
 	EMAIL_SENDS: 'snapflow.email.sends',
 	REALTIME_OUTBOX_EVENTS: 'snapflow.realtime_outbox.events',
 	REALTIME_OUTBOX_OLDEST_PENDING_AGE:
@@ -29,6 +30,8 @@ export const METRIC_NAME = {
 		'snapflow.abuse_counter_notices.forward_overdue',
 	SETTLEMENT_CHAIN_IDENTITY_UNVERIFIED_AGE:
 		'snapflow.settlement.chain_identity_unverified_age',
+	SETTLEMENT_CLAIM_LIMIT_GLOBAL_USED_RATIO:
+		'snapflow.settlement.claim_limit_global_used_ratio',
 } as const;
 
 export const METRIC_ATTRIBUTE = {
@@ -52,6 +55,12 @@ export const METRIC_UNIT = {
 	RUNS: '{run}',
 	EMAILS: '{email}',
 	REPORTS: '{report}',
+	RATIO: '1',
 } as const;
 
 export const MILLISECONDS_PER_SECOND = 1_000;
+
+export const SCHEDULED_JOB_DURATION_BUCKETS_SECONDS: readonly number[] = [
+	0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300,
+	600,
+];

@@ -21,6 +21,7 @@ import {
 	SystemExposureService,
 } from '@snapflow/api-client';
 import type { Client } from '@snapflow/api-client/client';
+import { IDEMPOTENCY_KEY_HEADER } from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -49,7 +50,7 @@ export async function createDesktopLink(
 ): Promise<DesktopLink> {
 	const { client, sandboxId } = request;
 	const headers = {
-		'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+		[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(options.idempotencyKey),
 	};
 	const exposure = (
 		await requestSystemExposure({

@@ -7,7 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { LockMode, sql } from '@mikro-orm/core';
+import { randomUUID } from 'node:crypto';
+import { LockMode, QueryOrder, sql } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
@@ -15,7 +16,6 @@ import {
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { HumanPrincipal } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { tenantScopedRelationKey } from '../../infra/database/utils/composite-relation-key.util';
@@ -254,10 +254,14 @@ export class SecretService {
 	): Promise<SandboxSecretBinding[]> {
 		if (!bindings?.length) return [];
 		this.assertBindingNames(ordinaryEnvironment, bindings);
-		const secrets = await manager.find(Secret, {
-			id: { $in: [...new Set(bindings.map((binding) => binding.secretId))] },
-			organizationId,
-		});
+		const secrets = await manager.find(
+			Secret,
+			{
+				id: { $in: [...new Set(bindings.map((binding) => binding.secretId))] },
+				organizationId,
+			},
+			{ lockMode: LockMode.PESSIMISTIC_READ, orderBy: { id: QueryOrder.ASC } }
+		);
 		const secretById = new Map(secrets.map((secret) => [secret.id, secret]));
 		const requests = bindings.map((binding) => {
 			const secret = secretById.get(binding.secretId);
@@ -270,13 +274,17 @@ export class SecretService {
 				versionNumber: binding.version ?? secret.currentVersion,
 			};
 		});
-		const versions = await manager.find(SecretVersion, {
-			organizationId,
-			$or: requests.map(({ secret, versionNumber }) => ({
-				secretId: tenantScopedRelationKey(secret.id, organizationId),
-				version: versionNumber,
-			})),
-		});
+		const versions = await manager.find(
+			SecretVersion,
+			{
+				organizationId,
+				$or: requests.map(({ secret, versionNumber }) => ({
+					secretId: tenantScopedRelationKey(secret.id, organizationId),
+					version: versionNumber,
+				})),
+			},
+			{ lockMode: LockMode.PESSIMISTIC_READ }
+		);
 		const versionByKey = new Map(
 			versions.map((version) => [
 				secretVersionKey(version.secretId, version.version),
@@ -350,7 +358,7 @@ export class SecretService {
 		principal: HumanPrincipal
 	): SandboxSecretBinding {
 		const binding = new SandboxSecretBinding();
-		binding.id = v4();
+		binding.id = randomUUID();
 		binding.sandboxId = sandboxId;
 		binding.organizationId = organizationId;
 		binding.environmentName = environmentName;

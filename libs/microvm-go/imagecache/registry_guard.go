@@ -29,6 +29,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
 const (
@@ -72,17 +73,18 @@ func (g *RegistryGuard) trusts(address string) bool {
 
 func (g *RegistryGuard) refuses(address netip.Addr) bool {
 	address = address.Unmap()
-	if !address.IsGlobalUnicast() || address.IsPrivate() {
+	if !netrules.PublicAddress(address) {
 		return true
 	}
-	if address.Is4() && slices.ContainsFunc(netrules.ProtectedDestinations(), func(prefix netip.Prefix) bool {
-		return prefix.Contains(address)
-	}) {
-		return true
+	candidates := []netip.Addr{address}
+	if embedded, found := netrules.EmbeddedIPv4(address); found {
+		candidates = append(candidates, embedded)
 	}
 	g.mu.RLock()
 	defer g.mu.RUnlock()
-	return slices.Contains(g.denied, address)
+	return slices.ContainsFunc(candidates, func(candidate netip.Addr) bool {
+		return slices.Contains(g.denied, candidate)
+	})
 }
 
 func (g *RegistryGuard) control(_, address string, _ syscall.RawConn) error {
@@ -113,5 +115,5 @@ func (g *RegistryGuard) transport() http.RoundTripper {
 		}
 		return guarded.DialContext(ctx, network, address)
 	}
-	return transport
+	return stallwatch.Transport(transport)
 }

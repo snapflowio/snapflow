@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import {
 	BadRequestException,
 	Injectable,
 	NotFoundException,
 	UnprocessableEntityException,
 } from '@nestjs/common';
-import { v4 } from 'uuid';
 import type { HumanPrincipal } from '../../common/types/platform-principal.types';
 import { apiError } from '../../common/utils/error/api-error.util';
 import {
@@ -21,7 +21,6 @@ import {
 	ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 	ENCRYPTION_ENVELOPE_VERSION,
 } from '../../infra/encryption/constants/encryption.constants';
-import { encryptedEnvelopeSchema } from '../../infra/encryption/schemas/encryption.schema';
 import { EnvelopeEncryptionService } from '../../infra/encryption/services/envelope-encryption.service';
 import {
 	SECRET_LIMITS,
@@ -45,7 +44,7 @@ export class SecretVersionCipherService {
 
 	encryptVersion(input: SecretVersionInput): SecretVersion {
 		const { organizationId, versionNumber, principal } = input;
-		const id = v4();
+		const id = randomUUID();
 		const plaintext = Buffer.from(input.value, 'utf8');
 		if (plaintext.byteLength > SECRET_LIMITS.VALUE_MAX_BYTES) {
 			plaintext.fill(0);
@@ -64,16 +63,13 @@ export class SecretVersionCipherService {
 				recordVersion: versionNumber,
 				schemaVersion: ENCRYPTION_CONTEXT_SCHEMA_VERSION,
 			});
-			const envelope = encryptedEnvelopeSchema.parse(
-				JSON.parse(encryptedEnvelope)
-			);
 			const version = new SecretVersion();
 			version.id = id;
 			version.organizationId = organizationId;
 			version.secretId = input.secretId;
 			version.version = versionNumber;
 			version.envelopeFormatVersion = ENCRYPTION_ENVELOPE_VERSION;
-			version.keyEncryptionKeyId = envelope.keyId;
+			version.keyEncryptionKeyId = this.encryption.currentKeyId();
 			version.encryptedEnvelope = encryptedEnvelope;
 			version.createdByPrincipalType = principal.type;
 			version.createdByPrincipalId = principal.id;

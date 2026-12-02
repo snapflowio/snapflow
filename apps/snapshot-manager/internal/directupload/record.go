@@ -17,6 +17,7 @@ import (
 
 	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
 
 type state string
@@ -82,7 +83,7 @@ func (service *Service) exists(ctx context.Context, path string) (bool, error) {
 }
 
 func (service *Service) writeLink(ctx context.Context, repository string, blob digest.Digest) error {
-	if err := service.config.Storage.PutContent(ctx, layerLinkPath(repository, blob), []byte(blob.String())); err != nil {
+	if err := service.config.Storage.PutContent(ctx, registrystore.LayerLinkPath(repository, blob), []byte(blob.String())); err != nil {
 		return fmt.Errorf("link %s into %s: %w", blob, repository, err)
 	}
 	return nil

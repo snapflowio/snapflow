@@ -15,8 +15,8 @@ import {
 	durationMinuteOptions,
 	MINIMUM_DURATION_MINUTES,
 } from '#lib/features/admin/lib/admin-duration-options.ts';
+import { MILLISECONDS_PER_MINUTE } from '#lib/utils/format.ts';
 
-const MILLISECONDS_PER_MINUTE = 60_000;
 const SUSPENSION_DURATION_OPTIONS = durationMinuteOptions('Until unsuspended');
 const WHOLE_NUMBER_PATTERN = /^\d+$/;
 

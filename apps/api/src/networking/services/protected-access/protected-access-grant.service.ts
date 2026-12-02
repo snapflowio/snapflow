@@ -10,7 +10,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
-	BadRequestException,
 	ConflictException,
 	ForbiddenException,
 	GatewayTimeoutException,
@@ -19,7 +18,6 @@ import {
 } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
-import { CommonErrorCode } from '../../../common/enums/common-error-code.enum';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -30,7 +28,6 @@ import {
 	EXPOSURE_VISIBILITY,
 	SYSTEM_EXPOSURE_SERVICE,
 } from '../../constants/exposure.constants';
-import { NETWORK_WAKE_TOPIC } from '../../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../../constants/protected-access.constants';
 import {
 	CreateProtectedAccessGrantDto,
@@ -42,8 +39,8 @@ import { EdgeSession } from '../../entities/edge-session.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
+import { waitForExposureActivation } from '../../utils/exposure/exposure-activation-wait.util';
 import { buildPlatformExposureUrl } from '../../utils/exposure/platform-exposure-url.util';
-import { systemExposureRequiresSandboxWrite } from '../../utils/exposure/system-exposure-access-policy.util';
 import {
 	ACCESS_GRANT_INVALID,
 	EXPOSURE_NOT_FOUND,
@@ -64,6 +61,15 @@ import {
 } from '../../utils/protected-access-session.util';
 import { SystemExposureLeaseService } from '../system-exposure/system-exposure-lease.service';
 import { ProtectedAccessSessionService } from './protected-access-session.service';
+
+function exposureNotReady(): GatewayTimeoutException {
+	return new GatewayTimeoutException(
+		apiError(
+			NetworkingErrorCode.EXPOSURE_NOT_READY,
+			'The exposure did not become live in time. Try again in a few seconds.'
+		)
+	);
+}
 
 const CONSUME_GRANT_KEY_COUNT = 3;
 const consumeGrantScript = `
@@ -99,45 +105,11 @@ export class ProtectedAccessGrantService {
 	) {}
 
 	async issueWhenActive(
-		requester: AccessRequester,
-		sandboxId: string,
-		exposureId: string,
-		input: CreateProtectedAccessGrantDto,
-		canWriteSandbox: boolean
-	): Promise<ProtectedAccessGrantDto> {
-		return this.issueWithActivationPolicy(
-			requester,
-			sandboxId,
-			exposureId,
-			input,
-			true,
-			canWriteSandbox
-		);
-	}
-
-	private async issueWithActivationPolicy(
 		{ organizationId, userId, credential }: AccessRequester,
 		sandboxId: string,
 		exposureId: string,
-		input: CreateProtectedAccessGrantDto,
-		waitForActivation: boolean,
-		canWriteSandbox = false
+		input: CreateProtectedAccessGrantDto
 	): Promise<ProtectedAccessGrantDto> {
-		if (
-			input.sessionLifetimeSeconds !== undefined &&
-			(!Number.isInteger(input.sessionLifetimeSeconds) ||
-				input.sessionLifetimeSeconds <
-					PROTECTED_ACCESS.minimumSessionLifetimeSeconds ||
-				input.sessionLifetimeSeconds >
-					PROTECTED_ACCESS.maximumSessionLifetimeSeconds)
-		) {
-			throw new BadRequestException(
-				apiError(
-					NetworkingErrorCode.ACCESS_LIFETIME_INVALID,
-					`The session lifetime must be a whole number of seconds from ${PROTECTED_ACCESS.minimumSessionLifetimeSeconds} to ${PROTECTED_ACCESS.maximumSessionLifetimeSeconds}. Choose a value in that range.`
-				)
-			);
-		}
 		const exposure = await this.entityManager.findOne(Exposure, {
 			id: exposureId,
 			organizationId,
@@ -145,17 +117,6 @@ export class ProtectedAccessGrantService {
 		});
 		if (!exposure) {
 			throw new NotFoundException(EXPOSURE_NOT_FOUND);
-		}
-		if (
-			systemExposureRequiresSandboxWrite(exposure.systemService) &&
-			!canWriteSandbox
-		) {
-			throw new ForbiddenException(
-				apiError(
-					CommonErrorCode.ACCESS_DENIED,
-					'Opening this system service needs write access to the sandbox. Ask an owner or admin of the organization for access.'
-				)
-			);
 		}
 		if (exposure.visibility !== EXPOSURE_VISIBILITY.PROTECTED) {
 			throw new ConflictException(
@@ -173,17 +134,12 @@ export class ProtectedAccessGrantService {
 				)
 			);
 		}
-		const backend = waitForActivation
-			? await this.waitForActiveBackend(exposure)
-			: await this.findActiveBackend(exposure);
-		if (!backend) {
-			throw new ConflictException(
-				apiError(
-					NetworkingErrorCode.EXPOSURE_NOT_READY,
-					'The exposure is not live yet. Wait until it is active, then try again.'
-				)
-			);
-		}
+		const backend = await waitForExposureActivation(
+			this.wakes,
+			exposure.id,
+			() => this.findActiveBackend(exposure),
+			exposureNotReady
+		);
 		const now = new Date();
 		const grantExpiresAt = addSeconds(
 			now,
@@ -257,39 +213,6 @@ export class ProtectedAccessGrantService {
 			},
 			{ orderBy: { activatedAt: 'DESC' } }
 		);
-	}
-
-	private async waitForActiveBackend(
-		exposure: Exposure
-	): Promise<ExposureBackend> {
-		const deadline =
-			Date.now() + PROTECTED_ACCESS.backendActivationTimeoutMilliseconds;
-		for (;;) {
-			const wakeVersion = this.wakes.capture(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id
-			);
-			const backend = await this.findActiveBackend(exposure);
-			if (backend) return backend;
-			const remaining = deadline - Date.now();
-			if (remaining <= 0 || this.wakes.isStopping()) {
-				throw new GatewayTimeoutException(
-					apiError(
-						NetworkingErrorCode.EXPOSURE_NOT_READY,
-						'The exposure did not become live in time. Try again in a few seconds.'
-					)
-				);
-			}
-			await this.wakes.waitForChange(
-				NETWORK_WAKE_TOPIC.EXPOSURE_ACTIVATION,
-				exposure.id,
-				wakeVersion,
-				Math.min(
-					remaining,
-					PROTECTED_ACCESS.backendActivationRecheckMilliseconds
-				)
-			);
-		}
 	}
 
 	async revoke(

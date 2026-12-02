@@ -7,16 +7,17 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
+import type { Machine } from '../entities/machine.entity';
 import { MachineReadinessState } from '../enums/machine-readiness-state.enum';
 import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 
 export function completeMachineActivation(
-	status: MachineUpdateStatusDto | null,
+	machine: Pick<Machine, 'updateStatus' | 'withdrawnAt'>,
 	readiness: MachineReadinessState,
 	hasUnhealthyService: boolean,
 	observedAt: Date
 ) {
+	const status = machine.updateStatus;
 	if (
 		!status ||
 		status.phase !== MachineUpdatePhase.ACTIVATING ||
@@ -26,12 +27,14 @@ export function completeMachineActivation(
 		return undefined;
 	}
 	return {
-		unschedulable: false,
-		draining: false,
+		...(machine.withdrawnAt === null && {
+			unschedulable: false,
+			draining: false,
+		}),
 		updateStatus: {
 			...status,
 			phase: MachineUpdatePhase.READY,
 			updatedAt: observedAt.toISOString(),
 		},
-	} as const;
+	};
 }

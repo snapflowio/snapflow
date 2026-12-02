@@ -112,7 +112,8 @@ func (s *Server) issueSession(request SessionRequest) (SessionResponse, error) {
 			delete(s.guestSessions, id)
 			continue
 		}
-		if session.response.HostSessionID == request.HostSessionID &&
+		if session.expires.Sub(now) > SessionRenewalMargin &&
+			session.response.HostSessionID == request.HostSessionID &&
 			session.response.InstanceID == configIdentity.InstanceID &&
 			session.response.GenerationID == configIdentity.GenerationID &&
 			session.response.GuestKeyID == guestKeyID(s.guestPublicKey) {
@@ -149,7 +150,7 @@ func (s *Server) requireSession(next echo.HandlerFunc) echo.HandlerFunc {
 			session.response.GuestKeyID != activeGuestKeyID ||
 			session.response.InstanceID != identity.InstanceID ||
 			session.response.GenerationID != identity.GenerationID {
-			return writeProblem(c, http.StatusUnauthorized, "GUEST_SESSION_INVALID", "Guest session is missing, expired, or no longer bound to this guest identity", false, nil)
+			return writeProblem(c, http.StatusUnauthorized, GuestSessionInvalidCode, "Guest session is missing, expired, or no longer bound to this guest identity", false, nil)
 		}
 		return next(c)
 	}

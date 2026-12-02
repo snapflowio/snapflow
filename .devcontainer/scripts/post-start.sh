@@ -2,6 +2,8 @@
 set -euo pipefail
 
 local_chain_rpc_url=http://anvil:8545
+openbao_proxy_url=http://127.0.0.1:8100
+openbao_proxy_attempts=30
 
 verify_service() {
 	local description="$1"
@@ -75,9 +77,10 @@ verify_service "OpenBao" \
 	curl --fail --silent --show-error http://openbao:8200/v1/sys/health
 verify_service "OpenBao Proxy" \
 	curl --fail --silent --show-error \
+	--retry "$openbao_proxy_attempts" --retry-delay 1 --retry-all-errors \
 	--header 'X-Vault-Request: true' \
 	--output /dev/null \
-	http://openbao-proxy:8201/v1/auth/token/lookup-self
+	"$openbao_proxy_url/v1/auth/token/lookup-self"
 verify_service "Resend emulator" \
 	curl --fail --silent --show-error --output /dev/null http://resend:4008/emails
 verify_service "local settlement chain" \

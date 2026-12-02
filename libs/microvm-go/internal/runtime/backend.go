@@ -21,20 +21,23 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/devices"
+	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/firecracker"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
+	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/template"
@@ -52,13 +55,9 @@ const dataDirMode = 0o755
 
 type Config struct {
 	Paths                layout.Paths
-	DefaultHypervisor    hypervisor.Hypervisor
-	EnabledHypervisors   []hypervisor.Hypervisor
-	Hypervisors          map[hypervisor.Hypervisor]HypervisorBackend
 	HostGPU              host.HostGPUInfo
 	KernelPath           string
 	InitrdPath           string
-	MkfsErofsPath        string
 	VMMAssets            vmm.HostAssets
 	Builds               builds.Config
 	Transfers            transferpolicy.Policy
@@ -81,8 +80,6 @@ var _ builds.BuilderMachine = (*Backend)(nil)
 type Backend struct {
 	paths               layout.Paths
 	images              *imagecache.ImageStore
-	defaultHypervisor   hypervisor.Hypervisor
-	enabledHypervisors  map[hypervisor.Hypervisor]struct{}
 	hypervisors         map[hypervisor.Hypervisor]HypervisorBackend
 	hostGPU             host.HostGPUInfo
 	kernelPath          string
@@ -90,9 +87,11 @@ type Backend struct {
 	vmmBinaries         vmm.Manager
 	networks            *network.Manager
 	networkConfig       network.Config
+	jailIdentities      *jailidentity.Registry
 	gpuDevices          devices.GPUManager
 	snapshots           snapshot.Store
 	volumes             *volumes.Manager
+	filesystems         ext4.Maintainer
 	builds              *builds.Manager
 	transfers           transferpolicy.Policy
 	memory              guestmemory.Policy
@@ -111,7 +110,6 @@ type Backend struct {
 	buildDiskMu         sync.Mutex
 	buildDiskHolds      map[string]int
 	background          sync.WaitGroup
-	events              *lifecycle.EventBus
 	guestBundleMu       sync.RWMutex
 	guestBundles        []guest.Bundle
 	guestBundleRegistry *types.Registry
@@ -127,28 +125,29 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	if err := os.MkdirAll(config.Paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	enabledHypervisors, hypervisorBackends, err := enabledHypervisorBackends(config)
-	if err != nil {
-		return nil, err
+	hypervisorBackends := map[hypervisor.Hypervisor]HypervisorBackend{
+		hypervisor.HypervisorFirecracker:     firecracker.NewBackend(),
+		hypervisor.HypervisorCloudHypervisor: cloudhypervisor.NewBackend(),
 	}
 	memoryPolicy := guestmemory.DefaultPolicy().Normalize()
-	images, err := newImageStore(ctx, config)
+	networkConfig := network.DefaultConfig()
+	networkConfig.HostServicePorts = config.HostServicePorts
+	jailIdentities, err := jailidentity.OpenRegistry(config.Paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
 	}
-	networkConfig := network.DefaultConfig()
-	networkConfig.HostServicePorts = config.HostServicePorts
+	networkConfig.TAPOwner = func(instanceID string) (uint32, uint32, error) {
+		identity, err := jailIdentities.Assign(instanceID)
+		return identity.UID, identity.GID, err
+	}
 	networkManager := network.NewManager(networkConfig)
 	vmmBinaries, err := vmm.NewManager(config.VMMAssets)
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable host assets: %w", err)
 	}
 	backend := &Backend{
-		prepareSnapshot:     prepareSnapshotDirectory,
+		jailIdentities:      jailIdentities,
 		paths:               config.Paths,
-		images:              images,
-		defaultHypervisor:   config.DefaultHypervisor,
-		enabledHypervisors:  enabledHypervisors,
 		hypervisors:         hypervisorBackends,
 		hostGPU:             config.HostGPU,
 		kernelPath:          strings.TrimSpace(config.KernelPath),
@@ -158,7 +157,6 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		networkConfig:       networkConfig,
 		gpuDevices:          defaultGPUManager(config.HostGPU, gpuQuarantine(config)),
 		snapshots:           snapshot.NewStore(config.Paths),
-		volumes:             volumes.NewManager(config.Paths),
 		memory:              memoryPolicy,
 		lifecycle:           lifecycle.NewCoordinator(),
 		pendingGPU:          make(map[string][]string),
@@ -166,13 +164,18 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		restoreSlots:        restoreSlots(hypervisorBackends),
 		supportDiskSamples:  make(chan struct{}, 1),
 		buildDiskHolds:      make(map[string]int),
-		events:              lifecycle.NewEventBus(0),
 		guestBundles:        append([]guest.Bundle(nil), config.GuestBundles...),
 		guestBundleRegistry: cloneRegistry(config.GuestBundleRegistry),
 		pinnedImages:        append([]string(nil), config.PinnedImages...),
 		serialConsole:       config.SerialConsole,
 		transfers:           config.Transfers,
 		capacity:            config.Capacity,
+	}
+	backend.prepareSnapshot = backend.prepareSnapshotDirectory
+	backend.filesystems = filesystemMaintainer{backend: backend}
+	backend.volumes = volumes.NewManager(config.Paths, backend.filesystems)
+	if backend.images, err = newImageStore(config, erofsBuilder{backend: backend}); err != nil {
+		return nil, err
 	}
 	backend.templates = template.New(template.Config{
 		Paths:          config.Paths,
@@ -184,7 +187,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	}, templateSeeds{backend: backend})
 	buildConfig := config.Builds
 	buildConfig.HostGateway = network.GatewayIP
-	buildManager, err := builds.NewManager(config.Paths, images, backend, buildConfig, config.Transfers)
+	buildManager, err := builds.NewManager(config.Paths, backend.images, backend, buildConfig, config.Transfers)
 	if err != nil {
 		return nil, fmt.Errorf("initialize isolated builder: %w", err)
 	}
@@ -195,37 +198,12 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	return backend, nil
 }
 
-func enabledHypervisorBackends(
-	config Config,
-) (map[hypervisor.Hypervisor]struct{}, map[hypervisor.Hypervisor]HypervisorBackend, error) {
-	if !hypervisor.SupportedOnHost(config.DefaultHypervisor) {
-		return nil, nil, fmt.Errorf(
-			"hypervisor %q is not supported on %s; use %s",
-			config.DefaultHypervisor, runtime.GOOS, hypervisor.DefaultForHost(),
-		)
-	}
-	enabled := make(map[hypervisor.Hypervisor]struct{}, len(config.EnabledHypervisors))
-	backends := make(map[hypervisor.Hypervisor]HypervisorBackend, len(config.EnabledHypervisors))
-	for _, candidate := range config.EnabledHypervisors {
-		if !hypervisor.SupportedOnHost(candidate) {
-			return nil, nil, fmt.Errorf("enabled hypervisor %s is not supported on %s", candidate, runtime.GOOS)
-		}
-		backend, found := config.Hypervisors[candidate]
-		if !found || backend == nil {
-			return nil, nil, fmt.Errorf("enabled hypervisor %s has no backend", candidate)
-		}
-		enabled[candidate] = struct{}{}
-		backends[candidate] = backend
-	}
-	if _, found := enabled[config.DefaultHypervisor]; !found {
-		return nil, nil, fmt.Errorf("default hypervisor %s is not enabled", config.DefaultHypervisor)
-	}
-	return enabled, backends, nil
-}
-
 func (b *Backend) Recover(ctx context.Context) error {
 	if err := os.RemoveAll(b.paths.SystemBuildsDir()); err != nil {
 		return fmt.Errorf("clear interrupted build workspaces: %w", err)
+	}
+	if err := os.RemoveAll(b.paths.SystemVolumeBackupsDir()); err != nil {
+		return fmt.Errorf("clear interrupted volume backup workspaces: %w", err)
 	}
 	if err := limitVMMemory(ctx); err != nil {
 		return err
@@ -260,11 +238,8 @@ func limitVMMemory(ctx context.Context) error {
 	return nil
 }
 
-func newImageStore(ctx context.Context, config Config) (*imagecache.ImageStore, error) {
-	formatter, err := imagecache.NewErofsFormatter(ctx, imagecache.ErofsFormatterConfig{Path: config.MkfsErofsPath})
-	if err != nil {
-		return nil, fmt.Errorf("configure EROFS formatter: %w", err)
-	}
+func newImageStore(config Config, builder imagecache.ErofsBuilder) (*imagecache.ImageStore, error) {
+	formatter := imagecache.NewIsolatedErofsFormatter(builder)
 	trustedRegistry, err := registryHost(config.GuestBundleRegistry)
 	if err != nil {
 		return nil, err

@@ -15,8 +15,6 @@
 package network
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -44,7 +42,7 @@ func parseDomainAllowList(value *string) ([]string, error) {
 	seen := make(map[string]struct{})
 	domains := make([]string, 0)
 	for _, candidate := range strings.Split(*value, ",") {
-		domain := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(candidate), "."))
+		domain := canonicalDomain(strings.TrimSpace(candidate))
 		if domain == "" {
 			continue
 		}
@@ -84,64 +82,60 @@ func validDomain(value string) bool {
 	return true
 }
 
-type domainResolution struct {
-	cidrs []string
-	ttl   time.Duration
+func canonicalDomain(name string) string {
+	return strings.ToLower(strings.TrimSuffix(name, "."))
 }
 
-func resolveAllowedDomains(ctx context.Context, dnsServer string, domains []string) (domainResolution, error) {
-	if len(domains) == 0 {
-		return domainResolution{}, nil
-	}
-	server, err := trustedDNSEndpoint(dnsServer)
-	if err != nil {
-		return domainResolution{}, fmt.Errorf("trusted DNS server %q is not an IP address", dnsServer)
-	}
-	addresses := make(map[netip.Addr]struct{})
-	minimumTTL := maximumDNSTTL
-	for _, domain := range domains {
-		response, err := exchangeDNS(ctx, server, domain)
-		if err != nil {
-			return domainResolution{}, fmt.Errorf("resolve allowed domain %s: %w", domain, err)
-		}
-		ttl, err := recordDomainAddresses(domain, response.Answer, addresses)
-		if err != nil {
-			return domainResolution{}, err
-		}
-		minimumTTL = min(minimumTTL, ttl)
-	}
-	cidrs := make([]string, 0, len(addresses))
-	for address := range addresses {
-		cidrs = append(cidrs, netip.PrefixFrom(address, address.BitLen()).String())
-	}
-	slices.Sort(cidrs)
-	return domainResolution{cidrs: cidrs, ttl: minimumTTL}, nil
+func allowedQuestion(domains []string, request *dns.Msg) bool {
+	return len(request.Question) == 1 && slices.Contains(domains, canonicalDomain(request.Question[0].Name))
 }
 
-func recordDomainAddresses(domain string, answers []dns.RR, addresses map[netip.Addr]struct{}) (time.Duration, error) {
-	minimumTTL := maximumDNSTTL
-	found := false
-	for _, answer := range answers {
+func resolvedAddresses(question string, response *dns.Msg, denied []netip.Prefix) ([]netip.Addr, time.Duration) {
+	ttl := maximumDNSTTL
+	for _, answer := range response.Answer {
+		ttl = min(ttl, time.Duration(answer.Header().Ttl)*time.Second)
+	}
+	ttl = max(ttl, minimumDNSTTL)
+	names := aliasChain(question, response.Answer)
+	addresses := make([]netip.Addr, 0, len(response.Answer))
+	for _, answer := range response.Answer {
+		answer.Header().Ttl = uint32(ttl.Seconds())
 		record, ok := answer.(*dns.A)
 		if !ok {
 			continue
 		}
+		if _, asked := names[canonicalDomain(record.Hdr.Name)]; !asked {
+			continue
+		}
 		address, ok := netip.AddrFromSlice(record.A)
-		if !ok || !address.Is4() {
+		if !ok {
 			continue
 		}
 		address = address.Unmap()
-		if addressIsProtected(address) {
-			return 0, fmt.Errorf("allowed domain %s resolved to protected address %s", domain, address)
+		if !address.Is4() || slices.ContainsFunc(denied, func(prefix netip.Prefix) bool { return prefix.Contains(address) }) {
+			continue
 		}
-		addresses[address] = struct{}{}
-		minimumTTL = min(minimumTTL, max(time.Duration(record.Hdr.Ttl)*time.Second, minimumDNSTTL))
-		found = true
+		addresses = append(addresses, address)
 	}
-	if !found {
-		return 0, fmt.Errorf("allowed domain %s returned no IPv4 addresses", domain)
+	slices.SortFunc(addresses, netip.Addr.Compare)
+	return slices.Compact(addresses), ttl
+}
+
+func aliasChain(question string, answers []dns.RR) map[string]struct{} {
+	targets := make(map[string]string)
+	for _, answer := range answers {
+		if alias, ok := answer.(*dns.CNAME); ok {
+			targets[canonicalDomain(alias.Hdr.Name)] = canonicalDomain(alias.Target)
+		}
 	}
-	return minimumTTL, nil
+	names := make(map[string]struct{}, len(targets)+1)
+	for name, linked := canonicalDomain(question), true; linked; name, linked = targets[name] {
+		if _, seen := names[name]; seen {
+			break
+		}
+		names[name] = struct{}{}
+	}
+	return names
 }
 
 func trustedDNSEndpoint(value string) (string, error) {
@@ -154,30 +148,6 @@ func trustedDNSEndpoint(value string) (string, error) {
 		return "", err
 	}
 	return net.JoinHostPort(address.String(), dnsPort), nil
-}
-
-func exchangeDNS(ctx context.Context, server, domain string) (*dns.Msg, error) {
-	request := new(dns.Msg)
-	request.SetQuestion(dns.Fqdn(domain), dns.TypeA)
-	client := &dns.Client{Net: "udp"}
-	response, _, err := client.ExchangeContext(ctx, request, server)
-	if err != nil {
-		return nil, err
-	}
-	if response.Truncated {
-		client.Net = "tcp"
-		response, _, err = client.ExchangeContext(ctx, request, server)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if response.Rcode != dns.RcodeSuccess {
-		return nil, fmt.Errorf("DNS response code %s", dns.RcodeToString[response.Rcode])
-	}
-	if len(response.Answer) == 0 {
-		return nil, errors.New("empty DNS answer")
-	}
-	return response, nil
 }
 
 func addressIsProtected(address netip.Addr) bool {

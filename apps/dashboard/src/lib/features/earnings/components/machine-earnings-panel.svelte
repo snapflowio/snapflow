@@ -30,7 +30,6 @@ import IconButton from '#lib/components/ui/icon-button.svelte';
 import Meter from '#lib/components/ui/meter.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import StatusLabel from '#lib/components/ui/status/status-label.svelte';
-import { formatRemaining } from '#lib/features/billing/lib/escrow-terms.ts';
 import {
 	belowMinimumLabel,
 	shortDate,
@@ -49,7 +48,11 @@ import {
 	payoutChangeRemainingSeconds,
 } from '#lib/features/earnings/lib/payout-state.ts';
 import type { PayoutChangeCancel } from '#lib/features/earnings/state/payout-change-cancel.svelte.ts';
-import { formatDateTime } from '#lib/utils/format.ts';
+import {
+	DurationStyle,
+	formatDateTime,
+	formatDuration,
+} from '#lib/utils/format.ts';
 import { goto } from '$app/navigation';
 
 interface MachineEarningsPanelProps {
@@ -150,12 +153,41 @@ const deadlineSoon = $derived(
 					>
 						<Money microUsd={machine.unclaimedMicroUsd} />
 					</KeyValueRow>
-					<KeyValueRow
-						label={EARNINGS_STATUS.ready.label}
-						info={EARNINGS_STATUS.ready.description}
-					>
-						<Money microUsd={machine.creditedMicroUsd} />
-					</KeyValueRow>
+					{#if machine.lockedMicroUsd === null}
+						<KeyValueRow
+							label={EARNINGS_STATUS.locked.label}
+							info={EARNINGS_STATUS.locked.description}
+							value={null}
+						/>
+					{:else}
+						<KeyValueRow
+							label={EARNINGS_STATUS.locked.label}
+							info={EARNINGS_STATUS.locked.description}
+						>
+							<span class="inline-flex items-baseline gap-2">
+								<Money microUsd={machine.lockedMicroUsd} />
+								{#if machine.unlocksAt}
+									<span class="text-(--text-muted)">
+										{`Next unlocks ${formatDateTime(machine.unlocksAt)}`}
+									</span>
+								{/if}
+							</span>
+						</KeyValueRow>
+					{/if}
+					{#if machine.availableMicroUsd === null}
+						<KeyValueRow
+							label={EARNINGS_STATUS.ready.label}
+							info={EARNINGS_STATUS.ready.description}
+							value={null}
+						/>
+					{:else}
+						<KeyValueRow
+							label={EARNINGS_STATUS.ready.label}
+							info={EARNINGS_STATUS.ready.description}
+						>
+							<Money microUsd={machine.availableMicroUsd} />
+						</KeyValueRow>
+					{/if}
 					<KeyValueRow label="Not paid out">
 						<Money microUsd={machine.pendingMicroUsd} />
 					</KeyValueRow>
@@ -236,11 +268,12 @@ const deadlineSoon = $derived(
 						<KeyValueRow label="Takes effect">
 							<span class="inline-flex items-center gap-3">
 								<span class="tabular-nums">
-									{`in ${formatRemaining(
+									{`in ${formatDuration(
 										payoutChangeRemainingSeconds(
 											machine.payoutEffectiveAt,
 											changes.now
-										)
+										),
+										DurationStyle.Long
 									)}`}
 								</span>
 								<Chip

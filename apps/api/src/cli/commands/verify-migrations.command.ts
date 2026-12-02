@@ -134,7 +134,15 @@ function lint(
 			output += chunk;
 		});
 		linter.on('error', reject);
-		linter.on('close', () => {
+		linter.on('close', (code, signal) => {
+			if (signal !== null || (code !== 0 && output.trim() === '')) {
+				reject(
+					new Error(
+						`${LINTER} failed on ${filePath} with ${signal ?? `exit code ${code}`}`
+					)
+				);
+				return;
+			}
 			try {
 				resolve(JSON.parse(output || '[]') as LintViolation[]);
 			} catch (error) {

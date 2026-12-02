@@ -54,7 +54,6 @@ func NewCoordinator(
 	status Status,
 	host HostSampler,
 	version string,
-	opts ...Option,
 ) (*Coordinator, error) {
 	if control == nil || routes == nil || status == nil || version == "" ||
 		host == nil {
@@ -77,7 +76,7 @@ func NewCoordinator(
 		return nil, fmt.Errorf("initialize host availability monitor: %w", err)
 	}
 	result := &Coordinator{
-		logger:            newOptions(opts).logger,
+		logger:            slog.Default(),
 		control:           control,
 		routes:            routes,
 		status:            status,

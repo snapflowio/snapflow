@@ -70,6 +70,7 @@ abstract contract VoucherVectorsConfig {
     uint128 private constant VECTOR_ACCOUNT_CAP = 500 * ONE_USDC;
     uint128 private constant VECTOR_GLOBAL_CLAIM_LIMIT = 2000 * ONE_USDC;
     uint128 private constant VECTOR_HOST_CLAIM_LIMIT = 500 * ONE_USDC;
+    uint128 private constant VECTOR_CUSTOMER_CLAIM_LIMIT = 500 * ONE_USDC;
     uint128 private constant ODD_CUMULATIVE = 123_456_789;
     uint256 private constant RELAY_FEE = ONE_USDC / 10;
     uint256 private constant DEPOSIT_AMOUNT = 25 * ONE_USDC;
@@ -92,7 +93,11 @@ abstract contract VoucherVectorsConfig {
             }),
             FeeTerms({ receiver: VECTOR_FEE_RECEIVER, markupBps: VECTOR_MARKUP_BPS }),
             DepositCaps({ total: VECTOR_DEPOSIT_CAP, perAccount: VECTOR_ACCOUNT_CAP }),
-            ClaimLimits({ globalHourly: VECTOR_GLOBAL_CLAIM_LIMIT, hostHourly: VECTOR_HOST_CLAIM_LIMIT })
+            ClaimLimits({
+                globalHourly: VECTOR_GLOBAL_CLAIM_LIMIT,
+                hostHourly: VECTOR_HOST_CLAIM_LIMIT,
+                customerHourly: VECTOR_CUSTOMER_CLAIM_LIMIT
+            })
         );
     }
 

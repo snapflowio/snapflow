@@ -21,6 +21,7 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { observeOperation } from '../../../infra/logging/utils/operation-observability.util';
+import { Machine } from '../../../machine/entities/machine.entity';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
 import {
@@ -53,6 +54,12 @@ type RouteTablePublication = Pick<
 	Edge,
 	'routeTablePublishedVersion' | 'routeTablePublishedDigest'
 >;
+
+interface SessionBoundBindings {
+	bindings: MachineEdgeBinding[];
+	fencedBindingIds: Set<string>;
+	sessionExpiries: number[];
+}
 
 interface BuiltRouteSnapshot {
 	snapshot: EdgeRouteSnapshotDto;
@@ -148,16 +155,11 @@ export class EdgeRouteSnapshotService {
 					throw new UnauthorizedException(EDGE_SESSION_INVALID);
 				}
 				const generatedAt = edge.routeTableGeneratedAt;
-				const bindings = await manager.find(
-					MachineEdgeBinding,
-					{
-						edgeId: edge.id,
-						observedState: { $in: [...LIVE_BINDING_STATES] },
-						leaseExpiresAt: { $gt: observedAt },
-					},
-					{ orderBy: { machineId: 'ASC', revision: 'ASC' } }
-				);
-				const routes = await this.routeSources(manager, edge.id, observedAt);
+				const { bindings, fencedBindingIds, sessionExpiries } =
+					await this.sessionBoundBindings(manager, edge.id, observedAt);
+				const routes = (
+					await this.routeSources(manager, edge.id, observedAt)
+				).filter(({ backend }) => !fencedBindingIds.has(backend.bindingId));
 				this.assertSnapshotBounds(bindings.length, routes.length);
 				const backends = routes.map(({ backend }) => backend);
 				const snapshot: EdgeRouteSnapshotContent = {
@@ -169,7 +171,8 @@ export class EdgeRouteSnapshotService {
 						generatedAt,
 						session,
 						bindings,
-						backends
+						backends,
+						sessionExpiries
 					).toISOString(),
 					trustedHttpProxyCidrs,
 					machineBindings: bindings.map(edgeMachineBindingDto),
@@ -198,6 +201,55 @@ export class EdgeRouteSnapshotService {
 				clear: true,
 			}
 		);
+	}
+
+	private async sessionBoundBindings(
+		manager: EntityManager,
+		edgeId: string,
+		observedAt: Date
+	): Promise<SessionBoundBindings> {
+		const bindings = await manager.find(
+			MachineEdgeBinding,
+			{
+				edgeId,
+				observedState: { $in: [...LIVE_BINDING_STATES] },
+				leaseExpiresAt: { $gt: observedAt },
+			},
+			{ orderBy: { machineId: 'ASC', revision: 'ASC' } }
+		);
+		const machines = await manager.find(
+			Machine,
+			{
+				id: { $in: [...new Set(bindings.map((binding) => binding.machineId))] },
+				sessionExpiresAt: { $gt: observedAt },
+			},
+			{
+				fields: ['id', 'sessionGeneration', 'sessionExpiresAt'],
+				disableIdentityMap: true,
+			}
+		);
+		const machineById = new Map(
+			machines.map((machine) => [machine.id, machine])
+		);
+		const bound: MachineEdgeBinding[] = [];
+		const fencedBindingIds = new Set<string>();
+		for (const binding of bindings) {
+			if (
+				machineById.get(binding.machineId)?.sessionGeneration ===
+				binding.machineSessionGeneration
+			) {
+				bound.push(binding);
+			} else {
+				fencedBindingIds.add(binding.id);
+			}
+		}
+		const sessionExpiries = [
+			...new Set(bound.map((binding) => binding.machineId)),
+		].flatMap((machineId) => {
+			const expiresAt = machineById.get(machineId)?.sessionExpiresAt;
+			return expiresAt ? [expiresAt.getTime()] : [];
+		});
+		return { bindings: bound, fencedBindingIds, sessionExpiries };
 	}
 
 	private async routeSources(
@@ -261,13 +313,15 @@ export class EdgeRouteSnapshotService {
 		generatedAt: Date,
 		session: EdgeSession,
 		bindings: readonly MachineEdgeBinding[],
-		backends: readonly ExposureBackend[]
+		backends: readonly ExposureBackend[],
+		machineSessionExpiries: readonly number[]
 	): Date {
 		const maximumExpiry =
 			generatedAt.getTime() +
 			EDGE_CONTROL_LIMITS.routeSnapshotLifetimeMilliseconds;
 		const resourceExpiries = [
 			session.expiresAt.getTime(),
+			...machineSessionExpiries,
 			...bindings.map((binding) => binding.leaseExpiresAt.getTime()),
 			...backends.map((backend) => backend.leaseExpiresAt.getTime()),
 		];

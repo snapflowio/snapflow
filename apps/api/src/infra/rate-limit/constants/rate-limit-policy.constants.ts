@@ -7,6 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
+import { AUTH_COOKIE_PREFIX } from '../../../auth/constants/auth-security.constants';
+import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
+
 export const RateLimitThrottler = {
 	ANONYMOUS: 'anonymous',
 	AUTHENTICATED: 'authenticated',
@@ -16,6 +21,8 @@ export const RateLimitThrottler = {
 	CREDENTIALS: 'credentials',
 	WEBHOOKS: 'webhooks',
 	CHAIN_RPC: 'chain-rpc',
+	CHAIN_RPC_HEAVY: 'chain-rpc-heavy',
+	CHAIN_RPC_HEAVY_PLATFORM: 'chain-rpc-heavy-platform',
 	BILLING_DOCUMENTS: 'billing-documents',
 	ABUSE_REPORTS: 'abuse-reports',
 	OBJECT_STORAGE_UPLOADS: 'object-storage-uploads',
@@ -34,6 +41,11 @@ export const RATE_LIMIT_POLICY = {
 		[RateLimitThrottler.CREDENTIALS]: { ttlSeconds: 60, limit: 60 },
 		[RateLimitThrottler.WEBHOOKS]: { ttlSeconds: 60, limit: 60 },
 		[RateLimitThrottler.CHAIN_RPC]: { ttlSeconds: 60, limit: 300 },
+		[RateLimitThrottler.CHAIN_RPC_HEAVY]: { ttlSeconds: 60, limit: 120 },
+		[RateLimitThrottler.CHAIN_RPC_HEAVY_PLATFORM]: {
+			ttlSeconds: 60,
+			limit: 2_400,
+		},
 		[RateLimitThrottler.BILLING_DOCUMENTS]: { ttlSeconds: 60, limit: 30 },
 		[RateLimitThrottler.ABUSE_REPORTS]: { ttlSeconds: 3_600, limit: 10 },
 		[RateLimitThrottler.OBJECT_STORAGE_UPLOADS]: { ttlSeconds: 60, limit: 30 },
@@ -45,3 +57,14 @@ export const RATE_LIMIT_POLICY = {
 };
 
 export const FAILED_AUTHENTICATION_KEY_PREFIX = 'failed-authentication:';
+
+export const PROVEN_CREDENTIAL = {
+	keyPrefix: 'proven-credential:',
+	value: '1',
+	ttlSeconds: SECONDS_PER_HOUR,
+	digestAlgorithm: 'sha256',
+	digestEncoding: 'base64url',
+	headers: [API_KEY_HEADER, EDGE_SESSION_HEADER.id, EDGE_SESSION_HEADER.token],
+	cookiePrefixes: Object.values(AUTH_COOKIE_PREFIX),
+	sessionCookieName: 'session_token',
+} as const;

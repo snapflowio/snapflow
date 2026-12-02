@@ -17,7 +17,9 @@ import {
 	SnapshotState,
 } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
-import { idempotencyHeaders } from '#lib/api/client/api-client.ts';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
+import type { SettledEach } from '#lib/api/client/settle-each.ts';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
 	organizationLimitsQueryOptions,
 	organizationUsageQueryOptions,
@@ -29,7 +31,6 @@ import {
 	createSnapshotMutationOptions,
 	openSnapshotBuildLogs,
 	removeSnapshotMutationOptions,
-	type SnapshotSettledCounts,
 	type SnapshotStateAction,
 	snapshotStateMutationOptions,
 } from '#lib/api/snapshots.ts';
@@ -72,18 +73,10 @@ import { resolve } from '$app/paths';
 
 const SNAPSHOT_SANDBOX_PARAMS = { create: 'true' } as const;
 
-function toastBulkResult(
-	{ failed, succeeded }: SnapshotSettledCounts,
-	outcome: string
-): void {
-	const message = `${pluralize(succeeded, 'snapshot')} ${outcome}`;
-	if (failed > 0) toast.error(`${message}; ${failed} failed`);
-	else toast.success(message);
-}
-
 export class SnapshotsList {
 	readonly #permission = getOrganizationPermission();
 	readonly #params = new SearchParams(snapshotsSearchSchema);
+	readonly #snapshotCreation = new IdempotentSubmission();
 	readonly #createSnapshot = createMutation(() =>
 		createSnapshotMutationOptions()
 	);
@@ -269,10 +262,9 @@ export class SnapshotsList {
 	};
 
 	create = async (body: CreateSnapshot): Promise<void> => {
-		await this.#createSnapshot.mutateAsync({
-			body,
-			headers: idempotencyHeaders(),
-		});
+		await this.#snapshotCreation.send(body, (headers) =>
+			this.#createSnapshot.mutateAsync({ body, headers })
+		);
 		this.createOpen = false;
 	};
 
@@ -288,10 +280,13 @@ export class SnapshotsList {
 
 	removeSelected = (): void => {
 		this.bulkDeleteMutation.mutate(this.selection.selected, {
-			onSuccess: (counts) => {
-				this.selection.clear();
+			onSuccess: (settled) => {
+				this.#keepFailedSelected(settled);
 				this.bulkDeleteOpen = false;
-				toastBulkResult(counts, 'deleted');
+				toastSettled(
+					settled,
+					`${pluralize(settled.succeeded.length, 'snapshot')} deleted`
+				);
 			},
 		});
 	};
@@ -386,11 +381,18 @@ export class SnapshotsList {
 		this.#bulkStateMutation.mutate(
 			{ action, snapshots: targets },
 			{
-				onSuccess: ({ action: requested, counts }) => {
-					this.selection.clear();
-					toastBulkResult(counts, `${requested}d`);
+				onSuccess: ({ action: requested, settled }) => {
+					this.#keepFailedSelected(settled);
+					toastSettled(
+						settled,
+						`${pluralize(settled.succeeded.length, 'snapshot')} ${requested}d`
+					);
 				},
 			}
 		);
+	}
+
+	#keepFailedSelected({ failed }: SettledEach<SnapshotDto>): void {
+		this.selection.ids = failed.map(({ item }) => item.id);
 	}
 }

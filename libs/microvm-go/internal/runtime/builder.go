@@ -29,8 +29,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
+	"github.com/snapflowio/microvm-go/internal/exitinfo"
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/guestoutput"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vsock"
 	"github.com/snapflowio/microvm-go/network"
@@ -42,24 +45,18 @@ const (
 	builderHome               = "/root"
 	builderWorkdir            = "/"
 	builderPath               = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-	builderInitMode           = "exec"
 	builderStateDevice        = "/dev/vdd"
 	builderStateMountMode     = "rw"
 	builderEnvironmentEntries = 2
 	buildDiskAllocationPrefix = "__build__:"
+	builderLogTailBytes       = 1 << 20
 )
 
 func isInternalBuilder(metadata state.InstanceMetadata) bool {
 	return metadata.BuildTenant != ""
 }
 
-func (b *Backend) StartBuilder(ctx context.Context, spec builds.BuilderSpec) (builds.BuilderPhases, error) {
-	return runLifecycleOperation(b, spec.ID, "", lifecycle.OperationBuild, func() (builds.BuilderPhases, error) {
-		return b.startBuilder(ctx, spec)
-	})
-}
-
-func (b *Backend) startBuilder(ctx context.Context, spec builds.BuilderSpec) (phases builds.BuilderPhases, returnErr error) {
+func (b *Backend) StartBuilder(ctx context.Context, spec builds.BuilderSpec) (phases builds.BuilderPhases, returnErr error) {
 	if spec.ID == "" {
 		return builds.BuilderPhases{}, errors.New("builder VM ID is required")
 	}
@@ -191,7 +188,7 @@ func (b *Backend) prepareBuilder(
 	metadata, err := b.prepareBuilderInstance(ctx, createRequest, record, platform, hv)
 	if err != nil {
 		if instanceHasNetwork(metadata) {
-			err = errors.Join(err, wrapOptionalError("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
+			err = errors.Join(err, resourcecleanup.Wrap("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
 		}
 		return state.InstanceMetadata{}, err
 	}
@@ -275,6 +272,14 @@ func (b *Backend) BuilderLogs(id string) builds.BuilderLogs {
 	}
 }
 
+func (b *Backend) MarkBuilderIdle(id string, reclaim func()) {
+	b.admission.BeginPreemptible(id, reclaim)
+}
+
+func (b *Backend) ClearBuilderIdle(id string) {
+	b.admission.EndPreemptible(id)
+}
+
 func (b *Backend) readBuilder(id string) (state.InstanceMetadata, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, id)
 	if err != nil {
@@ -298,7 +303,7 @@ func (b *Backend) writeBuilderConfigDrive(metadata state.InstanceMetadata, image
 		Entrypoint:     append([]string(nil), spec.Command...),
 		Workdir:        builderWorkdir,
 		Env:            env,
-		InitMode:       builderInitMode,
+		InitMode:       configdrive.InitModeExec,
 		Hostname:       instanceHostname(metadata.ID),
 		MachineID:      instanceMachineID(metadata.ID),
 		RequireCgroups: true,
@@ -371,9 +376,9 @@ func applyBuilderNetwork(metadata *state.InstanceMetadata, allocation *network.A
 }
 
 func readLogFile(path string) string {
-	data, err := os.ReadFile(path)
+	data, err := exitinfo.ReadTail(path, builderLogTailBytes)
 	if err != nil {
 		return ""
 	}
-	return string(data)
+	return guestoutput.Text(string(data), builderLogTailBytes)
 }

@@ -8,6 +8,7 @@
 package microvm
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -150,11 +151,10 @@ func modeRuntimePolicy(mode workload.SandboxMode) (hypervisor.Hypervisor, hyperv
 
 func sandboxRestartPolicy() *restartpolicy.Policy {
 	return &restartpolicy.Policy{
-		Mode:        restartpolicy.ModeOnFailure,
-		Backoff:     sandboxRestartBackoff.String(),
-		MaxBackoff:  sandboxRestartMaxBackoff.String(),
+		Backoff:     sandboxRestartBackoff,
+		MaxBackoff:  sandboxRestartMaxBackoff,
 		MaxAttempts: sandboxRestartMaxAttempts,
-		StableAfter: sandboxRestartStableAfter.String(),
+		StableAfter: sandboxRestartStableAfter,
 	}
 }
 
@@ -173,20 +173,21 @@ func toMicroVMCapabilities(values []string) ([]guest.SandboxCapability, error) {
 	return guest.NormalizeSandboxCapabilities(capabilities)
 }
 
-func toMicroVMRegistry(registry *machinev1alpha1.Registry) *types.Registry {
+func toMicroVMRegistry(ctx context.Context, registry *machinev1alpha1.Registry) *types.Registry {
 	if registry == nil {
 		return nil
 	}
 	return &types.Registry{
 		URL: registry.GetUrl(), Project: registry.Project,
 		Username: registry.GetUsername(), Password: registry.GetPassword(),
+		Authenticator: workload.RegistryAuthenticator(ctx, registry),
 	}
 }
 
-func toMicroVMRegistries(registries []*machinev1alpha1.Registry) []types.Registry {
+func toMicroVMRegistries(ctx context.Context, registries []*machinev1alpha1.Registry) []types.Registry {
 	result := make([]types.Registry, 0, len(registries))
 	for _, registry := range registries {
-		if converted := toMicroVMRegistry(registry); converted != nil {
+		if converted := toMicroVMRegistry(ctx, registry); converted != nil {
 			result = append(result, *converted)
 		}
 	}

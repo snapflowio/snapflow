@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
@@ -16,7 +17,6 @@ import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
-import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import { OrganizationSuspendedSnapshotDeactivatedEvent } from '../../organization/events/organization-suspended-snapshot-deactivated.event';
@@ -31,8 +31,6 @@ import { SnapshotRepository } from '../repositories/snapshot.repository';
 import { SnapshotQuotaService } from './snapshot-quota.service';
 
 const ACTIVATION_COOLDOWN_MS = 10 * MILLISECONDS_PER_MINUTE;
-const ACTIVATION_LOCK_TTL_SECONDS = 60;
-const ACTIVATED_SNAPSHOT_COUNT = 1;
 
 @Injectable()
 export class SnapshotStateService {
@@ -42,7 +40,6 @@ export class SnapshotStateService {
 		private readonly entityManager: EntityManager,
 		private readonly snapshotRepository: SnapshotRepository,
 		private readonly organizations: OrganizationService,
-		private readonly redisLockProvider: RedisLockProvider,
 		private readonly committedEvents: CommittedEventPublisher,
 		private readonly snapshotQuota: SnapshotQuotaService,
 		private readonly targets: MachineSnapshotTargetService
@@ -52,45 +49,30 @@ export class SnapshotStateService {
 		snapshotId: string,
 		organizationId: string
 	): Promise<Snapshot> {
-		const lockKey = `snapshot:${snapshotId}:activate`;
-		const lease = await this.redisLockProvider.acquire(
-			lockKey,
-			ACTIVATION_LOCK_TTL_SECONDS
+		await this.organizations.assertActive(organizationId);
+		const updatedSnapshot = await this.entityManager.transactional(
+			async (manager) => {
+				const snapshot = await this.findActivatable(manager, snapshotId);
+				await this.snapshotQuota.assertAllowed(
+					organizationId,
+					snapshot.sandboxClass,
+					{
+						cpu: snapshot.cpu,
+						memory: snapshot.mem,
+						disk: snapshot.disk,
+						gpu: snapshot.gpu,
+					}
+				);
+				return this.snapshotRepository.update(snapshotId, {
+					updateData: { state: SnapshotState.PENDING },
+				});
+			}
 		);
-
-		let reservedSnapshotCount: number | undefined;
-		try {
-			const snapshot = await this.findActivatable(snapshotId);
-			await this.organizations.assertActive(organizationId);
-
-			await this.snapshotQuota.reserve(
-				organizationId,
-				snapshot.sandboxClass,
-				ACTIVATED_SNAPSHOT_COUNT,
-				{
-					cpu: snapshot.cpu,
-					memory: snapshot.mem,
-					disk: snapshot.disk,
-					gpu: snapshot.gpu,
-				}
-			);
-			reservedSnapshotCount = ACTIVATED_SNAPSHOT_COUNT;
-
-			const updatedSnapshot = await this.snapshotRepository.update(snapshotId, {
-				updateData: { state: SnapshotState.PENDING },
-				entity: snapshot,
-			});
-			this.committedEvents.publish(
-				SnapshotEvents.ACTIVATED,
-				new SnapshotActivatedEvent(updatedSnapshot)
-			);
-			return updatedSnapshot;
-		} catch (error) {
-			await this.snapshotQuota.release(organizationId, reservedSnapshotCount);
-			throw error;
-		} finally {
-			await lease.release();
-		}
+		this.committedEvents.publish(
+			SnapshotEvents.ACTIVATED,
+			new SnapshotActivatedEvent(updatedSnapshot)
+		);
+		return updatedSnapshot;
 	}
 
 	async retryFailedSnapshot(snapshot: Snapshot): Promise<Snapshot> {
@@ -109,7 +91,6 @@ export class SnapshotStateService {
 				ref: null,
 				initialMachineId: null,
 			},
-			entity: snapshot,
 		});
 	}
 
@@ -126,7 +107,6 @@ export class SnapshotStateService {
 
 		await this.snapshotRepository.update(snapshotId, {
 			updateData: { state: SnapshotState.INACTIVE },
-			entity: snapshot,
 		});
 
 		const ref = snapshot.ref;
@@ -154,10 +134,15 @@ export class SnapshotStateService {
 		}
 	}
 
-	private async findActivatable(snapshotId: string): Promise<Snapshot> {
-		const snapshot = await this.entityManager.findOne(Snapshot, {
-			id: snapshotId,
-		});
+	private async findActivatable(
+		manager: EntityManager,
+		snapshotId: string
+	): Promise<Snapshot> {
+		const snapshot = await manager.findOne(
+			Snapshot,
+			{ id: snapshotId },
+			{ lockMode: LockMode.PESSIMISTIC_WRITE }
+		);
 		if (!snapshot) {
 			throw new SnapshotNotFoundException(snapshotId);
 		}

@@ -37,6 +37,10 @@ import { Sandbox } from './sandbox.entity';
 	properties: ['machineId', 'placedAt', 'id'],
 })
 @Index({
+	name: 'IDX_sandbox_placement_sandbox_placed',
+	properties: ['sandboxId', 'placedAt'],
+})
+@Index({
 	name: 'UQ_sandbox_placement_network_fence',
 	expression:
 		'create unique index "UQ_sandbox_placement_network_fence" on "sandbox_placement" ("id", "sandboxId", "machineId", "assignmentGeneration")',

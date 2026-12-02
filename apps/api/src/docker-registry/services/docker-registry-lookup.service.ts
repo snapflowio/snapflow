@@ -22,18 +22,6 @@ export class DockerRegistryLookupService {
 		private readonly snapshotManager: SnapshotManagerRegistryService
 	) {}
 
-	getAvailableInternalRegistry(): DockerRegistry {
-		return this.snapshotManager.internal();
-	}
-
-	getAvailableTransientRegistry(): DockerRegistry {
-		return this.snapshotManager.transient();
-	}
-
-	getAvailableBackupRegistry(): DockerRegistry {
-		return this.snapshotManager.backup();
-	}
-
 	async getDefaultDockerHubRegistry(): Promise<DockerRegistry | null> {
 		return this.entityManager.findOne(DockerRegistry, {
 			organizationId: null,

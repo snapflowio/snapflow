@@ -13,7 +13,7 @@ import type {
 	QuotaTierClassLimits,
 } from '@snapflow/api-client';
 import type { KeysOfType } from '#lib/utils/type-utils.ts';
-import { formatUsd, MICRO_USD_PER_CENT } from '#lib/utils/usd.ts';
+import { centsToMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 
 export const NO_QUOTA_TIER = 0;
 
@@ -76,10 +76,6 @@ export function tierLabel(tier: number): string {
 	return tier === NO_QUOTA_TIER ? 'No tier' : `Tier ${tier}`;
 }
 
-export function centsToMicroUsd(cents: number): string {
-	return (BigInt(cents) * MICRO_USD_PER_CENT).toString();
-}
-
 export function tierRequirements(
 	tier: QuotaTier,
 	trailingWindowDays: number
@@ -118,10 +114,4 @@ export function nextTierProgress(
 			trailing ? tier.trailingDepositCents : tier.lifetimeDepositCents
 		),
 	};
-}
-
-export function remainingMicroUsd(progress: TierProgress): string {
-	const remaining =
-		BigInt(progress.requiredMicroUsd) - BigInt(progress.depositedMicroUsd);
-	return (remaining > 0n ? remaining : 0n).toString();
 }

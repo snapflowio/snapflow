@@ -21,6 +21,7 @@
 package machinev1alpha1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1444,12 +1445,12 @@ var File_machine_v1alpha1_desired_state_proto protoreflect.FileDescriptor
 
 const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\n" +
-	"$machine/v1alpha1/desired_state.proto\x12\x10machine.v1alpha1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!machine/v1alpha1/error_code.proto\x1a\x1amachine/v1alpha1/job.proto\x1a\x1fmachine/v1alpha1/snapshot.proto\"\x94\x01\n" +
-	"\x10SandboxResources\x12\x1b\n" +
-	"\tcpu_quota\x18\x01 \x01(\x05R\bcpuQuota\x12\x1b\n" +
-	"\tgpu_quota\x18\x02 \x01(\x05R\bgpuQuota\x12!\n" +
-	"\fmemory_quota\x18\x03 \x01(\x05R\vmemoryQuota\x12#\n" +
-	"\rstorage_quota\x18\x04 \x01(\x05R\fstorageQuota\"\xbd\x03\n" +
+	"$machine/v1alpha1/desired_state.proto\x12\x10machine.v1alpha1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!machine/v1alpha1/error_code.proto\x1a\x1amachine/v1alpha1/job.proto\x1a\x1cmachine/v1alpha1/rules.proto\x1a\x1fmachine/v1alpha1/snapshot.proto\"\xb8\x01\n" +
+	"\x10SandboxResources\x12$\n" +
+	"\tcpu_quota\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\bcpuQuota\x12$\n" +
+	"\tgpu_quota\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\bgpuQuota\x12*\n" +
+	"\fmemory_quota\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\vmemoryQuota\x12,\n" +
+	"\rstorage_quota\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\fstorageQuota\"\xbd\x03\n" +
 	"\rNetworkPolicy\x12 \n" +
 	"\tblock_all\x18\x01 \x01(\bH\x00R\bblockAll\x88\x01\x01\x12\"\n" +
 	"\n" +
@@ -1464,29 +1465,29 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\x12_domain_allow_listB\x17\n" +
 	"\x15_egress_bandwidth_bpsB\x18\n" +
 	"\x16_ingress_bandwidth_bpsB\x1d\n" +
-	"\x1b_new_connections_per_second\"@\n" +
-	"\fSandboxImage\x12\x10\n" +
-	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x1e\n" +
+	"\x1b_new_connections_per_second\"K\n" +
+	"\fSandboxImage\x12\x1b\n" +
+	"\x03ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03ref\x12\x1e\n" +
 	"\n" +
 	"entrypoint\x18\x02 \x03(\tR\n" +
-	"entrypoint\"'\n" +
-	"\x13SandboxBackupSource\x12\x10\n" +
-	"\x03ref\x18\x01 \x01(\tR\x03ref\"?\n" +
-	"\x11SandboxForkSource\x12*\n" +
-	"\x11source_sandbox_id\x18\x01 \x01(\tR\x0fsourceSandboxId\"\xc9\x06\n" +
-	"\vSandboxSpec\x12\x12\n" +
-	"\x04mode\x18\x01 \x01(\tR\x04mode\x12\"\n" +
-	"\fcapabilities\x18\x02 \x03(\tR\fcapabilities\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x01R\x04name\x88\x01\x01\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\tR\x06userId\x12\x17\n" +
-	"\aos_user\x18\x05 \x01(\tR\x06osUser\x12@\n" +
-	"\tresources\x18\x06 \x01(\v2\".machine.v1alpha1.SandboxResourcesR\tresources\x128\n" +
+	"entrypoint\"2\n" +
+	"\x13SandboxBackupSource\x12\x1b\n" +
+	"\x03ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03ref\"J\n" +
+	"\x11SandboxForkSource\x125\n" +
+	"\x11source_sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\x0fsourceSandboxId\"\xc6\a\n" +
+	"\vSandboxSpec\x12.\n" +
+	"\x04mode\x18\x01 \x01(\tB\x1a\xbaH\x17r\x15R\tephemeralR\bstandardR\x04mode\x12S\n" +
+	"\fcapabilities\x18\x02 \x03(\tB/\xbaH,\x92\x01)\"'r%R\x0fdeveloper_toolsR\adesktopR\tdirect_ioR\fcapabilities\x12\x17\n" +
+	"\x04name\x18\x03 \x01(\tH\x01R\x04name\x88\x01\x01\x12\"\n" +
+	"\auser_id\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x06userId\x12\"\n" +
+	"\aos_user\x18\x05 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x06osUser\x12H\n" +
+	"\tresources\x18\x06 \x01(\v2\".machine.v1alpha1.SandboxResourcesB\x06\xbaH\x03\xc8\x01\x01R\tresources\x128\n" +
 	"\x03env\x18\a \x03(\v2&.machine.v1alpha1.SandboxSpec.EnvEntryR\x03env\x12<\n" +
 	"\avolumes\x18\b \x03(\v2\".machine.v1alpha1.VolumeAttachmentR\avolumes\x129\n" +
 	"\anetwork\x18\t \x01(\v2\x1f.machine.v1alpha1.NetworkPolicyR\anetwork\x12A\n" +
 	"\x06labels\x18\n" +
-	" \x03(\v2).machine.v1alpha1.SandboxSpec.LabelsEntryR\x06labels\x12/\n" +
-	"\x11linked_sandbox_id\x18\v \x01(\tH\x02R\x0flinkedSandboxId\x88\x01\x01\x126\n" +
+	" \x03(\v2).machine.v1alpha1.SandboxSpec.LabelsEntryR\x06labels\x12:\n" +
+	"\x11linked_sandbox_id\x18\v \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01H\x02R\x0flinkedSandboxId\x88\x01\x01\x126\n" +
 	"\x05image\x18\f \x01(\v2\x1e.machine.v1alpha1.SandboxImageH\x00R\x05image\x12?\n" +
 	"\x06backup\x18\r \x01(\v2%.machine.v1alpha1.SandboxBackupSourceH\x00R\x06backup\x129\n" +
 	"\x04fork\x18\x0e \x01(\v2#.machine.v1alpha1.SandboxForkSourceH\x00R\x04fork\x1a6\n" +
@@ -1495,8 +1496,8 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\b\n" +
-	"\x06sourceB\a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0f\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01B\a\n" +
 	"\x05_nameB\x14\n" +
 	"\x12_linked_sandbox_id\"\x97\x01\n" +
 	"\x0fSandboxRecovery\x12&\n" +
@@ -1508,31 +1509,35 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\n" +
 	"force_stop\x18\x01 \x01(\bR\tforceStop\x12B\n" +
 	"\brecovery\x18\x02 \x01(\v2!.machine.v1alpha1.SandboxRecoveryH\x00R\brecovery\x88\x01\x01B\v\n" +
-	"\t_recovery\"\xdb\x03\n" +
-	"\x13SandboxDesiredState\x12\x1d\n" +
+	"\t_recovery\"\xf6\x05\n" +
+	"\x13SandboxDesiredState\x12(\n" +
 	"\n" +
-	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x123\n" +
-	"\x15assignment_generation\x18\x02 \x01(\rR\x14assignmentGeneration\x12'\n" +
-	"\x0fspec_generation\x18\x03 \x01(\rR\x0especGeneration\x12@\n" +
-	"\tlifecycle\x18\x04 \x01(\x0e2\".machine.v1alpha1.SandboxLifecycleR\tlifecycle\x121\n" +
-	"\x04spec\x18\x05 \x01(\v2\x1d.machine.v1alpha1.SandboxSpecR\x04spec\x12\x1f\n" +
-	"\vspec_digest\x18\x06 \x01(\tR\n" +
+	"sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\tsandboxId\x12<\n" +
+	"\x15assignment_generation\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\x120\n" +
+	"\x0fspec_generation\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\x0especGeneration\x12P\n" +
+	"\tlifecycle\x18\x04 \x01(\x0e2\".machine.v1alpha1.SandboxLifecycleB\x0e\xbaH\v\x82\x01\b\x18\x01\x18\x02\x18\x03\x18\x04R\tlifecycle\x129\n" +
+	"\x04spec\x18\x05 \x01(\v2\x1d.machine.v1alpha1.SandboxSpecB\x06\xbaH\x03\xc8\x01\x01R\x04spec\x12*\n" +
+	"\vspec_digest\x18\x06 \x01(\tB\t\xbaH\x06r\x04\xa8\xb5\x18\x01R\n" +
 	"specDigest\x12C\n" +
 	"\n" +
 	"directives\x18\a \x01(\v2#.machine.v1alpha1.SandboxDirectivesR\n" +
 	"directives\x12\x1f\n" +
 	"\vhas_secrets\x18\b \x01(\bR\n" +
-	"hasSecrets\x123\n" +
-	"\x13restore_from_backup\x18\t \x01(\tH\x00R\x11restoreFromBackup\x88\x01\x01B\x16\n" +
-	"\x14_restore_from_backup\"\xc9\x02\n" +
+	"hasSecrets\x12>\n" +
+	"\x13restore_from_backup\x18\t \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01H\x00R\x11restoreFromBackup\x88\x01\x01:\xcd\x01\xbaH\xc9\x01\x1a\xc6\x01\n" +
+	"$sandbox_desired_state.restore_source\x127restoreFromBackup must be the backup source of its spec\x1ae!has(this.restore_from_backup) || !has(this.spec) || this.restore_from_backup == this.spec.backup.refB\x16\n" +
+	"\x14_restore_from_backup\"\xa8\x06\n" +
 	"\x13MachineDesiredState\x12\x1a\n" +
-	"\brevision\x18\x01 \x01(\x04R\brevision\x12=\n" +
-	"\fgenerated_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vgeneratedAt\x129\n" +
+	"\brevision\x18\x01 \x01(\x04R\brevision\x12E\n" +
+	"\fgenerated_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\vgeneratedAt\x12A\n" +
 	"\n" +
-	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x16\n" +
-	"\x06digest\x18\x04 \x01(\tR\x06digest\x12C\n" +
+	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xbaH\x03\xc8\x01\x01R\texpiresAt\x12!\n" +
+	"\x06digest\x18\x04 \x01(\tB\t\xbaH\x06r\x04\xa8\xb5\x18\x01R\x06digest\x12C\n" +
 	"\tsandboxes\x18\x05 \x03(\v2%.machine.v1alpha1.SandboxDesiredStateR\tsandboxes\x12?\n" +
-	"\tsnapshots\x18\x06 \x03(\v2!.machine.v1alpha1.DesiredSnapshotR\tsnapshots\"\xb1\x04\n" +
+	"\tsnapshots\x18\x06 \x03(\v2!.machine.v1alpha1.DesiredSnapshotR\tsnapshots:\xc1\x03\xbaH\xbd\x03\x1a\xa2\x01\n" +
+	"\"machine_desired_state.expiry_order\x12#expiresAt must be after generatedAt\x1aW!has(this.generated_at) || !has(this.expires_at) || this.expires_at > this.generated_at\x1a\x8b\x01\n" +
+	"&machine_desired_state.unique_sandboxes\x12'sandboxes must not list a sandbox twice\x1a8this.sandboxes.map(sandbox, sandbox.sandbox_id).unique()\x1a\x87\x01\n" +
+	"&machine_desired_state.unique_snapshots\x12(snapshots must not list a snapshot twice\x1a3this.snapshots.map(snapshot, snapshot.ref).unique()\"\xb1\x04\n" +
 	"\x11ConvergenceResult\x12\x14\n" +
 	"\x05phase\x18\x01 \x01(\tR\x05phase\x12A\n" +
 	"\n" +
@@ -1578,20 +1583,20 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\f_stop_reason\"\x98\x01\n" +
 	"\x1bSandboxObservedStatusReport\x124\n" +
 	"\x16desired_state_revision\x18\x01 \x01(\x04R\x14desiredStateRevision\x12C\n" +
-	"\bstatuses\x18\x02 \x03(\v2'.machine.v1alpha1.SandboxObservedStatusR\bstatuses\"\xb7\x01\n" +
-	"$SandboxObservedStatusAcknowledgement\x12\x1d\n" +
+	"\bstatuses\x18\x02 \x03(\v2'.machine.v1alpha1.SandboxObservedStatusR\bstatuses\"\xcc\x01\n" +
+	"$SandboxObservedStatusAcknowledgement\x12(\n" +
 	"\n" +
-	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x12H\n" +
-	"\averdict\x18\x02 \x01(\x0e2..machine.v1alpha1.SandboxObservedStatusVerdictR\averdict\x12\x1b\n" +
+	"sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\tsandboxId\x12R\n" +
+	"\averdict\x18\x02 \x01(\x0e2..machine.v1alpha1.SandboxObservedStatusVerdictB\b\xbaH\x05\x82\x01\x02 \x00R\averdict\x12\x1b\n" +
 	"\x06reason\x18\x03 \x01(\tH\x00R\x06reason\x88\x01\x01B\t\n" +
 	"\a_reason\"\x87\x01\n" +
 	"!SandboxObservedStatusReportResult\x12b\n" +
-	"\x10acknowledgements\x18\x01 \x03(\v26.machine.v1alpha1.SandboxObservedStatusAcknowledgementR\x10acknowledgements\"\x82\x02\n" +
-	"\x0eSandboxSecrets\x12\x1d\n" +
+	"\x10acknowledgements\x18\x01 \x03(\v26.machine.v1alpha1.SandboxObservedStatusAcknowledgementR\x10acknowledgements\"\x9f\x02\n" +
+	"\x0eSandboxSecrets\x12(\n" +
 	"\n" +
-	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x123\n" +
-	"\x15assignment_generation\x18\x02 \x01(\rR\x14assignmentGeneration\x12'\n" +
-	"\x0fspec_generation\x18\x03 \x01(\rR\x0especGeneration\x12;\n" +
+	"sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\tsandboxId\x12<\n" +
+	"\x15assignment_generation\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\x120\n" +
+	"\x0fspec_generation\x18\x03 \x01(\rB\a\xbaH\x04*\x02(\x01R\x0especGeneration\x12;\n" +
 	"\x03env\x18\x04 \x03(\v2).machine.v1alpha1.SandboxSecrets.EnvEntryR\x03env\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1703,6 +1708,7 @@ func file_machine_v1alpha1_desired_state_proto_init() {
 	}
 	file_machine_v1alpha1_error_code_proto_init()
 	file_machine_v1alpha1_job_proto_init()
+	file_machine_v1alpha1_rules_proto_init()
 	file_machine_v1alpha1_snapshot_proto_init()
 	file_machine_v1alpha1_desired_state_proto_msgTypes[1].OneofWrappers = []any{}
 	file_machine_v1alpha1_desired_state_proto_msgTypes[5].OneofWrappers = []any{

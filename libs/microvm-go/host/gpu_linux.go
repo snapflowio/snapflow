@@ -25,14 +25,17 @@ import (
 	"strings"
 )
 
-const pciClassPrefixLength = 4
+const (
+	pciClassPrefixLength = 4
+	pciBridgeClass       = "0604"
+)
 
 const (
 	sysfsPCIDevicesPath = "/sys/bus/pci/devices"
 	sysfsIOMMUPath      = "/sys/kernel/iommu_groups"
 )
 
-var pciAddressPattern = regexp.MustCompile(`^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-9a-fA-F]$`)
+var PCIAddressPattern = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
 
 func DiscoverPassthroughGPUs() ([]GPUDevice, error) {
 	entries, err := os.ReadDir(sysfsPCIDevicesPath)
@@ -43,7 +46,7 @@ func DiscoverPassthroughGPUs() ([]GPUDevice, error) {
 	devices := make([]GPUDevice, 0)
 	for _, entry := range entries {
 		address := entry.Name()
-		if !pciAddressPattern.MatchString(address) {
+		if !PCIAddressPattern.MatchString(address) {
 			continue
 		}
 
@@ -89,21 +92,28 @@ func readGPUDevice(address string) (GPUDevice, error) {
 }
 
 func isGPUDevice(device GPUDevice) bool {
-	devicePath := filepath.Join(sysfsPCIDevicesPath, device.PCIAddress)
-	classCode, err := readSysfsTrimmed(filepath.Join(devicePath, "class"))
-	if err != nil {
-		return false
-	}
-	classCode = strings.TrimPrefix(classCode, "0x")
-	if len(classCode) < pciClassPrefixLength {
-		return false
-	}
-	switch classCode[:pciClassPrefixLength] {
+	switch pciClassPrefix(device.PCIAddress) {
 	case "0300", "0302":
 		return true
 	default:
 		return false
 	}
+}
+
+func IsPCIBridge(address string) bool {
+	return pciClassPrefix(address) == pciBridgeClass
+}
+
+func pciClassPrefix(address string) string {
+	classCode, err := readSysfsTrimmed(filepath.Join(sysfsPCIDevicesPath, address, "class"))
+	if err != nil {
+		return ""
+	}
+	classCode = strings.TrimPrefix(classCode, "0x")
+	if len(classCode) < pciClassPrefixLength {
+		return ""
+	}
+	return classCode[:pciClassPrefixLength]
 }
 
 func readIOMMUGroup(address string) (int, error) {

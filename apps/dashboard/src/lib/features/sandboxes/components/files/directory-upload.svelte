@@ -43,6 +43,8 @@ const handleDrop = (event: DragEvent) => {
 		type="file"
 		multiple
 		class="sr-only"
+		tabindex="-1"
+		aria-hidden="true"
 		onchange={(event) => {
 			onUpload?.(Array.from(event.currentTarget.files ?? []));
 			event.currentTarget.value = '';

@@ -17,6 +17,7 @@ import (
 )
 
 const (
+	preparationTimeout  = 15 * time.Minute
 	startupFailureGrace = time.Minute
 	servingStatus       = "serving sandboxes"
 )
@@ -28,9 +29,9 @@ func (daemon *Daemon) run(ctx context.Context) error {
 	}
 	dataplaneContext, stopDataplane := context.WithCancel(context.WithoutCancel(ctx))
 	defer stopDataplane()
-	preparationContext, cancelPreparation := context.WithTimeout(ctx, daemon.cfg.Runtime.PreparationTimeout)
+	preparationContext, cancelPreparation := context.WithTimeout(ctx, preparationTimeout)
 	defer cancelPreparation()
-	daemon.notify(systemd.ExtendTimeout(daemon.cfg.Runtime.PreparationTimeout + startupFailureGrace))
+	daemon.notify(systemd.ExtendTimeout(preparationTimeout + startupFailureGrace))
 	prepared, err := daemon.assemble(preparationContext, dataplaneContext, ready)
 	if err != nil {
 		stopDataplane()

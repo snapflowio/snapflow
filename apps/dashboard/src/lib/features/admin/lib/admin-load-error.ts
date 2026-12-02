@@ -8,9 +8,6 @@
  */
 
 import { isAdminMfaRequired } from '#lib/api/admin/mfa.ts';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
-
-const NOT_FOUND_STATUS = 404;
 
 export function adminLoadErrorMessage(
 	error: unknown,
@@ -26,8 +23,4 @@ export function adminTableError(
 	resource: string
 ): string | undefined {
 	return error ? adminLoadErrorMessage(error, resource) : undefined;
-}
-
-export function isAdminNotFound(error: unknown): boolean {
-	return error instanceof SnapflowError && error.status === NOT_FOUND_STATUS;
 }

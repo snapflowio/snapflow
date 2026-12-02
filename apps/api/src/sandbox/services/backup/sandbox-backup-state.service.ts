@@ -10,6 +10,8 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MachineService } from '../../../machine/services/machine.service';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
+import { hasTransientNetworkCode } from '../../../machine-job/utils/transient-error.util';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
@@ -18,10 +20,17 @@ import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exce
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { sanitizeSandboxError } from '../../utils/sanitize-error.util';
 
+function apiBackupErrorCode(error: unknown): JobErrorCode {
+	return hasTransientNetworkCode(error)
+		? JobErrorCode.RUNTIME_UNAVAILABLE
+		: JobErrorCode.UNKNOWN;
+}
+
 type BackupStateChange = Readonly<{
 	backupSnapshot?: string | null;
 	backupRegistryId?: string | null;
 	backupErrorReason?: string | null;
+	backupErrorCode?: JobErrorCode | null;
 	recoverable?: boolean;
 }>;
 
@@ -51,6 +60,9 @@ export class SandboxBackupStateService {
 			change.backupErrorReason,
 			change.recoverable
 		);
+		if (change.backupErrorCode !== undefined) {
+			updateData.backupErrorCode = change.backupErrorCode;
+		}
 
 		await this.sandboxRepository.update(sandboxId, {
 			updateData,
@@ -64,6 +76,7 @@ export class SandboxBackupStateService {
 		const isOnDrainingMachine = await this.machineIsDraining(sandbox);
 		await this.update(sandbox.id, BackupState.ERROR, {
 			backupErrorReason: errorReason,
+			backupErrorCode: apiBackupErrorCode(error),
 			recoverable: recoverable && (isArchiveFlow || isOnDrainingMachine),
 		});
 		if (isOnDrainingMachine && recoverable) {

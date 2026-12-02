@@ -28,6 +28,7 @@ import (
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
@@ -128,7 +129,14 @@ func (b *Backend) instanceJailPaths(instanceID string) (hypervisor.JailPaths, er
 			return hypervisor.JailPaths{}, fmt.Errorf("create VMM directory %s: %w", directory, err)
 		}
 	}
-	return hypervisor.JailPaths{Root: b.paths.InstanceJailRoot(instanceID), Writable: writable}, nil
+	identity, err := b.jailIdentities.Assign(instanceID)
+	if err != nil {
+		return hypervisor.JailPaths{}, fmt.Errorf("resolve VMM identity: %w", err)
+	}
+	return hypervisor.JailPaths{
+		UID: identity.UID, GID: identity.GID,
+		Root: b.paths.InstanceJailRoot(instanceID), Writable: writable,
+	}, nil
 }
 
 func instanceNamespacePath(metadata state.InstanceMetadata) string {
@@ -165,18 +173,32 @@ func (b *Backend) resolveVMMBinary(ctx context.Context, metadata state.InstanceM
 }
 
 func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
-	disks := []hypervisor.Disk{
-		{Path: metadata.RootfsDisk, Readonly: true},
-		{Path: metadata.OverlayDisk, Readonly: false, Direct: metadata.RawRequest.DirectIO},
-		{Path: metadata.ConfigDisk, Readonly: true},
+	disks := workloadDisks(metadata)
+	if isFilesystemMaintainer(metadata) {
+		disks = maintenanceDisks(metadata)
 	}
-	disks = append(disks, metadata.AdditionalDisks...)
 	for _, disk := range disks {
 		if _, err := os.Stat(disk.Path); err != nil {
 			return nil, fmt.Errorf("microvm disk %s is not readable: %w", disk.Path, err)
 		}
 	}
 	return disks, nil
+}
+
+func workloadDisks(metadata state.InstanceMetadata) []hypervisor.Disk {
+	disks := []hypervisor.Disk{
+		{Path: metadata.RootfsDisk, Readonly: true},
+		{Path: metadata.OverlayDisk, Private: true, Direct: metadata.RawRequest.DirectIO},
+		{Path: metadata.ConfigDisk, Readonly: true},
+	}
+	firstVolumeDisk := len(disks)
+	disks = append(disks, metadata.AdditionalDisks...)
+	for index := range metadata.VolumeAttachments {
+		if firstVolumeDisk+index < len(disks) {
+			disks[firstVolumeDisk+index].Persistent = true
+		}
+	}
+	return disks
 }
 
 func (b *Backend) instanceNetworks(metadata state.InstanceMetadata) []hypervisor.Network {
@@ -246,7 +268,7 @@ func (b *Backend) runningProcess(ctx context.Context, metadata state.InstanceMet
 	if metadata.SocketPath == "" || !hypervisor.IsSocketInUse(ctx, metadata.SocketPath) {
 		return hypervisor.Process{}
 	}
-	process, err := hypervisor.ResolveProcess(metadata.SocketPath)
+	process, err := hypervisor.ResolveProcess(ctx, metadata.SocketPath, metadata.ID)
 	if err != nil {
 		return hypervisor.Process{}
 	}
@@ -286,10 +308,7 @@ func removeRuntimeSocketPath(path string) error {
 	if strings.TrimSpace(path) == "" {
 		return nil
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	return resourcecleanup.Remove(path, "runtime socket")
 }
 
 func (b *Backend) releaseNetwork(ctx context.Context, metadata state.InstanceMetadata) error {

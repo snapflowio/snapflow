@@ -14,7 +14,7 @@ import {
 	type NestModule,
 	type OnModuleInit,
 } from '@nestjs/common';
-import { APP_GUARD, DiscoveryModule, HttpAdapterHost } from '@nestjs/core';
+import { APP_GUARD, HttpAdapterHost } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { AuthModule } from '../auth/auth.module';
 import { SnapflowAuthGuard } from '../auth/guards/auth.guard';
@@ -28,9 +28,6 @@ import {
 	normalizeErrorResponse,
 } from '../common/utils/error/http-exception-response.util';
 import { HealthModule } from '../health/health.module';
-import { IdempotencyKeyGuard } from '../idempotency/guards/idempotency-key.guard';
-import { IdempotencyModule } from '../idempotency/idempotency.module';
-import { MutationPolicyRegistryValidationService } from '../idempotency/services/mutation-policy-registry-validation.service';
 import { TermsAcceptanceGuard } from '../legal/guards/terms-acceptance.guard';
 import { NotificationGatewayModule } from '../notification/notification-gateway.module';
 import { OrganizationModule } from '../organization/organization.module';
@@ -42,12 +39,10 @@ import { SettingsModule } from '../settings/settings.module';
 	imports: [
 		AuthModule,
 		HealthModule,
-		IdempotencyModule,
 		NotificationGatewayModule,
 		OrganizationModule,
 		PublicConfigModule,
 		SettingsModule,
-		DiscoveryModule,
 	],
 	providers: [
 		{ provide: APP_GUARD, useClass: SnapflowAuthGuard },
@@ -55,8 +50,6 @@ import { SettingsModule } from '../settings/settings.module';
 		{ provide: APP_GUARD, useClass: MaintenanceGuard },
 		{ provide: APP_GUARD, useClass: SystemActionGuard },
 		{ provide: APP_GUARD, useClass: TermsAcceptanceGuard },
-		{ provide: APP_GUARD, useClass: IdempotencyKeyGuard },
-		MutationPolicyRegistryValidationService,
 	],
 })
 export class AppHttpModule implements NestModule, OnModuleInit {

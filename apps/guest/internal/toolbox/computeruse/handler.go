@@ -17,7 +17,6 @@ import (
 
 const (
 	processNameParameter = "processName"
-	unknownStatus        = "unknown"
 	startedMessage       = "Computer use processes started successfully"
 	stoppedMessage       = "Computer use processes stopped successfully"
 	processNotFoundCode  = "PROCESS_NOT_FOUND"
@@ -46,9 +45,9 @@ func (h *Handler) withComputerUse(c *echo.Context, run func(plugin.ComputerUse) 
 	return run(impl)
 }
 
-func (h *Handler) changeState(c *echo.Context, change func(plugin.Lifecycle) (*plugin.Empty, error), action string, respond func(map[string]plugin.ProcessStatus) any) error {
+func (h *Handler) changeState(c *echo.Context, change func(plugin.Lifecycle) error, action string, respond func(map[string]plugin.ProcessStatus) any) error {
 	return h.withComputerUse(c, func(impl plugin.ComputerUse) error {
-		if _, err := change(impl); err != nil {
+		if err := change(impl); err != nil {
 			return failure(c, "Failed to "+action+" computer use", err)
 		}
 		status, err := impl.GetProcessStatus()
@@ -93,14 +92,13 @@ func (h *Handler) StopComputerUse(c *echo.Context) error {
 // @Router			/computeruse/process-status [get]
 // @id				GetComputerUseStatus
 func (h *Handler) GetComputerUseStatus(c *echo.Context) error {
-	status, err := h.ComputerUse.GetStatus()
-	if err != nil {
-		return failure(c, "Failed to get computer use status", err)
-	}
-	if status == nil {
-		return c.JSON(http.StatusOK, plugin.ComputerUseStatusResponse{Status: unknownStatus})
-	}
-	return c.JSON(http.StatusOK, status)
+	return h.withComputerUse(c, func(impl plugin.ComputerUse) error {
+		status, err := impl.GetStatus()
+		if err != nil {
+			return failure(c, "Failed to get computer use status", err)
+		}
+		return c.JSON(http.StatusOK, status)
+	})
 }
 
 // @Summary		Get specific process status
@@ -135,7 +133,7 @@ func (h *Handler) GetProcessStatus(c *echo.Context) error {
 func (h *Handler) RestartProcess(c *echo.Context) error {
 	processName := c.Param(processNameParameter)
 	return h.withComputerUse(c, func(impl plugin.ComputerUse) error {
-		if _, err := impl.RestartProcess(&plugin.ProcessRequest{ProcessName: processName}); err != nil {
+		if err := impl.RestartProcess(&plugin.ProcessRequest{ProcessName: processName}); err != nil {
 			return writeProcessError(c, http.StatusBadRequest, err)
 		}
 		return c.JSON(http.StatusOK, ProcessRestartResponse{

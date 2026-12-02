@@ -15,10 +15,8 @@
 package network
 
 type Config struct {
-	Enabled          bool
-	DNS              string
-	Transit          string
 	HostServicePorts []uint16
+	TAPOwner         func(instanceID string) (uid, gid uint32, err error) `json:"-"`
 }
 
 type Allocation struct {
@@ -46,15 +44,5 @@ type MeterReading struct {
 }
 
 func DefaultConfig() Config {
-	return Config{Enabled: true, DNS: defaultResolver, Transit: defaultTransit}
-}
-
-func (config Config) Normalized() Config {
-	if config.Transit == "" {
-		config.Transit = defaultTransit
-	}
-	if config.DNS == "" {
-		config.DNS = defaultResolver
-	}
-	return config
+	return Config{}
 }

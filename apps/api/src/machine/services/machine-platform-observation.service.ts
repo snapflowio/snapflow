@@ -14,6 +14,7 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../sandbox/entities/sandbox-placement.entity';
 import { MACHINE_RELIABILITY_EVENT_KIND } from '../constants/machine-reliability.constants';
+import { edgeServedPlacementIds } from '../queries/machine-edge-served.query';
 import { MachineAssessmentService } from './qualification/machine-assessment.service';
 import {
 	MachineReliabilityService,
@@ -59,14 +60,7 @@ export class MachinePlatformObservationService {
 	async observeEdgeServed(placementIds: readonly string[]): Promise<void> {
 		const candidates = [...new Set(placementIds)];
 		if (candidates.length === 0) return;
-		const recorded = await this.entityManager.execute<
-			{ placementId: string }[]
-		>(
-			`SELECT DISTINCT event."placementId" FROM machine_reliability_event event
-			WHERE event."placementId" = ANY(ARRAY[?]::uuid[]) AND event."eventKind" = ?`,
-			[candidates, MACHINE_RELIABILITY_EVENT_KIND.EDGE_SERVED]
-		);
-		const known = new Set(recorded.map(({ placementId }) => placementId));
+		const known = await edgeServedPlacementIds(this.entityManager, candidates);
 		for (const placementId of candidates) {
 			if (known.has(placementId)) continue;
 			await this.observePlacement(

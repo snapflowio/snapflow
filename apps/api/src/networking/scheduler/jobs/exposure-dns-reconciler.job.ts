@@ -20,7 +20,6 @@ export class ExposureDnsReconcilerJob {
 
 	@ScheduledJob(CronExpression.EVERY_5_SECONDS, {
 		name: 'reconcile-exposure-dns-activation',
-		waitForCompletion: true,
 	})
 	reconcileReady(): Promise<void> {
 		return this.exposureDnsReconcilerService.reconcileReady();

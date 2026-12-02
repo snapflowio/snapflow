@@ -8,14 +8,13 @@
  */
 
 import type { PublicConfig } from '@snapflow/api-client';
+import { TURNSTILE_UNAVAILABLE_MESSAGE } from '@snapflow/contracts';
 import type { Attachment } from 'svelte/attachments';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import { loadTurnstile } from '#lib/features/auth/lib/turnstile-script.ts';
 
 const VERIFICATION_FAILED_MESSAGE =
 	"We couldn't confirm you're human. Refresh the page and try again.";
-const VERIFICATION_UNAVAILABLE_MESSAGE =
-	'Bot protection could not load. Allow challenges.cloudflare.com and refresh the page.';
 const VERIFICATION_CANCELLED_MESSAGE =
 	'The verification check was interrupted. Try again.';
 
@@ -57,7 +56,7 @@ export class HumanVerification {
 						},
 					}) ?? null;
 			},
-			() => this.#fail(new SnapflowError(VERIFICATION_UNAVAILABLE_MESSAGE))
+			() => this.#fail(new SnapflowError(TURNSTILE_UNAVAILABLE_MESSAGE))
 		);
 		return () => {
 			detached = true;

@@ -21,6 +21,7 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions } from '@tanstack/svelte-query';
 import { allPagesOptions } from '#lib/api/client/cursor-pagination.ts';
+import { settleEach } from '#lib/api/client/settle-each.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import { openResolvedUrlInNewTab } from '#lib/utils/open-new-tab.ts';
 
@@ -38,11 +39,6 @@ interface SnapshotBulkStateChange {
 	snapshots: readonly SnapshotDto[];
 }
 
-export interface SnapshotSettledCounts {
-	failed: number;
-	succeeded: number;
-}
-
 function changeSnapshotState(
 	action: SnapshotStateAction,
 	snapshot: SnapshotDto
@@ -55,16 +51,6 @@ function changeSnapshotState(
 
 function removeSnapshotById(snapshot: SnapshotDto) {
 	return removeSnapshot({ path: { id: snapshot.id } });
-}
-
-async function settleAll(
-	requests: readonly Promise<unknown>[]
-): Promise<SnapshotSettledCounts> {
-	const results = await Promise.allSettled(requests);
-	return {
-		failed: results.filter((result) => result.status === 'rejected').length,
-		succeeded: results.filter((result) => result.status === 'fulfilled').length,
-	};
 }
 
 export function allSnapshotsQueryOptions() {
@@ -120,7 +106,7 @@ export function removeSnapshotMutationOptions() {
 export function bulkRemoveSnapshotsMutationOptions() {
 	return mutationOptions({
 		mutationFn: (snapshots: readonly SnapshotDto[]) =>
-			settleAll(snapshots.map(removeSnapshotById)),
+			settleEach(snapshots, removeSnapshotById),
 		meta: {
 			invalidates: [getAllSnapshotsQueryKey()],
 			failure: 'Failed to remove snapshots',
@@ -132,8 +118,8 @@ export function bulkSnapshotStateMutationOptions() {
 	return mutationOptions({
 		mutationFn: async ({ action, snapshots }: SnapshotBulkStateChange) => ({
 			action,
-			counts: await settleAll(
-				snapshots.map((snapshot) => changeSnapshotState(action, snapshot))
+			settled: await settleEach(snapshots, (snapshot) =>
+				changeSnapshotState(action, snapshot)
 			),
 		}),
 		meta: {

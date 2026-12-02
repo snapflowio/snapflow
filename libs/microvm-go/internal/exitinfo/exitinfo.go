@@ -20,6 +20,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/snapflowio/microvm-go/internal/guestoutput"
 )
 
 const (
@@ -70,9 +72,9 @@ func ParseLine(line string) (Record, bool) {
 	record.GenerationID = generation
 	if messageValue, ok := strings.CutPrefix(remainder, "message="); ok {
 		if message, unquoteErr := strconv.Unquote(messageValue); unquoteErr == nil {
-			record.Message = truncateUTF8(message, MaximumMessageBytes)
+			record.Message = guestoutput.Line(message, MaximumMessageBytes)
 		} else {
-			record.Message = truncateUTF8(
+			record.Message = guestoutput.Line(
 				strings.Trim(messageValue, "\""),
 				MaximumMessageBytes,
 			)

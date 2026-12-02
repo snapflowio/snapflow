@@ -9,6 +9,8 @@ package pty
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,8 +26,10 @@ func (s *PTYSession) attachWebSocket(ws *websocket.Conn) {
 		done:   make(chan struct{}),
 	}
 
-	s.clients.Set(cl.id, cl)
-	count := s.clients.Count()
+	s.clientsMu.Lock()
+	s.clients[cl.id] = cl
+	count := len(s.clients)
+	s.clientsMu.Unlock()
 	s.logger.Debug("Client attached to PTY session", "clientId", cl.id, "sessionId", s.info.ID, "clientCount", count)
 
 	go s.clientWriter(cl)
@@ -43,11 +47,13 @@ func (s *PTYSession) attachWebSocket(ws *websocket.Conn) {
 
 	s.clientReader(cl)
 
-	s.clients.Remove(cl.id)
+	s.clientsMu.Lock()
+	delete(s.clients, cl.id)
+	remaining := len(s.clients)
+	s.clientsMu.Unlock()
 
 	cl.close()
 
-	remaining := s.clients.Count()
 	s.logger.Debug("Client detached from PTY session", "clientId", cl.id, "sessionId", s.info.ID, "clientCount", remaining)
 }
 
@@ -91,11 +97,8 @@ func (s *PTYSession) clientReader(cl *wsClient) {
 			continue
 		}
 		if err := s.sendToPTY(data); err != nil {
-			if writeErr := cl.writeMessage(websocket.CloseMessage, websocket.FormatCloseMessage(
-				websocket.CloseInternalServerErr, "PTY session unavailable",
-			)); writeErr != nil {
-				s.logger.Debug("failed to send PTY unavailable message", "error", writeErr)
-			}
+			s.logger.Debug("PTY session unavailable", "clientId", cl.id, "error", err)
+			cl.closeWith(websocket.CloseInternalServerErr, ptyUnavailableReason)
 			return
 		}
 	}
@@ -103,19 +106,12 @@ func (s *PTYSession) clientReader(cl *wsClient) {
 
 func (s *PTYSession) broadcast(b []byte) {
 	s.clientsMu.RLock()
-	for id, cl := range s.clients.Items() {
+	for _, cl := range s.clients {
 		select {
 		case cl.send <- b:
 		case <-cl.done:
 		default:
-			go func(id string, cl *wsClient) {
-				if err := cl.writeMessage(websocket.CloseMessage, websocket.FormatCloseMessage(
-					websocket.ClosePolicyViolation, "slow consumer",
-				)); err != nil {
-					s.logger.Debug("failed to close slow PTY consumer", "clientId", id, "error", err)
-				}
-				cl.close()
-			}(id, cl)
+			cl.closeAsync(websocket.ClosePolicyViolation, slowConsumerReason)
 		}
 	}
 	s.clientsMu.RUnlock()
@@ -148,14 +144,10 @@ func (s *PTYSession) closeClientsWithExitCode(exitCode int) {
 	}
 
 	s.clientsMu.Lock()
-	for id, cl := range s.clients.Items() {
-		if err := cl.writeMessage(websocket.CloseMessage, websocket.FormatCloseMessage(
-			wsCloseCode, string(closeJSON),
-		)); err != nil {
-			s.logger.Debug("failed to send PTY close message", "clientId", id, "error", err)
-		}
-		cl.close()
-		s.clients.Remove(id)
-	}
+	clients := slices.Collect(maps.Values(s.clients))
+	clear(s.clients)
 	s.clientsMu.Unlock()
+	for _, cl := range clients {
+		cl.closeWith(wsCloseCode, string(closeJSON))
+	}
 }

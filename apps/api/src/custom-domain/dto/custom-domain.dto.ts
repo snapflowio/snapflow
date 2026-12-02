@@ -51,8 +51,13 @@ export class CustomDomainDto {
 	@ApiProperty()
 	hostname: string;
 
-	@ApiProperty()
-	cnameTarget: string;
+	@ApiProperty({
+		nullable: true,
+		type: String,
+		description:
+			'Hostname the domain must CNAME to; null while the ingress provider cannot be reached',
+	})
+	cnameTarget: string | null;
 
 	@ApiProperty({ enum: CUSTOM_DOMAIN_STATE, enumName: 'CustomDomainState' })
 	state: CustomDomainState;

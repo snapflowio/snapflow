@@ -10,14 +10,13 @@ package connector
 import (
 	"context"
 	"crypto/tls"
-	"crypto/x509"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
-	"os"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/origin/internal/config"
@@ -46,15 +45,14 @@ type Connector struct {
 	logger    *slog.Logger
 	connected atomic.Int32
 	streams   chan struct{}
+
+	streamIdleTimeout time.Duration
+	drainTimeout      time.Duration
 }
 
 func New(settings config.Config, certificates Certificates, logger *slog.Logger) (*Connector, error) {
 	if certificates == nil || logger == nil {
 		return nil, errors.New("origin connector requires certificates and a logger")
-	}
-	roots, err := edgeRoots(settings.EdgeCertificateAuthority)
-	if err != nil {
-		return nil, err
 	}
 	return &Connector{
 		site:     settings.Site,
@@ -62,31 +60,15 @@ func New(settings config.Config, certificates Certificates, logger *slog.Logger)
 		upstream: settings.Upstream,
 		tls: &tls.Config{
 			MinVersion:           tls.VersionTLS13,
-			RootCAs:              roots,
 			GetClientCertificate: certificates.GetClientCertificate,
 		},
 		ready:   certificates.Ready(),
 		logger:  logger,
 		streams: make(chan struct{}, maxConcurrentStreams),
-	}, nil
-}
 
-func edgeRoots(extraAuthorityFile string) (*x509.CertPool, error) {
-	roots, err := x509.SystemCertPool()
-	if err != nil {
-		return nil, fmt.Errorf("load edge trust roots: %w", err)
-	}
-	if extraAuthorityFile == "" {
-		return roots, nil
-	}
-	authority, err := os.ReadFile(extraAuthorityFile)
-	if err != nil {
-		return nil, fmt.Errorf("read edge certificate authority: %w", err)
-	}
-	if !roots.AppendCertsFromPEM(authority) {
-		return nil, errors.New("edge certificate authority file holds no PEM certificate")
-	}
-	return roots, nil
+		streamIdleTimeout: settings.StreamIdleTimeout,
+		drainTimeout:      settings.DrainTimeout,
+	}, nil
 }
 
 func (connector *Connector) ConnectedEdges() int32 {
@@ -160,20 +142,5 @@ func (connector *Connector) runSession(
 	connector.connected.Add(1)
 	defer connector.connected.Add(-1)
 	connector.logger.Info("origin tunnel connected", "edge", address, "edge_id", hello.EdgeID, "transport", session.TransportName())
-	return connector.acceptStreams(ctx, session)
-}
-
-func (connector *Connector) acceptStreams(ctx context.Context, session *transport.Session) error {
-	for {
-		stream, open, err := session.AcceptOriginStream(ctx)
-		if err != nil {
-			return err
-		}
-		select {
-		case connector.streams <- struct{}{}:
-			go connector.serveStream(ctx, stream, open)
-		default:
-			connector.reject(stream, protocol.StreamOpenStatusTargetCapacity)
-		}
-	}
+	return connector.serveSession(ctx, session, address)
 }

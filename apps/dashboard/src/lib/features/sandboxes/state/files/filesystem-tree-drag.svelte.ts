@@ -7,12 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { settleEach } from '#lib/api/client/settle-each.ts';
 import {
 	getFilesystemName,
 	getFilesystemParentPath,
 	joinFilesystemPath,
 	ROOT_PATH,
 } from '#lib/api/sandboxes/files.ts';
+import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
 import {
 	canDropInto,
 	type FilesystemDragTarget,
@@ -21,6 +23,7 @@ import {
 	nextKeyboardDragTarget,
 	pointerDragTarget,
 } from '#lib/features/sandboxes/lib/files/filesystem-tree-drop-target.ts';
+import { pluralize } from '#lib/utils/text.ts';
 
 const DRAG_AUTO_EXPAND_DELAY_MILLISECONDS = 800;
 const DRAG_LEAVE_SETTLE_MILLISECONDS = 100;
@@ -239,25 +242,22 @@ export class FilesystemTreeDrag {
 		draggedPaths: readonly string[],
 		destinationDirectory: string
 	): Promise<boolean> {
-		try {
-			await Promise.all(
-				draggedPaths.map((source) =>
-					this.#host.move(
-						source,
-						joinFilesystemPath(destinationDirectory, getFilesystemName(source))
-					)
-				)
-			);
-		} catch {
-			return false;
-		}
-		if (!this.#host.isExpanded(destinationDirectory)) {
-			this.#host.expandItem(destinationDirectory);
+		const { failed, succeeded } = await settleEach(draggedPaths, (source) =>
+			this.#host.move(
+				source,
+				joinFilesystemPath(destinationDirectory, getFilesystemName(source))
+			)
+		);
+		if (succeeded.length > 0) {
+			toast.success(`Moved ${pluralize(succeeded.length, 'item')}`);
+			if (!this.#host.isExpanded(destinationDirectory)) {
+				this.#host.expandItem(destinationDirectory);
+			}
 		}
 		const sourceParents = new Set(draggedPaths.map(getFilesystemParentPath));
 		await Promise.all(
 			[destinationDirectory, ...sourceParents].map(this.#host.load)
 		);
-		return true;
+		return failed.length === 0;
 	}
 }

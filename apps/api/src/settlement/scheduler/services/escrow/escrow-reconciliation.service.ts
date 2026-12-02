@@ -250,7 +250,7 @@ export class EscrowReconciliationService {
 			blockNumber,
 			deployless: this.client.chain?.contracts?.multicall3 === undefined,
 		} as const;
-		const [accounts, hostBalances, payoutPins, frozen] = await Promise.all([
+		const [accounts, hostEarnings, payoutPins, frozen] = await Promise.all([
 			this.client.multicall({
 				...options,
 				contracts: addresses.map(
@@ -264,7 +264,7 @@ export class EscrowReconciliationService {
 					(account) =>
 						({
 							...escrow,
-							functionName: 'hostBalanceOf',
+							functionName: 'hostEarningsOf',
 							args: [account],
 						}) as const
 				),
@@ -293,13 +293,13 @@ export class EscrowReconciliationService {
 			}),
 		]);
 		return accounts.map((account, index) => {
-			const [frozenAmount, frozenHostAmount] = frozen[index] ?? [0n, 0n];
+			const [available, locked] = hostEarnings[index];
 			return {
 				balances: {
 					freeMicroUsd: account.free,
 					pendingMicroUsd: account.pending,
-					hostBalanceMicroUsd: hostBalances[index],
-					frozenMicroUsd: frozenAmount + frozenHostAmount,
+					hostBalanceMicroUsd: available + locked,
+					frozenMicroUsd: frozen[index],
 				},
 				payoutPin: payoutPins[index],
 			};

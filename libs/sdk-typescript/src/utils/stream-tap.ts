@@ -32,6 +32,20 @@ export function createChunkTap(
 	});
 }
 
+export function tapWebStream<T>(
+	stream: ReadableStream<T>,
+	onChunk: () => void
+): ReadableStream<T> {
+	return stream.pipeThrough(
+		new TransformStream<T, T>({
+			transform(chunk, controller) {
+				onChunk();
+				controller.enqueue(chunk);
+			},
+		})
+	);
+}
+
 function toChunkBuffer(
 	chunk: Buffer | Uint8Array | string,
 	encoding: BufferEncoding

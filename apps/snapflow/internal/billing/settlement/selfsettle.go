@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
@@ -27,11 +28,15 @@ const (
 	selfSettleTimeout           = 2 * time.Minute
 	selfSettleSignatureLifetime = time.Hour
 	hostExitSeconds             = uint64(escrowhash.HostExitWindow / time.Second)
+	replacementTipMultiplier    = 2
+	replacementBumpPercent      = 25
+	baseFeeHeadroomMultiplier   = 2
+	percentScale                = 100
 )
 
 var (
 	errHostKeyUnfunded = errors.New("the host key holds no ETH to pay gas")
-	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limit leaves no room for this host's delegated claims")
+	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limits leave no room for this host's claims")
 )
 
 type exitClaim struct {
@@ -163,27 +168,54 @@ func (service *Service) submitExit(
 	}
 	opts := service.host.Transactor(chain.domain.ChainID)
 	opts.Context = ctx
+	if err := chain.replacePending(ctx, opts, host, service.settling.selfSettlement); err != nil {
+		return err
+	}
 	transaction, err := chain.submit(opts, calldata)
 	if err != nil {
 		return err
 	}
+	service.settling.selfSettlement = transaction
 	service.log.InfoContext(ctx, "Submitted the vouchers near their claim deadline on-chain from the host key",
-		"transaction", transaction.Hash().Hex(), "claims", len(due), "withdraws", withdraws)
+		"transaction", transaction.Hash().Hex(), "claims", len(due), "withdraws", withdraws, "replaces_pending", opts.Nonce != nil)
+	return service.confirmExit(ctx, chain, transaction)
+}
+
+func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, transaction *types.Transaction) error {
+	receipt, err := chain.awaitReceipt(ctx, transaction)
+	if err != nil && ctx.Err() != nil {
+		service.log.WarnContext(ctx, "The self-settlement transaction is still pending; the next pass replaces it with a higher fee",
+			"transaction", transaction.Hash().Hex(), "error", err)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	service.settling.selfSettlement = nil
+	if receipt.Status != types.ReceiptStatusSuccessful {
+		return fmt.Errorf("the self-settlement transaction %s reverted", transaction.Hash().Hex())
+	}
+	service.log.InfoContext(ctx, "The self-settlement transaction was mined", "transaction", transaction.Hash().Hex(), "block", receipt.BlockNumber)
 	return nil
 }
 
 func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address, due []exitClaim) error {
-	if slices.ContainsFunc(due, func(claim exitClaim) bool { return !claim.delegated() }) {
-		return nil
+	checked := make(map[common.Address]bool, len(due))
+	for _, claim := range due {
+		customer := claim.voucher.voucher.Customer
+		if checked[customer] {
+			continue
+		}
+		checked[customer] = true
+		room, err := chain.claimRoomOf(ctx, customer, host)
+		if err != nil {
+			return err
+		}
+		if room.Sign() > 0 {
+			return nil
+		}
 	}
-	room, err := chain.claimRoomOf(ctx, host)
-	if err != nil {
-		return err
-	}
-	if room.Sign() == 0 {
-		return errClaimRoomEmpty
-	}
-	return nil
+	return errClaimRoomEmpty
 }
 
 func (service *Service) exitCalldata(
@@ -194,11 +226,11 @@ func (service *Service) exitCalldata(
 	head uint64,
 ) ([]byte, bool, error) {
 	items := claimItems(due)
-	approved, err := service.exitPayoutApproved(ctx, chain, head)
+	withdraws, err := service.exitWithdraws(ctx, chain, head)
 	if err != nil {
 		return nil, false, err
 	}
-	if !approved {
+	if !withdraws {
 		calldata, err := chain.contract.TryPackClaimBatch(items)
 		return calldata, false, err
 	}
@@ -217,6 +249,18 @@ func (service *Service) exitCalldata(
 	}
 	calldata, err := chain.contract.TryPackClaimBatchAndWithdraw(items, withdrawal, signature)
 	return calldata, true, err
+}
+
+func (service *Service) exitWithdraws(ctx context.Context, chain *escrowChain, head uint64) (bool, error) {
+	approved, err := service.exitPayoutApproved(ctx, chain, head)
+	if err != nil || !approved {
+		return false, err
+	}
+	available, err := chain.availableEarningsOf(ctx, service.host.Address())
+	if err != nil {
+		return false, err
+	}
+	return available.Sign() > 0, nil
 }
 
 func (service *Service) exitPayoutApproved(ctx context.Context, chain *escrowChain, head uint64) (bool, error) {

@@ -15,29 +15,38 @@ import (
 	"path/filepath"
 	"sync"
 
-	cmap "github.com/orcaman/concurrent-map/v2"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/syncmap"
+	"github.com/snapflowio/microvm-go/guest"
 )
 
 const (
-	outputFileName   = "output.log"
-	exitCodeFileName = "exit_code"
+	outputFileName   = guest.LogOutputFile
+	exitCodeFileName = guest.LogExitCodeFile
 	inputPipeName    = "input.pipe"
+	stdoutPipeName   = "stdout.pipe"
+	stderrPipeName   = "stderr.pipe"
+	statusPipeName   = "status.pipe"
 	commandFileName  = "cmd.sh"
 )
 
-var errSessionStarting = errors.New("the session shell is still starting")
+var (
+	errSessionStarting = errors.New("the session shell is still starting")
+	errSessionEnded    = errors.New("the session has ended because its shell exited (a command ran exit) or the session was deleted; create a new session")
+)
 
 type session struct {
 	id       string
 	dir      string
-	commands cmap.ConcurrentMap[string, *command]
+	commands *syncmap.Map[string, *command]
 	ended    <-chan struct{}
 	cancel   context.CancelFunc
 	mu       sync.Mutex
 	shell    *exec.Cmd
 	stdin    io.Writer
 	user     sandbox.User
+	retained retention
+	exitCode *int
 }
 
 func (s *session) attach(shell *exec.Cmd, stdin io.Writer) {
@@ -45,6 +54,30 @@ func (s *session) attach(shell *exec.Cmd, stdin io.Writer) {
 	defer s.mu.Unlock()
 	s.shell = shell
 	s.stdin = stdin
+}
+
+func (s *session) hasEnded() bool {
+	select {
+	case <-s.ended:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *session) recordShellExit(code int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.exitCode = &code
+}
+
+func (s *session) shellExitCode() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.exitCode == nil {
+		return cancelledExit
+	}
+	return *s.exitCode
 }
 
 func (s *session) process() *exec.Cmd {
@@ -70,6 +103,7 @@ type command struct {
 	dir               string
 	mu                sync.Mutex
 	exitCode          *int
+	log               *guest.MarkedLog
 }
 
 func (c *command) outputPath() string {
@@ -86,6 +120,46 @@ func (c *command) inputPath() string {
 
 func (c *command) scriptPath() string {
 	return filepath.Join(c.dir, commandFileName)
+}
+
+func (c *command) stdoutPath() string {
+	return filepath.Join(c.dir, stdoutPipeName)
+}
+
+func (c *command) stderrPath() string {
+	return filepath.Join(c.dir, stderrPipeName)
+}
+
+func (c *command) statusPath() string {
+	return filepath.Join(c.dir, statusPipeName)
+}
+
+func (c *command) pipePaths() []string {
+	return []string{c.stdoutPath(), c.stderrPath(), c.statusPath(), c.inputPath()}
+}
+
+func (c *command) attachLog(log *guest.MarkedLog) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.log = log
+}
+
+func (c *command) echo(data string) error {
+	c.mu.Lock()
+	log := c.log
+	c.mu.Unlock()
+	if log == nil {
+		return nil
+	}
+	_, err := io.WriteString(log.Stream(stdoutMarker), data)
+	return err
+}
+
+func (c *command) truncated() bool {
+	c.mu.Lock()
+	log := c.log
+	c.mu.Unlock()
+	return log != nil && log.Truncated()
 }
 
 func (c *command) recordedExitCode() *int {
@@ -117,4 +191,5 @@ type Execution struct {
 	Stdout    string
 	Stderr    string
 	ExitCode  int
+	Truncated bool
 }

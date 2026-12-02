@@ -19,6 +19,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"sync"
 
@@ -30,12 +31,24 @@ const (
 	maximumEphemeralPortBindAttempts = 16
 )
 
+var (
+	errUnverifiedAddress  = errors.New("tunnel client address is not verified")
+	errQUICListenerClosed = errors.New("QUIC tunnel listener closed")
+	errDatagramsMissing   = errors.New("peer did not negotiate QUIC datagram support")
+)
+
+type quicAccept struct {
+	connection *quic.Conn
+	err        error
+}
+
 type Listener struct {
 	listener   *quic.Listener
 	transport  *quic.Transport
 	packetConn *net.UDPConn
 	http2      *http2Listener
-	config     Config
+	accepted   chan quicAccept
+	done       chan struct{}
 	closeOnce  sync.Once
 	closeErr   error
 }
@@ -46,10 +59,7 @@ func Listen(
 	tlsConfig *tls.Config,
 	config Config,
 ) (*Listener, error) {
-	if err := config.validate(); err != nil {
-		return nil, err
-	}
-	secured, err := ServerTLSConfig(tlsConfig)
+	secured, err := serverTLSConfig(tlsConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +67,8 @@ func Listen(
 	if err != nil {
 		return nil, err
 	}
-	quicTransport := newQUICTransport(packetConn, config)
+	handshakes := newHandshakeLimiter()
+	quicTransport := newQUICTransport(packetConn, config, handshakes)
 	listener, err := quicTransport.Listen(secured, quicConfig(config))
 	if err != nil {
 		return nil, errors.Join(
@@ -67,48 +78,55 @@ func Listen(
 			packetConn.Close(),
 		)
 	}
-	http2Sessions, err := serveHTTP2(
-		tcpListener,
-		secured,
-		config,
-	)
-	if err != nil {
-		return nil, errors.Join(
-			err,
-			listener.Close(),
-			quicTransport.Close(),
-			packetConn.Close(),
-		)
-	}
-	return &Listener{
+	result := &Listener{
 		listener:   listener,
 		transport:  quicTransport,
 		packetConn: packetConn,
-		http2:      http2Sessions,
-		config:     config,
-	}, nil
+		http2:      serveHTTP2(tcpListener, secured, config, handshakes),
+		accepted:   make(chan quicAccept),
+		done:       make(chan struct{}),
+	}
+	go result.acceptQUIC(context.WithoutCancel(ctx))
+	return result, nil
 }
 
-func newQUICTransport(packetConn *net.UDPConn, config Config) *quic.Transport {
-	quicTransport := &quic.Transport{Conn: packetConn}
+func (listener *Listener) acceptQUIC(ctx context.Context) {
+	defer close(listener.accepted)
+	for {
+		connection, err := listener.listener.Accept(ctx)
+		select {
+		case listener.accepted <- quicAccept{connection: connection, err: err}:
+		case <-listener.done:
+			return
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+func newQUICTransport(
+	packetConn *net.UDPConn,
+	config Config,
+	handshakes *handshakeLimiter,
+) *quic.Transport {
+	quicTransport := &quic.Transport{
+		Conn: packetConn,
+		VerifySourceAddress: func(net.Addr) bool {
+			return true
+		},
+		ConnContext: func(ctx context.Context, info *quic.ClientInfo) (context.Context, error) {
+			if !info.AddrVerified {
+				return nil, errUnverifiedAddress
+			}
+			return handshakes.reserveContext(ctx, info.RemoteAddr.String())
+		},
+	}
 	if config.ServerKeys != nil {
 		statelessResetKey := quic.StatelessResetKey(config.ServerKeys.StatelessReset)
 		tokenGeneratorKey := quic.TokenGeneratorKey(config.ServerKeys.TokenGenerator)
 		quicTransport.StatelessResetKey = &statelessResetKey
 		quicTransport.TokenGeneratorKey = &tokenGeneratorKey
-	}
-	if config.RequireAddressValidation {
-		quicTransport.VerifySourceAddress = func(net.Addr) bool {
-			return true
-		}
-	}
-	if config.ServerAdmission != nil {
-		quicTransport.ConnContext = func(ctx context.Context, info *quic.ClientInfo) (context.Context, error) {
-			return config.ServerAdmission(ctx, ClientInfo{
-				RemoteAddr:      info.RemoteAddr,
-				AddressVerified: info.AddrVerified,
-			})
-		}
 	}
 	return quicTransport
 }
@@ -167,40 +185,58 @@ func listenTransportSockets(
 }
 
 func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
-	type quicResult struct {
-		connection *quic.Conn
-		err        error
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case carrier, open := <-listener.http2.sessions:
+			if !open {
+				return nil, errors.New("HTTP/2 tunnel listener closed")
+			}
+			return newHTTP2Session(carrier), nil
+		case err := <-listener.http2.errs:
+			if err != nil {
+				return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
+			}
+			return nil, errors.New("HTTP/2 tunnel listener stopped")
+		case result, open := <-listener.accepted:
+			session, err := admitQUIC(result, open)
+			if !errors.Is(err, errDatagramsMissing) {
+				return session, err
+			}
+		}
 	}
-	acceptContext, cancel := context.WithCancel(ctx)
-	defer cancel()
-	quicResults := make(chan quicResult, 1)
-	go func() {
-		connection, err := listener.listener.Accept(acceptContext)
-		quicResults <- quicResult{connection: connection, err: err}
-	}()
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case carrier, open := <-listener.http2.sessions:
-		if !open {
-			return nil, errors.New("HTTP/2 tunnel listener closed")
-		}
-		return newHTTP2Session(carrier, listener.config), nil
-	case err := <-listener.http2.errs:
-		if err != nil {
-			return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
-		}
-		return nil, errors.New("HTTP/2 tunnel listener stopped")
-	case result := <-quicResults:
-		if result.err != nil {
-			return nil, fmt.Errorf("accept QUIC session: %w", result.err)
-		}
-		return Wrap(result.connection, listener.config)
+}
+
+func admitQUIC(result quicAccept, open bool) (*Session, error) {
+	if !open {
+		return nil, errQUICListenerClosed
+	}
+	if result.err != nil {
+		return nil, fmt.Errorf("accept QUIC session: %w", result.err)
+	}
+	if !supportsDatagrams(result.connection) {
+		rejectWithoutDatagrams(result.connection)
+		return nil, errDatagramsMissing
+	}
+	return newQUICSession(result.connection), nil
+}
+
+func rejectWithoutDatagrams(connection *quic.Conn) {
+	if err := connection.CloseWithError(datagramsRequiredCode, datagramsRequiredReason); err != nil {
+		slog.Debug(
+			"close QUIC tunnel peer without datagram support",
+			"remote",
+			connection.RemoteAddr().String(),
+			"error",
+			err,
+		)
 	}
 }
 
 func (listener *Listener) Close() error {
 	listener.closeOnce.Do(func() {
+		close(listener.done)
 		listener.closeErr = errors.Join(
 			listener.listener.Close(),
 			listener.http2.close(),

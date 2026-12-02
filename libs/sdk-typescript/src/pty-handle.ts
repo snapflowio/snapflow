@@ -22,6 +22,7 @@ import {
 	SnapflowTimeoutError,
 } from './errors/snapflow-error.js';
 import type { PtyResult } from './types/pty.js';
+import { raceAbort } from './utils/async.js';
 import { parseJsonRecord } from './utils/record.js';
 import {
 	closeWebSocket,
@@ -170,8 +171,8 @@ export class PtyHandle {
 		closeWebSocket(this.ws);
 	}
 
-	async wait(): Promise<PtyResult> {
-		const outcome = await this.outcome.promise;
+	async wait(signal?: AbortSignal): Promise<PtyResult> {
+		const outcome = await raceAbort(this.outcome.promise, signal);
 		if (!outcome.exited) {
 			throw outcome.error;
 		}

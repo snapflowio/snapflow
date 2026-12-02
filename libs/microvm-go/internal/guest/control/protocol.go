@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
 )
@@ -33,11 +34,10 @@ const (
 	ForkPreparePath            = "/v1/fork/prepare"
 	ForkResumePath             = "/v1/fork/resume"
 	SecretsApplyPath           = "/v1/secrets/apply"
-	HealthExecPath             = "/v1/health/exec"
-	TelemetryPath              = "/v1/telemetry"
 	HostsApplyPath             = "/v1/hosts/apply"
 	VolumesFreezePath          = "/v1/volumes/freeze"
 	VolumesThawPath            = "/v1/volumes/thaw"
+	VolumesFreezeRenewPath     = "/v1/volumes/freeze/renew"
 	WorkloadSecretsPath        = "/run/microvm-go/workload-secrets.json"
 	WorkloadSecretsAppliedPath = "/run/microvm-go/workload-secrets.applied"
 	WorkloadInitPath           = "/run/microvm-go/workload-init.json"
@@ -51,6 +51,8 @@ const (
 	GuestHostSessionHeader         = "X-Snapflow-Host-Session"
 	GuestSessionSignatureAlgorithm = "ed25519"
 	GuestSessionSignatureDomain    = "snapflow.guest.session.v1"
+	GuestSessionInvalidCode        = "GUEST_SESSION_INVALID"
+	SessionRenewalMargin           = time.Minute
 )
 
 func ProtocolFeatures() []string {
@@ -192,31 +194,6 @@ type InitializeWorkloadRequest struct {
 	Entrypoint   []string          `json:"entrypoint,omitempty"`
 }
 
-type ExecHealthRequest struct {
-	Command    string `json:"command"`
-	WorkingDir string `json:"workingDir,omitempty"`
-}
-
-type ExecHealthResponse struct {
-	ExitCode int    `json:"exitCode"`
-	Output   string `json:"output,omitempty"`
-}
-
-type TelemetrySnapshot struct {
-	BootID                string   `json:"bootId"`
-	CPUTotalTicks         uint64   `json:"cpuTotalTicks"`
-	CPUBusyTicks          uint64   `json:"cpuBusyTicks"`
-	MemoryTotalBytes      uint64   `json:"memoryTotalBytes"`
-	MemoryUsedBytes       uint64   `json:"memoryUsedBytes"`
-	StorageTotalBytes     uint64   `json:"storageTotalBytes"`
-	StorageUsedBytes      uint64   `json:"storageUsedBytes"`
-	NetworkReceiveBytes   uint64   `json:"networkReceiveBytes"`
-	NetworkTransmitBytes  uint64   `json:"networkTransmitBytes"`
-	GPUUtilizationPercent *float64 `json:"gpuUtilizationPercent,omitempty"`
-	GPUMemoryUsedBytes    *uint64  `json:"gpuMemoryUsedBytes,omitempty"`
-	GPUMemoryTotalBytes   *uint64  `json:"gpuMemoryTotalBytes,omitempty"`
-}
-
 func (r ApplySecretsRequest) Validate() error {
 	if len(r.Values) == 0 {
 		return fmt.Errorf("at least one secret environment value is required")
@@ -280,11 +257,3 @@ func validateEnvironment(values map[string]string, requireValues bool) error {
 	}
 	return nil
 }
-
-type SessionResetter interface {
-	ResetSessions() error
-}
-
-type NopSessionResetter struct{}
-
-func (NopSessionResetter) ResetSessions() error { return nil }

@@ -7,9 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { USDC_UNIT } from '@snapflow/contracts';
+
 export const MICRO_USD_PATTERN = /^\d+$/;
 export const MICRO_USD_DECIMALS = 6;
-export const MICRO_USD_PER_USD = 10n ** BigInt(MICRO_USD_DECIMALS);
+export const MICRO_USD_PER_USD = USDC_UNIT;
 export const MICRO_USD_PER_CENT = 10_000n;
 export const BASIS_POINTS_SCALE = 10_000;
 export const BASIS_POINTS_DENOMINATOR = BigInt(BASIS_POINTS_SCALE);

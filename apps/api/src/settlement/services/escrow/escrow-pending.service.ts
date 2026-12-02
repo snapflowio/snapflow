@@ -23,6 +23,7 @@ import {
 	type PublicClient,
 } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
@@ -47,8 +48,6 @@ import {
 	unprocessedDeposits,
 } from '../../queries/unprocessed-deposits.query';
 import type { EscrowIdentity } from '../../types/escrow.types';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
-import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { EscrowLogReaderService } from './escrow-log-reader.service';
 
@@ -73,6 +72,7 @@ interface PendingRange {
 
 interface PendingLog {
 	blockNumber: bigint;
+	blockHash: Hash;
 	transactionHash: Hash;
 	logIndex: number;
 }
@@ -262,7 +262,7 @@ export class EscrowPendingService {
 			const routedPayers = new Map(
 				logs.routed.map((log) => [log.transactionHash, log.args.payer])
 			);
-			const timestamps = await this.blockTimestamps([
+			const timestamps = await this.logs.blockTimestamps([
 				...logs.deposits,
 				...logs.transfers,
 				...logs.withdrawals.flatMap(([, entries]) => entries),
@@ -399,18 +399,6 @@ export class EscrowPendingService {
 			['Withdrawn', withdrawn],
 		];
 		return { deposits, routed, transfers, withdrawals };
-	}
-
-	private async blockTimestamps(
-		logs: readonly PendingLog[]
-	): Promise<Map<bigint, Date>> {
-		const blockNumbers = [...new Set(logs.map((log) => log.blockNumber))];
-		const blocks = await Promise.all(
-			blockNumbers.map((blockNumber) => this.client.getBlock({ blockNumber }))
-		);
-		return new Map(
-			blocks.map((block) => [block.number, chainTimestamp(block.timestamp)])
-		);
 	}
 
 	private async fromChain<T>(work: () => Promise<T>): Promise<T> {

@@ -32,6 +32,7 @@ import type { EmailDelivery } from './types/email.types';
 					from: email.from,
 					replyTo: email.replyTo,
 					brand: { websiteUrl: email.websiteUrl },
+					requestTimeoutMilliseconds: email.requestTimeoutMilliseconds,
 				};
 			},
 		},

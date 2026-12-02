@@ -20,7 +20,6 @@ export class UnobservedCreateReassignmentJob {
 
 	@ScheduledJob(CronExpression.EVERY_10_SECONDS, {
 		name: 'reassign-unobserved-creates',
-		waitForCompletion: true,
 	})
 	reassignDue(): Promise<void> {
 		return this.unobservedCreateReassignmentService.reassignDue();

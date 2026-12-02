@@ -16,17 +16,16 @@ package host
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
-	gpuDetectionTimeout  = 5 * time.Second
 	gpuQueryColumns      = 9
 	mebibytesPerGibibyte = 1024
 	pciDomainLength      = 4
@@ -54,23 +53,24 @@ type HostGPUInfo struct {
 }
 
 func DetectHostGPUs(ctx context.Context) HostGPUInfo {
-	detectCtx, cancel := context.WithTimeout(ctx, gpuDetectionTimeout)
-	defer cancel()
-
 	cmd := exec.CommandContext(
-		detectCtx,
+		ctx,
 		"nvidia-smi",
 		"--query-gpu=index,uuid,pci.bus_id,name,memory.total,driver_version,pci.device_id,pci.sub_device_id,compute_cap",
 		"--format=csv,noheader,nounits",
 	)
 	output, err := cmd.Output()
+	if errors.Is(err, exec.ErrNotFound) {
+		slog.Info("nvidia-smi is not installed; this host offers no NVIDIA GPUs")
+		return HostGPUInfo{}
+	}
 	if err != nil {
-		slog.Info("no NVIDIA GPUs detected", "error", err)
+		slog.Warn("nvidia-smi failed; this host offers no GPUs until snapflowd restarts",
+			"error", err, "stderr", commandStderr(err))
 		return HostGPUInfo{}
 	}
 
 	devices := make([]HostGPUDevice, 0)
-	uniqueNames := make([]string, 0)
 	for _, line := range strings.Split(string(output), "\n") {
 		device, err := parseHostGPUDevice(line)
 		if err != nil {
@@ -84,13 +84,27 @@ func DetectHostGPUs(ctx context.Context) HostGPUInfo {
 		device.Name = name
 		device.Vendor, device.Model = splitGPUVendorModel(name)
 		devices = append(devices, device)
-		if !slices.Contains(uniqueNames, name) {
-			uniqueNames = append(uniqueNames, name)
-		}
 	}
+	return summarizeGPUs(devices)
+}
 
+func commandStderr(err error) string {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return strings.TrimSpace(string(exitErr.Stderr))
+	}
+	return ""
+}
+
+func summarizeGPUs(devices []HostGPUDevice) HostGPUInfo {
 	if len(devices) == 0 {
 		return HostGPUInfo{}
+	}
+	uniqueNames := make([]string, 0, len(devices))
+	for _, device := range devices {
+		if !slices.Contains(uniqueNames, device.Name) {
+			uniqueNames = append(uniqueNames, device.Name)
+		}
 	}
 
 	gpuType := uniqueNames[0]
@@ -173,19 +187,4 @@ func splitGPUVendorModel(name string) (string, string) {
 	default:
 		return "", name
 	}
-}
-
-func CheckGPUHealth(ctx context.Context, pciAddress string) error {
-	checkCtx, cancel := context.WithTimeout(ctx, gpuDetectionTimeout)
-	defer cancel()
-	want := normalizePCIBusID(pciAddress)
-	output, err := exec.CommandContext(checkCtx, "nvidia-smi", "--id="+want,
-		"--query-gpu=pci.bus_id", "--format=csv,noheader").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("nvidia-smi health check for %s: %w: %s", want, err, strings.TrimSpace(string(output)))
-	}
-	if reported := normalizePCIBusID(string(output)); reported != want {
-		return fmt.Errorf("nvidia-smi reported GPU %q for %s", reported, want)
-	}
-	return nil
 }

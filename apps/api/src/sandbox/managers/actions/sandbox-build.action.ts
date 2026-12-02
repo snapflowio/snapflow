@@ -11,7 +11,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { millisecondsBetween } from '../../../common/utils/time.util';
-import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
 import { recordOperationDuration } from '../../../infra/logging/utils/operation-observability.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { MachineSnapshotTargetReason } from '../../../machine/enums/machine-snapshot-target-reason.enum';
@@ -50,7 +50,7 @@ export class SandboxBuildAction extends SandboxAction {
 		private readonly entityManager: EntityManager,
 		private readonly machineReservations: MachineReservationService,
 		private readonly machineJobDispatch: MachineJobDispatchService,
-		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly registrySources: DockerRegistrySourceService,
 		private readonly targets: MachineSnapshotTargetService,
 		private readonly builds: SnapshotBuildProgressService,
 		private readonly machineScheduling: MachineSchedulingService
@@ -189,11 +189,11 @@ export class SandboxBuildAction extends SandboxAction {
 			);
 		}
 		const sourceRegistries =
-			await this.dockerRegistryService.getSourceRegistriesForDockerfile(
+			await this.registrySources.getSourceRegistriesForDockerfile(
 				buildInfo.dockerfileContent,
 				sandbox.organizationId
 			);
-		const cacheRegistry = this.dockerRegistryService.getBuildCacheRegistry(
+		const cacheRegistry = this.registrySources.getBuildCacheRegistry(
 			sandbox.organizationId
 		);
 		try {

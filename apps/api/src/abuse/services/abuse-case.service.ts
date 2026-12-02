@@ -33,6 +33,15 @@ interface IdentifierRow {
 	id: string;
 }
 
+const UNENFORCED_SUSPENSIONS_SQL = `SELECT abuse_case.id
+	FROM abuse_case
+	LEFT JOIN sandbox ON sandbox.id = abuse_case."sandboxId"
+	WHERE abuse_case.status = ? AND abuse_case.manual = false
+	  AND (abuse_case."organizationSuspendedAt" IS NULL
+	    OR (abuse_case."pausedAt" IS NULL AND sandbox.state IS NOT NULL AND sandbox.state <> ?))
+	ORDER BY abuse_case."lastSeenAt" ASC
+	LIMIT ?`;
+
 const ORPHANED_CONTROLS_SQL = `SELECT sandbox.id
 	FROM sandbox
 	WHERE (sandbox."networkThrottleConnectionsPerSecond" IS NOT NULL OR sandbox."abuseEgressBlock" OR sandbox."abuseHold")
@@ -77,6 +86,7 @@ export class AbuseCaseService {
 				RequestContext.create(this.orm.em, async () => {
 					await this.releaseQuiet();
 					await this.releaseOrphanedControls();
+					await this.enforceSuspensions();
 				})
 		);
 	}
@@ -106,6 +116,25 @@ export class AbuseCaseService {
 				.catch((error: unknown) =>
 					this.logger.warn(
 						`Could not release quiet abuse case ${id}: ${errorMessage(error)}`
+					)
+				);
+		}
+	}
+
+	private async enforceSuspensions(): Promise<void> {
+		const rows = await this.entityManager
+			.fork()
+			.execute<IdentifierRow[]>(UNENFORCED_SUSPENSIONS_SQL, [
+				AbuseCaseStatus.SUSPENDED,
+				SandboxState.DESTROYED,
+				ABUSE_THROTTLE_RELEASE_JOB.batchSize,
+			]);
+		for (const { id } of rows) {
+			await this.ladder
+				.enforceSuspension(id)
+				.catch((error: unknown) =>
+					this.logger.warn(
+						`Could not enforce the suspension of abuse case ${id}: ${errorMessage(error)}`
 					)
 				);
 		}

@@ -10,39 +10,36 @@ package sshgateway
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-const resolveAccessOperation = "resolve SSH access grant"
+const (
+	resolveAccessOperation = "resolve SSH access grant"
+	sshAccessInvalidCode   = "ssh_access_invalid"
+)
 
-type AccessControl interface {
-	ResolveSSHAccess(context.Context, string) (string, error)
+type accessGrant struct {
+	sandboxID string
+	expiresAt time.Time
 }
 
-type ControlPlane struct {
-	client *control.Client
-}
-
-func NewControlPlane(client *control.Client) (*ControlPlane, error) {
-	if client == nil {
-		return nil, errors.New("SSH access control-plane client is required")
-	}
-	return &ControlPlane{client: client}, nil
-}
-
-func (api *ControlPlane) ResolveSSHAccess(ctx context.Context, token string) (string, error) {
-	response, err := api.client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelayDto{Token: token})
+func resolveSSHAccess(ctx context.Context, client *control.Client, token string) (accessGrant, error) {
+	response, err := client.ResolveSshAccessRelayWithResponse(ctx, apiclient.ResolveSshRelayDto{Token: token})
 	resolved, err := apierror.Decode(
 		resolveAccessOperation, response, err, (*apiclient.ResolveSshAccessRelayResult).GetJSON200,
 	)
 	if err != nil {
-		return "", err
+		return accessGrant{}, err
 	}
 	if resolved.SandboxId == "" {
-		return "", errors.New("resolve SSH access grant returned an empty sandbox")
+		return accessGrant{}, errors.New("resolve SSH access grant returned an empty sandbox")
 	}
-	return resolved.SandboxId, nil
+	if resolved.ExpiresAt.IsZero() || !time.Now().Before(resolved.ExpiresAt) {
+		return accessGrant{}, errors.New("resolve SSH access grant returned an expired grant")
+	}
+	return accessGrant{sandboxID: resolved.SandboxId, expiresAt: resolved.ExpiresAt}, nil
 }

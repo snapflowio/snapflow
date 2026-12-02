@@ -21,7 +21,6 @@ export class MachineBenchmarkJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: BENCHMARK_JOB.ISSUE,
-		waitForCompletion: true,
 	})
 	issueDue(): Promise<void> {
 		return this.machineBenchmarkService.issueDue();

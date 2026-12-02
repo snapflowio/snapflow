@@ -19,39 +19,29 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 const workloadReadinessTimeout = 30 * time.Second
 
-func (b *Backend) waitForWorkloadReady(ctx context.Context, metadata state.InstanceMetadata) error {
-	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
-	if err != nil {
-		return fmt.Errorf("create workload readiness client: %w", err)
-	}
-	defer client.Close()
-	return b.waitForWorkloadReadyWithClient(ctx, metadata, client)
-}
-
-func (b *Backend) waitForWorkloadReadyWithClient(ctx context.Context, metadata state.InstanceMetadata, client workloadControl) error {
-	return runLifecycleAction(b, metadata.ID, lifecycle.OperationWorkloadReady, func() error {
-		return b.waitForWorkloadReadyPhase(ctx, metadata, client)
-	})
-}
-
-func (b *Backend) waitForWorkloadReadyPhase(ctx context.Context, metadata state.InstanceMetadata, client workloadControl) error {
+func (b *Backend) waitForWorkloadReadyWithClient(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+	process hypervisor.Process,
+	client workloadControl,
+) error {
 	if metadata.TemplateSeed {
 		return nil
 	}
 	readinessCtx, cancel := context.WithTimeout(ctx, workloadReadinessTimeout)
 	defer cancel()
 
-	if err := retryGuestOperation(
+	if err := retryWhileRunning(
 		readinessCtx,
+		process,
 		func() error { return client.WorkloadReady(readinessCtx) },
-		retryEveryError,
+		retryableGuestError,
 	); err != nil {
 		return fmt.Errorf("wait for workload readiness: %w", err)
 	}

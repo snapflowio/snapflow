@@ -21,23 +21,26 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"time"
 
 	"github.com/snapflowio/microvm-go/internal/hosttool"
 )
 
 const (
-	iptablesCommand     = "iptables"
-	firewalldCommand    = "firewall-cmd"
-	firewalldTrusted    = "trusted"
-	integrationComment  = "snapflow-sandboxes"
-	vethWildcardSuffix  = "+"
-	firstRulePosition   = "1"
-	establishedStates   = "RELATED,ESTABLISHED"
-	commandSuccessCheck = "-C"
-	commandInsert       = "-I"
-	commandListRules    = "-S"
-	forwardChain        = "FORWARD"
-	dockerUserChain     = "DOCKER-USER"
+	iptablesCommand        = "iptables"
+	firewalldCommand       = "firewall-cmd"
+	firewalldTrusted       = "trusted"
+	integrationComment     = "snapflow-sandboxes"
+	vethWildcardSuffix     = "+"
+	firstRulePosition      = "1"
+	establishedStates      = "RELATED,ESTABLISHED"
+	commandSuccessCheck    = "-C"
+	commandInsert          = "-I"
+	commandListRules       = "-S"
+	forwardChain           = "FORWARD"
+	dockerUserChain        = "DOCKER-USER"
+	xtablesLockWait        = "-w"
+	firewallCommandTimeout = 30 * time.Second
 )
 
 type firewallIntegration struct {
@@ -54,15 +57,15 @@ func (integration firewallIntegration) ensureIptables(ctx context.Context) error
 		return nil
 	}
 	chains := forwardingChains(func(chain string) bool {
-		return run(ctx, iptablesCommand, commandListRules, chain) == nil
+		return iptables(ctx, commandListRules, chain) == nil
 	})
 	var failures []error
 	for _, rule := range integration.iptablesRules(chains) {
-		if run(ctx, iptablesCommand, append([]string{commandSuccessCheck}, rule...)...) == nil {
+		if iptables(ctx, append([]string{commandSuccessCheck}, rule...)...) == nil {
 			continue
 		}
 		insert := append([]string{commandInsert, rule[0], firstRulePosition}, rule[1:]...)
-		if err := run(ctx, iptablesCommand, insert...); err != nil {
+		if err := iptables(ctx, insert...); err != nil {
 			failures = append(failures, fmt.Errorf("allow sandbox traffic through iptables %s: %w", rule[0], err))
 		}
 	}
@@ -111,8 +114,14 @@ func (integration firewallIntegration) ensureFirewalld(ctx context.Context) erro
 	return nil
 }
 
+func iptables(ctx context.Context, arguments ...string) error {
+	return run(ctx, iptablesCommand, append([]string{xtablesLockWait}, arguments...)...)
+}
+
 func run(ctx context.Context, name string, arguments ...string) error {
-	output, err := exec.CommandContext(ctx, name, arguments...).CombinedOutput()
+	commandCtx, cancel := context.WithTimeout(ctx, firewallCommandTimeout)
+	defer cancel()
+	output, err := exec.CommandContext(commandCtx, name, arguments...).CombinedOutput()
 	if err != nil {
 		return hosttool.Failure(err, string(output))
 	}

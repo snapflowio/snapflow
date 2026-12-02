@@ -29,8 +29,6 @@ const (
 
 type Config struct {
 	Version          string
-	Interval         time.Duration
-	Timeout          time.Duration
 	SSHHostPublicKey string
 }
 
@@ -43,8 +41,6 @@ type Dependencies struct {
 
 type Reporter struct {
 	log              *slog.Logger
-	interval         time.Duration
-	timeout          time.Duration
 	collector        readiness.Collector
 	client           *control.Client
 	runtime          readiness.Runtime
@@ -53,28 +49,20 @@ type Reporter struct {
 	inventory        func(context.Context) (*machinev1alpha1.HostInventory, error)
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Reporter, error) {
-	if deps.Client == nil || deps.Runtime == nil || deps.Collector == nil || deps.Inventory == nil || cfg.Version == "" {
-		return nil, errors.New("healthcheck control-plane client, runtime, metrics collector, machine inventory, and version are required")
-	}
-	if cfg.Interval <= 0 || cfg.Timeout <= 0 {
-		return nil, errors.New("healthcheck interval and timeout must be positive")
-	}
+func New(cfg Config, deps Dependencies) *Reporter {
 	return &Reporter{
-		log:              newOptions(opts).logger.With(slog.String("component", "healthcheck")),
+		log:              slog.Default().With(slog.String("component", "healthcheck")),
 		client:           deps.Client,
-		interval:         cfg.Interval,
-		timeout:          cfg.Timeout,
 		collector:        deps.Collector,
 		runtime:          deps.Runtime,
 		sshHostPublicKey: cfg.SSHHostPublicKey,
 		version:          cfg.Version,
 		inventory:        deps.Inventory,
-	}, nil
+	}
 }
 
 func (s *Reporter) Run(ctx context.Context) error {
-	ticker := time.NewTicker(s.interval)
+	ticker := time.NewTicker(control.ReportInterval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -90,7 +78,7 @@ func (s *Reporter) Run(ctx context.Context) error {
 }
 
 func (s *Reporter) ReportReady(ctx context.Context) error {
-	requestContext, cancel := context.WithTimeout(ctx, s.timeout)
+	requestContext, cancel := context.WithTimeout(ctx, control.ReportInterval)
 	defer cancel()
 	healthcheck, collectErr := s.collect(requestContext)
 	if collectErr != nil {

@@ -52,7 +52,7 @@ spec:
       enableServiceLinks: false
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
-      terminationGracePeriodSeconds: 45
+      terminationGracePeriodSeconds: {{ int $root.Values.edge.terminationGracePeriodSeconds }}
       nodeSelector:
         kubernetes.io/hostname: {{ required "edges[].node is required" $edge.node }}
       tolerations:
@@ -79,6 +79,8 @@ spec:
                 secretKeyRef:
                   name: {{ $name }}
                   key: enrollment-secret
+            - name: SNAPFLOW_EDGE_PASSTHROUGH_IDLE_TIMEOUT
+              value: {{ printf "%ds" (int $root.Values.edge.passthroughIdleTimeoutSeconds) | quote }}
             {{- with $root.Values.origin.site }}
             - name: SNAPFLOW_EDGE_ORIGIN_SITE
               value: {{ . | quote }}

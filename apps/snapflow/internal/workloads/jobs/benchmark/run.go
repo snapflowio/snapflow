@@ -75,9 +75,6 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 }
 
 func (cfg Config) validate() error {
-	if cfg.Runtime == nil || cfg.LocalRuntimes == nil || cfg.Converger == nil || cfg.Identity == nil || cfg.HostInventory == nil {
-		return errors.New("the machine benchmark needs a runtime, local runtimes, a converger, an identity and a host inventory")
-	}
 	if err := cfg.Identity.Validate(); err != nil {
 		return fmt.Errorf("validate the machine benchmark identity: %w", err)
 	}

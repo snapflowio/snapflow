@@ -31,7 +31,7 @@ const (
 	minimumSeconds            = 1
 	maximumSeconds            = 30
 	rampDuration              = 3 * time.Second
-	uploadReadGrace           = 5 * time.Second
+	transferDeadlineGrace     = 5 * time.Second
 	maximumUploadBytes        = 64 << 30
 	maximumTransfers          = 32
 	maximumBenchmarkTransfers = 8
@@ -58,8 +58,8 @@ type admission struct {
 	release func()
 }
 
-func New(signer Signer, keys KeySource, opts ...Option) (*Handler, error) {
-	configured := newOptions(opts)
+func New(signer Signer, keys KeySource) (*Handler, error) {
+	logger := slog.Default()
 	if signer == nil {
 		return nil, errors.New("the Edge speedtest needs the Edge identity signer")
 	}
@@ -69,11 +69,11 @@ func New(signer Signer, keys KeySource, opts ...Option) (*Handler, error) {
 	handler := &Handler{
 		signer:    signer,
 		budgets:   newBudgetLedger(),
-		logger:    configured.logger,
+		logger:    logger,
 		transfers: make(chan struct{}, maximumTransfers),
 		mux:       http.NewServeMux(),
 	}
-	handler.keys = &keyring{source: keys}
+	handler.keys = &keyring{source: keys, logger: logger}
 	handler.mux.HandleFunc(http.MethodGet+" "+downloadPath, handler.download)
 	handler.mux.HandleFunc(http.MethodPost+" "+uploadPath, handler.upload)
 	return handler, nil
@@ -92,7 +92,6 @@ func (handler *Handler) admit(writer http.ResponseWriter, request *http.Request)
 	}
 	claims, err := handler.verifyToken(request.Context(), token)
 	if errors.Is(err, errKeysUnavailable) {
-		handler.logger.Warn("speedtest token keys are unavailable", "error", err)
 		http.Error(writer, "the speedtest cannot verify tokens right now", http.StatusServiceUnavailable)
 		return admission{}, false
 	}

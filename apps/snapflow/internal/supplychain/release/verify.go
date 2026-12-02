@@ -22,11 +22,6 @@ import (
 
 const manifestReadLimit = maximumManifestBytes + 1
 
-type VerifyConfig struct {
-	RequireRootOwnership bool
-	AnyArchitecture      bool
-}
-
 type VerifiedRelease struct {
 	Root         string     `json:"root"`
 	BundleDigest string     `json:"bundleDigest"`
@@ -34,7 +29,7 @@ type VerifiedRelease struct {
 	Assets       AssetPaths `json:"assets"`
 }
 
-func LoadVerified(root string, cfg VerifyConfig) (VerifiedRelease, error) {
+func LoadVerified(root string, requireRootOwnership bool) (VerifiedRelease, error) {
 	cleanRoot, err := filepath.Abs(filepath.Clean(root))
 	if err != nil {
 		return VerifiedRelease{}, fmt.Errorf("resolve Snapflow release root: %w", err)
@@ -55,7 +50,7 @@ func LoadVerified(root string, cfg VerifyConfig) (VerifiedRelease, error) {
 	if err != nil {
 		return VerifiedRelease{}, err
 	}
-	if manifest.OS != runtime.GOOS || (!cfg.AnyArchitecture && manifest.Architecture != runtime.GOARCH) {
+	if manifest.OS != runtime.GOOS || manifest.Architecture != runtime.GOARCH {
 		return VerifiedRelease{}, fmt.Errorf(
 			"the Snapflow release targets %s/%s, this machine is %s/%s",
 			manifest.OS,
@@ -64,14 +59,14 @@ func LoadVerified(root string, cfg VerifyConfig) (VerifiedRelease, error) {
 			runtime.GOARCH,
 		)
 	}
-	if err := verifyDirectory(cleanRoot, manifest, cfg); err != nil {
+	if err := verifyDirectory(cleanRoot, manifest, requireRootOwnership); err != nil {
 		return VerifiedRelease{}, err
 	}
 	return VerifiedRelease{Root: cleanRoot, Manifest: manifest, Assets: manifest.AssetPaths(cleanRoot)}, nil
 }
 
-func verifyDirectory(root string, manifest Manifest, cfg VerifyConfig) error {
-	if cfg.RequireRootOwnership {
+func verifyDirectory(root string, manifest Manifest, requireRootOwnership bool) error {
+	if requireRootOwnership {
 		if err := verifyRootOwnedPath(root, true); err != nil {
 			return err
 		}
@@ -81,7 +76,7 @@ func verifyDirectory(root string, manifest Manifest, cfg VerifyConfig) error {
 	for _, expected := range manifest.Files {
 		declared[expected.Path] = expected
 		filePath := filepath.Join(root, filepath.FromSlash(expected.Path))
-		if err := verifyFile(filePath, expected, cfg); err != nil {
+		if err := verifyFile(filePath, expected, requireRootOwnership); err != nil {
 			return err
 		}
 	}
@@ -112,7 +107,7 @@ func rejectUndeclaredFiles(root string, declared map[string]File) error {
 	return nil
 }
 
-func verifyFile(filePath string, expected File, cfg VerifyConfig) (resultErr error) {
+func verifyFile(filePath string, expected File, requireRootOwnership bool) (resultErr error) {
 	info, err := os.Lstat(filePath)
 	if err != nil {
 		return fmt.Errorf("inspect Snapflow release file %q: %w", expected.Path, err)
@@ -126,7 +121,7 @@ func verifyFile(filePath string, expected File, cfg VerifyConfig) (resultErr err
 	if uint32(info.Mode().Perm()) != expected.Mode {
 		return fmt.Errorf("the Snapflow release file %q mode %#o does not match manifest %#o", expected.Path, info.Mode().Perm(), expected.Mode)
 	}
-	if cfg.RequireRootOwnership {
+	if requireRootOwnership {
 		if err := verifyRootOwnedInfo(filePath, info); err != nil {
 			return err
 		}

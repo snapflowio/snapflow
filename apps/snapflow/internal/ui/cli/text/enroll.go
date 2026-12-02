@@ -10,8 +10,12 @@ package text
 import "fmt"
 
 const (
-	EnrollTwoKeys     = "give the enrollment key once, as the argument or with --token"
-	EnrollTwoKeysHint = "copy the install command from the dashboard's Add machine page"
+	EnrollKeyStdin          = "standard input"
+	EnrollKeyEmpty          = "no enrollment key found in"
+	EnrollKeyFileNotRegular = "the enrollment key file is not a regular file"
+	EnrollKeyFileShared     = "the enrollment key file is readable by other users; run `chmod 600` on it first"
+	EnrollKeyFileHint       = "save the key from the dashboard's Add machine page in a file only you can read, " +
+		"or pipe it in with --token-file -"
 )
 
 const (

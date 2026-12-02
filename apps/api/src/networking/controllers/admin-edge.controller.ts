@@ -69,13 +69,6 @@ export class AdminEdgeController {
 		return this.edgeService.findAll(query.limit, query.cursor);
 	}
 
-	@Get(':id')
-	@ApiOperation({ summary: 'Get an Edge', operationId: 'adminGetEdge' })
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeDto })
-	findOne(@Param('id', ParseUUIDPipe) id: string): Promise<EdgeDto> {
-		return this.edgeService.findOneDtoOrFail(id);
-	}
-
 	@Patch(':id/status')
 	@ApiOperation({
 		summary: 'Set Edge lifecycle status',

@@ -35,14 +35,22 @@ import { getUserHomeDir, getWorkDir } from '@snapflow/toolbox-api-client';
 import type { CodeInterpreter } from './code-interpreter.js';
 import type { ComputerUse } from './computer-use.js';
 import type { EdgeToolboxSession } from './edge-toolbox-session.js';
+import { SnapflowNotFoundError } from './errors/snapflow-error.js';
 import type { FileSystem } from './file-system.js';
 import type { Git } from './git.js';
 import { type LspLanguageId, LspServer } from './lsp-server.js';
+import type { Ports } from './ports.js';
 import type { Process } from './process.js';
+import type { SandboxExposures } from './sandbox/sandbox-exposures.js';
 import { SandboxLifecycle } from './sandbox/sandbox-lifecycle.js';
+import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 import { createSandboxServices } from './sandbox/sandbox-services.js';
 import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types.js';
-import { requestSignal } from './utils/http.js';
+import {
+	IDEMPOTENCY_KEY_HEADER,
+	requestSignal,
+	SSH_ACCESS_TOKEN_HEADER,
+} from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -50,15 +58,18 @@ import {
 import {
 	assertNonNegativeTimeout,
 	DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-	remainingTimeoutSeconds,
+	Deadline,
 } from './utils/timeout.js';
 
 export class Sandbox extends SandboxLifecycle {
 	public readonly fs: FileSystem;
 	public readonly git: Git;
+	public readonly ports: Ports;
 	public readonly process: Process;
 	public readonly computerUse: ComputerUse;
 	public readonly codeInterpreter: CodeInterpreter;
+	public readonly exposures: SandboxExposures;
+	public readonly secretBindings: SandboxSecretBindings;
 
 	private readonly toolbox: EdgeToolboxSession;
 
@@ -71,10 +82,17 @@ export class Sandbox extends SandboxLifecycle {
 		});
 		this.fs = services.fs;
 		this.git = services.git;
+		this.ports = services.ports;
 		this.process = services.process;
 		this.codeInterpreter = services.codeInterpreter;
 		this.computerUse = services.computerUse;
+		this.exposures = services.exposures;
+		this.secretBindings = services.secretBindings;
 		this.toolbox = services.toolbox;
+	}
+
+	protected invalidateToolboxSession(): void {
+		this.toolbox.invalidate();
 	}
 
 	public async getUserHomeDir(): Promise<string | undefined> {
@@ -105,21 +123,19 @@ export class Sandbox extends SandboxLifecycle {
 		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS
 	): Promise<Sandbox> {
 		assertNonNegativeTimeout(timeout);
-		const startTime = Date.now();
+		const deadline = Deadline.after(timeout);
 		const response = await forkSandbox({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
 			headers: {
-				'Idempotency-Key': resolveIdempotencyKey(params?.idempotencyKey),
+				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(params?.idempotencyKey),
 			},
 			body: { name: params?.name },
 			signal: requestSignal(timeout),
 		});
 
 		const forkedSandbox = new Sandbox(response.data, this.client);
-		await forkedSandbox.waitUntilStarted(
-			remainingTimeoutSeconds(timeout, startTime)
-		);
+		await forkedSandbox.waitUntilStarted(deadline.remainingTimeoutSeconds());
 
 		return forkedSandbox;
 	}
@@ -139,7 +155,7 @@ export class Sandbox extends SandboxLifecycle {
 		port: number,
 		token: string
 	): Promise<void> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposureId = await this.existingPreviewExposureId(port);
 		await revokeProtectedAccessGrant({
 			client: this.client,
 			path: {
@@ -161,7 +177,9 @@ export class Sandbox extends SandboxLifecycle {
 				client: this.client,
 				path: { sandboxId: this.id, exposureId },
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				body: { hostname },
 			})
@@ -169,8 +187,10 @@ export class Sandbox extends SandboxLifecycle {
 	}
 
 	public async listCustomDomains(port: number): Promise<CustomDomainDto[]> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposure = await this.exposures.findPreview(port);
 		const domains: CustomDomainDto[] = [];
+		if (!exposure) return domains;
+		const exposureId = exposure.id;
 		let cursor: string | undefined;
 		do {
 			const page = (
@@ -190,7 +210,7 @@ export class Sandbox extends SandboxLifecycle {
 		port: number,
 		domainId: string
 	): Promise<void> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposureId = await this.existingPreviewExposureId(port);
 		await deleteCustomDomain({
 			client: this.client,
 			path: { sandboxId: this.id, exposureId, domainId },
@@ -207,6 +227,16 @@ export class Sandbox extends SandboxLifecycle {
 		return exposure.id;
 	}
 
+	private async existingPreviewExposureId(port: number): Promise<string> {
+		const exposure = await this.exposures.findPreview(port);
+		if (!exposure) {
+			throw new SnapflowNotFoundError(
+				`Sandbox ${this.id} has no preview exposure on port ${port}`
+			);
+		}
+		return exposure.id;
+	}
+
 	private async createPreviewAccess(
 		port: number,
 		sessionLifetimeSeconds?: number
@@ -219,7 +249,7 @@ export class Sandbox extends SandboxLifecycle {
 					sandboxId: this.id,
 					exposureId,
 				},
-				headers: { 'Idempotency-Key': resolveIdempotencyKey() },
+				headers: { [IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey() },
 				body: { sessionLifetimeSeconds },
 			})
 		).data;
@@ -234,7 +264,9 @@ export class Sandbox extends SandboxLifecycle {
 				client: this.client,
 				path: { sandboxIdOrName: this.id },
 				headers: {
-					'Idempotency-Key': resolveIdempotencyKey(options.idempotencyKey),
+					[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(
+						options.idempotencyKey
+					),
 				},
 				query: { expiresInMinutes },
 			})
@@ -245,7 +277,7 @@ export class Sandbox extends SandboxLifecycle {
 		await revokeSshAccess({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
-			query: { token },
+			headers: { [SSH_ACCESS_TOKEN_HEADER]: token },
 		});
 	}
 }

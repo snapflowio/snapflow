@@ -23,6 +23,7 @@ const (
 	activeStateProperty   = "ActiveState"
 	subStateProperty      = "SubState"
 	unitFileStateProperty = "UnitFileState"
+	activeUnitState       = "active"
 )
 
 type UnitState struct {
@@ -31,27 +32,17 @@ type UnitState struct {
 	UnitFileState string
 }
 
-type Manager interface {
-	Reload(ctx context.Context) error
-	Enable(ctx context.Context, units ...string) error
-	Disable(ctx context.Context, units ...string) error
-	Start(ctx context.Context, unit string) error
-	Stop(ctx context.Context, unit string) error
-	QueueStop(ctx context.Context, units ...string) error
-	State(ctx context.Context, unit string) (UnitState, error)
+func (state UnitState) Active() bool {
+	return state.ActiveState == activeUnitState
 }
 
-type Bus struct{}
-
-var _ Manager = Bus{}
-
-func (Bus) Reload(ctx context.Context) error {
+func Reload(ctx context.Context) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		return reload(ctx, connection)
 	})
 }
 
-func (Bus) Enable(ctx context.Context, units ...string) error {
+func Enable(ctx context.Context, units ...string) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		if _, _, err := connection.EnableUnitFilesContext(ctx, units, runtimeUnitFiles, forceUnitFiles); err != nil {
 			return fmt.Errorf("enable %v: %w", units, err)
@@ -60,7 +51,7 @@ func (Bus) Enable(ctx context.Context, units ...string) error {
 	})
 }
 
-func (Bus) Disable(ctx context.Context, units ...string) error {
+func Disable(ctx context.Context, units ...string) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		if _, err := connection.DisableUnitFilesContext(ctx, units, runtimeUnitFiles); err != nil {
 			return fmt.Errorf("disable %v: %w", units, err)
@@ -69,7 +60,7 @@ func (Bus) Disable(ctx context.Context, units ...string) error {
 	})
 }
 
-func (Bus) Start(ctx context.Context, unit string) error {
+func Start(ctx context.Context, unit string) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		return awaitJob(ctx, "start", unit, func(done chan<- string) (int, error) {
 			return connection.StartUnitContext(ctx, unit, jobMode, done)
@@ -77,7 +68,7 @@ func (Bus) Start(ctx context.Context, unit string) error {
 	})
 }
 
-func (Bus) Stop(ctx context.Context, unit string) error {
+func Stop(ctx context.Context, unit string) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		return awaitJob(ctx, "stop", unit, func(done chan<- string) (int, error) {
 			return connection.StopUnitContext(ctx, unit, jobMode, done)
@@ -85,7 +76,7 @@ func (Bus) Stop(ctx context.Context, unit string) error {
 	})
 }
 
-func (Bus) QueueStop(ctx context.Context, units ...string) error {
+func QueueStop(ctx context.Context, units ...string) error {
 	return withConnection(ctx, func(connection *sdbus.Conn) error {
 		for _, unit := range units {
 			if _, err := connection.StopUnitContext(ctx, unit, jobMode, nil); err != nil {
@@ -96,7 +87,7 @@ func (Bus) QueueStop(ctx context.Context, units ...string) error {
 	})
 }
 
-func (Bus) State(ctx context.Context, unit string) (UnitState, error) {
+func State(ctx context.Context, unit string) (UnitState, error) {
 	var state UnitState
 	err := withConnection(ctx, func(connection *sdbus.Conn) error {
 		properties, err := connection.GetUnitPropertiesContext(ctx, unit)

@@ -14,7 +14,6 @@ import {
 	Get,
 	HttpCode,
 	HttpStatus,
-	NotFoundException,
 	Param,
 	Patch,
 	Post,
@@ -39,14 +38,12 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
-import { apiError } from '../../common/utils/error/api-error.util';
 import { CreateOrganizationQuotaDto } from '../../organization/dto/create-organization-quota.dto';
 import { OrganizationLimitsDto } from '../../organization/dto/organization-limits.dto';
 import { OrganizationQuotaDto } from '../../organization/dto/organization-quota.dto';
 import { OrganizationSuspensionDto } from '../../organization/dto/organization-suspension.dto';
 import { UpdateOrganizationLimitsDto } from '../../organization/dto/update-organization-limits.dto';
 import { UpdateOrganizationQuotaDto } from '../../organization/dto/update-organization-quota.dto';
-import { OrganizationErrorCode } from '../../organization/enums/organization-error-code.enum';
 import { OrganizationLimitsService } from '../../organization/services/organization-limits.service';
 import { OrganizationQuotaService } from '../../organization/services/organization-quota.service';
 import { OrganizationSuspensionService } from '../../organization/services/organization-suspension.service';
@@ -196,30 +193,6 @@ export class AdminOrganizationController {
 		@Body() createDto: CreateOrganizationQuotaDto
 	): Promise<OrganizationQuotaDto> {
 		return this.quotas.create(organizationId, createDto);
-	}
-
-	@Get(':organizationId/quota/:sandboxClass')
-	@ApiOperation({
-		summary: 'Get a quota of an organization',
-		operationId: 'adminGetOrganizationQuota',
-	})
-	@ApiResponse({ status: HttpStatus.OK, type: OrganizationQuotaDto })
-	async getQuota(
-		@Param() params: OrganizationQuotaParamsDto
-	): Promise<OrganizationQuotaDto> {
-		const quota = await this.quotas.findCustom(
-			params.organizationId,
-			params.sandboxClass
-		);
-		if (!quota) {
-			throw new NotFoundException(
-				apiError(
-					OrganizationErrorCode.QUOTA_NOT_FOUND,
-					`Organization ${params.organizationId} has no quota for sandbox class ${params.sandboxClass}. Create the quota first or choose another class.`
-				)
-			);
-		}
-		return quota;
 	}
 
 	@Patch(':organizationId/quota')

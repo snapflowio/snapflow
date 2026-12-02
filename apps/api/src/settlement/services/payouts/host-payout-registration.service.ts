@@ -23,7 +23,6 @@ import {
 } from '@snapflow/contracts';
 import {
 	type Address,
-	BaseError,
 	getAddress,
 	isAddressEqual,
 	type PublicClient,
@@ -53,7 +52,7 @@ import { currentHostKey } from '../../queries/host-keys.query';
 import { readyPayoutWallet } from '../../queries/payout-wallet.query';
 import {
 	callRevertReason,
-	isChainUnreachable,
+	isDefinitiveRevert,
 	withSettlementChain,
 } from '../../utils/chain-error.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
@@ -139,9 +138,7 @@ export class HostPayoutRegistrationService {
 			});
 			return { gas, failure: null };
 		} catch (error) {
-			if (!(error instanceof BaseError) || isChainUnreachable(error)) {
-				throw error;
-			}
+			if (!isDefinitiveRevert(error)) throw error;
 			return {
 				gas: null,
 				failure: callRevertReason(error, snapflowEscrowAbi),

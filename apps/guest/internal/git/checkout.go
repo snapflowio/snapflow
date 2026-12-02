@@ -8,6 +8,7 @@
 package git
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/go-git/go-git/v5"
@@ -28,13 +29,13 @@ func (s *Service) Checkout(branch string) error {
 	err = w.Checkout(&git.CheckoutOptions{
 		Branch: plumbing.NewBranchReferenceName(branch),
 	})
-	if err != nil {
+	if errors.Is(err, plumbing.ErrReferenceNotFound) && plumbing.IsHash(branch) {
 		err = w.Checkout(&git.CheckoutOptions{
 			Hash: plumbing.NewHash(branch),
 		})
-		if err != nil {
-			return fmt.Errorf("failed to checkout branch or commit '%s': %w", branch, err)
-		}
+	}
+	if err != nil {
+		return fmt.Errorf("failed to checkout branch or commit '%s': %w", branch, err)
 	}
 
 	return s.handOver()

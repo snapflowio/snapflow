@@ -108,7 +108,6 @@ type Dependencies struct {
 func Open(
 	stateDirectory string,
 	dependencies Dependencies,
-	opts ...Option,
 ) (*Meter, error) {
 	control, routes, signer, session := dependencies.API, dependencies.Routes, dependencies.Signer, dependencies.Session
 	if !filepath.IsAbs(stateDirectory) || control == nil || routes == nil ||
@@ -125,7 +124,7 @@ func Open(
 	if err != nil {
 		return nil, err
 	}
-	logger := newOptions(opts).logger
+	logger := slog.Default()
 	usage := &Meter{
 		logger:        logger,
 		control:       control,

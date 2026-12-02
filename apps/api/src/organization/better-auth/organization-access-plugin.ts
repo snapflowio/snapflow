@@ -44,6 +44,7 @@ export function organizationAccess(options: OrganizationOptions) {
 								options,
 								organizationId,
 								permissions: { [pair.resource]: [pair.action] },
+								useMemoryCache: true,
 							},
 							ctx
 						);

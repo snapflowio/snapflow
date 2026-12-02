@@ -24,7 +24,6 @@ import { InfraModule } from './infra/infra.module';
 import { MachineControlModule } from './machine/machine-control.module';
 import { MarketplaceModule } from './marketplace/marketplace.module';
 import { MarketplaceBrowseModule } from './marketplace/marketplace-browse.module';
-import { NetworkUsageModule } from './network-usage/network-usage.module';
 import { NetworkingModule } from './networking/networking.module';
 import { EdgeService } from './networking/services/edge/edge.service';
 import { NotificationModule } from './notification/notification.module';
@@ -56,7 +55,6 @@ const FEATURE_MODULES = [
 	CustomDomainModule,
 	DataExportModule,
 	NetworkingModule,
-	NetworkUsageModule,
 	NotificationModule,
 	ObjectStorageModule,
 	OrganizationModule,

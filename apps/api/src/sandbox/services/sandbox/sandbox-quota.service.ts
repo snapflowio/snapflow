@@ -7,13 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import type { OrganizationQuotaDto } from '../../../organization/dto/organization-quota.dto';
+import { organizationSandboxUsage } from '../../../organization/queries/organization-sandbox-usage.query';
+import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationQuotaService } from '../../../organization/services/organization-quota.service';
 import { OrganizationQuotaTierService } from '../../../organization/services/organization-quota-tier.service';
-import { OrganizationUsageService } from '../../../organization/services/usage/organization-usage.service';
 import type { QuotaTierLimitKey } from '../../../organization/types/quota-tier.types';
+import {
+	SANDBOX_QUOTA_RESOURCES,
+	type SandboxQuotaResource,
+	type SandboxResourceAmounts,
+} from '../../../organization/utils/organization-usage.util';
 import { getEffectivePerSandboxLimits } from '../../../organization/utils/sandbox-limits.util';
+import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
 import {
 	PER_SANDBOX_LIMIT_EXCEEDED_MESSAGE,
 	PER_SANDBOX_TIER_LIMIT,
@@ -25,22 +33,12 @@ import {
 import { SandboxClass } from '../../enums/sandbox-class.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxLimitExceededException } from '../../exceptions/sandbox-limit-exceeded.exception';
-import type {
-	PendingQuotaReservation,
-	SandboxQuotaRequest,
-} from '../../types/sandbox-quota.types';
+import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import {
 	type PerSandboxLimits,
 	type PerSandboxRequest,
 	perSandboxViolation,
 } from '../../utils/per-sandbox-limit.util';
-
-const NO_PENDING_RESERVATION: PendingQuotaReservation = {
-	pendingCpuIncremented: false,
-	pendingMemoryIncremented: false,
-	pendingDiskIncremented: false,
-	pendingGpuIncremented: false,
-};
 
 const NON_EPHEMERAL_SANDBOXES_FORBIDDEN = 0;
 
@@ -74,24 +72,28 @@ function assertNonEphemeralDiskLimit(
 
 @Injectable()
 export class SandboxQuotaService {
-	private readonly logger = new Logger(SandboxQuotaService.name);
-
 	constructor(
+		private readonly organizations: OrganizationService,
 		private readonly quotas: OrganizationQuotaService,
-		private readonly organizationUsageService: OrganizationUsageService,
 		private readonly quotaTiers: OrganizationQuotaTierService
 	) {}
 
 	async validateOrganizationQuotas(
+		manager: EntityManager,
 		request: SandboxQuotaRequest
-	): Promise<PendingQuotaReservation> {
+	): Promise<void> {
+		await lockOrganizationAdmission(
+			manager,
+			this.organizations,
+			request.organizationLimits.organizationId
+		);
 		if (request.ownMachinesOnly) {
 			await this.assertRequestPerSandboxLimits(request, request.quota);
-			return NO_PENDING_RESERVATION;
+			return;
 		}
 		const quota = await this.resolveQuota(request);
 		await this.assertRequestPerSandboxLimits(request, quota);
-		return this.reservePending(request, quota);
+		await this.assertTotalQuota(manager, request, quota);
 	}
 
 	async assertPerSandboxLimits(check: PerSandboxLimitCheck): Promise<void> {
@@ -115,37 +117,6 @@ export class SandboxQuotaService {
 				disk,
 				check.limits.maxDiskPerNonEphemeralSandbox
 			);
-		}
-	}
-
-	async rollbackPendingUsage(
-		organizationId: string,
-		sandboxClass: SandboxClass,
-		pendingCpuIncrement?: number,
-		pendingMemoryIncrement?: number,
-		pendingDiskIncrement?: number,
-		pendingGpuIncrement?: number
-	): Promise<void> {
-		if (
-			!pendingCpuIncrement &&
-			!pendingMemoryIncrement &&
-			!pendingDiskIncrement &&
-			!pendingGpuIncrement
-		) {
-			return;
-		}
-
-		try {
-			await this.organizationUsageService.decrementPendingSandboxUsage(
-				organizationId,
-				sandboxClass,
-				pendingCpuIncrement,
-				pendingMemoryIncrement,
-				pendingDiskIncrement,
-				pendingGpuIncrement
-			);
-		} catch (error) {
-			this.logger.error(`Error rolling back pending sandbox usage: ${error}`);
 		}
 	}
 
@@ -191,38 +162,22 @@ export class SandboxQuotaService {
 		return quota;
 	}
 
-	private async reservePending(
+	private async assertTotalQuota(
+		manager: EntityManager,
 		request: SandboxQuotaRequest,
 		quota: OrganizationQuotaDto
-	): Promise<PendingQuotaReservation> {
+	): Promise<void> {
 		const { organizationId } = request.organizationLimits;
-		const limits = {
+		const limits: SandboxResourceAmounts = {
 			cpu: quota.totalCpuQuota ?? 0,
 			memory: quota.totalMemoryQuota,
 			disk: quota.totalDiskQuota,
 			gpu: quota.totalGpuQuota,
 		};
-		if (request.usage.gpu > 0 && limits.gpu === 0) {
-			throw SandboxLimitExceededException.quota(
-				QUOTA_EXCEEDED_MESSAGE.gpu(
-					limits.gpu,
-					await this.tierHint(
-						organizationId,
-						request.sandboxClass,
-						TOTAL_QUOTA_TIER_LIMIT.gpu
-					)
-				)
-			);
-		}
-		const reservation =
-			await this.organizationUsageService.reservePendingSandboxUsage(
-				organizationId,
-				request.sandboxClass,
-				request.usage,
-				limits,
-				request.excludeSandboxId
-			);
-		const exceeded = reservation.exceededResource;
+		const exceeded =
+			request.usage.gpu > 0 && limits.gpu === 0
+				? 'gpu'
+				: await this.exceededResource(manager, request, limits);
 		if (exceeded) {
 			throw SandboxLimitExceededException.quota(
 				QUOTA_EXCEEDED_MESSAGE[exceeded](
@@ -235,11 +190,23 @@ export class SandboxQuotaService {
 				)
 			);
 		}
-		return {
-			pendingCpuIncremented: reservation.cpuIncremented,
-			pendingMemoryIncremented: reservation.memoryIncremented,
-			pendingDiskIncremented: reservation.diskIncremented,
-			pendingGpuIncremented: reservation.gpuIncremented,
-		};
+	}
+
+	private async exceededResource(
+		manager: EntityManager,
+		request: SandboxQuotaRequest,
+		limits: SandboxResourceAmounts
+	): Promise<SandboxQuotaResource | undefined> {
+		const used = await organizationSandboxUsage(
+			manager,
+			{
+				organizationId: request.organizationLimits.organizationId,
+				sandboxClass: request.sandboxClass,
+			},
+			request.excludeSandboxId ?? null
+		);
+		return SANDBOX_QUOTA_RESOURCES.find(
+			(resource) => used[resource] + request.usage[resource] > limits[resource]
+		);
 	}
 }

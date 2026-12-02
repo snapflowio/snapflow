@@ -7,15 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { type FilterQuery, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { apiError } from '../../common/utils/error/api-error.util';
-import { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
-import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
-import { SandboxNotFoundException } from '../../sandbox/exceptions/sandbox-not-found.exception';
-import { Snapshot } from '../../snapshot/entities/snapshot.entity';
+import { Injectable } from '@nestjs/common';
 import { Machine } from '../entities/machine.entity';
 import { MachineState } from '../enums/machine-state.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
@@ -28,15 +22,14 @@ export class MachineService {
 		afterId: string | null,
 		limit: number
 	): Promise<Machine[]> {
-		return this.entityManager.find(
-			Machine,
-			{
-				draining: true,
-				state: { $ne: MachineState.DECOMMISSIONED },
-				...(afterId ? { id: { $gt: afterId } } : {}),
-			},
-			{ orderBy: { id: QueryOrder.ASC }, limit }
-		);
+		return this.findActivePage({ draining: true }, afterId, limit);
+	}
+
+	async findWithdrawnPage(
+		afterId: string | null,
+		limit: number
+	): Promise<Machine[]> {
+		return this.findActivePage({ withdrawnAt: { $ne: null } }, afterId, limit);
 	}
 
 	async findReadyIdsPage(
@@ -74,38 +67,21 @@ export class MachineService {
 		return this.entityManager.find(Machine, { id: { $in: machineIds } });
 	}
 
-	async findBySandboxId(sandboxId: string): Promise<Machine | null> {
-		const sandbox = await this.entityManager.findOne(
-			Sandbox,
-			{ id: sandboxId, state: { $ne: SandboxState.DESTROYED } },
-			{ fields: ['machineId'] }
+	private async findActivePage(
+		filter: FilterQuery<Machine>,
+		afterId: string | null,
+		limit: number
+	): Promise<Machine[]> {
+		return this.entityManager.find(
+			Machine,
+			{
+				$and: [
+					filter,
+					{ state: { $ne: MachineState.DECOMMISSIONED } },
+					afterId ? { id: { $gt: afterId } } : {},
+				],
+			},
+			{ orderBy: { id: QueryOrder.ASC }, limit }
 		);
-		if (!sandbox) {
-			throw new SandboxNotFoundException(sandboxId);
-		}
-		if (!sandbox.machineId) {
-			throw new NotFoundException(
-				apiError(
-					SandboxErrorCode.NOT_PLACED,
-					`Sandbox ${sandboxId} is not placed on a machine. Start the sandbox, then try again.`
-				)
-			);
-		}
-
-		return this.findOne(sandbox.machineId);
-	}
-
-	async getInitialMachineBySnapshotId(snapshotId: string): Promise<Machine> {
-		const snapshot = await this.entityManager.findOne(Snapshot, {
-			id: snapshotId,
-		});
-		if (!snapshot) {
-			throw new MachineNotFoundException();
-		}
-		if (!snapshot.initialMachineId) {
-			throw new MachineNotFoundException();
-		}
-
-		return await this.findOneOrFail(snapshot.initialMachineId);
 	}
 }

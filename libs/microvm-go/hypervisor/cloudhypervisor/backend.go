@@ -57,7 +57,7 @@ func (Backend) Restore(ctx context.Context, cfg hypervisor.VM, snapshotPath stri
 		return hypervisor.Process{}, fmt.Errorf("prepare Cloud Hypervisor restore: %w", err)
 	}
 	return hypervisor.LaunchVMM(ctx, cfg, hypervisor.LaunchSpec{Name: vmmName, Arguments: vmmArguments(cfg), ReadOnly: []string{snapshotPath}, Sysfs: true, Initialize: func() error {
-		return newClient(cfg.SocketPath).Restore(ctx, snapshotPath)
+		return newClient(cfg.SocketPath).Restore(ctx, snapshotPath, cfg.MemoryBytes)
 	}})
 }
 
@@ -77,7 +77,7 @@ func (Backend) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest)
 	if request.Kind != hypervisor.SnapshotFull {
 		return fmt.Errorf("%w: %s", hypervisor.ErrSnapshotKindUnsupported, request.Kind)
 	}
-	return newClient(request.SocketPath).Snapshot(ctx, request.Destination)
+	return newClient(request.SocketPath).Snapshot(ctx, request)
 }
 
 func (Backend) Shutdown(ctx context.Context, socketPath string) error {

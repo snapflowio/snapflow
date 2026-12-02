@@ -37,7 +37,7 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         address customer = voucher.customer;
         address host = voucher.host;
         uint256 amount = _payable(channelId, voucher, maxAmount, signerRoom, signer);
-        if (signer != customer && host != address(this)) amount = _takeClaimRoom(host, amount);
+        if (host != address(this)) amount = _takeClaimRoom(customer, host, amount);
         paid = SafeCast.toUint128(amount);
 
         uint128 claimedBefore = _claimed[channelId];
@@ -78,7 +78,7 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         _verifyHostWithdrawal(withdrawal, hostSignature);
         totalPaid = _claimBatch(items);
         // slither-disable-next-line reentrancy-benign
-        _withdrawHost(withdrawal.host, withdrawal.relayFee);
+        _withdrawHost(withdrawal.host, withdrawal.relayFee, false);
     }
 
     function claimedOf(bytes32 channelId) external view returns (uint128) {

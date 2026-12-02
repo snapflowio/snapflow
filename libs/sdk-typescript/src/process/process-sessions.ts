@@ -31,12 +31,10 @@ import {
 	sendInput,
 	sessionExecuteCommand,
 } from '@snapflow/toolbox-api-client';
+import { withToolboxWebSocket } from '../edge-toolbox-session.js';
+import type { AbortOptions } from '../utils/async.js';
 import { requestSignal } from '../utils/http.js';
 import { stdDemuxStream } from '../utils/stream.js';
-import {
-	createSandboxWebSocket,
-	createSandboxWebSocketUrl,
-} from '../utils/websocket.js';
 import { PtySessions } from './pty-sessions.js';
 
 const ENTRYPOINT_LOGS_FOLLOW_PATH =
@@ -88,13 +86,14 @@ export abstract class ProcessSessions extends PtySessions {
 	public async executeSessionCommand(
 		sessionId: string,
 		req: SessionExecuteRequest,
-		timeout?: number
+		timeout?: number,
+		options: AbortOptions = {}
 	): Promise<SessionExecuteResponse> {
 		const response = await sessionExecuteCommand({
 			client: await this.toolbox.client(),
 			path: { sessionId },
 			body: req,
-			signal: requestSignal(timeout),
+			signal: requestSignal(timeout, options.signal),
 		});
 
 		return {
@@ -112,14 +111,16 @@ export abstract class ProcessSessions extends PtySessions {
 		sessionId: string,
 		commandId: string,
 		onStdout: (chunk: string) => void,
-		onStderr: (chunk: string) => void
+		onStderr: (chunk: string) => void,
+		options?: AbortOptions
 	): Promise<void>;
 
 	public async getSessionCommandLogs(
 		sessionId: string,
 		commandId: string,
 		onStdout?: (chunk: string) => void,
-		onStderr?: (chunk: string) => void
+		onStderr?: (chunk: string) => void,
+		options: AbortOptions = {}
 		// biome-ignore lint/suspicious/noConfusingVoidType: must stay compatible with the Promise<void> overload
 	): Promise<SessionCommandLogsResponse | void> {
 		if (!onStdout && !onStderr) {
@@ -133,19 +134,22 @@ export abstract class ProcessSessions extends PtySessions {
 		await this.followLogs(
 			sessionCommandLogsFollowPath(sessionId, commandId),
 			onStdout,
-			onStderr
+			onStderr,
+			options.signal
 		);
 	}
 
 	public async getEntrypointLogs(): Promise<SessionCommandLogsResponse>;
 	public async getEntrypointLogs(
 		onStdout: (chunk: string) => void,
-		onStderr: (chunk: string) => void
+		onStderr: (chunk: string) => void,
+		options?: AbortOptions
 	): Promise<void>;
 
 	public async getEntrypointLogs(
 		onStdout?: (chunk: string) => void,
-		onStderr?: (chunk: string) => void
+		onStderr?: (chunk: string) => void,
+		options: AbortOptions = {}
 		// biome-ignore lint/suspicious/noConfusingVoidType: must stay compatible with the Promise<void> overload
 	): Promise<SessionCommandLogsResponse | void> {
 		if (!onStdout && !onStderr) {
@@ -155,7 +159,12 @@ export abstract class ProcessSessions extends PtySessions {
 			return response.data;
 		}
 
-		await this.followLogs(ENTRYPOINT_LOGS_FOLLOW_PATH, onStdout, onStderr);
+		await this.followLogs(
+			ENTRYPOINT_LOGS_FOLLOW_PATH,
+			onStdout,
+			onStderr,
+			options.signal
+		);
 	}
 
 	public async sendSessionCommandInput(
@@ -186,16 +195,20 @@ export abstract class ProcessSessions extends PtySessions {
 
 	private async followLogs(
 		path: string,
-		onStdout?: (chunk: string) => void,
-		onStderr?: (chunk: string) => void
+		onStdout: ((chunk: string) => void) | undefined,
+		onStderr: ((chunk: string) => void) | undefined,
+		signal: AbortSignal | undefined
 	): Promise<void> {
-		const connection = await this.toolbox.connect();
-		const url = createSandboxWebSocketUrl(connection.baseUrl, path);
-		const ws = createSandboxWebSocket(url, connection.headers);
-		await stdDemuxStream(
-			ws,
-			onStdout ?? discardOutput,
-			onStderr ?? discardOutput
+		await withToolboxWebSocket(
+			this.toolbox,
+			path,
+			(ws) =>
+				stdDemuxStream(
+					ws,
+					onStdout ?? discardOutput,
+					onStderr ?? discardOutput
+				),
+			signal
 		);
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path"
 	"time"
@@ -23,7 +24,6 @@ import (
 
 type Installer struct {
 	profile config.Profile
-	systemd systemd.Manager
 }
 
 type Status struct {
@@ -32,11 +32,8 @@ type Status struct {
 	Service systemd.UnitState
 }
 
-func NewInstaller(profile config.Profile, manager systemd.Manager) (*Installer, error) {
-	if manager == nil {
-		return nil, errors.New("the edge installer needs systemd")
-	}
-	return &Installer{profile: profile, systemd: manager}, nil
+func NewInstaller(profile config.Profile) *Installer {
+	return &Installer{profile: profile}
 }
 
 func (installer *Installer) Install(ctx context.Context, settings Settings) error {
@@ -61,16 +58,16 @@ func (installer *Installer) Install(ctx context.Context, settings Settings) erro
 	if err := writeSystemFiles(settings); err != nil {
 		return err
 	}
-	if err := installer.systemd.Reload(ctx); err != nil {
+	if err := systemd.Reload(ctx); err != nil {
 		return fmt.Errorf("reload systemd: %w", err)
 	}
-	if err := installer.systemd.Enable(ctx, ServiceUnit, UpdateTimerUnit); err != nil {
+	if err := systemd.Enable(ctx, ServiceUnit, UpdateTimerUnit); err != nil {
 		return fmt.Errorf("enable the edge units: %w", err)
 	}
 	if err := installer.restart(ctx); err != nil {
 		return err
 	}
-	if err := installer.systemd.Start(ctx, UpdateTimerUnit); err != nil {
+	if err := systemd.Start(ctx, UpdateTimerUnit); err != nil {
 		return fmt.Errorf("start the edge update timer: %w", err)
 	}
 	if !waitHealthy(ctx) {
@@ -99,6 +96,10 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 	if updates.CompareVersions(selected.Version, active.Version) <= 0 {
 		return false, nil
 	}
+	if current.Rejected != nil && current.Rejected.Digest == selected.SHA256 {
+		slog.InfoContext(ctx, "Skipping an edge release that failed its health check", "version", selected.Version)
+		return false, nil
+	}
 	record, err := stage(ctx, client, active.Channel, selected)
 	if err != nil {
 		return false, err
@@ -107,10 +108,16 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if err := installer.restart(ctx); err != nil || !waitHealthy(ctx) {
+		rolledBack := installedRelease{Active: active, Previous: current.Previous, Rejected: current.Rejected}
+		if ctx.Err() == nil {
+			rolledBack.Rejected = &record
+		}
 		return false, errors.Join(
 			fmt.Errorf("edge %s did not come up healthy; rolled back to %s", selected.Version, active.Version),
 			err,
-			installer.rollback(ctx, active.Digest),
+			ctx.Err(),
+			installer.rollback(context.WithoutCancel(ctx), active.Digest),
+			writeState(rolledBack),
 		)
 	}
 	if err := writeState(installedRelease{Active: record, Previous: &active}); err != nil {
@@ -124,7 +131,7 @@ func (installer *Installer) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	service, err := installer.systemd.State(ctx, ServiceUnit)
+	service, err := systemd.State(ctx, ServiceUnit)
 	if err != nil {
 		return Status{}, fmt.Errorf("read the edge service state: %w", err)
 	}
@@ -141,10 +148,10 @@ func (installer *Installer) client() (*updates.Client, error) {
 }
 
 func (installer *Installer) restart(ctx context.Context) error {
-	if err := installer.systemd.Stop(ctx, ServiceUnit); err != nil {
+	if err := systemd.Stop(ctx, ServiceUnit); err != nil {
 		return fmt.Errorf("stop the edge: %w", err)
 	}
-	if err := installer.systemd.Start(ctx, ServiceUnit); err != nil {
+	if err := systemd.Start(ctx, ServiceUnit); err != nil {
 		return fmt.Errorf("start the edge: %w", err)
 	}
 	return nil
@@ -159,7 +166,7 @@ func (installer *Installer) rollback(ctx context.Context, identity string) error
 
 func waitHealthy(ctx context.Context) bool {
 	deadline := time.Now().Add(healthTimeout)
-	for time.Now().Before(deadline) {
+	for time.Now().Before(deadline) && serviceRunning(ctx) {
 		if healthy(ctx, healthAddress, healthPollInterval) {
 			return true
 		}
@@ -170,6 +177,15 @@ func waitHealthy(ctx context.Context) bool {
 		}
 	}
 	return false
+}
+
+func serviceRunning(ctx context.Context) bool {
+	state, err := systemd.State(ctx, ServiceUnit)
+	if err != nil {
+		slog.WarnContext(ctx, "Could not read the edge service state while waiting for it to come up", "error", err)
+		return true
+	}
+	return state.Active()
 }
 
 func writeSystemFiles(settings Settings) error {

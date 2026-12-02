@@ -84,7 +84,7 @@ export class MachineEnrollmentKeyDto {
 
 	@ApiProperty({
 		description:
-			'False once a single-use key enrolled its machine or the key was disabled',
+			'False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines',
 	})
 	enabled: boolean;
 
@@ -111,16 +111,24 @@ export class MachineEnrollmentKeyDto {
 	})
 	machineCount: number;
 
-	static from(key: ApiKey, machineCount: number): MachineEnrollmentKeyDto {
+	static from(
+		key: ApiKey,
+		machineCount: number,
+		authorizedCreators: ReadonlySet<string>
+	): MachineEnrollmentKeyDto {
+		const createdByUserId = apiKeyCreator(key.metadata);
 		return {
 			id: key.id,
 			name: key.name,
 			start: key.start,
 			singleUse: apiKeySingleUse(key.metadata),
-			enabled: key.enabled !== false,
+			enabled:
+				key.enabled !== false &&
+				createdByUserId !== null &&
+				authorizedCreators.has(createdByUserId),
 			expiresAt: key.expiresAt,
 			lastUsedAt: key.lastRequest,
-			createdByUserId: apiKeyCreator(key.metadata),
+			createdByUserId,
 			createdAt: key.createdAt,
 			machineCount,
 		};
@@ -138,7 +146,7 @@ export class CreatedMachineEnrollmentKeyDto extends MachineEnrollmentKeyDto {
 		description:
 			'The command that installs the host agent on a machine and enrolls it with this key',
 		example:
-			'curl -fsSL https://snapflow.io/install.sh | sh -s snapflow_enroll_...',
+			'curl -fsSL https://snapflow.io/install.sh | SNAPFLOW_ENROLLMENT_TOKEN=snapflow_enroll_... sh',
 	})
 	installCommand: string;
 }

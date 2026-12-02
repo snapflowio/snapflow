@@ -33,7 +33,6 @@ func releasePaths() map[FileRole]string {
 		RoleSnapflow:        CommandPath,
 		RoleFirecracker:     "bin/firecracker",
 		RoleCloudHypervisor: "bin/cloud-hypervisor",
-		RoleMkfsErofs:       "bin/mkfs.erofs",
 		RoleKernel:          "boot/kernel",
 		RoleInitrd:          "boot/initrd",
 		RoleNotices:         "licenses/THIRD_PARTY_NOTICES.md",
@@ -44,7 +43,6 @@ type BundleInputs struct {
 	Snapflow        string
 	Firecracker     string
 	CloudHypervisor string
-	MkfsErofs       string
 	Kernel          string
 	Initrd          string
 	Notices         string
@@ -83,7 +81,6 @@ func (inputs BundleInputs) buildInputs(releaseVersion string) []buildInput {
 		{role: RoleSnapflow, source: inputs.Snapflow, version: releaseVersion},
 		{role: RoleFirecracker, source: inputs.Firecracker, version: FirecrackerVersion},
 		{role: RoleCloudHypervisor, source: inputs.CloudHypervisor, version: CloudHypervisorVersion},
-		{role: RoleMkfsErofs, source: inputs.MkfsErofs, version: ErofsUtilsVersion},
 		{role: RoleKernel, source: inputs.Kernel, version: KernelVersion},
 		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ControlProtocolVersion)},
 	}

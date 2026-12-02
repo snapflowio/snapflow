@@ -12,6 +12,8 @@ import (
 	"strings"
 )
 
+const StateDirectory = "/run/snapflow-guest"
+
 func Within(root, path string) bool {
 	relative, err := filepath.Rel(filepath.Clean(root), filepath.Clean(path))
 	return err == nil && relative != "." && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))

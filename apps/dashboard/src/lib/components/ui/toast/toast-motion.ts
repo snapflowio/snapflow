@@ -16,14 +16,8 @@ import type { TransitionConfig } from 'svelte/transition';
 import { MotionToken, motionSeconds } from '#lib/components/ui/motion.ts';
 
 const MS_PER_SECOND = 1000;
-const EXIT_MS = 150;
 
-export const EXIT_DURATION = EXIT_MS / MS_PER_SECOND;
 export const INSTANT = { duration: 0 } as const;
-
-export function stackDuration(): number {
-	return motionSeconds(MotionToken.EMPHASIS);
-}
 
 export function resizeDuration(): number {
 	return motionSeconds(MotionToken.STANDARD);

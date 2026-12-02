@@ -17,15 +17,9 @@ package streamio
 import (
 	"errors"
 	"io"
-	"sync"
 )
 
 const proxyDirections = 2
-
-type ProxyStats struct {
-	LeftToRightBytes uint64
-	RightToLeftBytes uint64
-}
 
 func WriteAll(writer io.Writer, payload []byte) error {
 	for len(payload) > 0 {
@@ -42,70 +36,24 @@ func WriteAll(writer io.Writer, payload []byte) error {
 }
 
 func ProxyBidirectional(left, right io.ReadWriteCloser) error {
-	_, err := ProxyBidirectionalCounted(left, right)
-	return err
-}
-
-func ProxyBidirectionalCounted(
-	left,
-	right io.ReadWriteCloser,
-) (ProxyStats, error) {
-	type copyResult struct {
-		leftToRight bool
-		bytes       int64
-		err         error
+	results := make(chan error, proxyDirections)
+	copyOneWay := func(destination io.WriteCloser, source io.Reader) {
+		_, copyErr := io.Copy(destination, source)
+		results <- errors.Join(copyErr, CloseWrite(destination))
 	}
-	results := make(chan copyResult, proxyDirections)
-	copyOneWay := func(
-		destination io.WriteCloser,
-		source io.Reader,
-		leftToRight bool,
-	) {
-		copied, copyErr := io.Copy(destination, source)
-		if closer, ok := destination.(interface{ CloseWrite() error }); ok {
-			results <- copyResult{
-				leftToRight: leftToRight,
-				bytes:       copied,
-				err:         errors.Join(copyErr, closer.CloseWrite()),
-			}
-			return
-		}
-		results <- copyResult{
-			leftToRight: leftToRight,
-			bytes:       copied,
-			err:         errors.Join(copyErr, destination.Close()),
-		}
-	}
-	var group sync.WaitGroup
-	group.Add(proxyDirections)
-	go func() {
-		defer group.Done()
-		copyOneWay(left, right, false)
-	}()
-	go func() {
-		defer group.Done()
-		copyOneWay(right, left, true)
-	}()
+	go copyOneWay(left, right)
+	go copyOneWay(right, left)
 	first := <-results
 	var forcedCloseErr error
-	if first.err != nil {
+	if first != nil {
 		forcedCloseErr = errors.Join(left.Close(), right.Close())
 	}
-	group.Wait()
-	close(results)
-	var stats ProxyStats
-	result := forcedCloseErr
-	accumulate := func(copied copyResult) {
-		if copied.leftToRight {
-			stats.LeftToRightBytes += uint64(copied.bytes)
-		} else {
-			stats.RightToLeftBytes += uint64(copied.bytes)
-		}
-		result = errors.Join(result, copied.err)
+	return errors.Join(forcedCloseErr, first, <-results)
+}
+
+func CloseWrite(destination io.Closer) error {
+	if closer, ok := destination.(interface{ CloseWrite() error }); ok {
+		return closer.CloseWrite()
 	}
-	accumulate(first)
-	for copied := range results {
-		accumulate(copied)
-	}
-	return stats, result
+	return destination.Close()
 }

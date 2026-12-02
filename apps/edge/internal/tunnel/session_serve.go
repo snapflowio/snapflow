@@ -62,7 +62,6 @@ func (registry *Registry) serve(
 	if registry.draining.Load() {
 		return errEdgeDrainingDuringConnect
 	}
-	releaseHandshake(session)
 	if hello.PrincipalKind() == protocol.PrincipalOrigin {
 		return registry.serveOrigin(ctx, session, controlStream, hello)
 	}

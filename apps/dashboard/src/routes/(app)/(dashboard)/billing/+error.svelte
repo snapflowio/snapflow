@@ -14,17 +14,6 @@ import { refreshAll } from '$app/navigation';
 import { page } from '$app/state';
 
 const TITLE = "Billing couldn't load";
-
-let retrying = $state(false);
-
-async function retry(): Promise<void> {
-	retrying = true;
-	try {
-		await refreshAll();
-	} finally {
-		retrying = false;
-	}
-}
 </script>
 
 <svelte:head>
@@ -33,9 +22,8 @@ async function retry(): Promise<void> {
 
 <SectionError
 	title={TITLE}
-	details={page.error?.message}
+	details={page.error?.details}
 	backHref={resolvePath(Path.BILLING)}
 	backLabel="Back to billing"
-	{retrying}
-	onRetry={() => void retry()}
+	onRetry={refreshAll}
 />

@@ -18,6 +18,7 @@ import {
 	type EscrowAccount,
 	type EscrowDomain,
 	escrowDomain,
+	type HostEarnings,
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	MIN_AUTO_TOP_UP_INTERVAL,
@@ -133,10 +134,10 @@ function assertValidLimits(limits: SignerLimitRaise): void {
 	assertPositive(limits.spendCap, 'spendCap');
 }
 
-function assertRelayFee(relayFee: bigint, amount: bigint): void {
+function assertRelayFee(relayFee: bigint, amount: bigint, name: string): void {
 	if (relayFee < 0n || relayFee > MAX_RELAY_FEE || relayFee >= amount) {
 		throw new SnapflowValidationError(
-			`relayFee must be between 0 and ${MAX_RELAY_FEE} and below the amount`
+			`${name} must be between 0 and ${MAX_RELAY_FEE} and below the amount`
 		);
 	}
 }
@@ -156,15 +157,7 @@ function escrowAutoTopUpLimits(limits: AutoTopUpLimits): EscrowAutoTopUpLimits {
 			: autoTopUpInterval(limits.timesPerDay);
 	assertPositive(amount, 'amount');
 	assertPositive(threshold, 'threshold');
-	if (
-		maxRelayFee < 0n ||
-		maxRelayFee > MAX_RELAY_FEE ||
-		maxRelayFee >= amount
-	) {
-		throw new SnapflowValidationError(
-			`maxRelayFee must be between 0 and ${MAX_RELAY_FEE} and below the amount`
-		);
-	}
+	assertRelayFee(maxRelayFee, amount, 'maxRelayFee');
 	if (
 		!Number.isSafeInteger(minInterval) ||
 		minInterval < MIN_AUTO_TOP_UP_INTERVAL
@@ -261,7 +254,7 @@ export class Escrow {
 	): Promise<SignedDepositAuthorization> {
 		assertPositive(amount, 'amount');
 		const relayFee = options.relayFee ?? NO_RELAY_FEE;
-		assertRelayFee(relayFee, amount);
+		assertRelayFee(relayFee, amount, 'relayFee');
 		const lifetimeSeconds =
 			options.lifetimeSeconds ?? DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS;
 		assertPositive(lifetimeSeconds, 'lifetimeSeconds');
@@ -480,6 +473,16 @@ export class Escrow {
 			this.publicClient.readContract({
 				...this.contract,
 				functionName: 'payoutOf',
+				args: [host],
+			})
+		);
+	}
+
+	public readHostEarnings(host: Address): Promise<HostEarnings> {
+		return readChain(() =>
+			this.publicClient.readContract({
+				...this.contract,
+				functionName: 'hostEarningsOf',
 				args: [host],
 			})
 		);

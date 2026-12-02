@@ -9,7 +9,6 @@ package meter
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -25,81 +24,44 @@ import (
 )
 
 const (
-	defaultReportInterval  = 30 * time.Second
-	maximumParallelSamples = 8
-	componentName          = "usage_reporter"
+	reportInterval    = 30 * time.Second
+	sampleParallelism = 8
+	componentName     = "usage_reporter"
 )
 
-type Config struct {
-	Interval    time.Duration
-	Parallelism int
-}
-
-type Dependencies struct {
-	Client   *control.Client
-	Runtime  sandboxruntime.UsageSampler
-	Identity *state.Identity
-	Store    ReadingStore
-}
-
 type Reporter struct {
-	log         *slog.Logger
-	runtime     sandboxruntime.UsageSampler
-	identity    *state.Identity
-	client      usageAPI
-	store       ReadingStore
-	interval    time.Duration
-	parallelism int
-	pending     chan struct{}
-	mu          sync.Mutex
-	queued      map[string]uint32
+	log      *slog.Logger
+	runtime  sandboxruntime.UsageSampler
+	identity *state.Identity
+	client   *control.Client
+	store    ReadingStore
+	pending  chan struct{}
+	mu       sync.Mutex
+	queued   map[string]uint32
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Reporter, error) {
-	if deps.Client == nil {
-		return nil, errors.New("usage reporter control-plane client is required")
-	}
-	return newReporter(cfg, deps.Runtime, deps.Identity, deps.Store, &generatedUsageAPI{client: deps.Client}, opts...)
-}
-
-func newReporter(
-	cfg Config,
+func New(
+	client *control.Client,
 	runtime sandboxruntime.UsageSampler,
 	identity *state.Identity,
 	store ReadingStore,
-	client usageAPI,
-	opts ...Option,
 ) (*Reporter, error) {
-	if runtime == nil || identity == nil || store == nil || client == nil {
-		return nil, errors.New("usage reporter runtime, identity, store, and client are required")
-	}
 	if err := identity.Validate(); err != nil {
 		return nil, fmt.Errorf("validate usage signing identity: %w", err)
 	}
-	interval := cfg.Interval
-	if interval <= 0 {
-		interval = defaultReportInterval
-	}
-	parallelism := cfg.Parallelism
-	if parallelism <= 0 {
-		parallelism = maximumParallelSamples
-	}
-	configured := newOptions(opts)
 	return &Reporter{
-		log:         configured.logger.With(slog.String("component", componentName)),
-		runtime:     runtime,
-		identity:    identity,
-		client:      client,
-		store:       store,
-		interval:    interval,
-		parallelism: parallelism,
-		pending:     make(chan struct{}, 1),
-		queued:      make(map[string]uint32),
+		log:      slog.Default().With(slog.String("component", componentName)),
+		runtime:  runtime,
+		identity: identity,
+		client:   client,
+		store:    store,
+		pending:  make(chan struct{}, 1),
+		queued:   make(map[string]uint32),
 	}, nil
 }
 
 func (reporter *Reporter) Run(ctx context.Context) error {
-	ticker := time.NewTicker(reporter.interval)
+	ticker := time.NewTicker(reportInterval)
 	defer ticker.Stop()
 	failures := reconnect.DefaultBackoff()
 	retry := time.NewTimer(0)
@@ -171,7 +133,7 @@ func (reporter *Reporter) signal() {
 }
 
 func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
-	placements, err := reporter.client.ListPlacements(ctx)
+	placements, err := listPlacements(ctx, reporter.client)
 	if err != nil {
 		if ctx.Err() == nil {
 			reporter.log.WarnContext(ctx, "Failed to list placements for usage reporting", "error", err)
@@ -179,7 +141,7 @@ func (reporter *Reporter) report(ctx context.Context, sample bool) bool {
 		return false
 	}
 	if sample {
-		forEachParallel(ctx, reporter.parallelism, placements, func(placement apiclient.MachineReportablePlacementDto) {
+		forEachParallel(ctx, sampleParallelism, placements, func(placement apiclient.MachineReportablePlacementDto) {
 			if err := reporter.readPlacement(ctx, placement); err != nil && ctx.Err() == nil {
 				reporter.log.WarnContext(
 					ctx,

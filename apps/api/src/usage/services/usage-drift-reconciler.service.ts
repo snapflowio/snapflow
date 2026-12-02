@@ -14,8 +14,6 @@ import {
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import {
@@ -31,18 +29,15 @@ interface DriftedSandboxRow {
 }
 
 @Injectable()
-export class UsageDriftReconcilerService extends TrackedJobs {
-	protected readonly logger = new Logger(UsageDriftReconcilerService.name);
+export class UsageDriftReconcilerService {
+	private readonly logger = new Logger(UsageDriftReconcilerService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly locks: UsageLockService,
 		private readonly periods: UsagePeriodService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async reconcileUsageLifecycle(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
 			for (

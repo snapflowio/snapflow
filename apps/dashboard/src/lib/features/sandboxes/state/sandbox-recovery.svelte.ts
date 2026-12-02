@@ -9,6 +9,7 @@
 
 import { revalidateLogic } from '@tanstack/svelte-form';
 import { createMutation } from '@tanstack/svelte-query';
+import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import {
 	forkSandboxMutationOptions,
 	sandboxBackupMutationOptions,
@@ -42,13 +43,17 @@ export class SandboxRecovery {
 	readonly #sandboxesHref = resolve(Path.SANDBOXES);
 	readonly #detail = getSandboxDetail();
 
+	readonly #forkSubmission = new IdempotentSubmission();
+	readonly #snapshotSubmission = new IdempotentSubmission();
+	readonly #backupSubmission = new IdempotentSubmission();
+
 	readonly sandbox = $derived(this.#detail.sandbox);
 
 	readonly #fork = createMutation(() =>
-		forkSandboxMutationOptions(this.sandbox.id)
+		forkSandboxMutationOptions(this.sandbox.id, this.#forkSubmission)
 	);
 	readonly #snapshot = createMutation(() =>
-		sandboxSnapshotMutationOptions(this.sandbox.id)
+		sandboxSnapshotMutationOptions(this.sandbox.id, this.#snapshotSubmission)
 	);
 	readonly forkTree = new ForkTree(() => this.#detail.sandbox.id);
 	readonly recursiveDelete = new RecursiveSandboxDelete(() => ({
@@ -56,7 +61,7 @@ export class SandboxRecovery {
 		sandbox: this.#detail.sandbox,
 	}));
 	readonly backupMutation = createMutation(() =>
-		sandboxBackupMutationOptions(this.sandbox.id)
+		sandboxBackupMutationOptions(this.sandbox.id, this.#backupSubmission)
 	);
 	readonly form = createAppForm(() => ({
 		defaultValues: { action: DEFAULT_RECOVERY_ACTION, name: '' },

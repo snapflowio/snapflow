@@ -24,10 +24,6 @@ function compareOrganizations(
 	if (left.personal !== right.personal) return left.personal ? -1 : 1;
 	return left.name.localeCompare(right.name);
 }
-
-function matchesFilter(organization: AuthOrganization, filter: string) {
-	return organization.name.toLowerCase().includes(filter);
-}
 </script>
 
 <script lang="ts">
@@ -40,7 +36,9 @@ import DropdownMenuContent from '#lib/components/ui/dropdown-menu/dropdown-menu-
 import DropdownMenuItem from '#lib/components/ui/dropdown-menu/dropdown-menu-item.svelte';
 import DropdownMenuRadioGroup from '#lib/components/ui/dropdown-menu/dropdown-menu-radio-group.svelte';
 import DropdownMenuRadioItem from '#lib/components/ui/dropdown-menu/dropdown-menu-radio-item.svelte';
-import DropdownMenuSearchInput from '#lib/components/ui/dropdown-menu/dropdown-menu-search-input.svelte';
+import DropdownMenuSearchInput, {
+	SEARCH_RESULT_PROPS,
+} from '#lib/components/ui/dropdown-menu/dropdown-menu-search-input.svelte';
 import DropdownMenuSeparator from '#lib/components/ui/dropdown-menu/dropdown-menu-separator.svelte';
 import { MENU_LABEL_CLASS } from '#lib/components/ui/dropdown-menu/dropdown-menu-styles.ts';
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
@@ -53,6 +51,7 @@ import {
 import { DASHBOARD_ITEM_ICONS } from '#lib/features/dashboard/state/dashboard-navigation.svelte.ts';
 import { getSidebar } from '#lib/features/dashboard/state/sidebar.svelte.ts';
 import { Path, resolvePath } from '#lib/routing/paths.ts';
+import { matchesSearch } from '#lib/utils/text.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import SidebarAvatar from './sidebar-avatar.svelte';
@@ -73,13 +72,10 @@ const organizations = $derived(
 	auth.organizations.toSorted(compareOrganizations)
 );
 const searchable = $derived(organizations.length > ORG_SEARCH_THRESHOLD);
-const normalizedFilter = $derived(filter.trim().toLowerCase());
 const shownOrganizations = $derived(
-	normalizedFilter
-		? organizations.filter((organization) =>
-				matchesFilter(organization, normalizedFilter)
-			)
-		: organizations
+	organizations.filter((organization) =>
+		matchesSearch(filter, [organization.name])
+	)
 );
 const active = $derived(auth.activeOrganization);
 const activeName = $derived(active?.name ?? SWITCH_ORGANIZATION_LABEL);
@@ -109,7 +105,10 @@ function selectOrganization(organizationId: string): void {
 function openCreate(): void {
 	createModal ??= import(
 		'#lib/features/organizations/components/create-organization-modal.svelte'
-	);
+	).catch((error) => {
+		createModal = null;
+		throw error;
+	});
 	createOpen = true;
 }
 </script>
@@ -144,12 +143,13 @@ function openCreate(): void {
 					size={MENU_ITEM_SIZE}
 					class={SIDEBAR_MENU_ITEM_CLASS}
 					disabled={switchOrganization.isPending}
+					{...SEARCH_RESULT_PROPS}
 				>
 					<SidebarAvatar name={organization.name} />
 					<span class={MENU_LABEL_CLASS}>{organization.name}</span>
 				</DropdownMenuRadioItem>
 			{:else}
-				{#if normalizedFilter}
+				{#if filter.trim()}
 					<p class="px-2 py-1.5 text-(--text-subtle) text-sm">
 						No organizations match "{filter.trim()}"
 					</p>

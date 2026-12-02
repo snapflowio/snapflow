@@ -19,7 +19,8 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/common-go/pkg/atomicfile"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -66,9 +67,9 @@ func (c *Context) start(ctx context.Context) error {
 		cancel()
 		return fmt.Errorf("failed to start Python worker: %w", err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	c.cmd = cmd
 	c.stdin = stdin
-	c.stdout = stdout
 	c.cancel = cancel
 	c.done = make(chan struct{})
 	c.queue = make(chan execJob, jobQueueCapacity)
@@ -82,15 +83,8 @@ func (c *Context) start(ctx context.Context) error {
 }
 
 func ensureWorkerScript() (string, error) {
-	workerPath := filepath.Join(guestspec.StateDirectory, workerScriptName)
-	_, err := os.Stat(workerPath)
-	if err == nil {
-		return workerPath, nil
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("inspect worker script: %w", err)
-	}
-	if err := os.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
+	workerPath := filepath.Join(common.StateDirectory, workerScriptName)
+	if err := atomicfile.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
 		return "", fmt.Errorf("failed to create worker script: %w", err)
 	}
 	return workerPath, nil
@@ -107,7 +101,7 @@ func detectPythonCommand() string {
 }
 
 func (c *Context) monitorProcess(cmd *exec.Cmd, done chan struct{}) {
-	exitCode, err := c.reaper.Reap(cmd)
+	exitCode, err := common.ExitCode(cmd.Wait())
 
 	c.mu.Lock()
 	c.info.Active = false

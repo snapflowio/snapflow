@@ -20,7 +20,6 @@ import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
-import { NETWORK_METER_REVIEW_KINDS } from '../constants/network-meter-audit.constants';
 import {
 	type ListVerificationReviewsQueryDto,
 	type ResolveVerificationReviewDto,
@@ -36,6 +35,7 @@ import {
 	lastVerifiedPassAt,
 	machineChargesSince,
 } from '../queries/verification.query';
+import { insertVerificationReview } from '../queries/verification-review.query';
 
 @Injectable()
 export class VerificationReviewService {
@@ -50,21 +50,12 @@ export class VerificationReviewService {
 		kind: VerificationReviewKind,
 		referenceId: string
 	): Promise<VerificationReview> {
-		const existing = await manager.findOne(VerificationReview, {
+		await insertVerificationReview(manager, machineId, kind, referenceId);
+		return manager.findOneOrFail(VerificationReview, {
 			machineId,
 			kind,
 			referenceId,
 		});
-		if (existing) return existing;
-		const review = manager.create(VerificationReview, {
-			machineId,
-			kind,
-			referenceId,
-			state: VerificationReviewState.OPEN,
-			openedAt: await databaseNow(manager),
-		});
-		manager.persist(review);
-		return review;
 	}
 
 	async list(
@@ -149,7 +140,7 @@ export class VerificationReviewService {
 		manager: EntityManager,
 		review: VerificationReview
 	): Promise<void> {
-		if (NETWORK_METER_REVIEW_KINDS.has(review.kind)) return;
+		if (review.kind === VerificationReviewKind.NETWORK_METER_INFLATED) return;
 		const since = await lastVerifiedPassAt(
 			manager,
 			review.machineId,

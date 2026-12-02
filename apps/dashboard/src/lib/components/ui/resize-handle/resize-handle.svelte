@@ -8,13 +8,11 @@
 -->
 
 <script lang="ts" module>
-const DEFAULT_KEYBOARD_STEP = 8;
-const KEY_DIRECTION: Readonly<Record<string, number>> = {
-	ArrowLeft: -1,
-	ArrowRight: 1,
+const KEYBOARD_STEP = 8;
+const KEY_GROWTH: Readonly<Record<string, number>> = {
+	ArrowLeft: 1,
+	ArrowRight: -1,
 };
-
-export type ResizeHandleEdge = 'left' | 'right';
 </script>
 
 <script lang="ts">
@@ -23,55 +21,38 @@ import { pointerResize } from './pointer-resize.ts';
 
 interface ResizeHandleProps {
 	label: string;
-	edge: ResizeHandleEdge;
 	value: number;
 	min: number;
 	max: number;
-	step?: number;
 	widthAt: (clientX: number) => number;
 	onResize: (width: number) => void;
-	onCommit?: (width: number) => void;
-	resizingClass?: string;
 	class?: string;
 }
 
 let {
 	label,
-	edge,
 	value,
 	min,
 	max,
-	step = DEFAULT_KEYBOARD_STEP,
 	widthAt,
 	onResize,
-	onCommit,
-	resizingClass,
 	class: className,
 }: ResizeHandleProps = $props();
 
 function resizeWithKeyboard(event: KeyboardEvent): void {
-	const direction = KEY_DIRECTION[event.key];
-	if (direction === undefined) return;
+	const growth = KEY_GROWTH[event.key];
+	if (growth === undefined) return;
 	event.preventDefault();
-	const growth = edge === 'right' ? direction : -direction;
-	(onCommit ?? onResize)(value + growth * step);
+	onResize(value + growth * KEYBOARD_STEP);
 }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <!-- biome-ignore lint/a11y/useSemanticElements: a focusable window splitter (WAI-ARIA separator widget with aria-valuenow and keyboard resizing); <hr> is a static thematic break and cannot express that widget -->
 <div
-	{@attach pointerResize({
-		widthAt,
-		onResize,
-		onEnd: (width) => {
-			if (width !== null) onCommit?.(width);
-		},
-		resizingClass,
-	})}
+	{@attach pointerResize({ widthAt, onResize })}
 	class={cn(
-		'absolute inset-y-0 w-2 cursor-ew-resize outline-none focus-visible:bg-(--focus-ring)',
-		edge === 'left' ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2',
+		'absolute inset-y-0 left-0 w-2 -translate-x-1/2 cursor-ew-resize outline-none focus-visible:bg-(--focus-ring)',
 		className
 	)}
 	role="separator"

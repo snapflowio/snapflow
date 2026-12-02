@@ -12,6 +12,7 @@ import {
 	SandboxLifecycle,
 	SandboxRuntimeState,
 } from '@snapflow/machine-proto';
+import { BackupState } from '../../volume/enums/backup-state.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 
@@ -146,6 +147,14 @@ export const RESTING_STATE_BY_DESIRED_STATE: Readonly<
 	[SandboxDesiredState.STOPPED]: SandboxState.STOPPED,
 };
 
+export const PENDING_DESTROYABLE_STATES: ReadonlySet<SandboxState> = new Set([
+	SandboxState.PENDING_BUILD,
+	SandboxState.PENDING_PLACEMENT,
+	SandboxState.STARTED,
+	SandboxState.STOPPED,
+	SandboxState.PAUSED,
+]);
+
 export const ATTACHMENT_RELEASING_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.DESTROYED,
 	SandboxState.ARCHIVED,
@@ -157,13 +166,7 @@ export const ERRORED_SANDBOX_STATES: ReadonlySet<SandboxState> = new Set([
 ]);
 
 export const SYNCHRONIZATION_TERMINAL_STATES: ReadonlySet<SandboxState> =
-	new Set([
-		SandboxState.DESTROYED,
-		SandboxState.BUILD_FAILED,
-		SandboxState.RESIZING,
-		SandboxState.SNAPSHOTTING,
-		SandboxState.FORKING,
-	]);
+	new Set([SandboxState.DESTROYED, SandboxState.BUILD_FAILED]);
 
 export const ERROR_RECOVERY_TARGETS: ReadonlySet<SandboxDesiredState> = new Set(
 	[SandboxDesiredState.ARCHIVED, SandboxDesiredState.DESTROYED]
@@ -178,3 +181,19 @@ export const START_ORIGIN_DESIRED_STATES: ReadonlyMap<
 	[SandboxState.ARCHIVING, SandboxDesiredState.ARCHIVED],
 	[SandboxState.PAUSED, SandboxDesiredState.PAUSED],
 ]);
+
+export const ARCHIVABLE_STATES: readonly SandboxState[] = [
+	SandboxState.ARCHIVING,
+	SandboxState.STOPPED,
+	SandboxState.ERROR,
+];
+
+export const ARCHIVE_ACTIONABLE_BACKUP_STATES: readonly BackupState[] = [
+	BackupState.COMPLETED,
+	BackupState.ERROR,
+];
+
+export const ARCHIVE_STRANDABLE_BACKUP_STATES: readonly BackupState[] = [
+	BackupState.PENDING,
+	BackupState.NONE,
+];

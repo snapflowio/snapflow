@@ -8,5 +8,6 @@
  */
 
 export interface RedisLease {
+	readonly signal: AbortSignal;
 	release(): Promise<void>;
 }

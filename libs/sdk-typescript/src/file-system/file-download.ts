@@ -35,6 +35,8 @@ import {
 import { requestSignal } from '../utils/http.js';
 import { nodeBuiltin } from '../utils/import.js';
 import { RUNTIME, Runtime } from '../utils/runtime.js';
+import { tapWebStream } from '../utils/stream-tap.js';
+import { fileTransferStallGuard, stalledOr } from '../utils/timeout.js';
 
 const MISSING_FILE_DATA_ERROR = 'No data received for this file';
 
@@ -91,38 +93,35 @@ function toDownloadResponse(
 export async function downloadFiles(
 	toolbox: ToolboxAccess,
 	files: FileDownloadRequest[],
-	timeoutSec: number
+	timeoutSec: number | undefined,
+	signal: AbortSignal | undefined
 ): Promise<FileDownloadResponse[]> {
 	if (files.length === 0) return [];
-
-	const isBufferedRuntime = isBufferedDownloadRuntime();
 
 	const metadataMap = new Map<string, DownloadMetadata>(
 		files.map((file) => [file.source, { destination: file.destination }])
 	);
 	await prepareDestinations(files);
 
-	const { response } = await requestFileDownloads({
-		client: await toolbox.client(),
-		body: { paths: files.map((file) => file.source) },
-		parseAs: 'stream',
-		signal: requestSignal(timeoutSec),
-	});
-
-	const contentType = response.headers.get(CONTENT_TYPE_HEADER) ?? '';
-
-	if (isBufferedRuntime) {
-		await processDownloadFilesResponseWithBuffered(
-			response.body,
-			contentType,
-			metadataMap
-		);
-	} else {
-		await processDownloadFilesResponseWithBusboy(
-			response.body,
-			contentType,
-			metadataMap
-		);
+	const client = await toolbox.client();
+	const stall = fileTransferStallGuard();
+	try {
+		const { response } = await requestFileDownloads({
+			client,
+			body: { paths: files.map((file) => file.source) },
+			parseAs: 'stream',
+			signal: requestSignal(timeoutSec, signal, stall.signal),
+		});
+		const body = response.body && tapWebStream(response.body, stall.progress);
+		const contentType = response.headers.get(CONTENT_TYPE_HEADER) ?? '';
+		const processResponse = isBufferedDownloadRuntime()
+			? processDownloadFilesResponseWithBuffered
+			: processDownloadFilesResponseWithBusboy;
+		await processResponse(body, contentType, metadataMap);
+	} catch (error) {
+		throw stalledOr(stall, error);
+	} finally {
+		stall.dispose();
 	}
 
 	return files.map((file) =>

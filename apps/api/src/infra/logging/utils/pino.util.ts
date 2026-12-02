@@ -7,17 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import pino, { TransportSingleOptions } from 'pino';
+import pino, { type SerializedRequest, TransportSingleOptions } from 'pino';
+import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
+import { CustomHeaders } from '../../../common/constants/header.constants';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
+import { CLOUDFLARE_WEBHOOK_AUTH_HEADER } from '../../../custom-domain/constants/custom-domain.constants';
+import { MACHINE_PROOF_HEADER } from '../../../machine/constants/machine-session.constants';
+import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
+import { SSH_ACCESS_TOKEN_HEADER } from '../../../sandbox/constants/ssh-access.constants';
+import {
+	isRecord,
+	REDACTED_LOG_VALUE,
+	redactSecretValues,
+	redactUrl,
+} from './secret-redaction.util';
 
-const REDACTED_LOG_VALUE = '[Redacted]';
+const SENSITIVE_REQUEST_HEADERS = [
+	'authorization',
+	'cookie',
+	'proxy-authorization',
+	MACHINE_PROOF_HEADER,
+	API_KEY_HEADER,
+	EDGE_SESSION_HEADER.token,
+	CLOUDFLARE_WEBHOOK_AUTH_HEADER,
+	CustomHeaders.DEVELOPMENT_ENROLLMENT_SECRET.name,
+	SSH_ACCESS_TOKEN_HEADER.name,
+];
 const SENSITIVE_HTTP_LOG_PATHS = [
-	'req.headers.authorization',
-	'req.headers.cookie',
-	'req.headers.dpop',
-	'req.headers["proxy-authorization"]',
-	'req.headers["x-api-key"]',
-	'req.headers["x-snapflow-edge-session-token"]',
+	...SENSITIVE_REQUEST_HEADERS.map(
+		(header) => `req.headers[${JSON.stringify(header.toLowerCase())}]`
+	),
 	'req.body',
 	'res.body',
 	'res.headers["set-cookie"]',
@@ -41,6 +60,15 @@ export function getPinoRedaction() {
 	};
 }
 
+export function redactRequestSecrets(request: SerializedRequest): LogContext {
+	return {
+		...request,
+		url: redactUrl(request.url),
+		query: redactSecretValues(request.query),
+		params: redactSecretValues(request.params),
+	};
+}
+
 export function swapMessageAndObject(
 	this: pino.Logger,
 	args: Parameters<pino.LogFn>,
@@ -48,7 +76,7 @@ export function swapMessageAndObject(
 ): void {
 	const values: readonly unknown[] = args;
 	const [first, second, third] = values;
-	if (isPlainObject(first)) {
+	if (isRecord(first)) {
 		const contextual = swapped(second, third);
 		if (contextual) {
 			method.apply(this, [
@@ -79,13 +107,9 @@ function swapped(message: unknown, detail: unknown): SwappedArguments | null {
 
 function detailContext(detail: unknown): LogContext | null {
 	if (detail instanceof Error) return { err: detail };
-	if (isPlainObject(detail)) return detail;
+	if (isRecord(detail)) return detail;
 	if (isStackTrace(detail)) return { stack: detail };
 	return null;
-}
-
-function isPlainObject(value: unknown): value is LogContext {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isStackTrace(value: unknown): value is string {

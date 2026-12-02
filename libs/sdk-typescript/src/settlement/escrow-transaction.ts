@@ -25,14 +25,17 @@ import {
 	type Hash,
 	type Hex,
 	type PublicClient,
+	type ReplacementReason,
 	type TransactionReceipt,
 	type Transport,
 	type WalletClient,
 } from 'viem';
 import {
+	EscrowTransactionOutcome,
 	SnapflowEscrowError,
 	toEscrowError,
 } from '../errors/settlement-error.js';
+import { abortableDelay } from '../utils/async.js';
 
 export type EscrowWalletClient = WalletClient<Transport, Chain, Account>;
 
@@ -60,6 +63,15 @@ export interface EscrowExecutorClients {
 	publicClient: EscrowPublicClient;
 }
 
+const SUCCESSFUL_RECEIPT_STATUS = 'success';
+const WITHOUT_TIMEOUT = 0;
+const WITHOUT_CACHE = 0;
+const SAME_CALL_REPLACEMENT: ReplacementReason = 'repriced';
+const MAX_STALLED_RECEIPT_FAILURES = 5;
+const RECEIPT_RETRY_INITIAL_MILLISECONDS = 1_000;
+const RECEIPT_RETRY_FACTOR = 2;
+const RECEIPT_RETRY_MAXIMUM_MILLISECONDS = 30_000;
+
 const ATOMIC_BATCH_STATUSES: ReadonlySet<string> = new Set([
 	'supported',
 	'ready',
@@ -75,21 +87,111 @@ export async function readChain<T>(read: () => Promise<T>): Promise<T> {
 
 export async function confirmTransaction(
 	publicClient: EscrowPublicClient,
-	send: () => Promise<Hash>
+	send: () => Promise<Hash>,
+	functionName?: string
 ): Promise<TransactionReceipt> {
 	const hash = await readChain(send);
-	let receipt: TransactionReceipt;
-	try {
-		receipt = await publicClient.waitForTransactionReceipt({ hash });
-	} catch (error) {
-		throw toEscrowError(error, hash);
-	}
-	if (receipt.status !== 'success') {
+	const receipt = await waitForReceipt(publicClient, hash, functionName);
+	if (receipt.status !== SUCCESSFUL_RECEIPT_STATUS) {
 		throw new SnapflowEscrowError(`Transaction ${hash} reverted`, {
 			transactionHash: hash,
+			transactionOutcome: EscrowTransactionOutcome.Reverted,
+			functionName,
 		});
 	}
 	return receipt;
+}
+
+async function waitForReceipt(
+	publicClient: EscrowPublicClient,
+	hash: Hash,
+	functionName: string | undefined
+): Promise<TransactionReceipt> {
+	const progress: ChainProgress = { stalledFailures: 0 };
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await waitForSameCallReceipt(publicClient, hash, functionName);
+		} catch (error) {
+			if (!(error instanceof BaseError)) {
+				throw toEscrowError(error, hash);
+			}
+			if (await chainStalled(publicClient, progress)) {
+				throw new SnapflowEscrowError(
+					`Transaction ${hash} was sent, but its receipt could not be confirmed: ${error.shortMessage}`,
+					{
+						transactionHash: hash,
+						transactionOutcome: EscrowTransactionOutcome.Unconfirmed,
+						functionName,
+					},
+					error
+				);
+			}
+			await abortableDelay(receiptRetryDelay(attempt));
+		}
+	}
+}
+
+async function waitForSameCallReceipt(
+	publicClient: EscrowPublicClient,
+	hash: Hash,
+	functionName: string | undefined
+): Promise<TransactionReceipt> {
+	const observed: { replacement?: ReplacementReason } = {};
+	const receipt = await publicClient.waitForTransactionReceipt({
+		hash,
+		timeout: WITHOUT_TIMEOUT,
+		onReplaced: ({ reason }) => {
+			observed.replacement = reason;
+		},
+	});
+	const { replacement = SAME_CALL_REPLACEMENT } = observed;
+	if (replacement !== SAME_CALL_REPLACEMENT) {
+		throw new SnapflowEscrowError(
+			`Transaction ${hash} was ${replacement} by ${receipt.transactionHash}`,
+			{
+				transactionHash: hash,
+				transactionOutcome: EscrowTransactionOutcome.Replaced,
+				functionName,
+			}
+		);
+	}
+	return receipt;
+}
+
+interface ChainProgress {
+	stalledFailures: number;
+	lastBlock?: bigint;
+}
+
+async function chainStalled(
+	publicClient: EscrowPublicClient,
+	progress: ChainProgress
+): Promise<boolean> {
+	const block = await latestBlock(publicClient);
+	const advanced =
+		block !== undefined &&
+		(progress.lastBlock === undefined || block > progress.lastBlock);
+	progress.stalledFailures = advanced ? 0 : progress.stalledFailures + 1;
+	progress.lastBlock = block ?? progress.lastBlock;
+	return progress.stalledFailures >= MAX_STALLED_RECEIPT_FAILURES;
+}
+
+async function latestBlock(
+	publicClient: EscrowPublicClient
+): Promise<bigint | undefined> {
+	try {
+		return await publicClient.getBlockNumber({ cacheTime: WITHOUT_CACHE });
+	} catch (error) {
+		if (error instanceof BaseError) return undefined;
+		throw error;
+	}
+}
+
+function receiptRetryDelay(attempt: number): number {
+	return Math.min(
+		RECEIPT_RETRY_INITIAL_MILLISECONDS * RECEIPT_RETRY_FACTOR ** (attempt - 1),
+		RECEIPT_RETRY_MAXIMUM_MILLISECONDS
+	);
 }
 
 async function simulateStep(
@@ -117,15 +219,20 @@ function sendStep(
 	step: EscrowStep
 ): Promise<TransactionReceipt> {
 	const { walletClient, publicClient } = clients;
-	return confirmTransaction(publicClient, async () => {
-		await simulateStep(clients, step);
-		return walletClient.sendTransaction({
-			account: walletClient.account,
-			chain: walletClient.chain,
-			to: step.to,
-			data: step.data,
-		});
-	});
+	const { functionName } = decodeFunctionData(step);
+	return confirmTransaction(
+		publicClient,
+		async () => {
+			await simulateStep(clients, step);
+			return walletClient.sendTransaction({
+				account: walletClient.account,
+				chain: walletClient.chain,
+				to: step.to,
+				data: step.data,
+			});
+		},
+		functionName
+	);
 }
 
 async function supportsAtomicBatch(

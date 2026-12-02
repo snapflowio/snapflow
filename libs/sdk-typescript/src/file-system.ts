@@ -31,29 +31,39 @@ import type {
 	UploadSource,
 	UploadStreamOptions,
 } from './file-system.types.js';
-import { DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS } from './utils/timeout.js';
+import type { AbortOptions } from './utils/async.js';
 
 export class FileSystem extends FileSystemOperations {
 	public async downloadFile(
 		remotePath: string,
-		timeout?: number
+		timeout?: number,
+		options?: AbortOptions
 	): Promise<Buffer>;
 	public async downloadFile(
 		remotePath: string,
 		localPath: string,
-		timeout?: number
+		timeout?: number,
+		options?: AbortOptions
 	): Promise<void>;
 	public async downloadFile(
 		src: string,
 		dst?: string | number,
-		timeout: number = DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS
+		timeoutOrOptions?: number | AbortOptions,
+		localFileOptions?: AbortOptions
 		// biome-ignore lint/suspicious/noConfusingVoidType: must stay compatible with the Promise<void> overload
 	): Promise<Buffer | void> {
 		const toLocalFile = typeof dst === 'string';
-		const [response] = await this.downloadFiles(
-			[{ source: src, destination: toLocalFile ? dst : undefined }],
-			toLocalFile ? timeout : dst || timeout
-		);
+		const [response] = toLocalFile
+			? await this.downloadFiles(
+					[{ source: src, destination: dst }],
+					typeof timeoutOrOptions === 'number' ? timeoutOrOptions : undefined,
+					localFileOptions
+				)
+			: await this.downloadFiles(
+					[{ source: src }],
+					dst,
+					typeof timeoutOrOptions === 'number' ? undefined : timeoutOrOptions
+				);
 
 		if (!response) {
 			throw new SnapflowError(`The download of ${src} returned no response`);
@@ -91,27 +101,35 @@ export class FileSystem extends FileSystemOperations {
 
 	public async downloadFiles(
 		files: FileDownloadRequest[],
-		timeoutSec: number = DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS
+		timeoutSec?: number,
+		options: AbortOptions = {}
 	): Promise<FileDownloadResponse[]> {
-		return downloadFiles(this.toolbox, files, timeoutSec);
+		return downloadFiles(this.toolbox, files, timeoutSec, options.signal);
 	}
 
 	public async uploadFile(
 		file: Buffer,
 		remotePath: string,
-		timeout?: number
+		timeout?: number,
+		options?: AbortOptions
 	): Promise<void>;
 	public async uploadFile(
 		localPath: string,
 		remotePath: string,
-		timeout?: number
+		timeout?: number,
+		options?: AbortOptions
 	): Promise<void>;
 	public async uploadFile(
 		src: string | Buffer,
 		dst: string,
-		timeout: number = DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS
+		timeout?: number,
+		options: AbortOptions = {}
 	): Promise<void> {
-		await this.uploadFiles([{ source: src, destination: dst }], timeout);
+		await this.uploadFiles(
+			[{ source: src, destination: dst }],
+			timeout,
+			options
+		);
 	}
 
 	public async uploadFileStream(
@@ -124,8 +142,9 @@ export class FileSystem extends FileSystemOperations {
 
 	public async uploadFiles(
 		files: FileUpload[],
-		timeout: number = DEFAULT_FILE_TRANSFER_TIMEOUT_SECONDS
+		timeout?: number,
+		options: AbortOptions = {}
 	): Promise<void> {
-		await uploadFiles(this.toolbox, files, timeout);
+		await uploadFiles(this.toolbox, files, timeout, options.signal);
 	}
 }

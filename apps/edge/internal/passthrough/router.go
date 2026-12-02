@@ -66,11 +66,12 @@ type Router struct {
 	admission   Admission
 	fallback    *fallbackListener
 	classifying chan struct{}
+	idleTimeout time.Duration
 	logger      *slog.Logger
 	counters    counters
 }
 
-func New(address string, config Config, dependencies Dependencies, opts ...Option) (*Router, error) {
+func New(address string, config Config, dependencies Dependencies) (*Router, error) {
 	if err := config.Validate(); err != nil {
 		return nil, fmt.Errorf("origin passthrough: %w", err)
 	}
@@ -92,7 +93,8 @@ func New(address string, config Config, dependencies Dependencies, opts ...Optio
 		admission:   dependencies.Admission,
 		fallback:    newFallbackListener(resolved),
 		classifying: make(chan struct{}, maxClassifyingSessions),
-		logger:      newOptions(opts).logger,
+		idleTimeout: config.IdleTimeout,
+		logger:      slog.Default(),
 	}, nil
 }
 
@@ -125,12 +127,18 @@ func (router *Router) Run(ctx context.Context) error {
 	defer stop()
 	var connections sync.WaitGroup
 	var acceptErr error
+	retry := proxy.NewAcceptRetry()
 	for {
 		connection, err := listener.Accept()
 		if err != nil {
+			if retry.Wait(ctx, err) {
+				router.logger.Warn("edge HTTPS router accept failed; retrying", "error", err)
+				continue
+			}
 			acceptErr = err
 			break
 		}
+		retry.Reset()
 		select {
 		case router.classifying <- struct{}{}:
 		default:

@@ -16,6 +16,7 @@ import {
 	THROTTLER_REDIS_DATABASE,
 } from './constants/redis.constants';
 import { RedisLockProvider } from './providers/redis-lock.provider';
+import { RedisReadinessProvider } from './providers/redis-readiness.provider';
 
 @Module({
 	imports: [
@@ -39,7 +40,7 @@ import { RedisLockProvider } from './providers/redis-lock.provider';
 			THROTTLER_REDIS_CONNECTION
 		),
 	],
-	providers: [RedisLockProvider],
+	providers: [RedisLockProvider, RedisReadinessProvider],
 	exports: [RedisLockProvider],
 })
 export class RedisConnectionModule {}

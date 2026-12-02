@@ -12,6 +12,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { lockRowsForNoKeyUpdate } from '../../infra/database/utils/row-lock.util';
 import { lockMachinesForUpdate } from '../../machine/utils/machine-lock.util';
 import { ACTIVE_BACKEND_STATES } from '../constants/exposure.constants';
+import { LIVE_BINDING_STATES } from '../constants/machine-tunnel.constants';
 import { Edge } from '../entities/edge.entity';
 import { Exposure } from '../entities/exposure.entity';
 import { ExposureBackend } from '../entities/exposure-backend.entity';
@@ -59,6 +60,30 @@ export function lockBindings(
 	where?: FilterQuery<MachineEdgeBinding>
 ): Promise<MachineEdgeBinding[]> {
 	return lockRowsForNoKeyUpdate(manager, MachineEdgeBinding, bindingIds, where);
+}
+
+export async function lockLiveMachineBindings(
+	manager: EntityManager,
+	machineId: string
+): Promise<MachineEdgeBinding[]> {
+	const liveFilter = {
+		machineId,
+		observedState: { $in: [...LIVE_BINDING_STATES] },
+	};
+	const planned = await manager.find(MachineEdgeBinding, liveFilter, {
+		fields: ['id', 'edgeId'],
+		disableIdentityMap: true,
+	});
+	if (planned.length === 0) return [];
+	await lockEdges(
+		manager,
+		planned.map((binding) => binding.edgeId)
+	);
+	return lockBindings(
+		manager,
+		planned.map((binding) => binding.id),
+		liveFilter
+	);
 }
 
 export function lockBackends(

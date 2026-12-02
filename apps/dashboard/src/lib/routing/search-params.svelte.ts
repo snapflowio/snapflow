@@ -18,7 +18,7 @@ import {
 	withSearchParams,
 } from './search-params.ts';
 
-const SEARCH_DEBOUNCE_MILLISECONDS = 300;
+export const SEARCH_DEBOUNCE_MILLISECONDS = 300;
 const SEARCH_PARAMS_NAVIGATION = { replace: true, reset: false } as const;
 
 type TextKey<TValues> = {

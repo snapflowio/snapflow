@@ -20,6 +20,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"go.opentelemetry.io/otel"
@@ -72,24 +73,15 @@ type Executor struct {
 	inFlight               map[string]*execution
 }
 
-func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies, opts ...Option) (*Executor, error) {
-	if deps.Client == nil || deps.Runtime == nil || deps.Outbox == nil || deps.LocalRuntimes == nil || deps.Converger == nil || deps.Snapshots == nil {
-		return nil, errors.New("executor control-plane client, sandbox runtime, outbox, local runtimes, converger and snapshots are required")
-	}
+func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, error) {
 	if err := deps.Session.Validate(); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(cfg.RuntimeIdentity) == "" || strings.TrimSpace(cfg.ReleaseIdentity) == "" {
 		return nil, errors.New("the Snapflow runtime and release identities are required")
 	}
-	if deps.Identity == nil || strings.TrimSpace(cfg.QualificationDirectory) == "" {
-		return nil, errors.New("machine qualification identity and work directory are required")
-	}
-	if deps.HostInventory == nil {
-		return nil, errors.New("machine inventory collector is required")
-	}
 	return &Executor{
-		log:                    newOptions(opts).logger.With(slog.String("component", "executor")),
+		log:                    slog.Default().With(slog.String("component", "executor")),
 		client:                 deps.Client,
 		runtime:                deps.Runtime,
 		outbox:                 deps.Outbox,
@@ -156,12 +148,17 @@ func (e *Executor) submit(
 	err error,
 	duration time.Duration,
 ) {
-	if err != nil {
+	switch {
+	case err == nil:
+		jobLog.InfoContext(ctx, "Job completed successfully")
+	case workload.IsTenantInput(err):
+		jobLog.WarnContext(ctx, "Job refused the tenant input", "error", err)
+	default:
 		jobLog.ErrorContext(ctx, "Job failed", "error", err)
+	}
+	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "job execution failed")
-	} else {
-		jobLog.InfoContext(ctx, "Job completed successfully")
 	}
 	result, encodeErr := e.jobResult(job, metadata, err, duration)
 	if encodeErr != nil {

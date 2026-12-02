@@ -19,6 +19,7 @@ jobs:
     needs: ci
     uses: ./.github/workflows/images.yml
     permissions:
+      actions: read
       contents: read
       packages: write
       attestations: write

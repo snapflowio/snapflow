@@ -11,8 +11,12 @@ readonly tunnel_root_issuer="snapflow-local-tunnel-root"
 readonly origin_pull_root_common_name="Snapflow Local Cloudflare Origin Pull Root CA"
 readonly origin_pull_root_issuer="snapflow-local-origin-pull-root"
 readonly keyring_key_id="development-1"
-readonly token_path="/run/snapflow-openbao/api-token"
-readonly token_period="24h"
+readonly approle_mount="approle"
+readonly api_credentials_dir="/run/snapflow-openbao"
+readonly api_token_ttl="1h"
+readonly api_token_max_ttl="24h"
+readonly edge_credentials_dir="/export/edge-approle"
+readonly edge_token_ttl="10m"
 readonly ca_path="/export/tunnel-client-ca.pem"
 readonly unseal_shares=1
 readonly startup_attempts=30
@@ -49,6 +53,32 @@ generate_edge_root() {
 			key_bits="${edge_key_bits}" \
 			ttl="${edge_root_ttl}" "$@" >/dev/null
 	fi
+}
+
+write_approle() {
+	bao write "auth/${approle_mount}/role/$1" \
+		token_policies="$2" \
+		token_ttl="$3" \
+		token_max_ttl="$4" \
+		secret_id_ttl=0 \
+		secret_id_num_uses=0 >/dev/null
+}
+
+secret_id_is_valid() {
+	[ -s "$2/secret-id" ] &&
+		[ -n "$(bao write -format=json "auth/${approle_mount}/role/$1/secret-id/lookup" \
+			secret_id=@"$2/secret-id")" ]
+}
+
+write_approle_credentials() {
+	mkdir -p "$2"
+	bao read -field=role_id "auth/${approle_mount}/role/$1/role-id" >"$2/role-id"
+	if ! secret_id_is_valid "$1" "$2"; then
+		bao write -f -field=secret_id "auth/${approle_mount}/role/$1/secret-id" >"$2/secret-id"
+	fi
+	chown -R "$3" "$2"
+	chmod 0700 "$2"
+	chmod 0600 "$2/role-id" "$2/secret-id"
 }
 
 umask 077
@@ -121,15 +151,14 @@ path "${edge_pki_mount}/issue/${edge_origin_role}" {
 }
 POLICY
 
-mkdir -p "$(dirname "${token_path}")" "$(dirname "${ca_path}")"
-bao token create \
-	-orphan \
-	-period="${token_period}" \
-	-policy="${api_policy}" \
-	-policy="${edge_policy}" \
-	-policy="${origin_policy}" \
-	-field=token >"${token_path}"
-chown "$(id -u openbao):$(id -g openbao)" "${token_path}"
-chmod 0600 "${token_path}"
+if ! bao auth list -format=json | grep -q "\"${approle_mount}/\""; then
+	bao auth enable -path="${approle_mount}" approle
+fi
+write_approle "${api_role}" "${api_policies}" "${api_token_ttl}" "${api_token_max_ttl}"
+write_approle "${edge_policy}" "${edge_policy}" "${edge_token_ttl}" "${edge_token_ttl}"
+write_approle_credentials "${api_role}" "${api_credentials_dir}" "$(id -u openbao):$(id -g openbao)"
+write_approle_credentials "${edge_policy}" "${edge_credentials_dir}" "$(stat -c '%u:%g' "$0")"
+
+mkdir -p "$(dirname "${ca_path}")"
 bao read -field=certificate "${pki_mount}/cert/ca" >"${ca_path}"
 chmod 0644 "${ca_path}"

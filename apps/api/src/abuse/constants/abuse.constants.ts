@@ -22,6 +22,7 @@ export const AbuseSignalKind = {
 	SMTP_ATTEMPTS: 'smtp_attempts',
 	CONNECTION_FLOOD: 'connection_flood',
 	PACKET_FLOOD: 'packet_flood',
+	DNS_FLOOD: 'dns_flood',
 	REFLECTION_ATTEMPTS: 'reflection_attempts',
 	PROXY_RELAY: 'proxy_relay',
 } as const;
@@ -34,6 +35,15 @@ export const AbuseSignalSeverity = {
 } as const;
 export type AbuseSignalSeverity =
 	(typeof AbuseSignalSeverity)[keyof typeof AbuseSignalSeverity];
+
+export const HARD_CAPABLE_ABUSE_SIGNALS: ReadonlySet<AbuseSignalKind> = new Set(
+	[
+		AbuseSignalKind.MINING_POOL_CONNECTION,
+		AbuseSignalKind.SMTP_ATTEMPTS,
+		AbuseSignalKind.STRATUM_HANDSHAKE,
+		AbuseSignalKind.HORIZONTAL_SCAN,
+	]
+);
 
 export const AbuseCaseStatus = {
 	OBSERVED: 'observed',

@@ -22,9 +22,14 @@ minimumReleaseAge: 2880
 overrides:
   vite: 8.3.8
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
+  'engine.io@<6.6.12': ^6.6.12
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'minimatch@>=11.0.0 <11.0.8': ^11.0.8
 
 auditConfig:
   ignoreGhsas:
+    - GHSA-c859-jr93-m5j4
     - GHSA-gcqx-w48m-w2h4
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-g3hv-75wg-m249
@@ -90,7 +95,6 @@ catalog:
   '@types/qrcode': 1.5.6
   'qrcode': 1.5.4
   'bits-ui': 2.21.0
-  'paneforge': 1.0.2
   'remark-parse': 11.0.0
   'remark-rehype': 11.1.2
   'runed': 0.38.0
@@ -102,6 +106,7 @@ catalog:
   'squawk-cli': 2.74.0
   'svelte': 5.57.3
   'svelte-check': 4.7.8
+  'svelte-sonner': 1.2.3
   'unified': 11.0.5
   '@types/node': ^26.6.6
   '@types/react': ^19.3.0
@@ -165,7 +170,6 @@ catalog:
   '@types/inquirer': 8.2.12
   '@nestjs/cli': 12.0.12
   'webpack-node-externals': 3.0.0
-  '@types/webpack-node-externals': ^3.0.4
   'react-email': 6.11.16
   '@react-email/ui': 6.11.16
   'resend': 6.38.0
@@ -181,23 +185,24 @@ catalog:
   '@rspack/core': 2.3.2
   '@types/express': ^5.0.6
   '@types/pg': ^8.23.1
+  '@types/proxy-addr': ^2.0.3
   'pino-pretty': ^13.2.0
   '@aws-sdk/client-ecr': ^3.1167.0
   '@aws-sdk/client-s3': ^3.1167.0
   '@aws-sdk/client-sts': ^3.1167.0
   '@aws-sdk/credential-providers': ^3.1167.0
   '@bufbuild/protobuf': ^2.17.0
+  '@bufbuild/protovalidate': ^1.3.0
   '@nest-lab/throttler-storage-redis': ^1.2.0
   '@nestjs-modules/ioredis': ^2.3.1
   '@nestjs/config': ^12.1.1
   '@nestjs/event-emitter': ^12.0.2
   '@nestjs/schedule': ^12.0.3
-  '@nestjs/terminus': 12.1.0
   '@nestjs/throttler': ^6.7.1
   '@socket.io/redis-emitter': ^5.1.0
-  'cacheable-lookup': ^7.0.0
   'class-transformer': ^0.5.1
   'class-validator': ^0.15.1
+  'cron': 4.4.0
   'express': ^5.3.0
   'ioredis': ^6.0.0
   'nanoid': ^6.0.2
@@ -205,13 +210,12 @@ catalog:
   'pg': ^8.23.1
   'pino': ^10.4.0
   'pino-http': ^11.0.0
+  'proxy-addr': ^2.0.8
   'reflect-metadata': 0.2.2
   'rxjs': ^7.8.2
-  'uuid': ^14.0.3
-  'envfile': 7.1.0
   '@astrojs/check': ^0.9.12
   'cookie': 2.0.2
-  'disposable-email-domains-js': 2.0.0
+  'disposable-email-domains-js': 2.4.0
   '@types/busboy': ^1.5.5
   '@types/ws': ^8.18.2
   '@aws-sdk/lib-storage': ^3.1167.0
@@ -220,8 +224,8 @@ catalog:
   'isomorphic-ws': ^5.0.0
   'pathe': ^2.0.3
   'shell-quote': ^1.12.0
-  'tar': ^7.5.23
-  'ws': ^8.22.2
+  'tar': ^8.0.3
+  'ws': ^8.23.1
   '@react-pdf/renderer': 4.9.0
   'validator': 13.15.35
   '@types/validator': ^13.15.10
@@ -229,3 +233,5 @@ catalog:
   '@wagmi/connectors': 8.2.4
   'semver': 7.8.5
   '@types/semver': ^7.8.0
+  import-in-the-middle: ^3.3.3
+  ignore: ^7.0.17

@@ -12,5 +12,4 @@ export enum VerificationReviewKind {
 	FINGERPRINT_CONFLICT = 'fingerprint_conflict',
 	BENCHMARK_REGRESSION = 'benchmark_regression',
 	NETWORK_METER_INFLATED = 'network_meter_inflated',
-	NETWORK_METER_MISMATCH = 'network_meter_mismatch',
 }

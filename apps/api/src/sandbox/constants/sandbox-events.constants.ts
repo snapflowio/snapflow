@@ -11,13 +11,11 @@ export const SandboxEvents = {
 	ARCHIVED: 'sandbox.archived',
 	STATE_UPDATED: 'sandbox.state.updated',
 	DESIRED_STATE_UPDATED: 'sandbox.desired-state.updated',
-	RESOURCE_HOLD_UPDATED: 'sandbox.resource-hold.updated',
 	CREATED: 'sandbox.created',
 	STARTED: 'sandbox.started',
 	STOPPED: 'sandbox.stopped',
 	DESTROYED: 'sandbox.destroyed',
 	MACHINE_UPDATED: 'sandbox.machine.updated',
-	BACKUP_CREATED: 'sandbox.backup.created',
 	BACKUP_COMPLETED: 'sandbox.backup.completed',
 	PRICE_INCREASE_SCHEDULED: 'sandbox.price.increase-scheduled',
 } as const;

@@ -11,11 +11,10 @@
 import type { Snippet } from 'svelte';
 import * as z from 'zod';
 import type { HumanVerification } from '#lib/features/auth/state/human-verification.svelte.ts';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 const NAME_MAX_LENGTH = 100;
 const RESEND_COOLDOWN_SECONDS = 30;
-const COUNTDOWN_TICK_MS = 1000;
-const AUTO_VERIFY_DELAY_MS = 300;
 const NAME_CHARACTERS_PATTERN = /^[\p{L}\s\-']+$/u;
 const CONSECUTIVE_SPACES_PATTERN = /\s\s/;
 const emailSchema = z.email();
@@ -71,6 +70,7 @@ import AuthNavPrompt from '#lib/features/auth/components/layout/auth-nav-prompt.
 import { isAwaitingApprovalError } from '#lib/features/auth/lib/account-access.ts';
 import { AUTH_CODE_LENGTH } from '#lib/features/auth/lib/auth-security.ts';
 import { LOGIN_METHOD } from '#lib/features/auth/lib/sign-in/login-method.ts';
+import { Clock } from '#lib/utils/clock.svelte.ts';
 import AuthField from './auth-field.svelte';
 import AuthInput from './auth-input.svelte';
 import AuthLastUsedBadge from './auth-last-used-badge.svelte';
@@ -94,7 +94,7 @@ let code = $state('');
 let errorMessage = $state<string | null>(null);
 let pending = $state(false);
 let resending = $state(false);
-let countdown = $state(0);
+let resendAt = $state(0);
 let showFieldErrors = $state(false);
 const nameErrors = $derived(
 	showFieldErrors && collectName ? validateName(name) : []
@@ -105,25 +105,14 @@ const canSubmit = $derived(
 );
 const codeComplete = $derived(code.length === AUTH_CODE_LENGTH);
 const busy = $derived(disabled || pending || resending);
-
-$effect(() => {
-	if (countdown <= 0) return;
-	const timer = setTimeout(() => {
-		countdown -= 1;
-	}, COUNTDOWN_TICK_MS);
-	return () => clearTimeout(timer);
-});
-
-$effect(() => {
-	if (stage !== 'code' || !codeComplete || busy) return;
-	errorMessage = null;
-	const timer = setTimeout(() => void verifyCode(), AUTO_VERIFY_DELAY_MS);
-	return () => clearTimeout(timer);
-});
+const clock = new Clock(MILLISECONDS_PER_SECOND);
+const countdown = $derived(
+	Math.max(0, Math.ceil((resendAt - clock.now) / MILLISECONDS_PER_SECOND))
+);
 
 async function requestCode(): Promise<void> {
 	await sendSignInOtp(email.trim(), await humanVerification.token());
-	countdown = RESEND_COOLDOWN_SECONDS;
+	resendAt = Date.now() + RESEND_COOLDOWN_SECONDS * MILLISECONDS_PER_SECOND;
 }
 
 async function sendCode() {
@@ -189,7 +178,7 @@ function submit(event: SubmitEvent) {
 function useDifferentEmail() {
 	stage = 'email';
 	code = '';
-	countdown = 0;
+	resendAt = 0;
 	errorMessage = null;
 }
 </script>
@@ -264,6 +253,9 @@ function useDifferentEmail() {
 				disabled={pending || resending}
 				invalid={Boolean(errorMessage)}
 				bind:value={code}
+				onComplete={() => {
+					if (!busy) void verifyCode();
+				}}
 			/>
 			{#if errorMessage}
 				<AuthFormMessage type="error" align="center">

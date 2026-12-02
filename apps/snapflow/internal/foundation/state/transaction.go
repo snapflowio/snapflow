@@ -14,8 +14,12 @@ import (
 	"fmt"
 )
 
-func (database *Database) inTransaction(ctx context.Context, operation string, work func(*sql.Tx) error) (resultErr error) {
-	transaction, err := database.sql.BeginTx(ctx, nil)
+func (database *Database) inTransaction(ctx context.Context, operation string, work func(*sql.Tx) error) error {
+	return inTransaction(ctx, database.sql, operation, work)
+}
+
+func inTransaction(ctx context.Context, connection *sql.DB, operation string, work func(*sql.Tx) error) (resultErr error) {
+	transaction, err := connection.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin %s: %w", operation, err)
 	}

@@ -118,7 +118,6 @@ export const SYSTEM_EXPOSURE_LEASE = {
 export const PREVIEW_EXPOSURE = {
 	namePrefix: 'preview',
 	path: '/',
-	reconciliationBatchSize: 100,
 } as const;
 
 export const HTTP_EXPOSURE_PATH_PATTERN =

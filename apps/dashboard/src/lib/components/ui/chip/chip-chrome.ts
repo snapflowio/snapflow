@@ -63,5 +63,3 @@ export const SEGMENTED_ITEM_INACTIVE_CLASS =
 
 export const HEADER_ACTION_CLUSTER_CLASS =
 	'flex flex-wrap items-center justify-start gap-2 md:flex-nowrap md:justify-end';
-export const RESOURCE_TILE_CLASS =
-	'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-1 text-(--text-subtle) text-[10px] ring-1 ring-white/10 ring-inset [&_svg]:size-4';

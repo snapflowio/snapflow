@@ -11,20 +11,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"time"
 
 	"github.com/distribution/distribution/v3"
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
-
-type digestSet map[digest.Digest]struct{}
-
-func (set digestSet) has(blob digest.Digest) bool {
-	_, present := set[blob]
-	return present
-}
 
 type layerLink struct {
 	repository string
@@ -32,16 +24,16 @@ type layerLink struct {
 }
 
 type marks struct {
-	blobs      digestSet
+	blobs      registrystore.DigestSet
 	staleLinks []layerLink
 }
 
-func mark(ctx context.Context, opened store, cutoff time.Time) (marks, error) {
-	enumerator, ok := opened.namespace.(distribution.RepositoryEnumerator)
+func mark(ctx context.Context, opened registrystore.Store, cutoff time.Time) (marks, error) {
+	enumerator, ok := opened.Namespace.(distribution.RepositoryEnumerator)
 	if !ok {
 		return marks{}, errors.New("registry storage cannot enumerate repositories")
 	}
-	marked := marks{blobs: make(digestSet)}
+	marked := marks{blobs: make(registrystore.DigestSet)}
 	err := enumerator.Enumerate(ctx, func(name string) error {
 		return marked.markRepository(ctx, opened, name, cutoff)
 	})
@@ -51,8 +43,8 @@ func mark(ctx context.Context, opened store, cutoff time.Time) (marks, error) {
 	return marked, nil
 }
 
-func (marked *marks) markRepository(ctx context.Context, opened store, name string, cutoff time.Time) error {
-	repository, err := opened.repository(ctx, name)
+func (marked *marks) markRepository(ctx context.Context, opened registrystore.Store, name string, cutoff time.Time) error {
+	repository, err := opened.Repository(ctx, name)
 	if err != nil {
 		return err
 	}
@@ -68,10 +60,10 @@ func (marked *marks) markRepository(ctx context.Context, opened store, name stri
 		return fmt.Errorf("repository %s cannot enumerate its layer links", name)
 	}
 	err = links.Enumerate(ctx, func(blob digest.Digest) error {
-		if referenced.has(blob) {
+		if referenced.Has(blob) {
 			return nil
 		}
-		modified, exists, err := modifiedAt(ctx, opened.driver, layerLinkPath(name, blob))
+		modified, exists, err := registrystore.ModifiedAt(ctx, opened.Driver, registrystore.LayerLinkPath(name, blob))
 		if err != nil || !exists {
 			return err
 		}
@@ -82,13 +74,13 @@ func (marked *marks) markRepository(ctx context.Context, opened store, name stri
 		marked.staleLinks = append(marked.staleLinks, layerLink{repository: name, blob: blob})
 		return nil
 	})
-	if err := ignoreMissing(err); err != nil {
+	if err := registrystore.IgnoreMissing(err); err != nil {
 		return fmt.Errorf("mark layer links of %s: %w", name, err)
 	}
 	return nil
 }
 
-func manifestReferences(ctx context.Context, repository distribution.Repository, name string) (digestSet, error) {
+func manifestReferences(ctx context.Context, repository distribution.Repository, name string) (registrystore.DigestSet, error) {
 	manifests, err := repository.Manifests(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("open manifests of %s: %w", name, err)
@@ -97,64 +89,12 @@ func manifestReferences(ctx context.Context, repository distribution.Repository,
 	if !ok {
 		return nil, fmt.Errorf("repository %s cannot enumerate its manifests", name)
 	}
-	referenced := make(digestSet)
+	referenced := make(registrystore.DigestSet)
 	err = revisions.Enumerate(ctx, func(revision digest.Digest) error {
-		return markManifest(ctx, manifests, revision, referenced)
+		return registrystore.MarkManifest(ctx, manifests, revision, referenced)
 	})
-	if err := ignoreMissing(err); err != nil {
+	if err := registrystore.IgnoreMissing(err); err != nil {
 		return nil, fmt.Errorf("mark manifests of %s: %w", name, err)
 	}
 	return referenced, nil
-}
-
-func markManifest(ctx context.Context, manifests distribution.ManifestService, revision digest.Digest, referenced digestSet) error {
-	if referenced.has(revision) {
-		return nil
-	}
-	referenced[revision] = struct{}{}
-	manifest, err := manifests.Get(ctx, revision)
-	if err != nil {
-		return fmt.Errorf("read manifest %s: %w", revision, err)
-	}
-	for _, descriptor := range manifest.References() {
-		if referenced.has(descriptor.Digest) {
-			continue
-		}
-		child, err := manifests.Exists(ctx, descriptor.Digest)
-		if err != nil {
-			return fmt.Errorf("inspect reference %s of manifest %s: %w", descriptor.Digest, revision, err)
-		}
-		if child {
-			if err := markManifest(ctx, manifests, descriptor.Digest, referenced); err != nil {
-				return err
-			}
-			continue
-		}
-		referenced[descriptor.Digest] = struct{}{}
-	}
-	return nil
-}
-
-func modifiedAt(ctx context.Context, driver storagedriver.StorageDriver, target string) (time.Time, bool, error) {
-	info, err := driver.Stat(ctx, target)
-	var missing storagedriver.PathNotFoundError
-	if errors.As(err, &missing) {
-		return time.Time{}, false, nil
-	}
-	if err != nil {
-		return time.Time{}, false, fmt.Errorf("inspect %s: %w", target, err)
-	}
-	return info.ModTime(), true, nil
-}
-
-func layerLinkPath(repository string, blob digest.Digest) string {
-	return path.Join(repositoriesRoot, repository, layerLinksDir, blob.Algorithm().String(), blob.Encoded(), linkFile)
-}
-
-func ignoreMissing(err error) error {
-	var missing storagedriver.PathNotFoundError
-	if errors.As(err, &missing) {
-		return nil
-	}
-	return err
 }

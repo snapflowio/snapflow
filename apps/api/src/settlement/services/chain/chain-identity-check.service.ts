@@ -21,6 +21,7 @@ import { snapflowEscrowAbi } from '@snapflow/contracts';
 import type { GetCodeReturnType, PublicClient } from 'viem';
 import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import {
@@ -37,7 +38,6 @@ import {
 	SETTLEMENT_PUBLIC_CLIENT,
 } from '../../constants/settlement.constants';
 import { SettlementAlertKind } from '../../constants/settlement-alert.constants';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 import { escrowTermsProblems } from '../../utils/escrow/escrow-terms-check.util';
 import { SettlementAlertService } from '../alerts/settlement-alert.service';
 import { EscrowTermsService } from './escrow-terms.service';

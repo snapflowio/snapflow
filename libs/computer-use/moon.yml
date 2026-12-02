@@ -4,6 +4,7 @@ tags: ["scope-runtime", "language-go"]
 
 dependsOn:
   - "common-go"
+  - "microvm-go"
 
 fileGroups:
   production: ["**/*", "!**/*_test.go"]

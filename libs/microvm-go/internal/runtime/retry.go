@@ -17,9 +17,12 @@ package runtime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
-	"github.com/cenkalti/backoff/v5"
+	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/retry"
 )
 
 const (
@@ -28,54 +31,41 @@ const (
 	guestPollSlowInterval = 25 * time.Millisecond
 )
 
-type guestPollSchedule struct {
-	startedAt time.Time
-}
-
-func newGuestPollSchedule() *guestPollSchedule {
-	return &guestPollSchedule{startedAt: time.Now()}
-}
-
-func (s *guestPollSchedule) NextBackOff() time.Duration {
-	if time.Since(s.startedAt) < guestPollFastWindow {
-		return guestPollFastInterval
+func guestPollSchedule() retry.Schedule {
+	startedAt := time.Now()
+	return func() time.Duration {
+		if time.Since(startedAt) < guestPollFastWindow {
+			return guestPollFastInterval
+		}
+		return guestPollSlowInterval
 	}
-	return guestPollSlowInterval
 }
 
-func (s *guestPollSchedule) Reset() {
-	s.startedAt = time.Now()
-}
+var errVMMExited = errors.New("the microVM process exited")
 
-func retryGuestOperation(
+func retryWhileRunning(
 	ctx context.Context,
+	process hypervisor.Process,
 	operation func() error,
 	retryable func(error) bool,
 ) error {
-	lastError, retryError := backoff.Retry(
-		ctx,
-		func() (error, error) {
-			operationError := operation()
-			if operationError == nil {
-				return nil, nil
-			}
-			if !retryable(operationError) {
-				return operationError, backoff.Permanent(operationError)
-			}
-			return operationError, operationError
-		},
-		backoff.WithBackOff(newGuestPollSchedule()),
-		backoff.WithMaxElapsedTime(0),
-	)
-	if retryError == nil {
-		return nil
-	}
-	if lastError == nil || errors.Is(retryError, lastError) {
-		return retryError
-	}
-	return errors.Join(retryError, lastError)
+	_, err := retry.Do(ctx, retry.Unlimited, guestPollSchedule(), func() (struct{}, error) {
+		operationErr := operation()
+		if operationErr == nil {
+			return struct{}{}, nil
+		}
+		if !process.Running() {
+			return struct{}{}, retry.Permanent(fmt.Errorf("%w: %w", errVMMExited, operationErr))
+		}
+		if !retryable(operationErr) {
+			return struct{}{}, retry.Permanent(operationErr)
+		}
+		return struct{}{}, operationErr
+	})
+	return err
 }
 
-func retryEveryError(err error) bool {
-	return err != nil
+func retryableGuestError(err error) bool {
+	var problem *guest.ControlProblem
+	return !errors.As(err, &problem) || problem.Retryable
 }

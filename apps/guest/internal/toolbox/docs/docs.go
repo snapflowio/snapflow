@@ -1098,7 +1098,7 @@ const docTemplate = `{
         },
         "/computeruse/status": {
             "get": {
-                "description": "Get the current status of the computer use system",
+                "description": "Get the status of the computer use system; while the plugin is not ready it reports loading, unavailable or error instead of failing",
                 "produces": [
                     "application/json"
                 ],
@@ -1795,7 +1795,7 @@ const docTemplate = `{
         },
         "/git/history": {
             "get": {
-                "description": "Get the commit history of the Git repository",
+                "description": "Get one page of the commit history reachable from HEAD, newest first. A page shorter than the limit is the last one.",
                 "produces": [
                     "application/json"
                 ],
@@ -1811,6 +1811,18 @@ const docTemplate = `{
                         "name": "path",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Commits per page (1-500, default 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Commits to skip before the page (default 0)",
+                        "name": "offset",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2179,7 +2191,7 @@ const docTemplate = `{
         },
         "/port": {
             "get": {
-                "description": "Get a list of all currently active ports",
+                "description": "List the TCP ports something listens on inside the sandbox, read when the request arrives",
                 "produces": [
                     "application/json"
                 ],
@@ -2200,7 +2212,7 @@ const docTemplate = `{
         },
         "/port/{port}/in-use": {
             "get": {
-                "description": "Check if a specific port is currently in use",
+                "description": "Check whether something listens on a TCP port inside the sandbox",
                 "produces": [
                     "application/json"
                 ],
@@ -2212,7 +2224,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "Port number (3000-9999)",
+                        "description": "Port number (1-65535)",
                         "name": "port",
                         "in": "path",
                         "required": true
@@ -2258,6 +2270,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/CodeRunResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the captured output exceeded the limit and was cut"
+                            }
                         }
                     }
                 }
@@ -2293,6 +2311,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/ExecuteResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the captured output exceeded the limit and was cut"
+                            }
                         }
                     }
                 }
@@ -2733,6 +2757,12 @@ const docTemplate = `{
                         "description": "Entrypoint log content",
                         "schema": {
                             "$ref": "#/definitions/SessionCommandLogsResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     }
                 }
@@ -2908,6 +2938,12 @@ const docTemplate = `{
                         "description": "Log content",
                         "schema": {
                             "$ref": "#/definitions/SessionCommandLogsResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     }
                 }
@@ -2950,6 +2986,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/SessionExecuteResponse"
+                        },
+                        "headers": {
+                            "X-Snapflow-Output-Truncated": {
+                                "type": "string",
+                                "description": "Set to true when the returned output is the tail of a longer log"
+                            }
                         }
                     },
                     "202": {
@@ -2997,10 +3039,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/VersionResponse"
                         }
                     }
                 }
@@ -3893,6 +3932,9 @@ const docTemplate = `{
         },
         "IsPortInUseResponse": {
             "type": "object",
+            "required": [
+                "isInUse"
+            ],
             "properties": {
                 "isInUse": {
                     "type": "boolean"
@@ -3925,7 +3967,8 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "delay": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000
                 },
                 "text": {
                     "type": "string"
@@ -4028,10 +4071,12 @@ const docTemplate = `{
             ],
             "properties": {
                 "character": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                 },
                 "line": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                 }
             }
         },
@@ -4190,6 +4235,7 @@ const docTemplate = `{
                 "amount": {
                     "type": "integer",
                     "default": 1,
+                    "maximum": 100,
                     "minimum": 0
                 },
                 "direction": {
@@ -4205,6 +4251,9 @@ const docTemplate = `{
         },
         "PortList": {
             "type": "object",
+            "required": [
+                "ports"
+            ],
             "properties": {
                 "ports": {
                     "type": "array",
@@ -4290,7 +4339,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cols": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 },
                 "cwd": {
                     "type": "string"
@@ -4308,7 +4359,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "rows": {
-                    "type": "integer"
+                    "type": "integer",
+                    "maximum": 1000,
+                    "minimum": 1
                 }
             }
         },
@@ -4588,6 +4641,17 @@ const docTemplate = `{
             ],
             "properties": {
                 "dir": {
+                    "type": "string"
+                }
+            }
+        },
+        "VersionResponse": {
+            "type": "object",
+            "required": [
+                "version"
+            ],
+            "properties": {
+                "version": {
                     "type": "string"
                 }
             }

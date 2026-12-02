@@ -16,6 +16,7 @@ import {
 	SandboxState,
 } from '@snapflow/api-client';
 import type { SandboxLifecycleAction } from '#lib/api/sandboxes/sandboxes.ts';
+import { DurationStyle, formatDuration } from '#lib/utils/format.ts';
 
 type SandboxLifecycleView = Pick<Sandbox, 'recoverable' | 'state'>;
 
@@ -171,7 +172,6 @@ const SANDBOX_DESIRED_STATE_LABELS: Record<SandboxDesiredState, string> = {
 	[SandboxDesiredState.Destroyed]: 'Destroyed',
 	[SandboxDesiredState.Started]: 'Running',
 	[SandboxDesiredState.Stopped]: 'Stopped',
-	[SandboxDesiredState.Resized]: 'Resized',
 	[SandboxDesiredState.Archived]: 'Archived',
 	[SandboxDesiredState.Paused]: 'Paused',
 };
@@ -217,7 +217,7 @@ export function isSandboxBecomingReady(
 }
 
 export function formatExpectedStart(seconds: number): string {
-	return `About ${seconds} s`;
+	return `About ${formatDuration(seconds, DurationStyle.Compact)}`;
 }
 
 const BACKUP_STATE_LABELS: Record<BackupState, string> = {

@@ -18,6 +18,8 @@ import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
 import { DockerRegistry } from '../../../docker-registry/entities/docker-registry.entity';
 import { DockerRegistryService } from '../../../docker-registry/services/docker-registry.service';
+import { DockerRegistryImageCleanupService } from '../../../docker-registry/services/docker-registry-image-cleanup.service';
+import { SnapshotManagerRegistryService } from '../../../docker-registry/services/snapshot-manager-registry.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { Job } from '../../../machine-job/entities/job.entity';
 import { BACKUP_JOB_TYPES } from '../../../machine-job/enums/job-type.enum';
@@ -33,7 +35,6 @@ import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../../events/sandbox-archived.event';
 import { SandboxBackupCompletedEvent } from '../../events/sandbox-backup-completed.event';
-import { SandboxBackupCreatedEvent } from '../../events/sandbox-backup-created.event';
 import { SandboxDestroyedEvent } from '../../events/sandbox-destroyed.event';
 import {
 	backupRepository,
@@ -57,6 +58,8 @@ export class SandboxBackupRequestService extends TrackedJobs {
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly dockerRegistryService: DockerRegistryService,
+		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
+		private readonly registryImages: DockerRegistryImageCleanupService,
 		private readonly backupState: SandboxBackupStateService,
 		private readonly redisLockProvider: RedisLockProvider
 	) {
@@ -111,18 +114,6 @@ export class SandboxBackupRequestService extends TrackedJobs {
 		if (sandbox) await this.setBackupPending(sandbox);
 	}
 
-	@OnEvent(SandboxEvents.BACKUP_CREATED)
-	@TrackJobExecution()
-	@IsolatedEntityManagerContext()
-	async handleSandboxBackupCreatedEvent(
-		event: SandboxBackupCreatedEvent
-	): Promise<void> {
-		const sandbox = await this.currentSandbox(event.sandbox.id);
-		if (sandbox) {
-			await this.setBackupPending(sandbox, { replaceCompleted: true });
-		}
-	}
-
 	@OnEvent(SandboxEvents.BACKUP_COMPLETED)
 	@TrackJobExecution()
 	@IsolatedEntityManagerContext()
@@ -150,7 +141,7 @@ export class SandboxBackupRequestService extends TrackedJobs {
 		sandbox: Sandbox
 	): Promise<DockerRegistry | null> {
 		if (!sandbox.backupRegistryId) {
-			return this.dockerRegistryService.getAvailableBackupRegistry();
+			return this.snapshotManagerRegistry.backup();
 		}
 		return this.dockerRegistryService.findOne(sandbox.backupRegistryId);
 	}
@@ -170,7 +161,7 @@ export class SandboxBackupRequestService extends TrackedJobs {
 		}
 
 		try {
-			await this.dockerRegistryService.deleteRepository(
+			await this.registryImages.deleteRepository(
 				backupRepository(registry, sandbox.id),
 				registry
 			);
@@ -201,7 +192,7 @@ export class SandboxBackupRequestService extends TrackedJobs {
 		);
 		if (!keptTag || !registry) return;
 		try {
-			const deleted = await this.dockerRegistryService.deleteTagsExcept(
+			const deleted = await this.registryImages.deleteTagsExcept(
 				backupRepository(registry, sandbox.id),
 				registry,
 				[keptTag]

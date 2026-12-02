@@ -13,14 +13,15 @@ var (
 	ErrS3LocationRequired = errors.New(
 		"s3 storage requires " + S3RegionEnvironment + " and " + S3BucketEnvironment,
 	)
-	ErrS3EndpointInsecure = errors.New(S3RegionEndpointEnvironment + " must use https in production")
-	ErrTLSKeyRequired     = errors.New(
-		TLSKeyEnvironment + " is required when " + TLSCertificateEnvironment + " is set",
-	)
+	ErrS3EndpointInsecure     = errors.New(S3RegionEndpointEnvironment + " must use https in production")
 	ErrAuthJWKSURLRequired    = errors.New(AuthJWKSURLEnvironment + " is required")
-	ErrDrainTimeoutInvalid    = errors.New(DrainTimeoutEnvironment + " must be a positive duration")
-	ErrAlreadyStarted         = errors.New("snapshot manager server was already started")
 	ErrGarbageScheduleInvalid = errors.New(
 		GCIntervalEnvironment + " and " + GCGracePeriodEnvironment + " must be positive durations",
+	)
+	ErrDockerHubCredentialsIncomplete = errors.New(
+		DockerHubUsernameEnvironment + " and " + DockerHubPasswordEnvironment + " must be set together",
+	)
+	ErrGarbageGracePeriodTooShort = errors.New(
+		GCGracePeriodEnvironment + " must cover the longest direct upload credential in production",
 	)
 )

@@ -7,13 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { cidrListText, portText } from '../utils/environment-schemas.util';
+import {
+	portText,
+	positiveIntegerText,
+	proxyHopsText,
+} from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
 } from '../utils/environment-variable.util';
-
-const LOOPBACK_PROXY_CIDRS = '127.0.0.0/8,::1/128';
 
 export const networkEnvironment = defineEnvironment(
 	{
@@ -24,9 +26,26 @@ export const networkEnvironment = defineEnvironment(
 		PORT: environmentVariable(portText().prefault('3001'), {
 			description: 'TCP port the HTTP API listens on.',
 		}),
-		SNAPFLOW_TRUSTED_PROXY_CIDRS: environmentVariable(
-			cidrListText().prefault(LOOPBACK_PROXY_CIDRS),
-			{ description: 'Proxies whose X-Forwarded-For the API trusts.' }
+		SNAPFLOW_TRUSTED_PROXY_HOPS: environmentVariable(
+			proxyHopsText().prefault(''),
+			{
+				description:
+					'The exact proxy chain in front of the API, nearest hop first: hops separated by ";", each a comma-separated list of IP addresses or CIDR ranges. Hop N is trusted only when it matches the Nth entry, and the client IP is the first X-Forwarded-For address past the chain. Empty trusts no proxy and uses the socket address.',
+			}
+		),
+		HTTP_KEEP_ALIVE_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('95000'),
+			{
+				description:
+					'Milliseconds an idle keep-alive connection stays open; keep it above the idle timeout of the proxy in front of the API (Traefik: 90 s).',
+			}
+		),
+		HTTP_HEADERS_TIMEOUT_MS: environmentVariable(
+			positiveIntegerText().prefault('96000'),
+			{
+				description:
+					'Milliseconds a client has to send the request headers; must be above HTTP_KEEP_ALIVE_TIMEOUT_MS.',
+			}
 		),
 	}
 );

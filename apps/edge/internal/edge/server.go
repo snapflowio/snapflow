@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 
 	"github.com/snapflowio/common-go/pkg/processlock"
@@ -22,18 +23,20 @@ var ErrAlreadyStarted = errors.New("edge server was already started")
 
 type Server struct {
 	config  Config
-	options options
+	version string
+	logger  *slog.Logger
 	mu      sync.Mutex
 	started bool
 }
 
-func New(config Config, opts ...Option) (*Server, error) {
+func New(config Config, version string) (*Server, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
 	return &Server{
 		config:  config,
-		options: newOptions(opts),
+		version: version,
+		logger:  slog.Default(),
 	}, nil
 }
 
@@ -47,12 +50,12 @@ func (server *Server) Run(ctx context.Context) error {
 	}
 	server.started = true
 	server.mu.Unlock()
-	logger := server.options.logger
+	logger := server.logger
 	logger.Info(
 		"starting Snapflow edge",
 		"edge_id", server.config.EdgeID,
 		"profile", server.config.Profile,
-		"version", server.options.version,
+		"version", server.version,
 	)
 	lock, err := processlock.Acquire(server.config.StateDir, processLockFilename)
 	if err != nil {

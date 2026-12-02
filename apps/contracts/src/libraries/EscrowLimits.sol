@@ -6,6 +6,8 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
+uint64 constant HOST_EARNINGS_LOCKS = 5;
+
 library EscrowLimits {
     uint128 internal constant USDC_UNIT = 1_000_000;
 
@@ -29,6 +31,8 @@ library EscrowLimits {
 
     uint64 internal constant MIN_PAYOUT_CHANGE_DELAY = 48 hours;
     uint64 internal constant MAX_PAYOUT_CHANGE_DELAY = 72 hours;
+
+    uint64 internal constant HOST_EARNINGS_LOCK_PERIODS = HOST_EARNINGS_LOCKS - 1;
 
     uint64 internal constant CLAIM_LIMIT_WINDOW = 1 hours;
 

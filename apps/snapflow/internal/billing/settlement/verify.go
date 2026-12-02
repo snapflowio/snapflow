@@ -95,15 +95,12 @@ func verifySignature(check verification, terms escrowhash.Voucher, received sign
 	if recovered != received.signer {
 		return fmt.Errorf("the voucher is signed by %s, not the reported signer %s", recovered, received.signer)
 	}
+	if recovered == terms.Customer {
+		return fmt.Errorf("the voucher is signed by customer wallet %s, not by a delegated signer the escrow budgets", recovered)
+	}
 	signer := check.channel.Signer
 	if signer == nil || !common.IsHexAddress(signer.SignerAddress) || common.HexToAddress(signer.SignerAddress) != recovered {
 		return fmt.Errorf("the API reports no signer state for %s", recovered)
-	}
-	if signer.CustomerWallet {
-		if recovered != terms.Customer {
-			return fmt.Errorf("signer %s is reported as the wallet of customer %s", recovered, terms.Customer)
-		}
-		return nil
 	}
 	return verifyDelegatedSigner(*signer, received.voucher.Timestamp, check.claimWindow, check.now)
 }

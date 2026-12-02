@@ -63,11 +63,8 @@ type StoreConfig struct {
 	Vault    Vault
 }
 
-func NewStore(cfg StoreConfig) (*Store, error) {
-	if cfg.Database == nil || cfg.Database.sql == nil || cfg.Vault == nil {
-		return nil, errors.New("machine identity database and key vault are required")
-	}
-	return &Store{database: cfg.Database, vault: cfg.Vault}, nil
+func NewStore(cfg StoreConfig) *Store {
+	return &Store{database: cfg.Database, vault: cfg.Vault}
 }
 
 type storedIdentity struct {
@@ -129,6 +126,10 @@ func (store *Store) keys(ctx context.Context, stored storedIdentity) (Enrollment
 	if err != nil {
 		return EnrollmentKeys{}, err
 	}
+	return decodeKeys(payload)
+}
+
+func decodeKeys(payload []byte) (EnrollmentKeys, error) {
 	var envelope identityEnvelope
 	if err := json.Unmarshal(payload, &envelope); err != nil {
 		return EnrollmentKeys{}, fmt.Errorf("decode machine identity: %w", err)
@@ -151,14 +152,9 @@ func (store *Store) Save(ctx context.Context, value *Identity) (resultErr error)
 	if err := value.Validate(); err != nil {
 		return err
 	}
-	payload, err := json.Marshal(identityEnvelope{
-		SchemaVersion: identitySchemaVersion,
-		Kind:          identityKind,
-		SigningKey:    base64.RawStdEncoding.EncodeToString(value.SigningKey),
-		HostKey:       value.HostKey.encode(),
-	})
+	payload, err := encodeKeys(EnrollmentKeys{SigningKey: value.SigningKey, HostKey: value.HostKey})
 	if err != nil {
-		return fmt.Errorf("encode machine identity: %w", err)
+		return err
 	}
 	reference, err := newKeyReference()
 	if err != nil {
@@ -182,52 +178,55 @@ func (store *Store) Save(ctx context.Context, value *Identity) (resultErr error)
 	return nil
 }
 
-func (store *Store) commitIdentity(ctx context.Context, value *Identity, reference string) (previousReference string, resultErr error) {
-	transaction, err := store.database.sql.BeginTx(ctx, nil)
+func encodeKeys(keys EnrollmentKeys) ([]byte, error) {
+	payload, err := json.Marshal(identityEnvelope{
+		SchemaVersion: identitySchemaVersion,
+		Kind:          identityKind,
+		SigningKey:    base64.RawStdEncoding.EncodeToString(keys.SigningKey),
+		HostKey:       keys.HostKey.encode(),
+	})
 	if err != nil {
-		return "", fmt.Errorf("begin machine identity update: %w", err)
+		return nil, fmt.Errorf("encode machine identity: %w", err)
 	}
-	committed := false
-	defer func() {
-		if committed {
-			return
+	return payload, nil
+}
+
+func (store *Store) commitIdentity(ctx context.Context, value *Identity, reference string) (string, error) {
+	var previousReference string
+	err := store.database.inTransaction(ctx, "machine identity update", func(transaction *sql.Tx) error {
+		loadErr := transaction.QueryRowContext(ctx, `
+			SELECT key_reference
+			FROM machine_identity WHERE singleton_id = ?
+		`, identitySingletonID).Scan(
+			&previousReference,
+		)
+		if loadErr != nil && !errors.Is(loadErr, sql.ErrNoRows) {
+			return fmt.Errorf("load prior machine identity: %w", loadErr)
 		}
-		if rollbackErr := transaction.Rollback(); rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
-			resultErr = errors.Join(resultErr, fmt.Errorf("rollback machine identity update: %w", rollbackErr))
+		if _, err := transaction.ExecContext(ctx, `
+			INSERT INTO machine_identity (
+				singleton_id, api_url, machine_id, organization_id, identity_key_id,
+				host_address, key_backend, key_reference, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT(singleton_id) DO UPDATE SET
+				api_url = excluded.api_url,
+				machine_id = excluded.machine_id,
+				organization_id = excluded.organization_id,
+				identity_key_id = excluded.identity_key_id,
+				host_address = excluded.host_address,
+				key_backend = excluded.key_backend,
+				key_reference = excluded.key_reference,
+				updated_at = excluded.updated_at
+		`, identitySingletonID, value.APIURL, value.MachineID, value.OrganizationID, value.KeyID,
+			value.HostKey.Address().Hex(), store.vault.Backend(), reference,
+			time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+			return fmt.Errorf("persist machine identity: %w", err)
 		}
-	}()
-	loadErr := transaction.QueryRowContext(ctx, `
-		SELECT key_reference
-		FROM machine_identity WHERE singleton_id = ?
-	`, identitySingletonID).Scan(
-		&previousReference,
-	)
-	if loadErr != nil && !errors.Is(loadErr, sql.ErrNoRows) {
-		return "", fmt.Errorf("load prior machine identity: %w", loadErr)
+		return nil
+	})
+	if err != nil {
+		return "", err
 	}
-	if _, err := transaction.ExecContext(ctx, `
-		INSERT INTO machine_identity (
-			singleton_id, api_url, machine_id, organization_id, identity_key_id,
-			host_address, key_backend, key_reference, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT(singleton_id) DO UPDATE SET
-			api_url = excluded.api_url,
-			machine_id = excluded.machine_id,
-			organization_id = excluded.organization_id,
-			identity_key_id = excluded.identity_key_id,
-			host_address = excluded.host_address,
-			key_backend = excluded.key_backend,
-			key_reference = excluded.key_reference,
-			updated_at = excluded.updated_at
-	`, identitySingletonID, value.APIURL, value.MachineID, value.OrganizationID, value.KeyID,
-		value.HostKey.Address().Hex(), store.vault.Backend(), reference,
-		time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
-		return "", fmt.Errorf("persist machine identity: %w", err)
-	}
-	if err := transaction.Commit(); err != nil {
-		return "", fmt.Errorf("commit machine identity: %w", err)
-	}
-	committed = true
 	return previousReference, nil
 }
 

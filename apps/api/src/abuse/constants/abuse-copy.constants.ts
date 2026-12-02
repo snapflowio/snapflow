@@ -23,6 +23,7 @@ export const ABUSE_SIGNAL_LABEL = {
 	[AbuseSignalKind.SMTP_ATTEMPTS]: 'sending mail directly',
 	[AbuseSignalKind.CONNECTION_FLOOD]: 'a flood of new connections',
 	[AbuseSignalKind.PACKET_FLOOD]: 'a packet flood',
+	[AbuseSignalKind.DNS_FLOOD]: 'a flood of DNS lookups',
 	[AbuseSignalKind.REFLECTION_ATTEMPTS]: 'traffic used in reflection attacks',
 	[AbuseSignalKind.PROXY_RELAY]: 'relaying traffic as a proxy',
 } as const satisfies Record<AbuseSignalKind, string>;

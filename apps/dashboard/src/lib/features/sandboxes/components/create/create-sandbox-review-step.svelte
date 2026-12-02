@@ -21,7 +21,7 @@ import {
 	AUTO_DELETE_OPTIONS,
 	AUTO_STOP_OPTIONS,
 	DEFAULT_AUTO_STOP_MINUTES,
-	formatDuration,
+	durationOptionLabel,
 	formatSandboxCapabilities,
 } from '#lib/features/sandboxes/lib/create/create-sandbox-options.ts';
 import {
@@ -153,7 +153,7 @@ const placementLabel = $derived.by(() => {
 		<KeyValueRow
 			align="end"
 			label="Stop after inactivity"
-			value={formatDuration(
+			value={durationOptionLabel(
 				values.autoStopInterval,
 				`${DEFAULT_AUTO_STOP_MINUTES} minutes`,
 				AUTO_STOP_OPTIONS
@@ -162,7 +162,7 @@ const placementLabel = $derived.by(() => {
 		<KeyValueRow
 			align="end"
 			label="Archive after stopping"
-			value={formatDuration(
+			value={durationOptionLabel(
 				values.autoArchiveInterval,
 				'7 days',
 				AUTO_ARCHIVE_OPTIONS
@@ -173,7 +173,7 @@ const placementLabel = $derived.by(() => {
 			label="Delete"
 			value={ephemeral
 				? 'When stopped'
-				: formatDuration(
+				: durationOptionLabel(
 						values.autoDeleteInterval,
 						'Never',
 						AUTO_DELETE_OPTIONS

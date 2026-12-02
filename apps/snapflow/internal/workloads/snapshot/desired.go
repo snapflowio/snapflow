@@ -29,10 +29,10 @@ func (store *Store) converge(ctx context.Context) time.Duration {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	if store.runCtx == nil {
-		return store.policy.Interval
+		return collectionInterval
 	}
 	now := time.Now()
-	nextRetry := store.policy.Interval
+	nextRetry := collectionInterval
 	for ref, desired := range store.desired {
 		if store.busy[ref] != nil {
 			continue
@@ -60,7 +60,7 @@ func (store *Store) prepareTemplateLocked(ctx context.Context, ref string, curre
 	if preparation == nil || now.Before(current.retryAt) {
 		return
 	}
-	if templateMatches(current.record.Template, preparation) && now.Sub(current.templateVerifiedAt) < store.policy.Interval {
+	if templateMatches(current.record.Template, preparation) && now.Sub(current.templateVerifiedAt) < collectionInterval {
 		return
 	}
 	work := newTask(taskTemplate)
@@ -98,9 +98,5 @@ func (store *Store) desiredDigest(ref string) string {
 }
 
 func (store *Store) startTask(work func()) {
-	store.tasks.Add(1)
-	go func() {
-		defer store.tasks.Done()
-		work()
-	}()
+	store.tasks.Go(work)
 }

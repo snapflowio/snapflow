@@ -26,7 +26,6 @@ export const USAGE_NUMERIC_PRECISION = {
 
 export const USAGE_RECONCILIATION = {
 	BATCH_SIZE: 100,
-	STREAM_CHUNK_SIZE: 100,
 } as const;
 
 export const RECONCILIATION_SCHEDULE = {

@@ -29,37 +29,22 @@ export function parseDateValue(value: string | Date | undefined): Date | null {
 	const parsed = new Date(value);
 	return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
-function formatDateLabel(value: string | Date | undefined): string {
-	const date = parseDateValue(value);
-	if (!date) return '';
-	return date.toLocaleDateString(DISPLAY_LOCALE, {
-		year: 'numeric',
-		month: 'short',
-		day: 'numeric',
-	});
-}
+const DATE_LABEL_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+	year: 'numeric',
+	month: 'short',
+	day: 'numeric',
+});
 export function formatDateRangeLabel(
 	start: string | Date | undefined,
 	end: string | Date | undefined
 ): string {
 	const startDate = parseDateValue(start);
 	const endDate = parseDateValue(end);
-	if (!startDate && !endDate) return '';
-	if (startDate && !endDate) return formatDateLabel(startDate);
-	if (!startDate && endDate) return formatDateLabel(endDate);
-	if (!startDate || !endDate) return '';
-	const sameYear = startDate.getFullYear() === endDate.getFullYear();
-	const startLabel = startDate.toLocaleDateString(DISPLAY_LOCALE, {
-		month: 'short',
-		day: 'numeric',
-		...(sameYear ? {} : { year: 'numeric' }),
-	});
-	const endLabel = endDate.toLocaleDateString(DISPLAY_LOCALE, {
-		year: 'numeric',
-		month: 'short',
-		day: 'numeric',
-	});
-	return `${startLabel} - ${endLabel}`;
+	if (startDate && endDate) {
+		return DATE_LABEL_FORMAT.formatRange(startDate, endDate);
+	}
+	const date = startDate ?? endDate;
+	return date ? DATE_LABEL_FORMAT.format(date) : '';
 }
 const ISO_TIME_START = 11;
 const ISO_TIME_END = 16;

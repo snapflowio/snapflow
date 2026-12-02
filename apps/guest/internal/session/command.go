@@ -29,10 +29,7 @@ func (s *Service) Get(sessionID string) (*Session, error) {
 
 func (s *Service) List() ([]Session, error) {
 	sessions := []Session{}
-	for _, found := range s.sessions.Items() {
-		if found.id == EntrypointID {
-			continue
-		}
+	for _, found := range s.sessions.Values() {
 		described, err := s.describe(found)
 		if err != nil {
 			return nil, err
@@ -44,7 +41,7 @@ func (s *Service) List() ([]Session, error) {
 
 func (s *Service) describe(found *session) (*Session, error) {
 	described := &Session{ID: found.id, Commands: []Command{}}
-	for _, item := range found.commands.Items() {
+	for _, item := range found.commands.Values() {
 		current, err := snapshot(item)
 		if err != nil {
 			return nil, err

@@ -54,7 +54,7 @@ func (manager *Manager) rollback(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	previousRelease, err := release.LoadVerified(directory, manager.verifyConfig())
+	previousRelease, err := release.LoadVerified(directory, manager.cfg.RequireRoot)
 	if err != nil {
 		return fmt.Errorf("verify rollback release: %w", err)
 	}

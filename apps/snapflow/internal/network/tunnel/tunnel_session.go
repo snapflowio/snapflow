@@ -86,7 +86,7 @@ func (session *tunnelSession) fail(err error) {
 	})
 }
 
-func (session *tunnelSession) drain(ctx context.Context, timeout time.Duration) {
+func (session *tunnelSession) drain(ctx context.Context) drainOutcome {
 	session.admissionMu.Lock()
 	session.draining.Store(true)
 	session.admissionMu.Unlock()
@@ -95,15 +95,16 @@ func (session *tunnelSession) drain(ctx context.Context, timeout time.Duration) 
 		session.streams.Wait()
 		close(idle)
 	}()
-	deadline := time.NewTimer(timeout)
-	defer deadline.Stop()
+	outcome := drainIdle
 	select {
 	case <-idle:
-	case <-deadline.C:
 	case <-session.failedSignal:
+		outcome = drainFailed
 	case <-ctx.Done():
+		outcome = drainStopped
 	}
 	session.close()
+	return outcome
 }
 
 func (session *tunnelSession) close() {

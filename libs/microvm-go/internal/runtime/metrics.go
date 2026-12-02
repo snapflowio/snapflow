@@ -42,7 +42,7 @@ func (b *Backend) SupportResources(ctx context.Context) (types.AllocatedResource
 	workloads := make(map[string]struct{}, len(listing.Instances)+1)
 	workloads[templateCacheAllocationID] = struct{}{}
 	for _, metadata := range listing.Instances {
-		if !isInternalBuilder(metadata) {
+		if !isInternalVM(metadata) {
 			workloads[metadata.ID] = struct{}{}
 		}
 	}

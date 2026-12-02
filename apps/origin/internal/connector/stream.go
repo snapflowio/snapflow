@@ -54,7 +54,10 @@ func (connector *Connector) serveStream(
 		connector.logger.Debug("could not send the PROXY header", "server_name", open.ServerName, "error", err)
 		return
 	}
-	if err := streamio.ProxyBidirectional(stream, upstream); err != nil {
+	if err := streamio.ProxyBidirectional(
+		streamio.IdleTimeout(stream, connector.streamIdleTimeout),
+		streamio.IdleTimeout(upstream, connector.streamIdleTimeout),
+	); err != nil {
 		connector.logger.Debug("origin stream closed with an error", "server_name", open.ServerName, "error", err)
 	}
 }

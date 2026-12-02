@@ -13,14 +13,13 @@ import {
 	Get,
 	HttpStatus,
 	Logger,
-	NotFoundException,
 	Param,
+	ParseUUIDPipe,
 	Post,
 	Query,
 	Req,
 	Res,
 	ServiceUnavailableException,
-	UseGuards,
 } from '@nestjs/common';
 import {
 	ApiOperation,
@@ -46,20 +45,14 @@ import {
 } from '../constants/job-execution.constants';
 import {
 	JobDto,
-	JobPageDto,
-	JobStatus,
-	ListJobsQueryDto,
 	PollJobsRequestDto,
 	PollJobsResponseDto,
 	RenewJobLeaseDto,
 	UpdateJobStatusDto,
 } from '../dto/job.dto';
-import { JobAccessGuard } from '../guards/job-access.guard';
-import { JobService } from '../services/job.service';
 import { JobCompletionService } from '../services/job-completion.service';
 import { JobLeaseService } from '../services/job-lease.service';
 import { JobPollService } from '../services/job-poll.service';
-import { jobNotFound } from '../utils/job-error.util';
 
 const JOB_POLL_SHUTDOWN_RETRY_SECONDS = 5;
 
@@ -71,49 +64,10 @@ export class JobController {
 	private readonly logger = new Logger(JobController.name);
 
 	constructor(
-		private readonly jobService: JobService,
 		private readonly jobPolls: JobPollService,
 		private readonly jobCompletions: JobCompletionService,
 		private readonly jobLeases: JobLeaseService
 	) {}
-
-	@Get()
-	@ApiOperation({
-		summary: 'List jobs for the machine',
-		operationId: 'listJobs',
-		description:
-			'Returns a paginated list of jobs for the machine, optionally filtered by status.',
-	})
-	@ApiQuery({
-		name: 'status',
-		required: false,
-		enum: JobStatus,
-		enumName: 'JobStatus',
-		example: JobStatus.PENDING,
-		description: 'Filter jobs by status',
-	})
-	@ApiQuery({
-		name: 'limit',
-		required: false,
-		type: Number,
-		description: 'Maximum number of jobs to return (default: 100, max: 500)',
-	})
-	@ApiResponse({
-		status: HttpStatus.OK,
-		description: 'List of jobs for the machine',
-		type: JobPageDto,
-	})
-	async listJobs(
-		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Query() query: ListJobsQueryDto
-	): Promise<JobPageDto> {
-		return this.jobService.findJobsForMachine(
-			machineContext.machineId,
-			query.status,
-			query.limit,
-			query.cursor
-		);
-	}
 
 	@Get('poll')
 	@ApiOperation({
@@ -192,38 +146,6 @@ export class JobController {
 		}
 	}
 
-	@Get(':jobId')
-	@ApiOperation({
-		summary: 'Get job details',
-		operationId: 'getJob',
-	})
-	@ApiParam({
-		name: 'jobId',
-		description: 'ID of the job',
-		type: 'string',
-	})
-	@ApiResponse({
-		status: HttpStatus.OK,
-		description: 'Job details',
-		type: JobDto,
-	})
-	@UseGuards(JobAccessGuard)
-	async getJob(
-		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Param('jobId') jobId: string
-	): Promise<JobDto> {
-		this.logger.log(
-			`Machine ${machineContext.machineId} fetching job ${jobId}`
-		);
-
-		const job = await this.jobService.findOne(jobId);
-		if (!job) {
-			throw new NotFoundException(jobNotFound(jobId));
-		}
-
-		return new JobDto(job);
-	}
-
 	@Post(JOB_STATUS_ROUTE)
 	@ApiOperation({
 		summary: 'Update job status',
@@ -239,11 +161,10 @@ export class JobController {
 		description: 'Job status updated successfully',
 		type: JobDto,
 	})
-	@UseGuards(JobAccessGuard)
 	async updateJobStatus(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
-		@Param('jobId') jobId: string,
+		@Param('jobId', ParseUUIDPipe) jobId: string,
 		@Body() updateJobStatusDto: UpdateJobStatusDto
 	): Promise<JobDto> {
 		this.logger.debug(
@@ -280,11 +201,10 @@ export class JobController {
 		description: 'Job lease renewed successfully',
 		type: JobDto,
 	})
-	@UseGuards(JobAccessGuard)
 	async renewJobLease(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
-		@Param('jobId') jobId: string,
+		@Param('jobId', ParseUUIDPipe) jobId: string,
 		@Body() renewJobLeaseDto: RenewJobLeaseDto
 	): Promise<JobDto> {
 		return this.jobLeases.renewLease(

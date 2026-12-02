@@ -95,6 +95,7 @@ func (manager *Manager) remove(ctx context.Context, sandboxID string) outcome {
 		manager.log.ErrorContext(ctx, "Failed to forget an unlisted sandbox", "sandbox_id", sandboxID, "error", err)
 		return outcomeRetry
 	}
+	manager.activity.forget(sandboxID)
 	manager.log.InfoContext(ctx, "Removed a sandbox the desired state no longer lists", "sandbox_id", sandboxID)
 	manager.reporter.request()
 	return outcomeRemoved

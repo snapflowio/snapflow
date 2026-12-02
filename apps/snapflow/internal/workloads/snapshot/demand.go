@@ -9,7 +9,9 @@ package snapshot
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -48,10 +50,8 @@ func (store *Store) awaitPresence(ctx context.Context, ref string) (*task, error
 	present := store.entries[ref].present()
 	store.mu.Unlock()
 	if present {
-		if _, err := store.runtime.ImageInfo(ctx, ref); err != nil {
-			if forgetErr := store.forget(ctx, ref); forgetErr != nil {
-				return nil, forgetErr
-			}
+		if err := store.forgetIfGone(ctx, ref); err != nil {
+			return nil, err
 		}
 	}
 	store.mu.Lock()
@@ -61,6 +61,9 @@ func (store *Store) awaitPresence(ctx context.Context, ref string) (*task, error
 		return nil, nil
 	}
 	if work != nil {
+		if work.kind == taskPull {
+			work.promoteNow()
+		}
 		return work, nil
 	}
 	if store.desired[ref].GetLocal() != nil {
@@ -132,4 +135,19 @@ func (store *Store) forget(ctx context.Context, ref string) error {
 		delete(store.entries, ref)
 	}
 	return nil
+}
+
+func (store *Store) forgetIfGone(ctx context.Context, ref string) error {
+	_, err := store.runtime.ImageInfo(ctx, ref)
+	if err == nil {
+		return nil
+	}
+	if !imageGone(err) {
+		return fmt.Errorf("inspect snapshot %s: %w", ref, err)
+	}
+	return store.forget(ctx, ref)
+}
+
+func imageGone(err error) bool {
+	return errors.Is(err, os.ErrNotExist)
 }

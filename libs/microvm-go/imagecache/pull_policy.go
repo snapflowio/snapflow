@@ -20,24 +20,12 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const latestTag = "latest"
-
-func normalizePullPolicy(imageRef string, policy types.ImagePullPolicy) (types.ImagePullPolicy, error) {
-	if policy == "" {
-		ref, err := ParseImageRef(imageRef)
-		if err != nil {
-			return "", err
-		}
-		if ref.Tag() == latestTag {
-			return types.ImagePullAlways, nil
-		}
-		return types.ImagePullIfNotPresent, nil
-	}
+func validatePullPolicy(policy types.ImagePullPolicy) error {
 	switch policy {
-	case types.ImagePullIfNotPresent, types.ImagePullAlways, types.ImagePullNever:
-		return policy, nil
+	case types.ImagePullIfNotPresent, types.ImagePullNever:
+		return nil
 	default:
-		return "", fmt.Errorf("invalid image pull policy %q: expected %s, %s, or %s", policy, types.ImagePullIfNotPresent, types.ImagePullAlways, types.ImagePullNever)
+		return fmt.Errorf("invalid image pull policy %q: expected %s or %s", policy, types.ImagePullIfNotPresent, types.ImagePullNever)
 	}
 }
 

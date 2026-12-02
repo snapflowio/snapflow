@@ -80,15 +80,21 @@ func (public *portListener) Close() {
 }
 
 func (public *portListener) serve(ctx context.Context) {
+	retry := proxy.NewAcceptRetry()
 	for {
 		connection, err := public.socket.Accept()
 		if err != nil {
+			if retry.Wait(ctx, err) {
+				public.frontend.logger.Warn("edge TCP listener accept failed; retrying", "port", public.port, "error", err)
+				continue
+			}
 			if ctx.Err() == nil && !public.stopping.Load() {
 				public.health.Fail(err.Error())
 				public.frontend.logger.Warn("edge TCP listener stopped", "port", public.port, "error", err)
 			}
 			return
 		}
+		retry.Reset()
 		select {
 		case public.semaphore <- struct{}{}:
 			public.frontend.connections.Add(1)

@@ -7,24 +7,26 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { randomUUID } from 'node:crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { customAlphabet as customNanoid, urlAlphabet } from 'nanoid';
 import { ID_OR_NAME_MATCH_LIMIT } from '../../../common/constants/query.constants';
 import { MILLISECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
+import type { IssuedSshAccess } from '../../dto/ssh-access.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
+import { SandboxPlacement } from '../../entities/sandbox-placement.entity';
 import { SshAccess } from '../../entities/ssh-access.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxNotFoundException } from '../../exceptions/sandbox-not-found.exception';
 import { StateChangeInProgressException } from '../../exceptions/state-change-in-progress.exception';
-import type { ValidatedSshAccess } from '../../types/validated-ssh-access.types';
-
-const SSH_TOKEN_LENGTH = 32;
-const SSH_TOKEN_ALPHABET = urlAlphabet.replace('_', '').replace('-', '');
+import {
+	hashSshAccessToken,
+	newSshAccessToken,
+} from '../../utils/ssh-access-token.util';
 
 @Injectable()
 export class SandboxService {
@@ -116,7 +118,7 @@ export class SandboxService {
 		expiresInMinutes: number,
 		organizationId: string,
 		manager?: EntityManager
-	): Promise<SshAccess> {
+	): Promise<IssuedSshAccess> {
 		const sandbox = await this.findOneByIdOrName(
 			sandboxIdOrName,
 			organizationId,
@@ -136,19 +138,53 @@ export class SandboxService {
 		}
 
 		const entityManager = manager ?? this.entityManager;
-		await entityManager.nativeDelete(SshAccess, { sandboxId: sandbox.id });
-
-		const sshAccess = new SshAccess();
-		sshAccess.sandboxId = sandbox.id;
-		sshAccess.token = customNanoid(SSH_TOKEN_ALPHABET)(SSH_TOKEN_LENGTH);
-		sshAccess.expiresAt = addMilliseconds(
-			new Date(),
-			expiresInMinutes * MILLISECONDS_PER_MINUTE
+		const placement = await entityManager.findOne(SandboxPlacement, {
+			sandboxId: sandbox.id,
+			releasedAt: null,
+		});
+		if (!placement) {
+			throw new BadRequestException(
+				apiError(
+					SandboxErrorCode.STATE_INVALID,
+					'SSH access can only be created for a sandbox running on a machine. Start the sandbox, then try again.'
+				)
+			);
+		}
+		const now = new Date();
+		const token = newSshAccessToken();
+		const access = await entityManager.upsert(
+			SshAccess,
+			{
+				id: randomUUID(),
+				sandboxId: sandbox.id,
+				placementId: placement.id,
+				tokenHash: hashSshAccessToken(token),
+				expiresAt: addMilliseconds(
+					now,
+					expiresInMinutes * MILLISECONDS_PER_MINUTE
+				),
+				createdAt: now,
+				updatedAt: now,
+			},
+			{
+				onConflictFields: ['sandboxId'],
+				onConflictMergeFields: [
+					'placementId',
+					'tokenHash',
+					'expiresAt',
+					'createdAt',
+					'updatedAt',
+				],
+			}
 		);
-
-		entityManager.persist(sshAccess);
-		await entityManager.flush();
-		return sshAccess;
+		return {
+			id: access.id,
+			sandboxId: access.sandboxId,
+			token,
+			expiresAt: access.expiresAt,
+			createdAt: access.createdAt,
+			updatedAt: access.updatedAt,
+		};
 	}
 
 	async revokeSshAccess(
@@ -163,7 +199,7 @@ export class SandboxService {
 
 		await this.entityManager.nativeDelete(SshAccess, {
 			sandboxId: sandbox.id,
-			...(token ? { token } : {}),
+			...(token ? { tokenHash: hashSshAccessToken(token) } : {}),
 		});
 
 		return sandbox;
@@ -199,24 +235,24 @@ export class SandboxService {
 		});
 	}
 
-	async validateSshAccess(token: string): Promise<ValidatedSshAccess> {
-		const sshAccess = await this.entityManager.findOne(SshAccess, { token });
-
-		if (!sshAccess || sshAccess.expiresAt < new Date()) {
-			return { valid: false };
-		}
-
-		const sandbox = await this.entityManager.findOne(Sandbox, {
-			id: sshAccess.sandboxId,
+	async validateSshAccess(token: string): Promise<{
+		access: SshAccess;
+		placement: SandboxPlacement;
+		sandbox: Sandbox;
+	} | null> {
+		const access = await this.entityManager.findOne(SshAccess, {
+			tokenHash: hashSshAccessToken(token),
 		});
-		if (!sandbox) return { valid: false };
-
-		return {
-			valid: true,
-			sandboxId: sandbox.id,
-			organizationId: sandbox.organizationId,
-			expiresAt: sshAccess.expiresAt,
-		};
+		if (!access || access.expiresAt < new Date()) return null;
+		const placement = await this.entityManager.findOne(SandboxPlacement, {
+			id: access.placementId,
+			releasedAt: null,
+		});
+		if (!placement) return null;
+		const sandbox = await this.entityManager.findOne(Sandbox, {
+			id: access.sandboxId,
+		});
+		return sandbox ? { access, placement, sandbox } : null;
 	}
 }
 

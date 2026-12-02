@@ -9,8 +9,6 @@
 
 import {
 	type GpuType,
-	ListingState,
-	ListingVisibility,
 	MachineCategory,
 	MachineTier,
 	MachineUnavailableReason,
@@ -64,6 +62,14 @@ export const MACHINE_CATEGORY_ORDER = [
 	MachineCategory.HighMemory,
 ] as const satisfies readonly MachineCategory[];
 
+const MACHINE_CATEGORY_VALUES: ReadonlySet<string> = new Set(
+	Object.values(MachineCategory)
+);
+
+export function isMachineCategory(value: string): value is MachineCategory {
+	return MACHINE_CATEGORY_VALUES.has(value);
+}
+
 export const MACHINE_CATEGORY_LABELS: Record<MachineCategory, string> = {
 	[MachineCategory.General]: 'General',
 	[MachineCategory.HighMemory]: 'High memory',
@@ -78,17 +84,6 @@ export const MACHINE_UNAVAILABLE_REASON_LABELS: Record<
 	[MachineUnavailableReason.Offline]: 'Offline',
 	[MachineUnavailableReason.Paused]: 'Paused',
 	[MachineUnavailableReason.ExposureLimited]: 'At its exposure limit',
-};
-
-export const LISTING_STATE_LABELS: Record<ListingState, string> = {
-	[ListingState.Draft]: 'Draft',
-	[ListingState.Listed]: 'Listed',
-	[ListingState.Paused]: 'Paused',
-};
-
-export const LISTING_VISIBILITY_LABELS: Record<ListingVisibility, string> = {
-	[ListingVisibility.Private]: 'Private',
-	[ListingVisibility.Public]: 'Public',
 };
 
 export function tierBadgeVariant(tier: MachineTier): BadgeProps['variant'] {

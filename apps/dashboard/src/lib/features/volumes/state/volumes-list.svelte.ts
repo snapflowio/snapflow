@@ -11,6 +11,7 @@ import Copy from '@lucide/svelte/icons/copy';
 import Plus from '@lucide/svelte/icons/plus';
 import type { VolumeDto } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
 	allVolumesQueryOptions,
 	bulkDeleteVolumesMutationOptions,
@@ -193,12 +194,13 @@ export class VolumesList {
 
 	removeSelected = (): void => {
 		this.bulkDeleteMutation.mutate(this.selection.selected, {
-			onSuccess: ({ failed, succeeded }) => {
-				this.selection.clear();
+			onSuccess: (settled) => {
+				this.selection.ids = settled.failed.map(({ item }) => item.id);
 				this.bulkDeleteOpen = false;
-				const message = `${pluralize(succeeded, 'volume')} deleted`;
-				if (failed > 0) toast.error(`${message}; ${failed} failed`);
-				else toast.success(message);
+				toastSettled(
+					settled,
+					`${pluralize(settled.succeeded.length, 'volume')} deleted`
+				);
 			},
 		});
 	};

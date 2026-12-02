@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/sync/singleflight"
@@ -29,21 +30,24 @@ const (
 	sshAccessTimeout             = 10 * time.Second
 	sshHandshakeTimeout          = 30 * time.Second
 	maximumConcurrentConnections = 256
+	maximumChannelsPerConnection = 64
+	grantRecheckInterval         = time.Minute
 	sshLoopbackHost              = "127.0.0.1"
 	loopbackNetwork              = "tcp"
+	gatewayPort                  = 2220
 )
 
 type Service struct {
-	log          *slog.Logger
-	runtime      sandboxruntime.GuestServices
-	access       AccessControl
-	port         int
-	serverConfig *ssh.ServerConfig
-	hostKey      string
-	slots        chan struct{}
-	resolutions  singleflight.Group
-	mu           sync.Mutex
-	listener     net.Listener
+	log         *slog.Logger
+	runtime     sandboxruntime.GuestServices
+	client      *control.Client
+	port        int
+	hostSigner  ssh.Signer
+	hostKey     string
+	slots       chan struct{}
+	resolutions singleflight.Group
+	mu          sync.Mutex
+	listener    net.Listener
 }
 
 func (s *Service) Prepare(ctx context.Context) error {
@@ -67,26 +71,20 @@ func (s *Service) Prepare(ctx context.Context) error {
 	return nil
 }
 
-func New(cfg Config, deps Dependencies, opts ...Option) (*Service, error) {
-	if deps.Runtime == nil || deps.Access == nil {
-		return nil, errors.New("machine SSH relay dependencies are incomplete")
-	}
-	hostKey, err := cfg.load()
+func New(hostKeyFile string, runtime sandboxruntime.GuestServices, client *control.Client) (*Service, error) {
+	hostKey, err := loadOrCreateHostKey(hostKeyFile)
 	if err != nil {
 		return nil, err
 	}
 
 	service := &Service{
-		log:     newOptions(opts).logger.With(slog.String("component", "ssh_relay_service")),
-		runtime: deps.Runtime,
-		access:  deps.Access,
-		port:    cfg.Port,
+		log:     slog.Default().With(slog.String("component", "ssh_relay_service")),
+		runtime: runtime,
+		client:  client,
+		port:    gatewayPort,
 		slots:   make(chan struct{}, maximumConcurrentConnections),
 	}
-	service.serverConfig = &ssh.ServerConfig{
-		NoClientAuth: true,
-	}
-	service.serverConfig.AddHostKey(hostKey)
+	service.hostSigner = hostKey
 	service.hostKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostKey.PublicKey())))
 
 	return service, nil

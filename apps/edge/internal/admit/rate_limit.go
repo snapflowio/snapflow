@@ -9,6 +9,7 @@ package admit
 
 import (
 	"container/list"
+	"hash/maphash"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -19,8 +20,6 @@ import (
 
 const (
 	sourceBucketShards = 64
-	fnvOffset64        = 14_695_981_039_346_656_037
-	fnvPrime64         = 1_099_511_628_211
 	tokenCost          = 1
 )
 
@@ -43,7 +42,7 @@ func newProtocolRate(
 }
 
 func (limit *protocolRate) allow(source netip.Addr, now time.Time) bool {
-	return limit.global.AllowN(now, tokenCost) && limit.source.allow(source, now)
+	return limit.source.allow(source, now) && limit.global.AllowN(now, tokenCost)
 }
 
 func (limit *protocolRate) prune(now time.Time) {
@@ -60,6 +59,7 @@ func (limit *protocolRate) evictions() uint64 {
 
 type sourceBucketStore struct {
 	shards    []sourceBucketShard
+	seed      maphash.Seed
 	rate      rate.Limit
 	burst     int
 	idleTTL   time.Duration
@@ -88,6 +88,7 @@ func newSourceBucketStore(
 	shardCount := min(sourceBucketShards, maxEntries)
 	store := &sourceBucketStore{
 		shards:  make([]sourceBucketShard, shardCount),
+		seed:    maphash.MakeSeed(),
 		rate:    perSecond,
 		burst:   burst,
 		idleTTL: idleTTL,
@@ -108,7 +109,7 @@ func newSourceBucketStore(
 }
 
 func (store *sourceBucketStore) allow(ip netip.Addr, now time.Time) bool {
-	shard := &store.shards[sourceBucketShardIndex(ip, len(store.shards))]
+	shard := &store.shards[maphash.Comparable(store.seed, ip)%uint64(len(store.shards))]
 	shard.mu.Lock()
 	defer shard.mu.Unlock()
 	entry := shard.entries[ip]
@@ -178,14 +179,4 @@ func (store *sourceBucketStore) size() int {
 		shard.mu.Unlock()
 	}
 	return total
-}
-
-func sourceBucketShardIndex(ip netip.Addr, shardCount int) int {
-	address := ip.Unmap().As16()
-	hash := uint64(fnvOffset64)
-	for _, value := range address {
-		hash ^= uint64(value)
-		hash *= fnvPrime64
-	}
-	return int(hash % uint64(shardCount))
 }

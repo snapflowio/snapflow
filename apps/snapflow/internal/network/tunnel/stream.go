@@ -105,11 +105,12 @@ func (manager *Manager) dialTarget(ctx context.Context, target plan.Target) (net
 			},
 		)
 	case plan.BuildLogsTargetHost:
-		return manager.buildLogs.DialBuildLog(ctx, target.Reference)
-	case plan.SSHGatewayTargetHost:
-		if manager.sshGateway == nil {
-			return nil, errors.New("machine SSH gateway is unavailable")
+		handler, err := manager.buildLogs.BuildLogHandler(target.Reference)
+		if err != nil {
+			return nil, err
 		}
+		return serveHandlerConnection(handler), nil
+	case plan.SSHGatewayTargetHost:
 		return manager.sshGateway.DialSSHGateway(ctx)
 	default:
 		return nil, fmt.Errorf("unsupported tunnel target host %q", target.Host)

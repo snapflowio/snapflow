@@ -48,22 +48,20 @@ const (
 var errNotInitialized = errors.New("computer use is not initialized")
 
 type Process struct {
-	Name        string
-	Command     string
-	Args        []string
-	Priority    int
-	Env         map[string]string
-	LogFile     string
-	ErrFile     string
-	AutoRestart bool
-	Required    bool
-	Ready       func() error
-	cmd         *exec.Cmd
-	done        chan struct{}
-	cancel      context.CancelFunc
-	mu          sync.Mutex
-	running     bool
-	generation  uint64
+	Name       string
+	Command    string
+	Args       []string
+	Priority   int
+	Env        map[string]string
+	LogFile    string
+	ErrFile    string
+	Ready      func() error
+	cmd        *exec.Cmd
+	done       chan struct{}
+	cancel     context.CancelFunc
+	mu         sync.Mutex
+	running    bool
+	generation uint64
 }
 
 var _ plugin.ComputerUse = (*ComputerUse)(nil)
@@ -73,10 +71,9 @@ type ComputerUse struct {
 	initialized bool
 	dbusPID     int
 
-	processes         map[string]*Process
-	requiredProcesses []string
-	mu                sync.RWMutex
-	configDir         string
+	processes map[string]*Process
+	mu        sync.RWMutex
+	configDir string
 
 	atspiMu   sync.Mutex
 	atspiConn *dbus.Conn
@@ -86,31 +83,30 @@ type ComputerUse struct {
 	a11yStatusCheckedAt time.Time
 }
 
-func (c *ComputerUse) Initialize() (*plugin.Empty, error) {
+func (c *ComputerUse) Initialize() error {
 	c.lifecycle.Lock()
 	defer c.lifecycle.Unlock()
 	if c.initialized {
-		return new(plugin.Empty), nil
+		return nil
 	}
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		return nil, fmt.Errorf("get home directory: %w", err)
+		return fmt.Errorf("get home directory: %w", err)
 	}
 	configDir := filepath.Join(homeDir, snapflowDirectory, computerUseDirectory)
 	if err := os.MkdirAll(configDir, configDirectoryMode); err != nil {
-		return nil, fmt.Errorf("create computer-use config directory: %w", err)
+		return fmt.Errorf("create computer-use config directory: %w", err)
 	}
 	processes, err := desktopProcesses(homeDir, configDir)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	c.mu.Lock()
 	c.configDir = configDir
 	c.processes = processes
-	c.requiredProcesses = requiredDesktopProcesses()
 	c.mu.Unlock()
 	c.initialized = true
-	return new(plugin.Empty), nil
+	return nil
 }
 
 func (c *ComputerUse) ensureDBus() error {
@@ -160,43 +156,45 @@ func parseDBusEnvironment(output string) map[string]string {
 	return environment
 }
 
-func (c *ComputerUse) Start() (*plugin.Empty, error) {
+func (c *ComputerUse) Start() error {
 	c.lifecycle.Lock()
 	defer c.lifecycle.Unlock()
 	if !c.initialized {
-		return nil, errNotInitialized
+		return errNotInitialized
 	}
 	display := deployment.EnvironmentOr(displayEnvironment, defaultDesktopDisplay)
 	if err := os.Setenv(displayEnvironment, display); err != nil {
-		return nil, fmt.Errorf("configure display environment: %w", err)
+		return fmt.Errorf("configure display environment: %w", err)
 	}
 	if err := c.ensureDBus(); err != nil {
-		return nil, err
+		return err
 	}
 	if err := c.startAllProcesses(); err != nil {
-		return nil, errors.Join(err, c.stop())
+		return errors.Join(err, c.stop())
 	}
 	c.invalidateA11yStatus()
-	if failed := c.failedRequiredProcesses(); len(failed) > 0 {
-		return nil, errors.Join(fmt.Errorf("required computer-use processes failed to start: %v", failed), c.stop())
+	if failed := c.stoppedProcesses(); len(failed) > 0 {
+		return errors.Join(fmt.Errorf("computer-use processes failed to start: %v", failed), c.stop())
 	}
-	return new(plugin.Empty), nil
+	return nil
 }
 
-func (c *ComputerUse) failedRequiredProcesses() []string {
-	status := c.processStatus()
-	required := c.required()
-	failed := make([]string, 0, len(required))
-	for _, name := range required {
-		if processStatus, ok := status[name]; !ok || !processStatus.Running {
-			failed = append(failed, name)
+func (c *ComputerUse) started() bool {
+	return c.dbusPID != 0
+}
+
+func (c *ComputerUse) stoppedProcesses() []string {
+	var stopped []string
+	for _, process := range c.getProcessesByPriority() {
+		if !getProcessStatus(process).Running {
+			stopped = append(stopped, process.Name)
 		}
 	}
-	return failed
+	return stopped
 }
 
-func (c *ComputerUse) Stop() (*plugin.Empty, error) {
+func (c *ComputerUse) Stop() error {
 	c.lifecycle.Lock()
 	defer c.lifecycle.Unlock()
-	return new(plugin.Empty), c.stop()
+	return c.stop()
 }

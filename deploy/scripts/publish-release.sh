@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: AGPL-3.0
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 readonly registry="ghcr.io"
 readonly namespace="snapflowio/snapflow"
@@ -65,15 +66,37 @@ deployable_build() {
 	return 1
 }
 
+deployed() {
+	grep --quiet --line-regexp "  - $1.yaml" "${deployed_apps}"
+}
+
+current_build() {
+	local app="$1" tag="$2" build_revision patterns app_paths status=0
+	build_revision="${tag#build-}"
+	build_revision="${build_revision%-*}"
+	patterns="$(APP="${app}" yq --exit-status '.[strenv(APP)][] | ":(glob)" + .' "${image_apps}")" || return 1
+	mapfile -t app_paths <<<"${patterns}"
+	git diff --quiet "${build_revision}" "${revision}" -- "${app_paths[@]}" || status=$?
+	case "${status}" in
+	0) return 0 ;;
+	1) echo "error: ${app} changed after ${tag}; publish its image (Publish images, application=${app}) first" >&2 ;;
+	*) echo "error: cannot compare ${app}:${tag} with ${revision}; ${build_revision} is not in this checkout" >&2 ;;
+	esac
+	return 1
+}
+
 pin_images() {
 	local values="$1" app build tag digest
 	while read -r app; do
 		if build="$(deployable_build "${app}")"; then
 			read -r tag digest <<<"${build}"
+			if deployed "${app}" && ! current_build "${app}" "${tag}"; then
+				return 1
+			fi
 			APP="${app}" TAG="${tag}" DIGEST="${digest}" \
 				yq --inplace '.images[strenv(APP)] = {"tag": strenv(TAG), "digest": strenv(DIGEST)}' "${values}"
 			printf '%s %s@%s\n' "${app}" "${tag}" "${digest}"
-		elif grep --quiet --line-regexp "  - ${app}.yaml" "${deployed_apps}"; then
+		elif deployed "${app}"; then
 			echo "error: ${app} is deployed but ${registry}/${namespace}/${app} has no attested build" >&2
 			return 1
 		fi

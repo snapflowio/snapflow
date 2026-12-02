@@ -15,27 +15,29 @@
 package computeruse
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
+	"github.com/snapflowio/computer-use/plugin"
 )
 
-func (c *ComputerUse) resolveScopeRoot(conn *dbus.Conn, scope A11yScope, pid int) (accessibleRef, error) {
+func (c *ComputerUse) resolveScopeRoot(ctx context.Context, conn *dbus.Conn, scope A11yScope, pid int) (accessibleRef, error) {
 	switch scope {
 	case A11yScopeAll, "":
 		return accessibleRef{Sender: atspiRegistryBus, Path: atspiRootPath}, nil
 	case A11yScopeFocused:
-		return c.getFocusedAppRoot(conn)
+		return c.getFocusedAppRoot(ctx, conn)
 	case A11yScopePID:
-		return c.getAppRootByPID(conn, pid)
+		return c.getAppRootByPID(ctx, conn, pid)
 	default:
 		return accessibleRef{}, fmt.Errorf("%w: unknown scope %q", ErrInvalidScope, scope)
 	}
 }
 
-func (c *ComputerUse) getFocusedAppRoot(conn *dbus.Conn) (accessibleRef, error) {
-	apps, err := getChildren(conn, atspiRegistryBus, atspiRootPath)
+func (c *ComputerUse) getFocusedAppRoot(ctx context.Context, conn *dbus.Conn) (accessibleRef, error) {
+	apps, err := getChildren(ctx, conn, atspiRegistryBus, atspiRootPath)
 	if err != nil {
 		return accessibleRef{}, err
 	}
@@ -43,21 +45,21 @@ func (c *ComputerUse) getFocusedAppRoot(conn *dbus.Conn) (accessibleRef, error) 
 		return accessibleRef{}, ErrNoAccessibleRoot
 	}
 	for _, app := range apps {
-		if appHasActiveWindow(conn, app) {
+		if appHasActiveWindow(ctx, conn, app) {
 			return app, nil
 		}
 	}
 	return apps[0], nil
 }
 
-func appHasActiveWindow(conn *dbus.Conn, app accessibleRef) bool {
-	windows, err := getChildren(conn, app.Sender, app.Path)
+func appHasActiveWindow(ctx context.Context, conn *dbus.Conn, app accessibleRef) bool {
+	windows, err := getChildren(ctx, conn, app.Sender, app.Path)
 	if err != nil {
 		return false
 	}
 	for _, w := range windows {
 		obj := conn.Object(w.Sender, w.Path)
-		bits, err := getState(obj)
+		bits, err := getState(ctx, obj)
 		if err != nil {
 			continue
 		}
@@ -68,25 +70,25 @@ func appHasActiveWindow(conn *dbus.Conn, app accessibleRef) bool {
 	return false
 }
 
-func getConnectionUnixProcessID(bus dbus.BusObject, sender string) (int, error) {
+func getConnectionUnixProcessID(ctx context.Context, bus dbus.BusObject, sender string) (int, error) {
 	var pid uint32
-	if err := bus.Call("org.freedesktop.DBus.GetConnectionUnixProcessID", 0, sender).Store(&pid); err != nil {
+	if err := bus.CallWithContext(ctx, "org.freedesktop.DBus.GetConnectionUnixProcessID", 0, sender).Store(&pid); err != nil {
 		return 0, classifyDbusError(err)
 	}
 	return int(pid), nil
 }
 
-func (c *ComputerUse) getAppRootByPID(conn *dbus.Conn, pid int) (accessibleRef, error) {
+func (c *ComputerUse) getAppRootByPID(ctx context.Context, conn *dbus.Conn, pid int) (accessibleRef, error) {
 	if pid <= 0 {
 		return accessibleRef{}, fmt.Errorf("%w: pid must be positive", ErrInvalidRequest)
 	}
-	apps, err := getChildren(conn, atspiRegistryBus, atspiRootPath)
+	apps, err := getChildren(ctx, conn, atspiRegistryBus, atspiRootPath)
 	if err != nil {
 		return accessibleRef{}, err
 	}
 	bus := conn.BusObject()
 	for _, app := range apps {
-		appPID, err := getConnectionUnixProcessID(bus, app.Sender)
+		appPID, err := getConnectionUnixProcessID(ctx, bus, app.Sender)
 		if err != nil {
 			if errors.Is(err, ErrNodeNotFound) {
 				continue
@@ -100,38 +102,56 @@ func (c *ComputerUse) getAppRootByPID(conn *dbus.Conn, pid int) (accessibleRef, 
 	return accessibleRef{}, ErrNoAccessibleRoot
 }
 
-func (c *ComputerUse) getAccessibilityTree(scope A11yScope, pid, maxDepth int) (*A11yNode, bool, error) {
-	conn, err := c.connectA11y()
+func (c *ComputerUse) getAccessibilityTree(ctx context.Context, scope A11yScope, pid, maxDepth int) (*plugin.AccessibilityNode, bool, error) {
+	conn, err := c.connectA11yContext(ctx)
 	if err != nil {
 		return nil, false, err
 	}
-	root, err := c.resolveScopeRoot(conn, scope, pid)
+	root, err := c.resolveScopeRoot(ctx, conn, scope, pid)
 	if err != nil {
 		return nil, false, err
 	}
-	walk := &treeWalk{conn: conn, budget: walkBudget}
+	walk := &treeWalk{ctx: ctx, conn: conn, budget: walkBudget}
 	node, err := walk.node(root.Sender, root.Path, maxDepth)
 	if err != nil {
 		return nil, false, err
+	}
+	if node == nil {
+		return nil, false, fmt.Errorf("read the accessibility root: %w", context.Cause(ctx))
 	}
 	return node, walk.budget <= 0, nil
 }
 
 type treeWalk struct {
+	ctx    context.Context
 	conn   *dbus.Conn
 	budget int
 }
 
-func (w *treeWalk) node(sender string, path dbus.ObjectPath, maxDepth int) (*A11yNode, error) {
-	if w.budget <= 0 {
+func (w *treeWalk) expired() bool {
+	if w.ctx.Err() == nil {
+		return false
+	}
+	w.budget = 0
+	return true
+}
+
+func (w *treeWalk) node(sender string, path dbus.ObjectPath, maxDepth int) (*plugin.AccessibilityNode, error) {
+	if w.budget <= 0 || w.expired() {
 		return nil, nil
 	}
 	w.budget--
-	node, err := fetchNodeMeta(w.conn, sender, path)
+	node, err := fetchNodeMeta(w.ctx, w.conn, sender, path)
+	if err != nil && w.expired() {
+		return nil, nil
+	}
 	if err != nil || maxDepth == 0 {
 		return node, err
 	}
-	refs, err := getChildren(w.conn, sender, path)
+	refs, err := getChildren(w.ctx, w.conn, sender, path)
+	if err != nil && w.expired() {
+		return node, nil
+	}
 	if err != nil {
 		return node, missingNodeError(err, true)
 	}
@@ -146,8 +166,8 @@ func childDepth(maxDepth int) int {
 	return maxDepth
 }
 
-func (w *treeWalk) children(refs []accessibleRef, depth int) ([]*A11yNode, error) {
-	var children []*A11yNode
+func (w *treeWalk) children(refs []accessibleRef, depth int) ([]*plugin.AccessibilityNode, error) {
+	var children []*plugin.AccessibilityNode
 	for _, ref := range refs {
 		if w.budget <= 0 {
 			break

@@ -13,6 +13,7 @@ import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
+import { sentenceCase } from '#lib/utils/text.ts';
 
 export type ResourceStateBadgeVariant = 'pill' | 'inline';
 
@@ -100,11 +101,6 @@ function stateKind(state: string): StateKind {
 	if (TRANSITIONAL_STATES.has(state)) return 'transitional';
 	if (ATTENTION_STATES.has(state)) return 'attention';
 	return 'idle';
-}
-
-function sentenceCase(value: string): string {
-	const spaced = value.replaceAll('_', ' ');
-	return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 </script>
 

@@ -20,7 +20,8 @@ import (
 	goplugin "github.com/hashicorp/go-plugin"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/computer-use/plugin"
-	"github.com/snapflowio/guest/internal/childreap"
+	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 type Plugin struct {
@@ -34,27 +35,29 @@ func (p *Plugin) Close() {
 	p.cancel()
 }
 
-func Load(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, path string) (*Plugin, error) {
+func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error) {
 	if err := requirePluginFile(path); err != nil {
 		return nil, err
 	}
-	if failure := selfCheck(ctx, logger, reaper, path); failure != nil && failure.Kind != failurePlugin {
+	if failure := selfCheck(ctx, logger, path); failure != nil && failure.Kind != failurePlugin {
 		return nil, fmt.Errorf("start the computer-use plugin: %w", failure)
 	}
 	pluginContext, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	pluginCommand := exec.CommandContext(pluginContext, path)
 	client := goplugin.NewClient(&goplugin.ClientConfig{
 		HandshakeConfig: plugin.Handshake(),
 		Plugins:         map[string]goplugin.Plugin{guestspec.ComputerUsePluginName: &plugin.Plugin{}},
-		Cmd:             exec.CommandContext(pluginContext, path),
+		Cmd:             pluginCommand,
 		Logger:          hclog.NewNullLogger(),
 	})
 	loaded := &Plugin{client: client, cancel: cancel}
-	impl, err := dispense(ctx, logger, reaper, client, path)
+	impl, err := dispense(ctx, logger, client, path)
 	if err != nil {
 		loaded.Close()
 		return nil, err
 	}
-	if _, err := impl.Initialize(); err != nil {
+	sandbox.ReleaseOOMProtection(pluginCommand.Process.Pid)
+	if err := impl.Initialize(); err != nil {
 		loaded.Close()
 		return nil, fmt.Errorf("initialize the computer-use plugin: %w", err)
 	}
@@ -77,13 +80,13 @@ func requirePluginFile(path string) error {
 	return nil
 }
 
-func dispense(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, client *goplugin.Client, path string) (plugin.ComputerUse, error) {
+func dispense(ctx context.Context, logger *slog.Logger, client *goplugin.Client, path string) (plugin.ComputerUse, error) {
 	rpcClient, err := connect(ctx, client)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("connect to the computer-use plugin: %w", err)
 		}
-		if failure := selfCheck(ctx, logger, reaper, path); failure != nil {
+		if failure := selfCheck(ctx, logger, path); failure != nil {
 			return nil, fmt.Errorf("connect to the computer-use plugin: %w", failure)
 		}
 		return nil, fmt.Errorf("connect to the computer-use plugin: %w", err)
@@ -119,12 +122,13 @@ func connect(ctx context.Context, client *goplugin.Client) (goplugin.ClientProto
 	}
 }
 
-func selfCheck(ctx context.Context, logger *slog.Logger, reaper *childreap.Reaper, path string) *Failure {
+func selfCheck(ctx context.Context, logger *slog.Logger, path string) *Failure {
 	var output bytes.Buffer
 	cmd := exec.CommandContext(ctx, path, guestspec.ComputerUseSelfCheckArgument)
 	cmd.Stdout = &output
 	cmd.Stderr = &output
-	exitCode, err := reaper.Execute(cmd)
+	cmd.WaitDelay = common.PipeDrainTimeout
+	exitCode, err := common.ExitCode(cmd.Run())
 	if err == nil && exitCode == 0 {
 		return nil
 	}

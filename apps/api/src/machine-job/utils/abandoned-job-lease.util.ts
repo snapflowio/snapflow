@@ -16,14 +16,15 @@ type AbandonedJobLeaseTransition = 'requeued' | 'failed';
 export function abandonJobLease(
 	job: Job,
 	now: Date,
-	failureMessage: string
+	failureMessage: string,
+	retryAt: Date = now
 ): AbandonedJobLeaseTransition {
 	job.leaseToken = null;
 	job.leaseExpiresAt = null;
 	job.leasedBySessionId = null;
 	if (job.attempt < job.maxAttempts) {
 		job.status = JobStatus.PENDING;
-		job.availableAt = now;
+		job.availableAt = retryAt;
 		job.completedAt = null;
 		job.errorMessage = null;
 		return 'requeued';

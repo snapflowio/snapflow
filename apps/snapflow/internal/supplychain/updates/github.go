@@ -20,7 +20,7 @@ const (
 	githubOrigin            = "https://github.com"
 	githubAPIVersion        = "2022-11-28"
 	githubJSONMediaType     = "application/vnd.github+json"
-	releaseListPageSize     = 30
+	releaseListPageSize     = 100
 	maximumReleaseListBytes = 8 * 1024 * 1024
 	releaseTagPrefix        = "v"
 )

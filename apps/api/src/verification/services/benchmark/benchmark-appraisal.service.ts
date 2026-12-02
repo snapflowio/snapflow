@@ -12,8 +12,6 @@ import { LockMode, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineCheck } from '../../../machine/constants/machine-check.constants';
 import { MachineEvents } from '../../../machine/constants/machine-events.constants';
@@ -22,6 +20,7 @@ import { MachineCheckFailedEvent } from '../../../machine/events/machine-check-f
 import { Job } from '../../../machine-job/entities/job.entity';
 import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { MachineMarketplaceService } from '../../../marketplace/services/machine-marketplace.service';
+import { PriceCardService } from '../../../marketplace/services/price-card.service';
 import {
 	enqueueMachineCheckFailed,
 	noticeKey,
@@ -29,7 +28,6 @@ import {
 import {
 	BENCHMARK_FAILURE,
 	BENCHMARK_PARAMETERS,
-	BENCHMARK_POLICY,
 	type BenchmarkFailure,
 } from '../../constants/benchmark-policy.constants';
 import { VerificationEvents } from '../../constants/verification-events.constants';
@@ -38,6 +36,7 @@ import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.e
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 import { VerificationReviewKind } from '../../enums/verification-review-kind.enum';
 import { BenchmarkPassedEvent } from '../../events/benchmark-passed.event';
+import { settledBenchmarkIds } from '../../queries/benchmark-appraisal.query';
 import { appraiseBenchmarkResult } from '../../utils/benchmark/benchmark-appraisal.util';
 import { hasIntegrityFailure } from '../../utils/benchmark/benchmark-integrity.util';
 import {
@@ -51,10 +50,6 @@ import { SpeedtestReceiptService } from '../speedtest/speedtest-receipt.service'
 import { SpeedtestTokenService } from '../speedtest/speedtest-token.service';
 import { VerificationReviewService } from '../verification-review.service';
 import { BenchmarkReleaseService } from './benchmark-release.service';
-
-interface AppraisableRow {
-	id: string;
-}
 
 const MEASUREMENTS_FIELD = 'measurements';
 
@@ -73,36 +68,24 @@ function isJsonObject(value: unknown): value is JsonObject {
 }
 
 @Injectable()
-export class BenchmarkAppraisalService extends TrackedJobs {
-	protected readonly logger = new Logger(BenchmarkAppraisalService.name);
+export class BenchmarkAppraisalService {
+	private readonly logger = new Logger(BenchmarkAppraisalService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly machines: MachineMarketplaceService,
+		private readonly priceCards: PriceCardService,
 		private readonly fingerprints: FingerprintService,
 		private readonly speedtests: SpeedtestReceiptService,
 		private readonly speedtestTokens: SpeedtestTokenService,
 		private readonly reviews: VerificationReviewService,
 		private readonly benchmarkReleases: BenchmarkReleaseService,
 		private readonly events: EventEmitter2
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
 	async appraiseSettled(): Promise<void> {
 		await RequestContext.create(this.entityManager, async () => {
-			const rows = await this.entityManager.execute<AppraisableRow[]>(
-				`SELECT benchmark.id AS "id"
-				   FROM "machine_benchmark" benchmark
-				   LEFT JOIN "job" job ON job.id = benchmark."jobId"
-				  WHERE benchmark.state = ?
-				    AND (job."completedAt" IS NOT NULL OR benchmark."challengeExpiresAt" <= now())
-				  ORDER BY benchmark."issuedAt"
-				  LIMIT ?`,
-				[BenchmarkState.PENDING, BENCHMARK_POLICY.APPRAISAL_BATCH_SIZE]
-			);
-			for (const { id } of rows) {
+			for (const id of await settledBenchmarkIds(this.entityManager)) {
 				try {
 					await this.appraise(id);
 				} catch (error) {
@@ -211,6 +194,7 @@ export class BenchmarkAppraisalService extends TrackedJobs {
 			appraisal.measurements,
 			appraisal.inventory
 		);
+		await this.priceCards.refreshCapacity(manager, benchmark.machineId);
 		await this.fingerprints.record(
 			manager,
 			benchmark.machineId,

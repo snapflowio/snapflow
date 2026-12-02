@@ -41,7 +41,7 @@ export class CreateSecretDto {
 	@IsString()
 	@MaxLength(SECRET_LIMITS.DESCRIPTION_MAX_LENGTH)
 	description?: string;
-	@ApiProperty({ writeOnly: true })
+	@ApiProperty()
 	@IsString()
 	@MaxLength(SECRET_LIMITS.VALUE_MAX_BYTES)
 	value: string;
@@ -62,7 +62,7 @@ export class UpdateSecretDto {
 }
 
 export class CreateSecretVersionDto {
-	@ApiProperty({ writeOnly: true })
+	@ApiProperty()
 	@IsString()
 	@MaxLength(SECRET_LIMITS.VALUE_MAX_BYTES)
 	value: string;

@@ -18,7 +18,11 @@ import { ChainRpcProxyService } from '../services/chain/chain-rpc-proxy.service'
 @Controller('settlement/rpc')
 @ApiExcludeController()
 @TermsAcceptanceExempt()
-@ThrottlerScope(RateLimitThrottler.CHAIN_RPC)
+@ThrottlerScope(
+	RateLimitThrottler.CHAIN_RPC,
+	RateLimitThrottler.CHAIN_RPC_HEAVY,
+	RateLimitThrottler.CHAIN_RPC_HEAVY_PLATFORM
+)
 export class ChainRpcController {
 	constructor(private readonly proxy: ChainRpcProxyService) {}
 

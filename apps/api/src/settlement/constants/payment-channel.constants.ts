@@ -15,7 +15,7 @@ import {
 
 export const VOUCHER_ISSUER = {
 	JOB: 'issue-settlement-vouchers',
-	LOCK_TTL_SECONDS: 5 * SECONDS_PER_MINUTE,
+	LOCK_TTL_SECONDS: SECONDS_PER_MINUTE / 2,
 	BATCH_SIZE: 100,
 } as const;
 
@@ -53,6 +53,7 @@ export const SettlementErrorCode = {
 	REFUND_NOT_DUE: 'payment_channel_refund_not_due',
 	REFUND_ALREADY_RECORDED: 'payment_channel_refund_already_recorded',
 	REFUND_AMOUNT_CHANGED: 'payment_channel_refund_amount_changed',
+	REFUND_TRANSFER_UNVERIFIED: 'payment_channel_refund_transfer_unverified',
 } as const;
 
 export type SettlementErrorCode =

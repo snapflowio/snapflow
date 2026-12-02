@@ -9,13 +9,13 @@
 
 import type { AutoTopUp, UpdateAutoTopUp } from '@snapflow/api-client';
 import { MIN_AUTO_TOP_UP_INTERVAL } from '@snapflow/contracts';
+import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
 	formatUsd,
 	usdcInputUnits,
 } from '#lib/utils/usd.ts';
 
-const SECONDS_PER_DAY = 86_400;
 const TIMES_PATTERN = /^\d+$/;
 export const MINIMUM_TIMES_PER_DAY = 1;
 export const MAXIMUM_TIMES_PER_DAY = Math.floor(

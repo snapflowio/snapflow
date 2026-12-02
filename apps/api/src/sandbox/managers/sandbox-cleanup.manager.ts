@@ -11,18 +11,23 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
+import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
+import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
+import { SandboxEvents } from '../constants/sandbox-events.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
-import { DESTROYED_SANDBOX_FIELDS } from '../utils/state/sandbox-invariants.util';
+import { SandboxDestroyedEvent } from '../events/sandbox-destroyed.event';
+import { SandboxRepository } from '../repositories/sandbox.repository';
 
 const STALE_SANDBOX = {
 	RETENTION_DAYS: 7,
 	BATCH_SIZE: 500,
 	MAXIMUM_BATCHES: 20,
+	RETIRE_BATCH_SIZE: 100,
 } as const;
 
 const SANDBOX_REFERENCES = [
@@ -47,13 +52,16 @@ const STALE_SQL = `target.state = ? AND target."desiredState" = ?
 export class SandboxCleanupManager {
 	private readonly logger = new Logger(SandboxCleanupManager.name);
 
-	constructor(private readonly entityManager: EntityManager) {}
+	constructor(
+		private readonly entityManager: EntityManager,
+		private readonly sandboxRepository: SandboxRepository,
+		private readonly committedEvents: CommittedEventPublisher
+	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('cleanup-stale-build-failed-sandboxes')
 	@CreateRequestContext()
 	async cleanupStaleBuildFailedSandboxes(): Promise<void> {
 		await this.cleanup(
@@ -63,7 +71,6 @@ export class SandboxCleanupManager {
 		);
 	}
 
-	@LogExecution('cleanup-stale-error-sandboxes')
 	@CreateRequestContext()
 	async cleanupStaleErrorSandboxes(): Promise<void> {
 		await this.cleanup(
@@ -85,7 +92,19 @@ export class SandboxCleanupManager {
 			batchSize: STALE_SANDBOX.BATCH_SIZE,
 			maximumBatches: STALE_SANDBOX.MAXIMUM_BATCHES,
 		});
-		const retired = await this.entityManager.nativeUpdate(
+		const retired = await this.retire(state, desiredState);
+		if (deleted + retired > 0) {
+			this.logger.debug(
+				`Deleted ${deleted} and retired ${retired} ${description}`
+			);
+		}
+	}
+
+	private async retire(
+		state: SandboxState,
+		desiredState: SandboxDesiredState
+	): Promise<number> {
+		const candidates = await this.entityManager.find(
 			Sandbox,
 			{
 				state,
@@ -98,15 +117,34 @@ export class SandboxCleanupManager {
 				},
 			},
 			{
-				state: SandboxState.DESTROYED,
-				desiredState: SandboxDesiredState.DESTROYED,
-				...DESTROYED_SANDBOX_FIELDS,
+				fields: ['id'],
+				orderBy: { updatedAt: 'asc' },
+				limit: STALE_SANDBOX.RETIRE_BATCH_SIZE,
 			}
 		);
-		if (deleted + retired > 0) {
-			this.logger.debug(
-				`Deleted ${deleted} and retired ${retired} ${description}`
+		const results = await settleSequentially(candidates, ({ id }) =>
+			this.sandboxRepository.updateWhere(id, {
+				updateData: {
+					state: SandboxState.DESTROYED,
+					desiredState: SandboxDesiredState.DESTROYED,
+				},
+				whereCondition: { state, desiredState },
+			})
+		);
+		let retired = 0;
+		for (const [index, result] of results.entries()) {
+			if (result.status === 'fulfilled') {
+				this.committedEvents.publish(
+					SandboxEvents.DESTROYED,
+					new SandboxDestroyedEvent(result.value)
+				);
+				retired += 1;
+				continue;
+			}
+			this.logger.warn(
+				`Failed to retire stale sandbox ${candidates[index].id}: ${errorMessage(result.reason)}`
 			);
 		}
+		return retired;
 	}
 }

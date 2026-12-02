@@ -57,7 +57,7 @@ func (guest probeGuest) binding(peers ...string) PolicyBinding {
 	return PolicyBinding{
 		InstanceID: guest.instanceID, Namespace: guest.allocation.Namespace,
 		TransitSandbox: guest.allocation.TransitSandbox, TransitHost: guest.allocation.TransitHost,
-		DNS: guest.allocation.DNS, PeerTransits: peers,
+		PeerTransits: peers,
 	}
 }
 

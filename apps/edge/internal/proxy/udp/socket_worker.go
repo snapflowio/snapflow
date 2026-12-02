@@ -102,10 +102,12 @@ func (worker *socketWorker) serve() {
 		for index := range packets {
 			packet := &packets[index]
 			if len(packet.Payload) > protocol.MaxUDPApplicationPayloadBytes {
+				worker.parent.droppedPackets.Add(1)
 				continue
 			}
 			if err := worker.forward(&packet.Peer, packet.Payload, now); err != nil {
-				worker.parent.logger.Warn(
+				worker.parent.droppedPackets.Add(1)
+				worker.parent.logger.Debug(
 					"edge UDP packet dropped",
 					"backend_id", worker.backendID,
 					"error", err,

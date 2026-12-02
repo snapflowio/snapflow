@@ -23,75 +23,75 @@ import (
 	"net"
 	"net/netip"
 	"slices"
-	"time"
 
 	"github.com/snapflowio/microvm-go/internal/netrules"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 )
 
-func (m *Manager) SupportsEgressPolicy() bool {
-	return true
-}
-
-func (m *Manager) ApplyEgressPolicy(ctx context.Context, binding PolicyBinding) error {
-	if !m.config.Enabled {
-		return disabledNetworkPolicyError([]PolicyBinding{binding})
-	}
+func (m *Manager) ApplyEgressPolicy(_ context.Context, binding PolicyBinding) error {
 	if binding.Namespace == "" {
 		return errors.New("instance network namespace is required for egress policy enforcement")
 	}
 	m.mu.Lock()
-	m.bindings[binding.InstanceID] = binding
+	m.bindLocked(binding)
 	m.mu.Unlock()
-	return errors.Join(m.applyBinding(ctx, binding), m.applyHost())
+	return errors.Join(m.applyBinding(binding.InstanceID), m.applyHost())
 }
 
-func (m *Manager) RemoveEgressPolicy(ctx context.Context, instanceID string) error {
+func (m *Manager) RemoveEgressPolicy(_ context.Context, instanceID string) error {
 	m.mu.Lock()
-	delete(m.bindings, instanceID)
-	delete(m.domains, instanceID)
+	m.unbindLocked(instanceID)
+	delete(m.resolved, instanceID)
 	m.mu.Unlock()
 	return m.applyHost()
 }
 
-func (m *Manager) ReconcileEgressPolicies(ctx context.Context, bindings []PolicyBinding) error {
-	if !m.config.Enabled {
-		return disabledNetworkPolicyError(bindings)
-	}
+func (m *Manager) ReconcileEgressPolicies(_ context.Context, bindings []PolicyBinding) error {
 	m.mu.Lock()
 	m.bindings = make(map[string]PolicyBinding, len(bindings))
+	m.unenforced = make(map[string]struct{}, len(bindings))
+	m.transits = make(map[netip.Addr]string, len(bindings))
 	for _, binding := range bindings {
-		m.bindings[binding.InstanceID] = binding
+		m.bindLocked(binding)
 	}
-	m.domains = make(map[string]domainCache)
 	m.mu.Unlock()
 	var failures []error
 	for _, binding := range bindings {
-		if err := m.applyBinding(ctx, binding); err != nil {
+		if err := m.applyBinding(binding.InstanceID); err != nil {
 			failures = append(failures, fmt.Errorf("instance %s: %w", binding.InstanceID, err))
 		}
 	}
 	return errors.Join(append(failures, m.applyHost())...)
 }
 
-func disabledNetworkPolicyError(bindings []PolicyBinding) error {
-	for _, binding := range bindings {
-		if binding.Policy.Constrained() {
-			return fmt.Errorf("instance %s: %w while instance networking is disabled", binding.InstanceID, ErrEgressPolicyUnsupported)
+func (m *Manager) applyBinding(instanceID string) error {
+	m.applyMu.Lock()
+	defer m.applyMu.Unlock()
+	binding, bound := m.binding(instanceID)
+	if !bound {
+		return nil
+	}
+	err := m.enforceBinding(binding)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if current, stillBound := m.bindings[instanceID]; stillBound && current.Namespace == binding.Namespace {
+		if err != nil {
+			m.unenforced[instanceID] = struct{}{}
+		} else {
+			delete(m.unenforced, instanceID)
 		}
 	}
-	return nil
+	return err
 }
 
-func (m *Manager) applyBinding(ctx context.Context, binding PolicyBinding) error {
-	resolved, resolveErr := m.resolveDomains(ctx, binding)
+func (m *Manager) enforceBinding(binding PolicyBinding) error {
 	ns, err := netns.GetFromName(binding.Namespace)
 	if err != nil {
-		return errors.Join(resolveErr, fmt.Errorf("open network namespace %s: %w", binding.Namespace, err))
+		return fmt.Errorf("open network namespace %s: %w", binding.Namespace, err)
 	}
 	defer ns.Close()
-	return errors.Join(resolveErr, m.applySandboxRules(ns, binding, resolved), m.applySandboxShaping(ns, binding))
+	return errors.Join(m.applySandboxRules(ns, binding, true), m.applySandboxShaping(ns, binding))
 }
 
 func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) error {
@@ -106,15 +106,27 @@ func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) 
 	return applySandboxShaping(handle, traffic)
 }
 
-func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding, resolved []netip.Prefix) error {
-	sandbox, err := m.sandboxRules(binding, resolved)
+func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding, bound bool) error {
+	sandbox, err := m.sandboxRules(binding, m.resolvedResetPending(binding.InstanceID))
 	if err != nil {
 		return err
 	}
-	return netrules.ApplySandbox(int(ns), sandbox)
+	if !bound {
+		return netrules.ApplySandbox(int(ns), sandbox)
+	}
+	revocation := m.updateResolvedPolicy(binding, sandbox.Policy.Allowed)
+	sandbox.Policy.WithdrawnResolved = revocation.addresses
+	if err := netrules.ApplySandbox(int(ns), sandbox); err != nil {
+		return err
+	}
+	if err := netrules.RevokeFlows(int(ns), sandbox, revocation.resolved, revocation.withdrawn); err != nil {
+		return err
+	}
+	m.settleRevocation(binding.InstanceID)
+	return nil
 }
 
-func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (netrules.Sandbox, error) {
+func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netrules.Sandbox, error) {
 	mac, err := net.ParseMAC(GuestMAC)
 	if err != nil {
 		return netrules.Sandbox{}, fmt.Errorf("parse guest MAC: %w", err)
@@ -131,7 +143,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 		}
 		peers = append(peers, address)
 	}
-	allowed := make([]netip.Prefix, 0, len(binding.Policy.AllowedCIDRs)+len(resolved))
+	allowed := make([]netip.Prefix, 0, len(binding.Policy.AllowedCIDRs))
 	for _, cidr := range binding.Policy.AllowedCIDRs {
 		prefix, err := netip.ParsePrefix(cidr)
 		if err != nil {
@@ -150,6 +162,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 	m.mu.Lock()
 	traffic := m.traffic.forSandbox(binding.Policy)
 	pool := slices.Clone(m.pool)
+	resolvers := slices.Clone(m.resolvers)
 	resolverPort := m.resolverPort()
 	m.mu.Unlock()
 	return netrules.Sandbox{
@@ -160,6 +173,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 			MaxConnections:          traffic.maxConnections,
 		},
 		PoolAddresses: pool,
+		Resolvers:     resolvers,
 		ResolverPort:  resolverPort,
 		StratumQueue:  m.stratumQueue(binding.InstanceID),
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
@@ -169,9 +183,10 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resolved []netip.Prefix) (
 		Gateway:      netip.MustParseAddr(GatewayIP),
 		HostTransit:  hostTransit,
 		Policy: netrules.Policy{
-			BlockAll:   binding.Policy.BlockAll,
-			Allowed:    append(allowed, resolved...),
-			Restricted: len(binding.Policy.AllowedDomains) > 0,
+			BlockAll:      binding.Policy.BlockAll,
+			Allowed:       allowed,
+			Restricted:    len(binding.Policy.AllowedDomains) > 0,
+			ResetResolved: resetResolved,
 		},
 	}, nil
 }
@@ -191,43 +206,4 @@ func (m *Manager) currentDenied() ([]netip.Prefix, error) {
 	m.denied = computed
 	m.mu.Unlock()
 	return computed, nil
-}
-
-func (m *Manager) resolveDomains(ctx context.Context, binding PolicyBinding) ([]netip.Prefix, error) {
-	if len(binding.Policy.AllowedDomains) == 0 {
-		return nil, nil
-	}
-	m.mu.Lock()
-	cached, ok := m.domains[binding.InstanceID]
-	m.mu.Unlock()
-	if ok && time.Now().Before(cached.nextRefresh) {
-		return cached.prefixes, nil
-	}
-	resolution, err := resolveAllowedDomains(ctx, binding.DNS, binding.Policy.AllowedDomains)
-	ttl := max(resolution.ttl, minimumDNSTTL)
-	prefixes := cached.prefixes
-	if err == nil {
-		prefixes = make([]netip.Prefix, 0, len(resolution.cidrs))
-		for _, cidr := range resolution.cidrs {
-			prefixes = append(prefixes, netip.MustParsePrefix(cidr))
-		}
-	}
-	m.mu.Lock()
-	m.domains[binding.InstanceID] = domainCache{prefixes: prefixes, nextRefresh: time.Now().Add(ttl)}
-	m.mu.Unlock()
-	return prefixes, err
-}
-
-func (m *Manager) refreshDomains(ctx context.Context, instanceID string) error {
-	binding, ok := m.binding(instanceID)
-	if !ok || len(binding.Policy.AllowedDomains) == 0 {
-		return nil
-	}
-	m.mu.Lock()
-	cached, cachedOK := m.domains[instanceID]
-	m.mu.Unlock()
-	if cachedOK && time.Now().Before(cached.nextRefresh) {
-		return nil
-	}
-	return m.applyBinding(ctx, binding)
 }

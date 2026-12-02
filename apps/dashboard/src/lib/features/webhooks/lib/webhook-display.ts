@@ -16,13 +16,14 @@ import {
 	WebhookEndpointDisabledReason,
 } from '@snapflow/api-client';
 import * as z from 'zod';
+import { formatRelativeTime } from '#lib/components/resource/table/time-cell.ts';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import type { ChipConfirmCopy } from '#lib/components/ui/chip-modal/chip-modal-confirm-target.svelte';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
-import { relativeTimeLabel } from '#lib/features/organizations/lib/relative-time.ts';
+import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 import { WEBHOOK_EVENT_TYPES, webhookEventLabel } from './webhook-events.ts';
 
 const META_SEPARATOR = ' · ';
@@ -31,7 +32,6 @@ const STATUS_CLASS_DIVISOR = 100;
 const ROOT_PATH = '/';
 const NO_RESPONSE_LABEL = '—';
 const NO_DELIVERIES_LABEL = 'no deliveries yet';
-const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_FRACTION_DIGITS = 1;
 
 export const DELIVERY_PARAM = 'delivery';
@@ -215,10 +215,10 @@ export function endpointAddress(endpoint: WebhookEndpoint): EndpointAddress {
 
 function endpointHealth(endpoint: WebhookEndpoint): string {
 	if (endpoint.failingSince) {
-		return `Failing since ${relativeTimeLabel(endpoint.failingSince)}`;
+		return `Failing since ${formatRelativeTime(endpoint.failingSince)}`;
 	}
 	if (endpoint.lastSucceededAt) {
-		return `last delivery ${relativeTimeLabel(endpoint.lastSucceededAt)}`;
+		return `last delivery ${formatRelativeTime(endpoint.lastSucceededAt)}`;
 	}
 	return NO_DELIVERIES_LABEL;
 }

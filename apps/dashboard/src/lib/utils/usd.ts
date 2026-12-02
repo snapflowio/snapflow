@@ -7,24 +7,27 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { USDC_UNIT } from '@snapflow/contracts';
 import { DISPLAY_LOCALE, formatBasisPointsPercent } from './format.ts';
 
 export const DECIMAL_BASE = 10n;
 export const MICRO_USD_DECIMALS = 6;
-export const MICRO_USD_PER_USD = DECIMAL_BASE ** BigInt(MICRO_USD_DECIMALS);
+export const MICRO_USD_PER_USD = USDC_UNIT;
 const CENT_DECIMALS = 2;
 const CENTS_PER_USD = DECIMAL_BASE ** BigInt(CENT_DECIMALS);
-export const MICRO_USD_PER_CENT = MICRO_USD_PER_USD / CENTS_PER_USD;
+const MICRO_USD_PER_CENT = MICRO_USD_PER_USD / CENTS_PER_USD;
 const HALF_CENT_MICRO_USD = MICRO_USD_PER_CENT / 2n;
 const SUB_DOLLAR_RATE_DECIMALS = 4;
 
-const USD_INPUT_PATTERN = new RegExp(
-	String.raw`^(\d+)(?:\.(\d{1,${MICRO_USD_DECIMALS}}))?$`
-);
+const GROUP_SEPARATOR = ',';
 const TRAILING_ZEROS = /0+$/;
 const WHOLE_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
 	maximumFractionDigits: 0,
 });
+
+export function centsToMicroUsd(cents: number): string {
+	return (BigInt(cents) * MICRO_USD_PER_CENT).toString();
+}
 
 export interface MicroUsdParts {
 	negative: boolean;
@@ -32,16 +35,43 @@ export interface MicroUsdParts {
 	fraction: string;
 }
 
-export function usdInputToMicroUsd(value: string): string | null {
-	const microUsd = usdInputToNonNegativeMicroUsd(value);
-	return microUsd !== null && BigInt(microUsd) > 0n ? microUsd : null;
+function usdInputPattern(decimals: number): RegExp {
+	return new RegExp(String.raw`^(\d*)(?:\.(\d{0,${decimals}}))?$`);
 }
 
-export function usdInputToNonNegativeMicroUsd(value: string): string | null {
-	const match = USD_INPUT_PATTERN.exec(value.trim());
-	if (!match?.[1]) return null;
-	const fraction = (match[2] ?? '').padEnd(MICRO_USD_DECIMALS, '0');
-	return (BigInt(match[1]) * MICRO_USD_PER_USD + BigInt(fraction)).toString();
+export function parseUsdcInput(
+	text: string,
+	decimals = MICRO_USD_DECIMALS
+): bigint | null {
+	const match = usdInputPattern(decimals).exec(
+		text.trim().replaceAll(GROUP_SEPARATOR, '')
+	);
+	const whole = match?.[1] ?? '';
+	const fraction = match?.[2] ?? '';
+	if (whole === '' && fraction === '') return null;
+	return (
+		BigInt(whole || '0') * DECIMAL_BASE ** BigInt(decimals) +
+		BigInt(fraction.padEnd(decimals, '0'))
+	);
+}
+
+export function formatUsdcInput(
+	value: bigint,
+	decimals = MICRO_USD_DECIMALS
+): string {
+	const scale = DECIMAL_BASE ** BigInt(decimals);
+	const whole = value / scale;
+	const fraction = (value % scale).toString().padStart(decimals, '0');
+	const trimmed = fraction.replace(TRAILING_ZEROS, '');
+	const shown =
+		trimmed.length > CENT_DECIMALS
+			? trimmed
+			: fraction.slice(0, Math.min(CENT_DECIMALS, decimals));
+	return shown.length > 0 ? `${whole}.${shown}` : whole.toString();
+}
+
+export function usdInputToMicroUsd(value: string): string | null {
+	return usdcInputUnits(value)?.toString() ?? null;
 }
 
 function unsignedFraction(amount: bigint): string {
@@ -125,8 +155,8 @@ export function platformFeeLabel(markupBasisPoints: number): string {
 const INVALID_USDC_AMOUNT_MESSAGE = 'Enter a USDC amount, like 50 or 12.50.';
 
 export function usdcInputUnits(value: string): bigint | null {
-	const microUsd = usdInputToMicroUsd(value);
-	return microUsd === null ? null : BigInt(microUsd);
+	const units = parseUsdcInput(value);
+	return units !== null && units > 0n ? units : null;
 }
 
 export function usdcAmountError(
@@ -138,4 +168,8 @@ export function usdcAmountError(
 	const units = usdcInputUnits(value);
 	if (units === null) return INVALID_USDC_AMOUNT_MESSAGE;
 	return maximum !== undefined && units > maximum ? aboveMaximumMessage : null;
+}
+
+export function hasMicroUsd(value: string | null | undefined): boolean {
+	return value !== null && value !== undefined && BigInt(value) > 0n;
 }

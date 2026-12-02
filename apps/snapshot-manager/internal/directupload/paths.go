@@ -7,23 +7,12 @@
 
 package directupload
 
-import (
-	"path"
-
-	"github.com/opencontainers/go-digest"
-)
+import "path"
 
 const (
 	stagingRoot      = "/direct-uploads"
 	stagingStateFile = "state"
 	stagingDataFile  = "data"
-	registryRoot     = "/docker/registry/v2"
-	blobsRoot        = registryRoot + "/blobs"
-	repositoriesRoot = registryRoot + "/repositories"
-	blobDataFile     = "data"
-	layerLinksDir    = "_layers"
-	linkFile         = "link"
-	blobShardLength  = 2
 )
 
 func statePath(id string) string {
@@ -32,13 +21,4 @@ func statePath(id string) string {
 
 func stagedDataPath(id string) string {
 	return path.Join(stagingRoot, id, stagingDataFile)
-}
-
-func blobDataPath(blob digest.Digest) string {
-	encoded := blob.Encoded()
-	return path.Join(blobsRoot, blob.Algorithm().String(), encoded[:blobShardLength], encoded, blobDataFile)
-}
-
-func layerLinkPath(repository string, blob digest.Digest) string {
-	return path.Join(repositoriesRoot, repository, layerLinksDir, blob.Algorithm().String(), blob.Encoded(), linkFile)
 }

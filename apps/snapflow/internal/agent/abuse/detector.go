@@ -28,9 +28,14 @@ type history struct {
 	streaks  map[apiclient.AbuseSignalKind]int
 }
 
+type windowDelta struct {
+	counters         types.GuardCounters
+	throttledQueries uint64
+}
+
 type counterRule struct {
 	kind      apiclient.AbuseSignalKind
-	count     func(types.GuardCounters) uint64
+	count     func(windowDelta) uint64
 	minimum   uint64
 	hard      uint64
 	sustained bool
@@ -40,27 +45,31 @@ type counterRule struct {
 func counterRules() []counterRule {
 	return []counterRule{
 		{
-			kind: apiclient.AbuseSignalKindMiningPoolConnection, count: func(c types.GuardCounters) uint64 { return c.PoolBlocked },
+			kind: apiclient.AbuseSignalKindMiningPoolConnection, count: func(d windowDelta) uint64 { return d.counters.PoolBlocked },
 			minimum: 1, hard: 1, detail: "%d packets to known mining pool addresses were dropped",
 		},
 		{
-			kind: apiclient.AbuseSignalKindSmtpAttempts, count: func(c types.GuardCounters) uint64 { return c.SMTPBlocked },
+			kind: apiclient.AbuseSignalKindSmtpAttempts, count: func(d windowDelta) uint64 { return d.counters.SMTPBlocked },
 			minimum: 1, hard: massSMTPAttempts, detail: "%d outbound mail connections were refused",
 		},
 		{
-			kind: apiclient.AbuseSignalKindBruteForce, count: func(c types.GuardCounters) uint64 { return c.BruteForce },
+			kind: apiclient.AbuseSignalKindBruteForce, count: func(d windowDelta) uint64 { return d.counters.BruteForce },
 			minimum: 1, detail: "%d login-port connections exceeded the per-target rate",
 		},
 		{
-			kind: apiclient.AbuseSignalKindReflectionAttempts, count: func(c types.GuardCounters) uint64 { return c.ReflectionBlocked },
+			kind: apiclient.AbuseSignalKindReflectionAttempts, count: func(d windowDelta) uint64 { return d.counters.ReflectionBlocked },
 			minimum: reflectionAttemptsPerWindow, detail: "%d packets to reflection-prone UDP services were dropped",
 		},
-		{kind: apiclient.AbuseSignalKindConnectionFlood, count: func(c types.GuardCounters) uint64 {
-			return c.NewConnectionLimited + c.DestinationLimited + c.ConnectionCapped + c.UDPLimited
+		{kind: apiclient.AbuseSignalKindConnectionFlood, count: func(d windowDelta) uint64 {
+			return d.counters.NewConnectionLimited + d.counters.DestinationLimited + d.counters.ConnectionCapped + d.counters.UDPLimited
 		}, minimum: floodDropsPerWindow, sustained: true, detail: "%d new connections exceeded the connection limits"},
 		{
-			kind: apiclient.AbuseSignalKindPacketFlood, count: func(c types.GuardCounters) uint64 { return c.PacketsLimited + c.ICMPLimited },
+			kind: apiclient.AbuseSignalKindPacketFlood, count: func(d windowDelta) uint64 { return d.counters.PacketsLimited + d.counters.ICMPLimited },
 			minimum: packetFloodDropsPerWindow, sustained: true, detail: "%d packets exceeded the packet rate limits",
+		},
+		{
+			kind: apiclient.AbuseSignalKindDnsFlood, count: func(d windowDelta) uint64 { return d.throttledQueries },
+			minimum: dnsFloodRefusalsPerWindow, sustained: true, detail: "%d DNS lookups exceeded the resolver limits",
 		},
 	}
 }
@@ -73,9 +82,13 @@ func (h *history) evaluate(sample types.AbuseSample) []apiclient.MachineAbuseFin
 	previous := h.previous
 	h.previous = sample
 	counters := counterDeltas(sample.Guard.Counters, previous.Guard.Counters)
+	window := windowDelta{
+		counters:         counters,
+		throttledQueries: delta(sample.Guard.Resolver.ThrottledQueries, previous.Guard.Resolver.ThrottledQueries),
+	}
 	var findings []apiclient.MachineAbuseFinding
 	for _, rule := range counterRules() {
-		count := rule.count(counters)
+		count := rule.count(window)
 		if count < rule.minimum {
 			delete(h.streaks, rule.kind)
 			continue

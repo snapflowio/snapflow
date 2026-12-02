@@ -40,7 +40,6 @@ import SessionExpired from '#lib/features/auth/components/session-expired.svelte
 import { getAuth } from '#lib/features/auth/state/auth.svelte.ts';
 import PageBannerSources from '#lib/features/dashboard/components/page-banner-sources.svelte';
 import { crossFadePage } from '#lib/features/dashboard/lib/page-transition.ts';
-import { rememberPaletteRecent } from '#lib/features/dashboard/lib/palette-recents.ts';
 import { SIDEBAR_NAVIGATION_ID } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import {
 	DashboardModeState,
@@ -55,6 +54,10 @@ import {
 	GlobalCommands,
 	setGlobalCommands,
 } from '#lib/features/dashboard/state/global-commands.svelte.ts';
+import {
+	PaletteRecents,
+	setPaletteRecents,
+} from '#lib/features/dashboard/state/palette-recents.svelte.ts';
 import {
 	SidebarState,
 	setSidebar,
@@ -82,6 +85,7 @@ const mode = setDashboardMode(new DashboardModeState());
 const navigation = setDashboardNavigation(new DashboardNavigation());
 const sidebar = setSidebar(new SidebarState());
 const commands = setGlobalCommands(new GlobalCommands());
+const paletteRecents = setPaletteRecents(new PaletteRecents());
 new WalletProvisioning();
 let sessionExpired = $state(false);
 const queryClient = useQueryClient();
@@ -94,7 +98,12 @@ let commandPalette = $state.raw<Promise<
 watch(
 	() => commands.paletteOpen,
 	(open) => {
-		if (open) commandPalette ??= import('./command-palette.svelte');
+		if (open) {
+			commandPalette ??= import('./command-palette.svelte').catch((error) => {
+				commandPalette = null;
+				throw error;
+			});
+		}
 	}
 );
 
@@ -128,7 +137,7 @@ afterNavigate(({ to }) => {
 	if (!to) return;
 	const visited = navigation.pageAt(to.url.pathname);
 	if (visited) {
-		rememberPaletteRecent({
+		paletteRecents.remember({
 			id: visited.path,
 			label: visited.label,
 			href: resolvePath(visited.path),

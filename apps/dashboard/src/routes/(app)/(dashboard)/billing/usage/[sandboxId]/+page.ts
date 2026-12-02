@@ -8,16 +8,18 @@
  */
 
 import { redirect } from '@sveltejs/kit';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { USAGE_RECORD_PARAM } from '#lib/features/billing/lib/billing-usage-period.ts';
 import { Path } from '#lib/routing/paths.ts';
 import { resolve } from '$app/paths';
 import type { PageLoad } from './$types';
 
-const PERMANENT_REDIRECT = 308;
-
 export const load: PageLoad = ({ params }) => {
 	const search = new URLSearchParams({
 		[USAGE_RECORD_PARAM]: params.sandboxId,
 	});
-	redirect(PERMANENT_REDIRECT, `${resolve(Path.BILLING_USAGE)}?${search}`);
+	redirect(
+		HttpStatus.PERMANENT_REDIRECT,
+		`${resolve(Path.BILLING_USAGE)}?${search}`
+	);
 };

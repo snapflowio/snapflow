@@ -30,9 +30,13 @@ func ContainsToken(values []string, expected string) bool {
 	return false
 }
 
-func IsWebSocketUpgrade(request *http.Request) bool {
-	return strings.EqualFold(request.Header.Get(Upgrade), websocketProtocol) &&
+func IsUpgrade(request *http.Request) bool {
+	return request.Header.Get(Upgrade) != "" &&
 		ContainsToken(request.Header.Values(Connection), upgradeToken)
+}
+
+func IsWebSocketUpgrade(request *http.Request) bool {
+	return strings.EqualFold(request.Header.Get(Upgrade), websocketProtocol) && IsUpgrade(request)
 }
 
 func Scheme(request *http.Request) string {

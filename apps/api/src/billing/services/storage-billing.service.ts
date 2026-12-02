@@ -12,7 +12,10 @@ import { Injectable } from '@nestjs/common';
 import { MILLISECONDS_PER_HOUR } from '../../common/constants/time.constants';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../settings/services/settings.service';
-import { STORAGE_BACKFILL_HOURS } from '../constants/billing.constants';
+import {
+	STOPPED_STORAGE_HOUR_FEE,
+	STORAGE_BACKFILL_HOURS,
+} from '../constants/billing.constants';
 import { OrganizationFunding } from '../entities/organization-funding.entity';
 import { StorageCharge } from '../entities/storage-charge.entity';
 import { lastStorageChargeHours } from '../queries/storage-charge.query';
@@ -56,9 +59,7 @@ export class StorageBillingService {
 				)
 			).map(({ organizationId }) => organizationId)
 		);
-		const stored = (await storedBytes(manager)).filter(
-			({ organizationId }) => !stopped.has(organizationId)
-		);
+		const stored = await storedBytes(manager);
 		if (stored.length === 0) return;
 		const lastCharged = await lastStorageChargeHours(
 			manager,
@@ -66,10 +67,9 @@ export class StorageBillingService {
 		);
 		const rate = BigInt((await this.settings.get()).storageMicroUsdPerGibMonth);
 		const charges = stored.flatMap((organization) => {
-			const amountMicroUsd = storageHourFee(
-				organization.storedBytes,
-				rate
-			).toString();
+			const amountMicroUsd = stopped.has(organization.organizationId)
+				? STOPPED_STORAGE_HOUR_FEE.toString()
+				: storageHourFee(organization.storedBytes, rate).toString();
 			return dueHours(
 				lastCharged.get(organization.organizationId),
 				currentHour

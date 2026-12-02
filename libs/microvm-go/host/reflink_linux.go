@@ -26,23 +26,15 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const reflinkProbeContents = "snapflow-reflink-probe"
 
-func checkReflinkSupport(dataDir string) error {
-	return checkReflinkSupportWith(dataDir, func(source, destination *os.File) error {
-		return unix.IoctlFileClone(int(destination.Fd()), int(source.Fd()))
-	})
-}
-
-func checkReflinkSupportWith(dataDir string, clone func(*os.File, *os.File) error) (retErr error) {
+func checkReflinkSupport(dataDir string) (retErr error) {
 	dataDir = strings.TrimSpace(dataDir)
 	if dataDir == "" {
 		return errors.New("microvm data dir is required")
-	}
-	if clone == nil {
-		return errors.New("reflink clone operation is required")
 	}
 	probeDir := filepath.Join(dataDir, "system")
 	if err := os.MkdirAll(probeDir, filemode.SharedDirectory); err != nil {
@@ -57,38 +49,24 @@ func checkReflinkSupportWith(dataDir string, clone func(*os.File, *os.File) erro
 	defer func() {
 		retErr = errors.Join(
 			retErr,
-			removeProbeFile(destinationPath),
-			removeProbeFile(sourcePath),
+			resourcecleanup.Remove(destinationPath, "reflink probe "+destinationPath),
+			resourcecleanup.Remove(sourcePath, "reflink probe "+sourcePath),
 		)
 	}()
 	if _, err := source.WriteString(reflinkProbeContents); err != nil {
-		return errors.Join(fmt.Errorf("write reflink source probe: %w", err), closeProbeFile(source, "source"))
+		return errors.Join(fmt.Errorf("write reflink source probe: %w", err), resourcecleanup.Close(source, "reflink source probe"))
 	}
 	if err := source.Sync(); err != nil {
-		return errors.Join(fmt.Errorf("sync reflink source probe: %w", err), closeProbeFile(source, "source"))
+		return errors.Join(fmt.Errorf("sync reflink source probe: %w", err), resourcecleanup.Close(source, "reflink source probe"))
 	}
 	destination, err := os.OpenFile(destinationPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
 	if err != nil {
-		return errors.Join(fmt.Errorf("create reflink destination probe: %w", err), closeProbeFile(source, "source"))
+		return errors.Join(fmt.Errorf("create reflink destination probe: %w", err), resourcecleanup.Close(source, "reflink source probe"))
 	}
-	cloneErr := clone(source, destination)
-	closeErr := errors.Join(closeProbeFile(destination, "destination"), closeProbeFile(source, "source"))
+	cloneErr := unix.IoctlFileClone(int(destination.Fd()), int(source.Fd()))
+	closeErr := errors.Join(resourcecleanup.Close(destination, "reflink destination probe"), resourcecleanup.Close(source, "reflink source probe"))
 	if cloneErr != nil {
 		return errors.Join(fmt.Errorf("clone probe file: %w", cloneErr), closeErr)
 	}
 	return closeErr
-}
-
-func closeProbeFile(file *os.File, role string) error {
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("close reflink %s probe: %w", role, err)
-	}
-	return nil
-}
-
-func removeProbeFile(path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove reflink probe %s: %w", path, err)
-	}
-	return nil
 }

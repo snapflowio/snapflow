@@ -10,9 +10,6 @@
 import { RequestContext, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
-import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
-import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
 import {
 	USAGE_ARCHIVE_BATCH_SIZE,
 	USAGE_JOB,
@@ -22,18 +19,14 @@ import { SandboxUsagePeriodArchive } from '../entities/sandbox-usage-period-arch
 import { UsageLockService } from './usage-lock.service';
 
 @Injectable()
-export class UsageArchiveService extends TrackedJobs {
-	protected readonly logger = new Logger(UsageArchiveService.name);
+export class UsageArchiveService {
+	private readonly logger = new Logger(UsageArchiveService.name);
 
 	constructor(
 		private readonly entityManager: EntityManager,
 		private readonly locks: UsageLockService
-	) {
-		super();
-	}
+	) {}
 
-	@TrackJobExecution()
-	@LogExecution(USAGE_JOB.ARCHIVE)
 	async archiveUsagePeriods(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>
 			this.locks.tryWithJobLock(USAGE_JOB.ARCHIVE, () => this.archiveBatch())

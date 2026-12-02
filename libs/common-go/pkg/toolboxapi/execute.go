@@ -18,10 +18,10 @@ const ExecutePath = "/process/execute"
 
 type ExecuteRequest struct {
 	Command string            `json:"command" validate:"required"`
-	Timeout *uint32           `json:"timeout,omitempty" validate:"optional"`
-	Cwd     *string           `json:"cwd,omitempty" validate:"optional"`
-	Envs    map[string]string `json:"envs,omitempty" validate:"optional"`
-	User    *string           `json:"user,omitempty" validate:"optional"`
+	Timeout *uint32           `json:"timeout,omitempty"`
+	Cwd     *string           `json:"cwd,omitempty"`
+	Envs    map[string]string `json:"envs,omitempty"`
+	User    *string           `json:"user,omitempty"`
 } //	@name	ExecuteRequest
 
 type ExecuteResponse struct {

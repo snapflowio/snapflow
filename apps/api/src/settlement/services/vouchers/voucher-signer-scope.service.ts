@@ -10,6 +10,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { type Address, isAddressEqual } from 'viem';
+import { maxBigInt } from '../../../common/utils/fixed-point.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { EscrowSigner } from '../../entities/escrow-signer.entity';
 import type { PaymentChannel } from '../../entities/payment-channel.entity';
@@ -22,7 +23,6 @@ import type {
 	AdmissionSignerLimit,
 	AdmissionVoucherLimit,
 } from '../../types/automatic-payments.types';
-import { maxBigInt } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import {
 	signerBudgetRemaining,

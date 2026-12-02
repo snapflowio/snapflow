@@ -14,17 +14,6 @@ import (
 	"net"
 )
 
-type writeCloser interface {
-	CloseWrite() error
-}
-
-func CloseWrite(closer io.Closer) error {
-	if halfCloser, ok := closer.(writeCloser); ok {
-		return halfCloser.CloseWrite()
-	}
-	return closer.Close()
-}
-
 func CloseAndLog(logger *slog.Logger, resource string, closer io.Closer) {
 	if err := closer.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 		logger.Debug("network resource did not close cleanly", "resource", resource, "error", err)

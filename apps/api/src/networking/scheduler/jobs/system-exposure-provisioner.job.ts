@@ -20,7 +20,6 @@ export class SystemExposureProvisionerJob {
 
 	@ScheduledJob(CronExpression.EVERY_MINUTE, {
 		name: 'reconcile-system-exposure-provisioning',
-		waitForCompletion: true,
 	})
 	reconcileMissing(): Promise<void> {
 		return this.systemExposureProvisionerService.reconcileMissing();

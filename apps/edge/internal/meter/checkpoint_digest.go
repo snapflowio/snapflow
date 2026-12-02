@@ -13,16 +13,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
-const (
-	timestampLayout = "2006-01-02T15:04:05.000Z"
-	digestHexLength = sha256.Size * 2
-)
+const digestHexLength = sha256.Size * 2
 
 type digestSample struct {
 	AssignmentGeneration int32                     `json:"assignmentGeneration"`
@@ -71,8 +67,8 @@ func calculateDigest(
 	digest, err := canonicaljson.SHA256(digestDocument{
 		EdgeID:                edgeID,
 		EdgeSessionGeneration: checkpoint.EdgeSessionGeneration,
-		IntervalEndedAt:       canonicalTimestamp(checkpoint.IntervalEndedAt),
-		IntervalStartedAt:     canonicalTimestamp(checkpoint.IntervalStartedAt),
+		IntervalEndedAt:       canonicaljson.ISOTime(checkpoint.IntervalEndedAt),
+		IntervalStartedAt:     canonicaljson.ISOTime(checkpoint.IntervalStartedAt),
 		PreviousDigest:        checkpoint.PreviousDigest,
 		Samples:               samples,
 		Sequence:              checkpoint.Sequence,
@@ -90,8 +86,4 @@ func isSHA256Digest(value string) bool {
 	}
 	decoded, err := hex.DecodeString(value)
 	return err == nil && len(decoded) == sha256.Size
-}
-
-func canonicalTimestamp(value time.Time) string {
-	return canonicalTime(value).Format(timestampLayout)
 }

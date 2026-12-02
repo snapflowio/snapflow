@@ -10,6 +10,14 @@ FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5
 COPY --chmod=0755 .devcontainer/scripts/build-erofs-utils.sh /usr/local/bin/build-erofs-utils
 RUN build-erofs-utils /out
 
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS e2fsprogs
+
+COPY --chmod=0755 .devcontainer/scripts/build-e2fsprogs.sh /usr/local/bin/build-e2fsprogs
+RUN build-e2fsprogs /out
+
 FROM scratch
 
 COPY --from=build /out/mkfs.erofs /mkfs.erofs
+COPY --from=e2fsprogs /out/e2fsck /e2fsck
+COPY --from=e2fsprogs /out/resize2fs /resize2fs
+COPY --from=e2fsprogs /out/tune2fs /tune2fs

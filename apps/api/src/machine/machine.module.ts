@@ -17,6 +17,8 @@ import { EncryptionModule } from '../infra/encryption/encryption.module';
 import { RedisConnectionModule } from '../infra/redis/redis.module';
 import { LocationModule } from '../location/location.module';
 import { MarketplaceModule } from '../marketplace/marketplace.module';
+import { NetworkControlVersionService } from '../networking/services/network-control-version.service';
+import { OrganizationModule } from '../organization/organization.module';
 import { SecretsModule } from '../secrets/secrets.module';
 import { SettingsModule } from '../settings/settings.module';
 import { SettlementModule } from '../settlement/settlement.module';
@@ -41,6 +43,7 @@ import { MachineUsageReceipt } from './entities/machine-usage-receipt.entity';
 import { MachineWorkloadOutcome } from './entities/machine-workload-outcome.entity';
 import { MachineConnectionCredentialService } from './services/connection/machine-connection-credential.service';
 import { MachineControlPolicyService } from './services/connection/machine-control-policy.service';
+import { MachineEdgeFenceService } from './services/connection/machine-edge-fence.service';
 import { MachineLocationService } from './services/connection/machine-location.service';
 import { MachineProofService } from './services/connection/machine-proof.service';
 import { MachineRegistrationService } from './services/connection/machine-registration.service';
@@ -95,6 +98,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		DockerRegistryModule,
 		EncryptionModule,
 		MarketplaceModule,
+		OrganizationModule,
 		RedisConnectionModule,
 		LocationModule,
 		SecretsModule,
@@ -119,6 +123,7 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineDecommissionService,
 		MachineDesiredStateRevisionService,
 		MachineDesiredStateService,
+		MachineEdgeFenceService,
 		MachineEnrollmentKeyDirectoryService,
 		MachineEnrollmentService,
 		MachineHealthService,
@@ -144,8 +149,10 @@ import { MachineUsageService } from './services/usage/machine-usage.service';
 		MachineTrustService,
 		MachineUpdateDecisionService,
 		MachineUsageService,
+		NetworkControlVersionService,
 	],
 	exports: [
+		DesiredSnapshotSetService,
 		MachineAdministrationService,
 		MachineAssessmentService,
 		MachineControlPolicyService,

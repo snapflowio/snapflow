@@ -27,8 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
@@ -38,19 +36,9 @@ import (
 )
 
 type (
-	Hypervisor             = hypervisor.Hypervisor
-	HypervisorBackend      = microvmruntime.HypervisorBackend
-	CreateRequest          = types.CreateRequest
-	ImagePullPolicy        = types.ImagePullPolicy
-	InitialState           = types.InitialState
-	WorkloadInitialization = types.WorkloadInitialization
-	ResizeRequest          = types.ResizeRequest
-	StartOptions           = types.StartOptions
-	ForkRequest            = types.ForkRequest
-	RuntimeState           = types.RuntimeState
-	PreparedBootAssets     = microvmruntime.PreparedBootAssets
-	Capacity               = admission.Resources
-	SandboxCapability      = guest.SandboxCapability
+	Runtime            = microvmruntime.Backend
+	PreparedBootAssets = microvmruntime.PreparedBootAssets
+	Capacity           = admission.Resources
 )
 
 type HostAssets struct {
@@ -58,12 +46,10 @@ type HostAssets struct {
 	CloudHypervisorPath string
 	KernelPath          string
 	InitrdPath          string
-	MkfsErofsPath       string
 }
 
 type Config struct {
 	DataDir                string
-	DefaultHypervisor      Hypervisor
 	HostAssets             HostAssets
 	SerialConsole          bool
 	HostServicePorts       []uint16
@@ -82,43 +68,21 @@ type Config struct {
 }
 
 type Dependencies struct {
-	Hypervisors  map[Hypervisor]HypervisorBackend
 	BuildLogPath func(string) (string, error)
 }
-
-const (
-	Firecracker     Hypervisor = hypervisor.HypervisorFirecracker
-	CloudHypervisor Hypervisor = hypervisor.HypervisorCloudHypervisor
-
-	ImagePullIfNotPresent ImagePullPolicy = types.ImagePullIfNotPresent
-	ImagePullAlways       ImagePullPolicy = types.ImagePullAlways
-	ImagePullNever        ImagePullPolicy = types.ImagePullNever
-	InitialStateRunning   InitialState    = types.InitialStateRunning
-	InitialStateStopped   InitialState    = types.InitialStateStopped
-
-	SandboxCapabilityDeveloperTools SandboxCapability = guest.SandboxCapabilityDeveloperTools
-	SandboxCapabilityDesktop        SandboxCapability = guest.SandboxCapabilityDesktop
-)
 
 func New(ctx context.Context, config Config, dependencies Dependencies) (*Runtime, error) {
 	runtimeConfig, err := runtimeConfiguration(config, dependencies)
 	if err != nil {
 		return nil, err
 	}
-	backend, err := microvmruntime.NewBackend(ctx, runtimeConfig)
-	if err != nil {
-		return nil, err
-	}
-	return &Runtime{backend: backend}, nil
+	return microvmruntime.NewBackend(ctx, runtimeConfig)
 }
 
 func runtimeConfiguration(config Config, dependencies Dependencies) (microvmruntime.Config, error) {
 	dataDir := strings.TrimSpace(config.DataDir)
 	if dataDir == "" || !filepath.IsAbs(dataDir) {
 		return microvmruntime.Config{}, errors.New("microvm data directory must be an absolute path")
-	}
-	if len(dependencies.Hypervisors) == 0 {
-		return microvmruntime.Config{}, errors.New("at least one hypervisor backend is required")
 	}
 	if err := validateHostAssets(config.HostAssets); err != nil {
 		return microvmruntime.Config{}, err
@@ -134,28 +98,25 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	if err != nil {
 		return microvmruntime.Config{}, err
 	}
-	passthroughGPUs, err := host.PassthroughGPUCount(config.HostGPU)
+	paths := layout.NewPaths(filepath.Clean(dataDir))
+	leased, err := leasedGPUs(paths)
+	if err != nil {
+		return microvmruntime.Config{}, err
+	}
+	hostGPU := host.IncludeLeasedGPUs(config.HostGPU, leased)
+	passthroughGPUs, err := host.PassthroughGPUCount(hostGPU)
 	if err != nil {
 		return microvmruntime.Config{}, fmt.Errorf("detect host GPU capacity: %w", err)
 	}
-	paths := layout.NewPaths(filepath.Clean(dataDir))
 	quarantine := devices.NewGPUQuarantine(paths.SystemGPUQuarantineDir())
 	detect := func() (Capacity, error) { return defaultCapacity(dataDir) }
 	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), config.Offered)
-	enabled := make([]Hypervisor, 0, len(dependencies.Hypervisors))
-	for value := range dependencies.Hypervisors {
-		enabled = append(enabled, value)
-	}
 	return microvmruntime.Config{
-		Paths:              paths,
-		GPUQuarantine:      quarantine,
-		DefaultHypervisor:  config.DefaultHypervisor,
-		EnabledHypervisors: enabled,
-		Hypervisors:        dependencies.Hypervisors,
-		HostGPU:            config.HostGPU,
-		KernelPath:         filepath.Clean(config.HostAssets.KernelPath),
-		InitrdPath:         filepath.Clean(config.HostAssets.InitrdPath),
-		MkfsErofsPath:      filepath.Clean(config.HostAssets.MkfsErofsPath),
+		Paths:         paths,
+		GPUQuarantine: quarantine,
+		HostGPU:       hostGPU,
+		KernelPath:    filepath.Clean(config.HostAssets.KernelPath),
+		InitrdPath:    filepath.Clean(config.HostAssets.InitrdPath),
 		VMMAssets: vmm.HostAssets{
 			Firecracker:     filepath.Clean(config.HostAssets.FirecrackerPath),
 			CloudHypervisor: filepath.Clean(config.HostAssets.CloudHypervisorPath),
@@ -185,7 +146,6 @@ func validateHostAssets(assets HostAssets) error {
 		{name: "Cloud Hypervisor", value: assets.CloudHypervisorPath},
 		{name: "kernel", value: assets.KernelPath},
 		{name: "initrd", value: assets.InitrdPath},
-		{name: "mkfs.erofs", value: assets.MkfsErofsPath},
 	} {
 		if !filepath.IsAbs(filepath.Clean(strings.TrimSpace(candidate.value))) {
 			return fmt.Errorf("%s path must be absolute", candidate.name)
@@ -206,15 +166,4 @@ func guestBundleRegistry(value string) (*types.Registry, error) {
 		return nil, errors.New("guest bundle registry URL must not include credentials, path, query, or fragment")
 	}
 	return &types.Registry{URL: endpoint.String()}, nil
-}
-
-var ErrStaleAssignment = microvmruntime.ErrStaleAssignment
-
-const StaleAssignmentErrorCode = microvmruntime.StaleAssignmentErrorCode
-
-func ImageFormatterCheck(mkfsErofsPath string) func(context.Context) error {
-	return func(ctx context.Context) error {
-		_, err := imagecache.NewErofsFormatter(ctx, imagecache.ErofsFormatterConfig{Path: mkfsErofsPath})
-		return err
-	}
 }

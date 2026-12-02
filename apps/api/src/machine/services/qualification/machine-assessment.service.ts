@@ -18,6 +18,7 @@ import { MILLISECONDS_PER_DAY } from '../../../common/constants/time.constants';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { machineBenchmarkCorroborated } from '../../../verification/queries/verification.query';
 import {
 	MACHINE_QUALIFICATION_POLICY,
 	MACHINE_QUALIFICATION_STATE,
@@ -49,6 +50,7 @@ const MACHINE_ASSESSMENT_REASON = {
 	CAPACITY_OBSERVATION_MISSING: 'capacity_observation_missing',
 	KVM_UNAVAILABLE: 'kvm_unavailable',
 	FUNCTIONAL_QUALIFICATION_REQUIRED: 'functional_qualification_required',
+	VERIFIED_BENCHMARK_REQUIRED: 'verified_benchmark_required',
 } as const;
 
 interface AssessmentInputs {
@@ -56,6 +58,7 @@ interface AssessmentInputs {
 	observation: MachineObservation | null;
 	qualification: MachineQualificationChallenge | null;
 	qualificationExpiresAt: Date | null;
+	benchmarkCorroborated: boolean;
 	assessedAt: Date;
 }
 
@@ -135,13 +138,17 @@ export class MachineAssessmentService {
 			{ machineId, state: MACHINE_QUALIFICATION_STATE.ACCEPTED },
 			{ orderBy: { completedAt: 'DESC' } }
 		);
+		const machine = await manager.findOne(Machine, { id: machineId });
 		return {
-			machine: await manager.findOne(Machine, { id: machineId }),
+			machine,
 			observation: await manager.findOne(MachineObservation, { machineId }),
 			qualification,
 			qualificationExpiresAt: qualification?.completedAt
 				? machineQualificationExpiresAt(qualification.completedAt)
 				: null,
+			benchmarkCorroborated: machine
+				? await machineBenchmarkCorroborated(manager, machine, assessedAt)
+				: false,
 			assessedAt,
 		};
 	}
@@ -159,8 +166,6 @@ function assessmentFields(
 		attestationBasisPoints: decision.window.attestationBasisPoints,
 		healthBasisPoints: decision.recent.healthBasisPoints,
 		uptimeBasisPoints: outcome.uptime,
-		historicalSampleSize:
-			tally.counts.successful + tally.counts.machineFailures,
 		successfulSamples: tally.counts.successful,
 		successMass: tally.window.outcomes.successful,
 		failureMass: failureMass(tally.window.outcomes),
@@ -231,6 +236,9 @@ function hostReasons(inputs: AssessmentInputs): string[] {
 			machineQualificationInputFingerprint(machine)
 	) {
 		reasons.push(MACHINE_ASSESSMENT_REASON.FUNCTIONAL_QUALIFICATION_REQUIRED);
+	}
+	if (!inputs.benchmarkCorroborated) {
+		reasons.push(MACHINE_ASSESSMENT_REASON.VERIFIED_BENCHMARK_REQUIRED);
 	}
 	return reasons;
 }

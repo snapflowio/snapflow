@@ -12,22 +12,23 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"syscall"
+	"time"
 
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 )
 
 const (
-	inputPipeMode = 0o600
-	lineEnding    = "\n"
+	inputPipeMode           = 0o600
+	lineEnding              = "\n"
+	inputReaderWaitTimeout  = 2 * time.Second
+	inputReaderPollInterval = 10 * time.Millisecond
 )
 
 func (s *Service) SendInput(sessionID, commandID, data string) error {
-	found, target, err := s.lookupCommand(sessionID, commandID)
+	_, target, err := s.lookupCommand(sessionID, commandID)
 	if err != nil {
 		return err
-	}
-	if shell := found.process(); shell != nil && shell.ProcessState != nil && shell.ProcessState.Exited() {
-		return common_errors.NewGoneError(errors.New("session process has exited"))
 	}
 	if exitCode := target.recordedExitCode(); exitCode != nil {
 		return common_errors.NewGoneError(fmt.Errorf("command has already completed with exit code %d", *exitCode))
@@ -35,22 +36,43 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 	if !strings.HasSuffix(data, lineEnding) {
 		data += lineEnding
 	}
-	if err := appendTo(target.inputPath(), data); err != nil {
-		return common_errors.NewInternalServerError(fmt.Errorf("write to input pipe: %w", err))
+	input, err := openInput(target)
+	if err != nil {
+		return inputError(err)
 	}
 	if !target.suppressInputEcho {
-		if err := appendTo(target.outputPath(), stdoutMarker+data); err != nil {
+		if err := target.echo(data); err != nil {
 			s.logger.Debug("Failed to echo input to the command log", "error", err)
 		}
+	}
+	_, writeErr := input.WriteString(data)
+	if err := errors.Join(writeErr, input.Close()); err != nil {
+		return inputError(err)
 	}
 	return nil
 }
 
-func appendTo(path, data string) error {
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, inputPipeMode)
-	if err != nil {
-		return err
+func inputError(err error) error {
+	if errors.Is(err, syscall.ENXIO) || errors.Is(err, syscall.EPIPE) || errors.Is(err, os.ErrNotExist) {
+		return common_errors.NewGoneError(errors.New("command is no longer reading input"))
 	}
-	_, writeErr := file.WriteString(data)
-	return errors.Join(writeErr, file.Close())
+	return common_errors.NewInternalServerError(fmt.Errorf("write to input pipe: %w", err))
+}
+
+func openInput(target *command) (*os.File, error) {
+	deadline := time.Now().Add(inputReaderWaitTimeout)
+	for {
+		input, err := os.OpenFile(target.inputPath(), os.O_WRONLY|syscall.O_NONBLOCK, inputPipeMode)
+		if !errors.Is(err, syscall.ENXIO) || !time.Now().Before(deadline) {
+			return input, err
+		}
+		_, exited, readErr := readExitCode(target.exitCodePath())
+		if readErr != nil {
+			return nil, errors.Join(err, readErr)
+		}
+		if exited {
+			return nil, err
+		}
+		time.Sleep(inputReaderPollInterval)
+	}
 }

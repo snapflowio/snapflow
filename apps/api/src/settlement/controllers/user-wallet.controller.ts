@@ -23,6 +23,7 @@ import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
+import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
@@ -77,6 +78,7 @@ export class UserWalletController {
 	}
 
 	@Post()
+	@ForbidImpersonation()
 	@RefuseSanctionedRegions()
 	@ApiOperation({
 		summary:
@@ -94,6 +96,7 @@ export class UserWalletController {
 	}
 
 	@Post('transactions/prepare')
+	@ForbidImpersonation()
 	@TermsAcceptanceExempt()
 	@RefuseSanctionedRegions()
 	@HttpCode(HttpStatus.OK)
@@ -115,6 +118,7 @@ export class UserWalletController {
 	}
 
 	@Post('transactions')
+	@ForbidImpersonation()
 	@TermsAcceptanceExempt()
 	@RefuseSanctionedRegions()
 	@ApiOperation({
@@ -184,6 +188,7 @@ export class UserWalletController {
 	}
 
 	@Post('recovery-owner/siwe-nonce')
+	@ForbidImpersonation()
 	@TermsAcceptanceExempt()
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
@@ -199,6 +204,7 @@ export class UserWalletController {
 	}
 
 	@Post('recovery-owner/prepare')
+	@ForbidImpersonation()
 	@TermsAcceptanceExempt()
 	@HttpCode(HttpStatus.OK)
 	@ApiOperation({
@@ -219,6 +225,7 @@ export class UserWalletController {
 	}
 
 	@Post('recovery-owner')
+	@ForbidImpersonation()
 	@TermsAcceptanceExempt()
 	@ApiOperation({
 		summary:

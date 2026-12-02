@@ -7,12 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { snapflowEscrowAbi } from '@snapflow/contracts';
 import {
 	type Hash,
 	type Hex,
+	isAddressEqual,
 	keccak256,
 	type PublicClient,
 	parseEventLogs,
@@ -20,10 +22,20 @@ import {
 	type TransactionReceipt,
 	TransactionReceiptNotFoundError,
 } from 'viem';
+import { RELAYER_NONCE_LOCK_NAMESPACE } from '../../../../common/constants/advisory-lock.constants';
+import { SECONDS_PER_HOUR } from '../../../../common/constants/time.constants';
 import { errorMessage } from '../../../../common/utils/error/error.util';
+import { minBigInt } from '../../../../common/utils/fixed-point.util';
+import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
+import { lockAdvisoryKey } from '../../../../infra/database/utils/advisory-lock.util';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
+import { SettingsService } from '../../../../settings/services/settings.service';
+import { SAFE_BLOCK_TAG } from '../../../constants/escrow.constants';
 import {
+	RELAYER_PREPARED_PARAMETERS,
+	RELAYER_REVERT_LIMIT,
+	RELAYER_SIMULATION_BLOCK_TAG,
 	SETTLEMENT_PUBLIC_CLIENT,
 	SETTLEMENT_RELAYER_WALLET,
 } from '../../../constants/settlement.constants';
@@ -31,7 +43,12 @@ import { ClaimAttempt } from '../../../entities/claim-attempt.entity';
 import { SettlementTransaction } from '../../../entities/settlement-transaction.entity';
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
 import { SettlementTransactionStatus } from '../../../enums/settlement-transaction-status.enum';
+import { RelayRefusedException } from '../../../exceptions/relay-refused.exception';
 import type { RelayerWallet } from '../../../providers/relayer-wallet.provider';
+import {
+	recentHostReverts,
+	recentWalletReverts,
+} from '../../../queries/relayer-reverts.query';
 import { HostPayoutRegistrationService } from '../../../services/payouts/host-payout-registration.service';
 import { HostSettlementOutcomeService } from '../../../services/settlements/host-settlement-outcome.service';
 import { WalletTransactionOutcomeService } from '../../../services/wallets/wallet-transaction-outcome.service';
@@ -40,6 +57,7 @@ import type {
 	OperatorCall,
 	OperatorTransactionSubject,
 } from '../../../types/operator-transaction.types';
+import { isChainUnreachable } from '../../../utils/chain-error.util';
 import { claimFailureOf } from '../../../utils/escrow/claim-failure.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { pointSettlementTransactionAt } from '../../../utils/escrow/settlement-transaction-hash.util';
@@ -54,6 +72,11 @@ type Outcome =
 			receipt: TransactionReceipt;
 	  }
 	| { status: typeof SettlementTransactionStatus.DROPPED };
+
+interface ConfirmedChain {
+	block: TransactionReceipt['blockNumber'];
+	minedNonce: SettlementTransaction['nonce'];
+}
 
 const PENDING_OUTCOME: Outcome = {
 	status: SettlementTransactionStatus.PENDING,
@@ -73,6 +96,7 @@ export class OperatorTransactionService {
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
 		@Inject(SETTLEMENT_RELAYER_WALLET) private readonly wallet: RelayerWallet,
 		private readonly config: TypedConfigService,
+		private readonly settings: SettingsService,
 		private readonly walletOutcomes: WalletTransactionOutcomeService,
 		private readonly settlementOutcomes: HostSettlementOutcomeService,
 		private readonly payoutRegistrations: HostPayoutRegistrationService,
@@ -85,36 +109,105 @@ export class OperatorTransactionService {
 		subject: OperatorTransactionSubject = {},
 		markSent?: MarkSent
 	): Promise<Hash> {
-		const nonce = await this.client.getTransactionCount({
-			address: this.wallet.account.address,
-			blockTag: 'pending',
-		});
 		const request = await this.wallet.prepareTransactionRequest({
 			to: call.to,
 			data: call.data,
 			gas: call.gas,
-			nonce,
+			parameters: RELAYER_PREPARED_PARAMETERS,
 		});
-		if (request.maxFeePerGas === undefined) {
+		const { maxFeePerGas } = request;
+		if (maxFeePerGas === undefined) {
 			throw new Error(
 				'The settlement chain did not price the relayer transaction with EIP-1559 fees'
 			);
 		}
-		const signedTransaction = await this.wallet.signTransaction(request);
-		const transactionHash = keccak256(signedTransaction);
-		await this.entityManager.fork().transactional(async (manager) => {
-			await this.record(manager, {
-				kind,
-				transactionHash,
-				nonce,
-				signedTransaction,
-				initialMaxFeePerGas: request.maxFeePerGas.toString(),
-				subject,
-			});
-			return markSent?.(manager, transactionHash);
+		await this.assertNotThrottled(subject);
+		await this.client.call({
+			account: this.wallet.account.address,
+			to: call.to,
+			data: call.data,
+			gas: request.gas,
+			blockTag: RELAYER_SIMULATION_BLOCK_TAG,
 		});
+		const chainPending = await this.client.getTransactionCount({
+			address: this.wallet.account.address,
+			blockTag: 'pending',
+		});
+		const { transactionHash, signedTransaction } = await this.entityManager
+			.fork()
+			.transactional(async (manager) => {
+				await lockAdvisoryKey(
+					manager,
+					this.wallet.account.address,
+					RELAYER_NONCE_LOCK_NAMESPACE
+				);
+				const nonce = await this.nextNonce(manager, chainPending);
+				const signed = await this.wallet.signTransaction({
+					...request,
+					nonce,
+				});
+				const hash = keccak256(signed);
+				await this.record(manager, {
+					kind,
+					transactionHash: hash,
+					nonce,
+					signedTransaction: signed,
+					initialMaxFeePerGas: maxFeePerGas.toString(),
+					subject,
+				});
+				const marked: Promise<void> = markSent
+					? markSent(manager, hash)
+					: Promise.resolve();
+				await marked;
+				return { transactionHash: hash, signedTransaction: signed };
+			});
 		await this.broadcast(transactionHash, signedTransaction);
 		return transactionHash;
+	}
+
+	private async assertNotThrottled(
+		subject: OperatorTransactionSubject
+	): Promise<void> {
+		const manager = this.entityManager.fork();
+		const escrow = configuredEscrow(this.config);
+		const since = addSeconds(
+			await databaseNow(manager),
+			-RELAYER_REVERT_LIMIT.WINDOW_SECONDS
+		);
+		const reverts = Math.max(
+			subject.hostAddress
+				? await recentHostReverts(manager, escrow, subject.hostAddress, since)
+				: 0,
+			subject.walletTransactionId
+				? await recentWalletReverts(
+						manager,
+						escrow,
+						subject.walletTransactionId,
+						since
+					)
+				: 0
+		);
+		if (reverts >= RELAYER_REVERT_LIMIT.MAXIMUM_REVERTS) {
+			throw new RelayRefusedException(
+				`${reverts} relayed transactions for this account reverted on chain in the last ${RELAYER_REVERT_LIMIT.WINDOW_SECONDS / SECONDS_PER_HOUR} hours; relaying resumes once they age out`
+			);
+		}
+	}
+
+	private async nextNonce(
+		manager: EntityManager,
+		chainPending: number
+	): Promise<number> {
+		const latestRecorded = await manager.findOne(
+			SettlementTransaction,
+			{
+				...configuredEscrow(this.config),
+				status: { $ne: SettlementTransactionStatus.DROPPED },
+			},
+			{ fields: ['nonce'], orderBy: { nonce: 'DESC' } }
+		);
+		if (!latestRecorded) return chainPending;
+		return Math.max(chainPending, latestRecorded.nonce + 1);
 	}
 
 	async claimingChannels(manager: EntityManager): Promise<Set<string>> {
@@ -145,38 +238,69 @@ export class OperatorTransactionService {
 			},
 			{ orderBy: { nonce: 'ASC', sentAt: 'ASC' } }
 		);
+		if (pending.length === 0) return;
+		const confirmed = await this.confirmedChain();
 		for (const transaction of pending) {
-			const outcome = await this.outcome(transaction);
-			if (outcome.status === SettlementTransactionStatus.PENDING) continue;
-			await this.entityManager.fork().transactional(async (manager) => {
-				const current = await manager.findOneOrFail(SettlementTransaction, {
-					id: transaction.id,
-				});
-				current.status = outcome.status;
-				current.settledAt = await databaseNow(manager);
-				if (
-					'receipt' in outcome &&
-					outcome.receipt.transactionHash !== current.transactionHash
-				) {
-					await pointSettlementTransactionAt(
-						manager,
-						current,
-						outcome.receipt.transactionHash
-					);
-				}
-				if (outcome.status === SettlementTransactionStatus.SUCCEEDED) {
-					await this.claimsSettled(manager, current, outcome.receipt);
-				} else {
-					current.error = outcome.status;
-					this.logger.warn(
-						`Relayer ${current.kind} transaction ${current.transactionHash} ${current.status}`
-					);
-				}
-				await this.walletOutcomes.settle(manager, current);
-				await this.settlementOutcomes.settle(manager, current);
-				await this.payoutRegistrations.settle(manager, current);
-			});
+			try {
+				await this.settleOne(transaction, confirmed);
+			} catch (error) {
+				if (isChainUnreachable(error)) throw error;
+				this.logger.error(
+					`Concluding relayer transaction ${transaction.transactionHash} failed; retrying on the next run`,
+					error
+				);
+			}
 		}
+	}
+
+	private async settleOne(
+		transaction: SettlementTransaction,
+		confirmed: ConfirmedChain
+	): Promise<void> {
+		const outcome = await this.outcome(transaction, confirmed);
+		if (outcome.status === SettlementTransactionStatus.PENDING) return;
+		const walletState =
+			transaction.walletTransactionId === null
+				? null
+				: await this.walletOutcomes.walletState(
+						transaction.walletTransactionId
+					);
+		await this.entityManager.fork().transactional(async (manager) => {
+			const current = await manager.findOneOrFail(
+				SettlementTransaction,
+				{ id: transaction.id },
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (
+				current.status !== SettlementTransactionStatus.PENDING ||
+				current.transactionHash !== transaction.transactionHash
+			) {
+				return;
+			}
+			current.status = outcome.status;
+			current.settledAt = await databaseNow(manager);
+			if (
+				'receipt' in outcome &&
+				outcome.receipt.transactionHash !== current.transactionHash
+			) {
+				await pointSettlementTransactionAt(
+					manager,
+					current,
+					outcome.receipt.transactionHash
+				);
+			}
+			if (outcome.status === SettlementTransactionStatus.SUCCEEDED) {
+				await this.claimsSettled(manager, current, outcome.receipt);
+			} else {
+				current.error = outcome.status;
+				this.logger.warn(
+					`Relayer ${current.kind} transaction ${current.transactionHash} ${current.status}`
+				);
+			}
+			await this.walletOutcomes.settle(manager, current, walletState);
+			await this.settlementOutcomes.settle(manager, current);
+			await this.payoutRegistrations.settle(manager, current);
+		});
 	}
 
 	private async record(
@@ -229,18 +353,35 @@ export class OperatorTransactionService {
 		}
 	}
 
-	private async outcome(transaction: SettlementTransaction): Promise<Outcome> {
+	private async confirmedChain(): Promise<ConfirmedChain> {
+		const { settlementConfirmations } = await this.settings.get();
+		const [head, safe] = await Promise.all([
+			this.client.getBlockNumber({ cacheTime: 0 }),
+			this.client.getBlock({ blockTag: SAFE_BLOCK_TAG }),
+		]);
+		const block = minBigInt(
+			head - BigInt(settlementConfirmations),
+			safe.number
+		);
 		const minedNonce = await this.client.getTransactionCount({
 			address: this.wallet.account.address,
-			blockTag: 'latest',
+			blockNumber: block,
 		});
+		return { block, minedNonce };
+	}
+
+	private async outcome(
+		transaction: SettlementTransaction,
+		confirmed: ConfirmedChain
+	): Promise<Outcome> {
 		const receipt = await this.minedReceipt(transaction);
 		if (receipt) {
+			if (receipt.blockNumber > confirmed.block) return PENDING_OUTCOME;
 			return receipt.status === 'success'
 				? { status: SettlementTransactionStatus.SUCCEEDED, receipt }
 				: { status: SettlementTransactionStatus.REVERTED, receipt };
 		}
-		if (minedNonce > transaction.nonce) {
+		if (confirmed.minedNonce > transaction.nonce) {
 			return { status: SettlementTransactionStatus.DROPPED };
 		}
 		if (!(await this.known(transaction.transactionHash))) {
@@ -307,7 +448,9 @@ export class OperatorTransactionService {
 		const results = parseEventLogs({
 			abi: snapflowEscrowAbi,
 			eventName: 'ClaimResult',
-			logs: receipt.logs,
+			logs: receipt.logs.filter(({ address }) =>
+				isAddressEqual(address, transaction.contractAddress)
+			),
 		});
 		attempts.forEach((attempt, index) => {
 			const result = results[index];

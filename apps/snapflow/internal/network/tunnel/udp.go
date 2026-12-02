@@ -35,6 +35,8 @@ const (
 	udpMaintenancePeriod  = 5 * time.Second
 )
 
+var errUDPFlowCapacity = errors.New("machine UDP flow capacity reached")
+
 type udpFlowKey struct {
 	backendID            uuid.UUID
 	assignmentGeneration uint32
@@ -64,9 +66,6 @@ func newUDPFlowSet(
 	tunnel *edgeTunnel,
 	session *transport.Session,
 ) (*udpFlowSet, error) {
-	if tunnel == nil || session == nil {
-		return nil, errors.New("machine UDP tunnel and session are required")
-	}
 	reassembler, err := protocol.NewReassembler(protocol.DefaultReassemblerConfig())
 	if err != nil {
 		return nil, fmt.Errorf("initialize machine UDP reassembler: %w", err)
@@ -171,24 +170,31 @@ func (flows *udpFlowSet) flow(
 	key udpFlowKey,
 	target plan.Target,
 ) (*udpFlow, error) {
-	flows.mu.Lock()
-	defer flows.mu.Unlock()
-	if existing := flows.flows[key]; existing != nil {
-		return existing, nil
+	if existing, err := flows.existing(key); existing != nil || err != nil {
+		return existing, err
 	}
-	if len(flows.flows) >= maximumUDPFlows {
-		return nil, errors.New("machine UDP flow capacity reached")
-	}
+	dialContext, cancel := context.WithTimeout(ctx, streamDecisionTimeout)
 	connection, err := flows.tunnel.manager.runtime.DialRuntimePort(
-		ctx,
+		dialContext,
 		target.SandboxID,
 		microvmtypes.RuntimePortTarget{
 			Protocol: microvmtypes.RuntimePortUDP,
 			Port:     target.Port,
 		},
 	)
+	cancel()
 	if err != nil {
 		return nil, fmt.Errorf("dial runtime UDP target: %w", err)
+	}
+	flows.mu.Lock()
+	defer flows.mu.Unlock()
+	if existing := flows.flows[key]; existing != nil {
+		closeNetworkResource("duplicate machine UDP flow", connection)
+		return existing, nil
+	}
+	if len(flows.flows) >= maximumUDPFlows {
+		closeNetworkResource("machine UDP flow over capacity", connection)
+		return nil, errUDPFlowCapacity
 	}
 	flow := &udpFlow{key: key, conn: connection}
 	flow.lastSeen.Store(time.Now().UnixNano())
@@ -196,6 +202,18 @@ func (flows *udpFlowSet) flow(
 	flows.readers.Add(1)
 	go flows.readResponses(flow)
 	return flow, nil
+}
+
+func (flows *udpFlowSet) existing(key udpFlowKey) (*udpFlow, error) {
+	flows.mu.Lock()
+	defer flows.mu.Unlock()
+	if existing := flows.flows[key]; existing != nil {
+		return existing, nil
+	}
+	if len(flows.flows) >= maximumUDPFlows {
+		return nil, errUDPFlowCapacity
+	}
+	return nil, nil
 }
 
 func (flows *udpFlowSet) readResponses(flow *udpFlow) {
@@ -230,6 +248,7 @@ func (flows *udpFlowSet) readResponses(flow *udpFlow) {
 		); err != nil {
 			return
 		}
+		flow.lastSeen.Store(time.Now().UnixNano())
 	}
 }
 

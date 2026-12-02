@@ -29,7 +29,7 @@ import {
 } from '@snapflow/api-client/svelte-query';
 import { mutationOptions, type QueryClient } from '@tanstack/svelte-query';
 import {
-	idempotencyHeaders,
+	type IdempotentSubmission,
 	ifMatchHeaders,
 } from '#lib/api/client/api-client.ts';
 import { appMutationOptions } from '#lib/api/client/mutation-meta.ts';
@@ -102,23 +102,24 @@ interface RegistryUpdate {
 	registry: DockerRegistry;
 }
 
-const registryInvalidates = [adminListPlatformRegistriesQueryKey()];
+const registryInvalidates = () => [adminListPlatformRegistriesQueryKey()];
 
 export function platformRegistriesQueryOptions() {
 	return adminListPlatformRegistriesOptions();
 }
 
-export function createPlatformRegistryMutationOptions() {
+export function createPlatformRegistryMutationOptions(
+	submission: IdempotentSubmission
+) {
 	return mutationOptions({
 		mutationFn: (registry: AdminCreateDockerRegistry) =>
-			adminCreatePlatformRegistry({
-				body: registry,
-				headers: idempotencyHeaders(),
-			}),
+			submission.send(registry, (headers) =>
+				adminCreatePlatformRegistry({ body: registry, headers })
+			),
 		meta: {
 			success: 'Registry created',
 			failure: 'Failed to create registry',
-			invalidates: registryInvalidates,
+			invalidates: registryInvalidates(),
 		},
 	});
 }
@@ -130,7 +131,7 @@ export function updatePlatformRegistryMutationOptions() {
 		meta: {
 			success: 'Registry updated',
 			failure: 'Failed to update registry',
-			invalidates: registryInvalidates,
+			invalidates: registryInvalidates(),
 		},
 	});
 }
@@ -142,7 +143,7 @@ export function deletePlatformRegistryMutationOptions() {
 		meta: {
 			success: 'Registry deleted',
 			failure: 'Failed to delete registry',
-			invalidates: registryInvalidates,
+			invalidates: registryInvalidates(),
 		},
 	});
 }

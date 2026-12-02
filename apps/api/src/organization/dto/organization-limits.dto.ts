@@ -8,7 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import type { OrganizationLimits } from '../entities/organization-limits.entity';
+import type { EffectiveOrganizationLimits } from '../types/organization-limits.types';
 
 const NULLABLE_NUMBER = { type: Number, nullable: true } as const;
 
@@ -58,15 +58,10 @@ export class OrganizationLimitsDto {
 	@ApiProperty(NULLABLE_NUMBER)
 	sandboxLifecycleRateLimitTtlSeconds: number | null;
 
-	@ApiProperty({
-		description: 'Time in minutes before an unused snapshot is deactivated',
-	})
-	snapshotDeactivationTimeoutMinutes: number;
-
 	@ApiProperty()
 	sandboxLimitedNetworkEgress: boolean;
 
-	static from(limits: OrganizationLimits): OrganizationLimitsDto {
+	static from(limits: EffectiveOrganizationLimits): OrganizationLimitsDto {
 		return {
 			organizationId: limits.organizationId,
 			maxCpuPerSandbox: limits.maxCpuPerSandbox,
@@ -81,8 +76,6 @@ export class OrganizationLimitsDto {
 			sandboxCreateRateLimitTtlSeconds: limits.sandboxCreateRateLimitTtlSeconds,
 			sandboxLifecycleRateLimitTtlSeconds:
 				limits.sandboxLifecycleRateLimitTtlSeconds,
-			snapshotDeactivationTimeoutMinutes:
-				limits.snapshotDeactivationTimeoutMinutes,
 			sandboxLimitedNetworkEgress: limits.sandboxLimitedNetworkEgress,
 		};
 	}

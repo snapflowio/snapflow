@@ -23,8 +23,6 @@ import (
 )
 
 const (
-	defaultAPIPort                 = 8080
-	defaultSSHGatewayPort          = 2220
 	developmentWorkloadData        = "/var/lib/snapflow-development/workloads"
 	developmentMachineState        = deployment.DevelopmentStateRoot + "/machine-state/snapflow/machine"
 	sshHostKeyName                 = "ssh_host_ed25519"
@@ -32,36 +30,19 @@ const (
 	developmentSnapshotManagerPort = 5001
 	developmentEdgeHTTPPort        = 8082
 	productionMachineState         = "/var/lib/snapflow/machine"
+	productionWorkloadData         = "/var/lib/snapflow/workloads"
 	productionSSHHostKeyFile       = productionMachineState + "/" + sshHostKeyName
 
 	stateDirectoryEnvironment   = "STATE_DIRECTORY"
 	runtimeDirectoryEnvironment = "RUNTIME_DIRECTORY"
-	LogLevelEnvironment         = "SNAPFLOW_LOG_LEVEL"
 	ChainRPCURLEnvironment      = "SNAPFLOW_CHAIN_RPC_URL"
 	defaultLogLevel             = slog.LevelInfo
 
 	DevelopmentMachineName                 = "local-machine"
 	DevelopmentEnrollmentSecretEnvironment = "SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET"
-	minimumNetworkPort                     = 1
-	maximumNetworkPort                     = 65_535
 
-	defaultJobPollLimit                 = 10
-	defaultMetricsWindowSize            = 60
-	defaultMetricsSampleInterval        = 5 * time.Second
-	defaultHealthInterval               = 30 * time.Second
-	defaultHealthTimeout                = 10 * time.Second
-	defaultUsageReportInterval          = 30 * time.Second
-	defaultUsageParallelism             = 8
-	defaultPreparationTimeout           = 15 * time.Minute
-	defaultBuildParallelism             = 4
-	defaultCacheMaximumEntries          = 64
-	defaultCacheMaximumBytes            = 128 << 30
-	DefaultCacheMaximumUnusedAge        = 24 * time.Hour
-	defaultSnapshotHighThresholdPercent = 85
-	defaultSnapshotLowThresholdPercent  = 80
-	defaultSnapshotGracePeriod          = 5 * time.Minute
-
-	DefaultMaxUnclaimedFloat = 25_000_000
+	DefaultTemplateMaxUnusedAge = 24 * time.Hour
+	DefaultMaxUnclaimedFloat    = 25_000_000
 )
 
 const (
@@ -73,11 +54,6 @@ const (
 type Config struct {
 	Profile    Profile
 	Log        LogConfig
-	API        APIConfig
-	Jobs       JobsConfig
-	Metrics    MetricsConfig
-	Health     HealthConfig
-	Usage      UsageConfig
 	Machine    MachineConfig
 	Runtime    RuntimeConfig
 	SSH        SSHConfig
@@ -93,30 +69,6 @@ type LogConfig struct {
 	Level slog.Level
 }
 
-type APIConfig struct {
-	Port int
-}
-
-type JobsConfig struct {
-	PollLimit int
-}
-
-type MetricsConfig struct {
-	WindowSize                 int
-	CPUUsageInterval           time.Duration
-	AllocatedResourcesInterval time.Duration
-}
-
-type HealthConfig struct {
-	Interval time.Duration
-	Timeout  time.Duration
-}
-
-type UsageConfig struct {
-	ReportInterval time.Duration
-	Parallelism    int
-}
-
 type MachineConfig struct {
 	StateDirectory string
 }
@@ -126,43 +78,17 @@ type RuntimeConfig struct {
 	ReleaseRoot           string
 	ManagementRuntimeRoot string
 	HostServicePorts      []uint16
-	PreparationTimeout    time.Duration
 	OfferedVCPUs          int64
 	OfferedMemoryGiB      int64
 	OfferedDiskGiB        int64
-	Build                 RuntimeBuildConfig
-	Cache                 RuntimeCacheConfig
-	Snapshots             SnapshotConfig
-}
-
-type RuntimeBuildConfig struct {
-	Parallelism int
-}
-
-type RuntimeCacheConfig struct {
-	MaximumEntries   int
-	MaximumBytes     int64
-	MaximumUnusedAge time.Duration
-}
-
-type SnapshotConfig struct {
-	HighThresholdPercent float64
-	LowThresholdPercent  float64
-	GracePeriod          time.Duration
-	CollectionInterval   time.Duration
+	TemplateMaxUnusedAge  time.Duration
 }
 
 type SSHConfig struct {
-	Enabled     bool
-	Port        int
 	HostKeyFile string
 }
 
 func Load(name ProfileName) (*Config, error) {
-	return load(name, os.LookupEnv)
-}
-
-func load(name ProfileName, lookup func(string) (string, bool)) (*Config, error) {
 	selectedProfile, err := RuntimeProfile(name)
 	if err != nil {
 		return nil, err
@@ -178,37 +104,24 @@ func load(name ProfileName, lookup func(string) (string, bool)) (*Config, error)
 	default:
 		return nil, fmt.Errorf("unsupported Snapflow profile %q", name)
 	}
-	if err := applyServiceDirectories(&configuration, lookup); err != nil {
+	if err := applyServiceDirectories(&configuration); err != nil {
 		return nil, err
 	}
-	if err := applyLogLevel(&configuration, lookup); err != nil {
-		return nil, err
-	}
-	applyChainRPCURL(&configuration, lookup)
-	return finalize(configuration)
-}
-
-func applyLogLevel(cfg *Config, lookup func(string) (string, bool)) error {
-	value, ok := lookup(LogLevelEnvironment)
-	if !ok || strings.TrimSpace(value) == "" {
-		return nil
-	}
-	level, err := logging.ParseLevel(value)
+	configuration.Log.Level, err = logging.EnvironmentLevel(configuration.Log.Level)
 	if err != nil {
-		return fmt.Errorf("invalid %s: %w", LogLevelEnvironment, err)
+		return nil, err
 	}
-	cfg.Log.Level = level
-	return nil
+	if value, ok := os.LookupEnv(ChainRPCURLEnvironment); ok {
+		configuration.Settlement.ChainRPCURL = strings.TrimSpace(value)
+	}
+	if err := configuration.Validate(); err != nil {
+		return nil, err
+	}
+	return &configuration, nil
 }
 
-func applyChainRPCURL(cfg *Config, lookup func(string) (string, bool)) {
-	if value, ok := lookup(ChainRPCURLEnvironment); ok {
-		cfg.Settlement.ChainRPCURL = strings.TrimSpace(value)
-	}
-}
-
-func applyServiceDirectories(cfg *Config, lookup func(string) (string, bool)) error {
-	if value, ok := lookup(stateDirectoryEnvironment); ok && value != "" {
+func applyServiceDirectories(cfg *Config) error {
+	if value, ok := os.LookupEnv(stateDirectoryEnvironment); ok && value != "" {
 		directories := filepath.SplitList(value)
 		if len(directories) != serviceStateDirectories {
 			return fmt.Errorf("%s lists %d directories, want the machine state and workload directories",
@@ -218,7 +131,7 @@ func applyServiceDirectories(cfg *Config, lookup func(string) (string, bool)) er
 		cfg.Runtime.DataDirectory = directories[workloadStateIndex]
 		cfg.SSH.HostKeyFile = filepath.Join(cfg.Machine.StateDirectory, sshHostKeyName)
 	}
-	if value, ok := lookup(runtimeDirectoryEnvironment); ok && value != "" {
+	if value, ok := os.LookupEnv(runtimeDirectoryEnvironment); ok && value != "" {
 		cfg.Runtime.ManagementRuntimeRoot = value
 	}
 	return nil
@@ -228,56 +141,21 @@ func defaults(profile Profile) Config {
 	return Config{
 		Profile: profile,
 		Log:     LogConfig{Level: defaultLogLevel},
-		API:     APIConfig{Port: defaultAPIPort},
-		Jobs:    JobsConfig{PollLimit: defaultJobPollLimit},
-		Metrics: MetricsConfig{
-			WindowSize:                 defaultMetricsWindowSize,
-			CPUUsageInterval:           defaultMetricsSampleInterval,
-			AllocatedResourcesInterval: defaultMetricsSampleInterval,
-		},
-		Health:  HealthConfig{Interval: defaultHealthInterval, Timeout: defaultHealthTimeout},
-		Usage:   UsageConfig{ReportInterval: defaultUsageReportInterval, Parallelism: defaultUsageParallelism},
 		Machine: MachineConfig{StateDirectory: productionMachineState},
 		Runtime: RuntimeConfig{
-			DataDirectory:         "/var/lib/snapflow/workloads",
+			DataDirectory:         productionWorkloadData,
 			ReleaseRoot:           profile.InstallationRoot,
 			ManagementRuntimeRoot: profile.RuntimeRoot,
-			PreparationTimeout:    defaultPreparationTimeout,
-			Build:                 RuntimeBuildConfig{Parallelism: defaultBuildParallelism},
-			Cache: RuntimeCacheConfig{
-				MaximumEntries:   defaultCacheMaximumEntries,
-				MaximumBytes:     defaultCacheMaximumBytes,
-				MaximumUnusedAge: DefaultCacheMaximumUnusedAge,
-			},
-			Snapshots: SnapshotConfig{
-				HighThresholdPercent: defaultSnapshotHighThresholdPercent,
-				LowThresholdPercent:  defaultSnapshotLowThresholdPercent,
-				GracePeriod:          defaultSnapshotGracePeriod,
-				CollectionInterval:   time.Minute,
-			},
+			TemplateMaxUnusedAge:  DefaultTemplateMaxUnusedAge,
 		},
-		SSH: SSHConfig{
-			Enabled:     true,
-			Port:        defaultSSHGatewayPort,
-			HostKeyFile: productionSSHHostKeyFile,
-		},
+		SSH:        SSHConfig{HostKeyFile: productionSSHHostKeyFile},
 		Settlement: SettlementConfig{MaxUnclaimedFloat: DefaultMaxUnclaimedFloat},
 	}
-}
-
-func finalize(cfg Config) (*Config, error) {
-	if err := cfg.Validate(); err != nil {
-		return nil, err
-	}
-	return &cfg, nil
 }
 
 func (cfg *Config) Validate() error {
 	if _, err := RuntimeProfile(cfg.Profile.Name); err != nil {
 		return fmt.Errorf("validate Snapflow profile: %w", err)
-	}
-	if err := validPort(cfg.API.Port, "API port"); err != nil {
-		return err
 	}
 	if err := cfg.Runtime.validate(cfg.Profile.ProductionSecurity); err != nil {
 		return err
@@ -288,15 +166,7 @@ func (cfg *Config) Validate() error {
 	if err := cfg.Settlement.Validate(); err != nil {
 		return err
 	}
-	if cfg.SSH.Enabled {
-		if err := validPort(cfg.SSH.Port, "SSH gateway port"); err != nil {
-			return err
-		}
-		if err := absolutePaths("SSH host key", cfg.SSH.HostKeyFile); err != nil {
-			return err
-		}
-	}
-	return nil
+	return absolutePaths("SSH host key", cfg.SSH.HostKeyFile)
 }
 
 func (cfg RuntimeConfig) validate(productionSecurity bool) error {
@@ -311,9 +181,8 @@ func (cfg RuntimeConfig) validate(productionSecurity bool) error {
 	if productionSecurity && len(cfg.HostServicePorts) > 0 {
 		return errors.New("guests may only reach host services in development")
 	}
-	if cfg.PreparationTimeout < time.Minute || cfg.Build.Parallelism < 1 || cfg.Cache.MaximumEntries < 1 || cfg.Cache.MaximumBytes < 1 ||
-		cfg.Cache.MaximumUnusedAge <= 0 {
-		return errors.New("runtime preparation, build, and cache limits must be positive")
+	if cfg.TemplateMaxUnusedAge <= 0 {
+		return errors.New("the template maximum unused age must be positive")
 	}
 	return nil
 }
@@ -334,13 +203,6 @@ func (cfg SettlementConfig) Validate() error {
 
 func chainRPCSchemes() []string {
 	return []string{"http", "https", "ws", "wss"}
-}
-
-func validPort(value int, name string) error {
-	if value < minimumNetworkPort || value > maximumNetworkPort {
-		return fmt.Errorf("%s must be between %d and %d", name, minimumNetworkPort, maximumNetworkPort)
-	}
-	return nil
 }
 
 func absolutePaths(name string, values ...string) error {

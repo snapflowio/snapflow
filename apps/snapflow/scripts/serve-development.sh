@@ -18,6 +18,8 @@ readonly unit_file="${app_root}/internal/foundation/system/files/snapflow.servic
 readonly unit_name="snapflow-development.service"
 readonly snapflow="/opt/snapflow-development/current/bin/snapflow"
 readonly edge_ca="${workspace_root}/.tmp/edge/tls/edge-server-ca.pem"
+readonly secret_directory="/run/snapflow-development"
+readonly secret_environment_file="${secret_directory}/enrollment.env"
 readonly offered_vcpus=8
 readonly offered_memory_gib=6
 readonly offered_disk_gib=56
@@ -36,13 +38,17 @@ if [[ -n "${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE:-}" ]]; then
 	optional_environment+=("--setenv=SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE=${SNAPFLOW_TEMPLATE_MAX_UNUSED_AGE}")
 fi
 
+sudo install -d -m 0700 -o root -g root "${secret_directory}"
+printf 'SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET=%s\n' "${SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET}" |
+	sudo install -m 0600 -o root -g root /dev/stdin "${secret_environment_file}"
+
 trap 'sudo systemctl stop "${unit_name}"' INT TERM
 
 sudo systemd-run --unit="${unit_name}" --description="Snapflow Service (development)" \
 	--collect --wait --pipe --quiet \
 	"${properties[@]}" \
+	--property=EnvironmentFile="${secret_environment_file}" \
 	--setenv=SSL_CERT_FILE="${edge_ca}" \
-	--setenv=SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET="${SNAPFLOW_DEVELOPMENT_MACHINE_ENROLLMENT_SECRET}" \
 	--setenv=SNAPFLOW_OFFERED_VCPUS="${offered_vcpus}" \
 	--setenv=SNAPFLOW_OFFERED_MEMORY_GIB="${offered_memory_gib}" \
 	--setenv=SNAPFLOW_OFFERED_DISK_GIB="${offered_disk_gib}" \

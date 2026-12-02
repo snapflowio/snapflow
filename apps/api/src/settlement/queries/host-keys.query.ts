@@ -62,6 +62,24 @@ export function organizationHostKeys(
 	);
 }
 
+export async function hostKeyHasUnsettledCharges(
+	manager: EntityManager,
+	machineId: string,
+	address: Address
+): Promise<boolean> {
+	const [row] = await manager.execute<{ unsettled: boolean }[]>(
+		`SELECT EXISTS (
+			SELECT 1 FROM payment_channel_charge charge
+			JOIN payment_channel channel ON channel.id = charge."paymentChannelId"
+			WHERE channel."machineId" = ?
+			  AND channel."hostAddress" = ?
+			  AND charge."settledAt" IS NULL
+		) AS unsettled`,
+		[machineId, address]
+	);
+	return row?.unsettled === true;
+}
+
 export async function currentHostKey(
 	manager: EntityManager,
 	machineId: string

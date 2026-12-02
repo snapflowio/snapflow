@@ -76,8 +76,8 @@ export class SpotCheckLaunchService {
 			this.completion.finish(check, abortedSpotCheck(reason));
 		const organizationId = settings.spotCheckOrganizationId;
 		if (!organizationId) return abort(SPOT_CHECK_ABORT.ORGANIZATION_UNSET);
-		if (!settings.defaultSnapshot)
-			return abort(SPOT_CHECK_ABORT.SNAPSHOT_UNSET);
+		const snapshot = settings.defaultSnapshot;
+		if (!snapshot) return abort(SPOT_CHECK_ABORT.SNAPSHOT_UNSET);
 		const credential = await this.toolbox.credential(
 			this.entityManager,
 			organizationId,
@@ -94,24 +94,37 @@ export class SpotCheckLaunchService {
 			organizationId,
 			now
 		);
-		const sandbox = await this.sandboxCreates.create(
-			{
-				mode: SandboxMode.STANDARD,
-				snapshot: settings.defaultSnapshot,
-				cpu: shape.cpu,
-				memory: shape.memoryGib,
-				disk: shape.diskGib,
-				gpu: shape.gpu,
-				placement: { kind: PlacementKind.PINNED, machineId: machine.id },
-			},
-			organizationId,
-			credential.principal,
-			false
-		);
-		check.sandboxId = sandbox.id;
-		check.state = SpotCheckState.RUNNING;
-		check.startedAt = now;
-		await this.entityManager.flush();
+		const claimed = await this.entityManager.transactional(async (manager) => {
+			const claimedRows = await manager.nativeUpdate(
+				MachineSpotCheck,
+				{ id: check.id, state: SpotCheckState.SCHEDULED },
+				{ state: SpotCheckState.RUNNING, startedAt: now }
+			);
+			if (claimedRows === 0) return false;
+			const sandbox = await this.sandboxCreates.create(
+				{
+					mode: SandboxMode.STANDARD,
+					snapshot,
+					cpu: shape.cpu,
+					memory: shape.memoryGib,
+					disk: shape.diskGib,
+					gpu: shape.gpu,
+					placement: { kind: PlacementKind.PINNED, machineId: machine.id },
+				},
+				organizationId,
+				credential.principal,
+				false,
+				undefined,
+				manager
+			);
+			await manager.nativeUpdate(
+				MachineSpotCheck,
+				{ id: check.id },
+				{ sandboxId: sandbox.id }
+			);
+			return true;
+		});
+		if (claimed) await this.entityManager.refresh(check);
 	}
 
 	private async sampleShape(

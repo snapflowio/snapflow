@@ -9,6 +9,10 @@
 
 import * as z from 'zod';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
+import {
+	MILLISECONDS_PER_DAY,
+	MILLISECONDS_PER_MINUTE,
+} from '#lib/utils/format.ts';
 
 export const USAGE_PERIOD = {
 	TODAY: '1d',
@@ -33,24 +37,13 @@ const ROLLING_PERIOD_DAYS = {
 	[USAGE_PERIOD.MONTH]: 30,
 } as const;
 
-const MILLISECONDS_PER_MINUTE = 60_000;
-const MILLISECONDS_PER_DAY = 86_400_000;
-
 const dateParam = z
 	.string()
 	.refine((value) => !value || !Number.isNaN(Date.parse(value)))
 	.catch('');
 
 export const usagePeriodSearchSchema = z.object({
-	period: z
-		.enum([
-			USAGE_PERIOD.TODAY,
-			USAGE_PERIOD.WEEK,
-			USAGE_PERIOD.MONTH,
-			USAGE_PERIOD.ALL,
-			USAGE_PERIOD.CUSTOM,
-		])
-		.catch(USAGE_PERIOD.MONTH),
+	period: z.enum(USAGE_PERIOD).catch(USAGE_PERIOD.MONTH),
 	from: dateParam,
 	to: dateParam,
 });

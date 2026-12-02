@@ -41,7 +41,7 @@ type DaemonStatus struct {
 	Error     string `json:"error,omitempty"`
 }
 
-func (result *StatusResult) inspectControlPlane(ctx context.Context, cfg *config.Config) {
+func (result *StatusResult) inspectControlPlane(ctx context.Context, cfg *config.Config, version string) {
 	if !result.Registration.Registered {
 		return
 	}
@@ -55,7 +55,7 @@ func (result *StatusResult) inspectControlPlane(ctx context.Context, cfg *config
 		result.fail(err)
 		return
 	}
-	machine, err := fetchIdentityStatus(ctx, identity)
+	machine, err := fetchIdentityStatus(ctx, identity, version)
 	if identityRevoked(err) {
 		err = fmt.Errorf("%w: %w", ErrMachineRevoked, err)
 		result.Registration.Error = err.Error()
@@ -76,8 +76,10 @@ func identityRevoked(err error) bool {
 	return apierror.HasStatus(err, http.StatusForbidden) || apierror.HasStatus(err, http.StatusNotFound)
 }
 
-func fetchIdentityStatus(ctx context.Context, identity *state.Identity) (*apiclient.MachineIdentityStatus, error) {
-	client, err := control.NewForIdentity(identity)
+func fetchIdentityStatus(
+	ctx context.Context, identity *state.Identity, version string,
+) (*apiclient.MachineIdentityStatus, error) {
+	client, err := control.NewForIdentity(identity, nil, version)
 	if err != nil {
 		return nil, fmt.Errorf("configure machine control-plane client: %w", err)
 	}
@@ -85,17 +87,15 @@ func fetchIdentityStatus(ctx context.Context, identity *state.Identity) (*apicli
 	if err != nil {
 		return nil, fmt.Errorf("parse machine ID: %w", err)
 	}
-	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
-	defer cancel()
 	response, err := client.GetMachineIdentityStatusWithResponse(
-		requestContext,
+		ctx,
 		apiclient.CreateMachineSessionDto{MachineId: machineID},
 	)
 	return apierror.Decode(controlPlaneStatusRequest, response, err, (*apiclient.GetMachineIdentityStatusResult).GetJSON200)
 }
 
 func (result *StatusResult) inspectDaemon(ctx context.Context, cfg *config.Config) {
-	health, err := daemonHealth(ctx, cfg.API)
+	health, err := daemonHealth(ctx)
 	if err != nil {
 		result.Daemon.Error = err.Error()
 		result.fail(err)
@@ -104,8 +104,8 @@ func (result *StatusResult) inspectDaemon(ctx context.Context, cfg *config.Confi
 	result.Daemon = DaemonStatus{Reachable: true, Version: health.Version}
 }
 
-func daemonHealth(ctx context.Context, cfg config.APIConfig) (health contract.HealthResponse, resultErr error) {
-	endpoint := url.URL{Scheme: schemeHTTP, Host: net.JoinHostPort(contract.Host, strconv.Itoa(cfg.Port)), Path: contract.HealthRoute}
+func daemonHealth(ctx context.Context) (health contract.HealthResponse, resultErr error) {
+	endpoint := url.URL{Scheme: schemeHTTP, Host: net.JoinHostPort(contract.Host, strconv.Itoa(contract.Port)), Path: contract.HealthRoute}
 	requestContext, cancel := context.WithTimeout(ctx, statusRequestTimeout)
 	defer cancel()
 	request, err := http.NewRequestWithContext(requestContext, http.MethodGet, endpoint.String(), nil)

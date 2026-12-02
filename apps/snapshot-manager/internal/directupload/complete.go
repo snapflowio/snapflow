@@ -49,7 +49,7 @@ func (c completion) startVerification(w http.ResponseWriter, r *http.Request, ow
 		return
 	}
 	if !present {
-		service.fail(w, r, http.StatusConflict, errDataMissing)
+		c.settleMissingData(w, r, owned, verifying)
 		return
 	}
 	if !service.tracker.startVerifying(owned.ID) {
@@ -63,4 +63,33 @@ func (c completion) startVerification(w http.ResponseWriter, r *http.Request, ow
 	}
 	go service.verify(c.lifetime, verifying) //nolint:contextcheck // verification outlives the request and stops with the server
 	service.respond(w, r, http.StatusAccepted, statusOf(verifying))
+}
+
+func (c completion) settleMissingData(w http.ResponseWriter, r *http.Request, owned, verifying record) {
+	service := c.service
+	linked, err := service.linkExisting(r.Context(), blobRequest{
+		repository: owned.Repository,
+		digest:     owned.Digest,
+		size:       owned.Size,
+	})
+	if err != nil {
+		service.failInternal(w, r, err)
+		return
+	}
+	if !linked {
+		if service.tracker.isVerifying(owned.ID) {
+			service.respond(w, r, http.StatusAccepted, statusOf(verifying))
+			return
+		}
+		service.fail(w, r, http.StatusConflict, errDataMissing)
+		return
+	}
+	settled := owned
+	settled.State = stateLinked
+	if err := service.saveRecord(r.Context(), settled); err != nil {
+		service.failInternal(w, r, err)
+		return
+	}
+	service.tracker.release(owned.Subject, owned.ID)
+	service.respond(w, r, http.StatusOK, statusOf(settled))
 }
