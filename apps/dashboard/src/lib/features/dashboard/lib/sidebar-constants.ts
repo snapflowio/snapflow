@@ -45,8 +45,6 @@ export const SIDEBAR_FOOTER_LINK_CLASS =
 	'flex h-8 min-w-0 cursor-pointer items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg px-2 border border-transparent text-(--text-subtle) text-sm outline-none transition-colors duration-(--motion-quick) hover-hover:text-(--text-secondary) focus-visible:focus-ring';
 export const SIDEBAR_FOOTER_ICON_CLASS = 'size-[15px] shrink-0';
 export const SIDEBAR_FOOTER_LABEL_CLASS = 'ml-2 font-medium';
-export const SIDEBAR_RAIL_CLASS =
-	"absolute inset-y-0 -right-2 z-20 flex w-4 cursor-w-resize outline-none transition-all duration-(--motion-standard) ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:content-[''] hover-hover:after:bg-border data-[state=collapsed]:cursor-e-resize motion-reduce:transition-none";
 export const SIDEBAR_MENU_ITEM_CLASS = '[&_svg]:size-4';
 export const SIDEBAR_MENU_TRIGGER_CLASS = `${SIDEBAR_ITEM_CLASS} shrink-0 p-2 text-(--text-primary) hover-hover:bg-surface-1 data-[state=open]:bg-surface-1 in-data-[collapsible=icon]:px-0.75`;
 export const SIDEBAR_MENU_CONTENT_CLASS =

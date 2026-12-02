@@ -45,7 +45,6 @@ const RESULTS_GROUP = 'Results';
 const BACKSPACE_KEY = 'Backspace';
 const PALETTE_HALF_WIDTH = '280px';
 const DEFAULT_PLACEHOLDER = 'Search pages, actions and sandboxes';
-const TOGGLE_SIDEBAR_SHORTCUT = ['mod', 'B'] as const;
 const SCOPE_SEPARATOR = '›';
 const MODE_SWITCH_COMMANDS = {
 	[DashboardMode.Deploy]: { label: 'Switch to Deploy', icon: Rocket },
@@ -84,6 +83,7 @@ import {
 	PALETTE_SCOPES,
 	type PaletteScopeItem,
 } from '#lib/features/dashboard/lib/palette-scopes.ts';
+import { SIDEBAR_SHORTCUT } from '#lib/features/dashboard/lib/sidebar-constants.ts';
 import { getDashboardMode } from '#lib/features/dashboard/state/dashboard-mode.svelte.ts';
 import {
 	DASHBOARD_ITEM_ICONS,
@@ -186,7 +186,7 @@ const actionCommands: readonly PaletteCommand[] = $derived([
 					label: 'Toggle sidebar',
 					group: ACTIONS_GROUP,
 					icon: PanelLeft,
-					shortcut: TOGGLE_SIDEBAR_SHORTCUT,
+					shortcut: SIDEBAR_SHORTCUT,
 					run: sidebar.toggle,
 				},
 			]

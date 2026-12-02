@@ -70,7 +70,6 @@ import { cn } from '#lib/utils/utils.ts';
 import { afterNavigate, onNavigate } from '$app/navigation';
 import MobileNavBar from './sidebar/mobile-nav-bar.svelte';
 import Sidebar from './sidebar/sidebar.svelte';
-import SidebarRail from './sidebar/sidebar-rail.svelte';
 import SkipToContent from './skip-to-content.svelte';
 
 interface DashboardLayoutProps {
@@ -185,7 +184,6 @@ $effect(() => {
 				style:width={`${sidebar.width}${PIXEL_SUFFIX}`}
 			>
 				<Sidebar />
-				<SidebarRail />
 			</div>
 		{/if}
 		<div class="flex min-h-0 min-w-0 flex-1 flex-row gap-x-2 md:p-2">
