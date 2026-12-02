@@ -1,0 +1,17 @@
+---
+import ConceptSwitch from '@/components/concepts/concept-switch.astro';
+import RiseObserver from '@/components/layout/rise-observer.astro';
+import BaseLayout from '@/layouts/base-layout.astro';
+
+const CONCEPT_TITLE = 'Snapflow - Landing concept';
+---
+
+<BaseLayout title={CONCEPT_TITLE} canonicalPath={Astro.url.pathname} noIndex>
+	<div
+		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
+	>
+		<slot />
+	</div>
+	<ConceptSwitch />
+	<RiseObserver />
+</BaseLayout>

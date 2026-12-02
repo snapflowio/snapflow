@@ -1,0 +1,16 @@
+---
+import ConceptPage from '@/components/concepts/concept-page.astro';
+import InstrumentBento from '@/components/concepts/instrument/instrument-bento.astro';
+import InstrumentConsole from '@/components/concepts/instrument/instrument-console.astro';
+import InstrumentHero from '@/components/concepts/instrument/instrument-hero.astro';
+import StatusStrip from '@/components/concepts/instrument/status-strip.astro';
+---
+
+<ConceptPage>
+	<InstrumentHero />
+	<StatusStrip />
+	<main>
+		<InstrumentConsole />
+		<InstrumentBento />
+	</main>
+</ConceptPage>

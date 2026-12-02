@@ -1,0 +1,26 @@
+---
+import { Path } from '@/constants/paths';
+
+const concepts = [
+	{ href: Path.HOME, label: 'Now' },
+	{ href: Path.CONCEPT_STORY, label: 'A' },
+	{ href: Path.CONCEPT_EDITORIAL, label: 'B' },
+	{ href: Path.CONCEPT_INSTRUMENT, label: 'C' },
+] as const;
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
+---
+
+<nav
+	aria-label="Landing concepts"
+	class="fixed bottom-4 left-1/2 z-10000 flex -translate-x-1/2 gap-1 rounded-full border border-border bg-bg p-1"
+>
+	{concepts.map(({ href, label }) => (
+		<a
+			href={href}
+			aria-current={href === currentPath ? 'page' : undefined}
+			class="flex h-8 min-w-8 items-center justify-center rounded-full px-3 text-meta text-(--text-muted) transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary) aria-[current=page]:bg-surface-5 aria-[current=page]:text-(--text-primary)"
+		>
+			{label}
+		</a>
+	))}
+</nav>

@@ -19,6 +19,10 @@ export const Path = {
 	PRIVACY: '/privacy',
 	TERMS: '/terms',
 	ABUSE: '/abuse',
+	CONCEPTS: '/concepts',
+	CONCEPT_STORY: '/concepts/story',
+	CONCEPT_EDITORIAL: '/concepts/editorial',
+	CONCEPT_INSTRUMENT: '/concepts/instrument',
 } as const;
 
 export type Path = (typeof Path)[keyof typeof Path];

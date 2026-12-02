@@ -1,0 +1,60 @@
+---
+import { ConsoleTerminal } from '@/components/concepts/instrument/console-terminal';
+import Crosshairs from '@/components/concepts/instrument/crosshairs.astro';
+import {
+	CONSOLE_PANEL,
+	STATUS_TEXT,
+} from '@/components/concepts/instrument/instrument-styles';
+import { QuietDither } from '@/components/landing/visuals/quiet-dither/quiet-dither';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { SDK_COPY, TERMINAL_COPY } from '@/data/landing-copy';
+import {
+	ISLAND_VISIBLE,
+	PAGE_CONTAINER,
+	SECTION,
+	SPLIT_GRID,
+} from '@/lib/marketing-styles';
+
+const windowControls = ['close', 'minimize', 'maximize'] as const;
+---
+
+<section id="sdk" class={SECTION}>
+	<div class={`${PAGE_CONTAINER} ${SPLIT_GRID} items-start`}>
+		<div data-rise class="lg:sticky lg:top-24 lg:col-span-4">
+			<TwoToneHeading
+				statement={SDK_COPY.statement}
+				qualifier={SDK_COPY.qualifier}
+			/>
+		</div>
+		<div
+			data-rise
+			class="relative isolate overflow-hidden rounded-2xl border border-border p-4 text-(--text-disabled) md:p-10 lg:col-span-8"
+		>
+			<QuietDither client:visible={ISLAND_VISIBLE} />
+			<div class={`${CONSOLE_PANEL} z-1`}>
+				<Crosshairs class="text-(--text-muted)" />
+				<div class="flex items-center gap-4 border-border border-b px-5 py-3">
+					<span class="flex gap-1.5" aria-hidden="true">
+						{windowControls.map((control) => (
+							<i
+								data-control={control}
+								class="size-2 rounded-full bg-(--text-primary)/15"
+							></i>
+						))}
+					</span>
+					<span class={`${STATUS_TEXT} truncate`}>{TERMINAL_COPY.title}</span>
+				</div>
+				<ConsoleTerminal client:visible={ISLAND_VISIBLE} />
+				<div
+					class={`${STATUS_TEXT} grid grid-cols-3 border-border border-t px-5 py-3 text-(--text-disabled)`}
+				>
+					<span>{TERMINAL_COPY.footerLeft}</span>
+					<span class="text-center text-accent/60"
+						>{TERMINAL_COPY.footerCenter}</span
+					>
+					<span class="text-right">{TERMINAL_COPY.footerRight}</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

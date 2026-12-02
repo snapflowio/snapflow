@@ -1,0 +1,16 @@
+---
+import {
+	CROSSHAIR,
+	CROSSHAIR_CORNERS,
+} from '@/components/concepts/instrument/instrument-styles';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+{CROSSHAIR_CORNERS.map((corner) => (
+	<span aria-hidden="true" class:list={[CROSSHAIR, corner, className]}></span>
+))}

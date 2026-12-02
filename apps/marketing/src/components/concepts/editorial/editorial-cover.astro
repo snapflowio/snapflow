@@ -1,0 +1,62 @@
+---
+import {
+	COVER_HEADLINE,
+	EDITORIAL_GRID,
+	INK_RULE,
+} from '@/components/concepts/editorial/editorial-styles';
+import SiteHeader from '@/components/layout/site-header.astro';
+import { Button } from '@/components/ui/button';
+import WordReveal from '@/components/ui/word-reveal.astro';
+import { Path } from '@/constants/paths';
+import { HERO_COPY } from '@/data/landing-copy';
+import { ACTIONS_GAP, PAGE_CONTAINER } from '@/lib/marketing-styles';
+
+const lines = [
+	{ text: HERO_COPY.statement },
+	{ text: HERO_COPY.qualifier, class: 'block text-(--text-inverse)/55' },
+];
+---
+
+<section
+	id="top"
+	class="relative isolate flex min-h-[max(100svh,44rem)] flex-col bg-brand text-(--text-inverse) [--focus-ring:var(--text-inverse)]"
+>
+	<SiteHeader />
+	<div
+		class={`${PAGE_CONTAINER} flex flex-1 flex-col justify-between pt-28 pb-10 max-md:pt-24 md:pb-14`}
+	>
+		<div class={`${EDITORIAL_GRID} border-t ${INK_RULE} pt-6`} data-rise>
+			<p
+				class="col-span-4 max-w-measure text-lead text-(--text-inverse) lg:col-span-5 lg:col-start-8"
+			>
+				{HERO_COPY.lead}
+			</p>
+			<div
+				class={`${ACTIONS_GAP} col-span-4 flex gap-3 lg:col-span-5 lg:col-start-8`}
+			>
+				<Button
+					href={Path.DASHBOARD_SIGNUP}
+					variant="inverse"
+					size="lg"
+					className="max-md:flex-1"
+				>
+					{HERO_COPY.primaryAction}
+				</Button>
+				<Button
+					href={Path.DOCS}
+					variant="inverse-outline"
+					size="lg"
+					className="max-md:flex-1"
+				>
+					{HERO_COPY.secondaryAction}
+				</Button>
+			</div>
+		</div>
+		<h1
+			class={`${COVER_HEADLINE} mt-16 border-b ${INK_RULE} pb-6 text-(--text-inverse)`}
+			data-word-reveal
+		>
+			<WordReveal lines={lines} />
+		</h1>
+	</div>
+</section>

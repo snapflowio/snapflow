@@ -1,0 +1,87 @@
+---
+import {
+	BENTO_GRID,
+	BENTO_TILE,
+} from '@/components/concepts/instrument/instrument-styles';
+import { GlobeHorizon } from '@/components/landing/visuals/globe-horizon/globe-horizon';
+import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
+import { NightShift } from '@/components/landing/visuals/night-shift/night-shift';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { CAPABILITIES_COPY } from '@/data/landing-copy';
+import {
+	BODY,
+	INDEX_NUMBER,
+	ISLAND_VISIBLE,
+	ITEM_TITLE,
+	indexNumber,
+	PAGE_CONTAINER,
+	RULED_SECTION,
+	VISUAL_GAP,
+} from '@/lib/marketing-styles';
+
+type Scene = 'night-shift' | 'globe' | 'machine-field';
+
+type Tile = {
+	item: number;
+	scene: Scene | null;
+	layout: string;
+	sceneFrame: string;
+};
+
+const WIDE = 'md:col-span-2';
+const WIDE_SCENE = 'aspect-16/8 max-md:aspect-16/10';
+const tiles: readonly Tile[] = [
+	{
+		item: 0,
+		scene: 'night-shift',
+		layout: 'lg:row-span-2',
+		sceneFrame: 'aspect-square lg:aspect-auto lg:flex-1',
+	},
+	{ item: 1, scene: 'globe', layout: WIDE, sceneFrame: WIDE_SCENE },
+	{ item: 2, scene: null, layout: '', sceneFrame: '' },
+	{ item: 4, scene: null, layout: '', sceneFrame: '' },
+	{ item: 3, scene: 'machine-field', layout: WIDE, sceneFrame: WIDE_SCENE },
+	{ item: 5, scene: null, layout: '', sceneFrame: '' },
+];
+const cards = tiles.flatMap((tile) => {
+	const copy = CAPABILITIES_COPY.items[tile.item];
+	return copy ? [{ ...tile, title: copy[0], body: copy[1] }] : [];
+});
+---
+
+<section id="capabilities" class={RULED_SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div data-rise class="max-w-3xl">
+			<TwoToneHeading
+				statement={CAPABILITIES_COPY.statement}
+				qualifier={CAPABILITIES_COPY.qualifier}
+			/>
+		</div>
+		<ol class={`${VISUAL_GAP} ${BENTO_GRID} m-0 list-none p-0`}>
+			{cards.map((card) => (
+				<li data-rise class={`${BENTO_TILE} ${card.layout}`}>
+					{card.scene && (
+						<div
+							class={`relative isolate overflow-hidden border-border border-b ${card.sceneFrame}`}
+						>
+							{card.scene === 'night-shift' && (
+								<NightShift client:visible={ISLAND_VISIBLE} step="control" />
+							)}
+							{card.scene === 'globe' && (
+								<GlobeHorizon client:visible={ISLAND_VISIBLE} />
+							)}
+							{card.scene === 'machine-field' && (
+								<MachineField client:visible={ISLAND_VISIBLE} />
+							)}
+						</div>
+					)}
+					<div class="flex flex-1 flex-col p-6 md:p-8">
+						<span class={INDEX_NUMBER}>{indexNumber(card.item)}</span>
+						<h3 class={`${ITEM_TITLE} mt-auto pt-10`}>{card.title}</h3>
+						<p class={`${BODY} mt-2 max-w-md`}>{card.body}</p>
+					</div>
+				</li>
+			))}
+		</ol>
+	</div>
+</section>

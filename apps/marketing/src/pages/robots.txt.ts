@@ -30,6 +30,7 @@ Content-Signal: search=yes,ai-train=no,use=reference
 Allow: /
 Disallow: /api/
 Disallow: /dashboard/
+Disallow: /concepts/
 
 # AI training and bulk-content crawlers
 User-agent: GPTBot
