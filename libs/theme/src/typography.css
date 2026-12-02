@@ -1,0 +1,85 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.font-heading {
+	font-synthesis-weight: none;
+}
+
+@utility heading-xxs {
+	font-size: 1.125rem;
+	line-height: 1.375;
+	font-weight: var(--font-weight-normal);
+	color: var(--text-primary);
+
+	@media (width >= 48rem) {
+		font-size: 1.25rem;
+	}
+}
+
+@utility heading-xs {
+	font-size: 1.25rem;
+	line-height: 1.375;
+	font-weight: var(--font-weight-normal);
+	color: var(--text-primary);
+
+	@media (width >= 48rem) {
+		font-size: 1.5rem;
+	}
+}
+
+@utility heading-s {
+	font-size: 1.5rem;
+	line-height: 1.375;
+	font-weight: var(--font-weight-normal);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-primary);
+
+	@media (width >= 48rem) {
+		font-size: 1.875rem;
+	}
+}
+
+@utility heading-m {
+	font-size: 1.875rem;
+	line-height: 1.25;
+	font-weight: var(--font-weight-normal);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-primary);
+
+	@media (width >= 48rem) {
+		font-size: 2.25rem;
+	}
+}
+
+@utility heading-l {
+	font-size: 2.25rem;
+	line-height: 1.25;
+	font-weight: var(--font-weight-normal);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-primary);
+
+	@media (width >= 48rem) {
+		font-size: 3rem;
+	}
+}
+
+@utility mono-id {
+	font-family: var(--font-mono);
+	letter-spacing: normal;
+	font-variant-numeric: tabular-nums;
+}
+
+@utility text-link {
+	color: var(--accent);
+	text-underline-offset: 4px;
+
+	&:hover {
+		text-decoration-line: underline;
+	}
+}

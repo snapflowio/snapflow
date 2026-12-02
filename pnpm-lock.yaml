@@ -938,6 +938,9 @@ importers:
       '@snapflow/sdk':
         specifier: workspace:*
         version: link:../../libs/sdk-typescript
+      '@snapflow/theme':
+        specifier: workspace:*
+        version: link:../../libs/theme
       '@snapflow/toolbox-api-client':
         specifier: workspace:*
         version: link:../../libs/toolbox-api-client
@@ -1135,6 +1138,9 @@ importers:
       '@snapflow/contracts':
         specifier: workspace:*
         version: link:../../libs/contracts
+      '@snapflow/theme':
+        specifier: workspace:*
+        version: link:../../libs/theme
       astro:
         specifier: 'catalog:'
         version: 7.4.11(@types/node@26.6.6)(esbuild@0.28.2)(idb-keyval@6.3.0)(jiti@2.7.0)(yaml@2.9.1)
@@ -1311,6 +1317,8 @@ importers:
         version: 2.57.18(typescript@6.0.3)(zod@4.6.7)
     linkDirectory: false
     publishDirectory: ../../dist/libs/sdk-typescript
+
+  libs/theme: {}
 
   libs/toolbox-api-client:
     devDependencies:

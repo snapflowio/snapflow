@@ -9,6 +9,7 @@ packages:
   - libs/machine-proto
   - libs/organization-access
   - libs/sdk-typescript
+  - libs/theme
   - libs/toolbox-api-client
 
 nodeLinker: hoisted
