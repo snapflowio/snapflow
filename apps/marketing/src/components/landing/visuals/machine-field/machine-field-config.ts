@@ -113,7 +113,7 @@ export const CLEAR_ZONE = {
 	falloff: 1.45,
 } as const;
 
-const PAGE_BACKGROUND_TOKEN = '--snapflow-ink';
+const PAGE_BACKGROUND_TOKEN = '--bg';
 
 const [, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] = DITHER_RAMP_TOKENS;
 

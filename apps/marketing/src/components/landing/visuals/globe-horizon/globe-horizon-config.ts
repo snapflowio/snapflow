@@ -48,7 +48,7 @@ export const BLEND = {
 	noiseAmount: 0.04,
 } as const;
 
-const PAGE_BACKGROUND_TOKEN = '--snapflow-ink';
+const PAGE_BACKGROUND_TOKEN = '--bg';
 
 const [, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] = DITHER_RAMP_TOKENS;
 

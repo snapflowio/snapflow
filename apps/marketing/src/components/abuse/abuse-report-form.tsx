@@ -15,6 +15,7 @@ import {
 	submitAbuseReport,
 } from '@snapflow/api-client';
 import { type SubmitEvent, useEffect, useState } from 'react';
+import { buttonClass } from '@/components/ui/button';
 import {
 	ABUSE_CATEGORY_LABEL,
 	ABUSE_FORM_LIMITS,
@@ -26,7 +27,6 @@ import {
 } from '@/constants/abuse';
 import { useTurnstile } from '@/hooks/use-turnstile';
 import { apiErrorMessage } from '@/lib/api-error';
-import { HERO_BUTTON } from '@/lib/marketing-styles';
 import { AbuseReportReceiptPanel } from './abuse-report-receipt';
 import { DmcaFields, readDmcaNotice } from './dmca-fields';
 import {
@@ -183,7 +183,7 @@ export function AbuseReportForm() {
 			{error ? (
 				<p
 					role="alert"
-					className="border-snapflow-red border-l-2 pl-3 text-[15px] text-snapflow-paper"
+					className="border-(--text-error) border-l-2 pl-3 text-sm text-(--text-primary)"
 				>
 					{error}
 				</p>
@@ -191,7 +191,7 @@ export function AbuseReportForm() {
 			<button
 				type="submit"
 				disabled={submitting}
-				className={`${HERO_BUTTON} w-fit bg-snapflow-purple text-snapflow-ink disabled:cursor-wait disabled:opacity-60`}
+				className={buttonClass('primary', 'lg', 'w-fit disabled:cursor-wait')}
 			>
 				{submitting ? 'Sending report' : 'Send report'}
 			</button>

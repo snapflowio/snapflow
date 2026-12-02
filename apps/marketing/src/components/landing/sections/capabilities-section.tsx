@@ -12,11 +12,13 @@ import {
 	SectionHeading,
 } from '@/components/ui/marketing-primitives';
 import {
+	CARD,
+	CARD_BODY,
 	CARD_TITLE,
 	CONTENT_WIDTH,
-	DENSE_SECTION_SPACE,
-	MONO_FONT,
+	MONO_LABEL,
 	SECTION_INSET,
+	SECTION_SPACE,
 } from '@/lib/marketing-styles';
 
 const capabilities = [
@@ -54,7 +56,7 @@ const capabilities = [
 
 export function CapabilitiesSection() {
 	return (
-		<AnimatedSection id="capabilities" className={DENSE_SECTION_SPACE}>
+		<AnimatedSection id="capabilities" className={SECTION_SPACE}>
 			<div className={`${CONTENT_WIDTH} ${SECTION_INSET}`}>
 				<SectionHeading
 					eyebrow="Workloads"
@@ -64,21 +66,12 @@ export function CapabilitiesSection() {
 				/>
 				<div className="mt-10 grid gap-4 min-[769px]:mt-14 min-[769px]:grid-cols-2 min-[769px]:gap-6 lg:grid-cols-3">
 					{capabilities.map(([number, title, copy]) => (
-						<article
-							key={number}
-							className="group relative bg-snapflow-border p-px transition-colors duration-300 [clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)] hover:bg-snapflow-purple/60"
-						>
-							<div className="h-full bg-snapflow-card px-7.75 pt-9.75 pb-7.75 transition-colors duration-300 [clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)] group-hover:bg-snapflow-card-hover max-[768px]:px-4.75 max-[768px]:pt-5.75 max-[768px]:pb-4.75">
-								<span
-									className={`${MONO_FONT} block text-[.7rem] font-bold text-snapflow-purple leading-[normal]`}
-								>
-									[ {number} ]
-								</span>
-								<h3 className={`${CARD_TITLE} mt-3`}>{title}</h3>
-								<p className="mt-3 text-[.85rem] leading-[1.6] text-snapflow-paper-dim">
-									{copy}
-								</p>
-							</div>
+						<article key={number} className={`${CARD} p-6 min-[769px]:p-8`}>
+							<span className={`${MONO_LABEL} block text-accent`}>
+								[ {number} ]
+							</span>
+							<h3 className={`${CARD_TITLE} mt-3`}>{title}</h3>
+							<p className={`mt-3 ${CARD_BODY}`}>{copy}</p>
 						</article>
 					))}
 				</div>

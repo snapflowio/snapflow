@@ -13,8 +13,9 @@ import {
 	SectionHeading,
 } from '@/components/ui/marketing-primitives';
 import {
+	CARD_BODY,
 	CARD_TITLE,
-	MONO_FONT,
+	MONO_LABEL,
 	PANEL,
 	PANEL_CELL,
 	SCENE_CELL,
@@ -70,24 +71,20 @@ export function ProblemSection() {
 						</div>
 					</div>
 				</div>
-				<div className="grid border-snapflow-border border-t min-[769px]:grid-cols-2 lg:grid-cols-4">
+				<div className="grid border-border border-t min-[769px]:grid-cols-2 lg:grid-cols-4">
 					{problems.map(([number, label, title, copy]) => (
 						<article
 							key={number}
-							className="border-snapflow-border border-b p-5 last:border-b-0 min-[769px]:p-8 min-[769px]:odd:border-r min-[769px]:[&:nth-last-child(-n+2)]:border-b-0 lg:border-b-0 lg:px-6 lg:[&:not(:last-child)]:border-r"
+							className="border-border border-b p-5 last:border-b-0 min-[769px]:p-8 min-[769px]:odd:border-r min-[769px]:[&:nth-last-child(-n+2)]:border-b-0 lg:border-b-0 lg:px-6 lg:[&:not(:last-child)]:border-r"
 						>
 							<div
-								className={`${MONO_FONT} mb-3 flex items-baseline justify-between text-[.65rem] uppercase tracking-widest text-snapflow-purple`}
+								className={`${MONO_LABEL} mb-3 flex items-baseline justify-between text-accent`}
 							>
 								<span>{label}</span>
-								<span className="text-[.6rem] tracking-[.2em] text-snapflow-paper/20">
-									{number}
-								</span>
+								<span className="text-(--text-disabled)">{number}</span>
 							</div>
 							<h3 className={CARD_TITLE}>{title}</h3>
-							<p className="mt-3 text-[.8rem] leading-[1.6] text-snapflow-paper-dim">
-								{copy}
-							</p>
+							<p className={`mt-3 ${CARD_BODY}`}>{copy}</p>
 						</article>
 					))}
 				</div>

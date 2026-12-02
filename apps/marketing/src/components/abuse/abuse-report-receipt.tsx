@@ -23,7 +23,7 @@ export function AbuseReportReceiptPanel({
 	return (
 		<section
 			aria-live="polite"
-			className="flex flex-col gap-4 border border-snapflow-border bg-snapflow-card p-8 max-md:p-5"
+			className="flex flex-col gap-4 rounded-2xl border border-border bg-surface-1 p-8 max-md:p-5"
 		>
 			<h2 className="mt-0!">Report received</h2>
 			<p>
@@ -32,14 +32,14 @@ export function AbuseReportReceiptPanel({
 				resolved.
 			</p>
 			<dl className={`${MONO_FONT} grid gap-2 text-sm`}>
-				<dt className="font-pixel text-snapflow-paper-muted uppercase tracking-widest">
+				<dt className="font-pixel text-(--text-muted) uppercase tracking-widest">
 					Reference
 				</dt>
-				<dd className="text-snapflow-paper">{receipt.id}</dd>
-				<dt className="mt-2 font-pixel text-snapflow-paper-muted uppercase tracking-widest">
+				<dd className="text-(--text-primary)">{receipt.id}</dd>
+				<dt className="mt-2 font-pixel text-(--text-muted) uppercase tracking-widest">
 					Response target
 				</dt>
-				<dd className="text-snapflow-paper">
+				<dd className="text-(--text-primary)">
 					<time dateTime={receipt.respondBy}>
 						{RESPOND_BY_FORMAT.format(new Date(receipt.respondBy))}
 					</time>

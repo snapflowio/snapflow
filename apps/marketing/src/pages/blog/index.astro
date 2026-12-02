@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import SiteHeader from '@/components/layout/site-header.astro';
 import { BLOG_POSTS } from '@/data/blog-posts';
 import BaseLayout from '@/layouts/base-layout.astro';
-import { DISPLAY_FONT } from '@/lib/marketing-styles';
+import { DISPLAY_FONT, DISPLAY_TITLE } from '@/lib/marketing-styles';
 ---
 
 <BaseLayout
@@ -11,29 +11,29 @@ import { DISPLAY_FONT } from '@/lib/marketing-styles';
 	description="Notes from the team building Snapflow."
 	canonicalPath="/blog"
 >
-	<div class="min-h-screen bg-snapflow-ink text-snapflow-paper">
+	<div class="min-h-screen bg-bg text-(--text-primary)">
 		<SiteHeader variant="default" />
 		<main class="px-4 py-16 sm:px-6 min-[769px]:py-32">
 			<div class="mx-auto max-w-175">
 				<h1
-					class={`${DISPLAY_FONT} mb-12 text-[clamp(2rem,5vw,3rem)] tracking-[-.02em]`}
+					class={`${DISPLAY_TITLE} mb-12 text-[clamp(2rem,5vw,3rem)] tracking-[-.02em]`}
 				>
 					Blog
 				</h1>
 				{BLOG_POSTS.length > 0 ? (
 					<ul class="m-0 list-none p-0">
 						{BLOG_POSTS.map((post) => (
-							<li class="border-snapflow-border border-t last:border-b">
+							<li class="border-border border-t last:border-b">
 								<a
 									href={`/blog/${post.slug}`}
 									itemscope
 									itemtype="https://schema.org/BlogPosting"
-									class="flex items-baseline gap-10 py-6 text-snapflow-paper no-underline transition-colors hover:text-snapflow-purple focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-snapflow-purple max-sm:flex-col max-sm:gap-1"
+									class="flex items-baseline gap-10 rounded-sm py-6 text-(--text-primary) no-underline transition-colors hover-hover:text-accent max-sm:flex-col max-sm:gap-1"
 								>
 									<time
 										datetime={post.isoDate}
 										itemprop="datePublished"
-										class="w-30 shrink-0 font-pixel text-xs uppercase tracking-widest text-snapflow-paper-muted max-sm:w-auto"
+										class="w-30 shrink-0 font-pixel text-xs uppercase tracking-widest text-(--text-muted) max-sm:w-auto"
 									>
 										{post.shortDate}
 									</time>
@@ -46,7 +46,7 @@ import { DISPLAY_FONT } from '@/lib/marketing-styles';
 										</h2>
 										<p
 											itemprop="description"
-											class="text-[.9rem] leading-normal text-snapflow-paper-dim"
+											class="text-sm leading-relaxed text-(--text-muted)"
 										>
 											{post.description}
 										</p>
@@ -56,7 +56,7 @@ import { DISPLAY_FONT } from '@/lib/marketing-styles';
 						))}
 					</ul>
 				) : (
-					<p class="border-snapflow-border border-y py-8 font-mono text-sm text-snapflow-paper-muted">
+					<p class="border-border border-y py-8 font-mono text-sm text-(--text-muted)">
 						No posts yet.
 					</p>
 				)}

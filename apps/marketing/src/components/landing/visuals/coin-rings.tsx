@@ -34,7 +34,7 @@ export function CoinRings() {
 			viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
 			aria-hidden="true"
 		>
-			<g fill="none" stroke="var(--snapflow-purple)" opacity={STATIC_OPACITY}>
+			<g fill="none" stroke="var(--brand-accent)" opacity={STATIC_OPACITY}>
 				<circle
 					cx={CENTER}
 					cy={CENTER}
@@ -55,7 +55,7 @@ export function CoinRings() {
 				cy={CENTER}
 				r={OUTER_RADIUS}
 				fill="none"
-				stroke="var(--snapflow-purple)"
+				stroke="var(--brand-accent)"
 				strokeDasharray={ORBIT_DASH}
 				strokeWidth={ORBIT_STROKE}
 				className="origin-center animate-[snapflow-spin_22s_linear_infinite] [transform-box:view-box]"

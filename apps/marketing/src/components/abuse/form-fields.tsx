@@ -17,9 +17,9 @@ import { useId } from 'react';
 import { MONO_FONT } from '@/lib/marketing-styles';
 
 const CONTROL =
-	'w-full border border-snapflow-border bg-snapflow-card px-4 py-3 text-[15px] text-snapflow-paper placeholder:text-snapflow-paper-muted focus-visible:border-snapflow-purple focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-snapflow-purple';
+	'w-full rounded-xl border border-border bg-surface-3 px-4 py-3 text-base text-(--text-primary) shadow-(--shadow-subtle) transition-[border-color,box-shadow,background-color] duration-(--motion-quick) placeholder:text-(--text-subtle) focus-visible:border-accent md:text-sm';
 
-const LABEL = `${MONO_FONT} text-xs uppercase tracking-widest text-snapflow-paper`;
+const LABEL = `${MONO_FONT} text-xs uppercase tracking-widest text-(--text-primary)`;
 
 type ControlAttributes = { id: string; 'aria-describedby'?: string };
 
@@ -41,7 +41,7 @@ function FieldShell({
 			</label>
 			{children({ id, 'aria-describedby': hint ? hintId : undefined })}
 			{hint ? (
-				<p id={hintId} className="text-sm text-snapflow-paper-muted">
+				<p id={hintId} className="text-sm text-(--text-muted)">
 					{hint}
 				</p>
 			) : null}
@@ -110,10 +110,10 @@ export function CheckboxField({
 	...props
 }: InputHTMLAttributes<HTMLInputElement> & { children: ReactNode }) {
 	return (
-		<label className="flex items-start gap-3 text-[15px] text-snapflow-paper-dim">
+		<label className="flex items-start gap-3 text-sm text-(--text-body)">
 			<input
 				type="checkbox"
-				className="mt-1.5 size-4 shrink-0 accent-snapflow-purple"
+				className="mt-1.5 size-4 shrink-0 accent-(--accent-fill)"
 				{...props}
 			/>
 			<span>{children}</span>
@@ -129,7 +129,7 @@ export function FieldGroup({
 	children: ReactNode;
 }) {
 	return (
-		<fieldset className="flex flex-col gap-6 border border-snapflow-border p-6 max-md:p-4">
+		<fieldset className="flex flex-col gap-6 rounded-2xl border border-border p-6 max-md:p-4">
 			<legend className={`${LABEL} px-2`}>{legend}</legend>
 			{children}
 		</fieldset>

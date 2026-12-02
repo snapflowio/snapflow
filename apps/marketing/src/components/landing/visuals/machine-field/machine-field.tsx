@@ -66,7 +66,7 @@ export function MachineField() {
 
 	return (
 		<div
-			className="pointer-events-none absolute inset-0 overflow-hidden bg-snapflow-ink"
+			className="pointer-events-none absolute inset-0 overflow-hidden bg-bg"
 			aria-hidden="true"
 			data-load-gate={loadGateState(drawn || webglUnavailable)}
 		>

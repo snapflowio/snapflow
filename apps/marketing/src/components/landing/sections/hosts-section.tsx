@@ -19,12 +19,14 @@ import {
 } from '@/components/ui/marketing-primitives';
 import { formatUsd, PRICING } from '@/data/pricing';
 import {
+	CARD_BODY,
 	CONTENT_WIDTH,
-	MONO_FONT,
+	MONO_LABEL,
 	PANEL,
 	PANEL_CELL,
 	SCENE_CELL,
 	SECTION_SPACE,
+	TEXT_LINK,
 } from '@/lib/marketing-styles';
 
 const PERCENT = 100;
@@ -49,12 +51,9 @@ const hostFacts = [
 	['Your own machines', 'Running sandboxes on machines you own is free.'],
 ] as const;
 
-const CELL_LABEL = `${MONO_FONT} text-[.65rem] uppercase tracking-widest text-snapflow-purple`;
-const CELL_BODY = 'mt-3 text-[.8rem] leading-[1.6] text-snapflow-paper-dim';
-const FOOTER = `${MONO_FONT} m-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-[.65rem] uppercase tracking-widest text-snapflow-paper/40 min-[769px]:px-8 lg:px-12`;
-const LINK =
-	'text-snapflow-purple transition-colors hover:text-snapflow-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-snapflow-purple';
-
+const CELL_LABEL = `${MONO_LABEL} text-accent`;
+const CELL_BODY = `mt-3 ${CARD_BODY}`;
+const FOOTER = `${MONO_LABEL} m-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-(--text-subtle) min-[769px]:px-8 lg:px-12`;
 export function HostsSection() {
 	return (
 		<AnimatedSection id="hosts" className={SECTION_SPACE}>
@@ -78,11 +77,11 @@ export function HostsSection() {
 						align="left"
 					/>
 				</div>
-				<dl className="m-0 grid border-snapflow-border border-t max-lg:order-2 min-[481px]:grid-cols-2 lg:col-span-7">
+				<dl className="m-0 grid border-border border-t max-lg:order-2 min-[481px]:grid-cols-2 lg:col-span-7">
 					{hostFacts.map(([label, copy]) => (
 						<div
 							key={label}
-							className="border-snapflow-border border-b p-5 last:border-b-0 min-[481px]:odd:border-r min-[481px]:[&:nth-last-child(-n+2)]:border-b-0 min-[769px]:p-8 lg:px-12"
+							className="border-border border-b p-5 last:border-b-0 min-[481px]:odd:border-r min-[481px]:[&:nth-last-child(-n+2)]:border-b-0 min-[769px]:p-8 lg:px-12"
 						>
 							<dt className={CELL_LABEL}>{label}</dt>
 							<dd className={`m-0 ${CELL_BODY}`}>{copy}</dd>
@@ -91,10 +90,10 @@ export function HostsSection() {
 				</dl>
 			</div>
 			<div className={CONTENT_WIDTH}>
-				<div className="border-snapflow-border border-b">
+				<div className="border-border border-b">
 					<p className={FOOTER}>
 						<span>Runs on Linux (x86_64 or arm64) with KVM</span>
-						<a href="#faq" className={LINK}>
+						<a href="#faq" className={TEXT_LINK}>
 							Full requirements in the FAQ →
 						</a>
 					</p>

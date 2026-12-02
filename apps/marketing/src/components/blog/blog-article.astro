@@ -1,6 +1,7 @@
 ---
+import { buttonClass } from '@/components/ui/button';
 import type { BlogPost } from '@/data/blog-posts';
-import { CHAMFER_CLIP, DISPLAY_FONT } from '@/lib/marketing-styles';
+import { DISPLAY_TITLE } from '@/lib/marketing-styles';
 
 interface Props {
 	post: BlogPost;
@@ -11,19 +12,19 @@ const { post, content } = Astro.props;
 ---
 
 <article
-	class="mx-auto max-w-180 px-6 py-16 text-snapflow-paper max-sm:px-4 min-[769px]:py-32"
+	class="mx-auto max-w-180 px-6 py-16 text-(--text-primary) max-sm:px-4 min-[769px]:py-32"
 	itemscope
 	itemtype="https://schema.org/BlogPosting"
 >
-	<header class="mb-12 border-snapflow-border border-b pb-8">
+	<header class="mb-12 border-border border-b pb-8">
 		<h1
-			class={`${DISPLAY_FONT} m-0 mb-3 text-[clamp(2rem,5vw,3rem)] leading-[1.15] tracking-[-.02em]`}
+			class={`${DISPLAY_TITLE} m-0 mb-3 text-[clamp(2rem,5vw,3rem)] leading-[1.15] tracking-[-.02em]`}
 			itemprop="headline"
 		>
 			{post.title}
 		</h1>
 		<div
-			class="flex items-center gap-2 font-pixel text-[.8rem] text-snapflow-paper-muted uppercase tracking-widest"
+			class="flex items-center gap-2 font-pixel text-[.8rem] text-(--text-muted) uppercase tracking-widest"
 		>
 			<address
 				class="not-italic"
@@ -40,11 +41,9 @@ const { post, content } = Astro.props;
 		</div>
 	</header>
 
-	<div
-		class="blog-prose text-[1.0625rem] leading-[1.75] text-snapflow-paper-dim"
-	>
+	<div class="blog-prose text-[1.0625rem] leading-[1.75] text-(--text-body)">
 		<p
-			class="mb-10 border-snapflow-border border-b pb-8 text-[1.2rem] leading-[1.6] text-snapflow-paper-dim"
+			class="mb-10 border-border border-b pb-8 text-[1.2rem] leading-[1.6] text-(--text-body)"
 			itemprop="description"
 		>
 			{post.description}
@@ -52,10 +51,10 @@ const { post, content } = Astro.props;
 		<div itemprop="articleBody" set:html={content} />
 	</div>
 
-	<footer class="mt-12 border-snapflow-border border-t pt-6">
+	<footer class="mt-12 border-border border-t pt-6">
 		<a
 			href="/blog"
-			class="group inline-flex items-center gap-2 font-mono text-[.8rem] text-snapflow-paper-muted uppercase tracking-widest no-underline transition-colors hover:text-snapflow-purple focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-snapflow-purple"
+			class="group inline-flex items-center gap-2 rounded-sm font-mono text-xs text-(--text-muted) uppercase tracking-widest no-underline transition-colors hover-hover:text-(--text-primary)"
 		>
 			<svg class="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
 				<path
@@ -68,17 +67,14 @@ const { post, content } = Astro.props;
 </article>
 
 <aside class="mx-auto mb-24 max-w-180 px-6 max-sm:px-4">
-	<h2 class={`${DISPLAY_FONT} mb-6 text-[2rem] tracking-[-.02em]`}>
+	<h2 class={`${DISPLAY_TITLE} mb-6 text-[2rem] tracking-[-.02em]`}>
 		Stay Up to Date on Snapflow
 	</h2>
-	<p class="my-2 text-snapflow-paper-dim">
+	<p class="my-2 text-(--text-body)">
 		We're building a local-first AI coding platform.
 	</p>
-	<p class="my-2 text-snapflow-paper-dim">Get notified when we launch.</p>
-	<a
-		href="/#early-access"
-		class={`${CHAMFER_CLIP} mt-8 inline-flex bg-snapflow-purple px-8 py-4 font-mono text-[.8rem] font-bold text-snapflow-ink uppercase tracking-[.06em] transition-colors hover:bg-snapflow-purple-hero focus-visible:outline-2 focus-visible:outline-snapflow-purple focus-visible:outline-offset-2`}
-	>
+	<p class="my-2 text-(--text-body)">Get notified when we launch.</p>
+	<a href="/#early-access" class={buttonClass('primary', 'lg', 'mt-8')}>
 		Get Early Access
 	</a>
 </aside>
@@ -90,8 +86,8 @@ const { post, content } = Astro.props;
 
 .blog-prose h2 {
 	margin: 3rem 0 1rem;
-	color: var(--snapflow-paper);
-	font-family: var(--font-display);
+	color: var(--text-primary);
+	font-family: var(--font-heading);
 	font-weight: 400;
 	font-size: 2rem;
 	line-height: 1.25;
@@ -100,8 +96,8 @@ const { post, content } = Astro.props;
 
 .blog-prose h3 {
 	margin: 2.5rem 0 0.75rem;
-	color: var(--snapflow-paper);
-	font-family: var(--font-display);
+	color: var(--text-primary);
+	font-family: var(--font-heading);
 	font-weight: 400;
 	font-size: 1.6rem;
 	line-height: 1.3;
@@ -109,13 +105,13 @@ const { post, content } = Astro.props;
 
 .blog-prose h4 {
 	margin: 2rem 0 0.5rem;
-	color: var(--snapflow-paper);
+	color: var(--text-primary);
 	font-size: 1.1rem;
 	font-weight: 600;
 }
 
 .blog-prose a {
-	color: var(--snapflow-purple);
+	color: var(--accent);
 	text-decoration: underline;
 	text-underline-offset: 2px;
 	transition: color 0.15s;
@@ -123,7 +119,7 @@ const { post, content } = Astro.props;
 
 .blog-prose a:hover,
 .blog-prose strong {
-	color: var(--snapflow-paper);
+	color: var(--text-primary);
 }
 
 .blog-prose strong {
@@ -149,14 +145,14 @@ const { post, content } = Astro.props;
 }
 
 .blog-prose li::marker {
-	color: var(--snapflow-paper-muted);
+	color: var(--text-muted);
 }
 
 .blog-prose blockquote {
 	margin: 2rem 0;
-	border-left: 3px solid var(--snapflow-purple);
+	border-left: 3px solid var(--accent);
 	padding: 0.75rem 1.25rem;
-	color: var(--snapflow-paper-dim);
+	color: var(--text-body);
 	font-style: italic;
 }
 
@@ -166,7 +162,7 @@ const { post, content } = Astro.props;
 
 .blog-prose code {
 	border-radius: 4px;
-	background: var(--snapflow-surface);
+	background: var(--surface-1);
 	padding: 0.15em 0.4em;
 	font-family: var(--font-mono);
 	font-size: 0.875em;
@@ -175,10 +171,10 @@ const { post, content } = Astro.props;
 .blog-prose pre {
 	margin: 2rem 0;
 	overflow-x: auto;
-	border: 1px solid var(--snapflow-border);
+	border: 1px solid var(--border);
 	border-radius: 6px;
-	background: var(--snapflow-terminal);
-	color: var(--snapflow-paper);
+	background: var(--terminal-screen);
+	color: var(--text-primary);
 	padding: 1.25rem 1.5rem;
 	line-height: 1.5;
 }
@@ -199,26 +195,18 @@ const { post, content } = Astro.props;
 .blog-prose hr {
 	margin: 3rem 0;
 	border: 0;
-	border-top: 1px solid var(--snapflow-border);
+	border-top: 1px solid var(--border);
 }
 
 .blog-flow {
 	position: relative;
 	margin: 2.5rem 0;
 	overflow: hidden;
-	border: 1px solid var(--snapflow-border);
+	border: 1px solid var(--border);
 	background:
-		linear-gradient(var(--snapflow-surface), var(--snapflow-surface)),
-		repeating-linear-gradient(
-			0deg,
-			transparent 0 23px,
-			var(--snapflow-border) 24px
-		),
-		repeating-linear-gradient(
-			90deg,
-			transparent 0 23px,
-			var(--snapflow-border) 24px
-		);
+		linear-gradient(var(--surface-1), var(--surface-1)),
+		repeating-linear-gradient(0deg, transparent 0 23px, var(--border) 24px),
+		repeating-linear-gradient(90deg, transparent 0 23px, var(--border) 24px);
 	padding: 1.25rem;
 }
 
@@ -227,7 +215,7 @@ const { post, content } = Astro.props;
 	position: absolute;
 	width: 14px;
 	height: 14px;
-	border-color: var(--snapflow-paper);
+	border-color: var(--text-primary);
 	content: "";
 }
 
@@ -249,7 +237,7 @@ const { post, content } = Astro.props;
 	margin-bottom: 1rem;
 	font-family: var(--font-pixel);
 	font-size: 0.67rem;
-	color: var(--snapflow-purple);
+	color: var(--accent);
 	letter-spacing: 0.15em;
 }
 
@@ -263,8 +251,8 @@ const { post, content } = Astro.props;
 	display: grid;
 	grid-template-columns: 2.5rem 1fr;
 	gap: 0.15rem 0.75rem;
-	border: 1px solid var(--snapflow-border);
-	background: var(--snapflow-card);
+	border: 1px solid var(--border);
+	background: var(--surface-1);
 	padding: 0.85rem 1rem;
 }
 
@@ -273,7 +261,7 @@ const { post, content } = Astro.props;
 	align-self: center;
 	font-family: var(--font-mono);
 	font-size: 0.67rem;
-	color: var(--snapflow-purple);
+	color: var(--accent);
 }
 
 .blog-flow-step strong {
@@ -284,14 +272,14 @@ const { post, content } = Astro.props;
 }
 
 .blog-flow-step small {
-	color: var(--snapflow-paper-muted);
+	color: var(--text-muted);
 	font-size: 0.74rem;
 	line-height: 1.4;
 }
 
 .blog-flow-output {
-	border-color: var(--snapflow-purple);
-	box-shadow: inset 0 0 0 1px var(--snapflow-purple);
+	border-color: var(--accent);
+	box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .blog-flow-arrow {
@@ -300,7 +288,7 @@ const { post, content } = Astro.props;
 	font-size: 0.8rem;
 	line-height: 1.6rem;
 	text-align: center;
-	color: var(--snapflow-purple);
+	color: var(--accent);
 }
 
 .blog-flow-split {

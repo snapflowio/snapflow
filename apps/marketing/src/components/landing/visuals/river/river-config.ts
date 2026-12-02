@@ -92,7 +92,7 @@ export const EDGE_FADE = {
 	bottom: 0.24,
 } as const;
 
-const PAGE_TOKEN = '--snapflow-ink';
+const PAGE_TOKEN = '--bg';
 
 const [
 	BANK_TOKEN,
