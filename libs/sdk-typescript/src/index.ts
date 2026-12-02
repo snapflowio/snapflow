@@ -208,7 +208,6 @@ export type { SignedDepositAuthorization } from './settlement/deposit-authorizat
 export { DEPOSIT_AUTHORIZATION_LIFETIME_SECONDS } from './settlement/deposit-authorization.js';
 export type {
 	AutoTopUpFrequency,
-	AutoTopUpLimits,
 	AutoTopUpSetup,
 	AutoTopUpTerms,
 	DepositAuthorizationOptions,
@@ -252,7 +251,6 @@ export {
 } from './settlement/voucher-signer.js';
 export { VOUCHER_CLOCK_SKEW_SECONDS } from './settlement/voucher-verification.js';
 export type {
-	AutoTopUpOptions,
 	DelegatedPaymentsSetup,
 	PaymentChannelQuery,
 } from './settlement.js';
