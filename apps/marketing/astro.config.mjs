@@ -15,9 +15,7 @@ import { Path } from './src/constants/paths.ts';
 import { BLOG_POSTS } from './src/data/blog-posts.ts';
 
 function includeInSitemap(page) {
-	const { pathname } = new URL(page);
-	if (pathname.startsWith(Path.CONCEPTS)) return false;
-	return BLOG_POSTS.length > 0 || !pathname.startsWith(Path.BLOG);
+	return BLOG_POSTS.length > 0 || !new URL(page).pathname.startsWith(Path.BLOG);
 }
 
 export default defineConfig({
