@@ -23,9 +23,14 @@ const NO_CAPACITY_REASON =
 	'No machine matching the request became available; create the sandbox again or relax its placement';
 
 export function startOriginDesiredState(
-	sandbox: Pick<Sandbox, 'pending' | 'desiredState' | 'state'>
+	sandbox: Pick<
+		Sandbox,
+		'pending' | 'desiredState' | 'state' | 'pausedForPayment'
+	>
 ): SandboxDesiredState | undefined {
-	return sandbox.pending && sandbox.desiredState === SandboxDesiredState.STARTED
+	return sandbox.pending &&
+		!sandbox.pausedForPayment &&
+		sandbox.desiredState === SandboxDesiredState.STARTED
 		? START_ORIGIN_DESIRED_STATES.get(sandbox.state)
 		: undefined;
 }
@@ -77,6 +82,7 @@ export class SandboxStartWaitService {
 				updateData: { desiredState, pending: false, startWaitUntil: null },
 				whereCondition: {
 					pending: true,
+					pausedForPayment: false,
 					desiredState: SandboxDesiredState.STARTED,
 					state: sandbox.state,
 				},

@@ -41,6 +41,10 @@ const SILENT_MACHINE_STOP_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.RESIZING,
 ]);
 
+const PAUSED_INTENT: RuntimeIntentSource = {
+	lifecycle: SandboxLifecycle.PAUSED,
+};
+
 function stoppedIntent(force?: boolean): RuntimeIntentSource {
 	return {
 		lifecycle: SandboxLifecycle.STOPPED,
@@ -86,7 +90,21 @@ export class SandboxStopAction extends SandboxAction {
 	}
 
 	async settlePause(sandbox: Sandbox): Promise<SyncState> {
-		if (sandbox.state !== SandboxState.PAUSING || !sandbox.machineId) {
+		if (!sandbox.machineId) {
+			return DONT_SYNC_AGAIN;
+		}
+		if (sandbox.state === SandboxState.STARTED) {
+			this.logger.warn(
+				`Sandbox ${sandbox.id} is started without an issued pause; issuing it`
+			);
+			await this.updateSandboxState(
+				sandbox,
+				{ state: SandboxState.PAUSING },
+				{ runtimeIntent: PAUSED_INTENT }
+			);
+			return DONT_SYNC_AGAIN;
+		}
+		if (sandbox.state !== SandboxState.PAUSING) {
 			return DONT_SYNC_AGAIN;
 		}
 		const machine = await this.machineService.findOneOrFail(sandbox.machineId);

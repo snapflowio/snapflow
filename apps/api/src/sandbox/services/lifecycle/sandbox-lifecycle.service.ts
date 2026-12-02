@@ -25,7 +25,10 @@ import {
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
-import { START_ORIGIN_DESIRED_STATES } from '../../constants/sandbox-state-machine.constants';
+import {
+	PENDING_DESTROYABLE_STATES,
+	START_ORIGIN_DESIRED_STATES,
+} from '../../constants/sandbox-state-machine.constants';
 import type {
 	MoveSandboxDto,
 	StartSandboxDto,
@@ -155,8 +158,8 @@ export class SandboxLifecycleService {
 
 		if (
 			sandbox.pending &&
-			sandbox.state !== SandboxState.PENDING_BUILD &&
-			sandbox.state !== SandboxState.PENDING_PLACEMENT
+			(sandbox.desiredState === SandboxDesiredState.DESTROYED ||
+				!PENDING_DESTROYABLE_STATES.has(sandbox.state))
 		) {
 			throw new StateChangeInProgressException();
 		}
@@ -300,7 +303,10 @@ export class SandboxLifecycleService {
 
 		assertSandboxNotErrored(sandbox);
 
-		if (String(sandbox.state) !== String(sandbox.desiredState)) {
+		const heldStart =
+			sandbox.pausedForPayment &&
+			sandbox.desiredState === SandboxDesiredState.STARTED;
+		if (!heldStart && String(sandbox.state) !== String(sandbox.desiredState)) {
 			throw new StateChangeInProgressException();
 		}
 
@@ -316,7 +322,7 @@ export class SandboxLifecycleService {
 			);
 		}
 
-		if (sandbox.pending) {
+		if (sandbox.pending && !heldStart) {
 			throw new StateChangeInProgressException();
 		}
 
@@ -331,7 +337,12 @@ export class SandboxLifecycleService {
 							desiredState: SandboxDesiredState.STOPPED,
 							fundsStoppedAt: null,
 						},
-				whereCondition: { pending: false, state: sandbox.state },
+				whereCondition: {
+					pending: sandbox.pending,
+					pausedForPayment: sandbox.pausedForPayment,
+					desiredState: sandbox.desiredState,
+					state: sandbox.state,
+				},
 			}
 		);
 

@@ -147,6 +147,14 @@ export const RESTING_STATE_BY_DESIRED_STATE: Readonly<
 	[SandboxDesiredState.STOPPED]: SandboxState.STOPPED,
 };
 
+export const PENDING_DESTROYABLE_STATES: ReadonlySet<SandboxState> = new Set([
+	SandboxState.PENDING_BUILD,
+	SandboxState.PENDING_PLACEMENT,
+	SandboxState.STARTED,
+	SandboxState.STOPPED,
+	SandboxState.PAUSED,
+]);
+
 export const ATTACHMENT_RELEASING_STATES: ReadonlySet<SandboxState> = new Set([
 	SandboxState.DESTROYED,
 	SandboxState.ARCHIVED,
