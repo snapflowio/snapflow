@@ -14,12 +14,11 @@ import type {
 	TextareaHTMLAttributes,
 } from 'react';
 import { useId } from 'react';
-import { MONO_FONT } from '@/lib/marketing-styles';
 
 const CONTROL =
 	'w-full rounded-xl border border-border bg-surface-3 px-4 py-3 text-base text-(--text-primary) shadow-(--shadow-subtle) transition-[border-color,box-shadow,background-color] duration-(--motion-quick) placeholder:text-(--text-subtle) focus-visible:border-accent md:text-sm';
 
-const LABEL = `${MONO_FONT} text-xs uppercase tracking-widest text-(--text-primary)`;
+const LABEL = 'font-medium text-meta text-(--text-primary)';
 
 type ControlAttributes = { id: string; 'aria-describedby'?: string };
 

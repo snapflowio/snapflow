@@ -1,41 +1,66 @@
 ---
 import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
+import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
+import {
+	ACTIONS_GAP,
+	HEADING_GAP,
+	PAGE_CONTAINER,
+} from '@/lib/marketing-styles';
 
 const HERO_ACTION = 'max-md:flex-1';
+const SLAB_TAIL = 'h-1/2';
 ---
 
-<section
-	id="top"
-	class="relative isolate flex min-h-[min(100svh,60rem)] flex-col overflow-hidden bg-bg max-md:min-h-[min(100svh,52rem)]"
->
-	<MachineField client:load />
-	<div class="relative z-1 mx-auto w-full max-w-page px-gutter pt-hero-top">
-		<div data-scene-heading class="max-w-3xl">
-			<h1
-				class="text-balance font-medium font-sans text-(--text-primary) text-display"
-			>
-				Deploy apps.
-				<span class="block text-(--text-muted)">Powered by many.</span>
-			</h1>
-			<p class="mt-8 max-w-measure text-(--text-secondary) text-lead">
-				Snapflow is a marketplace of independently operated machines. Compare
-				them, pick one, and deploy—for quick jobs, temporary sandboxes,
-				always-on apps, and everything in between.
-			</p>
-			<div class="mt-10 flex gap-3">
-				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className={HERO_ACTION}>
-					Get Started
-				</Button>
-				<Button
-					href={Path.DOCS}
-					variant="secondary"
-					size="lg"
-					className={HERO_ACTION}
+<section id="top" class="relative isolate">
+	<div class="bg-brand [--focus-ring:var(--text-inverse)]">
+		<SiteHeader />
+		<div class={`${PAGE_CONTAINER} pt-hero-top`}>
+			<div data-rise class="max-w-4xl">
+				<TwoToneHeading
+					as="h1"
+					size="display"
+					tone="ink"
+					statement="Deploy apps."
+					qualifier="Powered by many."
+				/>
+				<p
+					class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}
 				>
-					Read the docs
-				</Button>
+					Snapflow is a marketplace of independently operated machines. Compare
+					them, pick one, and deploy—for quick jobs, temporary sandboxes,
+					always-on apps, and everything in between.
+				</p>
+				<div class={`${ACTIONS_GAP} flex gap-3`}>
+					<Button
+						href={Path.DASHBOARD_SIGNUP}
+						variant="inverse"
+						size="lg"
+						className={HERO_ACTION}
+					>
+						Get Started
+					</Button>
+					<Button
+						href={Path.DOCS}
+						variant="inverse-outline"
+						size="lg"
+						className={HERO_ACTION}
+					>
+						Read the docs
+					</Button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="relative">
+		<div class={`${SLAB_TAIL} absolute inset-x-0 top-0 -z-1 bg-brand`}></div>
+		<div class={`${PAGE_CONTAINER} pt-24 max-md:pt-16`}>
+			<div
+				class="relative aspect-16/9 overflow-hidden rounded-xl bg-bg max-md:aspect-4/5"
+			>
+				<MachineField client:load />
 			</div>
 		</div>
 	</div>

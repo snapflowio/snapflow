@@ -61,11 +61,19 @@ function fontsLoaded() {
 	return Promise.all(loads);
 }
 
+function inFirstViewport(element: Element) {
+	return Array.from(element.getClientRects()).some(
+		(rect) => rect.top < window.innerHeight && rect.bottom > 0
+	);
+}
+
 function componentsPending() {
-	if (document.querySelector(HYDRATING_ISLAND_SELECTOR)) return true;
+	for (const island of document.querySelectorAll(HYDRATING_ISLAND_SELECTOR)) {
+		if (inFirstViewport(island.firstElementChild ?? island)) return true;
+	}
 	for (const gate of document.querySelectorAll(GATE_SELECTOR)) {
 		const ready = gate.getAttribute(LOAD_GATE_ATTRIBUTE) === LOAD_GATE_READY;
-		if (!ready && gate.getClientRects().length > 0) return true;
+		if (!ready && inFirstViewport(gate)) return true;
 	}
 	return false;
 }

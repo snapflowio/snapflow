@@ -92,6 +92,15 @@ export const EDGE_FADE = {
 	bottom: 0.24,
 } as const;
 
+export const CLEAR_ZONE = {
+	selector: '[data-scene-heading]',
+	padding: 1,
+	minRadius: 0.01,
+	falloff: 1.22,
+	noiseScale: 2.4,
+	noiseAmount: 0.1,
+} as const;
+
 const PAGE_TOKEN = '--bg';
 
 const [

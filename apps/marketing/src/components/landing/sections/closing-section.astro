@@ -1,0 +1,57 @@
+---
+import { RiverBackground } from '@/components/landing/visuals/river/river-background';
+import { Button } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import {
+	ACTIONS_GAP,
+	HEADING_GAP,
+	ISLAND_VISIBLE,
+	LEAD,
+	PAGE_CONTAINER,
+} from '@/lib/marketing-styles';
+
+const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
+---
+
+<section
+	id="early-access"
+	class="relative isolate overflow-hidden pt-56 pb-section text-center md:pt-72"
+>
+	<RiverBackground
+		client:visible={ISLAND_VISIBLE}
+		waterfallFootSelector={`[${WATERFALL_FOOT_ATTRIBUTE}]`}
+	/>
+	<div class={`${PAGE_CONTAINER} relative z-1 flex flex-col items-center`}>
+		<div {...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }} class="h-0 w-full"></div>
+		<div data-rise data-scene-heading class="mt-20">
+			<TwoToneHeading
+				size="display"
+				statement="Bring your app."
+				qualifier="Let it flow."
+			/>
+			<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>
+				Many independent machines, one place to deploy. Pick one yourself or let
+				the API place it within your limits.
+			</p>
+			<div class={`${ACTIONS_GAP} flex justify-center`}>
+				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className="gap-2">
+					Get early access
+					<svg
+						class="size-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M5 12h14"></path>
+						<polyline points="13 6 19 12 13 18"></polyline>
+					</svg>
+				</Button>
+			</div>
+		</div>
+	</div>
+</section>

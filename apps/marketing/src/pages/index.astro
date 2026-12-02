@@ -1,16 +1,16 @@
 ---
-import {
-	ApproachSection,
-	MachineOwnersSection,
-	NetworkIntroSection,
-} from '@/components/landing/sections/approach-section';
-import { CapabilitiesSection } from '@/components/landing/sections/capabilities-section';
-import { ClosingSection } from '@/components/landing/sections/closing-section';
+import ClosingSection from '@/components/landing/sections/closing-section.astro';
+import FaqSection from '@/components/landing/sections/faq-section.astro';
 import HeroSection from '@/components/landing/sections/hero-section.astro';
-import { HostsSection } from '@/components/landing/sections/hosts-section';
-import { ProblemSection } from '@/components/landing/sections/problem-section';
-import { TerminalSection } from '@/components/landing/sections/terminal-section';
-import SiteHeader from '@/components/layout/site-header.astro';
+import HostsSection from '@/components/landing/sections/hosts-section.astro';
+import MarketplaceSection from '@/components/landing/sections/marketplace-section.astro';
+import OwnersSection from '@/components/landing/sections/owners-section.astro';
+import ProblemSection from '@/components/landing/sections/problem-section.astro';
+import RequirementsSection from '@/components/landing/sections/requirements-section.astro';
+import SdkSection from '@/components/landing/sections/sdk-section.astro';
+import WorkloadsSection from '@/components/landing/sections/workloads-section.astro';
+import RiseObserver from '@/components/layout/rise-observer.astro';
+import SiteFooter from '@/components/layout/site-footer.astro';
 import BaseLayout from '@/layouts/base-layout.astro';
 import { landingStructuredData } from '@/lib/structured-data';
 ---
@@ -19,17 +19,19 @@ import { landingStructuredData } from '@/lib/structured-data';
 	<div
 		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
 	>
-		<SiteHeader />
 		<HeroSection />
-		<main class="relative bg-bg">
-			<ProblemSection client:load />
-			<NetworkIntroSection client:load />
-			<CapabilitiesSection client:load />
-			<ApproachSection client:load />
-			<TerminalSection client:load />
-			<MachineOwnersSection client:load />
-			<HostsSection client:load />
-			<ClosingSection client:load />
+		<main>
+			<ProblemSection />
+			<MarketplaceSection />
+			<RequirementsSection />
+			<WorkloadsSection />
+			<SdkSection />
+			<OwnersSection />
+			<HostsSection />
+			<FaqSection />
+			<ClosingSection />
 		</main>
+		<SiteFooter />
 	</div>
+	<RiseObserver />
 </BaseLayout>

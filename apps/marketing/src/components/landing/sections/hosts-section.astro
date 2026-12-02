@@ -1,0 +1,72 @@
+---
+import { UsdcCoin } from '@/components/landing/visuals/usdc-coin/usdc-coin';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { formatUsd, PRICING } from '@/data/pricing';
+import {
+	BODY,
+	HEADING_GAP,
+	ISLAND_VISIBLE,
+	ITEM_TITLE,
+	LEAD,
+	LIST_GAP,
+	META,
+	PAGE_CONTAINER,
+	SECTION,
+	TEXT_LINK,
+	VISUAL_GAP,
+} from '@/lib/marketing-styles';
+
+const hostFacts = [
+	[
+		'Your price',
+		'Set one hourly price for the whole machine and a lower interruptible rate, and keep 100% of both.',
+	],
+	[
+		'Customers',
+		`They pay your price plus a ${PRICING.FEE_PERCENT}% Snapflow fee, billed by the second from a USDC escrow. Deposits start at ${formatUsd(PRICING.MINIMUM_DEPOSIT_USD)}.`,
+	],
+	[
+		'Payouts',
+		`USDC on Base, sent to a wallet only you control. Payouts start at ${formatUsd(PRICING.HOST_PAYOUT_MINIMUM_USD)}.`,
+	],
+	['Your own machines', 'Running sandboxes on machines you own is free.'],
+] as const;
+---
+
+<section id="hosts" class={SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div data-rise class="mx-auto max-w-3xl text-center">
+			<TwoToneHeading
+				statement="Your machine. Your price."
+				qualifier="Paid in USDC."
+			/>
+			<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>
+				Rent out a Linux machine for isolated sandboxes. Prices are in dollars
+				and paid in USDC on Base.
+			</p>
+		</div>
+		<div
+			data-rise
+			class={`${VISUAL_GAP} relative mx-auto aspect-square w-full max-w-[min(100%,30rem)]`}
+		>
+			<UsdcCoin client:visible={ISLAND_VISIBLE} />
+		</div>
+		<dl
+			class={`${VISUAL_GAP} m-0 grid sm:grid-cols-2 lg:grid-cols-4 ${LIST_GAP}`}
+		>
+			{hostFacts.map(([label, copy]) => (
+				<div data-rise>
+					<dt class={ITEM_TITLE}>{label}</dt>
+					<dd class={`${BODY} m-0 mt-2`}>{copy}</dd>
+				</div>
+			))}
+		</dl>
+		<p
+			data-rise
+			class={`${META} mt-16 flex flex-wrap items-center justify-between gap-x-6 gap-y-2`}
+		>
+			<span>Runs on Linux (x86_64 or arm64) with KVM</span>
+			<a href="#faq" class={TEXT_LINK}>Full requirements in the FAQ →</a>
+		</p>
+	</div>
+</section>

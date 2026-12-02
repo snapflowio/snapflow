@@ -1,0 +1,83 @@
+---
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import { ANALYTICS } from '@/config/analytics';
+import { SITE_CONFIG } from '@/config/site';
+import { Path } from '@/constants/paths';
+import {
+	META,
+	MUTED_LINK,
+	PAGE_CONTAINER,
+	TAP_TARGET,
+} from '@/lib/marketing-styles';
+
+const FOOTER_LINK = `${MUTED_LINK} flex min-h-11 w-fit cursor-pointer items-center text-left text-(--text-secondary) md:min-h-0`;
+const FOOTER_HEADING = 'mb-4 text-meta text-(--text-muted)';
+const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' } as const;
+
+const groups = [
+	{
+		heading: 'Explore',
+		links: [
+			{ href: Path.HOSTS, label: 'Become a host' },
+			{ href: Path.DOCS, label: 'Documentation', external: true },
+			{ href: SITE_CONFIG.DISCORD_URL, label: 'Join Discord', external: true },
+		],
+	},
+	{
+		heading: 'Legal',
+		links: [
+			{ href: Path.TERMS, label: 'Terms of Service' },
+			{ href: Path.PRIVACY, label: 'Privacy Policy' },
+			{ href: Path.ABUSE, label: 'Report Abuse' },
+		],
+	},
+] as const;
+---
+
+<footer class="relative border-border border-t bg-bg py-24 max-md:py-16">
+	<div class={PAGE_CONTAINER}>
+		<div class="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
+			<div class="md:col-span-2 lg:col-span-6">
+				<a
+					href={Path.HOME}
+					class={`${TAP_TARGET} -m-1.5 inline-flex items-center justify-center rounded-md text-brand`}
+					aria-label="Snapflow home"
+				>
+					<SnapflowMark className="size-8" />
+				</a>
+				<p class={`${META} mt-6 max-w-80 leading-relaxed`}>
+					Run apps, jobs, and development environments on independently operated
+					machines you choose.
+				</p>
+			</div>
+			{groups.map(({ heading, links }, index) => (
+				<div class="lg:col-span-3">
+					<h3 class={FOOTER_HEADING}>{heading}</h3>
+					<ul class="m-0 list-none space-y-1 p-0 text-meta md:space-y-3">
+						{links.map((link) => (
+							<li>
+								<a
+									class={FOOTER_LINK}
+									href={link.href}
+									{...('external' in link ? EXTERNAL : {})}
+								>
+									{link.label}
+								</a>
+							</li>
+						))}
+						{index === groups.length - 1 && ANALYTICS && (
+							<li>
+								<button type="button" data-consent-settings class={FOOTER_LINK}>
+									Cookie settings
+								</button>
+							</li>
+						)}
+					</ul>
+				</div>
+			))}
+		</div>
+		<p class={`${META} mt-24 max-md:mt-16`}>
+			© 2026 Snapflow. All rights reserved.
+		</p>
+	</div>
+</footer>

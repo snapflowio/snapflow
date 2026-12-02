@@ -1,0 +1,24 @@
+---
+import { TerminalMock } from '@/components/landing/sdk/terminal-mock';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import {
+	ISLAND_VISIBLE,
+	PAGE_CONTAINER,
+	SECTION,
+	VISUAL_GAP,
+} from '@/lib/marketing-styles';
+---
+
+<section id="sdk" class={SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div data-rise class="max-w-3xl">
+			<TwoToneHeading
+				statement="Dashboard or API."
+				qualifier="Same platform."
+			/>
+		</div>
+		<div data-rise class={VISUAL_GAP}>
+			<TerminalMock client:visible={ISLAND_VISIBLE} />
+		</div>
+	</div>
+</section>

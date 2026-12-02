@@ -1,19 +1,16 @@
 ---
+import { SnapflowMark } from '@/components/ui/brand-marks';
 import { buttonClass } from '@/components/ui/button';
 import { Path } from '@/constants/paths';
 import { BLOG_POSTS } from '@/data/blog-posts';
-import {
-	CONTENT_WIDTH,
-	SECTION_INSET,
-	TAP_TARGET,
-} from '@/lib/marketing-styles';
+import { PAGE_CONTAINER, TAP_TARGET } from '@/lib/marketing-styles';
 
 interface Props {
-	variant?: 'hero' | 'default';
+	variant?: 'slab' | 'default';
 }
 
-const { variant = 'hero' } = Astro.props;
-const hero = variant === 'hero';
+const { variant = 'slab' } = Astro.props;
+const slab = variant === 'slab';
 const navLinks = [
 	{ href: Path.HOSTS, label: 'Hosts', visible: true },
 	{ href: Path.DOCS, label: 'Docs', visible: true },
@@ -22,37 +19,37 @@ const navLinks = [
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
 const toggleBar =
 	'h-0.5 w-6 rounded-full bg-current transition-[transform,opacity,background-color] duration-(--motion-standard) motion-reduce:transition-none group-aria-expanded:bg-(--text-primary)';
-const navLink =
-	'text-(--text-muted) hover-hover:text-(--text-primary) aria-[current=page]:text-(--text-primary)';
+const navLink = slab
+	? 'text-(--text-inverse) hover-hover:text-(--text-inverse)/70'
+	: 'text-(--text-muted) hover-hover:text-(--text-primary) aria-[current=page]:text-(--text-primary)';
 const openAppClass = buttonClass(
-	'primary',
+	slab ? 'inverse' : 'primary',
 	'default',
-	'max-md:h-12 max-md:px-6 max-md:text-base'
+	`max-md:h-12 max-md:px-6 max-md:text-base ${slab ? 'max-md:bg-accent-fill max-md:text-(--text-on-accent)' : ''}`
 );
 ---
 
 <header
 	class:list={[
-		'flex text-(--text-primary)',
-		hero
-			? 'absolute inset-x-0 top-0 z-10000'
-			: 'relative z-20 border-border border-b bg-bg',
+		'flex',
+		slab
+			? 'absolute inset-x-0 top-0 z-10000 text-(--text-inverse) [--focus-ring:var(--text-inverse)]'
+			: 'relative z-20 border-border border-b bg-bg text-(--text-primary)',
 	]}
 >
 	<nav
-		class:list={[
-			'relative flex items-center justify-between py-6 max-md:py-4',
-			hero
-				? 'mx-auto w-full max-w-page px-gutter'
-				: `${CONTENT_WIDTH} ${SECTION_INSET}`,
-		]}
+		class={`${PAGE_CONTAINER} relative flex items-center justify-between py-6 max-md:py-4`}
 		aria-label="Main navigation"
 	>
 		<a
 			href={Path.HOME}
-			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md`}
+			class:list={[
+				`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md`,
+				slab ? 'text-(--text-inverse)' : 'text-brand',
+			]}
+			aria-label="Snapflow home"
 		>
-			<img src="/assets/snapflow-logo.svg" alt="Snapflow home" class="size-8">
+			<SnapflowMark className="size-8" />
 		</a>
 		<button
 			type="button"
@@ -79,7 +76,7 @@ const openAppClass = buttonClass(
 					<a
 						href={href}
 						aria-current={href === currentPath ? 'page' : undefined}
-						class={`${navLink} rounded-sm text-sm font-medium transition-colors duration-(--motion-quick) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:font-heading max-md:text-3xl max-md:text-(--text-primary)`}
+						class={`${navLink} rounded-sm text-meta transition-colors duration-(--motion-quick) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:text-3xl max-md:font-medium max-md:text-(--text-primary)`}
 					>
 						{label}
 					</a>

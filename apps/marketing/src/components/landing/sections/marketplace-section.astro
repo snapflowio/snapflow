@@ -1,0 +1,35 @@
+---
+import { NightMarket } from '@/components/landing/visuals/night-market/night-market';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import {
+	ISLAND_VISIBLE,
+	LEAD,
+	PAGE_CONTAINER,
+	SECTION,
+	VISUAL_GAP,
+} from '@/lib/marketing-styles';
+---
+
+<section id="intro-platform" class={SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div class="grid items-end gap-8 lg:grid-cols-12">
+			<div data-rise class="lg:col-span-6">
+				<TwoToneHeading
+					statement="Many machines."
+					qualifier="One marketplace."
+				/>
+			</div>
+			<p data-rise class={`${LEAD} lg:col-span-5 lg:col-start-8`}>
+				Hosts list their machines and set their own prices. You compare them in
+				one place and pick where each workload runs—or let the API place it
+				within your limits.
+			</p>
+		</div>
+		<div
+			data-rise
+			class={`${VISUAL_GAP} relative aspect-21/9 overflow-hidden rounded-xl max-md:aspect-square`}
+		>
+			<NightMarket client:visible={ISLAND_VISIBLE} />
+		</div>
+	</div>
+</section>

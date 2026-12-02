@@ -18,7 +18,6 @@ import {
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
 import {
-	CLEAR_ZONE,
 	FIELD,
 	GROUND,
 	LEDS,
@@ -43,7 +42,6 @@ uniform vec3 u_brand;
 uniform vec3 u_brandBright;
 uniform vec3 u_paper;
 uniform vec3 u_aqua;
-uniform vec4 u_clear;
 
 ${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
@@ -245,8 +243,6 @@ void main() {
 	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(VIGNETTE.noiseScale)}) * ${f(VIGNETTE.noiseAmount)};
 	float blend = 1.0 - smoothstep(${f(VIGNETTE.inner)}, 1.0, length(fromCenter) + ragged);
 	blend *= smoothstep(0.0, ${f(VIGNETTE.guard)}, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
-	vec2 fromText = (uv - u_clear.xy) / max(u_clear.zw, vec2(${f(CLEAR_ZONE.minRadius)}));
-	blend *= smoothstep(1.0, ${f(CLEAR_ZONE.falloff)}, length(fromText) + ragged);
 	if (!covers(blend, threshold)) color = u_ink;
 
 	gl_FragColor = vec4(color, 1.0);

@@ -10,14 +10,16 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NightShift } from '@/components/landing/visuals/night-shift/night-shift';
 import {
-	DISPLAY_FONT,
-	MONO_LABEL,
-	PANEL,
-	PANEL_CELL,
-	SCENE_CELL,
+	BODY,
+	INDEX_NUMBER,
+	ITEM_TITLE,
+	indexNumber,
+	VISUAL_GAP,
 } from '@/lib/marketing-styles';
 
 const STEP_DURATION_MS = 6000;
+const STEP_PROGRESS =
+	'animate-[snapflow-progress_6s_linear_forwards] motion-reduce:h-full motion-reduce:animate-none';
 
 const approaches = [
 	{
@@ -76,59 +78,65 @@ export function ApproachStepper({ children }: { children: ReactNode }) {
 	return (
 		<div
 			data-night-shift-scene
-			className={`${PANEL} grid lg:grid-cols-12`}
+			className="grid gap-16 lg:grid-cols-12 lg:gap-12"
 			ref={containerRef}
 		>
-			<div className="max-lg:contents lg:col-span-5 lg:flex lg:flex-col lg:border-border lg:border-r">
-				<div className={PANEL_CELL}>{children}</div>
-				<div className="grid border-border border-t max-lg:order-2 lg:mt-auto">
-					{approaches.map((item, index) => (
-						<button
-							key={item.title}
-							type="button"
-							onClick={() => setActive(index)}
-							className="relative flex w-full cursor-pointer flex-col justify-start overflow-visible border-border border-b px-5 py-5 text-left transition-colors duration-(--motion-quick) last:border-b-0 hover-hover:bg-surface-hover focus-visible:focus-ring-inset min-[769px]:px-8 min-[769px]:py-6 lg:px-12"
-						>
-							<span className="absolute inset-y-0 left-px w-0.5">
-								<span
-									key={`${item.title}-${active === index ? 'active' : 'idle'}`}
-									className={`block w-full bg-accent ${active === index ? 'animate-[snapflow-progress_6s_linear_forwards] motion-reduce:h-full motion-reduce:animate-none' : 'h-0'}`}
-									style={{ animationPlayState: paused ? 'paused' : 'running' }}
-								/>
-							</span>
-							<div className="flex flex-col gap-2">
-								<span
-									className={`${MONO_LABEL} ${active === index ? 'text-accent' : 'text-(--text-muted)'}`}
+			<div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+				<div data-rise>{children}</div>
+				<ol className={`${VISUAL_GAP} m-0 grid list-none gap-2 p-0`}>
+					{approaches.map((item, index) => {
+						const current = active === index;
+						return (
+							<li key={item.title}>
+								<button
+									type="button"
+									onClick={() => setActive(index)}
+									aria-pressed={current}
+									className="relative flex w-full cursor-pointer gap-6 rounded-sm py-4 pl-6 text-left"
 								>
-									Step 0{index + 1}
-								</span>
-								<h3
-									className={`${DISPLAY_FONT} text-xl leading-tight md:text-2xl transition-colors duration-(--motion-emphasis) ${active === index ? 'text-(--text-primary)' : 'text-(--text-muted)'}`}
-								>
-									{item.heading}
-								</h3>
-							</div>
-							<div
-								className={`grid transition-[grid-template-rows,opacity] duration-(--motion-emphasis) min-[769px]:grid-rows-[1fr] ${active === index ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 min-[769px]:opacity-75'}`}
-							>
-								<div className="overflow-hidden">
-									{item.paragraphs.map((paragraph, paragraphIndex) => (
-										<p
-											key={paragraph}
-											className={`${paragraphIndex === 0 ? 'mt-4' : 'mt-2'} text-sm leading-relaxed text-(--text-muted) min-[769px]:text-base`}
+									<span className="absolute inset-y-0 left-0 w-0.5 bg-border">
+										<span
+											key={`${item.title}-${current ? 'active' : 'idle'}`}
+											className={`block w-full bg-(--text-muted) ${current ? STEP_PROGRESS : 'h-0'}`}
+											style={{
+												animationPlayState: paused ? 'paused' : 'running',
+											}}
+										/>
+									</span>
+									<span className={`${INDEX_NUMBER} pt-0.5`}>
+										{indexNumber(index)}
+									</span>
+									<span className="min-w-0 flex-1">
+										<span
+											className={`${ITEM_TITLE} block transition-colors duration-(--motion-emphasis) ${current ? '' : 'text-(--text-muted)'}`}
 										>
-											{paragraph}
-										</p>
-									))}
-								</div>
-							</div>
-						</button>
-					))}
-				</div>
+											{item.heading}
+										</span>
+										<span
+											className={`grid transition-[grid-template-rows,opacity] duration-(--motion-emphasis) motion-reduce:transition-none ${current ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+										>
+											<span className="overflow-hidden">
+												{item.paragraphs.map((paragraph) => (
+													<span
+														key={paragraph}
+														className={`${BODY} mt-2 block`}
+													>
+														{paragraph}
+													</span>
+												))}
+											</span>
+										</span>
+									</span>
+								</button>
+							</li>
+						);
+					})}
+				</ol>
 			</div>
 			<div
+				data-rise
 				data-night-shift-frame
-				className={`${SCENE_CELL} aspect-square border-t max-lg:order-1 lg:col-span-7 lg:aspect-auto lg:min-h-160 lg:border-t-0`}
+				className="relative aspect-square overflow-hidden lg:col-span-7 lg:aspect-4/5"
 			>
 				<NightShift step={approaches[active]?.scene ?? approaches[0].scene} />
 			</div>

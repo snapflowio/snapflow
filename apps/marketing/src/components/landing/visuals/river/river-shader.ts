@@ -15,6 +15,7 @@ import {
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
 import {
+	CLEAR_ZONE,
 	CLIFF_BASE_BELOW_HORIZON,
 	EDGE_FADE,
 	GLINT,
@@ -25,7 +26,7 @@ import {
 	WATERFALL,
 } from './river-config';
 
-export const riverUniformNames = ['u_horizon', 'u_ripples'] as const;
+export const riverUniformNames = ['u_horizon', 'u_ripples', 'u_clear'] as const;
 
 export const riverFragmentShader = /* glsl */ `
 precision highp float;
@@ -40,6 +41,7 @@ uniform vec3 u_current;
 uniform vec3 u_ripple;
 uniform vec3 u_glint;
 uniform vec3 u_page;
+uniform vec4 u_clear;
 uniform vec4 u_ripples[${RIPPLE.capacity}];
 
 ${SIMPLEX_NOISE_GLSL}
@@ -221,6 +223,9 @@ void main() {
 		float height = (${f(CLIFF_BASE_BELOW_HORIZON)} - below) * ${f(SCENE.cliffDepth)};
 		color = cliff(worldX, height, threshold);
 	}
-	gl_FragColor = vec4(covers(edgeFade, threshold) ? color : u_page, 1.0);
+	vec2 fromText = (uv - u_clear.xy) / max(u_clear.zw, vec2(${f(CLEAR_ZONE.minRadius)}));
+	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(CLEAR_ZONE.noiseScale)}) * ${f(CLEAR_ZONE.noiseAmount)};
+	float clear = smoothstep(1.0, ${f(CLEAR_ZONE.falloff)}, length(fromText) + ragged);
+	gl_FragColor = vec4(covers(edgeFade * clear, threshold) ? color : u_page, 1.0);
 }
 `;

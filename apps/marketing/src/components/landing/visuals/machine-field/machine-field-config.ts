@@ -13,7 +13,7 @@ import {
 } from '@/components/landing/visuals/dither-style';
 
 export const FIELD = {
-	horizon: 0.7,
+	horizon: 0.84,
 	focalLength: 1,
 	cameraHeight: 2.6,
 	maxSteps: 48,
@@ -97,20 +97,13 @@ export const GROUND = {
 } as const;
 
 export const VIGNETTE = {
-	centerY: 0.32,
-	radiusX: 0.56,
-	radiusY: 0.56,
+	centerY: 0.44,
+	radiusX: 0.6,
+	radiusY: 0.62,
 	inner: 0.35,
 	noiseScale: 2.2,
 	noiseAmount: 0.12,
 	guard: 0.04,
-} as const;
-
-export const CLEAR_ZONE = {
-	selector: '[data-scene-heading]',
-	padding: 1.15,
-	minRadius: 0.01,
-	falloff: 1.45,
 } as const;
 
 const PAGE_BACKGROUND_TOKEN = '--bg';
