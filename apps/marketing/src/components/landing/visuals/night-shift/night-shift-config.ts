@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	DITHER_LIGHT_TOKEN,
-	DITHER_RAMP_TOKENS,
-} from '@/components/landing/visuals/dither-style';
-
 export type Triple = readonly [number, number, number];
 
 export type Box = {
@@ -294,19 +289,3 @@ export const EASING = {
 } as const;
 
 export const STILL_FRAME_SECONDS = 2;
-
-const SECTION_BACKGROUND_TOKEN = '--bg';
-
-const [DARKEST, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] =
-	DITHER_RAMP_TOKENS;
-
-export const NIGHT_SHIFT_PALETTE = [
-	['u_background', SECTION_BACKGROUND_TOKEN],
-	['u_ink', DARKEST],
-	['u_night', NIGHT],
-	['u_nightBright', NIGHT_BRIGHT],
-	['u_brand', BRAND],
-	['u_brandBright', BRAND_BRIGHT],
-	['u_paper', PAPER],
-	['u_light', DITHER_LIGHT_TOKEN],
-] as const;

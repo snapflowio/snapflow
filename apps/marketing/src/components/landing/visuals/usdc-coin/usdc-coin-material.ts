@@ -9,15 +9,14 @@
 
 import { Color, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import {
-	BAYER_CELL_OFFSET,
-	DITHER_RAMP_TOKENS,
 	DITHER_STYLE,
+	DITHER_TONE_TOKENS,
 } from '@/components/landing/visuals/dither-style';
 import { BAYER_GLSL } from '@/components/landing/visuals/webgl/glsl-chunks';
 import { GLINT_SWEEP, LIGHTING } from './usdc-coin-config';
 
 const GLSL_DECIMALS = 4;
-const RAMP_STEPS = DITHER_RAMP_TOKENS.length - 1;
+const RAMP_STEPS = DITHER_TONE_TOKENS.length - 1;
 
 function glslFloat(value: number) {
 	const fixed = value.toFixed(GLSL_DECIMALS);
@@ -59,7 +58,7 @@ const fragmentShader = `
 	uniform float u_densityOffset;
 	uniform float u_sweepAmount;
 	uniform bool u_sparkle;
-	uniform vec3 u_ramp[${DITHER_RAMP_TOKENS.length}];
+	uniform vec3 u_ramp[${DITHER_TONE_TOKENS.length}];
 	uniform vec3 u_glint;
 	varying vec3 v_viewNormal;
 	varying vec2 v_viewPosition;
@@ -82,7 +81,7 @@ const fragmentShader = `
 		float rim = pow(1.0 - abs(normal.z), ${glslFloat(LIGHTING.rimPower)});
 
 		vec2 pixel = floor(gl_FragCoord.xy);
-		float threshold = bayer4(pixel) + ${glslFloat(BAYER_CELL_OFFSET)};
+		float threshold = ditherThreshold(pixel);
 
 		float falloff = (v_viewPosition.y - v_viewPosition.x * ${glslFloat(LIGHTING.falloffAcross)}) * ${glslFloat(LIGHTING.falloff)};
 		float light = clamp(
@@ -119,10 +118,10 @@ function readToken(styles: CSSStyleDeclaration, token: string) {
 
 export function readCoinColors() {
 	const styles = getComputedStyle(document.documentElement);
-	const ramp = DITHER_RAMP_TOKENS.map((token) => readToken(styles, token));
+	const ramp = DITHER_TONE_TOKENS.map((token) => readToken(styles, token));
 	return {
 		ramp,
-		glint: readToken(styles, DITHER_RAMP_TOKENS[RAMP_STEPS]),
+		glint: readToken(styles, DITHER_TONE_TOKENS[RAMP_STEPS]),
 	};
 }
 

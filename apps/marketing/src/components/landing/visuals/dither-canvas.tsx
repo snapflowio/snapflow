@@ -10,20 +10,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
-import { DITHER_STYLE } from './dither-style';
-import { type PaletteEntry, startShaderScene } from './webgl/shader-scene';
+import { startShaderScene } from './webgl/shader-scene';
 
-type DitherCanvasProps<PaletteName extends string> = {
+type DitherCanvasProps = {
 	fragmentShader: string;
-	palette: readonly PaletteEntry<PaletteName>[];
 	stillFrameSeconds: number;
 };
 
-export function DitherCanvas<PaletteName extends string>({
+export function DitherCanvas({
 	fragmentShader,
-	palette,
 	stillFrameSeconds,
-}: DitherCanvasProps<PaletteName>) {
+}: DitherCanvasProps) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [webglUnavailable, setWebglUnavailable] = useState(false);
 	const [drawn, setDrawn] = useState(false);
@@ -35,9 +32,7 @@ export function DitherCanvas<PaletteName extends string>({
 		const scene = startShaderScene({
 			canvas,
 			fragmentShader,
-			palette,
 			onFirstFrame: () => setDrawn(true),
-			cellSize: DITHER_STYLE.cellSize,
 			stillFrameSeconds: reducedMotion ? stillFrameSeconds : null,
 		});
 		if (!scene) {
@@ -45,7 +40,7 @@ export function DitherCanvas<PaletteName extends string>({
 			return;
 		}
 		return scene.dispose;
-	}, [fragmentShader, palette, stillFrameSeconds, reducedMotion]);
+	}, [fragmentShader, stillFrameSeconds, reducedMotion]);
 
 	return (
 		<div

@@ -7,9 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BAYER_CELL_OFFSET } from '@/components/landing/visuals/dither-style';
 import {
-	BAYER_GLSL,
+	DITHER_TONE_GLSL,
 	glslFloat as f,
 	HASH_GLSL,
 	SIMPLEX_NOISE_GLSL,
@@ -34,19 +33,12 @@ precision highp float;
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_horizon;
-uniform vec3 u_bank;
-uniform vec3 u_deep;
-uniform vec3 u_mid;
-uniform vec3 u_current;
-uniform vec3 u_ripple;
-uniform vec3 u_glint;
-uniform vec3 u_page;
 uniform vec4 u_clear;
 uniform vec4 u_ripples[${RIPPLE.capacity}];
 
 ${SIMPLEX_NOISE_GLSL}
 ${HASH_GLSL}
-${BAYER_GLSL}
+${DITHER_TONE_GLSL}
 
 float riverCenter(float depth) {
 	float progress = clamp(
@@ -80,10 +72,6 @@ float fbm(vec2 position) {
 float lineMask(float value, float count, float width) {
 	float band = fract(value * count);
 	return 1.0 - smoothstep(0.0, width, min(band, 1.0 - band) * 2.0);
-}
-
-bool covers(float coverage, float threshold) {
-	return threshold < coverage;
 }
 
 float rippleCoverage(float worldX, float depth) {
@@ -125,7 +113,7 @@ float mist(float worldX, float height, float depthFromCliff) {
 vec3 cliff(float worldX, float height, float threshold) {
 	float ridge = ${f(SCENE.cliffHeight)} +
 		fbm(vec2(worldX * 0.5, 3.1)) * ${f(SCENE.ridgeRoughness)} * 2.0;
-	if (height > ridge) return u_bank;
+	if (height > ridge) return TONE_INK;
 
 	float topProgress = clamp(height / ridge, 0.0, 1.0);
 	float fallHalfWidth = riverHalfWidth(${f(SCENE.cliffDepth)}) *
@@ -138,11 +126,11 @@ vec3 cliff(float worldX, float height, float threshold) {
 		float fall = height + u_time * ${f(WATERFALL.fallSpeed)};
 		float sheet = snoise(vec2(across * 5.0, fall * 1.1)) * 0.5 + 0.5;
 		float streak = snoise(vec2(across * 11.0, fall * 0.45)) * 0.5 + 0.5;
-		color = covers(0.35 + sheet * 0.4, threshold) ? u_mid : u_deep;
-		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = u_current;
+		color = covers(0.35 + sheet * 0.4, threshold) ? TONE_DIM : TONE_SHADOW;
+		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = TONE_MID;
 		float lip = smoothstep(ridge - ${f(WATERFALL.lipBand)}, ridge, height);
 		float spray = smoothstep(0.7, 0.95, sheet) + lip;
-		if (covers(spray, threshold)) color = u_glint;
+		if (covers(spray, threshold)) color = TONE_PAPER;
 	} else {
 		float strata = lineMask(
 			height + fbm(vec2(worldX * 0.35, height * 0.4)) * 0.25,
@@ -154,13 +142,13 @@ vec3 cliff(float worldX, float height, float threshold) {
 			${f(TERRAIN.rockFill)},
 			strata * mix(${f(TERRAIN.strataStrength)}, 0.9, shade)
 		);
-		color = covers(rock, threshold) ? u_deep : u_bank;
+		color = covers(rock, threshold) ? TONE_SHADOW : TONE_INK;
 		float rim = smoothstep(ridge - ${f(TERRAIN.rimWidth)}, ridge, height);
-		if (covers(rim * ${f(TERRAIN.rimStrength)}, threshold)) color = u_mid;
+		if (covers(rim * ${f(TERRAIN.rimStrength)}, threshold)) color = TONE_DIM;
 	}
 	float plunge = 1.0 - smoothstep(0.0, ${f(WATERFALL.plungeHeight)}, height);
-	if (abs(across) < raggedEdge && covers(plunge, threshold)) color = u_glint;
-	if (covers(mist(worldX, height, 0.0), threshold)) color = u_glint;
+	if (abs(across) < raggedEdge && covers(plunge, threshold)) color = TONE_PAPER;
+	if (covers(mist(worldX, height, 0.0), threshold)) color = TONE_PAPER;
 	return color;
 }
 
@@ -177,38 +165,38 @@ vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
 		float contour = lineMask(terrain, ${f(TERRAIN.contourCount)}, ${f(TERRAIN.contourWidth)});
 		float shore = 1.0 - smoothstep(1.0, 2.5, edge);
 		float lines = contour * mix(${f(TERRAIN.contourStrength)}, 1.0, shore * 0.5) * mix(0.35, 1.0, nearness);
-		vec3 bank = covers(lines, threshold) ? u_deep : u_bank;
-		return covers(spray, threshold) ? u_glint : bank;
+		vec3 bank = covers(lines, threshold) ? TONE_SHADOW : TONE_INK;
+		return covers(spray, threshold) ? TONE_PAPER : bank;
 	}
 
 	float flow = depth + u_time * ${f(RIVER.flowSpeed)};
 	float channel = 1.0 - edge * edge;
 	float body = fbm(vec2(worldX * 1.1, flow * 0.55)) * 0.5 + 0.5;
 	float swirl = mix(0.12, 0.72, body) * (0.55 + 0.45 * channel) * mix(0.45, 1.0, nearness);
-	vec3 color = covers(swirl, threshold) ? u_mid : u_deep;
+	vec3 color = covers(swirl, threshold) ? TONE_DIM : TONE_SHADOW;
 
 	float streak = snoise(vec2(across * halfWidth * 4.0, flow * 0.5 + u_time * 0.3));
 	float current = smoothstep(0.45, 0.85, streak) * channel * mix(0.5, 1.0, nearness);
-	if (covers(current, threshold)) color = u_current;
+	if (covers(current, threshold)) color = TONE_MID;
 
 	float churn = snoise(vec2(worldX * 3.0, flow * 2.0)) * 0.5 + 0.5;
 	float pool = smoothstep(${f(SCENE.cliffDepth - WATERFALL.poolReach)}, ${f(SCENE.cliffDepth)}, depth) * churn;
 	float shoreFoam = smoothstep(0.9, 1.0, edge) * smoothstep(0.45, 1.0, churn) * nearness;
-	if (covers(max(pool, shoreFoam), threshold)) color = u_glint;
+	if (covers(max(pool, shoreFoam), threshold)) color = TONE_PAPER;
 
-	if (covers(rippleCoverage(worldX, depth), threshold)) color = u_ripple;
+	if (covers(rippleCoverage(worldX, depth), threshold)) color = TONE_LIGHT;
 
 	float sparkle = hash(pixel + floor(u_time * ${f(GLINT.rate)}));
-	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = u_glint;
+	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_PAPER;
 
-	return covers(spray, threshold) ? u_glint : color;
+	return covers(spray, threshold) ? TONE_PAPER : color;
 }
 
 void main() {
 	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
 	float aspect = max(u_resolution.x / u_resolution.y, ${f(SCENE.minimumAspect)});
-	float threshold = bayer4(pixel) + ${f(BAYER_CELL_OFFSET)};
+	float threshold = ditherThreshold(pixel);
 	float below = u_horizon - uv.y;
 	float edgeFade = smoothstep(0.0, ${f(EDGE_FADE.top)}, 1.0 - uv.y) *
 		smoothstep(0.0, ${f(EDGE_FADE.bottom)}, uv.y);
@@ -226,7 +214,7 @@ void main() {
 	vec2 fromText = (uv - u_clear.xy) / max(u_clear.zw, vec2(${f(CLEAR_ZONE.minRadius)}));
 	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(CLEAR_ZONE.noiseScale)}) * ${f(CLEAR_ZONE.noiseAmount)};
 	float clear = smoothstep(1.0, ${f(CLEAR_ZONE.falloff)}, length(fromText) + ragged);
-	vec3 scene = covers(clear, threshold) ? color : u_bank;
-	gl_FragColor = vec4(covers(edgeFade, threshold) ? scene : u_page, 1.0);
+	vec3 scene = covers(clear, threshold) ? color : TONE_INK;
+	gl_FragColor = vec4(covers(edgeFade, threshold) ? scene : TONE_INK, 1.0);
 }
 `;

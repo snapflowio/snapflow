@@ -7,56 +7,58 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DITHER_RAMP_TOKENS } from '@/components/landing/visuals/dither-style';
-
 export const PLANET = {
-	wideRadiusOfWidth: 0.43,
-	narrowRadiusOfWidth: 0.62,
+	wideRadiusOfWidth: 0.34,
+	narrowRadiusOfWidth: 0.52,
 	narrowBreakpoint: 769,
-	tilt: 0.12,
-	facingLongitude: -25,
-	rotationSpeed: 0.03,
+	tilt: 0.2,
+	facingLongitude: -35,
+	rotationSpeed: 0.012,
 	stillFrameSeconds: 0,
 } as const;
 
 export const SHADING = {
-	ocean: 0.75,
-	oceanLight: 1.05,
-	land: 2.6,
-	landLight: 1.75,
-	landNight: 2,
-	oceanNight: 0.45,
-	terminatorWidth: 0.3,
-	terminatorOffset: 0.1,
-	lightX: -0.5,
-	lightY: 0.7,
-	lightZ: 0.65,
-	rimStart: 0.9,
+	ocean: 0.7,
+	oceanLight: 0.8,
+	land: 2.2,
+	landLight: 1.7,
+	landNight: 1.2,
+	oceanNight: 0.3,
+	terminatorWidth: 0.45,
+	terminatorOffset: 0.12,
+	lightX: -0.55,
+	lightY: 0.65,
+	lightZ: 0.6,
+	rimStart: 0.92,
 	coastline: 0.5,
 } as const;
 
+export const SITES = {
+	gridDegrees: 7,
+	chance: 0.62,
+	radiusDegrees: 1.1,
+	level: 4.2,
+} as const;
+
+export const BEACON = {
+	latitude: 48,
+	longitude: 9,
+	radiusDegrees: 1.6,
+	ringSeconds: 4.5,
+	ringReachDegrees: 9,
+	ringWidthDegrees: 0.7,
+	ringStrength: 0.8,
+} as const;
+
 export const HALO = {
-	falloff: 3.2,
-	strength: 1.15,
-	topFade: 0.18,
+	falloff: 5,
+	strength: 0.55,
+	topFade: 0.25,
 } as const;
 
 export const BLEND = {
-	sideFade: 0.14,
-	planetSideFade: 0.04,
+	sideFade: 0.16,
+	planetSideFade: 0.06,
 	noiseScale: 3,
 	noiseAmount: 0.04,
 } as const;
-
-const PAGE_BACKGROUND_TOKEN = '--bg';
-
-const [, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] = DITHER_RAMP_TOKENS;
-
-export const GLOBE_HORIZON_PALETTE = [
-	['u_ink', PAGE_BACKGROUND_TOKEN],
-	['u_night', NIGHT],
-	['u_nightBright', NIGHT_BRIGHT],
-	['u_brand', BRAND],
-	['u_brandBright', BRAND_BRIGHT],
-	['u_paper', PAPER],
-] as const;

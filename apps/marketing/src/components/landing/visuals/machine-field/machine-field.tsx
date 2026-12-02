@@ -8,17 +8,13 @@
  */
 
 import { DitherCanvas } from '../dither-canvas';
-import {
-	MACHINE_FIELD_PALETTE,
-	STILL_FRAME_SECONDS,
-} from './machine-field-config';
+import { STILL_FRAME_SECONDS } from './machine-field-config';
 import { machineFieldFragmentShader } from './machine-field-shader';
 
 export function MachineField() {
 	return (
 		<DitherCanvas
 			fragmentShader={machineFieldFragmentShader}
-			palette={MACHINE_FIELD_PALETTE}
 			stillFrameSeconds={STILL_FRAME_SECONDS}
 		/>
 	);

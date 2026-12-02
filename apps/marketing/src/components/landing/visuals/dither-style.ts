@@ -8,23 +8,47 @@
  */
 
 export const DITHER_STYLE = {
-	cellSize: 3,
-	bayerSize: 4,
-	edgeLift: 1.1,
+	cellSize: 1.5,
+	bayerSize: 8,
+	edgeLift: 0.6,
+	maxInternalPixels: 420_000,
 } as const;
 
-export const BAYER_MATRIX = [
-	[0, 8, 2, 10],
-	[12, 4, 14, 6],
-	[3, 11, 1, 9],
-	[15, 7, 13, 5],
+export const TONE_CURVE = {
+	knee: 3,
+	shoulder: 0.5,
+} as const;
+
+export const BAYER_QUADRANTS = [
+	[0, 2],
+	[3, 1],
 ] as const;
+const BAYER_BASE = BAYER_QUADRANTS.length;
+const BAYER_QUADRANT_COUNT = BAYER_BASE * BAYER_BASE;
+
+function bayerMatrix(size: number): readonly (readonly number[])[] {
+	if (size < BAYER_BASE) return [[0]];
+	const half = size / BAYER_BASE;
+	const inner = bayerMatrix(half);
+	return Array.from({ length: size }, (_, y) =>
+		Array.from(
+			{ length: size },
+			(_, x) =>
+				BAYER_QUADRANT_COUNT * (inner[y % half]?.[x % half] ?? 0) +
+				(BAYER_QUADRANTS[Math.floor(y / half)]?.[Math.floor(x / half)] ?? 0)
+		)
+	);
+}
+
+export const BAYER_MATRIX = bayerMatrix(DITHER_STYLE.bayerSize);
 
 export const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
 
 export const BAYER_CELL_OFFSET = 1 / (2 * BAYER_LEVELS);
 
-export const DITHER_RAMP_TOKENS = [
+export const BAYER_OCTAVES = Math.log2(DITHER_STYLE.bayerSize);
+
+export const DITHER_TONE_TOKENS = [
 	'--dither-0',
 	'--dither-1',
 	'--dither-2',
@@ -33,4 +57,22 @@ export const DITHER_RAMP_TOKENS = [
 	'--dither-5',
 ] as const;
 
-export const DITHER_LIGHT_TOKEN = '--accent-soft';
+export const TONE = {
+	ink: 0,
+	shadow: 1,
+	dim: 2,
+	mid: 3,
+	light: 4,
+	paper: 5,
+} as const satisfies Record<string, number>;
+
+export const DITHER_ACCENT_TOKEN = '--dither-accent';
+
+export const DITHER_PALETTE = [
+	...DITHER_TONE_TOKENS.map(
+		(token, index) => [`u_tone${index}`, token] as const
+	),
+	['u_accent', DITHER_ACCENT_TOKEN],
+] as const;
+
+export type DitherPaletteUniform = (typeof DITHER_PALETTE)[number][0];

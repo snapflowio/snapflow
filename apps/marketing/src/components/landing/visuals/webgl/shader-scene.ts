@@ -8,6 +8,10 @@
  */
 
 import {
+	DITHER_PALETTE,
+	type DitherPaletteUniform,
+} from '@/components/landing/visuals/dither-style';
+import {
 	type CanvasSize,
 	createFullscreenProgram,
 	type FullscreenProgram,
@@ -19,65 +23,52 @@ import { observeVisibility } from './observe-visibility';
 const MILLISECONDS_PER_SECOND = 1000;
 const SCENE_UNIFORMS = ['u_resolution', 'u_time'] as const;
 
-type SceneUniform = (typeof SCENE_UNIFORMS)[number];
+function setupNothing() {
+	return () => undefined;
+}
 
-export type PaletteEntry<PaletteName extends string> = readonly [
-	uniform: PaletteName,
-	customProperty: string,
-];
+type SceneUniform = (typeof SCENE_UNIFORMS)[number] | DitherPaletteUniform;
 
-export type ShaderSceneOptions<
-	Name extends string,
-	PaletteName extends string,
-> = {
+export type SceneProgram<Name extends string> = FullscreenProgram<
+	Name | SceneUniform
+>;
+
+export type ShaderSceneOptions<Name extends string> = {
 	canvas: HTMLCanvasElement;
 	fragmentShader: string;
 	uniformNames?: readonly Name[];
-	palette: readonly PaletteEntry<PaletteName>[];
-	cellSize: number;
 	stillFrameSeconds: number | null;
-	onResize?: (
-		size: CanvasSize,
-		program: FullscreenProgram<Name | PaletteName | SceneUniform>
-	) => void;
-	onFrame?: (
-		seconds: number,
-		program: FullscreenProgram<Name | PaletteName | SceneUniform>
-	) => void;
+	setup?: (gl: WebGLRenderingContext) => (() => void) | null;
+	onResize?: (size: CanvasSize, program: SceneProgram<Name>) => void;
+	onFrame?: (seconds: number, program: SceneProgram<Name>) => void;
 	onFirstFrame?: () => void;
 };
 
-export function startShaderScene<
-	Name extends string,
-	PaletteName extends string,
->({
+export function startShaderScene<Name extends string>({
 	canvas,
 	fragmentShader,
 	uniformNames = [],
-	palette,
-	cellSize,
 	stillFrameSeconds,
+	setup = setupNothing,
 	onResize,
 	onFrame,
 	onFirstFrame,
-}: ShaderSceneOptions<Name, PaletteName>) {
-	const colors = palette.map(
+}: ShaderSceneOptions<Name>) {
+	const colors = DITHER_PALETTE.map(
 		([uniform, customProperty]) =>
 			[uniform, readCssColor(customProperty)] as const
 	);
 	const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
 	const program = gl
-		? createFullscreenProgram<Name | PaletteName | SceneUniform>(
-				gl,
-				fragmentShader,
-				[
-					...SCENE_UNIFORMS,
-					...uniformNames,
-					...palette.map(([uniform]) => uniform),
-				]
-			)
+		? createFullscreenProgram<Name | SceneUniform>(gl, fragmentShader, [
+				...SCENE_UNIFORMS,
+				...uniformNames,
+				...DITHER_PALETTE.map(([uniform]) => uniform),
+			])
 		: null;
-	if (!(gl && program) || colors.some(([, rgb]) => rgb === null)) {
+	const teardown = gl && program ? setup(gl) : null;
+	if (!(gl && program && teardown) || colors.some(([, rgb]) => rgb === null)) {
+		teardown?.();
 		program?.dispose();
 		return null;
 	}
@@ -96,7 +87,7 @@ export function startShaderScene<
 		onFirstFrame?.();
 	};
 
-	const canvasSize = observeCanvasSize(canvas, cellSize, (size) => {
+	const canvasSize = observeCanvasSize(canvas, (size) => {
 		gl.viewport(0, 0, size.width, size.height);
 		program.uniform2f('u_resolution', size.width, size.height);
 		onResize?.(size, program);
@@ -125,6 +116,7 @@ export function startShaderScene<
 			cancelAnimationFrame(frame);
 			canvasSize.dispose();
 			visibility.dispose();
+			teardown();
 			program.dispose();
 		},
 	};

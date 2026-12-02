@@ -66,8 +66,6 @@ export const CAMERA = {
 	coinFraction: 0.76,
 } as const;
 
-export const MINIMUM_CELL_DEVICE_PIXELS = 1;
-
 export const LIGHTING = {
 	keyDirection: [-0.65, 0.8, 1],
 	fillDirection: [0.8, -0.3, 0.6],

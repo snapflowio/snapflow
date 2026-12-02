@@ -7,12 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
 import {
-	BAYER_CELL_OFFSET,
-	DITHER_STYLE,
-} from '@/components/landing/visuals/dither-style';
-import {
-	BAYER_GLSL,
+	DITHER_TONE_GLSL,
 	glslFloat as f,
 	HASH_GLSL,
 	SIMPLEX_NOISE_GLSL,
@@ -35,35 +32,10 @@ precision highp float;
 
 uniform vec2 u_resolution;
 uniform float u_time;
-uniform vec3 u_ink;
-uniform vec3 u_night;
-uniform vec3 u_nightBright;
-uniform vec3 u_brand;
-uniform vec3 u_brandBright;
-uniform vec3 u_paper;
-uniform vec3 u_aqua;
 
 ${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
-${BAYER_GLSL}
-
-vec3 rampColor(float level) {
-	if (level < 0.5) return u_ink;
-	if (level < 1.5) return u_night;
-	if (level < 2.5) return u_nightBright;
-	if (level < 3.5) return u_brand;
-	if (level < 4.5) return u_brandBright;
-	return u_paper;
-}
-
-vec3 dithered(float level, float threshold) {
-	float base = floor(level);
-	return threshold < fract(level) ? rampColor(base + 1.0) : rampColor(base);
-}
-
-bool covers(float coverage, float threshold) {
-	return threshold < coverage;
-}
+${DITHER_TONE_GLSL}
 
 float machineHeight(vec2 cell) {
 	if (cell.y < ${f(FIELD.firstRow)}) return 0.0;
@@ -87,11 +59,15 @@ vec3 pickedMachine(float cycle) {
 	return vec3(0.0);
 }
 
+vec3 litColor(float coverage, float threshold, vec3 base) {
+	return covers(coverage, threshold) ? ACCENT : base;
+}
+
 void main() {
 	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
 	float aspect = u_resolution.x / u_resolution.y;
-	float threshold = bayer4(pixel) + ${f(BAYER_CELL_OFFSET)};
+	float threshold = ditherThreshold(pixel);
 
 	vec3 origin = vec3(0.0, ${f(FIELD.cameraHeight)}, 0.0);
 	float span = max(aspect, ${f(FIELD.minSpan)});
@@ -103,8 +79,8 @@ void main() {
 	vec3 pick = pickedMachine(cycle);
 	vec2 picked = pick.xy;
 	float pickedHeight = pick.z;
-	float glow = step(0.0001, pickedHeight) * smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.85, 1.0, phase));
-	float sweepX = origin.x + (fract(u_time / ${f(PLACEMENT.sweepSeconds)}) * 2.0 - 1.0) * ${f(PLACEMENT.sweepRange)};
+	float glow = step(0.0001, pickedHeight) * smoothstep(0.0, ${f(PLACEMENT.fadeIn)}, phase) *
+		(1.0 - smoothstep(${f(PLACEMENT.fadeOut)}, 1.0, phase));
 
 	float groundT = ray.y < 0.0 ? -origin.y / ray.y : ${f(NO_HIT)};
 	float limit = min(groundT, ${f(FIELD.maxDistance)});
@@ -201,18 +177,15 @@ void main() {
 		}
 		color = dithered(mix(level, ${f(SHADING.far)}, fog), threshold);
 
-		float sweep = 1.0 - smoothstep(0.0, ${f(PLACEMENT.sweepWidth)}, abs(hitCell.x + 0.5 - sweepX));
-		if (edge > 0.0 && covers(sweep * (1.0 - fog), threshold)) color = u_brandBright;
-
-		if (ledSlot && hitT < ${f(LEDS.maxDistance)}) {
+		if (ledSlot && hitT < ${f(LEDS.maxDistance)} && !isPicked) {
 			float blink = hash(hitCell * 5.3 + unit + floor(u_time * ${f(LEDS.rate)} * (0.5 + hash(hitCell + unit))));
-			bool lit = isPicked ? covers(glow, threshold) : blink > ${f(LEDS.onChance)};
-			if (lit) color = u_aqua;
+			if (blink > ${f(LEDS.onChance)}) color = dithered(${f(LEDS.level)}, threshold);
 		}
 
 		if (isPicked) {
-			if (edge > 0.0 && covers(glow, threshold)) color = u_aqua;
-			if (top && covers(glow * 0.6, threshold)) color = u_paper;
+			if (ledSlot) color = litColor(glow, threshold, color);
+			if (edge > 0.0) color = litColor(glow, threshold, color);
+			if (top) color = litColor(glow * ${f(PLACEMENT.topGlow)}, threshold, color);
 		}
 	} else if (ray.y < 0.0) {
 		vec3 point = origin + ray * groundT;
@@ -220,12 +193,12 @@ void main() {
 		vec2 aisle = abs(fract(point.xz) - 0.5);
 		float line = smoothstep(0.5 - ${f(GROUND.gridWidth)}, 0.5, max(aisle.x, aisle.y));
 		vec2 toPicked = point.xz - (picked + 0.5);
-		float pool = exp(-dot(toPicked, toPicked) * 2.0) * glow * ${f(PLACEMENT.poolStrength)};
-		color = covers(line * ${f(GROUND.gridLevel)} * (1.0 - fog), threshold) ? u_night : u_ink;
-		if (covers(pool, threshold)) color = u_nightBright;
+		float pool = exp(-dot(toPicked, toPicked) * ${f(PLACEMENT.poolFalloff)}) * glow * ${f(PLACEMENT.poolStrength)};
+		color = covers(line * ${f(GROUND.gridLevel)} * (1.0 - fog), threshold) ? TONE_SHADOW : TONE_INK;
+		if (covers(pool, threshold)) color = TONE_DIM;
 	} else {
 		float haze = exp(-(uv.y - ${f(FIELD.horizon)}) * ${f(GROUND.hazeFalloff)}) * ${f(GROUND.hazeStrength)};
-		color = covers(haze, threshold) ? u_night : u_ink;
+		color = covers(haze, threshold) ? TONE_SHADOW : TONE_INK;
 	}
 
 	vec2 toBeam = picked + 0.5 - origin.xz;
@@ -237,14 +210,14 @@ void main() {
 	if (along > 0.0 && beamT < hitT && beamY > pickedHeight) {
 		float beam = (1.0 - smoothstep(0.0, ${f(PLACEMENT.beamRadius)}, offAxis)) * glow *
 			(1.0 - smoothstep(pickedHeight, pickedHeight + ${f(PLACEMENT.beamHeight)}, beamY));
-		if (covers(beam, threshold)) color = beam > 0.6 ? u_paper : u_aqua;
+		color = litColor(beam, threshold, color);
 	}
 
 	vec2 fromCenter = (uv - vec2(0.5, ${f(VIGNETTE.centerY)})) / vec2(${f(VIGNETTE.radiusX)}, ${f(VIGNETTE.radiusY)});
 	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(VIGNETTE.noiseScale)}) * ${f(VIGNETTE.noiseAmount)};
 	float blend = 1.0 - smoothstep(${f(VIGNETTE.inner)}, 1.0, length(fromCenter) + ragged);
 	blend *= smoothstep(0.0, ${f(VIGNETTE.guard)}, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
-	if (!covers(blend, threshold)) color = u_ink;
+	if (!covers(blend, threshold)) color = TONE_INK;
 
 	gl_FragColor = vec4(color, 1.0);
 }

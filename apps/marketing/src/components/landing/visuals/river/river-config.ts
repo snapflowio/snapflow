@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DITHER_RAMP_TOKENS } from '../dither-style';
-import type { PaletteEntry } from '../webgl/shader-scene';
-
 export const SCENE = {
 	cameraHeight: 1,
 	minimumAspect: 1.1,
@@ -100,27 +97,6 @@ export const CLEAR_ZONE = {
 	noiseScale: 2.4,
 	noiseAmount: 0.1,
 } as const;
-
-const PAGE_TOKEN = '--bg';
-
-const [
-	BANK_TOKEN,
-	DEEP_TOKEN,
-	MID_TOKEN,
-	CURRENT_TOKEN,
-	RIPPLE_TOKEN,
-	GLINT_TOKEN,
-] = DITHER_RAMP_TOKENS;
-
-export const RIVER_PALETTE = [
-	['u_bank', BANK_TOKEN],
-	['u_deep', DEEP_TOKEN],
-	['u_mid', MID_TOKEN],
-	['u_current', CURRENT_TOKEN],
-	['u_ripple', RIPPLE_TOKEN],
-	['u_glint', GLINT_TOKEN],
-	['u_page', PAGE_TOKEN],
-] as const satisfies readonly PaletteEntry<string>[];
 
 export const CLIFF_BASE_BELOW_HORIZON = SCENE.cameraHeight / SCENE.cliffDepth;
 

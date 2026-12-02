@@ -7,58 +7,53 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	DITHER_LIGHT_TOKEN,
-	DITHER_RAMP_TOKENS,
-} from '@/components/landing/visuals/dither-style';
-
 export const FIELD = {
-	horizon: 1,
-	focalLength: 1.15,
+	horizon: 1.02,
+	focalLength: 1.05,
 	minSpan: 1.4,
-	cameraHeight: 2.6,
-	maxSteps: 48,
-	maxDistance: 30,
-	firstRow: 2,
+	cameraHeight: 3.4,
+	maxSteps: 40,
+	maxDistance: 24,
+	firstRow: 3,
 	aisleEvery: 3,
-	emptyChance: 0.2,
+	emptyChance: 0.42,
 	halfWidth: 0.3,
 	halfDepth: 0.36,
 	towerChance: 0.97,
-	fogNear: 4,
-	fogFar: 26,
+	fogNear: 5,
+	fogFar: 21,
 } as const;
 
 export const RACK = {
 	unitPitch: 0.15,
-	minUnits: 4,
+	minUnits: 3,
 	maxUnits: 5,
 	towerUnits: 3,
 	unitSeam: 0.12,
-	unitSeamDim: 0.6,
+	unitSeamDim: 0.35,
 	ventLeft: -0.72,
 	ventRight: 0.2,
 	ventBottom: 0.4,
 	ventTop: 0.62,
 	ventCount: 5,
 	ventDuty: 0.45,
-	ventDim: 0.7,
-	bevelEdge: 0.88,
-	bevelTop: 0.035,
+	ventDim: 0.4,
+	bevelEdge: 0.9,
+	bevelTop: 0.03,
 	panelColumns: 2,
 	panelRows: 3,
 	panelSeam: 0.07,
-	panelDim: 0.5,
-	panelSeamLift: 0.5,
+	panelDim: 0.3,
+	panelSeamLift: 0.3,
 	detailNear: 7,
-	detailFar: 14,
+	detailFar: 13,
 } as const;
 
 export const SHADING = {
-	top: 2.7,
-	front: 1.8,
-	side: 1.2,
-	heightGain: 0.4,
+	top: 3.3,
+	front: 2.05,
+	side: 1.35,
+	heightGain: 0.3,
 	far: 0,
 	outline: 0.05,
 	outlineEdge: 0.86,
@@ -69,57 +64,45 @@ export const LEDS = {
 	right: 0.66,
 	bottom: 0.38,
 	top: 0.64,
-	offDim: 0.9,
-	rate: 0.6,
-	onChance: 0.8,
-	maxDistance: 13,
+	offDim: 0.6,
+	rate: 0.2,
+	onChance: 0.9,
+	maxDistance: 11,
+	level: 3.4,
 } as const;
 
 export const PLACEMENT = {
-	sweepSeconds: 7,
-	sweepRange: 7,
-	sweepWidth: 0.6,
-	pickSeconds: 6,
+	pickSeconds: 9,
 	pickSpanX: 2,
 	pickNearRow: 5,
-	pickRows: 4,
+	pickRows: 3,
 	pickAttempts: 8,
-	beamRadius: 0.06,
-	beamHeight: 1.4,
-	poolStrength: 0.7,
-	stillFramePicks: 4.5,
+	fadeIn: 0.18,
+	fadeOut: 0.82,
+	beamRadius: 0.05,
+	beamHeight: 1.6,
+	poolStrength: 0.55,
+	poolFalloff: 2,
+	topGlow: 0.3,
+	stillFramePicks: 3.5,
 } as const;
 
 export const GROUND = {
-	gridWidth: 0.04,
-	gridLevel: 0.35,
-	hazeFalloff: 14,
-	hazeStrength: 0.15,
+	gridWidth: 0.03,
+	gridLevel: 0.22,
+	hazeFalloff: 16,
+	hazeStrength: 0.1,
 } as const;
 
 export const VIGNETTE = {
 	centerY: 0.5,
-	radiusX: 0.62,
-	radiusY: 0.7,
-	inner: 0.45,
+	radiusX: 0.56,
+	radiusY: 0.66,
+	inner: 0.32,
 	noiseScale: 2.2,
-	noiseAmount: 0.12,
+	noiseAmount: 0.1,
 	guard: 0.04,
 } as const;
-
-const PAGE_BACKGROUND_TOKEN = '--bg';
-
-const [, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] = DITHER_RAMP_TOKENS;
-
-export const MACHINE_FIELD_PALETTE = [
-	['u_ink', PAGE_BACKGROUND_TOKEN],
-	['u_night', NIGHT],
-	['u_nightBright', NIGHT_BRIGHT],
-	['u_brand', BRAND],
-	['u_brandBright', BRAND_BRIGHT],
-	['u_paper', PAPER],
-	['u_aqua', DITHER_LIGHT_TOKEN],
-] as const;
 
 export const STILL_FRAME_SECONDS =
 	PLACEMENT.pickSeconds * PLACEMENT.stillFramePicks;

@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ditherCell } from './dither-cell';
 import { FULLSCREEN_VERTEX_SHADER } from './glsl-chunks';
 
 const FULLSCREEN_QUAD = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
@@ -101,27 +102,31 @@ export function createFullscreenProgram<Name extends string>(
 
 export function observeCanvasSize(
 	canvas: HTMLCanvasElement,
-	cellSize: number,
-	onResize?: (size: CanvasSize) => void
+	onResize?: (size: CanvasSize) => void,
+	cellMultiple = 1
 ) {
+	const container = canvas.parentElement ?? canvas;
 	let size: CanvasSize | null = null;
 	const measure = () => {
-		const bounds = canvas.getBoundingClientRect();
+		const bounds = container.getBoundingClientRect();
 		if (bounds.width <= 0 || bounds.height <= 0) {
 			size = null;
 			return;
 		}
-		const width = Math.ceil(bounds.width / cellSize);
-		const height = Math.ceil(bounds.height / cellSize);
+		const cell = ditherCell(bounds.width, bounds.height, cellMultiple);
+		const width = Math.ceil(bounds.width / cell.cssPixels);
+		const height = Math.ceil(bounds.height / cell.cssPixels);
 		if (canvas.width !== width || canvas.height !== height) {
 			canvas.width = width;
 			canvas.height = height;
 		}
+		canvas.style.width = `${width * cell.cssPixels}px`;
+		canvas.style.height = `${height * cell.cssPixels}px`;
 		size = { width, height };
 		onResize?.(size);
 	};
 	const observer = new ResizeObserver(measure);
-	observer.observe(canvas);
+	observer.observe(container);
 	measure();
 	return {
 		current: () => size,

@@ -7,9 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BAYER_CELL_OFFSET } from '@/components/landing/visuals/dither-style';
 import {
-	BAYER_GLSL,
+	DITHER_TONE_GLSL,
 	glslFloat as f,
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
@@ -20,20 +19,9 @@ precision highp float;
 
 uniform vec2 u_resolution;
 uniform float u_time;
-uniform vec3 u_ink;
-uniform vec3 u_deep;
-uniform vec3 u_night;
-uniform vec3 u_nightBright;
 
 ${SIMPLEX_NOISE_GLSL}
-${BAYER_GLSL}
-
-vec3 rampColor(float level) {
-	if (level < 0.5) return u_ink;
-	if (level < 1.5) return u_deep;
-	if (level < 2.5) return u_night;
-	return u_nightBright;
-}
+${DITHER_TONE_GLSL}
 
 void main() {
 	vec2 uv = gl_FragCoord.xy / u_resolution;
@@ -45,8 +33,6 @@ void main() {
 	float field = mix(broad, detail, ${f(FIELD.detailWeight)}) * 0.5 + 0.5;
 	float fade = 1.0 - (1.0 - smoothstep(0.0, ${f(FIELD.floorFade)}, uv.y)) * ${f(FIELD.floorStrength)};
 	float level = clamp((field * ${f(FIELD.gain)} + ${f(FIELD.lift)}) * fade, 0.0, 1.0) * ${f(FIELD.levels)};
-	float threshold = bayer4(gl_FragCoord.xy) + ${f(BAYER_CELL_OFFSET)};
-	float band = floor(level) + (fract(level) > threshold ? 1.0 : 0.0);
-	gl_FragColor = vec4(rampColor(band), 1.0);
+	gl_FragColor = vec4(dithered(level, ditherThreshold(gl_FragCoord.xy)), 1.0);
 }
 `;
