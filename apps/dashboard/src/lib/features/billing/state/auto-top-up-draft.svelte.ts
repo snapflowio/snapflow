@@ -7,8 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AutoTopUp, UpdateAutoTopUp } from '@snapflow/api-client';
+import type { AutoTopUp, AutoTopUpTerms } from '@snapflow/api-client';
 import { MIN_AUTO_TOP_UP_INTERVAL } from '@snapflow/contracts';
+import type { AutoTopUpSetup } from '@snapflow/sdk';
 import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
@@ -44,6 +45,10 @@ function validTimes(value: string): number | null {
 		: null;
 }
 
+export function autoTopUpStartingTerms(current: AutoTopUp): AutoTopUpTerms {
+	return current.terms ?? current.previousTerms ?? current.defaultTerms;
+}
+
 export class AutoTopUpDraft {
 	readonly #current: () => AutoTopUp;
 	readonly #minimumOf: () => bigint | null;
@@ -52,6 +57,11 @@ export class AutoTopUpDraft {
 	timesPerDay = $state('');
 	allowance = $state('');
 
+	readonly minInterval = $derived.by(() => {
+		const times = validTimes(this.timesPerDay);
+		return times === null ? null : Math.floor(SECONDS_PER_DAY / times);
+	});
+
 	readonly error = $derived.by(() => {
 		const amount = usdcInputUnits(this.amount);
 		if (amount === null) return INVALID_AMOUNT;
@@ -59,8 +69,9 @@ export class AutoTopUpDraft {
 		if (minimum !== null && amount < minimum) {
 			return belowMinimumMessage(minimum);
 		}
-		const { maxRelayFee } = this.#current();
-		if (amount <= BigInt(maxRelayFee)) return notAboveFeeMessage(maxRelayFee);
+		if (amount <= BigInt(this.maxRelayFee)) {
+			return notAboveFeeMessage(this.maxRelayFee);
+		}
 		if (usdcInputUnits(this.threshold) === null) return INVALID_THRESHOLD;
 		if (validTimes(this.timesPerDay) === null) return INVALID_TIMES;
 		const allowance = usdcInputUnits(this.allowance);
@@ -75,41 +86,41 @@ export class AutoTopUpDraft {
 	}
 
 	get maxRelayFee(): string {
-		return this.#current().maxRelayFee;
+		return autoTopUpStartingTerms(this.#current()).maxRelayFee;
 	}
 
 	reset = (): void => {
-		const current = this.#current();
-		this.amount = formatMicroUsdAmount(current.amount);
-		this.threshold = formatMicroUsdAmount(current.threshold);
-		this.timesPerDay = String(current.timesPerDay);
+		const terms = autoTopUpStartingTerms(this.#current());
+		this.amount = formatMicroUsdAmount(terms.amount);
+		this.threshold = formatMicroUsdAmount(terms.threshold);
+		this.timesPerDay = String(terms.timesPerDay);
 		this.allowance = formatMicroUsdAmount(
-			(BigInt(current.amount) * BigInt(current.timesPerDay)).toString()
+			(BigInt(terms.amount) * BigInt(terms.timesPerDay)).toString()
 		);
 	};
 
-	settings(): UpdateAutoTopUp | null {
+	setup(): AutoTopUpSetup | null {
 		const amount = usdcInputUnits(this.amount);
 		const threshold = usdcInputUnits(this.threshold);
 		const timesPerDay = validTimes(this.timesPerDay);
+		const allowance = usdcInputUnits(this.allowance);
 		if (
 			this.error !== null ||
 			amount === null ||
 			threshold === null ||
-			timesPerDay === null
+			timesPerDay === null ||
+			allowance === null
 		) {
 			return null;
 		}
 		return {
-			enabled: true,
-			amount: amount.toString(),
-			threshold: threshold.toString(),
-			maxRelayFee: this.maxRelayFee,
-			timesPerDay,
+			limits: {
+				amount,
+				threshold,
+				maxRelayFee: BigInt(this.maxRelayFee),
+				timesPerDay,
+			},
+			allowance,
 		};
-	}
-
-	allowanceUnits(): bigint | null {
-		return this.error === null ? usdcInputUnits(this.allowance) : null;
 	}
 }
