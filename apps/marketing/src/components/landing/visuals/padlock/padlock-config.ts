@@ -45,15 +45,15 @@ export const KEYHOLE = {
 
 export const PADLOCK = {
 	offsetY: -0.38,
-	heightUnits: 3.8,
+	heightUnits: 4.7,
 } as const;
 
 export const MOTION = {
 	startAngle: 0.45,
-	spinRate: 0.5,
+	spinRate: 0.22,
 	tilt: -0.08,
 	roll: -0.035,
-	wobbleRate: 0.3,
+	wobbleRate: 0.18,
 	wobbleAngle: 0.045,
 	maxFrameSeconds: 0.1,
 } as const;
@@ -68,6 +68,6 @@ export const CAMERA = {
 } as const;
 
 export const FINISHES = {
-	body: { densityOffset: 0.04, glint: false, sparkle: false },
-	shackle: { densityOffset: 0.2, glint: false, sparkle: false },
+	body: { densityOffset: 0.08, glint: false, sparkle: false },
+	shackle: { densityOffset: 0.14, glint: false, sparkle: false },
 } as const;

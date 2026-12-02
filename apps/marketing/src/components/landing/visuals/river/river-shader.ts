@@ -130,7 +130,7 @@ vec3 cliff(float worldX, float height, float threshold) {
 		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = TONE_MID;
 		float lip = smoothstep(ridge - ${f(WATERFALL.lipBand)}, ridge, height);
 		float spray = smoothstep(0.7, 0.95, sheet) + lip;
-		if (covers(spray, threshold)) color = TONE_PAPER;
+		if (covers(spray, threshold)) color = TONE_LIGHT;
 	} else {
 		float strata = lineMask(
 			height + fbm(vec2(worldX * 0.35, height * 0.4)) * 0.25,
@@ -147,8 +147,8 @@ vec3 cliff(float worldX, float height, float threshold) {
 		if (covers(rim * ${f(TERRAIN.rimStrength)}, threshold)) color = TONE_DIM;
 	}
 	float plunge = 1.0 - smoothstep(0.0, ${f(WATERFALL.plungeHeight)}, height);
-	if (abs(across) < raggedEdge && covers(plunge, threshold)) color = TONE_PAPER;
-	if (covers(mist(worldX, height, 0.0), threshold)) color = TONE_PAPER;
+	if (abs(across) < raggedEdge && covers(plunge, threshold)) color = TONE_LIGHT;
+	if (covers(mist(worldX, height, 0.0), threshold)) color = TONE_DIM;
 	return color;
 }
 
@@ -166,7 +166,7 @@ vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
 		float shore = 1.0 - smoothstep(1.0, 2.5, edge);
 		float lines = contour * mix(${f(TERRAIN.contourStrength)}, 1.0, shore * 0.5) * mix(0.35, 1.0, nearness);
 		vec3 bank = covers(lines, threshold) ? TONE_SHADOW : TONE_INK;
-		return covers(spray, threshold) ? TONE_PAPER : bank;
+		return covers(spray, threshold) ? TONE_DIM : bank;
 	}
 
 	float flow = depth + u_time * ${f(RIVER.flowSpeed)};
@@ -182,14 +182,14 @@ vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
 	float churn = snoise(vec2(worldX * 3.0, flow * 2.0)) * 0.5 + 0.5;
 	float pool = smoothstep(${f(SCENE.cliffDepth - WATERFALL.poolReach)}, ${f(SCENE.cliffDepth)}, depth) * churn;
 	float shoreFoam = smoothstep(0.9, 1.0, edge) * smoothstep(0.45, 1.0, churn) * nearness;
-	if (covers(max(pool, shoreFoam), threshold)) color = TONE_PAPER;
+	if (covers(max(pool, shoreFoam), threshold)) color = TONE_DIM;
 
-	if (covers(rippleCoverage(worldX, depth), threshold)) color = TONE_LIGHT;
+	if (covers(rippleCoverage(worldX, depth), threshold)) color = ACCENT;
 
 	float sparkle = hash(pixel + floor(u_time * ${f(GLINT.rate)}));
-	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_PAPER;
+	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_LIGHT;
 
-	return covers(spray, threshold) ? TONE_PAPER : color;
+	return covers(spray, threshold) ? TONE_DIM : color;
 }
 
 void main() {

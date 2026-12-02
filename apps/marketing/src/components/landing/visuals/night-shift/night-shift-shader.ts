@@ -462,7 +462,7 @@ void main() {
 				bool lit = threshold < rowShare(ledRow) * u_power;
 				bool busy = hash(vec2(ledRow, floor(u_time * ${f(SHADING.busyRate)}))) > ${f(SHADING.busyChance)};
 				bool status = ledRow == ${f(MACHINE.statusRow)};
-				vec3 ledColor = (status || (busy && threshold < u_work)) ? ACCENT : TONE_PAPER;
+				vec3 ledColor = status ? ACCENT : (busy && threshold < u_work ? TONE_PAPER : TONE_LIGHT);
 				color = lit ? ledColor : TONE_INK;
 			}
 		}
@@ -501,7 +501,7 @@ void main() {
 		bool hidden = surface && (depth > hit.x + ${f(SPARKS.depthBias)} || spark.z < 0.0);
 		bool covered = max(offset.x, offset.y) < ${f(SPARKS.halfCells)} * cell;
 		if (covered && !hidden && threshold < u_work * (1.0 - along * ${f(SPARKS.fade)})) {
-			color = along >= ${f(SPARKS.colorSwitch)} ? ACCENT : TONE_PAPER;
+			color = along >= ${f(SPARKS.colorSwitch)} ? TONE_LIGHT : TONE_PAPER;
 		}
 	}
 

@@ -11,13 +11,13 @@ export const FIELD = {
 	scale: 1.6,
 	detailScale: 3.4,
 	detailWeight: 0.35,
-	drift: 0.035,
+	drift: 0.02,
 	crossDrift: 0.6,
 	gain: 0.78,
 	lift: 0.2,
 	floorFade: 0.55,
 	floorStrength: 0.45,
-	levels: 2,
+	levels: 1.1,
 } as const;
 
 export const STILL_FRAME_SECONDS = 4;
