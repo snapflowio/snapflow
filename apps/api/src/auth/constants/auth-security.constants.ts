@@ -51,6 +51,8 @@ export const IMPERSONATION_FORBIDDEN_PERMISSIONS: OrganizationPermissions = {
 	billing: ['manage'],
 	payouts: ['manage'],
 	webhooks: ['write', 'delete'],
+	secrets: ['write', 'delete'],
+	registries: ['write', 'delete'],
 };
 
 export const AUTH_COOKIE_PREFIX = {

@@ -36,6 +36,16 @@ const EARLY_FAILURE_ACTOR = 'system:early-session-failure';
 type FailedPeriod = SessionPeriod &
 	Pick<SandboxUsagePeriod, 'machineId' | 'customerOrganizationId'>;
 
+export type MachineContact = Pick<
+	Machine,
+	'lastHealthyAt' | 'sessionExpiresAt'
+>;
+
+export const MACHINE_CONTACT_FIELDS = [
+	'lastHealthyAt',
+	'sessionExpiresAt',
+] as const satisfies readonly (keyof MachineContact)[];
+
 @Injectable()
 export class EarlySessionFailureService {
 	private readonly logger = new Logger(EarlySessionFailureService.name);
@@ -50,17 +60,21 @@ export class EarlySessionFailureService {
 	async covers(
 		manager: EntityManager,
 		period: FailedPeriod,
-		lastHealthyAt: Date | null,
+		{ lastHealthyAt, sessionExpiresAt }: MachineContact,
 		windowEndAt: Date
 	): Promise<boolean> {
 		if (await earlyFailureCovers(manager, period)) return true;
 		if (lastHealthyAt === null) return false;
 		this.contactSince ??= await databaseNow(manager);
 		const contactSince = this.contactSince;
-		const silentFrom =
+		const heardFrom =
 			lastHealthyAt < contactSince && contactSince <= windowEndAt
 				? contactSince
 				: lastHealthyAt;
+		const silentFrom =
+			sessionExpiresAt !== null && sessionExpiresAt > heardFrom
+				? sessionExpiresAt
+				: heardFrom;
 		if (
 			silentFrom.getTime() + MACHINE_HEALTH_STALE_THRESHOLD_MS >=
 			windowEndAt.getTime()
@@ -110,13 +124,13 @@ export class EarlySessionFailureService {
 			const machine = await transaction.findOne(
 				Machine,
 				{ id: period.machineId },
-				{ fields: ['lastHealthyAt'] }
+				{ fields: MACHINE_CONTACT_FIELDS }
 			);
 			if (!machine) return;
 			await this.covers(
 				transaction,
 				period,
-				machine.lastHealthyAt,
+				machine,
 				await databaseNow(transaction)
 			);
 		});

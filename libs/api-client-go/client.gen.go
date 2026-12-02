@@ -15410,6 +15410,9 @@ func ParseSettleMachineChannelsResult(rsp *http.Response) (*SettleMachineChannel
 	case rsp.StatusCode == 422:
 		break // No content-type
 
+	case rsp.StatusCode == 429:
+		break // No content-type
+
 	case rsp.StatusCode == 503:
 		break // No content-type
 

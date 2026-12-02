@@ -21,9 +21,14 @@ const (
 	settleOperation         = "settle machine channels"
 	registerPayoutOperation = "register the machine's payout address"
 	claimLimitReachedCode   = "claim_limit_reached"
+	claimOnlyLimitedCode    = "claim_only_settlement_limited"
+	claimsUnpaidCode        = "host_settlement_claims_unpaid"
 )
 
-var errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
+var (
+	errClaimLimitReached = errors.New("the escrow's hourly claim limit for this host is used up")
+	errClaimsUnpaid      = errors.New("the escrow would pay nothing for these claims")
+)
 
 func settleChannels(
 	ctx context.Context,
@@ -35,8 +40,11 @@ func settleChannels(
 	if err == nil {
 		return settlement, nil
 	}
-	if apierror.HasCode(err, claimLimitReachedCode) {
+	if apierror.HasCode(err, claimLimitReachedCode) || apierror.HasCode(err, claimOnlyLimitedCode) {
 		return nil, fmt.Errorf("%w: %w", errClaimLimitReached, err)
+	}
+	if apierror.HasCode(err, claimsUnpaidCode) {
+		return nil, fmt.Errorf("%w: %w", errClaimsUnpaid, err)
 	}
 	return nil, control.CheckRemoved(err)
 }

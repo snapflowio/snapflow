@@ -78,7 +78,7 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         _verifyHostWithdrawal(withdrawal, hostSignature);
         totalPaid = _claimBatch(items);
         // slither-disable-next-line reentrancy-benign
-        _withdrawHost(withdrawal.host, withdrawal.relayFee);
+        _withdrawHost(withdrawal.host, withdrawal.relayFee, false);
     }
 
     function claimedOf(bytes32 channelId) external view returns (uint128) {

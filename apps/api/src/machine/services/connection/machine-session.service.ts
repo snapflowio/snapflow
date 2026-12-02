@@ -43,6 +43,7 @@ import {
 } from '../../utils/machine-error.util';
 import { lockMachineForUpdate } from '../../utils/machine-lock.util';
 import { machineRemoved } from '../../utils/machine-removed.util';
+import { MachineEdgeFenceService } from './machine-edge-fence.service';
 import { MachineLocationService } from './machine-location.service';
 import { MachineProofService } from './machine-proof.service';
 
@@ -52,7 +53,8 @@ export class MachineSessionService {
 		private readonly entityManager: EntityManager,
 		private readonly machineProofService: MachineProofService,
 		private readonly machineLocation: MachineLocationService,
-		private readonly wakes: ControlWakeService
+		private readonly wakes: ControlWakeService,
+		private readonly edgeFence: MachineEdgeFenceService
 	) {}
 
 	async create(
@@ -93,6 +95,7 @@ export class MachineSessionService {
 				session.createdAt = now;
 				session.updatedAt = now;
 				manager.persist(session);
+				await this.edgeFence.republish(manager, machineId, now);
 
 				return {
 					sessionId: session.id,
@@ -236,6 +239,7 @@ export class MachineSessionService {
 					machine.readinessReason = null;
 				}
 				this.advanceTunnelPlan(manager, machine, now);
+				await this.edgeFence.republish(manager, machine.id, now);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);

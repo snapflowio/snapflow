@@ -20,6 +20,7 @@ import { SanctionsListSyncJob } from './jobs/sanctions-list-sync.job';
 import { SettlementOperatorJob } from './jobs/settlement-operator.job';
 import { VoucherIssuerJob } from './jobs/voucher-issuer.job';
 import { AutoTopUpKeeperService } from './services/auto-top-up/auto-top-up-keeper.service';
+import { ClaimLimitMetricsService } from './services/escrow/claim-limit-metrics.service';
 import { EscrowCircuitBreakerService } from './services/escrow/escrow-circuit-breaker.service';
 import { EscrowIndexerService } from './services/escrow/escrow-indexer.service';
 import { EscrowReconciliationService } from './services/escrow/escrow-reconciliation.service';
@@ -56,6 +57,7 @@ import { WalletRelayerService } from './services/wallets/wallet-relayer.service'
 		EscrowReconciliationJob,
 		EscrowReconciliationService,
 		EscrowWriterService,
+		ClaimLimitMetricsService,
 		HostPayoutRegistrationRelayerService,
 		HostSettlementRelayerService,
 		OperatorTransactionService,

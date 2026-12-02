@@ -79,7 +79,12 @@ export class MachineSettlementController {
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
-			"No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight",
+			"No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, claims the escrow would pay nothing for, a stale nonce or a settlement still in flight",
+	})
+	@ApiResponse({
+		status: HttpStatus.TOO_MANY_REQUESTS,
+		description:
+			'The host key already handed the relayer a settlement without a relay fee in this claim hour',
 	})
 	@ApiResponse({
 		status: HttpStatus.UNPROCESSABLE_ENTITY,

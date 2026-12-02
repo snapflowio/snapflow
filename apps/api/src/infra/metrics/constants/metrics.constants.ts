@@ -30,6 +30,8 @@ export const METRIC_NAME = {
 		'snapflow.abuse_counter_notices.forward_overdue',
 	SETTLEMENT_CHAIN_IDENTITY_UNVERIFIED_AGE:
 		'snapflow.settlement.chain_identity_unverified_age',
+	SETTLEMENT_CLAIM_LIMIT_GLOBAL_USED_RATIO:
+		'snapflow.settlement.claim_limit_global_used_ratio',
 } as const;
 
 export const METRIC_ATTRIBUTE = {
@@ -53,6 +55,7 @@ export const METRIC_UNIT = {
 	RUNS: '{run}',
 	EMAILS: '{email}',
 	REPORTS: '{report}',
+	RATIO: '1',
 } as const;
 
 export const MILLISECONDS_PER_SECOND = 1_000;

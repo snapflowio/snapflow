@@ -46,6 +46,7 @@ abstract contract EscrowPayouts is EscrowCompliance, EscrowPause {
         _requireNotBlocked(host);
         _requireNotBlocked(payout);
         PayoutPin memory pin = _promotedPin(host);
+        _requireNotBlocked(pin.current);
         if (pin.current == address(0)) {
             _payouts[host].current = payout;
             emit PayoutAddressSet(host, payout);
@@ -69,12 +70,12 @@ abstract contract EscrowPayouts is EscrowCompliance, EscrowPause {
     }
 
     function withdrawHost(address host) external nonReentrant {
-        _withdrawHost(host, 0);
+        _withdrawHost(host, 0, true);
     }
 
     function withdrawHostWithSig(HostWithdrawal calldata withdrawal, bytes calldata signature) external nonReentrant {
         _verifyHostWithdrawal(withdrawal, signature);
-        _withdrawHost(withdrawal.host, withdrawal.relayFee);
+        _withdrawHost(withdrawal.host, withdrawal.relayFee, true);
     }
 
     function hostEarningsOf(address host)
@@ -116,7 +117,7 @@ abstract contract EscrowPayouts is EscrowCompliance, EscrowPause {
         }
     }
 
-    function _withdrawHost(address host, uint256 relayFee) internal {
+    function _withdrawHost(address host, uint256 relayFee, bool required) internal {
         address payout = _promotedPin(host).current;
         if (payout == address(0)) revert PayoutNotSet(host);
         _requireNotBlocked(host);
@@ -126,7 +127,10 @@ abstract contract EscrowPayouts is EscrowCompliance, EscrowPause {
         (uint256 amount,,) = _earningsOf(earnings, now_);
         earnings.available = 0;
         earnings.withdrawnUntil = now_;
-        if (amount == 0) revert NothingToWithdraw(host);
+        if (amount == 0) {
+            if (required) revert NothingToWithdraw(host);
+            return;
+        }
         if (relayFee > amount) revert RelayFeeTooHigh(relayFee, amount);
         emit HostWithdrawn(host, payout, amount - relayFee, relayFee);
         if (relayFee != 0) {

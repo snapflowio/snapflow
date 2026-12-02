@@ -41,7 +41,10 @@ const (
 	stableLocale           = "LC_ALL=C"
 	terminalPromptDisabled = "GIT_TERMINAL_PROMPT=0"
 	gitOutputLimit         = 64 << 10
+	killedChildFragment    = "died of signal 9"
 )
+
+var ErrOutOfMemory = errors.New("killed, most likely because the sandbox ran out of memory")
 
 type cliFailure struct {
 	fragment string
@@ -152,11 +155,12 @@ func commandFailure(ctx context.Context, operation, stderr string, waitErr error
 	if ctx.Err() != nil {
 		return fmt.Errorf("git %s stopped: %w", operation, ctx.Err())
 	}
-	var exitErr *exec.ExitError
-	if errors.As(waitErr, &exitErr) {
-		if status, ok := exitErr.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGKILL {
-			return fmt.Errorf("git %s was killed, most likely because the sandbox ran out of memory: %w", operation, waitErr)
+	if killed(waitErr, stderr) {
+		message := fmt.Sprintf("git %s was %s", operation, ErrOutOfMemory)
+		if stderr != "" {
+			message = fmt.Sprintf("%s: %s", message, stderr)
 		}
+		return &commandError{message: message, cause: ErrOutOfMemory}
 	}
 	if stderr == "" {
 		return fmt.Errorf("git %s failed: %w", operation, waitErr)
@@ -168,4 +172,14 @@ func commandFailure(ctx context.Context, operation, stderr string, waitErr error
 		}
 	}
 	return &commandError{message: message, cause: waitErr}
+}
+
+func killed(waitErr error, stderr string) bool {
+	var exitErr *exec.ExitError
+	if errors.As(waitErr, &exitErr) {
+		if status, ok := exitErr.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGKILL {
+			return true
+		}
+	}
+	return strings.Contains(stderr, killedChildFragment)
 }

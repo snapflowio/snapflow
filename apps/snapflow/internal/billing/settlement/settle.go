@@ -63,7 +63,7 @@ func (service *Service) settleDue(ctx context.Context, now time.Time) {
 	if err == nil {
 		return
 	}
-	if !errors.Is(err, errUneconomic) && !errors.Is(err, errClaimLimitReached) {
+	if !errors.Is(err, errUneconomic) && !claimsWaitForNextEpoch(err) {
 		service.settling.nextAt = now.Add(settleRetryInterval)
 	}
 	service.reportSettleFailure(ctx, plan, err)
@@ -78,7 +78,10 @@ func (service *Service) reportSettleFailure(ctx context.Context, plan settlePlan
 		service.log.DebugContext(ctx, "Carrying the earnings over to a later payout", "reason", plan.reason, "detail", err)
 	case errors.Is(err, errClaimLimitReached):
 		service.log.InfoContext(ctx, "The escrow's hourly claim limit is used up; settling again in the next hour",
-			"reason", plan.reason, "ready_at", service.settling.claimLimitReadyAt)
+			"reason", plan.reason, "ready_at", service.settling.claimLimitReadyAt, "detail", err)
+	case errors.Is(err, errClaimsUnpaid):
+		service.log.InfoContext(ctx, "The escrow would pay nothing for these claims now; claiming again in the next hour",
+			"reason", plan.reason, "ready_at", service.settling.claimLimitReadyAt, "detail", err)
 	case errors.Is(err, errPayoutNotPinned):
 		service.log.InfoContext(ctx, "Waiting for the pinned payout wallet to take effect on-chain before settling",
 			"reason", plan.reason, "detail", err)
@@ -147,7 +150,7 @@ func (service *Service) submitSettlement(
 		return fmt.Errorf("prepare the settlement: %w", err)
 	}
 	settlement, err := settleChannels(ctx, service.client, request)
-	if errors.Is(err, errClaimLimitReached) {
+	if claimsWaitForNextEpoch(err) {
 		service.settling.claimLimitReadyAt = nextClaimEpoch(service.chainNow())
 	}
 	if err != nil {
@@ -159,6 +162,10 @@ func (service *Service) submitSettlement(
 	service.log.InfoContext(ctx, "Handed a settlement to Snapflow's relayer", "settlement_id", settlement.Id,
 		"reason", plan.reason, "channels", len(request.ChannelIds), "relay_fee", request.RelayFee, "payout", settlement.PayoutAddress)
 	return nil
+}
+
+func claimsWaitForNextEpoch(err error) bool {
+	return errors.Is(err, errClaimLimitReached) || errors.Is(err, errClaimsUnpaid)
 }
 
 func inFlight(status apiclient.HostSettlementStatus) bool {

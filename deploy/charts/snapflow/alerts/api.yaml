@@ -58,6 +58,15 @@ groups:
         annotations:
           summary: "Settlement chain identity unconfirmed for over 10 minutes"
           description: "A pod has not confirmed SETTLEMENT_CHAIN_ID and the escrow bytecode for {{ $value | humanizeDuration }}. The escrow indexer, relayer, voucher issuer and reconciliation are stopped; check SETTLEMENT_RPC_URL and the settlement config."
+      - alert: SnapflowEscrowGlobalClaimLimitSaturated
+        expr: |
+          max(snapflow_settlement_claim_limit_global_used_ratio{namespace="snapflow"}) >= 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The escrow's global hourly claim limit is nearly used up"
+          description: "{{ $value | humanizePercentage }} of the global hourly claim limit is used this hour, so other hosts' claims wait for the next hour. If a few customers fill it every hour through hosts of their own, block those hosts with blockAccount from the compliance Safe within 48 hours, before their locked earnings unlock. If the volume is honest, raise the limit with setClaimLimits from the admin Safe."
       - alert: SnapflowScheduledJobFailing
         expr: |
           sum by (job_name) (increase(snapflow_scheduled_job_runs_total{namespace="snapflow", outcome="failure"}[30m])) > 0

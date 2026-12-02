@@ -15,9 +15,13 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/guest/internal/git"
 )
 
-const internalServerErrorCode = "INTERNAL_SERVER_ERROR"
+const (
+	internalServerErrorCode = "INTERNAL_SERVER_ERROR"
+	outOfMemoryErrorCode    = "SANDBOX_OUT_OF_MEMORY"
+)
 
 type errorClass struct {
 	causes []error
@@ -49,7 +53,15 @@ func errorClasses() []errorClass {
 			},
 			wrap: common_errors.NewConflictError,
 		},
+		{
+			causes: []error{git.ErrOutOfMemory},
+			wrap:   newOutOfMemoryError,
+		},
 	}
+}
+
+func newOutOfMemoryError(err error) error {
+	return common_errors.NewCustomError(http.StatusInsufficientStorage, err.Error(), outOfMemoryErrorCode)
 }
 
 func classifyGitError(err error) error {

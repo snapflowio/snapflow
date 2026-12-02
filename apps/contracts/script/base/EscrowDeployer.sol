@@ -15,8 +15,8 @@ import { ClaimLimits, DepositCaps, EscrowRoles, EscrowWindows, FeeTerms } from "
 import { DeterministicDeployer } from "./DeterministicDeployer.sol";
 
 abstract contract EscrowDeployer is DeterministicDeployer {
-    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v2";
-    bytes11 internal constant ROUTER_SALT_LABEL = "router.v2";
+    bytes11 internal constant ESCROW_SALT_LABEL = "escrow.v3";
+    bytes11 internal constant ROUTER_SALT_LABEL = "router.v3";
 
     string private constant REGISTRY_DIRECTORY = "deployments/";
     string private constant REGISTRY_EXTENSION = ".json";

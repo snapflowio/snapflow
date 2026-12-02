@@ -174,14 +174,20 @@ const deadlineSoon = $derived(
 							</span>
 						</KeyValueRow>
 					{/if}
-					<KeyValueRow
-						label={EARNINGS_STATUS.ready.label}
-						info={EARNINGS_STATUS.ready.description}
-					>
-						<Money
-							microUsd={machine.availableMicroUsd ?? machine.creditedMicroUsd}
+					{#if machine.availableMicroUsd === null}
+						<KeyValueRow
+							label={EARNINGS_STATUS.ready.label}
+							info={EARNINGS_STATUS.ready.description}
+							value={null}
 						/>
-					</KeyValueRow>
+					{:else}
+						<KeyValueRow
+							label={EARNINGS_STATUS.ready.label}
+							info={EARNINGS_STATUS.ready.description}
+						>
+							<Money microUsd={machine.availableMicroUsd} />
+						</KeyValueRow>
+					{/if}
 					<KeyValueRow label="Not paid out">
 						<Money microUsd={machine.pendingMicroUsd} />
 					</KeyValueRow>

@@ -50,6 +50,7 @@ func (m *Manager) RemoveEgressPolicy(_ context.Context, instanceID string) error
 func (m *Manager) ReconcileEgressPolicies(_ context.Context, bindings []PolicyBinding) error {
 	m.mu.Lock()
 	m.bindings = make(map[string]PolicyBinding, len(bindings))
+	m.unenforced = make(map[string]struct{}, len(bindings))
 	m.transits = make(map[netip.Addr]string, len(bindings))
 	for _, binding := range bindings {
 		m.bindLocked(binding)
@@ -71,6 +72,20 @@ func (m *Manager) applyBinding(instanceID string) error {
 	if !bound {
 		return nil
 	}
+	err := m.enforceBinding(binding)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if current, stillBound := m.bindings[instanceID]; stillBound && current.Namespace == binding.Namespace {
+		if err != nil {
+			m.unenforced[instanceID] = struct{}{}
+		} else {
+			delete(m.unenforced, instanceID)
+		}
+	}
+	return err
+}
+
+func (m *Manager) enforceBinding(binding PolicyBinding) error {
 	ns, err := netns.GetFromName(binding.Namespace)
 	if err != nil {
 		return fmt.Errorf("open network namespace %s: %w", binding.Namespace, err)

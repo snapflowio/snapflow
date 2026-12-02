@@ -48,6 +48,7 @@ type Manager struct {
 
 	mu            sync.Mutex
 	bindings      map[string]PolicyBinding
+	unenforced    map[string]struct{}
 	transits      map[netip.Addr]string
 	resolved      map[string]*resolvedState
 	denied        []netip.Prefix
@@ -69,6 +70,7 @@ func NewManager(config Config) *Manager {
 		slots:      newSlotRegistry(slotCapacity(transit)),
 		firewall:   firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
 		bindings:   make(map[string]PolicyBinding),
+		unenforced: make(map[string]struct{}),
 		transits:   make(map[netip.Addr]string),
 		resolved:   make(map[string]*resolvedState),
 		inspectors: make(map[string]*stratumInspector),
@@ -227,19 +229,19 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	}
 	firewallErr := m.ensureFirewall(ctx)
 	poolChanged := m.refreshPool(ctx)
-	if !deniedChanged && !poolChanged {
-		return firewallErr
-	}
+	reapplyAll := deniedChanged || poolChanged
 	m.mu.Lock()
-	bindings := make([]PolicyBinding, 0, len(m.bindings))
-	for _, binding := range m.bindings {
-		bindings = append(bindings, binding)
+	instanceIDs := make([]string, 0, len(m.bindings))
+	for instanceID := range m.bindings {
+		if _, failed := m.unenforced[instanceID]; reapplyAll || failed {
+			instanceIDs = append(instanceIDs, instanceID)
+		}
 	}
 	m.mu.Unlock()
 	failures := []error{firewallErr}
-	for _, binding := range bindings {
-		if err := m.applyBinding(binding.InstanceID); err != nil {
-			failures = append(failures, err)
+	for _, instanceID := range instanceIDs {
+		if err := m.applyBinding(instanceID); err != nil {
+			failures = append(failures, fmt.Errorf("instance %s: %w", instanceID, err))
 		}
 	}
 	return errors.Join(failures...)
@@ -458,6 +460,7 @@ func (m *Manager) unbindLocked(id string) {
 		return
 	}
 	delete(m.bindings, id)
+	delete(m.unenforced, id)
 	if transit, err := netip.ParseAddr(previous.TransitSandbox); err == nil && m.transits[transit] == id {
 		delete(m.transits, transit)
 	}

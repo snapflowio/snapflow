@@ -697,6 +697,8 @@ export const ApiErrorCode = {
     HostSettlementSimulationFailed: 'host_settlement_simulation_failed',
     HostPayoutBelowMinimum: 'host_payout_below_minimum',
     RelayFeeExceedsPayout: 'relay_fee_exceeds_payout',
+    HostSettlementClaimsUnpaid: 'host_settlement_claims_unpaid',
+    ClaimOnlySettlementLimited: 'claim_only_settlement_limited',
     PayoutNotPayoutWallet: 'payout_not_payout_wallet',
     PayoutAlreadyPinned: 'payout_already_pinned',
     EscrowPaused: 'escrow_paused',
@@ -12084,13 +12086,17 @@ export type SettleMachineChannelsErrors = {
      */
     403: unknown;
     /**
-     * No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, a stale nonce or a settlement still in flight
+     * No host key or payout wallet, a pinned payout other than the payout wallet or none yet, a channel with nothing to claim, the escrow's hourly claim limit used up, claims the escrow would pay nothing for, a stale nonce or a settlement still in flight
      */
     409: unknown;
     /**
      * The deadline is out of range, the signature does not recover to the host key, the escrow would refuse the call or the relay fee does not cover the gas
      */
     422: unknown;
+    /**
+     * The host key already handed the relayer a settlement without a relay fee in this claim hour
+     */
+    429: unknown;
     /**
      * The settlement chain is unreachable
      */

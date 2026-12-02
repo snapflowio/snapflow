@@ -22,11 +22,15 @@ import {
 	HOST_SETTLEMENT_GAS,
 } from '../../constants/host-settlement.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
+import type { EscrowClaimItem } from '../../types/escrow.types';
 import {
 	callRevertReason,
+	contractRevertReason,
 	isDefinitiveRevert,
 } from '../../utils/chain-error.util';
+import { hostShareBetween } from '../../utils/payouts/payout-due.util';
 import { claimBatchGasFloor } from '../../utils/settlements/claim-batch-gas.util';
+import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
 
 export interface ClaimRoom {
@@ -40,12 +44,17 @@ export type SettlementSimulation =
 	| { gas: bigint; requiredFee: bigint; failure: null }
 	| { gas: null; requiredFee: null; failure: string };
 
+export type ClaimBatchSimulation =
+	| { paid: bigint; hostShare: bigint; failure: null }
+	| { paid: null; hostShare: null; failure: string };
+
 @Injectable()
 export class HostSettlementChainService {
 	constructor(
 		@Inject(SETTLEMENT_PUBLIC_CLIENT) private readonly client: PublicClient,
 		private readonly config: TypedConfigService,
-		private readonly quotes: RelayFeeQuoteService
+		private readonly quotes: RelayFeeQuoteService,
+		private readonly escrowTerms: EscrowTermsService
 	) {}
 
 	withdrawalNonce(host: Address): Promise<bigint> {
@@ -94,6 +103,35 @@ export class HostSettlementChainService {
 			functionName: 'hostEarningsOf',
 			args: [host],
 		});
+	}
+
+	async simulateClaimBatch(
+		items: readonly EscrowClaimItem[]
+	): Promise<ClaimBatchSimulation> {
+		try {
+			const { result } = await this.client.simulateContract({
+				...this.contract,
+				account: this.config.get('settlement.relayerAddress'),
+				functionName: 'claimBatch',
+				args: [items],
+			});
+			return {
+				paid: result,
+				hostShare: hostShareBetween(
+					0n,
+					result,
+					this.escrowTerms.platformMarkupBps
+				),
+				failure: null,
+			};
+		} catch (error) {
+			if (!isDefinitiveRevert(error)) throw error;
+			return {
+				paid: null,
+				hostShare: null,
+				failure: contractRevertReason(error),
+			};
+		}
 	}
 
 	private get contract() {

@@ -59,7 +59,7 @@ export function openEarlyFailures(
 		 WHERE period."endAt" IS NULL
 		   AND period."runningSince" IS NOT NULL
 		   AND machine."lastHealthyAt" IS NOT NULL
-		   AND machine."lastHealthyAt" < now() - make_interval(secs => ? / 1000.0)
+		   AND GREATEST(machine."lastHealthyAt", machine."sessionExpiresAt") < now() - make_interval(secs => ? / 1000.0)
 		   AND machine."lastHealthyAt" < period."runningSince" + make_interval(secs => ? / 1000.0)
 		   AND NOT EXISTS (
 			SELECT 1 FROM early_session_failure failure

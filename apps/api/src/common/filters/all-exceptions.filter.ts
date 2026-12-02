@@ -29,6 +29,7 @@ import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailab
 import { COMMON_ERROR_MESSAGES } from '../constants/api-error-code.constants';
 import { RETRY_AFTER_HEADER } from '../constants/header.constants';
 import { CommonErrorCode } from '../enums/common-error-code.enum';
+import { RetryAfterHttpException } from '../exceptions/retry-after-http.exception';
 import { errorMessage } from '../utils/error/error.util';
 import {
 	apiErrorBody,
@@ -77,7 +78,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		let statusCode: number;
 		let normalized: NormalizedErrorResponse;
 
-		if (exception instanceof FailedAuthenticationBlockedException) {
+		if (
+			exception instanceof FailedAuthenticationBlockedException ||
+			exception instanceof RetryAfterHttpException
+		) {
 			response.setHeader(RETRY_AFTER_HEADER, exception.retryAfterSeconds);
 		}
 		if (exception instanceof HttpException) {

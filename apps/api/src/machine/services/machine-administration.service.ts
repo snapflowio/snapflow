@@ -44,6 +44,7 @@ import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
+import { MachineEdgeFenceService } from './connection/machine-edge-fence.service';
 import { MachineService } from './machine.service';
 
 function assertValidMachineName(name: string): void {
@@ -72,7 +73,8 @@ function assertValidMachineName(name: string): void {
 export class MachineAdministrationService {
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly machines: MachineService
+		private readonly machines: MachineService,
+		private readonly edgeFence: MachineEdgeFenceService
 	) {}
 
 	async create(
@@ -146,6 +148,7 @@ export class MachineAdministrationService {
 				{ machineId: id, revokedAt: null },
 				{ revokedAt: now, updatedAt: now }
 			);
+			await this.edgeFence.republish(manager, id, now);
 		});
 	}
 

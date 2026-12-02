@@ -10,17 +10,21 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
+	HttpStatus,
 	Injectable,
 	Logger,
 	UnprocessableEntityException,
 } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
 import {
+	CLAIM_LIMIT_WINDOW,
 	effectivePayout,
 	escrowDomain,
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	recoverHostWithdrawalSigner,
 } from '@snapflow/contracts';
+import { Redis } from 'ioredis';
 import {
 	type Address,
 	bytesToHex,
@@ -29,14 +33,17 @@ import {
 	hexToBytes,
 	isAddressEqual,
 } from 'viem';
+import { RetryAfterHttpException } from '../../../common/exceptions/retry-after-http.exception';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
+import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { Machine } from '../../../machine/entities/machine.entity';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
+	CLAIM_ONLY_SETTLEMENTS,
 	HOST_WITHDRAWAL_SIGNATURE_SECONDS,
 	HostSettlementErrorCode,
 } from '../../constants/host-settlement.constants';
@@ -55,6 +62,7 @@ import {
 } from '../../queries/latest-vouchers.query';
 import { readyPayoutWallet } from '../../queries/payout-wallet.query';
 import { settlementClaims } from '../../queries/settlement-claims.query';
+import type { EscrowClaimItem } from '../../types/escrow.types';
 import type { HostSettlementItem } from '../../types/host-settlement.types';
 import { withSettlementChain } from '../../utils/chain-error.util';
 import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
@@ -62,7 +70,6 @@ import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { hostEarningsState } from '../../utils/payouts/host-earnings.util';
 import {
-	hostShareBetween,
 	isSignerCapped,
 	netPayout,
 	payoutDue,
@@ -72,20 +79,17 @@ import {
 	settlementItem,
 	withdrawsEarnings,
 } from '../../utils/settlements/host-settlement-call.util';
-import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { HostSettlementChainService } from './host-settlement-chain.service';
 
 interface SettlementItems {
 	items: HostSettlementItem[];
-	earnedMicroUsd: bigint;
 	signerCapped: boolean;
 }
 
 interface RequestedPayout {
 	machineId: string;
-	host: Address;
-	earnedMicroUsd: bigint;
+	withdrawableMicroUsd: bigint;
 	relayFeeMicroUsd: bigint;
 	signerCapped: boolean;
 }
@@ -101,7 +105,7 @@ export class HostSettlementService {
 		private readonly wakes: ControlWakeService,
 		private readonly settings: SettingsService,
 		private readonly chainClock: ChainClockService,
-		private readonly escrowTerms: EscrowTermsService
+		@InjectRedis() private readonly redis: Redis
 	) {}
 
 	async settle(
@@ -124,7 +128,7 @@ export class HostSettlementService {
 		if (relayFee > MAX_RELAY_FEE) {
 			throw this.underpaid(`The relay fee is above ${MAX_RELAY_FEE}`);
 		}
-		const { items, earnedMicroUsd, signerCapped } = await this.items(
+		const { items, signerCapped } = await this.items(
 			manager,
 			machine,
 			host,
@@ -135,13 +139,6 @@ export class HostSettlementService {
 				'A settlement without a relay fee only claims channels; name at least one channel to claim'
 			);
 		}
-		await this.assertPayoutDue(manager, {
-			machineId: machine.id,
-			host,
-			earnedMicroUsd,
-			relayFeeMicroUsd: relayFee,
-			signerCapped,
-		});
 		const withdrawal: HostWithdrawal = {
 			host,
 			relayer: this.config.get('settlement.relayerAddress'),
@@ -150,9 +147,16 @@ export class HostSettlementService {
 			deadline: BigInt(input.deadline),
 		};
 		await this.assertSigned(withdrawal, input.signature);
-		await withSettlementChain(this.logger, () =>
+		const withdrawableMicroUsd = await withSettlementChain(this.logger, () =>
 			this.assertSettleable(manager, withdrawal, input.signature, items)
 		);
+		await this.assertPayoutDue(manager, {
+			machineId: machine.id,
+			withdrawableMicroUsd,
+			relayFeeMicroUsd: relayFee,
+			signerCapped,
+		});
+		if (!withdrawsEarnings(relayFee)) await this.takeClaimOnlySlot(host);
 		const settlement = await this.queue(manager, {
 			...configuredEscrow(this.config),
 			machineId: machine.id,
@@ -228,19 +232,16 @@ export class HostSettlementService {
 		manager: EntityManager,
 		request: RequestedPayout
 	): Promise<void> {
-		const [settings, machine, withdrawable] = await Promise.all([
+		const [settings, machine] = await Promise.all([
 			this.settings.get(),
 			manager.findOneOrFail(
 				Machine,
 				{ id: request.machineId },
 				{ fields: ['draining'] }
 			),
-			withdrawsEarnings(request.relayFeeMicroUsd)
-				? this.availableEarnings(request.host)
-				: request.earnedMicroUsd,
 		]);
 		const candidate = {
-			withdrawableMicroUsd: withdrawable,
+			withdrawableMicroUsd: request.withdrawableMicroUsd,
 			relayFeeMicroUsd: request.relayFeeMicroUsd,
 			minimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
@@ -269,11 +270,22 @@ export class HostSettlementService {
 		);
 	}
 
-	private availableEarnings(host: Address): Promise<bigint> {
-		return withSettlementChain(
-			this.logger,
-			async () =>
-				hostEarningsState(await this.chain.hostEarnings(host)).availableMicroUsd
+	private async takeClaimOnlySlot(host: Address): Promise<void> {
+		const now = chainSeconds(await this.chainClock.now());
+		const epoch = now / CLAIM_LIMIT_WINDOW;
+		const taken = await incrementInFixedWindow(
+			this.redis,
+			`${CLAIM_ONLY_SETTLEMENTS.KEY_PREFIX}${host.toLowerCase()}:${epoch}`,
+			Number(CLAIM_LIMIT_WINDOW)
+		);
+		if (taken <= CLAIM_ONLY_SETTLEMENTS.PER_CLAIM_EPOCH) return;
+		throw new RetryAfterHttpException(
+			{
+				code: HostSettlementErrorCode.CLAIM_ONLY_LIMITED,
+				message: `A host key may hand Snapflow's relayer ${CLAIM_ONLY_SETTLEMENTS.PER_CLAIM_EPOCH} settlement without a relay fee per claim hour; claim again in the next hour or withdraw with a relay fee`,
+			},
+			HttpStatus.TOO_MANY_REQUESTS,
+			Number(CLAIM_LIMIT_WINDOW - (now % CLAIM_LIMIT_WINDOW))
 		);
 	}
 
@@ -284,7 +296,7 @@ export class HostSettlementService {
 		channelIds: readonly Hex[]
 	): Promise<SettlementItems> {
 		if (channelIds.length === 0) {
-			return { items: [], earnedMicroUsd: 0n, signerCapped: false };
+			return { items: [], signerCapped: false };
 		}
 		const channels = await manager.find(PaymentChannel, {
 			...configuredEscrow(this.config),
@@ -303,7 +315,6 @@ export class HostSettlementService {
 			channels.map((channel) => [channel.channelId.toLowerCase(), channel])
 		);
 		const unsettleable: Hex[] = [];
-		let earnedMicroUsd = 0n;
 		const items = channelIds.flatMap((channelId): HostSettlementItem[] => {
 			const channel = byChannelId.get(channelId.toLowerCase());
 			const voucher = channel ? signed.get(channel.id) : undefined;
@@ -316,14 +327,7 @@ export class HostSettlementService {
 				unsettleable.push(channelId);
 				return [];
 			}
-			const item = settlementItem(channel, voucher);
-			const claimed = microUsd(channel.claimedMicroUsd);
-			earnedMicroUsd += hostShareBetween(
-				claimed,
-				claimed + microUsd(item.maxAmountMicroUsd),
-				this.escrowTerms.platformMarkupBps
-			);
-			return [item];
+			return [settlementItem(channel, voucher)];
 		});
 		if (unsettleable.length > 0) {
 			throw new ConflictException({
@@ -333,11 +337,7 @@ export class HostSettlementService {
 				channelIds: unsettleable,
 			});
 		}
-		return {
-			items,
-			earnedMicroUsd,
-			signerCapped: channels.some(isSignerCapped),
-		};
+		return { items, signerCapped: channels.some(isSignerCapped) };
 	}
 
 	private async assertSigned(
@@ -364,7 +364,7 @@ export class HostSettlementService {
 		withdrawal: HostWithdrawal,
 		signature: Hex,
 		items: readonly HostSettlementItem[]
-	): Promise<void> {
+	): Promise<bigint> {
 		const claims = await settlementClaims(manager, items);
 		const customers = new Set(
 			claims.map(({ voucher }) => getAddress(voucher.customer))
@@ -411,6 +411,43 @@ export class HostSettlementService {
 				simulation.requiredFee
 			);
 		}
+		const hostShare =
+			claims.length > 0 ? await this.claimedHostShare(claims) : 0n;
+		if (withdrawsEarnings(withdrawal.relayFee)) {
+			return hostEarningsState(await this.chain.hostEarnings(withdrawal.host))
+				.availableMicroUsd;
+		}
+		if (hostShare < simulation.requiredFee) {
+			throw new ConflictException({
+				code: HostSettlementErrorCode.CLAIMS_UNPAID,
+				message:
+					"The escrow would pay the host less for these claims than Snapflow's relayer spends on gas; claim again once more has accrued, or withdraw with a relay fee",
+				hostShareMicroUsd: hostShare.toString(),
+				gasCostMicroUsd: simulation.requiredFee.toString(),
+			});
+		}
+		return hostShare;
+	}
+
+	private async claimedHostShare(
+		claims: readonly EscrowClaimItem[]
+	): Promise<bigint> {
+		const simulated = await this.chain.simulateClaimBatch(claims);
+		if (simulated.failure !== null) {
+			throw new UnprocessableEntityException({
+				code: HostSettlementErrorCode.SIMULATION_FAILED,
+				message: `The escrow would refuse the claims: ${simulated.failure}`,
+				reason: simulated.failure,
+			});
+		}
+		if (simulated.paid === 0n) {
+			throw new ConflictException({
+				code: HostSettlementErrorCode.CLAIMS_UNPAID,
+				message:
+					"The escrow would pay nothing for these claims; the customers' balances, signers or claim limits no longer cover them. Claim again in the next hour; Snapflow claims any that near a deadline",
+			});
+		}
+		return simulated.hostShare;
 	}
 
 	private async queue(
