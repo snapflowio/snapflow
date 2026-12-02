@@ -1,5 +1,6 @@
 ---
 import { NightMarket } from '@/components/landing/visuals/night-market/night-market';
+import { PixelTransition } from '@/components/react-bits/pixel-transition';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import {
 	ISLAND_VISIBLE,
@@ -30,6 +31,7 @@ import {
 			class={`${VISUAL_GAP} relative aspect-21/9 overflow-hidden rounded-xl max-md:aspect-square`}
 		>
 			<NightMarket client:visible={ISLAND_VISIBLE} />
+			<PixelTransition client:visible={ISLAND_VISIBLE} />
 		</div>
 	</div>
 </section>

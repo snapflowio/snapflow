@@ -1,5 +1,6 @@
 ---
 import { GlobeHorizon } from '@/components/landing/visuals/globe-horizon/globe-horizon';
+import { PixelTransition } from '@/components/react-bits/pixel-transition';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import {
 	HEADING_GAP,
@@ -17,6 +18,7 @@ import {
 			class="relative aspect-7/5 overflow-hidden max-lg:order-2 lg:col-span-7"
 		>
 			<GlobeHorizon client:visible={ISLAND_VISIBLE} />
+			<PixelTransition client:visible={ISLAND_VISIBLE} />
 		</div>
 		<div data-rise class="lg:col-span-5">
 			<TwoToneHeading statement="You choose" qualifier="what matters." />

@@ -1,0 +1,90 @@
+---
+/*
+ * Adapted from BlurText in React Bits (https://github.com/DavidHDev/react-bits).
+ * Copyright (c) 2026 David Haz.
+ * Licensed under the MIT + Commons Clause License Condition v1.0.
+ * The full license text is in apps/marketing/THIRD_PARTY_NOTICES.md.
+ */
+
+interface Segment {
+	text: string;
+	class?: string;
+}
+
+interface Props {
+	segments: readonly Segment[];
+}
+
+const WORD_SEPARATOR = ' ';
+
+const { segments } = Astro.props;
+let wordIndex = 0;
+const lines = segments.map((segment) => ({
+	...segment,
+	words: segment.text.split(WORD_SEPARATOR).map((word) => {
+		const index = wordIndex;
+		wordIndex += 1;
+		return { word, index };
+	}),
+}));
+---
+
+{lines.map((line) => (
+	<span class={line.class}>
+		{line.words.map(({ word, index }, position) => (
+			<Fragment>
+				{position > 0 && WORD_SEPARATOR}
+				<span
+					data-blur-word
+					class="inline-block"
+					style={`--blur-word: ${index}`}
+				>
+					{word}
+				</span>
+			</Fragment>
+		))}
+	</span>
+))}
+
+<style is:global>
+:root {
+	--blur-text-blur: 10px;
+	--blur-text-mid-blur: 5px;
+	--blur-text-distance: -0.3em;
+	--blur-text-overshoot: -0.1;
+	--blur-text-duration: 700ms;
+	--blur-text-stagger: 120ms;
+}
+
+@keyframes snapflow-blur-text {
+	from {
+		filter: blur(var(--blur-text-blur));
+		opacity: 0;
+		translate: 0 var(--blur-text-distance);
+	}
+	50% {
+		filter: blur(var(--blur-text-mid-blur));
+		opacity: 0.5;
+		translate: 0 calc(var(--blur-text-distance) * var(--blur-text-overshoot));
+	}
+	to {
+		filter: none;
+		opacity: 1;
+		translate: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-rise-ready] [data-blur-text]:not([data-risen]) [data-blur-word],
+	[data-rise-ready][data-page-loading] [data-blur-text] [data-blur-word] {
+		opacity: 0;
+	}
+
+	[data-rise-ready]:not([data-page-loading])
+		[data-blur-text][data-risen]
+		[data-blur-word] {
+		animation: snapflow-blur-text var(--blur-text-duration) var(--ease-out) both;
+		animation-delay: calc(var(--blur-word) * var(--blur-text-stagger));
+	}
+}
+</style>
