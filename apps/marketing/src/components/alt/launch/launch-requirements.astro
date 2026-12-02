@@ -1,0 +1,43 @@
+---
+import { GlobeHorizon } from '@/components/landing/visuals/globe-horizon/globe-horizon';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { REQUIREMENTS_COPY } from '@/data/landing-copy';
+import {
+	HEADING_GAP,
+	ISLAND_VISIBLE,
+	LEAD,
+	PAGE_CONTAINER,
+	SECTION,
+	VISUAL_GAP,
+} from '@/lib/marketing-styles';
+import { SCENE_TILE, UI_LABEL } from '../alt-styles';
+import { REQUIREMENTS } from '../vignette/vignette-data';
+---
+
+<section id="requirements" data-shot="requirements" class={SECTION}>
+	<div class={`${PAGE_CONTAINER} flex flex-col items-center text-center`}>
+		<div data-rise class="flex flex-col items-center">
+			<TwoToneHeading
+				statement={REQUIREMENTS_COPY.statement}
+				qualifier={REQUIREMENTS_COPY.qualifier}
+			/>
+			<p class={`${HEADING_GAP} ${LEAD}`}>{REQUIREMENTS_COPY.lead}</p>
+		</div>
+		<div
+			data-rise
+			class={`${VISUAL_GAP} ${SCENE_TILE} flex aspect-4/5 w-full items-end justify-center rounded-3xl p-4 sm:aspect-16/9 md:p-8 lg:aspect-21/9`}
+		>
+			<GlobeHorizon client:visible={ISLAND_VISIBLE} />
+			<dl
+				class="relative m-0 grid w-full max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border text-left sm:grid-cols-3 lg:grid-cols-6"
+			>
+				{REQUIREMENTS.map(([label, value]) => (
+					<div class="flex flex-col gap-1 bg-surface-1 px-4 py-3">
+						<dt class={UI_LABEL}>{label}</dt>
+						<dd class="m-0 truncate text-(--text-primary) text-sm">{value}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	</div>
+</section>

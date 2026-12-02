@@ -1,0 +1,61 @@
+---
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import { UI_SEGMENT, UI_SEGMENT_ACTIVE, UI_SEGMENTED } from '../alt-styles';
+import UiIcon from './ui-icon.astro';
+import { ACTIVE_NAV, SIDEBAR_MODES, SIDEBAR_NAV } from './vignette-data';
+
+const ORG_NAME = 'Acme';
+const FIND_LABEL = 'Find…';
+const FIND_SHORTCUT = '/';
+const [activeMode] = SIDEBAR_MODES;
+const ITEM =
+	'flex h-8 items-center gap-2 rounded-lg border border-transparent px-2 font-medium text-sm';
+---
+
+<div
+	class="flex w-56 shrink-0 flex-col gap-4 border-border border-r bg-bg p-3 max-lg:hidden"
+>
+	<div class="flex h-8 items-center gap-2 px-1">
+		<SnapflowMark className="size-6 text-brand" />
+		<span class="ml-auto flex items-center gap-2 text-(--text-primary) text-sm">
+			<span
+				class="flex size-6 items-center justify-center rounded-full bg-surface-3 text-(--text-secondary) text-[10px]"
+				aria-hidden="true"
+				>{ORG_NAME.charAt(0)}</span
+			>
+			{ORG_NAME}
+		</span>
+	</div>
+	<div class={UI_SEGMENTED}>
+		{SIDEBAR_MODES.map((mode) => (
+			<span class:list={[UI_SEGMENT, mode === activeMode && UI_SEGMENT_ACTIVE]}>
+				{mode}
+			</span>
+		))}
+	</div>
+	<div
+		class="flex h-8 items-center gap-2 rounded-lg border border-border px-2 text-(--text-subtle) text-sm"
+	>
+		<UiIcon name="search" />
+		<span>{FIND_LABEL}</span>
+		<span
+			class="ml-auto rounded-sm border border-border px-1.5 font-mono text-[10px]"
+			>{FIND_SHORTCUT}</span
+		>
+	</div>
+	<ul class="m-0 flex list-none flex-col gap-1 p-0">
+		{SIDEBAR_NAV.map(({ label, icon }) => (
+			<li
+				class:list={[
+					ITEM,
+					label === ACTIVE_NAV
+						? 'border-(--border-subtle) bg-surface-1 text-(--text-primary)'
+						: 'text-(--text-subtle)',
+				]}
+			>
+				<UiIcon name={icon} />
+				<span class="ml-1">{label}</span>
+			</li>
+		))}
+	</ul>
+</div>

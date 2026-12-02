@@ -36,6 +36,15 @@
 	--device-screen-shadow: inset 0 2px 8px rgb(0 0 0 / 50%);
 }
 
+:root:has([data-dither-tone="mono"]) {
+	--dither-0: #050505;
+	--dither-1: #121211;
+	--dither-2: #2a2a29;
+	--dither-3: #6e6c68;
+	--dither-4: #b2b0aa;
+	--dither-5: #f0ede6;
+}
+
 @theme inline {
 	--color-brand: var(--brand-accent);
 	--color-terminal-screen: var(--terminal-screen);

@@ -1,0 +1,70 @@
+---
+import { PRICING } from '@/data/pricing';
+import {
+	UI_BADGE_ACCENT,
+	UI_LABEL,
+	UI_PANEL,
+	UI_PANEL_HEADER,
+	UI_SEGMENT,
+	UI_SEGMENT_ACTIVE,
+	UI_SEGMENTED,
+} from '../alt-styles';
+import UiIcon from './ui-icon.astro';
+import {
+	customerPrice,
+	HOST_LISTING,
+	hourly,
+	SIDEBAR_MODES,
+} from './vignette-data';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+const [, hostMode] = SIDEBAR_MODES;
+const rows = [
+	['Your price', hourly(HOST_LISTING.price)],
+	['Interruptible', hourly(HOST_LISTING.interruptiblePrice)],
+	[
+		`Customers pay (+${PRICING.FEE_PERCENT}%)`,
+		hourly(customerPrice(HOST_LISTING.price)),
+	],
+	['Payout wallet', HOST_LISTING.wallet],
+	['Paid in', HOST_LISTING.network],
+] as const;
+---
+
+<div class:list={[UI_PANEL, className]}>
+	<div class={UI_PANEL_HEADER}>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<span
+				class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-(--text-secondary)"
+			>
+				<UiIcon name="server" class="size-3.5" />
+			</span>
+			<span class="truncate font-medium text-(--text-primary)">
+				{HOST_LISTING.machine}
+			</span>
+			<span class={UI_BADGE_ACCENT}>
+				<span class="size-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+				{HOST_LISTING.status}
+			</span>
+		</div>
+		<div class:list={[UI_SEGMENTED, 'max-sm:hidden']}>
+			{SIDEBAR_MODES.map((mode) => (
+				<span class:list={[UI_SEGMENT, mode === hostMode && UI_SEGMENT_ACTIVE]}>
+					{mode}
+				</span>
+			))}
+		</div>
+	</div>
+	<dl class="m-0 divide-y divide-border">
+		{rows.map(([label, value]) => (
+			<div class="flex h-11 items-center justify-between gap-3 px-4">
+				<dt class={UI_LABEL}>{label}</dt>
+				<dd class="m-0 truncate text-(--text-primary) tabular-nums">{value}</dd>
+			</div>
+		))}
+	</dl>
+</div>

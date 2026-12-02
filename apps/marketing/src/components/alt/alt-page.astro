@@ -1,0 +1,19 @@
+---
+import RiseObserver from '@/components/layout/rise-observer.astro';
+import BaseLayout from '@/layouts/base-layout.astro';
+import AltSwitch from './alt-switch.astro';
+
+const ALT_TITLE = 'Snapflow - Landing direction';
+const DITHER_TONE = 'mono';
+---
+
+<BaseLayout title={ALT_TITLE} canonicalPath={Astro.url.pathname} noIndex>
+	<div
+		data-dither-tone={DITHER_TONE}
+		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
+	>
+		<slot />
+	</div>
+	<AltSwitch />
+	<RiseObserver />
+</BaseLayout>

@@ -1,0 +1,47 @@
+---
+import { Button } from '@/components/ui/button';
+import { Path } from '@/constants/paths';
+import { HERO_COPY } from '@/data/landing-copy';
+---
+
+<div
+	data-launch-cta
+	inert
+	class="fixed inset-x-4 bottom-4 z-9999 mx-auto flex w-auto max-w-xl translate-y-[calc(100%+2rem)] items-center justify-between gap-4 rounded-full bg-brand py-1.5 pr-1.5 pl-6 opacity-0 shadow-[0_16px_48px_rgb(0_0_0/50%)] transition-[translate,opacity] duration-(--motion-emphasis) ease-(--ease-out) [--focus-ring:var(--text-inverse)] data-[visible]:translate-y-0 data-[visible]:opacity-100 motion-reduce:transition-none max-md:bottom-20"
+>
+	<p class="m-0 truncate font-medium text-(--text-inverse) text-base">
+		{HERO_COPY.statement}
+		<span class="text-(--text-inverse)/60 max-sm:hidden"
+			>{HERO_COPY.qualifier}</span
+		>
+	</p>
+	<Button href={Path.DASHBOARD_SIGNUP} variant="inverse">
+		{HERO_COPY.primaryAction}
+	</Button>
+</div>
+
+<script>
+const VISIBLE_ATTRIBUTE = 'data-visible';
+const bar = document.querySelector<HTMLElement>('[data-launch-cta]');
+const hero = document.querySelector('[data-launch-hero]');
+const closing = document.getElementById('early-access');
+
+if (bar && hero && closing) {
+	const onScreen = new Map<Element, boolean>([
+		[hero, true],
+		[closing, false],
+	]);
+	const update = () => {
+		const show = !(onScreen.get(hero) || onScreen.get(closing));
+		bar.toggleAttribute(VISIBLE_ATTRIBUTE, show);
+		bar.inert = !show;
+	};
+	const observer = new IntersectionObserver((entries) => {
+		for (const entry of entries)
+			onScreen.set(entry.target, entry.isIntersecting);
+		update();
+	});
+	observer.observe(hero);
+	observer.observe(closing);
+}
+</script>

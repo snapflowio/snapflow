@@ -8,7 +8,7 @@
  */
 
 export const DITHER_STYLE = {
-	cellSize: 3,
+	cellSize: 2,
 	bayerSize: 4,
 	edgeLift: 1.1,
 } as const;

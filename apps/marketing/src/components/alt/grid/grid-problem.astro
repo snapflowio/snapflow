@@ -1,0 +1,58 @@
+---
+import { CloudLock } from '@/components/landing/visuals/cloud-lock';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { PROBLEM_COPY } from '@/data/landing-copy';
+import {
+	BODY,
+	ISLAND_VISIBLE,
+	PAGE_CONTAINER,
+	SECTION,
+} from '@/lib/marketing-styles';
+import { BENTO_CARD, BENTO_GRID, BENTO_TEXT, BENTO_TITLE } from '../alt-styles';
+
+const [idle, fleet, fit, recovery] = PROBLEM_COPY.items;
+const SMALL_CARD = `${BENTO_CARD} justify-between md:col-span-5`;
+---
+
+<section id="problem" data-shot="problem" class={SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div data-rise class="max-w-3xl">
+			<TwoToneHeading
+				statement={PROBLEM_COPY.statement}
+				qualifier={PROBLEM_COPY.qualifier}
+			/>
+		</div>
+		<div class={`mt-12 ${BENTO_GRID} md:mt-16 md:grid-rows-[auto_auto]`}>
+			<article data-rise class={`${BENTO_CARD} md:col-span-7 md:row-span-2`}>
+				<div
+					class="relative aspect-4/3 w-full md:aspect-auto md:min-h-[22rem] md:flex-1"
+				>
+					<CloudLock client:visible={ISLAND_VISIBLE} />
+				</div>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{idle[0]}</h3>
+					<p class={`${BODY} m-0 max-w-measure`}>{idle[1]}</p>
+				</div>
+			</article>
+			{[fleet, fit].map(([title, copy]) => (
+				<article data-rise class={SMALL_CARD}>
+					<div class={`${BENTO_TEXT} h-full justify-between gap-10`}>
+						<h3 class={BENTO_TITLE}>{title}</h3>
+						<p class={`${BODY} m-0`}>{copy}</p>
+					</div>
+				</article>
+			))}
+			<article
+				data-rise
+				class={`${BENTO_CARD} md:col-span-12 md:grid md:grid-cols-12 md:items-end`}
+			>
+				<div class={`${BENTO_TEXT} md:col-span-6`}>
+					<h3 class={BENTO_TITLE}>{recovery[0]}</h3>
+				</div>
+				<div class={`${BENTO_TEXT} pt-0 md:col-span-5 md:col-start-8 md:pt-8`}>
+					<p class={`${BODY} m-0`}>{recovery[1]}</p>
+				</div>
+			</article>
+		</div>
+	</div>
+</section>

@@ -1,0 +1,69 @@
+---
+import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
+import SiteHeader from '@/components/layout/site-header.astro';
+import { Button } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import { HERO_COPY } from '@/data/landing-copy';
+import {
+	ACTIONS_GAP,
+	ISLAND_VISIBLE,
+	PAGE_CONTAINER,
+	SPLIT_GRID,
+} from '@/lib/marketing-styles';
+import { SCENE_TILE, UI_PANEL } from '../alt-styles';
+import AppSidebar from '../vignette/app-sidebar.astro';
+import MachineTable from '../vignette/machine-table.astro';
+
+const HERO_ACTION = 'max-md:flex-1';
+---
+
+<section id="top" data-shot="hero" class="relative isolate">
+	<div class="relative bg-brand [--focus-ring:var(--text-inverse)]">
+		<SiteHeader />
+		<div class={`${PAGE_CONTAINER} pt-32 pb-48 md:pt-40 md:pb-64`}>
+			<div class={`${SPLIT_GRID} items-end gap-y-8`}>
+				<div class="lg:col-span-8">
+					<TwoToneHeading
+						as="h1"
+						size="display"
+						tone="ink"
+						reveal
+						statement={HERO_COPY.statement}
+						qualifier={HERO_COPY.qualifier}
+					/>
+				</div>
+				<div data-rise class="lg:col-span-4">
+					<p class="text-lead text-(--text-inverse)">{HERO_COPY.lead}</p>
+					<div class={`${ACTIONS_GAP} flex gap-3`}>
+						<Button
+							href={Path.DASHBOARD_SIGNUP}
+							variant="inverse"
+							size="lg"
+							className={HERO_ACTION}
+						>
+							{HERO_COPY.primaryAction}
+						</Button>
+						<Button
+							href={Path.DOCS}
+							variant="inverse-outline"
+							size="lg"
+							className={HERO_ACTION}
+						>
+							{HERO_COPY.secondaryAction}
+						</Button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class={`${PAGE_CONTAINER} relative -mt-36 md:-mt-48`}>
+		<div data-rise class={`${SCENE_TILE} p-3 sm:p-8 lg:px-20 lg:py-16`}>
+			<MachineField client:visible={ISLAND_VISIBLE} />
+			<div class={`${UI_PANEL} relative flex`}>
+				<AppSidebar />
+				<MachineTable />
+			</div>
+		</div>
+	</div>
+</section>

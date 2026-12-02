@@ -1,0 +1,18 @@
+---
+import AltPage from '@/components/alt/alt-page.astro';
+import LaunchCtaBar from '@/components/alt/launch/launch-cta-bar.astro';
+import LaunchHero from '@/components/alt/launch/launch-hero.astro';
+import LaunchOwners from '@/components/alt/launch/launch-owners.astro';
+import LaunchRequirements from '@/components/alt/launch/launch-requirements.astro';
+import ClosingSection from '@/components/landing/sections/closing-section.astro';
+---
+
+<AltPage>
+	<LaunchHero />
+	<main>
+		<LaunchRequirements />
+		<LaunchOwners />
+		<ClosingSection />
+	</main>
+	<LaunchCtaBar />
+</AltPage>

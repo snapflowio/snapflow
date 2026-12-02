@@ -1,0 +1,60 @@
+---
+import {
+	UI_BADGE_ACCENT,
+	UI_LABEL,
+	UI_MONO,
+	UI_PANEL,
+	UI_PANEL_HEADER,
+	UI_PILL_BUTTON_QUIET,
+	UI_VALUE,
+} from '../alt-styles';
+import UiIcon from './ui-icon.astro';
+import { hourly, SANDBOX } from './vignette-data';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+const CONNECT_LABEL = 'Connect';
+---
+
+<div class:list={[UI_PANEL, className]}>
+	<div class={UI_PANEL_HEADER}>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<span
+				class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-(--text-secondary)"
+			>
+				<UiIcon name="box" class="size-3.5" />
+			</span>
+			<span class="truncate font-medium text-(--text-primary)"
+				>{SANDBOX.name}</span
+			>
+			<span class={UI_BADGE_ACCENT}>
+				<span class="size-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+				{SANDBOX.status}
+			</span>
+		</div>
+		<span class={UI_PILL_BUTTON_QUIET}>{CONNECT_LABEL}</span>
+	</div>
+	<div class="grid grid-cols-2 gap-4 border-border border-b p-4">
+		<div class="flex min-w-0 flex-col gap-1">
+			<span class={UI_LABEL}>Machine</span>
+			<span class={`${UI_VALUE} truncate`}>{SANDBOX.machine}</span>
+			<span class="truncate text-xs">{SANDBOX.location}</span>
+		</div>
+		<div class="flex min-w-0 flex-col items-end gap-1 text-right">
+			<span class={UI_LABEL}>Price</span>
+			<span class={UI_VALUE}>{hourly(SANDBOX.price)}</span>
+			<span class={`${UI_MONO} truncate`}>{SANDBOX.image}</span>
+		</div>
+	</div>
+	<dl class="m-0 divide-y divide-border">
+		{SANDBOX.details.map(([label, value]) => (
+			<div class="grid h-11 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 px-4">
+				<dt class={UI_LABEL}>{label}</dt>
+				<dd class="m-0 truncate text-(--text-primary)">{value}</dd>
+			</div>
+		))}
+	</dl>
+</div>

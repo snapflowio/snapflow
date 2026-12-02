@@ -1,0 +1,27 @@
+---
+import { Path } from '@/constants/paths';
+
+const directions = [
+	{ href: Path.HOME, label: 'Now' },
+	{ href: Path.ALT_CONSOLE, label: 'Console' },
+	{ href: Path.ALT_GRID, label: 'Grid' },
+	{ href: Path.ALT_LAUNCH, label: 'Launch' },
+] as const;
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
+---
+
+<nav
+	aria-label="Landing directions"
+	data-alt-switch
+	class="fixed bottom-4 left-4 z-10000 flex gap-1 rounded-full border border-border bg-bg p-1"
+>
+	{directions.map(({ href, label }) => (
+		<a
+			href={href}
+			aria-current={href === currentPath ? 'page' : undefined}
+			class="flex h-8 min-w-8 items-center justify-center rounded-full px-3 text-meta text-(--text-muted) transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary) aria-[current=page]:bg-surface-5 aria-[current=page]:text-(--text-primary)"
+		>
+			{label}
+		</a>
+	))}
+</nav>

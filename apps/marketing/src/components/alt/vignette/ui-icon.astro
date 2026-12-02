@@ -1,0 +1,23 @@
+---
+import { UI_ICON_PATHS, type UiIconName } from './ui-icon-paths';
+
+interface Props {
+	name: UiIconName;
+	class?: string;
+}
+
+const { name, class: className } = Astro.props;
+---
+
+<svg
+	class:list={['size-[15px] shrink-0', className]}
+	viewBox="0 0 24 24"
+	fill="none"
+	stroke="currentColor"
+	stroke-width="2"
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	aria-hidden="true"
+>
+	{UI_ICON_PATHS[name].map((d) => <path d={d} />)}
+</svg>

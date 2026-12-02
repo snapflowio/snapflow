@@ -1,0 +1,111 @@
+---
+import { GlobeHorizon } from '@/components/landing/visuals/globe-horizon/globe-horizon';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { CAPABILITIES_COPY, TERMINAL_COPY } from '@/data/landing-copy';
+import {
+	BODY,
+	ISLAND_VISIBLE,
+	PAGE_CONTAINER,
+	RULED_SECTION,
+} from '@/lib/marketing-styles';
+import {
+	BENTO_CARD,
+	BENTO_GRID,
+	BENTO_TEXT,
+	BENTO_TITLE,
+	UI_BADGE,
+	UI_BADGE_ACCENT,
+	UI_FIELD,
+	UI_MONO,
+} from '../alt-styles';
+import {
+	SANDBOX_ADDRESS,
+	SANDBOX_PORTS,
+	SANDBOX_VERSIONS,
+} from '../vignette/vignette-data';
+
+const [once, needs, inside, online, data, update] = CAPABILITIES_COPY.items;
+const [currentVersion] = SANDBOX_VERSIONS;
+const PROMPT = '>';
+---
+
+<section id="capabilities" data-shot="capabilities" class={RULED_SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div data-rise class="max-w-3xl">
+			<TwoToneHeading
+				statement={CAPABILITIES_COPY.statement}
+				qualifier={CAPABILITIES_COPY.qualifier}
+			/>
+		</div>
+		<div class={`mt-12 ${BENTO_GRID} md:mt-16`}>
+			<article data-rise class={`${BENTO_CARD} justify-end md:col-span-4`}>
+				<div class={`${BENTO_TEXT} h-full justify-between gap-10`}>
+					<h3 class={BENTO_TITLE}>{once[0]}</h3>
+					<p class={`${BODY} m-0`}>{once[1]}</p>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-8`}>
+				<div class="relative h-64 md:h-72">
+					<GlobeHorizon client:visible={ISLAND_VISIBLE} />
+				</div>
+				<div class={`${BENTO_TEXT} md:grid md:grid-cols-2 md:gap-8`}>
+					<h3 class={BENTO_TITLE}>{needs[0]}</h3>
+					<p class={`${BODY} m-0`}>{needs[1]}</p>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-5`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{inside[0]}</h3>
+					<p class={`${BODY} m-0`}>{inside[1]}</p>
+				</div>
+				<ul
+					class={`${UI_MONO} mx-6 mb-6 flex list-none flex-col gap-2 rounded-xl bg-terminal-screen p-4 text-(--text-secondary) md:mx-8 md:mb-8`}
+				>
+					<li class="text-(--text-muted)">{TERMINAL_COPY.install}</li>
+					{TERMINAL_COPY.phrases.map((phrase, index) => (
+						<li class:list={[index === 0 && 'text-accent']}>
+							<span class="text-(--text-subtle)">{PROMPT} </span>
+							{phrase}
+						</li>
+					))}
+				</ul>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-7`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{online[0]}</h3>
+					<p class={`${BODY} m-0 max-w-measure`}>{online[1]}</p>
+				</div>
+				<div class="mt-auto flex flex-col gap-3 px-6 pb-6 md:px-8 md:pb-8">
+					<div class="flex flex-wrap gap-2">
+						{SANDBOX_PORTS.map((port) => <span class={UI_BADGE}>{port}</span>)}
+					</div>
+					<div class={UI_FIELD}>
+						<span class="truncate">{SANDBOX_ADDRESS}</span>
+						<span class={UI_BADGE_ACCENT}>HTTPS</span>
+					</div>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-7`}>
+				<div class={`${BENTO_TEXT} h-full justify-between gap-10`}>
+					<h3 class={BENTO_TITLE}>{data[0]}</h3>
+					<p class={`${BODY} m-0 max-w-measure`}>{data[1]}</p>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-5`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{update[0]}</h3>
+					<p class={`${BODY} m-0`}>{update[1]}</p>
+				</div>
+				<div class="mt-auto flex flex-wrap gap-2 px-6 pb-6 md:px-8 md:pb-8">
+					{SANDBOX_VERSIONS.map((version) => (
+						<span
+							class={version === currentVersion ? UI_BADGE_ACCENT : UI_BADGE}
+						>
+							{version}
+						</span>
+					))}
+				</div>
+			</article>
+		</div>
+	</div>
+</section>
