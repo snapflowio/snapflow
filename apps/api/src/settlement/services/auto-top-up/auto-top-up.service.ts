@@ -8,8 +8,7 @@
  */
 
 import { EntityManager } from '@mikro-orm/postgresql';
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { MAX_RELAY_FEE } from '@snapflow/contracts';
+import { Injectable } from '@nestjs/common';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
@@ -17,16 +16,16 @@ import { SettingsService } from '../../../settings/services/settings.service';
 import {
 	AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD,
 	AUTO_TOP_UP_TIMES_PER_DAY,
-	AutoTopUpErrorCode,
 } from '../../constants/auto-top-up.constants';
 import {
 	AutoTopUpDto,
-	type AutoTopUpTerms,
+	type AutoTopUpTermsDto,
 	type UpdateAutoTopUpDto,
 } from '../../dto/auto-top-up.dto';
 import { AutoTopUp } from '../../entities/auto-top-up.entity';
 import { autoTopUpState } from '../../queries/auto-top-up-state.query';
-import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { autoTopUpMinInterval } from '../../utils/auto-top-up/auto-top-up.util';
+import { configuredDepositRouter } from '../../utils/escrow/escrow-identity.util';
 
 @Injectable()
 export class AutoTopUpService {
@@ -37,92 +36,46 @@ export class AutoTopUpService {
 	) {}
 
 	async get(organizationId: string): Promise<AutoTopUpDto> {
-		const manager = this.entityManager.fork();
-		const relayer = this.config.get('settlement.relayerAddress');
 		const state = await autoTopUpState(
-			manager,
-			configuredEscrow(this.config),
-			relayer,
+			this.entityManager.fork(),
+			configuredDepositRouter(this.config),
 			organizationId
 		);
-		return AutoTopUpDto.from(state, relayer, await this.defaults());
+		return AutoTopUpDto.from(state, await this.defaultTerms());
 	}
 
 	async update(
 		organizationId: string,
 		input: UpdateAutoTopUpDto
 	): Promise<AutoTopUpDto> {
-		const terms = await this.validTerms(input);
 		await this.entityManager.fork().transactional(async (manager) => {
+			const now = await databaseNow(manager);
 			await manager.upsert(
 				AutoTopUp,
 				{
 					organizationId,
-					enabled: input.enabled,
-					...terms,
-					updatedAt: await databaseNow(manager),
+					pausedAt: input.paused ? now : null,
+					updatedAt: now,
 				},
 				{
 					onConflictFields: ['organizationId'],
-					onConflictMergeFields: [
-						'enabled',
-						'amountMicroUsd',
-						'thresholdMicroUsd',
-						'maxRelayFeeMicroUsd',
-						'timesPerDay',
-						'updatedAt',
-					],
+					onConflictMergeFields: ['pausedAt', 'updatedAt'],
 				}
 			);
 		});
 		return this.get(organizationId);
 	}
 
-	private async defaults(): Promise<AutoTopUpTerms> {
-		const minimum = await this.minimumDeposit();
-		return {
-			amountMicroUsd: minimum.toString(),
-			thresholdMicroUsd: minimum.toString(),
-			maxRelayFeeMicroUsd:
-				AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD.toString(),
-			timesPerDay: AUTO_TOP_UP_TIMES_PER_DAY.default,
-		};
-	}
-
-	private async validTerms(input: UpdateAutoTopUpDto): Promise<AutoTopUpTerms> {
-		const minimum = await this.minimumDeposit();
-		const amount = MicroUsd.parse(input.amount);
-		if (amount.lessThan(minimum)) {
-			throw new BadRequestException({
-				code: AutoTopUpErrorCode.AMOUNT_BELOW_MINIMUM_DEPOSIT,
-				message: `A top-up is at least the minimum deposit of $${minimum.toUsd()}`,
-				minimumMicroUsd: minimum.toString(),
-			});
-		}
-		const threshold = BigInt(input.threshold);
-		if (threshold === 0n) {
-			throw new BadRequestException({
-				code: AutoTopUpErrorCode.THRESHOLD_ZERO,
-				message: 'The top-up threshold is above zero',
-			});
-		}
-		const maxRelayFee = BigInt(input.maxRelayFee);
-		if (maxRelayFee > MAX_RELAY_FEE || maxRelayFee >= amount.toBigInt()) {
-			throw new BadRequestException({
-				code: AutoTopUpErrorCode.MAX_RELAY_FEE_INVALID,
-				message: `The maximum relay fee is at most ${MAX_RELAY_FEE} micro-USD and below the top-up amount`,
-			});
-		}
-		return {
-			amountMicroUsd: amount.toString(),
-			thresholdMicroUsd: threshold.toString(),
-			maxRelayFeeMicroUsd: maxRelayFee.toString(),
-			timesPerDay: input.timesPerDay,
-		};
-	}
-
-	private async minimumDeposit(): Promise<MicroUsd> {
+	private async defaultTerms(): Promise<AutoTopUpTermsDto> {
 		const { minimumDepositCents } = await this.settings.get();
-		return MicroUsd.fromCents(minimumDepositCents);
+		const minimum = MicroUsd.fromCents(minimumDepositCents).toString();
+		const timesPerDay = AUTO_TOP_UP_TIMES_PER_DAY.default;
+		return {
+			amount: minimum,
+			threshold: minimum,
+			maxRelayFee: AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD.toString(),
+			minInterval: autoTopUpMinInterval(timesPerDay),
+			timesPerDay,
+		};
 	}
 }

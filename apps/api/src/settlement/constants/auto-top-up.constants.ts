@@ -9,16 +9,7 @@
 
 import { MAX_RELAY_FEE, MIN_AUTO_TOP_UP_INTERVAL } from '@snapflow/contracts';
 import { SECONDS_PER_DAY } from '../../common/constants/time.constants';
-
-export const AutoTopUpStatus = {
-	DISABLED: 'disabled',
-	NOT_AUTHORIZED: 'not_authorized',
-	ACTIVE: 'active',
-	FAILING: 'failing',
-} as const;
-
-export type AutoTopUpStatus =
-	(typeof AutoTopUpStatus)[keyof typeof AutoTopUpStatus];
+import { AutoTopUpFailure } from '../enums/auto-top-up-failure.enum';
 
 export const AUTO_TOP_UP_TIMES_PER_DAY = {
 	minimum: 1,
@@ -28,11 +19,17 @@ export const AUTO_TOP_UP_TIMES_PER_DAY = {
 
 export const AUTO_TOP_UP_DEFAULT_MAX_RELAY_FEE_MICRO_USD = MAX_RELAY_FEE;
 
-export const AUTO_TOP_UP_FAILURE = {
-	RELAY_FEE_ABOVE_CAP:
-		"the relay fee for the gas at the current price is above the customer's maximum relay fee",
-	TRANSACTION_FAILED: 'the top-up transaction did not go through',
-} as const;
+export const AUTO_TOP_UP_FAILURE_REASONS = {
+	[AutoTopUpFailure.ALLOWANCE_TOO_LOW]:
+		'the funding wallet allowance for the deposit router is below one top-up',
+	[AutoTopUpFailure.BALANCE_TOO_LOW]:
+		'the funding wallet holds less USDC than one top-up',
+	[AutoTopUpFailure.RELAY_FEE_ABOVE_CAP]:
+		'the relay fee for the gas at the current price is above the maximum relay fee',
+	[AutoTopUpFailure.REVERTED]: 'the deposit router refused the top-up',
+	[AutoTopUpFailure.TRANSACTION_FAILED]:
+		'the top-up transaction did not go through',
+} as const satisfies Record<AutoTopUpFailure, string>;
 
 export const AUTO_TOP_UP_DEFERRED_REVERTS: ReadonlySet<string> = new Set([
 	'AutoTopUpNotNeeded',
@@ -40,8 +37,6 @@ export const AUTO_TOP_UP_DEFERRED_REVERTS: ReadonlySet<string> = new Set([
 	'EnforcedPause',
 ]);
 
-export const AutoTopUpErrorCode = {
-	AMOUNT_BELOW_MINIMUM_DEPOSIT: 'auto_top_up_amount_below_minimum_deposit',
-	THRESHOLD_ZERO: 'auto_top_up_threshold_zero',
-	MAX_RELAY_FEE_INVALID: 'auto_top_up_max_relay_fee_invalid',
-} as const;
+export const AUTO_TOP_UP_OPERATOR_REVERTS: ReadonlySet<string> = new Set([
+	'NotAuthorized',
+]);

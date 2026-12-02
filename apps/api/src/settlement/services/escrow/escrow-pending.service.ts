@@ -28,12 +28,14 @@ import { TypedConfigService } from '../../../config/services/typed-config.servic
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
 	ESCROW_PENDING,
+	type PendingAutoTopUpChangeKind,
 	type PendingWithdrawalChangeKind,
 	SAFE_BLOCK_TAG,
 } from '../../constants/escrow.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import type {
 	EscrowPendingChangesDto,
+	PendingAutoTopUpChangeDto,
 	PendingEscrowDepositDto,
 	PendingWithdrawalChangeDto,
 } from '../../dto/escrow-pending.dto';
@@ -57,6 +59,7 @@ interface ChainPendingChanges {
 	safeBlock: number;
 	deposits: ChainDeposit[];
 	withdrawalChanges: PendingWithdrawalChangeDto[];
+	autoTopUpChanges: PendingAutoTopUpChangeDto[];
 }
 
 interface CachedChanges {
@@ -185,6 +188,7 @@ export class EscrowPendingService {
 				...confirming.filter((deposit) => !finalizingKeys.has(logKey(deposit))),
 			].sort(newestFirst),
 			withdrawalChanges: chain.withdrawalChanges,
+			autoTopUpChanges: chain.autoTopUpChanges,
 		};
 	}
 
@@ -257,6 +261,7 @@ export class EscrowPendingService {
 					safeBlock: Number(safe.number),
 					deposits: [],
 					withdrawalChanges: [],
+					autoTopUpChanges: [],
 				};
 			}
 			const routedPayers = new Map(
@@ -266,6 +271,7 @@ export class EscrowPendingService {
 				...logs.deposits,
 				...logs.transfers,
 				...logs.withdrawals.flatMap(([, entries]) => entries),
+				...logs.autoTopUps.flatMap(([, entries]) => entries),
 			]);
 			const at = (log: PendingLog): Date => {
 				const timestamp = timestamps.get(log.blockNumber);
@@ -319,10 +325,22 @@ export class EscrowPendingService {
 						blockTimestamp: at(log),
 					})
 				);
+			const autoTopUpChanges = logs.autoTopUps
+				.flatMap(([kind, entries]) => entries.map((log) => ({ kind, log })))
+				.sort((first, second) => newestLogFirst(first.log, second.log))
+				.map(
+					({ kind, log }): PendingAutoTopUpChangeDto => ({
+						kind,
+						transactionHash: log.transactionHash,
+						blockNumber: Number(log.blockNumber),
+						blockTimestamp: at(log),
+					})
+				);
 			return {
 				safeBlock: Number(safe.number),
 				deposits,
 				withdrawalChanges,
+				autoTopUpChanges,
 			};
 		});
 	}
@@ -335,61 +353,89 @@ export class EscrowPendingService {
 			abi: snapflowEscrowAbi,
 			strict: true,
 		} as const;
-		const [deposits, routed, transfers, requested, cancelled, withdrawn] =
-			await Promise.all([
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						...escrowEvents,
-						...page,
-						eventName: 'Deposited',
-						args: { customer: range.wallet },
-					})
-				),
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						address: this.config.get('settlement.depositRouterAddress'),
-						abi: snapflowDepositRouterAbi,
-						eventName: 'RoutedDeposit',
-						args: { customer: range.wallet },
-						strict: true,
-						...page,
-					})
-				),
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						address: this.config.get('settlement.usdcAddress'),
-						abi: erc20Abi,
-						eventName: 'Transfer',
-						args: { to: range.wallet },
-						strict: true,
-						...page,
-					})
-				),
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						...escrowEvents,
-						...page,
-						eventName: 'WithdrawalRequested',
-						args: account,
-					})
-				),
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						...escrowEvents,
-						...page,
-						eventName: 'WithdrawalCancelled',
-						args: account,
-					})
-				),
-				this.logs.read(window, (page) =>
-					this.client.getContractEvents({
-						...escrowEvents,
-						...page,
-						eventName: 'Withdrawn',
-						args: account,
-					})
-				),
-			]);
+		const routerEvents = {
+			address: this.config.get('settlement.depositRouterAddress'),
+			abi: snapflowDepositRouterAbi,
+			strict: true,
+		} as const;
+		const customer = { customer: range.wallet };
+		const [
+			deposits,
+			routed,
+			transfers,
+			requested,
+			cancelled,
+			withdrawn,
+			autoTopUpSet,
+			autoTopUpDisabled,
+		] = await Promise.all([
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...escrowEvents,
+					...page,
+					eventName: 'Deposited',
+					args: customer,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...routerEvents,
+					...page,
+					eventName: 'RoutedDeposit',
+					args: customer,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					address: this.config.get('settlement.usdcAddress'),
+					abi: erc20Abi,
+					eventName: 'Transfer',
+					args: { to: range.wallet },
+					strict: true,
+					...page,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...escrowEvents,
+					...page,
+					eventName: 'WithdrawalRequested',
+					args: account,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...escrowEvents,
+					...page,
+					eventName: 'WithdrawalCancelled',
+					args: account,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...escrowEvents,
+					...page,
+					eventName: 'Withdrawn',
+					args: account,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...routerEvents,
+					...page,
+					eventName: 'AutoTopUpSet',
+					args: customer,
+				})
+			),
+			this.logs.read(window, (page) =>
+				this.client.getContractEvents({
+					...routerEvents,
+					...page,
+					eventName: 'AutoTopUpDisabled',
+					args: customer,
+				})
+			),
+		]);
 		const withdrawals: [
 			PendingWithdrawalChangeKind,
 			readonly PendingWithdrawalLog[],
@@ -398,7 +444,11 @@ export class EscrowPendingService {
 			['WithdrawalCancelled', cancelled],
 			['Withdrawn', withdrawn],
 		];
-		return { deposits, routed, transfers, withdrawals };
+		const autoTopUps: [PendingAutoTopUpChangeKind, readonly PendingLog[]][] = [
+			['AutoTopUpSet', autoTopUpSet],
+			['AutoTopUpDisabled', autoTopUpDisabled],
+		];
+		return { deposits, routed, transfers, withdrawals, autoTopUps };
 	}
 
 	private async fromChain<T>(work: () => Promise<T>): Promise<T> {

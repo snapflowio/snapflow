@@ -3342,23 +3342,6 @@
       "name": "auto_top_up",
       "schema": "public",
       "columns": {
-        "amountMicroUsd": {
-          "name": "amountMicroUsd",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
         "createdAt": {
           "name": "createdAt",
           "type": "timestamptz(3)",
@@ -3376,22 +3359,22 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
+        "failure": {
+          "name": "failure",
+          "type": "varchar",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
-          "length": null,
+          "length": -1,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "boolean"
+          "mappedType": "string"
         },
         "lastAttemptAt": {
           "name": "lastAttemptAt",
@@ -3409,23 +3392,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "lastError": {
-          "name": "lastError",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "text"
         },
         "lastFailedAt": {
           "name": "lastFailedAt",
@@ -3461,23 +3427,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "maxRelayFeeMicroUsd": {
-          "name": "maxRelayFeeMicroUsd",
-          "type": "numeric(40,0)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
         "organizationId": {
           "name": "organizationId",
           "type": "uuid",
@@ -3495,39 +3444,22 @@
           "enumItems": [],
           "mappedType": "uuid"
         },
-        "thresholdMicroUsd": {
-          "name": "thresholdMicroUsd",
-          "type": "numeric(40,0)",
+        "pausedAt": {
+          "name": "pausedAt",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
-          "length": null,
-          "precision": 40,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "decimal"
-        },
-        "timesPerDay": {
-          "name": "timesPerDay",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
+          "length": 3,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "datetime"
         },
         "updatedAt": {
           "name": "updatedAt",
@@ -3561,9 +3493,9 @@
       ],
       "checks": [
         {
-          "name": "CHK_auto_top_up_settings",
-          "expression": "\"thresholdMicroUsd\" > 0 and \"amountMicroUsd\" > \"maxRelayFeeMicroUsd\" and \"maxRelayFeeMicroUsd\" >= 0 and \"timesPerDay\" > 0",
-          "definition": "check (\"thresholdMicroUsd\" > 0 and \"amountMicroUsd\" > \"maxRelayFeeMicroUsd\" and \"maxRelayFeeMicroUsd\" >= 0 and \"timesPerDay\" > 0)"
+          "name": "CHK_auto_top_up_failure",
+          "expression": "\"failure\" in ('allowance_too_low', 'balance_too_low', 'relay_fee_above_cap', 'reverted', 'transaction_failed')",
+          "definition": "check (\"failure\" in ('allowance_too_low', 'balance_too_low', 'relay_fee_above_cap', 'reverted', 'transaction_failed'))"
         }
       ],
       "triggers": [],
@@ -8096,22 +8028,22 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "relayerAddress": {
-          "name": "relayerAddress",
-          "type": "varchar(42)",
+        "termsSetAt": {
+          "name": "termsSetAt",
+          "type": "timestamptz(3)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 42,
+          "length": 3,
           "precision": null,
           "scale": null,
-          "default": null,
+          "default": "now()",
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "datetime"
         },
         "thresholdMicroUsd": {
           "name": "thresholdMicroUsd",

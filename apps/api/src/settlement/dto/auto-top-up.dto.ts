@@ -8,211 +8,171 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsBoolean, IsInt, Matches, Max, Min } from 'class-validator';
-import type { Address } from 'viem';
-import { MICRO_USD_PATTERN } from '../../common/constants/money.constants';
-import {
-	AUTO_TOP_UP_TIMES_PER_DAY,
-	AutoTopUpStatus,
-} from '../constants/auto-top-up.constants';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
-import type { AutoTopUp } from '../entities/auto-top-up.entity';
+import { IsBoolean } from 'class-validator';
+import type { Hash } from 'viem';
+import { AUTO_TOP_UP_TIMES_PER_DAY } from '../constants/auto-top-up.constants';
+import { UINT_STRING_API_PROPERTY } from '../constants/settlement.constants';
+import type { EscrowAutoTopUp } from '../entities/escrow-auto-top-up.entity';
+import { AutoTopUpFailure } from '../enums/auto-top-up-failure.enum';
+import { AutoTopUpStatus } from '../enums/auto-top-up-status.enum';
 import type { AutoTopUpState } from '../queries/auto-top-up-state.query';
 import {
-	autoTopUpInSync,
-	autoTopUpMinInterval,
+	autoTopUpTimesPerDay,
 	nextTopUpAt,
 } from '../utils/auto-top-up/auto-top-up.util';
 
-const AMOUNT_PROPERTY = {
-	...UINT_STRING_API_PROPERTY,
-	description:
-		"setAutoTopUp's amount: what each top-up pulls from the allowance, micro-USD; the relay fee comes out of it",
+const DATE_PROPERTY = {
+	type: String,
+	format: 'date-time',
+	nullable: true,
 } as const;
 
-const THRESHOLD_PROPERTY = {
-	...UINT_STRING_API_PROPERTY,
-	description:
-		"setAutoTopUp's threshold: the escrow balance (free plus pending) below which a top-up may run, micro-USD",
-} as const;
-
-const MAX_RELAY_FEE_PROPERTY = {
-	...UINT_STRING_API_PROPERTY,
-	description:
-		"setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the escrow's MAX_RELAY_FEE",
-} as const;
-
-const TIMES_PER_DAY_PROPERTY = {
-	type: 'integer',
-	minimum: AUTO_TOP_UP_TIMES_PER_DAY.minimum,
-	maximum: AUTO_TOP_UP_TIMES_PER_DAY.maximum,
-	description:
-		"At most this many top-ups a day; setAutoTopUp's minInterval is floor(86400 / timesPerDay) seconds, at least MIN_AUTO_TOP_UP_INTERVAL",
-} as const;
-
-@ApiSchema({ name: 'AutoTopUpLimits' })
-export class AutoTopUpLimitsDto {
+@ApiSchema({ name: 'AutoTopUpTerms' })
+export class AutoTopUpTermsDto {
 	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The relayer the funding wallet lets pull from its allowance',
+		...UINT_STRING_API_PROPERTY,
+		description:
+			"setAutoTopUp's amount: what each top-up pulls from the allowance, micro-USD; the relay fee comes out of it",
 	})
-	relayerAddress: Address;
-
-	@ApiProperty(AMOUNT_PROPERTY)
 	amount: string;
 
-	@ApiProperty(THRESHOLD_PROPERTY)
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description:
+			"setAutoTopUp's threshold: the escrow balance (free plus pending) below which a top-up may run, micro-USD",
+	})
 	threshold: string;
 
-	@ApiProperty(MAX_RELAY_FEE_PROPERTY)
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description:
+			"setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the router's MAX_RELAY_FEE",
+	})
 	maxRelayFee: string;
 
 	@ApiProperty({
 		type: 'integer',
-		description: 'Shortest gap between two pulls, seconds',
+		description:
+			"setAutoTopUp's minInterval: shortest gap between two top-ups, seconds",
 	})
 	minInterval: number;
 
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	lastTopUpAt: Date | null;
-
 	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
-		description: 'Earliest the next pull may run',
+		type: 'integer',
+		minimum: AUTO_TOP_UP_TIMES_PER_DAY.minimum,
+		maximum: AUTO_TOP_UP_TIMES_PER_DAY.maximum,
+		description:
+			'Most top-ups a day the gap allows: floor(86400 / minInterval), at least one',
 	})
-	nextTopUpAt: Date | null;
-}
-
-@ApiSchema({ name: 'AutoTopUp' })
-export class AutoTopUpDto {
-	@ApiProperty() enabled: boolean;
-
-	@ApiProperty(AMOUNT_PROPERTY)
-	amount: string;
-
-	@ApiProperty(THRESHOLD_PROPERTY)
-	threshold: string;
-
-	@ApiProperty(MAX_RELAY_FEE_PROPERTY)
-	maxRelayFee: string;
-
-	@ApiProperty(TIMES_PER_DAY_PROPERTY)
 	timesPerDay: number;
 
-	@ApiProperty({
-		type: 'integer',
-		description:
-			"setAutoTopUp's minInterval for timesPerDay: floor(86400 / timesPerDay) seconds",
-	})
-	minInterval: number;
-
-	@ApiProperty({ enum: AutoTopUpStatus, enumName: 'AutoTopUpStatus' })
-	status: AutoTopUpStatus;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description:
-			"Snapflow's relayer, the address the funding wallet names in setAutoTopUp",
-	})
-	relayerAddress: Address;
-
-	@ApiProperty({
-		type: AutoTopUpLimitsDto,
-		nullable: true,
-		description:
-			'The limits the funding wallet set on-chain; null until it calls setAutoTopUp',
-	})
-	limits: AutoTopUpLimitsDto | null;
-
-	@ApiProperty({
-		description:
-			"Whether the on-chain limits name Snapflow's relayer and match these terms; when not, the funding wallet sends setAutoTopUp with them",
-	})
-	inSync: boolean;
-
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	lastAttemptAt: Date | null;
-
-	@ApiProperty({ type: String, nullable: true })
-	lastTransactionHash: string | null;
-
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	lastFailedAt: Date | null;
-
-	@ApiProperty({ type: String, nullable: true })
-	lastError: string | null;
-
-	static from(
-		state: AutoTopUpState,
-		relayerAddress: Address,
-		defaults: AutoTopUpTerms
-	): AutoTopUpDto {
-		const { settings, limits } = state;
-		const terms: AutoTopUpTerms = settings ?? defaults;
+	static fromLimits(limits: EscrowAutoTopUp): AutoTopUpTermsDto {
 		return {
-			enabled: settings?.enabled ?? false,
-			amount: terms.amountMicroUsd,
-			threshold: terms.thresholdMicroUsd,
-			maxRelayFee: terms.maxRelayFeeMicroUsd,
-			timesPerDay: terms.timesPerDay,
-			minInterval: autoTopUpMinInterval(terms.timesPerDay),
-			status: state.status,
-			relayerAddress,
-			limits: limits && {
-				relayerAddress: limits.relayerAddress,
-				amount: limits.amountMicroUsd,
-				threshold: limits.thresholdMicroUsd,
-				maxRelayFee: limits.maxRelayFeeMicroUsd,
-				minInterval: limits.minIntervalSeconds,
-				lastTopUpAt: limits.lastTopUpAt,
-				nextTopUpAt: nextTopUpAt(limits),
-			},
-			inSync: limits !== null && autoTopUpInSync(terms, limits, relayerAddress),
-			lastAttemptAt: settings?.lastAttemptAt ?? null,
-			lastTransactionHash: settings?.lastTransactionHash ?? null,
-			lastFailedAt: settings?.lastFailedAt ?? null,
-			lastError: settings?.lastError ?? null,
+			amount: limits.amountMicroUsd,
+			threshold: limits.thresholdMicroUsd,
+			maxRelayFee: limits.maxRelayFeeMicroUsd,
+			minInterval: limits.minIntervalSeconds,
+			timesPerDay: autoTopUpTimesPerDay(limits.minIntervalSeconds),
 		};
 	}
 }
 
-export type AutoTopUpTerms = Pick<
-	AutoTopUp,
-	'amountMicroUsd' | 'thresholdMicroUsd' | 'maxRelayFeeMicroUsd' | 'timesPerDay'
->;
+@ApiSchema({ name: 'AutoTopUp' })
+export class AutoTopUpDto {
+	@ApiProperty({
+		enum: AutoTopUpStatus,
+		enumName: 'AutoTopUpStatus',
+		description:
+			'off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure',
+	})
+	status: AutoTopUpStatus;
+
+	@ApiProperty({
+		type: AutoTopUpTermsDto,
+		nullable: true,
+		description:
+			'The limits the funding wallet set on the active deposit router, as indexed from AutoTopUpSet; the only copy of the terms',
+	})
+	terms: AutoTopUpTermsDto | null;
+
+	@ApiProperty({
+		type: AutoTopUpTermsDto,
+		nullable: true,
+		description:
+			'When terms is null: the newest limits the funding wallet set on an earlier deposit router, to set up again on the active one',
+	})
+	previousTerms: AutoTopUpTermsDto | null;
+
+	@ApiProperty({
+		type: AutoTopUpTermsDto,
+		description: 'Suggested limits for a first setup',
+	})
+	defaultTerms: AutoTopUpTermsDto;
+
+	@ApiProperty(DATE_PROPERTY)
+	lastTopUpAt: Date | null;
+
+	@ApiProperty({
+		...DATE_PROPERTY,
+		description: 'Earliest the next top-up may run',
+	})
+	nextTopUpAt: Date | null;
+
+	@ApiProperty({
+		...DATE_PROPERTY,
+		description: 'When the organization paused auto top-up',
+	})
+	pausedAt: Date | null;
+
+	@ApiProperty(DATE_PROPERTY)
+	lastAttemptAt: Date | null;
+
+	@ApiProperty({ type: String, nullable: true })
+	lastTransactionHash: Hash | null;
+
+	@ApiProperty(DATE_PROPERTY)
+	lastFailedAt: Date | null;
+
+	@ApiProperty({
+		enum: AutoTopUpFailure,
+		enumName: 'AutoTopUpFailure',
+		nullable: true,
+		description: 'Why the last attempt failed while status is failing',
+	})
+	failure: AutoTopUpFailure | null;
+
+	static from(
+		state: AutoTopUpState,
+		defaultTerms: AutoTopUpTermsDto
+	): AutoTopUpDto {
+		const { operation, limits, previousLimits, status } = state;
+		const failing = status === AutoTopUpStatus.FAILING;
+		return {
+			status,
+			terms: limits && AutoTopUpTermsDto.fromLimits(limits),
+			previousTerms:
+				previousLimits && AutoTopUpTermsDto.fromLimits(previousLimits),
+			defaultTerms,
+			lastTopUpAt: limits?.lastTopUpAt ?? null,
+			nextTopUpAt: limits && nextTopUpAt(limits),
+			pausedAt:
+				status === AutoTopUpStatus.PAUSED
+					? (operation?.pausedAt ?? null)
+					: null,
+			lastAttemptAt: operation?.lastAttemptAt ?? null,
+			lastTransactionHash: operation?.lastTransactionHash ?? null,
+			lastFailedAt: failing ? (operation?.lastFailedAt ?? null) : null,
+			failure: failing ? (operation?.failure ?? null) : null,
+		};
+	}
+}
 
 @ApiSchema({ name: 'UpdateAutoTopUp' })
 export class UpdateAutoTopUpDto {
-	@ApiProperty()
+	@ApiProperty({
+		description:
+			'true pauses top-ups without a wallet transaction; false resumes them. Setting new limits on chain also resumes',
+	})
 	@IsBoolean()
-	enabled: boolean;
-
-	@ApiProperty({
-		...AMOUNT_PROPERTY,
-		description: `${AMOUNT_PROPERTY.description}; at least the minimum deposit`,
-	})
-	@Matches(MICRO_USD_PATTERN)
-	amount: string;
-
-	@ApiProperty({
-		...THRESHOLD_PROPERTY,
-		description: `${THRESHOLD_PROPERTY.description}; above zero`,
-	})
-	@Matches(MICRO_USD_PATTERN)
-	threshold: string;
-
-	@ApiProperty(MAX_RELAY_FEE_PROPERTY)
-	@Matches(MICRO_USD_PATTERN)
-	maxRelayFee: string;
-
-	@ApiProperty(TIMES_PER_DAY_PROPERTY)
-	@IsInt()
-	@Min(AUTO_TOP_UP_TIMES_PER_DAY.minimum)
-	@Max(AUTO_TOP_UP_TIMES_PER_DAY.maximum)
-	timesPerDay: number;
+	paused: boolean;
 }

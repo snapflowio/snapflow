@@ -37,7 +37,12 @@ import {
 		'"amountMicroUsd" > 0 and "thresholdMicroUsd" > 0 and "maxRelayFeeMicroUsd" >= 0 and "minIntervalSeconds" > 0',
 })
 export class EscrowAutoTopUp {
-	[OptionalProps]?: 'id' | 'lastTopUpAt' | 'createdAt' | 'updatedAt';
+	[OptionalProps]?:
+		| 'id'
+		| 'lastTopUpAt'
+		| 'termsSetAt'
+		| 'createdAt'
+		| 'updatedAt';
 
 	@PrimaryKey(uuidPrimaryKey)
 	id: string;
@@ -50,9 +55,6 @@ export class EscrowAutoTopUp {
 
 	@Property(addressColumn('customerAddress'))
 	customerAddress: Address;
-
-	@Property(addressColumn('relayerAddress'))
-	relayerAddress: Address;
 
 	@Property(amountColumn('amountMicroUsd'))
 	amountMicroUsd: string;
@@ -68,6 +70,9 @@ export class EscrowAutoTopUp {
 
 	@Property({ ...timestampColumn('lastTopUpAt'), nullable: true })
 	lastTopUpAt: Date | null = null;
+
+	@Property({ ...timestampColumn('termsSetAt'), defaultRaw: 'now()' })
+	termsSetAt: Date;
 
 	@Property(createdAtColumn)
 	createdAt: Date;

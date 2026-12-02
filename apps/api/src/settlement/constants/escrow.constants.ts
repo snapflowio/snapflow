@@ -91,6 +91,14 @@ export const PENDING_WITHDRAWAL_CHANGE_KINDS = [
 export type PendingWithdrawalChangeKind =
 	(typeof PENDING_WITHDRAWAL_CHANGE_KINDS)[number];
 
+export const PENDING_AUTO_TOP_UP_CHANGE_KINDS = [
+	'AutoTopUpSet',
+	'AutoTopUpDisabled',
+] as const satisfies readonly EscrowEventKind[];
+
+export type PendingAutoTopUpChangeKind =
+	(typeof PENDING_AUTO_TOP_UP_CHANGE_KINDS)[number];
+
 export const HOST_PAYOUT_QUERY = {
 	defaultLimit: 25,
 	maximumLimit: 100,

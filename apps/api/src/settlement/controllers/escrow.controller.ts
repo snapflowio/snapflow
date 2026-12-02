@@ -67,7 +67,7 @@ export class EscrowController {
 	@Get('escrow/auto-top-up')
 	@ApiOperation({
 		summary:
-			"Get the active organization's auto top-up settings, on-chain limits and status",
+			"Get the active organization's auto top-up: the limits its funding wallet set on the active deposit router, their status and the last attempt",
 		operationId: 'getAutoTopUp',
 	})
 	@ApiResponse({ status: HttpStatus.OK, type: AutoTopUpDto })
@@ -80,11 +80,11 @@ export class EscrowController {
 
 	@Put('escrow/auto-top-up')
 	@TermsAcceptanceExempt(
-		({ body }: TypedRequest<UpdateAutoTopUpDto>) => body?.enabled === false
+		({ body }: TypedRequest<UpdateAutoTopUpDto>) => body?.paused === true
 	)
 	@ApiOperation({
 		summary:
-			"Set the active organization's auto top-up terms and turn it on or off. The funding wallet then sends setAutoTopUp(relayerAddress, amount, threshold, maxRelayFee, minInterval) with them; once it has, Snapflow's relayer pulls the amount whenever the escrow balance falls below the threshold, at most timesPerDay times a day",
+			"Pause or resume the active organization's auto top-up. The terms live only on chain: the funding wallet sets them with setAutoTopUp(amount, threshold, maxRelayFee, minInterval) on the deposit router and removes them with disableAutoTopUp",
 		operationId: 'updateAutoTopUp',
 	})
 	@ApiResponse({ status: HttpStatus.OK, type: AutoTopUpDto })

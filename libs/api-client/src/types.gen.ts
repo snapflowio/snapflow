@@ -707,9 +707,6 @@ export const ApiErrorCode = {
     PayoutSignatureInvalid: 'payout_signature_invalid',
     PayoutRegistrationSimulationFailed: 'payout_registration_simulation_failed',
     PayoutRegistrationInFlight: 'payout_registration_in_flight',
-    AutoTopUpAmountBelowMinimumDeposit: 'auto_top_up_amount_below_minimum_deposit',
-    AutoTopUpThresholdZero: 'auto_top_up_threshold_zero',
-    AutoTopUpMaxRelayFeeInvalid: 'auto_top_up_max_relay_fee_invalid',
     WalletMessageInvalid: 'wallet_message_invalid',
     WalletNonceNotFound: 'wallet_nonce_not_found',
     WalletSignatureInvalid: 'wallet_signature_invalid',
@@ -1020,51 +1017,72 @@ export type AuditLogPage = {
 };
 
 export type AutoTopUp = {
-    enabled: boolean;
     /**
-     * setAutoTopUp's amount: what each top-up pulls from the allowance, micro-USD; the relay fee comes out of it
+     * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
      */
-    amount: string;
-    /**
-     * setAutoTopUp's threshold: the escrow balance (free plus pending) below which a top-up may run, micro-USD
-     */
-    threshold: string;
-    /**
-     * setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the escrow's MAX_RELAY_FEE
-     */
-    maxRelayFee: string;
-    /**
-     * At most this many top-ups a day; setAutoTopUp's minInterval is floor(86400 / timesPerDay) seconds, at least MIN_AUTO_TOP_UP_INTERVAL
-     */
-    timesPerDay: number;
-    /**
-     * setAutoTopUp's minInterval for timesPerDay: floor(86400 / timesPerDay) seconds
-     */
-    minInterval: number;
     status: AutoTopUpStatus;
     /**
-     * Snapflow's relayer, the address the funding wallet names in setAutoTopUp
+     * The limits the funding wallet set on the active deposit router, as indexed from AutoTopUpSet; the only copy of the terms
      */
-    relayerAddress: string;
+    terms: AutoTopUpTerms | null;
     /**
-     * The limits the funding wallet set on-chain; null until it calls setAutoTopUp
+     * When terms is null: the newest limits the funding wallet set on an earlier deposit router, to set up again on the active one
      */
-    limits: AutoTopUpLimits | null;
+    previousTerms: AutoTopUpTerms | null;
     /**
-     * Whether the on-chain limits name Snapflow's relayer and match these terms; when not, the funding wallet sends setAutoTopUp with them
+     * Suggested limits for a first setup
      */
-    inSync: boolean;
+    defaultTerms: AutoTopUpTerms;
+    lastTopUpAt: string | null;
+    /**
+     * Earliest the next top-up may run
+     */
+    nextTopUpAt: string | null;
+    /**
+     * When the organization paused auto top-up
+     */
+    pausedAt: string | null;
     lastAttemptAt: string | null;
     lastTransactionHash: string | null;
     lastFailedAt: string | null;
-    lastError: string | null;
+    /**
+     * Why the last attempt failed while status is failing
+     */
+    failure: AutoTopUpFailure | null;
 };
 
-export type AutoTopUpLimits = {
-    /**
-     * The relayer the funding wallet lets pull from its allowance
-     */
-    relayerAddress: string;
+/**
+ * Why the last attempt failed while status is failing
+ */
+export const AutoTopUpFailure = {
+    AllowanceTooLow: 'allowance_too_low',
+    BalanceTooLow: 'balance_too_low',
+    RelayFeeAboveCap: 'relay_fee_above_cap',
+    Reverted: 'reverted',
+    TransactionFailed: 'transaction_failed'
+} as const;
+
+/**
+ * Why the last attempt failed while status is failing
+ */
+export type AutoTopUpFailure = typeof AutoTopUpFailure[keyof typeof AutoTopUpFailure];
+
+/**
+ * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
+ */
+export const AutoTopUpStatus = {
+    Off: 'off',
+    On: 'on',
+    Paused: 'paused',
+    Failing: 'failing'
+} as const;
+
+/**
+ * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
+ */
+export type AutoTopUpStatus = typeof AutoTopUpStatus[keyof typeof AutoTopUpStatus];
+
+export type AutoTopUpTerms = {
     /**
      * setAutoTopUp's amount: what each top-up pulls from the allowance, micro-USD; the relay fee comes out of it
      */
@@ -1074,28 +1092,18 @@ export type AutoTopUpLimits = {
      */
     threshold: string;
     /**
-     * setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the escrow's MAX_RELAY_FEE
+     * setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the router's MAX_RELAY_FEE
      */
     maxRelayFee: string;
     /**
-     * Shortest gap between two pulls, seconds
+     * setAutoTopUp's minInterval: shortest gap between two top-ups, seconds
      */
     minInterval: number;
-    lastTopUpAt: string | null;
     /**
-     * Earliest the next pull may run
+     * Most top-ups a day the gap allows: floor(86400 / minInterval), at least one
      */
-    nextTopUpAt: string | null;
+    timesPerDay: number;
 };
-
-export const AutoTopUpStatus = {
-    Disabled: 'disabled',
-    NotAuthorized: 'not_authorized',
-    Active: 'active',
-    Failing: 'failing'
-} as const;
-
-export type AutoTopUpStatus = typeof AutoTopUpStatus[keyof typeof AutoTopUpStatus];
 
 export type AutomaticPaymentsGap = {
     /**
@@ -3065,6 +3073,10 @@ export type EscrowPendingChanges = {
      * Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first
      */
     withdrawalChanges: Array<PendingWithdrawalChange>;
+    /**
+     * Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first
+     */
+    autoTopUpChanges: Array<PendingAutoTopUpChange>;
 };
 
 export type EscrowSignerGrant = {
@@ -6389,6 +6401,17 @@ export const PayoutReadiness = {
  */
 export type PayoutReadiness = typeof PayoutReadiness[keyof typeof PayoutReadiness];
 
+export type PendingAutoTopUpChange = {
+    kind: PendingAutoTopUpChangeKind;
+    transactionHash: string;
+    blockNumber: number;
+    blockTimestamp: string;
+};
+
+export const PendingAutoTopUpChangeKind = { AutoTopUpSet: 'AutoTopUpSet', AutoTopUpDisabled: 'AutoTopUpDisabled' } as const;
+
+export type PendingAutoTopUpChangeKind = typeof PendingAutoTopUpChangeKind[keyof typeof PendingAutoTopUpChangeKind];
+
 /**
  * escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange
  */
@@ -8349,23 +8372,10 @@ export type UpdateApiKeyBudget = {
 };
 
 export type UpdateAutoTopUp = {
-    enabled: boolean;
     /**
-     * setAutoTopUp's amount: what each top-up pulls from the allowance, micro-USD; the relay fee comes out of it; at least the minimum deposit
+     * true pauses top-ups without a wallet transaction; false resumes them. Setting new limits on chain also resumes
      */
-    amount: string;
-    /**
-     * setAutoTopUp's threshold: the escrow balance (free plus pending) below which a top-up may run, micro-USD; above zero
-     */
-    threshold: string;
-    /**
-     * setAutoTopUp's maxRelayFee: the most one top-up may pay the relayer for its gas, micro-USD; below amount and at most the escrow's MAX_RELAY_FEE
-     */
-    maxRelayFee: string;
-    /**
-     * At most this many top-ups a day; setAutoTopUp's minInterval is floor(86400 / timesPerDay) seconds, at least MIN_AUTO_TOP_UP_INTERVAL
-     */
-    timesPerDay: number;
+    paused: boolean;
 };
 
 export type UpdateBillingBudgetDto = {

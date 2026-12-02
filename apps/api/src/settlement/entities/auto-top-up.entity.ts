@@ -15,29 +15,29 @@ import {
 	Property,
 } from '@mikro-orm/decorators/legacy';
 import type { Hash } from 'viem';
+import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { Organization } from '../../organization/entities/organization.entity';
+import { AutoTopUpFailure } from '../enums/auto-top-up-failure.enum';
 import {
-	amountColumn,
 	createdAtColumn,
 	hashColumn,
-	integerColumn,
-	textColumn,
 	timestampColumn,
 	updatedAtColumn,
+	varcharColumn,
 } from '../utils/settlement-columns.util';
 
 @Entity({ tableName: 'auto_top_up' })
 @Check({
-	name: 'CHK_auto_top_up_settings',
-	expression:
-		'"thresholdMicroUsd" > 0 and "amountMicroUsd" > "maxRelayFeeMicroUsd" and "maxRelayFeeMicroUsd" >= 0 and "timesPerDay" > 0',
+	name: 'CHK_auto_top_up_failure',
+	expression: `"failure" in (${sqlValueList(AutoTopUpFailure)})`,
 })
 export class AutoTopUp {
 	[OptionalProps]?:
+		| 'pausedAt'
 		| 'lastAttemptAt'
 		| 'lastTransactionHash'
 		| 'lastFailedAt'
-		| 'lastError'
+		| 'failure'
 		| 'createdAt'
 		| 'updatedAt';
 
@@ -53,20 +53,8 @@ export class AutoTopUp {
 	})
 	organizationId: string;
 
-	@Property({ type: 'boolean', fieldName: 'enabled' })
-	enabled: boolean;
-
-	@Property(amountColumn('amountMicroUsd'))
-	amountMicroUsd: string;
-
-	@Property(amountColumn('thresholdMicroUsd'))
-	thresholdMicroUsd: string;
-
-	@Property(integerColumn('timesPerDay'))
-	timesPerDay: number;
-
-	@Property(amountColumn('maxRelayFeeMicroUsd'))
-	maxRelayFeeMicroUsd: string;
+	@Property({ ...timestampColumn('pausedAt'), nullable: true })
+	pausedAt: Date | null = null;
 
 	@Property({ ...timestampColumn('lastAttemptAt'), nullable: true })
 	lastAttemptAt: Date | null = null;
@@ -77,8 +65,8 @@ export class AutoTopUp {
 	@Property({ ...timestampColumn('lastFailedAt'), nullable: true })
 	lastFailedAt: Date | null = null;
 
-	@Property({ ...textColumn('lastError'), nullable: true })
-	lastError: string | null = null;
+	@Property({ ...varcharColumn('failure'), nullable: true })
+	failure: AutoTopUpFailure | null = null;
 
 	@Property(createdAtColumn)
 	createdAt: Date;
