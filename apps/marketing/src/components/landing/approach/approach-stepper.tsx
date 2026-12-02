@@ -9,6 +9,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NightShift } from '@/components/landing/visuals/night-shift/night-shift';
+import { OWNERS_COPY } from '@/data/landing-copy';
 import {
 	BODY,
 	INDEX_NUMBER,
@@ -22,35 +23,7 @@ const STEP_DURATION_MS = 6000;
 const STEP_PROGRESS =
 	'animate-[snapflow-progress_6s_linear_forwards] motion-reduce:h-full motion-reduce:animate-none';
 
-const approaches = [
-	{
-		title: 'Connect',
-		scene: 'connect',
-		heading: 'Connect your machine.',
-		paragraphs: [
-			'Install Snapflow and link the machine to your account with a one-time code.',
-			'Snapflow benchmarks the machine before it is listed for work.',
-		],
-	},
-	{
-		title: 'Limits',
-		scene: 'limits',
-		heading: 'Set its limits.',
-		paragraphs: [
-			'Choose how much CPU, memory, storage, and supported GPU capacity Snapflow can use.',
-			'On supported machines, sandboxes run in microVMs separate from the machine and one another.',
-		],
-	},
-	{
-		title: 'Control',
-		scene: 'control',
-		heading: 'Choose when it works.',
-		paragraphs: [
-			'Make the machine available when it suits you, and pause new work when you need the machine back.',
-			'See its status, current work, and resource use from the dashboard.',
-		],
-	},
-] as const;
+const approaches = OWNERS_COPY.steps;
 
 export function ApproachStepper({ children }: { children: ReactNode }) {
 	const [active, setActive] = useState(0);

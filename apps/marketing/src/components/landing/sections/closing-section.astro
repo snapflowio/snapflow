@@ -3,6 +3,7 @@ import { RiverBackground } from '@/components/landing/visuals/river/river-backgr
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
+import { CLOSING_COPY } from '@/data/landing-copy';
 import {
 	ACTIONS_GAP,
 	HEADING_GAP,
@@ -28,16 +29,13 @@ const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 			<TwoToneHeading
 				size="display"
 				reveal
-				statement="Bring your app."
-				qualifier="Let it flow."
+				statement={CLOSING_COPY.statement}
+				qualifier={CLOSING_COPY.qualifier}
 			/>
-			<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>
-				Many independent machines, one place to deploy. Pick one yourself or let
-				the API place it within your limits.
-			</p>
+			<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>{CLOSING_COPY.lead}</p>
 			<div class={`${ACTIONS_GAP} flex justify-center`}>
 				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className="gap-2">
-					Get early access
+					{CLOSING_COPY.action}
 					<svg
 						class="size-4"
 						viewBox="0 0 24 24"

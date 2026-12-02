@@ -1,6 +1,7 @@
 ---
 import { ApproachStepper } from '@/components/landing/approach/approach-stepper';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { OWNERS_COPY } from '@/data/landing-copy';
 import {
 	HEADING_GAP,
 	ISLAND_VISIBLE,
@@ -13,11 +14,11 @@ import {
 <section id="our-approach" class={RULED_SECTION}>
 	<div class={PAGE_CONTAINER}>
 		<ApproachStepper client:visible={ISLAND_VISIBLE}>
-			<TwoToneHeading statement="Put your spare compute" qualifier="to work." />
-			<p class={`${HEADING_GAP} ${LEAD}`}>
-				Install Snapflow, choose how much of the machine to make available, set
-				your price, and pause it whenever you need it back.
-			</p>
+			<TwoToneHeading
+				statement={OWNERS_COPY.statement}
+				qualifier={OWNERS_COPY.qualifier}
+			/>
+			<p class={`${HEADING_GAP} ${LEAD}`}>{OWNERS_COPY.lead}</p>
 		</ApproachStepper>
 	</div>
 </section>

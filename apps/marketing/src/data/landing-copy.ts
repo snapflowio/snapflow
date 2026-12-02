@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { formatUsd, PRICING } from '@/data/pricing';
+
 export const HERO_COPY = {
 	statement: 'Deploy apps.',
 	qualifier: 'Powered by many.',
@@ -109,4 +111,69 @@ export const TERMINAL_COPY = {
 		'await sandbox.stop()',
 		'await sandbox.start()',
 	],
+} as const;
+
+export const OWNERS_COPY = {
+	statement: 'Put your spare compute',
+	qualifier: 'to work.',
+	lead: 'Install Snapflow, choose how much of the machine to make available, set your price, and pause it whenever you need it back.',
+	steps: [
+		{
+			title: 'Connect',
+			scene: 'connect',
+			heading: 'Connect your machine.',
+			paragraphs: [
+				'Install Snapflow and link the machine to your account with a one-time code.',
+				'Snapflow benchmarks the machine before it is listed for work.',
+			],
+		},
+		{
+			title: 'Limits',
+			scene: 'limits',
+			heading: 'Set its limits.',
+			paragraphs: [
+				'Choose how much CPU, memory, storage, and supported GPU capacity Snapflow can use.',
+				'On supported machines, sandboxes run in microVMs separate from the machine and one another.',
+			],
+		},
+		{
+			title: 'Control',
+			scene: 'control',
+			heading: 'Choose when it works.',
+			paragraphs: [
+				'Make the machine available when it suits you, and pause new work when you need the machine back.',
+				'See its status, current work, and resource use from the dashboard.',
+			],
+		},
+	],
+} as const;
+
+export const HOSTS_COPY = {
+	statement: 'Your machine. Your price.',
+	qualifier: 'Paid in USDC.',
+	lead: 'Rent out a Linux machine for isolated sandboxes. Prices are in dollars and paid in USDC on Base.',
+	facts: [
+		[
+			'Your price',
+			'Set one hourly price for the whole machine and a lower interruptible rate, and keep 100% of both.',
+		],
+		[
+			'Customers',
+			`They pay your price plus a ${PRICING.FEE_PERCENT}% Snapflow fee, billed by the second from a USDC escrow. Deposits start at ${formatUsd(PRICING.MINIMUM_DEPOSIT_USD)}.`,
+		],
+		[
+			'Payouts',
+			`USDC on Base, sent to a wallet only you control. Payouts start at ${formatUsd(PRICING.HOST_PAYOUT_MINIMUM_USD)}.`,
+		],
+		['Your own machines', 'Running sandboxes on machines you own is free.'],
+	],
+	requirement: 'Runs on Linux (x86_64 or arm64) with KVM',
+	requirementLink: 'Full requirements in the FAQ →',
+} as const;
+
+export const CLOSING_COPY = {
+	statement: 'Bring your app.',
+	qualifier: 'Let it flow.',
+	lead: 'Many independent machines, one place to deploy. Pick one yourself or let the API place it within your limits.',
+	action: 'Get early access',
 } as const;
