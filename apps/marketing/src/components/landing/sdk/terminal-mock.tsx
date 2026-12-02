@@ -10,7 +10,7 @@
 import { QuietDither } from '@/components/landing/visuals/quiet-dither/quiet-dither';
 import { useInView } from '@/hooks/use-in-view';
 import { useTypingAnimation } from '@/hooks/use-typing-animation';
-import { MONO_FONT } from '@/lib/marketing-styles';
+import { MONO_FONT, SCENE_FRAME } from '@/lib/marketing-styles';
 
 const phrases = [
 	'await sandbox.run("npm test")',
@@ -62,7 +62,7 @@ function TypingPrompt() {
 
 export function TerminalMock() {
 	return (
-		<div className="relative overflow-hidden rounded-xl px-5 py-16 md:px-12 md:py-24">
+		<div className={`${SCENE_FRAME} px-5 py-16 md:px-12 md:py-24`}>
 			<QuietDither />
 			<div className="relative z-1 mx-auto w-full max-w-170">
 				<div className="relative rounded-2xl border border-border bg-[linear-gradient(160deg,var(--surface-3),var(--surface-1),var(--bg))] p-5 shadow-(--device-shadow)">

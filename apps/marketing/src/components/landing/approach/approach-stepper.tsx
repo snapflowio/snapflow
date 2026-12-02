@@ -14,6 +14,7 @@ import {
 	INDEX_NUMBER,
 	ITEM_TITLE,
 	indexNumber,
+	SPLIT_GRID,
 	VISUAL_GAP,
 } from '@/lib/marketing-styles';
 
@@ -76,12 +77,8 @@ export function ApproachStepper({ children }: { children: ReactNode }) {
 		return () => clearInterval(timer);
 	}, [paused]);
 	return (
-		<div
-			data-night-shift-scene
-			className="grid gap-16 lg:grid-cols-12 lg:gap-12"
-			ref={containerRef}
-		>
-			<div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+		<div data-night-shift-scene className={SPLIT_GRID} ref={containerRef}>
+			<div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
 				<div data-rise>{children}</div>
 				<ol className={`${VISUAL_GAP} m-0 grid list-none gap-2 p-0`}>
 					{approaches.map((item, index) => {
@@ -136,7 +133,7 @@ export function ApproachStepper({ children }: { children: ReactNode }) {
 			<div
 				data-rise
 				data-night-shift-frame
-				className="relative aspect-square overflow-hidden lg:col-span-7 lg:aspect-4/5"
+				className="relative aspect-square overflow-hidden lg:col-span-6"
 			>
 				<NightShift step={approaches[active]?.scene ?? approaches[0].scene} />
 			</div>

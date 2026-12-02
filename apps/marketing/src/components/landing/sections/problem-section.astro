@@ -3,14 +3,12 @@ import { CloudLock } from '@/components/landing/visuals/cloud-lock';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import {
 	BODY,
-	INDEX_NUMBER,
 	ISLAND_VISIBLE,
 	ITEM_TITLE,
-	indexNumber,
 	LIST_GAP,
 	PAGE_CONTAINER,
 	SECTION,
-	VISUAL_GAP,
+	SPLIT_GRID,
 } from '@/lib/marketing-styles';
 
 const problems = [
@@ -34,31 +32,28 @@ const problems = [
 ---
 
 <section id="problem" class={SECTION}>
-	<div class={PAGE_CONTAINER}>
-		<div class="grid items-center gap-12 lg:grid-cols-12">
-			<div data-rise class="lg:col-span-7">
+	<div class={`${PAGE_CONTAINER} ${SPLIT_GRID} items-center`}>
+		<div class="lg:col-span-7">
+			<div data-rise>
 				<TwoToneHeading
 					statement="Spare compute is everywhere."
 					qualifier="A lot of it goes unused."
 				/>
 			</div>
-			<div
-				data-rise
-				class="mx-auto aspect-square w-full max-w-md lg:col-span-5 lg:max-w-none"
-			>
-				<CloudLock client:visible={ISLAND_VISIBLE} />
-			</div>
+			<ul class={`mt-16 grid list-none p-0 sm:grid-cols-2 ${LIST_GAP}`}>
+				{problems.map(([title, copy]) => (
+					<li data-rise>
+						<h3 class={ITEM_TITLE}>{title}</h3>
+						<p class={`${BODY} mt-2`}>{copy}</p>
+					</li>
+				))}
+			</ul>
 		</div>
-		<ol
-			class={`${VISUAL_GAP} m-0 grid list-none p-0 md:grid-cols-2 ${LIST_GAP}`}
+		<div
+			data-rise
+			class="mx-auto aspect-square w-full max-w-md lg:col-span-5 lg:max-w-none"
 		>
-			{problems.map(([title, copy], index) => (
-				<li data-rise class="max-w-lg">
-					<span class={INDEX_NUMBER}>{indexNumber(index)}</span>
-					<h3 class={`${ITEM_TITLE} mt-4`}>{title}</h3>
-					<p class={`${BODY} mt-2`}>{copy}</p>
-				</li>
-			))}
-		</ol>
+			<CloudLock client:visible={ISLAND_VISIBLE} />
+		</div>
 	</div>
 </section>

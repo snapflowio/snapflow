@@ -1,5 +1,4 @@
 ---
-import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
 import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
@@ -15,53 +14,42 @@ const HERO_ACTION = 'max-md:flex-1';
 
 <section
 	id="top"
-	class="relative isolate bg-brand pb-24 [--focus-ring:var(--text-inverse)] max-md:pb-gutter"
+	class="relative isolate bg-brand [--focus-ring:var(--text-inverse)]"
 >
 	<SiteHeader />
-	<div class={`${PAGE_CONTAINER} pt-hero-top`}>
-		<div class="max-w-4xl">
-			<TwoToneHeading
-				as="h1"
-				size="display"
-				tone="ink"
-				reveal
-				statement="Deploy apps."
-				qualifier="Powered by many."
-			/>
-			<div data-rise>
-				<p
-					class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}
+	<div class={`${PAGE_CONTAINER} pt-hero-top pb-hero-bottom`}>
+		<TwoToneHeading
+			as="h1"
+			size="display"
+			tone="ink"
+			reveal
+			statement="Deploy apps."
+			qualifier="Powered by many."
+		/>
+		<div data-rise>
+			<p class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}>
+				Snapflow is a marketplace of independently operated machines. Compare
+				them, pick one, and deploy—for quick jobs, temporary sandboxes,
+				always-on apps, and everything in between.
+			</p>
+			<div class={`${ACTIONS_GAP} flex gap-3`}>
+				<Button
+					href={Path.DASHBOARD_SIGNUP}
+					variant="inverse"
+					size="lg"
+					className={HERO_ACTION}
 				>
-					Snapflow is a marketplace of independently operated machines. Compare
-					them, pick one, and deploy—for quick jobs, temporary sandboxes,
-					always-on apps, and everything in between.
-				</p>
-				<div class={`${ACTIONS_GAP} flex gap-3`}>
-					<Button
-						href={Path.DASHBOARD_SIGNUP}
-						variant="inverse"
-						size="lg"
-						className={HERO_ACTION}
-					>
-						Get Started
-					</Button>
-					<Button
-						href={Path.DOCS}
-						variant="inverse-outline"
-						size="lg"
-						className={HERO_ACTION}
-					>
-						Read the docs
-					</Button>
-				</div>
+					Get Started
+				</Button>
+				<Button
+					href={Path.DOCS}
+					variant="inverse-outline"
+					size="lg"
+					className={HERO_ACTION}
+				>
+					Read the docs
+				</Button>
 			</div>
-		</div>
-	</div>
-	<div class={`${PAGE_CONTAINER} pt-24 max-md:pt-16`}>
-		<div
-			class="relative aspect-16/9 overflow-hidden rounded-xl bg-bg max-md:aspect-square"
-		>
-			<MachineField client:load />
 		</div>
 	</div>
 </section>

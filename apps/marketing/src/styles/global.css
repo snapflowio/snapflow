@@ -45,12 +45,13 @@
 	--container-page: 80rem;
 	--container-measure: 34rem;
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
-	--spacing-section: clamp(6rem, 11vw, 10rem);
-	--spacing-hero-top: clamp(9rem, 16vh, 12rem);
+	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
+	--spacing-hero-top: clamp(8rem, 22vh, 13rem);
+	--spacing-hero-bottom: clamp(4.5rem, 12vh, 8rem);
 
-	--text-display: clamp(2.75rem, 6.2vw, 5.5rem);
-	--text-display--line-height: 1;
-	--text-display--letter-spacing: -0.04em;
+	--text-display: clamp(2.5rem, 7vw, 6.25rem);
+	--text-display--line-height: 0.96;
+	--text-display--letter-spacing: -0.045em;
 	--text-lead: clamp(1.125rem, 1.4vw, 1.375rem);
 	--text-lead--line-height: 1.5;
 	--text-lead--letter-spacing: -0.005em;

@@ -5,16 +5,17 @@ import {
 	BODY,
 	ITEM_TITLE,
 	PAGE_CONTAINER,
-	SECTION,
+	RULED_SECTION,
+	SPLIT_GRID,
 } from '@/lib/marketing-styles';
 ---
 
-<section id="faq" class={SECTION}>
-	<div class={`${PAGE_CONTAINER} grid gap-16 lg:grid-cols-12 lg:gap-12`}>
-		<div data-rise class="lg:col-span-4">
+<section id="faq" class={RULED_SECTION}>
+	<div class={`${PAGE_CONTAINER} ${SPLIT_GRID}`}>
+		<div data-rise class="lg:col-span-5">
 			<TwoToneHeading statement="Frequently asked" qualifier="questions." />
 		</div>
-		<div data-rise class="border-border border-b lg:col-span-7 lg:col-start-6">
+		<div data-rise class="border-border border-b lg:col-span-7">
 			{FAQS.map(([question, answer]) => (
 				<details class="group border-border border-t">
 					<summary

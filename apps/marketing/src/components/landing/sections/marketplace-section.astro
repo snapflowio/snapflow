@@ -1,19 +1,21 @@
 ---
 import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
-import { NightMarket } from '@/components/landing/visuals/night-market/night-market';
+import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import {
 	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
-	SECTION,
+	RULED_SECTION,
+	SCENE_FRAME,
+	SPLIT_GRID,
 	VISUAL_GAP,
 } from '@/lib/marketing-styles';
 ---
 
-<section id="intro-platform" class={SECTION}>
+<section id="intro-platform" class={RULED_SECTION}>
 	<div class={PAGE_CONTAINER}>
-		<div class="grid items-end gap-8 lg:grid-cols-12">
+		<div class={`${SPLIT_GRID} items-start gap-y-8`}>
 			<div data-rise class="lg:col-span-6">
 				<TwoToneHeading
 					statement="Many machines."
@@ -28,9 +30,9 @@ import {
 		</div>
 		<div
 			data-rise
-			class={`${VISUAL_GAP} relative aspect-21/9 overflow-hidden rounded-xl max-md:aspect-square`}
+			class={`${VISUAL_GAP} ${SCENE_FRAME} aspect-16/9 max-md:aspect-square`}
 		>
-			<NightMarket client:visible={ISLAND_VISIBLE} />
+			<MachineField client:visible={ISLAND_VISIBLE} />
 			<DitherReveal client:visible={ISLAND_VISIBLE} />
 		</div>
 	</div>

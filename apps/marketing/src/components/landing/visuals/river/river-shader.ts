@@ -226,6 +226,7 @@ void main() {
 	vec2 fromText = (uv - u_clear.xy) / max(u_clear.zw, vec2(${f(CLEAR_ZONE.minRadius)}));
 	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(CLEAR_ZONE.noiseScale)}) * ${f(CLEAR_ZONE.noiseAmount)};
 	float clear = smoothstep(1.0, ${f(CLEAR_ZONE.falloff)}, length(fromText) + ragged);
-	gl_FragColor = vec4(covers(edgeFade * clear, threshold) ? color : u_page, 1.0);
+	vec3 scene = covers(clear, threshold) ? color : u_bank;
+	gl_FragColor = vec4(covers(edgeFade, threshold) ? scene : u_page, 1.0);
 }
 `;

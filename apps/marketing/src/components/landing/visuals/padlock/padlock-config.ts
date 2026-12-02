@@ -45,7 +45,7 @@ export const KEYHOLE = {
 
 export const PADLOCK = {
 	offsetY: -0.38,
-	heightUnits: 4.7,
+	heightUnits: 3.8,
 } as const;
 
 export const MOTION = {

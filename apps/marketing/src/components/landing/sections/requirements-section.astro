@@ -1,5 +1,4 @@
 ---
-import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
 import { GlobeHorizon } from '@/components/landing/visuals/globe-horizon/globe-horizon';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import {
@@ -7,18 +6,19 @@ import {
 	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
-	SECTION,
+	RULED_SECTION,
+	SCENE_FRAME,
+	SPLIT_GRID,
 } from '@/lib/marketing-styles';
 ---
 
-<section id="requirements" class={SECTION}>
-	<div class={`${PAGE_CONTAINER} grid items-center gap-12 lg:grid-cols-12`}>
+<section id="requirements" class={RULED_SECTION}>
+	<div class={`${PAGE_CONTAINER} ${SPLIT_GRID} items-center`}>
 		<div
 			data-rise
-			class="relative aspect-7/5 overflow-hidden max-lg:order-2 lg:col-span-7"
+			class={`${SCENE_FRAME} aspect-4/3 max-lg:order-2 lg:aspect-16/10 lg:col-span-7`}
 		>
 			<GlobeHorizon client:visible={ISLAND_VISIBLE} />
-			<DitherReveal client:visible={ISLAND_VISIBLE} />
 		</div>
 		<div data-rise class="lg:col-span-5">
 			<TwoToneHeading statement="You choose" qualifier="what matters." />
