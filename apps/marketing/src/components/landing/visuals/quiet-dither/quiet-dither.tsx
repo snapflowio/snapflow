@@ -7,11 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { loadGateState } from '@/lib/load-gate';
-import { startShaderScene } from '../webgl/shader-scene';
+import { DitherCanvas } from '../dither-canvas';
 import {
 	QUIET_DITHER_PALETTE,
 	STILL_FRAME_SECONDS,
@@ -19,41 +15,11 @@ import {
 import { quietDitherFragmentShader } from './quiet-dither-shader';
 
 export function QuietDither() {
-	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const [webglUnavailable, setWebglUnavailable] = useState(false);
-	const [drawn, setDrawn] = useState(false);
-	const reducedMotion = usePrefersReducedMotion();
-
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		const scene = startShaderScene({
-			canvas,
-			fragmentShader: quietDitherFragmentShader,
-			palette: QUIET_DITHER_PALETTE,
-			onFirstFrame: () => setDrawn(true),
-			cellSize: DITHER_STYLE.cellSize,
-			stillFrameSeconds: reducedMotion ? STILL_FRAME_SECONDS : null,
-		});
-		if (!scene) {
-			setWebglUnavailable(true);
-			return;
-		}
-		return scene.dispose;
-	}, [reducedMotion]);
-
 	return (
-		<div
-			className="pointer-events-none absolute inset-0 overflow-hidden bg-bg"
-			aria-hidden="true"
-			data-load-gate={loadGateState(drawn || webglUnavailable)}
-		>
-			{webglUnavailable ? null : (
-				<canvas
-					ref={canvasRef}
-					className="absolute inset-0 size-full [image-rendering:pixelated]"
-				/>
-			)}
-		</div>
+		<DitherCanvas
+			fragmentShader={quietDitherFragmentShader}
+			palette={QUIET_DITHER_PALETTE}
+			stillFrameSeconds={STILL_FRAME_SECONDS}
+		/>
 	);
 }
