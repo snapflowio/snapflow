@@ -58,7 +58,7 @@ export const MOTION = {
 	maxFrameSeconds: 0.1,
 } as const;
 
-export const STILL_FRAME_SECONDS = 2.2;
+export const STILL_FRAME_SECONDS = 0;
 
 export const CAMERA = {
 	distance: 6,

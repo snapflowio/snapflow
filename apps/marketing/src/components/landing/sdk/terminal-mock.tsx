@@ -8,18 +8,10 @@
  */
 
 import { QuietDither } from '@/components/landing/visuals/quiet-dither/quiet-dither';
+import { TERMINAL_COPY } from '@/data/landing-copy';
 import { useInView } from '@/hooks/use-in-view';
 import { useTypingAnimation } from '@/hooks/use-typing-animation';
 import { MONO_FONT, SCENE_FRAME } from '@/lib/marketing-styles';
-
-const phrases = [
-	'await sandbox.run("npm test")',
-	'await sandbox.process.start(...)',
-	'await sandbox.exposures.create(...)',
-	'await sandbox.snapshots.create(...)',
-	'await sandbox.stop()',
-	'await sandbox.start()',
-] as const;
 
 const TERMINAL_LINE =
 	'animate-[snapflow-terminal-line_.01s_linear_both] motion-reduce:animate-none';
@@ -46,7 +38,7 @@ const snapflowAscii = `███████╗███╗   ██╗ ██�
 
 function TypingPrompt() {
 	const { ref, visible } = useInView<HTMLDivElement>();
-	const typed = useTypingAnimation(phrases, visible);
+	const typed = useTypingAnimation(TERMINAL_COPY.phrases, visible);
 
 	return (
 		<div
@@ -88,7 +80,7 @@ export function TerminalMock() {
 								<span
 									className={`${MONO_FONT} absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[.55rem] uppercase tracking-widest text-(--text-disabled) min-[481px]:text-[.65rem] md:text-[.75rem]`}
 								>
-									snapflow://network · connected
+									{TERMINAL_COPY.title}
 								</span>
 								<i className="ml-auto size-1.5 bg-accent/50" />
 							</div>
@@ -97,7 +89,7 @@ export function TerminalMock() {
 							>
 								<div className={`${TERMINAL_LINE} [animation-delay:.4s]`}>
 									<span className="text-accent">λ</span>{' '}
-									<span>pnpm add @snapflow/sdk</span>
+									<span>{TERMINAL_COPY.install}</span>
 								</div>
 								<div className={`${TERMINAL_LINE} pt-2 [animation-delay:1s]`}>
 									<pre
@@ -109,29 +101,35 @@ export function TerminalMock() {
 								<div
 									className={`${TERMINAL_LINE} pt-2 text-(--text-subtle) [animation-delay:1.8s]`}
 								>
-									&gt; @snapflow/sdk installed
+									{TERMINAL_COPY.installed}
 								</div>
 								<div
 									className={`${TERMINAL_LINE} text-(--text-subtle) [animation-delay:2.4s]`}
 								>
-									&gt; API key loaded
+									{TERMINAL_COPY.keyLoaded}
 								</div>
 								<div
 									className={`${TERMINAL_LINE} text-(--text-subtle) [animation-delay:3.2s]`}
 								>
 									<span className="text-accent">λ</span>{' '}
-									<span>node create-sandbox.mjs</span>
+									<span>{TERMINAL_COPY.run}</span>
 								</div>
 								<div
 									className={`${TERMINAL_LINE} text-(--text-subtle) [animation-delay:3.6s]`}
 								>
-									&gt; Planning sandbox...
+									{TERMINAL_COPY.planning}
 								</div>
 								<div className={`${TERMINAL_LINE} pt-3 [animation-delay:4.2s]`}>
-									<span className="text-accent">✓</span> api running.{' '}
+									<span className="text-accent">✓</span> {TERMINAL_COPY.running}{' '}
 									<span className="text-[.75rem] text-(--text-disabled)">
-										Usage tracking: <span className="text-accent">ON</span> ·
-										Price: <span className="text-accent">LOCKED</span>
+										{TERMINAL_COPY.usageLabel}{' '}
+										<span className="text-accent">
+											{TERMINAL_COPY.usageValue}
+										</span>{' '}
+										· {TERMINAL_COPY.priceLabel}{' '}
+										<span className="text-accent">
+											{TERMINAL_COPY.priceValue}
+										</span>
 									</span>
 								</div>
 								<TypingPrompt />
@@ -141,10 +139,12 @@ export function TerminalMock() {
 					<div
 						className={`${MONO_FONT} mt-5 grid grid-cols-[1fr_auto_1fr_1fr] items-center border-border border-t pt-4 pb-2 text-[.6rem] uppercase tracking-[.2em] text-(--text-disabled)`}
 					>
-						<span>SDK controls</span>
+						<span>{TERMINAL_COPY.footerLeft}</span>
 						<i className="mx-3 size-1 rounded-full bg-accent/50" />
-						<span className="text-center text-accent/50">SF-SDK</span>
-						<span className="text-right">Network Live</span>
+						<span className="text-center text-accent/50">
+							{TERMINAL_COPY.footerCenter}
+						</span>
+						<span className="text-right">{TERMINAL_COPY.footerRight}</span>
 					</div>
 				</div>
 			</div>

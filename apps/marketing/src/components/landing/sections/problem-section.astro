@@ -1,6 +1,7 @@
 ---
 import { CloudLock } from '@/components/landing/visuals/cloud-lock';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { PROBLEM_COPY } from '@/data/landing-copy';
 import {
 	BODY,
 	ISLAND_VISIBLE,
@@ -10,25 +11,6 @@ import {
 	SECTION,
 	SPLIT_GRID,
 } from '@/lib/marketing-styles';
-
-const problems = [
-	[
-		'Good machines sit unused',
-		'Useful CPU and GPU capacity is already everywhere in homes, offices, and more; but most platforms were never built to use it.',
-	],
-	[
-		'Most clouds stop at their own fleet.',
-		"Capacity outside a provider's regions, hardware catalog, and infrastructure remains out of reach.",
-	],
-	[
-		'Not every machine will do.',
-		'Apps have requirements. Machines have limits. You need to see the specs, the price, and who runs a machine before you trust it with work.',
-	],
-	[
-		'Machines come and go. Apps should not.',
-		'Machines can slow down, disconnect, or disappear. The platform has to detect failures and recover workloads somewhere else.',
-	],
-] as const;
 ---
 
 <section id="problem" class={SECTION}>
@@ -36,12 +18,12 @@ const problems = [
 		<div class="lg:col-span-7">
 			<div data-rise>
 				<TwoToneHeading
-					statement="Spare compute is everywhere."
-					qualifier="A lot of it goes unused."
+					statement={PROBLEM_COPY.statement}
+					qualifier={PROBLEM_COPY.qualifier}
 				/>
 			</div>
 			<ul class={`mt-16 grid list-none p-0 sm:grid-cols-2 ${LIST_GAP}`}>
-				{problems.map(([title, copy]) => (
+				{PROBLEM_COPY.items.map(([title, copy]) => (
 					<li data-rise>
 						<h3 class={ITEM_TITLE}>{title}</h3>
 						<p class={`${BODY} mt-2`}>{copy}</p>

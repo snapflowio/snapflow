@@ -1,6 +1,7 @@
 ---
 import { TerminalMock } from '@/components/landing/sdk/terminal-mock';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { SDK_COPY } from '@/data/landing-copy';
 import {
 	ISLAND_VISIBLE,
 	PAGE_CONTAINER,
@@ -13,8 +14,8 @@ import {
 	<div class={PAGE_CONTAINER}>
 		<div data-rise class="max-w-3xl">
 			<TwoToneHeading
-				statement="Dashboard or API."
-				qualifier="Same platform."
+				statement={SDK_COPY.statement}
+				qualifier={SDK_COPY.qualifier}
 			/>
 		</div>
 		<div data-rise class={VISUAL_GAP}>

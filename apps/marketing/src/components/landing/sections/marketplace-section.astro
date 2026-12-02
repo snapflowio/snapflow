@@ -2,6 +2,7 @@
 import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
 import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { MARKETPLACE_COPY } from '@/data/landing-copy';
 import {
 	ISLAND_VISIBLE,
 	LEAD,
@@ -18,14 +19,12 @@ import {
 		<div class={`${SPLIT_GRID} items-start gap-y-8`}>
 			<div data-rise class="lg:col-span-6">
 				<TwoToneHeading
-					statement="Many machines."
-					qualifier="One marketplace."
+					statement={MARKETPLACE_COPY.statement}
+					qualifier={MARKETPLACE_COPY.qualifier}
 				/>
 			</div>
 			<p data-rise class={`${LEAD} lg:col-span-5 lg:col-start-8`}>
-				Hosts list their machines and set their own prices. You compare them in
-				one place and pick where each workload runs—or let the API place it
-				within your limits.
+				{MARKETPLACE_COPY.lead}
 			</p>
 		</div>
 		<div

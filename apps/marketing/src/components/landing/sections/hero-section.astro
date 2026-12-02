@@ -3,6 +3,7 @@ import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
+import { HERO_COPY } from '@/data/landing-copy';
 import {
 	ACTIONS_GAP,
 	HEADING_GAP,
@@ -23,14 +24,12 @@ const HERO_ACTION = 'max-md:flex-1';
 			size="display"
 			tone="ink"
 			reveal
-			statement="Deploy apps."
-			qualifier="Powered by many."
+			statement={HERO_COPY.statement}
+			qualifier={HERO_COPY.qualifier}
 		/>
 		<div data-rise>
 			<p class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}>
-				Snapflow is a marketplace of independently operated machines. Compare
-				them, pick one, and deploy—for quick jobs, temporary sandboxes,
-				always-on apps, and everything in between.
+				{HERO_COPY.lead}
 			</p>
 			<div class={`${ACTIONS_GAP} flex gap-3`}>
 				<Button
@@ -39,7 +38,7 @@ const HERO_ACTION = 'max-md:flex-1';
 					size="lg"
 					className={HERO_ACTION}
 				>
-					Get Started
+					{HERO_COPY.primaryAction}
 				</Button>
 				<Button
 					href={Path.DOCS}
@@ -47,7 +46,7 @@ const HERO_ACTION = 'max-md:flex-1';
 					size="lg"
 					className={HERO_ACTION}
 				>
-					Read the docs
+					{HERO_COPY.secondaryAction}
 				</Button>
 			</div>
 		</div>
