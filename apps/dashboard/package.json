@@ -19,6 +19,7 @@
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/organization-access": "workspace:*",
 		"@snapflow/sdk": "workspace:*",
+		"@snapflow/theme": "workspace:*",
 		"@snapflow/toolbox-api-client": "workspace:*",
 		"@tanstack/svelte-form": "catalog:",
 		"@tanstack/svelte-query": "catalog:",

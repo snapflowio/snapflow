@@ -15,7 +15,6 @@ import {
 	SectionHeading,
 } from '@/components/ui/marketing-primitives';
 import {
-	DENSE_SECTION_SPACE,
 	PANEL,
 	PANEL_CELL,
 	SCENE_CELL,
@@ -25,7 +24,7 @@ import {
 
 export function NetworkIntroSection() {
 	return (
-		<AnimatedSection id="intro-platform" className={DENSE_SECTION_SPACE}>
+		<AnimatedSection id="intro-platform" className={SECTION_SPACE}>
 			<div className={`${PANEL} ${SCENE_CELL}`}>
 				<div className="pointer-events-none absolute inset-0">
 					<MachineField />
@@ -48,7 +47,7 @@ export function NetworkIntroSection() {
 
 export function ApproachSection() {
 	return (
-		<AnimatedSection className={DENSE_SECTION_SPACE}>
+		<AnimatedSection className={SECTION_SPACE}>
 			<div className={`${PANEL} grid lg:grid-cols-12`}>
 				<div className={`${PANEL_CELL} flex items-center lg:col-span-5`}>
 					<SectionHeading

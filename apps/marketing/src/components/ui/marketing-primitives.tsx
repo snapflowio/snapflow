@@ -7,8 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AnchorHTMLAttributes, PropsWithChildren, ReactNode } from 'react';
-import { MONO_FONT, SECTION_LEAD, SECTION_TITLE } from '@/lib/marketing-styles';
+import type { PropsWithChildren, ReactNode } from 'react';
+import {
+	MONO_LABEL,
+	SECTION_LEAD,
+	SECTION_TITLE,
+} from '@/lib/marketing-styles';
 
 const badgeIcons = {
 	problem:
@@ -47,28 +51,13 @@ export function Badge({
 }: PropsWithChildren<{ icon: BadgeIcon; className?: string }>) {
 	return (
 		<span
-			className={`${MONO_FONT} mx-auto flex w-fit gap-[.6rem] border border-snapflow-border bg-snapflow-ink/88 px-4 py-2 text-[.75rem] text-snapflow-purple uppercase tracking-[.12em] leading-[normal] backdrop-blur-md ${className}`}
+			className={`${MONO_LABEL} mx-auto flex h-8 w-fit items-center gap-2 rounded-full border border-border bg-bg/88 px-3.5 text-accent backdrop-blur-md ${className}`}
 		>
 			<svg className="size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
 				<path d={badgeIcons[icon]} fill="currentColor" />
 			</svg>
 			{children}
 		</span>
-	);
-}
-
-export function MarketingButton({
-	className = '',
-	children,
-	...props
-}: AnchorHTMLAttributes<HTMLAnchorElement>) {
-	return (
-		<a
-			className={`${MONO_FONT} inline-flex cursor-pointer items-center justify-center gap-2 bg-snapflow-purple px-8 py-4 text-[.85rem] leading-[normal] font-bold text-snapflow-ink transition-all duration-200 ease-[cubic-bezier(.25,1,.5,1)] hover:animate-[snapflow-button-glitch_.3s_ease-in-out] hover:shadow-[4px_4px_0_var(--snapflow-blue)] focus-visible:outline-2 focus-visible:outline-snapflow-purple focus-visible:outline-offset-2 [clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)] ${className}`}
-			{...props}
-		>
-			{children}
-		</a>
 	);
 }
 

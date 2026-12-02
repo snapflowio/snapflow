@@ -2,6 +2,7 @@ marketing:
   - "apps/marketing/**"
   - "libs/api-client/**"
   - "libs/consent/**"
+  - "libs/theme/**"
   - "docker-bake.hcl"
   - "deploy/scripts/image.sh"
   - ".moon/tasks/deployable.yml"
@@ -36,6 +37,7 @@ docs:
 dashboard:
   - "apps/dashboard/**"
   - "libs/consent/**"
+  - "libs/theme/**"
   - "libs/api-client/**"
   - "libs/organization-access/**"
   - "libs/toolbox-api-client/**"

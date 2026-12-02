@@ -1,0 +1,197 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+@font-face {
+	font-family: "Chalet";
+	src: url("../fonts/chalet_londonnineteensixty.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Instrument Sans";
+	src: url("../fonts/InstrumentSans-latin.woff2") format("woff2");
+	font-display: swap;
+	font-style: normal;
+	font-weight: 400 700;
+}
+
+@font-face {
+	font-family: "Chivo Mono";
+	src: url("../fonts/ChivoMono-latin.woff2") format("woff2");
+	font-display: swap;
+	font-style: normal;
+	font-weight: 400 800;
+}
+
+@theme inline {
+	--font-sans:
+		"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+		"Helvetica Neue", Arial, "Noto Sans", sans-serif;
+	--font-heading:
+		"Chalet", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+		sans-serif;
+	--font-mono:
+		"Chivo Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+		"Courier New", monospace;
+	--font-weight-normal: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+
+	--radius-xs: 2px;
+	--radius-sm: calc(0.6rem - 4px);
+	--radius-md: calc(0.6rem - 2px);
+	--radius-lg: 0.6rem;
+	--radius-xl: 0.75rem;
+	--radius-2xl: 1rem;
+	--radius-3xl: 1.5rem;
+	--radius-4xl: 2rem;
+
+	--shadow-subtle: var(--shadow-subtle);
+	--shadow-medium: var(--shadow-medium);
+	--shadow-overlay: var(--shadow-overlay);
+	--shadow-card: var(--shadow-card);
+	--shadow-ambient: var(--shadow-ambient);
+	--shadow-raised: var(--shadow-raised);
+
+	--color-bg: var(--bg);
+	--color-surface-1: var(--surface-1);
+	--color-surface-3: var(--surface-3);
+	--color-surface-5: var(--surface-5);
+	--color-surface-6: var(--surface-6);
+	--color-surface-7: var(--surface-7);
+	--color-surface-hover: var(--surface-hover);
+	--color-surface-active: var(--surface-active);
+	--color-border: var(--border);
+	--color-border-subtle: var(--border-subtle);
+	--color-border-strong: var(--border-strong);
+	--color-accent: var(--accent);
+	--color-accent-fill: var(--accent-fill);
+	--color-accent-soft: var(--accent-soft);
+	--color-destructive: var(--destructive);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-caution: var(--caution);
+	--color-warning-surface: var(--warning-surface);
+	--color-warning-border: var(--warning-border);
+	--color-warning-text: var(--warning-text);
+	--color-warning-soft: var(--warning-soft);
+	--color-error-surface: var(--error-surface);
+	--color-error-border: var(--error-border);
+	--color-error-text: var(--error-text);
+	--color-error-soft: var(--error-soft);
+}
+
+@theme {
+	--ease-out: cubic-bezier(0, 0, 0, 1);
+	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--ease-enter: cubic-bezier(0, 0, 0, 1);
+	--ease-exit: cubic-bezier(0.3, 0, 1, 1);
+
+	--default-transition-duration: var(--motion-quick);
+	--default-transition-timing-function: var(--ease-out);
+}
+
+:root,
+.dark {
+	color-scheme: dark;
+
+	--motion-instant: 0ms;
+	--motion-quick: 120ms;
+	--motion-standard: 200ms;
+	--motion-emphasis: 320ms;
+	--motion-page: 300ms;
+
+	--bg: #0a0a0a;
+	--surface-1: #121211;
+	--surface-3: #1b1b1a;
+	--surface-5: #242423;
+	--surface-6: #2a2a29;
+	--surface-7: #363634;
+	--surface-hover: rgb(36 36 35 / 50%);
+	--surface-active: var(--surface-5);
+
+	--border: var(--surface-5);
+	--border-strong: var(--surface-6);
+	--border-subtle: var(--surface-3);
+	--border-muted: var(--border);
+
+	--text-primary: #f0ede6;
+	--text-body: #cfccc6;
+	--text-secondary: #b2b0aa;
+	--text-tertiary: #a3a19b;
+	--text-muted: #9a9893;
+	--text-subtle: #8f8d89;
+	--text-icon: var(--text-muted);
+	--text-icon-muted: var(--text-subtle);
+	--text-disabled: #4a4946;
+	--text-inverse: #0a0a0a;
+	--text-on-accent: #ffffff;
+	--text-error: #ff6b63;
+	--text-success: #4ade80;
+
+	--accent-fill: #8b4fd6;
+	--accent-fill-hover: #9356da;
+	--accent: #b385ef;
+	--accent-soft: #e2c8ff;
+	--brand-accent: #9b5de5;
+	--selection-muted: rgb(155 93 229 / 35%);
+	--focus-ring: var(--accent);
+	--focus-ring-width: 2px;
+	--focus-ring-offset: 2px;
+
+	--destructive: #d63a31;
+	--destructive-hover: #c8322a;
+	--error: #ff6b63;
+	--success: #22c55e;
+	--warning: #f6ad45;
+	--caution: #e7bd67;
+
+	--warning-surface: color-mix(in srgb, var(--warning) 6%, var(--surface-1));
+	--warning-border: color-mix(in srgb, var(--warning) 24%, transparent);
+	--warning-text: var(--badge-amber-text);
+	--warning-soft: color-mix(in srgb, var(--warning) 16%, transparent);
+	--error-surface: color-mix(in srgb, var(--error) 6%, var(--surface-1));
+	--error-border: color-mix(in srgb, var(--error) 24%, transparent);
+	--error-text: var(--badge-error-text);
+	--error-soft: color-mix(in srgb, var(--error) 16%, transparent);
+
+	--badge-success-bg: rgb(34 197 94 / 13%);
+	--badge-success-text: #8be7aa;
+	--badge-error-bg: rgb(255 99 92 / 14%);
+	--badge-error-text: #ff9d95;
+	--badge-gray-bg: var(--surface-5);
+	--badge-gray-text: var(--text-secondary);
+	--badge-amber-bg: rgb(255 213 97 / 12%);
+	--badge-amber-text: #ffd27a;
+
+	--dither-0: #050208;
+	--dither-1: #160a33;
+	--dither-2: #36196b;
+	--dither-3: #9b5de5;
+	--dither-4: #c7a5f4;
+	--dither-5: #f0ede6;
+
+	--z-grain: 10001;
+	--grain-opacity: 0.08;
+	--static-scanline: rgb(0 0 0 / 8%);
+	--static-scanline-period: 4px;
+	--static-band-purple: rgb(155 93 229 / 2%);
+	--static-band-blue: rgb(43 79 255 / 2%);
+	--static-band-width: 3px;
+
+	--shadow-subtle: 0 1px 2px 0 rgb(0 0 0 / 5%);
+	--shadow-medium: 0 0 15px rgb(0 0 0 / 4%), 0 0 2px rgb(0 0 0 / 6%);
+	--shadow-overlay: 0 0 30px rgb(0 0 0 / 4%), 0 0 10px rgb(0 0 0 / 6%);
+	--shadow-card: none;
+	--shadow-ambient: none;
+	--shadow-raised:
+		0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
+
+	--radius: 0.6rem;
+}

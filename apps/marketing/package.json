@@ -11,6 +11,7 @@
 		"@snapflow/api-client": "workspace:*",
 		"@snapflow/consent": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
+		"@snapflow/theme": "workspace:*",
 		"astro": "catalog:",
 		"cookie": "catalog:",
 		"react": "catalog:",

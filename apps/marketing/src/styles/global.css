@@ -8,90 +8,35 @@
  */
 
 @import "tailwindcss";
+@import "@snapflow/theme/tokens.css";
+@import "@snapflow/theme/typography.css";
+@import "@snapflow/theme/static-overlay.css";
 @source "../";
 
+@custom-variant hover-hover {
+	@media (hover: hover) and (pointer: fine) {
+		&:hover {
+			@slot;
+		}
+	}
+}
+
 :root {
-	--snapflow-purple: #9b5de5;
-	--snapflow-purple-hero: var(--snapflow-purple);
-	--snapflow-purple-glow: rgb(155 93 229 / 40%);
-	--snapflow-blue: #2b4fff;
-	--snapflow-ink: #0a0a0a;
-	--snapflow-paper: #f0ede6;
-	--snapflow-paper-dim: rgb(240 237 230 / 75%);
-	--snapflow-paper-muted: rgb(240 237 230 / 55%);
-	--snapflow-border: #2a2a29;
-	--snapflow-red: #f87171;
-	--snapflow-terminal: #050505;
-	--snapflow-surface-muted: #0d0d0d;
-	--snapflow-surface: #111111;
-	--snapflow-surface-raised: #1b1b1a;
-	--snapflow-card: #121211;
-	--snapflow-card-hover: color-mix(
-		in srgb,
-		var(--snapflow-paper) 4%,
-		transparent
-	);
-	--snapflow-shadow: rgb(0 0 0 / 50%);
-	--snapflow-shadow-soft: rgb(0 0 0 / 40%);
-	--snapflow-scanline: rgb(0 0 0 / 8%);
-	--snapflow-static-purple: rgb(155 93 229 / 2%);
-	--snapflow-static-blue: rgb(43 79 255 / 2%);
-	--snapflow-dither-0: #050208;
-	--snapflow-dither-1: #160a33;
-	--snapflow-dither-2: #36196b;
-	--snapflow-dither-3: #9b5de5;
-	--snapflow-dither-4: #c7a5f4;
-	--snapflow-dither-5: #f0ede6;
-	--snapflow-dither-light: #e2c8ff;
+	--terminal-screen: #050505;
+	--device-shadow:
+		0 2px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+		0 -1px rgb(0 0 0 / 50%), 0 20px 60px rgb(0 0 0 / 40%);
+	--device-screen-shadow: inset 0 2px 8px rgb(0 0 0 / 50%);
+	--cta-glow: 0 0 40px color-mix(in srgb, var(--brand-accent) 40%, transparent);
 }
 
 @theme inline {
-	--color-snapflow-purple: var(--snapflow-purple);
-	--color-snapflow-purple-hero: var(--snapflow-purple-hero);
-	--color-snapflow-purple-glow: var(--snapflow-purple-glow);
-	--color-snapflow-blue: var(--snapflow-blue);
-	--color-snapflow-ink: var(--snapflow-ink);
-	--color-snapflow-paper: var(--snapflow-paper);
-	--color-snapflow-paper-dim: var(--snapflow-paper-dim);
-	--color-snapflow-paper-muted: var(--snapflow-paper-muted);
-	--color-snapflow-border: var(--snapflow-border);
-	--color-snapflow-red: var(--snapflow-red);
-	--color-snapflow-terminal: var(--snapflow-terminal);
-	--color-snapflow-surface-muted: var(--snapflow-surface-muted);
-	--color-snapflow-surface: var(--snapflow-surface);
-	--color-snapflow-surface-raised: var(--snapflow-surface-raised);
-	--color-snapflow-card: var(--snapflow-card);
-	--color-snapflow-card-hover: var(--snapflow-card-hover);
-	--color-snapflow-dither-light: var(--snapflow-dither-light);
+	--color-brand: var(--brand-accent);
+	--color-terminal-screen: var(--terminal-screen);
 }
 
 @theme {
-	--font-sans: "Instrument Sans", system-ui, sans-serif;
-	--font-display: Chalet, Inter, sans-serif;
-	--font-mono: "Chivo Mono", monospace;
-	--font-pixel: "Geist Pixel Square", "Chivo Mono", monospace;
-}
-
-@font-face {
-	font-family: Chalet;
-	src: url("/fonts/chalet_londonnineteensixty.woff2") format("woff2");
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Instrument Sans";
-	src: url("/fonts/InstrumentSans-latin.woff2") format("woff2");
-	font-display: swap;
-	font-style: normal;
-	font-weight: 400 700;
-}
-
-@font-face {
-	font-family: "Chivo Mono";
-	src: url("/fonts/ChivoMono-latin.woff2") format("woff2");
-	font-display: swap;
-	font-style: normal;
-	font-weight: 400 800;
+	--font-pixel: "Geist Pixel Square", var(--font-mono);
 }
 
 @font-face {
@@ -100,35 +45,63 @@
 	font-display: swap;
 }
 
-html {
-	min-height: 100%;
-	overflow-x: hidden;
-	overflow-y: scroll;
-	background: var(--snapflow-ink);
-	scroll-behavior: smooth;
-	touch-action: pan-y;
+@layer base {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		border-color: var(--border);
+	}
+
+	:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring);
+		outline-offset: var(--focus-ring-offset);
+	}
+
+	::selection {
+		background-color: var(--selection-muted);
+	}
+
+	html {
+		min-height: 100%;
+		overflow-x: hidden;
+		overflow-y: scroll;
+		background: var(--bg);
+		scroll-behavior: smooth;
+		touch-action: pan-y;
+	}
+
+	html[data-page-loading] {
+		overflow-y: hidden;
+		scrollbar-gutter: stable;
+	}
+
+	body {
+		min-height: 100%;
+		margin: 0;
+		overflow-x: hidden;
+		background: var(--bg);
+		color: var(--text-body);
+		font-family: var(--font-sans);
+		font-weight: 450;
+		line-height: normal;
+		letter-spacing: 0.015em;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		touch-action: pan-y;
+	}
+
+	code,
+	kbd,
+	samp,
+	pre {
+		font-family: var(--font-mono);
+		letter-spacing: normal;
+	}
 }
 
-html[data-page-loading] {
-	overflow-y: hidden;
-	scrollbar-gutter: stable;
-}
-
-body {
-	min-height: 100%;
-	margin: 0;
-	overflow-x: hidden;
-	background: var(--snapflow-ink);
-	color: var(--snapflow-paper);
-	font-family: "Instrument Sans", system-ui, sans-serif;
-	line-height: normal;
-	touch-action: pan-y;
-}
-
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
+@utility focus-ring-inverse {
+	--focus-ring: var(--text-inverse);
 }
 
 @keyframes snapflow-ticker {
@@ -139,11 +112,13 @@ body {
 		transform: translate3d(-25%, 0, 0);
 	}
 }
+
 @keyframes snapflow-spin {
 	to {
 		transform: rotate(360deg);
 	}
 }
+
 @keyframes snapflow-progress {
 	from {
 		height: 0%;
@@ -152,6 +127,7 @@ body {
 		height: 100%;
 	}
 }
+
 @keyframes snapflow-cursor {
 	0%,
 	100% {
@@ -161,49 +137,23 @@ body {
 		opacity: 0;
 	}
 }
-@keyframes snapflow-button-glitch {
-	0%,
-	100% {
-		transform: translate(0);
-		text-shadow: none;
-		opacity: 1;
-	}
-	12% {
-		transform: translate(-1px, 0.5px);
-		text-shadow:
-			-1.5px 0 color-mix(in srgb, var(--snapflow-blue) 40%, transparent),
-			1.5px 0 var(--snapflow-purple-glow);
-		opacity: 0.8;
-	}
-	28% {
-		transform: translate(1px, -0.5px);
-		text-shadow:
-			1px 0 color-mix(in srgb, var(--snapflow-blue) 35%, transparent),
-			-1px 0 color-mix(in srgb, var(--snapflow-purple) 35%, transparent);
-		opacity: 1;
-	}
-	45% {
-		transform: translate(-0.5px, 0);
-		text-shadow: none;
-	}
-}
 
 @keyframes snapflow-orbit-trail {
 	0% {
-		background-color: var(--snapflow-dither-5);
+		background-color: var(--dither-5);
 	}
 	8.333% {
-		background-color: var(--snapflow-dither-4);
+		background-color: var(--dither-4);
 	}
 	16.667% {
-		background-color: var(--snapflow-dither-3);
+		background-color: var(--dither-3);
 	}
 	25% {
-		background-color: var(--snapflow-dither-2);
+		background-color: var(--dither-2);
 	}
 	33.333%,
 	100% {
-		background-color: var(--snapflow-dither-1);
+		background-color: var(--dither-1);
 	}
 }
 

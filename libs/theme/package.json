@@ -1,0 +1,18 @@
+{
+	"name": "@snapflow/theme",
+	"version": "0.0.0-dev",
+	"description": "Snapflow design tokens, typography utilities and static overlay shared by the dashboard and the marketing site",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/snapflowio/snapflow.git"
+	},
+	"license": "AGPL-3.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./tokens.css": "./src/tokens.css",
+		"./typography.css": "./src/typography.css",
+		"./static-overlay.css": "./src/static-overlay.css",
+		"./fonts/*": "./fonts/*"
+	}
+}

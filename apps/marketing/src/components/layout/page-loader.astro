@@ -14,7 +14,7 @@ const cells = Array.from({ length: GRID_CELLS }, (_, index) => {
 <div
 	data-page-loader
 	role="status"
-	class="fixed inset-0 z-10001 hidden items-center justify-center bg-snapflow-ink transition-opacity duration-500 ease-[cubic-bezier(.25,1,.5,1)] in-data-page-loading:flex data-[state=done]:pointer-events-none data-[state=done]:opacity-0 motion-reduce:transition-none"
+	class="fixed inset-0 z-10001 hidden items-center justify-center bg-bg transition-opacity duration-500 ease-[cubic-bezier(.25,1,.5,1)] in-data-page-loading:flex data-[state=done]:pointer-events-none data-[state=done]:opacity-0 motion-reduce:transition-none"
 >
 	<span class="sr-only">Loading</span>
 	<div
@@ -26,7 +26,7 @@ const cells = Array.from({ length: GRID_CELLS }, (_, index) => {
 				<span />
 			) : (
 				<span
-					class="animate-[snapflow-orbit-trail_1.2s_step-end_infinite] bg-[var(--snapflow-dither-2)] motion-reduce:animate-none"
+					class="animate-[snapflow-orbit-trail_1.2s_step-end_infinite] bg-[var(--dither-2)] motion-reduce:animate-none"
 					style={delay}
 				/>
 			)

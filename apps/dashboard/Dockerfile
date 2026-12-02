@@ -22,6 +22,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json biome.js
 COPY apps/dashboard/package.json apps/dashboard/package.json
 COPY libs/api-client/package.json libs/api-client/package.json
 COPY libs/consent/package.json libs/consent/package.json
+COPY libs/theme/package.json libs/theme/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/organization-access/package.json libs/organization-access/package.json
 COPY libs/sdk-typescript/package.json libs/sdk-typescript/package.json
@@ -34,6 +35,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY apps/dashboard apps/dashboard
 COPY libs/api-client libs/api-client
 COPY libs/consent libs/consent
+COPY libs/theme libs/theme
 COPY libs/contracts libs/contracts
 COPY libs/organization-access libs/organization-access
 COPY libs/sdk-typescript libs/sdk-typescript

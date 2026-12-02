@@ -295,7 +295,7 @@ export const EASING = {
 
 export const STILL_FRAME_SECONDS = 2;
 
-const SECTION_BACKGROUND_TOKEN = '--snapflow-ink';
+const SECTION_BACKGROUND_TOKEN = '--bg';
 
 const [DARKEST, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] =
 	DITHER_RAMP_TOKENS;

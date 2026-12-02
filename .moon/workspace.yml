@@ -26,6 +26,7 @@ projects:
   machine-proto: "libs/machine-proto"
   microvm-go: "libs/microvm-go"
   sdk-typescript: "libs/sdk-typescript"
+  theme: "libs/theme"
   toolbox-api-client: "libs/toolbox-api-client"
   tunnel-go: "libs/tunnel-go"
 
