@@ -714,6 +714,7 @@ export const ApiErrorCode = {
     WalletAddressSanctioned: 'wallet_address_sanctioned',
     WalletAddressInUse: 'wallet_address_in_use',
     PayoutWalletPinned: 'payout_wallet_pinned',
+    FundingWalletPayingSandboxes: 'funding_wallet_paying_sandboxes',
     SanctionsScreeningUnavailable: 'sanctions_screening_unavailable',
     UserWalletNotFound: 'user_wallet_not_found',
     UserWalletExists: 'user_wallet_exists',
@@ -768,6 +769,7 @@ export const ApiErrorCode = {
     MachineEnrollmentKeyLifetimeTooLong: 'machine_enrollment_key_lifetime_too_long',
     MachineEnrollmentKeyNotFound: 'machine_enrollment_key_not_found',
     MachineHostKeyInUse: 'machine_host_key_in_use',
+    MachineHostKeyRotationBusy: 'machine_host_key_rotation_busy',
     MachineInstallUrlUnavailable: 'machine_install_url_unavailable',
     MachineUnclaimedFloatTooLarge: 'machine_unclaimed_float_too_large',
     SnapflowStorageCapReached: 'snapflow_storage_cap_reached',
@@ -784,6 +786,8 @@ export const ApiErrorCode = {
     MachineEnrollmentKeyUpdateUnsupported: 'MACHINE_ENROLLMENT_KEY_UPDATE_UNSUPPORTED',
     ApiKeyDeleteBusy: 'API_KEY_DELETE_BUSY',
     SessionNotFresh: 'SESSION_NOT_FRESH',
+    ImpersonationForbidden: 'IMPERSONATION_FORBIDDEN',
+    AuthMethodNotAllowed: 'AUTH_METHOD_NOT_ALLOWED',
     DisposableEmail: 'DISPOSABLE_EMAIL',
     SanctionedRegion: 'SANCTIONED_REGION',
     SignupClosed: 'SIGNUP_CLOSED',
@@ -864,6 +868,7 @@ export const ApiErrorCode = {
     MachineAuthenticationUnavailable: 'machine_authentication_unavailable',
     MachineSessionInvalid: 'machine_session_invalid',
     MachineSessionFenced: 'machine_session_fenced',
+    MachineSessionExpired: 'machine_session_expired',
     MachineSessionNotRenewable: 'machine_session_not_renewable',
     MachineReportInvalid: 'machine_report_invalid',
     MachineUsageReceiptInvalid: 'machine_usage_receipt_invalid',
@@ -2276,7 +2281,7 @@ export type CreatedMachineEnrollmentKey = {
     start: string | null;
     singleUse: boolean;
     /**
-     * False once a single-use key enrolled its machine or the key was disabled
+     * False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
      */
     enabled: boolean;
     expiresAt: string | null;
@@ -2304,7 +2309,10 @@ export type CustomDomainDto = {
     id: string;
     exposureId: string;
     hostname: string;
-    cnameTarget: string;
+    /**
+     * Hostname the domain must CNAME to; null while the ingress provider cannot be reached
+     */
+    cnameTarget: string | null;
     state: CustomDomainState;
     desiredGeneration: number;
     observedGeneration: number;
@@ -3283,6 +3291,18 @@ export type HostEscrowBalance = {
      */
     creditedMicroUsd: string;
     /**
+     * Credited earnings past the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable
+     */
+    availableMicroUsd: string | null;
+    /**
+     * Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable
+     */
+    lockedMicroUsd: string | null;
+    /**
+     * When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable
+     */
+    nextUnlockAt: string | null;
+    /**
      * Withdrawn so far across all machines, in micro-USD
      */
     withdrawnMicroUsd: string;
@@ -3374,6 +3394,18 @@ export type HostMachineEarnings = {
      */
     creditedMicroUsd: string;
     /**
+     * The credited earnings past the escrow's withdrawal delay, which the next payout can withdraw, in micro-USD; null while the chain is unreachable
+     */
+    availableMicroUsd: string | null;
+    /**
+     * The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable
+     */
+    lockedMicroUsd: string | null;
+    /**
+     * When the next locked earnings become available; null while none are locked or the chain is unreachable
+     */
+    unlocksAt: string | null;
+    /**
      * Earnings withdrawn so far, in micro-USD
      */
     withdrawnMicroUsd: string;
@@ -3383,7 +3415,7 @@ export type HostMachineEarnings = {
     frozenMicroUsd: string;
     blockedAt: string | null;
     /**
-     * Unclaimed plus credited: everything the next payout withdraws before its relay fee, in micro-USD
+     * Unclaimed plus credited: everything not paid out yet, in micro-USD
      */
     pendingMicroUsd: string;
     /**
@@ -3391,11 +3423,11 @@ export type HostMachineEarnings = {
      */
     relayFeeMicroUsd: string | null;
     /**
-     * What the next payout would bring the payout wallet: pending minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced
+     * What the next payout would bring the payout wallet: the available earnings minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced or read
      */
     netPayoutMicroUsd: string | null;
     /**
-     * Pending earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced
+     * Available earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced or read
      */
     payoutThresholdMicroUsd: string | null;
     /**
@@ -3554,7 +3586,7 @@ export type HostSettlement = {
      */
     payoutAddress: string;
     /**
-     * The relay fee the host signed, micro-USD
+     * The relay fee the host signed, micro-USD; 0 for a settlement that only claims
      */
     relayFeeMicroUsd: string;
     nonce: string;
@@ -4383,7 +4415,7 @@ export type MachineEnrollmentKey = {
     start: string | null;
     singleUse: boolean;
     /**
-     * False once a single-use key enrolled its machine or the key was disabled
+     * False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
      */
     enabled: boolean;
     expiresAt: string | null;
@@ -4713,6 +4745,21 @@ export type MachineHealthcheck = {
      * Snapflow version
      */
     appVersion: string;
+};
+
+export type MachineHostEarnings = {
+    /**
+     * Earnings the host key's claims credited that are past the escrow's withdrawal delay: what a settlement with a relay fee withdraws, micro-USD
+     */
+    availableAmount: string;
+    /**
+     * Earnings the host key's claims credited that are still inside the escrow's withdrawal delay, micro-USD
+     */
+    lockedAmount: string;
+    /**
+     * When the next locked earnings become available; null while none are locked
+     */
+    nextUnlockAt: string | null;
 };
 
 export type MachineHostSettings = {
@@ -5453,7 +5500,7 @@ export type MachineSettlementChannel = {
      */
     coveredAt: string;
     /**
-     * What held the latest voucher below the charges: the customer's balance or signer ran short
+     * What held the latest voucher below the charges: the customer's balance, monthly spend limit or signer ran short, or the host key it pays was retired
      */
     voucherLimit: VoucherLimit | null;
     /**
@@ -5515,9 +5562,9 @@ export type MachineSettlementDocument = {
      */
     payoutMinimumMicroUsd: string;
     /**
-     * The host key's escrow balance from earlier claims, as indexed: a settlement withdraws it together with what it claims, micro-USD
+     * The host key's credited earnings read from the escrow: claims lock them for the withdrawal delay, and a settlement withdraws only the available part; null without a host key or while the chain is unreachable
      */
-    creditedAmount: string;
+    earnings: MachineHostEarnings | null;
     relayer: MachineSettlementRelayer;
     /**
      * The host key's latest settlement
@@ -6008,10 +6055,6 @@ export type MachineVoucherSigner = {
      * EIP-55 checksummed address
      */
     signerAddress: string;
-    /**
-     * True when the customer's own wallet signs, which no expiry, thaw or cap limits
-     */
-    customerWallet: boolean;
     /**
      * When the key expires; vouchers it signed stay claimable for the escrow's claim window after it
      */
@@ -7102,7 +7145,7 @@ export type Sandbox = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -7276,7 +7319,7 @@ export type SandboxListItem = {
      */
     pausedForPayment: boolean;
     /**
-     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again
+     * Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again
      */
     pauseReason: VoucherLimit | null;
     /**
@@ -7916,7 +7959,7 @@ export type SettleMachineChannels = {
      */
     channelIds: Array<string>;
     /**
-     * Relay fee in USDC base units, at least the quote for this many channels
+     * Relay fee in USDC base units, at least the quote for this many channels and paid from the earnings past the withdrawal delay; 0 only claims the channels into the locked earnings at Snapflow's gas, without a withdrawal
      */
     relayFee: string;
     /**
@@ -8549,7 +8592,7 @@ export type UpdateOrganizationSettings = {
 
 export type UpdateSandboxNetworkSettings = {
     /**
-     * Whether to block all network access for the sandbox
+     * Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)
      */
     networkBlockAll?: boolean;
     /**
@@ -9083,7 +9126,9 @@ export const VoucherLimit = {
     SignerThawing: 'signer_thawing',
     SignerRevoked: 'signer_revoked',
     SignerExpired: 'signer_expired',
-    SignerScope: 'signer_scope'
+    SignerScope: 'signer_scope',
+    MonthlyBudget: 'monthly_budget',
+    HostKeyRetired: 'host_key_retired'
 } as const;
 
 /**
@@ -13318,18 +13363,19 @@ export type CreateSandboxSnapshotResponse = CreateSandboxSnapshotResponses[keyof
 
 export type RevokeSshAccessData = {
     body?: never;
+    headers?: {
+        /**
+         * SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.
+         */
+        'X-Snapflow-SSH-Access-Token'?: string;
+    };
     path: {
         /**
          * ID or name of the sandbox
          */
         sandboxIdOrName: string;
     };
-    query?: {
-        /**
-         * SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.
-         */
-        token?: string;
-    };
+    query?: never;
     url: '/sandbox/{sandboxIdOrName}/ssh-access';
 };
 

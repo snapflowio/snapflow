@@ -8,6 +8,7 @@
 package git
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/go-git/go-git/v5/config"
@@ -16,7 +17,11 @@ import (
 	"github.com/go-git/go-git/v5"
 )
 
-func (s *Service) Push(auth *http.BasicAuth) error {
+func (s *Service) Push(ctx context.Context, auth *http.BasicAuth) error {
+	if cliInstalled() {
+		_, err := runGit(ctx, gitCommand{dir: s.WorkDir, auth: auth, args: []string{"push", quietFlag, originRemote, currentBranch}})
+		return s.afterWrite(err)
+	}
 	repo, err := git.PlainOpen(s.WorkDir)
 	if err != nil {
 		return err
@@ -34,5 +39,5 @@ func (s *Service) Push(auth *http.BasicAuth) error {
 		},
 	}
 
-	return s.afterWrite(repo.Push(options))
+	return s.afterWrite(repo.PushContext(ctx, options))
 }

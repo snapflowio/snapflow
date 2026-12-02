@@ -37,7 +37,7 @@ abstract contract EscrowClaims is EscrowAccounts, EscrowSigners, EscrowPayouts, 
         address customer = voucher.customer;
         address host = voucher.host;
         uint256 amount = _payable(channelId, voucher, maxAmount, signerRoom, signer);
-        if (host != address(this)) amount = _takeClaimRoom(host, amount);
+        if (host != address(this)) amount = _takeClaimRoom(customer, host, amount);
         paid = SafeCast.toUint128(amount);
 
         uint128 claimedBefore = _claimed[channelId];

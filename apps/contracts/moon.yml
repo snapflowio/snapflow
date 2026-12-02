@@ -80,6 +80,7 @@ tasks:
       ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "50000000000"
       ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "100000000000"
       ESCROW_CLAIM_LIMIT_HOST_HOURLY: "10000000000"
+      ESCROW_CLAIM_LIMIT_CUSTOMER_HOURLY: "10000000000"
       LOCAL_FUNDING_AMOUNT: "1000000000000"
     options:
       cache: false
@@ -113,6 +114,7 @@ tasks:
       ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "500000000"
       ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "2000000000"
       ESCROW_CLAIM_LIMIT_HOST_HOURLY: "500000000"
+      ESCROW_CLAIM_LIMIT_CUSTOMER_HOURLY: "500000000"
     options:
       cache: false
       interactive: true
@@ -131,6 +133,7 @@ tasks:
       ESCROW_DEPOSIT_CAP_PER_ACCOUNT: "500000000"
       ESCROW_CLAIM_LIMIT_GLOBAL_HOURLY: "1000000000"
       ESCROW_CLAIM_LIMIT_HOST_HOURLY: "250000000"
+      ESCROW_CLAIM_LIMIT_CUSTOMER_HOURLY: "250000000"
     options:
       cache: false
       interactive: true
@@ -155,9 +158,9 @@ tasks:
         "(\(.windows.withdrawalDelay),\(.windows.claimWindow),\(.windows.signerThawPeriod),\(.windows.payoutChangeDelay))",
         "(\(.fees.receiver),\(.fees.markupBps))",
         "(\(.depositCaps.total),\(.depositCaps.perAccount))",
-        "(\(.claimLimits.globalHourly),\(.claimLimits.hostHourly))"' "${registry}")
+        "(\(.claimLimits.globalHourly),\(.claimLimits.hostHourly),\(.claimLimits.customerHourly))"' "${registry}")
       escrow_encoded="$(cast abi-encode \
-        "constructor(address,(address,address),(uint64,uint64,uint64,uint64),(address,uint16),(uint128,uint128),(uint128,uint128))" \
+        "constructor(address,(address,address),(uint64,uint64,uint64,uint64),(address,uint16),(uint128,uint128),(uint128,uint128,uint128))" \
         "${escrow_args[@]}")"
       router_encoded="$(cast abi-encode "constructor(address)" "${escrow}")"
       for verifier in sourcify blockscout; do

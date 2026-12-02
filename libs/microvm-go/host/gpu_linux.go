@@ -25,7 +25,10 @@ import (
 	"strings"
 )
 
-const pciClassPrefixLength = 4
+const (
+	pciClassPrefixLength = 4
+	pciBridgeClass       = "0604"
+)
 
 const (
 	sysfsPCIDevicesPath = "/sys/bus/pci/devices"
@@ -89,21 +92,28 @@ func readGPUDevice(address string) (GPUDevice, error) {
 }
 
 func isGPUDevice(device GPUDevice) bool {
-	devicePath := filepath.Join(sysfsPCIDevicesPath, device.PCIAddress)
-	classCode, err := readSysfsTrimmed(filepath.Join(devicePath, "class"))
-	if err != nil {
-		return false
-	}
-	classCode = strings.TrimPrefix(classCode, "0x")
-	if len(classCode) < pciClassPrefixLength {
-		return false
-	}
-	switch classCode[:pciClassPrefixLength] {
+	switch pciClassPrefix(device.PCIAddress) {
 	case "0300", "0302":
 		return true
 	default:
 		return false
 	}
+}
+
+func IsPCIBridge(address string) bool {
+	return pciClassPrefix(address) == pciBridgeClass
+}
+
+func pciClassPrefix(address string) string {
+	classCode, err := readSysfsTrimmed(filepath.Join(sysfsPCIDevicesPath, address, "class"))
+	if err != nil {
+		return ""
+	}
+	classCode = strings.TrimPrefix(classCode, "0x")
+	if len(classCode) < pciClassPrefixLength {
+		return ""
+	}
+	return classCode[:pciClassPrefixLength]
 }
 
 func readIOMMUGroup(address string) (int, error) {

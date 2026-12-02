@@ -61,6 +61,9 @@ func (store *Store) awaitPresence(ctx context.Context, ref string) (*task, error
 		return nil, nil
 	}
 	if work != nil {
+		if work.kind == taskPull {
+			work.promoteNow()
+		}
 		return work, nil
 	}
 	if store.desired[ref].GetLocal() != nil {

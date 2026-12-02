@@ -10,6 +10,10 @@
 export const AUTH_BASE_PATH = '/api/auth';
 
 export const AUTH_PATH = {
+	GET_SESSION: '/get-session',
+	SIGN_OUT: '/sign-out',
+	LIST_SESSIONS: '/list-sessions',
+	REVOKE_SESSION: '/revoke-session',
 	ADMIN_PREFIX: '/admin/',
 	ADMIN_REMOVE_USER: '/admin/remove-user',
 	ADMIN_IMPERSONATE_USER: '/admin/impersonate-user',
@@ -52,6 +56,28 @@ export const FRESH_SESSION_AUTH_PATHS: ReadonlySet<string> = new Set([
 	'/two-factor/generate-backup-codes',
 	'/two-factor/get-totp-uri',
 	'/unlink-account',
+]);
+
+export const IMPERSONATION_ALLOWED_AUTH_PATHS: ReadonlySet<string> = new Set([
+	AUTH_PATH.GET_SESSION,
+	AUTH_PATH.SIGN_OUT,
+	AUTH_PATH.ADMIN_STOP_IMPERSONATING,
+	'/organization/list',
+	'/organization/get-full-organization',
+	'/organization/get-organization',
+	'/organization/get-active-member',
+	'/organization/get-active-member-role',
+	'/organization/set-active',
+	'/organization/list-members',
+	'/organization/list-roles',
+	'/organization/get-role',
+	'/organization/list-invitations',
+	'/organization/list-user-invitations',
+	'/organization/get-invitation',
+	'/organization/has-permission',
+	'/api-key/list',
+	'/api-key/get',
+	'/passkey/list-user-passkeys',
 ]);
 
 export const DISABLED_AUTH_PATHS = [

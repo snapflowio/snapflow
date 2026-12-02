@@ -40,6 +40,7 @@ type filesystemMaintenance struct {
 	diskGiB   int64
 	header    http.Header
 	body      io.Reader
+	stage     func() error
 }
 
 type filesystemMaintainer struct {
@@ -51,7 +52,7 @@ func isFilesystemMaintainer(metadata state.InstanceMetadata) bool {
 }
 
 func (maintainer filesystemMaintainer) Grow(ctx context.Context, path string, targetBytes int64, prepare func(staging string) error) error {
-	return maintainer.backend.maintainCopy(ctx, path, fsmaintenance.OperationGrow, func(staging string) error {
+	return maintainer.backend.maintainCopy(ctx, path, targetBytes, fsmaintenance.OperationGrow, func(staging string) error {
 		info, err := os.Stat(staging)
 		if err != nil {
 			return fmt.Errorf("inspect the staged filesystem: %w", err)
@@ -74,7 +75,7 @@ func (maintainer filesystemMaintainer) EnsureJournal(ctx context.Context, path s
 	if err != nil || journaled {
 		return err
 	}
-	return maintainer.backend.maintainCopy(ctx, path, fsmaintenance.OperationAddJournal, nil)
+	return maintainer.backend.maintainCopy(ctx, path, 0, fsmaintenance.OperationAddJournal, nil)
 }
 
 func (maintainer filesystemMaintainer) Repair(ctx context.Context, path string) error {
@@ -88,13 +89,14 @@ func (b *Backend) EnsureFilesystemJournal(ctx context.Context, path string) erro
 	return b.filesystems.EnsureJournal(ctx, path)
 }
 
-func (b *Backend) maintainCopy(ctx context.Context, path string, operation fsmaintenance.Operation, prepare func(staging string) error) (returnErr error) {
+func (b *Backend) maintainCopy(ctx context.Context, path string, stagedBytes int64, operation fsmaintenance.Operation, prepare func(staging string) error) (returnErr error) {
 	staging := ext4.MaintenanceStaging(path)
 	if err := resourcecleanup.Remove(staging, "interrupted filesystem maintenance image"); err != nil {
 		return err
 	}
-	if err := forkvm.CopyFile(path, staging); err != nil {
-		return fmt.Errorf("stage the filesystem for maintenance: %w", err)
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("inspect the filesystem for maintenance: %w", err)
 	}
 	installed := false
 	defer func() {
@@ -102,17 +104,17 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, operation fsmai
 			returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "staged filesystem maintenance image"))
 		}
 	}()
-	if prepare != nil {
-		if err := prepare(staging); err != nil {
-			return err
-		}
-	}
-	info, err := os.Stat(staging)
-	if err != nil {
-		return fmt.Errorf("inspect the staged filesystem: %w", err)
-	}
 	if _, err := b.maintainFilesystem(ctx, filesystemMaintenance{
-		operation: operation, target: staging, diskGiB: bytesToGiBCeil(info.Size()),
+		operation: operation, target: staging, diskGiB: bytesToGiBCeil(max(info.Size(), stagedBytes)),
+		stage: func() error {
+			if err := forkvm.CopyFile(ctx, path, staging); err != nil {
+				return fmt.Errorf("stage the filesystem for maintenance: %w", err)
+			}
+			if prepare == nil {
+				return nil
+			}
+			return prepare(staging)
+		},
 	}); err != nil {
 		return err
 	}
@@ -157,6 +159,11 @@ func (b *Backend) maintainFilesystem(ctx context.Context, maintenance filesystem
 }
 
 func (b *Backend) prepareFilesystemMaintainer(ctx context.Context, id string, maintenance filesystemMaintenance) (state.InstanceMetadata, error) {
+	if maintenance.stage != nil {
+		if err := maintenance.stage(); err != nil {
+			return state.InstanceMetadata{}, err
+		}
+	}
 	hv, err := b.utilityHypervisor(ctx)
 	if err != nil {
 		return state.InstanceMetadata{}, err

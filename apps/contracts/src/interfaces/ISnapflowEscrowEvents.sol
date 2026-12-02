@@ -45,19 +45,19 @@ interface ISnapflowEscrowEvents {
         bytes32 metadata
     );
     event ClaimResult(bytes32 indexed channelId, uint128 paid, bytes reason);
-    event ClaimLimitsSet(address indexed by, uint128 globalHourly, uint128 hostHourly);
+    event ClaimLimitsSet(address indexed by, uint128 globalHourly, uint128 hostHourly, uint128 customerHourly);
 
     event PayoutAddressSet(address indexed host, address indexed payout);
     event PayoutChangeScheduled(address indexed host, address current, address pending, uint64 effectiveAt);
     event PayoutChangeCancelled(address indexed host, address pending);
-    event HostWithdrawn(address indexed host, address indexed payout, uint256 amount);
+    event HostWithdrawn(address indexed host, address indexed payout, uint256 amount, uint256 relayFee);
     event FeesSwept(address indexed feeReceiver, uint256 amount);
     event FeeReceiverSet(address indexed previous, address indexed receiver);
 
     event AccountBlocked(address indexed account, BlockReason reason, uint64 blockedAt, uint64 until);
     event AccountUnblocked(address indexed account);
-    event Frozen(address indexed account, uint256 amount, uint256 hostAmount);
-    event FrozenReleased(address indexed account, uint256 amount, uint256 hostAmount);
+    event Frozen(address indexed account, uint256 amount);
+    event FrozenReleased(address indexed account, uint256 amount);
 
     event ClaimsFrozen(address indexed by, uint64 until);
     event ClaimsFreezeRearmed();

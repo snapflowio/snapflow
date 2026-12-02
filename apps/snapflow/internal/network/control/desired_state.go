@@ -67,7 +67,7 @@ func (desired *DesiredState) Run(ctx context.Context) error {
 		switch {
 		case err == nil:
 			failures.Reset()
-		case apierror.IsPermanent(err):
+		case IsRefusal(err):
 			return err
 		default:
 			desired.log.WarnContext(ctx, "Machine desired state refresh failed", "error", err)

@@ -12,7 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { RETENTION_POLICY } from '../../common/constants/retention-policy.constants';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { MACHINE_SNAPSHOT_TARGETS } from '../../machine/constants/machine-snapshot.constants';
 import { MachineSnapshotTargetService } from '../../machine/services/desired-state/machine-snapshot-target.service';
@@ -42,7 +41,6 @@ export class SnapshotRetentionManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('prune-machine-snapshot-targets')
 	@CreateRequestContext()
 	async pruneTargets(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

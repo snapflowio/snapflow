@@ -12,7 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
@@ -45,7 +44,6 @@ export class DrainingMachineManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('draining-machine-sandboxes-check')
 	@CreateRequestContext()
 	async drainingMachineSandboxesCheck(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

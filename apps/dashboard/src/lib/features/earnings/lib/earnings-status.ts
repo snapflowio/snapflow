@@ -36,11 +36,19 @@ export const EARNINGS_STATUS = {
 		tone: 'neutral',
 		description: "Signed by renters. Settles on the machine's next payout.",
 	},
+	locked: {
+		label: 'Locked',
+		shape: 'half',
+		tone: 'neutral',
+		description:
+			'Settled to the escrow and held for its withdrawal delay. Becomes ready on its own.',
+	},
 	ready: {
 		label: 'Ready',
 		shape: 'most',
 		tone: 'neutral',
-		description: "Settled to the escrow. Sent with the machine's next payout.",
+		description:
+			"Settled to the escrow and past its withdrawal delay. Sent with the machine's next payout.",
 	},
 	payingOut: {
 		label: 'Paying out',
@@ -128,13 +136,14 @@ export function nextPayout(
 			machine.payoutDue &&
 			machine.nextPayoutAt &&
 			machine.netPayoutMicroUsd &&
-			machine.relayFeeMicroUsd
+			machine.relayFeeMicroUsd &&
+			machine.availableMicroUsd
 				? [
 						{
 							machine,
 							netMicroUsd: machine.netPayoutMicroUsd,
 							feeMicroUsd: machine.relayFeeMicroUsd,
-							grossMicroUsd: machine.pendingMicroUsd,
+							grossMicroUsd: machine.availableMicroUsd,
 							at: machine.nextPayoutAt,
 						},
 					]
@@ -147,14 +156,16 @@ export function nextPayout(
 export function payoutProgressPercent(
 	machine: Pick<
 		HostMachineEarnings,
-		'pendingMicroUsd' | 'payoutThresholdMicroUsd'
+		'availableMicroUsd' | 'payoutThresholdMicroUsd'
 	>
 ): number | null {
-	if (!machine.payoutThresholdMicroUsd) return null;
+	if (!machine.payoutThresholdMicroUsd || !machine.availableMicroUsd) {
+		return null;
+	}
 	const threshold = BigInt(machine.payoutThresholdMicroUsd);
 	if (threshold <= 0n) return null;
-	const pending = BigInt(machine.pendingMicroUsd);
-	const percent = Number((pending * BigInt(PERCENT_SCALE)) / threshold);
+	const available = BigInt(machine.availableMicroUsd);
+	const percent = Number((available * BigInt(PERCENT_SCALE)) / threshold);
 	return Math.min(PERCENT_SCALE, percent);
 }
 
@@ -168,10 +179,6 @@ export function claimDeadlineSoon(
 		Date.parse(machine.claimDeadlineAt) - now <=
 		noticeSeconds * MILLISECONDS_PER_SECOND
 	);
-}
-
-export function hasMicroUsd(value: string | null | undefined): boolean {
-	return value !== null && value !== undefined && BigInt(value) > 0n;
 }
 
 export const PAYOUT_PERCENT_SCALE = PERCENT_SCALE;

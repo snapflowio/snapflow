@@ -17,7 +17,6 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -31,12 +30,16 @@ import {
 import {
 	ARCHIVABLE_STATES,
 	ARCHIVE_ACTIONABLE_BACKUP_STATES,
+	ARCHIVE_STRANDABLE_BACKUP_STATES,
 	SYNCHRONIZATION_TERMINAL_STATES,
 } from '../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
-import { PENDING_ON_UNAVAILABLE_MACHINE_SQL } from '../queries/sandbox-sync.query';
+import {
+	ARCHIVE_ON_SILENT_MACHINE_SQL,
+	PENDING_ON_UNAVAILABLE_MACHINE_SQL,
+} from '../queries/sandbox-sync.query';
 import { SandboxManager } from './sandbox.manager';
 
 const STATE_SYNC_MACHINE_CURSOR_KEY = 'sync-states-machine-cursor';
@@ -57,6 +60,7 @@ const SANDBOX_CURSOR_TTL_SECONDS = SECONDS_PER_DAY;
 const FIRST_SANDBOX_CURSOR = '';
 const STATE_SYNC_EXCLUDED_STATES: readonly SandboxState[] = [
 	SandboxState.RESTORING,
+	SandboxState.SNAPSHOTTING,
 	...SYNCHRONIZATION_TERMINAL_STATES,
 ];
 
@@ -76,7 +80,6 @@ export class SandboxSyncScheduler {
 		return this.entityManager;
 	}
 
-	@LogExecution('sync-states-per-machine-locked')
 	@CreateRequestContext()
 	async syncStates(): Promise<void> {
 		const machineIds: (string | null)[] = [
@@ -103,7 +106,6 @@ export class SandboxSyncScheduler {
 		);
 	}
 
-	@LogExecution('sync-restoring-states')
 	@CreateRequestContext()
 	async syncRestoringStates(): Promise<void> {
 		const machineIds = await this.readyMachineIdsPage(
@@ -123,7 +125,6 @@ export class SandboxSyncScheduler {
 		);
 	}
 
-	@LogExecution('sync-pending-on-unavailable-machines')
 	@CreateRequestContext()
 	async syncPendingOnUnavailableMachines(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -152,7 +153,6 @@ export class SandboxSyncScheduler {
 		);
 	}
 
-	@LogExecution('sync-archived-states')
 	@CreateRequestContext()
 	async syncArchivedStates(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -176,7 +176,18 @@ export class SandboxSyncScheduler {
 						orderBy: { updatedAt: QueryOrder.ASC, id: QueryOrder.ASC },
 					}
 				);
-				await this.syncAll(sandboxes);
+				const stranded = await this.entityManager.execute<{ id: string }[]>(
+					ARCHIVE_ON_SILENT_MACHINE_SQL,
+					[
+						SandboxDesiredState.ARCHIVED,
+						ARCHIVABLE_STATES,
+						ARCHIVE_STRANDABLE_BACKUP_STATES,
+						MachineState.READY,
+						MACHINE_UNAVAILABLE_GRACE_MINUTES,
+						SANDBOX_WORKER_LIMITS.archivedCompletionBatchSize,
+					]
+				);
+				await this.syncAll([...sandboxes, ...stranded]);
 			}
 		);
 	}

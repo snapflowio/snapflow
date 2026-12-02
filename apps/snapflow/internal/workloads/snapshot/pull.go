@@ -40,7 +40,7 @@ func (store *Store) startPullLocked(ctx context.Context, ref string, source pull
 }
 
 func (store *Store) runPull(ctx context.Context, ref string, source pullSource, work *task) {
-	err := store.pull(ctx, ref, source)
+	err := store.pull(ctx, ref, source, work)
 	store.mu.Lock()
 	delete(store.busy, ref)
 	store.finishPullLocked(ref, err)
@@ -68,11 +68,12 @@ func (store *Store) finishPullLocked(ref string, err error) {
 	current.retryAt = time.Now().Add(current.backoff.Next())
 }
 
-func (store *Store) pull(ctx context.Context, ref string, source pullSource) error {
+func (store *Store) pull(ctx context.Context, ref string, source pullSource, work *task) error {
 	if !source.demanded {
 		select {
 		case store.background <- struct{}{}:
 			defer func() { <-store.background }()
+		case <-work.promote:
 		case <-ctx.Done():
 			return ctx.Err()
 		}

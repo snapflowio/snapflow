@@ -66,6 +66,7 @@ const (
 	icmpBurst                = 50
 	bruteForceRatePerMinute  = 20
 	bruteForceBurst          = 20
+	resolverTCPConnections   = 32
 
 	StratumMarkInspected = uint32(1)
 	StratumMarkMatched   = uint32(2)
@@ -273,6 +274,10 @@ func addResolverRules(batch *rulesetBatch, table *nftables.Table, forward, prero
 		return
 	}
 	hostTransit := sandbox.HostTransit.As4()
+	toResolver := addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.HostTransit), expr.CmpOpEq)
+	batch.addRule(rule(table, forward, newConnectionMatch(), toResolver,
+		portMatch(unix.IPPROTO_TCP, singlePort(sandbox.ResolverPort)),
+		verdict(&expr.Connlimit{Count: resolverTCPConnections, Flags: expr.NFT_CONNLIMIT_F_INV}), verdict(drop())))
 	for _, protocol := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
 		batch.addRule(rule(table, prerouting,
 			interfaceMatch(expr.MetaKeyIIFNAME, sandbox.TAP, expr.CmpOpEq),
@@ -285,9 +290,7 @@ func addResolverRules(batch *rulesetBatch, table *nftables.Table, forward, prero
 					RegAddrMin: natRegisterAddress, RegProtoMin: natPortRegister,
 				},
 			}))
-		batch.addRule(rule(table, forward,
-			addressMatch(ipv4DestinationOffset, hostPrefix(sandbox.HostTransit), expr.CmpOpEq),
-			portMatch(protocol, singlePort(sandbox.ResolverPort)), verdict(accept())))
+		batch.addRule(rule(table, forward, toResolver, portMatch(protocol, singlePort(sandbox.ResolverPort)), verdict(accept())))
 	}
 }
 

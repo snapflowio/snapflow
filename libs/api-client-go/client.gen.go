@@ -1608,6 +1608,8 @@ func (e TunnelCarrier) Valid() bool {
 // Defines values for VoucherLimit.
 const (
 	VoucherLimitCustomerBalance VoucherLimit = "customer_balance"
+	VoucherLimitHostKeyRetired  VoucherLimit = "host_key_retired"
+	VoucherLimitMonthlyBudget   VoucherLimit = "monthly_budget"
 	VoucherLimitSignerBudget    VoucherLimit = "signer_budget"
 	VoucherLimitSignerCap       VoucherLimit = "signer_cap"
 	VoucherLimitSignerExpired   VoucherLimit = "signer_expired"
@@ -1621,6 +1623,10 @@ const (
 func (e VoucherLimit) Valid() bool {
 	switch e {
 	case VoucherLimitCustomerBalance:
+		return true
+	case VoucherLimitHostKeyRetired:
+		return true
+	case VoucherLimitMonthlyBudget:
 		return true
 	case VoucherLimitSignerBudget:
 		return true
@@ -1829,7 +1835,7 @@ type CreatedMachineEnrollmentKey struct {
 	CreatedAt       time.Time           `json:"createdAt"`
 	CreatedByUserId *openapi_types.UUID `json:"createdByUserId"`
 
-	// Enabled False once a single-use key enrolled its machine or the key was disabled
+	// Enabled False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
 	Enabled   bool               `json:"enabled"`
 	ExpiresAt *time.Time         `json:"expiresAt"`
 	Id        openapi_types.UUID `json:"id"`
@@ -2332,7 +2338,7 @@ type HostSettlement struct {
 	// PayoutAddress The host key's pinned payout address the escrow pays, which equaled the organization's payout wallet when the settlement was accepted
 	PayoutAddress string `json:"payoutAddress"`
 
-	// RelayFeeMicroUsd The relay fee the host signed, micro-USD
+	// RelayFeeMicroUsd The relay fee the host signed, micro-USD; 0 for a settlement that only claims
 	RelayFeeMicroUsd string               `json:"relayFeeMicroUsd"`
 	SettledAt        *time.Time           `json:"settledAt"`
 	Status           HostSettlementStatus `json:"status"`
@@ -2851,7 +2857,7 @@ type MachineEnrollmentKey struct {
 	CreatedAt       time.Time           `json:"createdAt"`
 	CreatedByUserId *openapi_types.UUID `json:"createdByUserId"`
 
-	// Enabled False once a single-use key enrolled its machine or the key was disabled
+	// Enabled False once a single-use key enrolled its machine, the key was disabled, or its creator can no longer enroll machines
 	Enabled   bool               `json:"enabled"`
 	ExpiresAt *time.Time         `json:"expiresAt"`
 	Id        openapi_types.UUID `json:"id"`
@@ -3183,6 +3189,18 @@ type MachineHealthcheck struct {
 
 	// SshHostPublicKey Authorized-key representation of the SSH relay key on the machine
 	SshHostPublicKey *string `json:"sshHostPublicKey,omitempty"`
+}
+
+// MachineHostEarnings defines model for MachineHostEarnings.
+type MachineHostEarnings struct {
+	// AvailableAmount Earnings the host key's claims credited that are past the escrow's withdrawal delay: what a settlement with a relay fee withdraws, micro-USD
+	AvailableAmount string `json:"availableAmount"`
+
+	// LockedAmount Earnings the host key's claims credited that are still inside the escrow's withdrawal delay, micro-USD
+	LockedAmount string `json:"lockedAmount"`
+
+	// NextUnlockAt When the next locked earnings become available; null while none are locked
+	NextUnlockAt *time.Time `json:"nextUnlockAt"`
 }
 
 // MachineHostSettings defines model for MachineHostSettings.
@@ -3759,7 +3777,7 @@ type MachineSettlementChannel struct {
 	// Voucher Latest signed voucher, none before the first one is signed
 	Voucher *MachineSignedVoucher `json:"voucher"`
 
-	// VoucherLimit What held the latest voucher below the charges: the customer's balance or signer ran short
+	// VoucherLimit What held the latest voucher below the charges: the customer's balance, monthly spend limit or signer ran short, or the host key it pays was retired
 	VoucherLimit *VoucherLimit `json:"voucherLimit"`
 }
 
@@ -3768,12 +3786,12 @@ type MachineSettlementDocument struct {
 	Channels []MachineSettlementChannel `json:"channels"`
 
 	// ClaimDeadline The earliest claim deadline among the key's unclaimed vouchers; the agent settles on its own before it once only HOST_EXIT_WINDOW remains
-	ClaimDeadline *time.Time `json:"claimDeadline"`
+	ClaimDeadline *time.Time   `json:"claimDeadline"`
+	Digest        string       `json:"digest"`
+	Domain        EscrowDomain `json:"domain"`
 
-	// CreditedAmount The host key's escrow balance from earlier claims, as indexed: a settlement withdraws it together with what it claims, micro-USD
-	CreditedAmount string       `json:"creditedAmount"`
-	Digest         string       `json:"digest"`
-	Domain         EscrowDomain `json:"domain"`
+	// Earnings The host key's credited earnings read from the escrow: claims lock them for the withdrawal delay, and a settlement withdraws only the available part; null without a host key or while the chain is unreachable
+	Earnings *MachineHostEarnings `json:"earnings"`
 
 	// HostAddress The machine's current host key, null before it enrolled one
 	HostAddress *string `json:"hostAddress"`
@@ -4171,9 +4189,6 @@ type MachineVerificationChecklist struct {
 
 // MachineVoucherSigner defines model for MachineVoucherSigner.
 type MachineVoucherSigner struct {
-	// CustomerWallet True when the customer's own wallet signs, which no expiry, thaw or cap limits
-	CustomerWallet bool `json:"customerWallet"`
-
 	// ExpiresAt When the key expires; vouchers it signed stay claimable for the escrow's claim window after it
 	ExpiresAt *time.Time `json:"expiresAt"`
 	RevokedAt *time.Time `json:"revokedAt"`
@@ -4422,7 +4437,7 @@ type SettleMachineChannels struct {
 	// Nonce The host key's hostWithdrawalNonceOf from the document
 	Nonce string `json:"nonce"`
 
-	// RelayFee Relay fee in USDC base units, at least the quote for this many channels
+	// RelayFee Relay fee in USDC base units, at least the quote for this many channels and paid from the earnings past the withdrawal delay; 0 only claims the channels into the locked earnings at Snapflow's gas, without a withdrawal
 	RelayFee string `json:"relayFee"`
 
 	// Signature The host key's 65-byte EIP-712 HostWithdrawal signature

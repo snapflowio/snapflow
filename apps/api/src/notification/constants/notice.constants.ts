@@ -158,3 +158,5 @@ export const DASHBOARD_NOTICE_PATH = {
 export const ENABLE_AUTO_PAY_SEARCH = { open: 'automatic-payments' } as const;
 
 export const RAISE_SIGNER_LIMIT_SEARCH = { open: 'signer-limit' } as const;
+
+export const RAISE_SPEND_LIMIT_SEARCH = { open: 'spend-limits' } as const;

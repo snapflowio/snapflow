@@ -15,7 +15,7 @@ import {
 
 export const VOUCHER_ISSUER = {
 	JOB: 'issue-settlement-vouchers',
-	LOCK_TTL_SECONDS: 5 * SECONDS_PER_MINUTE,
+	LOCK_TTL_SECONDS: SECONDS_PER_MINUTE / 2,
 	BATCH_SIZE: 100,
 } as const;
 

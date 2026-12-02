@@ -10,6 +10,7 @@
 import { BlockList, isIP, SocketAddress } from 'node:net';
 import {
 	CIDR_SEPARATOR,
+	GLOBAL_UNICAST_IPV6_NETWORK,
 	HOST_URL_PREFIX,
 	IP_FAMILY,
 	IP_FAMILY_PREFIX_BITS,
@@ -34,6 +35,9 @@ export function networkBlockList(networks: readonly IpNetwork[]): BlockList {
 }
 
 const NON_PUBLIC_ADDRESSES = networkBlockList(NON_PUBLIC_NETWORKS);
+const GLOBAL_UNICAST_IPV6_ADDRESSES = networkBlockList([
+	GLOBAL_UNICAST_IPV6_NETWORK,
+]);
 
 export function parseCidr(value: string): IpNetwork {
 	const [address, prefix, ...extra] = value.split(CIDR_SEPARATOR);
@@ -105,5 +109,11 @@ export function isPublicHost(host: string): boolean {
 
 export function isPublicIpAddress(address: string): boolean {
 	const family = ipFamily(address);
-	return family !== undefined && !NON_PUBLIC_ADDRESSES.check(address, family);
+	if (family === undefined || NON_PUBLIC_ADDRESSES.check(address, family)) {
+		return false;
+	}
+	return (
+		family !== IP_FAMILY.V6 ||
+		GLOBAL_UNICAST_IPV6_ADDRESSES.check(address, family)
+	);
 }

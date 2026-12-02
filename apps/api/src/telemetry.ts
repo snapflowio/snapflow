@@ -18,15 +18,26 @@ import { PgInstrumentation } from '@opentelemetry/instrumentation-pg';
 import { PinoInstrumentation } from '@opentelemetry/instrumentation-pino';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace';
+import {
+	BatchSpanProcessor,
+	NoopSpanProcessor,
+	type Span,
+} from '@opentelemetry/sdk-trace';
 import {
 	ATTR_DEPLOYMENT_ENVIRONMENT_NAME,
 	ATTR_SERVICE_INSTANCE_ID,
 	ATTR_SERVICE_NAME,
+	ATTR_URL_FULL,
+	ATTR_URL_PATH,
+	ATTR_URL_QUERY,
 } from '@opentelemetry/semantic-conventions';
 import { register as registerImportHooks } from 'import-in-the-middle/register-hooks.mjs';
 import { currentProcess } from './config/utils/current-process.util';
-import { METRICS_ENDPOINT } from './infra/metrics/constants/metrics.constants';
+import {
+	redactQuery,
+	redactUrl,
+} from './infra/logging/utils/secret-redaction.util';
+import { METRICS_ENDPOINT_PATH } from './infra/metrics/constants/metrics.constants';
 
 const SERVICE_NAME_PREFIX = 'snapflow';
 const INSTRUMENTED_MODULES = [
@@ -39,8 +50,25 @@ const INSTRUMENTED_MODULES = [
 ];
 const TELEMETRY_SDK: unique symbol = Symbol.for('snapflow.api.telemetry-sdk');
 
+const URL_ATTRIBUTE_REDACTIONS: ReadonlyMap<string, (value: string) => string> =
+	new Map([
+		[ATTR_URL_FULL, redactUrl],
+		[ATTR_URL_PATH, redactUrl],
+		[ATTR_URL_QUERY, redactQuery],
+	]);
+
 const telemetryState: typeof globalThis & { [TELEMETRY_SDK]?: NodeSDK } =
 	globalThis;
+
+class UrlRedactingSpanProcessor extends NoopSpanProcessor {
+	onEnding(span: Span): void {
+		for (const [attribute, redact] of URL_ATTRIBUTE_REDACTIONS) {
+			const value = span.attributes[attribute];
+			if (typeof value === 'string')
+				span.setAttribute(attribute, redact(value));
+		}
+	}
+}
 
 export function startTelemetry(): void {
 	const { role, profile, values } = currentProcess();
@@ -68,16 +96,19 @@ export function startTelemetry(): void {
 			new PgInstrumentation({ requireParentSpan: true }),
 		],
 		spanProcessors: tracesEndpoint
-			? [new BatchSpanProcessor({ exporter: new OTLPTraceExporter() })]
+			? [
+					new UrlRedactingSpanProcessor(),
+					new BatchSpanProcessor({ exporter: new OTLPTraceExporter() }),
+				]
 			: [],
 		metricReaders:
 			metricsPort === undefined
 				? []
 				: [
 						new PrometheusExporter({
-							host: METRICS_ENDPOINT.host,
+							host: values.METRICS_HOST,
 							port: metricsPort,
-							endpoint: METRICS_ENDPOINT.path,
+							endpoint: METRICS_ENDPOINT_PATH,
 							withoutScopeInfo: true,
 						}),
 					],

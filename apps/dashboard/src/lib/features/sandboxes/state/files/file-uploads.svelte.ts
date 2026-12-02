@@ -85,9 +85,10 @@ export class FileUploads {
 		const { client, queryClient } = this.#options();
 		let existing: readonly { name: string }[];
 		try {
-			existing = await queryClient.fetchQuery(
-				directoryQueryOptions(client, parentPath)
-			);
+			existing = await queryClient.fetchQuery({
+				...directoryQueryOptions(client, parentPath),
+				staleTime: 0,
+			});
 		} catch (error) {
 			showApiError(error, 'Failed to check the upload folder');
 			return;

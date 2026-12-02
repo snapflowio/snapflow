@@ -363,6 +363,7 @@ export const snapflowEscrowAbi = [
         components: [
           { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
           { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'customerHourly', internalType: 'uint128', type: 'uint128' },
         ],
       },
     ],
@@ -626,6 +627,7 @@ export const snapflowEscrowAbi = [
         components: [
           { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
           { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'customerHourly', internalType: 'uint128', type: 'uint128' },
         ],
       },
     ],
@@ -633,11 +635,15 @@ export const snapflowEscrowAbi = [
   },
   {
     type: 'function',
-    inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
+    inputs: [
+      { name: 'customer', internalType: 'address', type: 'address' },
+      { name: 'host', internalType: 'address', type: 'address' },
+    ],
     name: 'claimRoomOf',
     outputs: [
       { name: 'globalRoom', internalType: 'uint256', type: 'uint256' },
       { name: 'hostRoom', internalType: 'uint256', type: 'uint256' },
+      { name: 'customerRoom', internalType: 'uint256', type: 'uint256' },
     ],
     stateMutability: 'view',
   },
@@ -748,10 +754,7 @@ export const snapflowEscrowAbi = [
     type: 'function',
     inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
     name: 'frozenBalanceOf',
-    outputs: [
-      { name: 'amount', internalType: 'uint256', type: 'uint256' },
-      { name: 'hostAmount', internalType: 'uint256', type: 'uint256' },
-    ],
+    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
     stateMutability: 'view',
   },
   {
@@ -784,8 +787,12 @@ export const snapflowEscrowAbi = [
   {
     type: 'function',
     inputs: [{ name: 'host', internalType: 'address', type: 'address' }],
-    name: 'hostBalanceOf',
-    outputs: [{ name: '', internalType: 'uint256', type: 'uint256' }],
+    name: 'hostEarningsOf',
+    outputs: [
+      { name: 'available', internalType: 'uint256', type: 'uint256' },
+      { name: 'locked', internalType: 'uint256', type: 'uint256' },
+      { name: 'nextUnlockAt', internalType: 'uint64', type: 'uint64' },
+    ],
     stateMutability: 'view',
   },
   {
@@ -805,6 +812,7 @@ export const snapflowEscrowAbi = [
         components: [
           { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
           { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'customerHourly', internalType: 'uint128', type: 'uint128' },
         ],
       },
     ],
@@ -959,6 +967,7 @@ export const snapflowEscrowAbi = [
         components: [
           { name: 'globalHourly', internalType: 'uint128', type: 'uint128' },
           { name: 'hostHourly', internalType: 'uint128', type: 'uint128' },
+          { name: 'customerHourly', internalType: 'uint128', type: 'uint128' },
         ],
       },
     ],
@@ -1189,6 +1198,12 @@ export const snapflowEscrowAbi = [
         type: 'uint128',
         indexed: false,
       },
+      {
+        name: 'customerHourly',
+        internalType: 'uint128',
+        type: 'uint128',
+        indexed: false,
+      },
     ],
     name: 'ClaimLimitsSet',
   },
@@ -1372,12 +1387,6 @@ export const snapflowEscrowAbi = [
         type: 'uint256',
         indexed: false,
       },
-      {
-        name: 'hostAmount',
-        internalType: 'uint256',
-        type: 'uint256',
-        indexed: false,
-      },
     ],
     name: 'Frozen',
   },
@@ -1393,12 +1402,6 @@ export const snapflowEscrowAbi = [
       },
       {
         name: 'amount',
-        internalType: 'uint256',
-        type: 'uint256',
-        indexed: false,
-      },
-      {
-        name: 'hostAmount',
         internalType: 'uint256',
         type: 'uint256',
         indexed: false,
@@ -1419,6 +1422,12 @@ export const snapflowEscrowAbi = [
       },
       {
         name: 'amount',
+        internalType: 'uint256',
+        type: 'uint256',
+        indexed: false,
+      },
+      {
+        name: 'relayFee',
         internalType: 'uint256',
         type: 'uint256',
         indexed: false,
@@ -1907,6 +1916,11 @@ export const snapflowEscrowAbi = [
       { name: 'blockedAt', internalType: 'uint64', type: 'uint64' },
     ],
     name: 'CustomerBlockedForVoucher',
+  },
+  {
+    type: 'error',
+    inputs: [{ name: 'customer', internalType: 'address', type: 'address' }],
+    name: 'CustomerClaimLimitReached',
   },
   { type: 'error', inputs: [], name: 'EmptyBatch' },
   { type: 'error', inputs: [], name: 'EnforcedPause' },

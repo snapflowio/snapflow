@@ -15,7 +15,6 @@ import type {
 	EscrowMovement,
 	ProjectedEscrowEvent,
 } from '../../types/escrow.types';
-import { accountBlocked } from './account-block.util';
 import { microUsd } from './escrow-amount.util';
 
 type AmountFields<Entity> = {
@@ -77,14 +76,6 @@ export function projected(
 	};
 }
 
-export function creditBucket(
-	account: Pick<EscrowAccount, 'blockedAt' | 'blockedUntil'>,
-	bucket: EscrowBucket,
-	at: Date
-): EscrowBucket {
-	return accountBlocked(account, at) ? EscrowBucket.FROZEN : bucket;
-}
-
 export function blockedMovements(account: EscrowAccount): EscrowMovement[] {
 	return [
 		...movement(
@@ -96,11 +87,6 @@ export function blockedMovements(account: EscrowAccount): EscrowMovement[] {
 			EscrowBucket.PENDING,
 			EscrowBucket.FROZEN,
 			microUsd(account.pendingMicroUsd)
-		),
-		...movement(
-			EscrowBucket.HOST_CREDITED,
-			EscrowBucket.FROZEN,
-			microUsd(account.hostBalanceMicroUsd)
 		),
 	];
 }

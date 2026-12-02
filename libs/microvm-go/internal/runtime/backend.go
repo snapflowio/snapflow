@@ -202,6 +202,9 @@ func (b *Backend) Recover(ctx context.Context) error {
 	if err := os.RemoveAll(b.paths.SystemBuildsDir()); err != nil {
 		return fmt.Errorf("clear interrupted build workspaces: %w", err)
 	}
+	if err := os.RemoveAll(b.paths.SystemVolumeBackupsDir()); err != nil {
+		return fmt.Errorf("clear interrupted volume backup workspaces: %w", err)
+	}
 	if err := limitVMMemory(ctx); err != nil {
 		return err
 	}

@@ -61,6 +61,7 @@ func (s *Server) sftpHandler(session ssh.Session) {
 		s.reportExit(session, genericFailureExitStatus)
 		return
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	exitCode, err := common.ExitCode(cmd.Wait())
 	if err != nil {
 		s.logger.Error("SFTP server completed with error", "exitCode", exitCode, "error", err)

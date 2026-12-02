@@ -15,7 +15,6 @@ import {
 	MINUTES_PER_HOUR,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -57,7 +56,6 @@ export class SnapshotRetirementManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('check-snapshot-cleanup')
 	@CreateRequestContext()
 	async removeSnapshots(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -99,7 +97,6 @@ export class SnapshotRetirementManager {
 		);
 	}
 
-	@LogExecution('deactivate-old-snapshots')
 	@CreateRequestContext()
 	async deactivateOldSnapshots(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

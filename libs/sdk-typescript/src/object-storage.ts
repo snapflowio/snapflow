@@ -29,12 +29,19 @@ import * as tar from 'tar';
 import {
 	SnapflowError,
 	SnapflowNotFoundError,
+	SnapflowValidationError,
 } from './errors/snapflow-error.js';
+import {
+	type DockerignoreMatcher,
+	dockerignoreMatcher,
+} from './image/dockerignore.js';
 import type { Context } from './image.types.js';
 
 const BUILD_CONTEXT_ARCHIVE_NAME = 'context.tar';
 const BUILD_CONTEXT_TEMPORARY_PREFIX = 'snapflow-context-';
 const HASH_READ_BUFFER_BYTES = 8192;
+const PARENT_DIRECTORY = '..';
+const PARENT_DIRECTORY_PREFIX = `${PARENT_DIRECTORY}/`;
 
 interface BuildContextArchive {
 	path: string;
@@ -47,11 +54,16 @@ export async function uploadBuildContexts(
 	contexts: readonly Context[]
 ): Promise<string[]> {
 	const archives: BuildContextArchive[] = [];
+	const matchers = new Map<string, DockerignoreMatcher>();
 	try {
-		for (const context of contexts) {
-			archives.push(
-				await createTarArchive(context.sourcePath, context.archivePath)
-			);
+		for (const { sourcePath, archivePath, contextRoot } of contexts) {
+			let isIgnored: DockerignoreMatcher | undefined;
+			if (contextRoot) {
+				isIgnored =
+					matchers.get(contextRoot) ?? dockerignoreMatcher(contextRoot);
+				matchers.set(contextRoot, isIgnored);
+			}
+			archives.push(await createTarArchive(sourcePath, archivePath, isIgnored));
 		}
 		const hashes = [...new Set(archives.map(({ sha256 }) => sha256))];
 		const { data } = await createBuildContextUploads({
@@ -110,7 +122,8 @@ async function uploadMissingArchives(
 
 async function createTarArchive(
 	sourcePath: string,
-	archiveBasePath: string
+	archiveBasePath: string,
+	isIgnored?: DockerignoreMatcher
 ): Promise<BuildContextArchive> {
 	if (!fs.existsSync(sourcePath)) {
 		throw new SnapflowNotFoundError(`Path does not exist: ${sourcePath}`);
@@ -134,6 +147,7 @@ async function createTarArchive(
 						0,
 						normalizedSourcePath.length - normalizedArchiveBasePath.length
 					);
+		const escapingSymlinks: string[] = [];
 		await tar.create(
 			{
 				cwd: basePrefix,
@@ -141,14 +155,43 @@ async function createTarArchive(
 				portable: true,
 				noMtime: true,
 				gzip: false,
+				filter: (entryPath, entry) => {
+					if (isIgnored?.(pathe.resolve(basePrefix, entryPath))) return false;
+					if (
+						'isSymbolicLink' in entry &&
+						entry.isSymbolicLink() &&
+						symlinkEscapesContext(basePrefix, entryPath)
+					) {
+						escapingSymlinks.push(entryPath);
+						return false;
+					}
+					return true;
+				},
 			},
 			[normalizedArchiveBasePath]
 		);
+		if (escapingSymlinks.length > 0) {
+			throw new SnapflowValidationError(
+				`Build context symlinks must use a relative target inside the context: ${escapingSymlinks.join(', ')}`
+			);
+		}
 		return { path: archivePath, sha256: await hashFile(archivePath), remove };
 	} catch (error) {
 		await remove();
 		throw error;
 	}
+}
+
+function symlinkEscapesContext(basePrefix: string, entryPath: string): boolean {
+	const target = fs.readlinkSync(pathe.resolve(basePrefix, entryPath));
+	if (pathe.isAbsolute(target)) return true;
+	const resolved = pathe.normalize(
+		pathe.join(pathe.dirname(entryPath), target)
+	);
+	return (
+		resolved === PARENT_DIRECTORY ||
+		resolved.startsWith(PARENT_DIRECTORY_PREFIX)
+	);
 }
 
 async function hashFile(filePath: string): Promise<string> {

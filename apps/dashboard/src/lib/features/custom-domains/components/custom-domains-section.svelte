@@ -105,13 +105,15 @@ let removeTarget = $state.raw<SandboxCustomDomain | null>(null);
 		</SettingsResourceRow>
 		{#if needsDnsRecords(domain)}
 			<div data-settings-row="" class="flex flex-col gap-3">
-				<SettingsRow layout="stacked" label={`CNAME ${domain.hostname}`}>
-					<ChipCopyInput
-						value={domain.cnameTarget}
-						aria-label={`CNAME ${domain.hostname}`}
-						copyLabel="Copy CNAME target"
-					/>
-				</SettingsRow>
+				{#if domain.cnameTarget}
+					<SettingsRow layout="stacked" label={`CNAME ${domain.hostname}`}>
+						<ChipCopyInput
+							value={domain.cnameTarget}
+							aria-label={`CNAME ${domain.hostname}`}
+							copyLabel="Copy CNAME target"
+						/>
+					</SettingsRow>
+				{/if}
 				{#each domain.verificationRecords as record (record.name +
 					record.value)}
 					<SettingsRow layout="stacked" label={`${record.type} ${record.name}`}>

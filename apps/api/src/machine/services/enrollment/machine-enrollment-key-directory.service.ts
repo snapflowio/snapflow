@@ -82,9 +82,17 @@ export class MachineEnrollmentKeyDirectoryService {
 			organizationId,
 			keys.map((key) => key.id)
 		);
+		const authorizedCreators = await this.enrollmentKeys.authorizedCreators(
+			organizationId,
+			keys
+		);
 		return {
 			items: keys.map((key) =>
-				MachineEnrollmentKeyDto.from(key, counts.get(key.id) ?? 0)
+				MachineEnrollmentKeyDto.from(
+					key,
+					counts.get(key.id) ?? 0,
+					authorizedCreators
+				)
 			),
 		};
 	}

@@ -38,4 +38,6 @@ export type PayoutPin = EscrowView<'payoutOf'>;
 
 export type ClaimLimits = EscrowView<'claimLimits'>;
 
+export type HostEarnings = EscrowView<'hostEarningsOf'>;
+
 export type SignerScope = EscrowWriteArgs<'authorizeSigner'>[1];

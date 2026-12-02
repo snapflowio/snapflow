@@ -10,7 +10,6 @@
 import { LockMode, QueryOrder, RequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import {
 	addMilliseconds,
 	millisecondsBetween,
@@ -99,7 +98,6 @@ export class MachineHealthService {
 		});
 	}
 
-	@LogExecution(MACHINE_HEALTH_CHECK.JOB_NAME)
 	async handleCheckMachines() {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.redisLockProvider.runExclusive(

@@ -190,11 +190,11 @@ func (connection *controlPlaneConnection) drain(ctx context.Context, profile con
 	if channel == nil {
 		return errNoMachineSession
 	}
-	requested, err := channel.requestDrain(ctx)
-	if err != nil {
+	if err := connection.publishStatus(ctx, profile, install.UpdatePhaseDraining, candidate, ""); err != nil {
 		return err
 	}
-	if err := connection.publishStatus(ctx, profile, install.UpdatePhaseDraining, candidate, ""); err != nil {
+	requested, err := channel.requestDrain(ctx)
+	if err != nil {
 		return err
 	}
 	drainContext, cancelDrain := context.WithTimeout(ctx, drainTimeout)

@@ -44,7 +44,10 @@ import {
 	type TrustedProxy,
 	trustedProxyChain,
 } from '../../http/trusted-proxy.config';
-import { FailedAuthenticationLimiter } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
+import {
+	FailedAuthenticationLimiter,
+	presentedCredential,
+} from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { OrganizationEvents } from '../../organization/constants/organization-events.constants';
 import type { OrganizationActiveChangedEvent } from '../../organization/events/organization-active-changed.event';
 import { NOTIFICATION_LIMITS } from '../constants/notification.constants';
@@ -140,7 +143,8 @@ export class NotificationGateway
 			const authorization = await this.withRequestContext(() =>
 				this.failedAuthentication.guardAddress(
 					proxyAddr(socket.request, this.trustedProxy),
-					() => this.authorize(socket)
+					() => this.authorize(socket),
+					presentedCredential(socket.request.headers, handshakeToken(socket))
 				)
 			);
 			if (socket.conn.readyState !== ENGINE_OPEN_STATE) return;
@@ -196,10 +200,7 @@ export class NotificationGateway
 	private async authorize(
 		socket: NotificationSocket
 	): Promise<NotificationAuthorization> {
-		const token =
-			typeof socket.handshake.auth.token === 'string'
-				? socket.handshake.auth.token.trim()
-				: '';
+		const token = handshakeToken(socket);
 
 		if (token) {
 			const user = await this.authAddonService.authenticateApiKeyToken(token);
@@ -298,6 +299,12 @@ function organizationRooms({
 	userId,
 }: Pick<NotificationAuthorization, 'organizationId' | 'userId'>): string[] {
 	return [organizationRoom(organizationId), memberRoom(organizationId, userId)];
+}
+
+function handshakeToken(socket: NotificationSocket): string {
+	return typeof socket.handshake.auth.token === 'string'
+		? socket.handshake.auth.token.trim()
+		: '';
 }
 
 function handshakeError(error: unknown): ExtendedError {

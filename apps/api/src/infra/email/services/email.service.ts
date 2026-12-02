@@ -21,6 +21,7 @@ import { fullJitterBackoffMilliseconds } from '../../../common/utils/concurrency
 import { measureEmailSend } from '../../metrics/utils/email-metrics.util';
 import {
 	ABUSE_REPORT_FOOTER,
+	ALREADY_SENT_RESEND_ERROR,
 	EMAIL_CATEGORY,
 	EMAIL_DELIVERY,
 	EMAIL_DELIVERY_POLICY,
@@ -159,7 +160,7 @@ export class EmailService {
 			category: EMAIL_CATEGORY.PRICE_INCREASE,
 			to: input.recipient,
 			subject: `A price change for ${input.sandboxName} on ${EMAIL_PRODUCT_NAME}`,
-			idempotencyKey: `${EMAIL_CATEGORY.PRICE_INCREASE}/${digest(input.placementPriceId, input.recipient)}`,
+			idempotencyKey: `${EMAIL_CATEGORY.PRICE_INCREASE}/${digest(input.placementPriceId, String(input.effectiveAt.getTime()), input.recipient)}`,
 			template: (brand) =>
 				PriceIncreaseEmail({
 					brand,
@@ -262,6 +263,12 @@ export class EmailService {
 				return;
 			}
 			const { error } = response;
+			if (error.name === ALREADY_SENT_RESEND_ERROR) {
+				this.logger.log(
+					`Resend already sent ${email.category} email under this key; skipping the changed copy`
+				);
+				return;
+			}
 			const retry =
 				isRetryable(error) && attempt < EMAIL_DELIVERY_POLICY.maxAttempts;
 			this.logger.warn(

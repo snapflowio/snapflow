@@ -70,6 +70,7 @@ func RunShellScript(ctx context.Context, script ShellScript) (ShellResult, error
 	if startErr != nil {
 		return ShellResult{}, errors.Join(startErr, closeErr, scriptWriter.Close())
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	written := make(chan error, 1)
 	go func() { written <- writeScript(scriptWriter, script.Script) }()
 	exitCode, waitErr := ExitCode(cmd.Wait())

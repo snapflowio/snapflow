@@ -19,6 +19,7 @@ import {
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { IdempotentSubmission } from '#lib/api/client/api-client.ts';
 import type { SettledEach } from '#lib/api/client/settle-each.ts';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import {
 	organizationLimitsQueryOptions,
 	organizationUsageQueryOptions,
@@ -71,15 +72,6 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
 const SNAPSHOT_SANDBOX_PARAMS = { create: 'true' } as const;
-
-function toastBulkResult(
-	{ failed, succeeded }: SettledEach<SnapshotDto>,
-	outcome: string
-): void {
-	const message = `${pluralize(succeeded.length, 'snapshot')} ${outcome}`;
-	if (failed.length > 0) toast.error(`${message}; ${failed.length} failed`);
-	else toast.success(message);
-}
 
 export class SnapshotsList {
 	readonly #permission = getOrganizationPermission();
@@ -291,7 +283,10 @@ export class SnapshotsList {
 			onSuccess: (settled) => {
 				this.#keepFailedSelected(settled);
 				this.bulkDeleteOpen = false;
-				toastBulkResult(settled, 'deleted');
+				toastSettled(
+					settled,
+					`${pluralize(settled.succeeded.length, 'snapshot')} deleted`
+				);
 			},
 		});
 	};
@@ -388,7 +383,10 @@ export class SnapshotsList {
 			{
 				onSuccess: ({ action: requested, settled }) => {
 					this.#keepFailedSelected(settled);
-					toastBulkResult(settled, `${requested}d`);
+					toastSettled(
+						settled,
+						`${pluralize(settled.succeeded.length, 'snapshot')} ${requested}d`
+					);
 				},
 			}
 		);

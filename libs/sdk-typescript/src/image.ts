@@ -191,18 +191,20 @@ export class Image {
 	}
 
 	dockerfileCommands(dockerfileCommands: string[], contextDir?: string): Image {
-		if (contextDir) {
-			resolveLocalPath({
-				path: contextDir,
-				kind: 'directory',
-				missingLabel: 'Context directory',
-				wrongKindLabel: 'Context path',
-				importErrorPrefix: '"dockerfileCommands" is not supported: ',
-			});
-		}
+		const pathPrefix = contextDir
+			? pathe.resolve(
+					resolveLocalPath({
+						path: contextDir,
+						kind: 'directory',
+						missingLabel: 'Context directory',
+						wrongKindLabel: 'Context path',
+						importErrorPrefix: '"dockerfileCommands" is not supported: ',
+					})
+				) + pathe.sep
+			: '';
 
 		const commands = dockerfileCommands.join('\n');
-		this._contextList.push(...collectCopyContexts(commands, contextDir || ''));
+		this._contextList.push(...collectCopyContexts(commands, pathPrefix));
 		this._dockerfile += `${commands}\n`;
 		return this;
 	}

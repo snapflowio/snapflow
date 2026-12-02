@@ -30,6 +30,16 @@ export const AUTH_ERROR = {
 		code: BASE_ERROR_CODES.SESSION_NOT_FRESH.code,
 		message: 'Recent authentication is required. Sign in again and retry.',
 	},
+	IMPERSONATION_FORBIDDEN: {
+		code: 'IMPERSONATION_FORBIDDEN',
+		message:
+			'This action needs the account owner and is not available while impersonating. Stop impersonating and ask the user to do it.',
+	},
+	AUTH_METHOD_NOT_ALLOWED: {
+		code: 'AUTH_METHOD_NOT_ALLOWED',
+		message:
+			'This endpoint does not accept this kind of credential. Make account and billing changes in the Snapflow dashboard, and call API-key endpoints with an API key.',
+	},
 	DISPOSABLE_EMAIL: {
 		code: 'DISPOSABLE_EMAIL',
 		message:

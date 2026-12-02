@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/common-go/pkg/apierror"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -29,7 +30,7 @@ func (s *Service) handleConnection(ctx context.Context, conn net.Conn) {
 	defer s.closeQuietly(ctx, "SSH client connection", conn)
 	serverConn, chans, reqs, grant, err := s.handshake(ctx, conn)
 	if err != nil {
-		s.log.WarnContext(ctx, "Rejected SSH connection", "error", err)
+		s.logRejection(ctx, err)
 		return
 	}
 	defer s.closeQuietly(ctx, "SSH server connection", serverConn)
@@ -77,11 +78,13 @@ func (s *Service) handshake(
 		return nil, nil, nil, accessGrant{}, fmt.Errorf("set SSH handshake deadline: %w", err)
 	}
 	var grant accessGrant
+	var authorizationErr error
 	config := &ssh.ServerConfig{
 		NoClientAuth: true,
 		NoClientAuthCallback: func(metadata ssh.ConnMetadata) (*ssh.Permissions, error) {
 			authorized, err := s.authorize(ctx, metadata.User())
 			if err != nil {
+				authorizationErr = err
 				return nil, err
 			}
 			grant = authorized
@@ -91,7 +94,7 @@ func (s *Service) handshake(
 	config.AddHostKey(s.hostSigner)
 	serverConn, chans, reqs, err := ssh.NewServerConn(conn, config)
 	if err != nil {
-		return nil, nil, nil, accessGrant{}, fmt.Errorf("SSH handshake: %w", err)
+		return nil, nil, nil, accessGrant{}, errors.Join(fmt.Errorf("SSH handshake: %w", err), authorizationErr)
 	}
 	if err := conn.SetDeadline(time.Time{}); err != nil {
 		return nil, nil, nil, accessGrant{}, errors.Join(fmt.Errorf("clear SSH handshake deadline: %w", err), serverConn.Close())
@@ -99,9 +102,17 @@ func (s *Service) handshake(
 	return serverConn, chans, reqs, grant, nil
 }
 
+func (s *Service) logRejection(ctx context.Context, err error) {
+	if apierror.IsRetryable(err) {
+		s.log.WarnContext(ctx, "Rejected SSH connection because its access grant could not be checked", "error", err)
+		return
+	}
+	s.log.DebugContext(ctx, "Rejected SSH connection", "error", err)
+}
+
 func (s *Service) authorize(ctx context.Context, token string) (accessGrant, error) {
 	resolved, err, _ := s.resolutions.Do(token, func() (any, error) {
-		resolveContext, cancel := context.WithTimeout(ctx, sshAccessTimeout)
+		resolveContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), sshAccessTimeout)
 		defer cancel()
 		return resolveSSHAccess(resolveContext, s.client, token)
 	})

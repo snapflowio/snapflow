@@ -15,7 +15,6 @@ import {
 	MILLISECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
@@ -31,6 +30,7 @@ import { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 import { SnapshotActivatedEvent } from '../events/snapshot-activated.event';
 import { SnapshotCreatedEvent } from '../events/snapshot-created.event';
+import { hasLivePublicationJob } from '../queries/snapshot-maintenance.query';
 import { SnapshotRepository } from '../repositories/snapshot.repository';
 import { SnapshotPublicationService } from '../services/creation/snapshot-publication.service';
 import { SnapshotActivationService } from '../services/distribution/snapshot-activation.service';
@@ -45,11 +45,12 @@ const PLACEMENT_TIMEOUT_HOURS = 6;
 const PLACEMENT_TIMEOUT_MS = PLACEMENT_TIMEOUT_HOURS * MILLISECONDS_PER_HOUR;
 const PLACEMENT_TIMEOUT_REASON =
 	'No machine became available to create the snapshot';
-const CREATING_STATES = [
-	SnapshotState.PENDING,
+const PUBLISHING_STATES: readonly SnapshotState[] = [
 	SnapshotState.PULLING,
 	SnapshotState.BUILDING,
 ];
+const CREATING_STATES = [SnapshotState.PENDING, ...PUBLISHING_STATES];
+const SNAPSHOT_BUILDER_SHAPE = { cpu: 2, memoryGiB: 4, diskGiB: 20 } as const;
 
 @Injectable()
 export class SnapshotLifecycleManager {
@@ -69,21 +70,16 @@ export class SnapshotLifecycleManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('check-snapshot-state')
 	@CreateRequestContext()
 	async checkSnapshotState(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			SNAPSHOT_STATE_WORKER_LOCK,
 			SNAPSHOT_STATE_WORKER_LOCK_TTL_SECONDS,
 			async () => {
-				const snapshots = await this.entityManager.find(
-					Snapshot,
-					{ state: { $in: CREATING_STATES } },
-					{
-						orderBy: { updatedAt: 'ASC', id: 'ASC' },
-						limit: SANDBOX_WORKER_LIMITS.snapshotBatchSize,
-					}
-				);
+				const snapshots = [
+					...(await this.creatingSnapshots([SnapshotState.PENDING])),
+					...(await this.creatingSnapshots(PUBLISHING_STATES)),
+				];
 				const results = await settleSequentially(snapshots, (snapshot) =>
 					this.syncSnapshotState(snapshot.id)
 				);
@@ -94,6 +90,19 @@ export class SnapshotLifecycleManager {
 						);
 					}
 				}
+			}
+		);
+	}
+
+	private creatingSnapshots(
+		states: readonly SnapshotState[]
+	): Promise<Snapshot[]> {
+		return this.entityManager.find(
+			Snapshot,
+			{ state: { $in: [...states] } },
+			{
+				orderBy: { updatedAt: 'ASC', id: 'ASC' },
+				limit: SANDBOX_WORKER_LIMITS.snapshotBatchSize,
 			}
 		);
 	}
@@ -125,7 +134,8 @@ export class SnapshotLifecycleManager {
 		}
 		if (
 			millisecondsBetween(snapshot.updatedAt, new Date()) >
-			PUBLICATION_TIMEOUT_MS
+				PUBLICATION_TIMEOUT_MS &&
+			!(await hasLivePublicationJob(this.entityManager, snapshot))
 		) {
 			await this.fail(
 				snapshot,
@@ -185,6 +195,7 @@ export class SnapshotLifecycleManager {
 				sandboxClass: snapshot.sandboxClass,
 				gpu: snapshot.gpu,
 				gpuType: snapshot.gpuType ?? null,
+				...(snapshot.buildInfo && SNAPSHOT_BUILDER_SHAPE),
 			})
 			.catch((error: unknown) => {
 				this.logger.warn(

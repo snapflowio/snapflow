@@ -7,9 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { ApiHeaderOptions } from '@nestjs/swagger';
+
 export const SSH_ACCESS = {
 	defaultLifetimeMinutes: 60,
 	minimumLifetimeMinutes: 1,
 	maximumLifetimeMinutes: 8 * 60,
 	standardPort: 22,
 } as const;
+
+export const SSH_ACCESS_TOKEN_HEADER = {
+	name: 'X-Snapflow-SSH-Access-Token',
+	description:
+		'SSH access token to revoke. If not provided, all SSH access for the sandbox will be revoked.',
+	required: false,
+	schema: {
+		type: 'string',
+	},
+} as const satisfies ApiHeaderOptions;

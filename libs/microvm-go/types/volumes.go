@@ -93,5 +93,4 @@ type RestoreVolumeBackup struct {
 	InstanceID              string               `json:"instanceId,omitempty" validate:"omitempty,uuid"`
 	Generation              uint64               `json:"generation,omitempty"`
 	FencingToken            string               `json:"fencingToken,omitempty" validate:"omitempty,uuid"`
-	VerifyOnly              bool                 `json:"verifyOnly,omitempty"`
 }

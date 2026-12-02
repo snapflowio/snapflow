@@ -19,6 +19,7 @@ import {
 } from '../constants/auth-paths.constants';
 import { AUTH_PRODUCT_NAME } from '../constants/auth-product.constants';
 import {
+	AUTH_COOKIE_PREFIX,
 	AUTH_RATE_LIMIT_RULES,
 	SESSION_FRESH_AGE_SECONDS,
 } from '../constants/auth-security.constants';
@@ -31,6 +32,7 @@ import {
 	type AuthHookDependencies,
 	createAuthHooks,
 } from './hooks/request.hooks';
+import { createAuthLogger } from './logging/auth-logger';
 import {
 	type AuthPluginDependencies,
 	createAuthPlugins,
@@ -44,8 +46,6 @@ import { createRedisSecondaryStorage } from './storage/redis-secondary-storage';
 
 const DATABASE_TYPE = 'postgres';
 const SECURE_ORIGIN_PREFIX = 'https://';
-const SECURE_COOKIE_PREFIX = '__Host-snapflow';
-const COOKIE_PREFIX = 'snapflow';
 
 interface AuthConfigOptions
 	extends AuthDatabaseHookDependencies,
@@ -78,6 +78,7 @@ export const createAuthConfig = (options: AuthConfigOptions) => {
 
 	return betterAuth({
 		appName: AUTH_PRODUCT_NAME,
+		logger: createAuthLogger(),
 		database: createBetterAuthDatabase(orm),
 		secondaryStorage: createRedisSecondaryStorage(redis),
 		secrets: configService.get('betterAuthSecrets'),
@@ -95,7 +96,9 @@ export const createAuthConfig = (options: AuthConfigOptions) => {
 			customRules: AUTH_RATE_LIMIT_RULES,
 		},
 		advanced: {
-			cookiePrefix: secureCookies ? SECURE_COOKIE_PREFIX : COOKIE_PREFIX,
+			cookiePrefix: secureCookies
+				? AUTH_COOKIE_PREFIX.SECURE
+				: AUTH_COOKIE_PREFIX.PLAIN,
 			useSecureCookies: secureCookies,
 			ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
 			database: { generateId: () => randomUUID() },

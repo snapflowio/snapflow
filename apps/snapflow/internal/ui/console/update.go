@@ -54,6 +54,9 @@ func runUpdate(
 	if err != nil {
 		return err
 	}
+	if options.scheduled {
+		resumeStoppedService(ctx, console, options.profile, profile)
+	}
 	check, err := local.CheckUpdate(ctx, profile, channel)
 	if err != nil {
 		return maintenanceError(err)
@@ -87,6 +90,16 @@ func runUpdate(
 	fmt.Fprintln(console.Out, view.Success(text.UpdateAppliedTitle))
 	fmt.Fprintln(console.Out, view.Row(text.LabelRelease, result.Version))
 	return nil
+}
+
+func resumeStoppedService(ctx context.Context, console *cli.Console, selection cli.ProfileFlags, profile config.ProfileName) {
+	manager, err := systemService(selection)
+	if err == nil {
+		err = local.ResumeStoppedService(ctx, profile, manager)
+	}
+	if err != nil {
+		fmt.Fprintln(console.Err, text.UpdateResumeFailed, err)
+	}
 }
 
 func skipUnlessAllowed(

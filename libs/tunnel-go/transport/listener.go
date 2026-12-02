@@ -19,6 +19,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"sync"
 
@@ -33,6 +34,7 @@ const (
 var (
 	errUnverifiedAddress  = errors.New("tunnel client address is not verified")
 	errQUICListenerClosed = errors.New("QUIC tunnel listener closed")
+	errDatagramsMissing   = errors.New("peer did not negotiate QUIC datagram support")
 )
 
 type quicAccept struct {
@@ -183,27 +185,52 @@ func listenTransportSockets(
 }
 
 func (listener *Listener) Accept(ctx context.Context) (*Session, error) {
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case carrier, open := <-listener.http2.sessions:
-		if !open {
-			return nil, errors.New("HTTP/2 tunnel listener closed")
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case carrier, open := <-listener.http2.sessions:
+			if !open {
+				return nil, errors.New("HTTP/2 tunnel listener closed")
+			}
+			return newHTTP2Session(carrier), nil
+		case err := <-listener.http2.errs:
+			if err != nil {
+				return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
+			}
+			return nil, errors.New("HTTP/2 tunnel listener stopped")
+		case result, open := <-listener.accepted:
+			session, err := admitQUIC(result, open)
+			if !errors.Is(err, errDatagramsMissing) {
+				return session, err
+			}
 		}
-		return newHTTP2Session(carrier), nil
-	case err := <-listener.http2.errs:
-		if err != nil {
-			return nil, fmt.Errorf("accept HTTP/2 tunnel session: %w", err)
-		}
-		return nil, errors.New("HTTP/2 tunnel listener stopped")
-	case result, open := <-listener.accepted:
-		if !open {
-			return nil, errQUICListenerClosed
-		}
-		if result.err != nil {
-			return nil, fmt.Errorf("accept QUIC session: %w", result.err)
-		}
-		return wrapQUIC(result.connection)
+	}
+}
+
+func admitQUIC(result quicAccept, open bool) (*Session, error) {
+	if !open {
+		return nil, errQUICListenerClosed
+	}
+	if result.err != nil {
+		return nil, fmt.Errorf("accept QUIC session: %w", result.err)
+	}
+	if !supportsDatagrams(result.connection) {
+		rejectWithoutDatagrams(result.connection)
+		return nil, errDatagramsMissing
+	}
+	return newQUICSession(result.connection), nil
+}
+
+func rejectWithoutDatagrams(connection *quic.Conn) {
+	if err := connection.CloseWithError(datagramsRequiredCode, datagramsRequiredReason); err != nil {
+		slog.Debug(
+			"close QUIC tunnel peer without datagram support",
+			"remote",
+			connection.RemoteAddr().String(),
+			"error",
+			err,
+		)
 	}
 }
 

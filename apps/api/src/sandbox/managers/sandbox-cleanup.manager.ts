@@ -11,7 +11,6 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { addMilliseconds } from '../../common/utils/time.util';
@@ -63,7 +62,6 @@ export class SandboxCleanupManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('cleanup-stale-build-failed-sandboxes')
 	@CreateRequestContext()
 	async cleanupStaleBuildFailedSandboxes(): Promise<void> {
 		await this.cleanup(
@@ -73,7 +71,6 @@ export class SandboxCleanupManager {
 		);
 	}
 
-	@LogExecution('cleanup-stale-error-sandboxes')
 	@CreateRequestContext()
 	async cleanupStaleErrorSandboxes(): Promise<void> {
 		await this.cleanup(

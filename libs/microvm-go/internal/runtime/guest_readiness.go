@@ -61,14 +61,5 @@ func (b *Backend) waitForGuestReadyWithClient(
 		session.GenerationID != metadata.GenerationID {
 		return fmt.Errorf("negotiated guest identity does not match runtime metadata")
 	}
-	observedAt := time.Now().UTC()
-	metadata.GuestProtocolVersion = session.ProtocolVersion
-	metadata.GuestBuildDigest = session.BuildDigest
-	metadata.GuestBootID = session.BootID
-	metadata.GuestKeyID = session.GuestKeyID
-	metadata.GuestObservedAt = &observedAt
-	if err := state.WriteInstanceMetadata(b.paths, metadata); err != nil {
-		return fmt.Errorf("persist negotiated guest identity: %w", err)
-	}
 	return nil
 }

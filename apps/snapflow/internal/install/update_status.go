@@ -91,33 +91,44 @@ func InspectUpdateStatus(profile config.Profile) (UpdateStatus, error) {
 	}, nil
 }
 
-func ReconcileAbandonedUpdate(profile config.Profile) (resultErr error) {
+func ReconcileAbandonedUpdate(profile config.Profile) (bool, error) {
 	if profile.Name != config.Production {
-		return nil
+		return false, nil
 	}
 	if pending, err := updateInProgress(profile); err != nil || !pending {
-		return err
+		return false, err
 	}
+	return withoutRunningUpdate(profile, func() error {
+		if pending, err := updateInProgress(profile); err != nil || !pending {
+			return err
+		}
+		return RecordUpdate(profile, UpdatePhaseFailed, nil, abandonedUpdateFailure)
+	})
+}
+
+func UnlessUpdating(profile config.Profile, action func() error) error {
+	_, err := withoutRunningUpdate(profile, action)
+	return err
+}
+
+func withoutRunningUpdate(profile config.Profile, action func() error) (updating bool, resultErr error) {
 	client, err := releaseClient(profile)
 	if err != nil {
-		return err
+		return false, err
 	}
 	lock, err := client.LockDownloads(updates.ProductRuntime)
 	if errors.Is(err, processlock.ErrHeld) {
-		return nil
+		return true, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer func() {
 		if closeErr := lock.Close(); closeErr != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("release the Snapflow download lock: %w", closeErr))
 		}
 	}()
-	if pending, err := updateInProgress(profile); err != nil || !pending {
-		return err
-	}
-	return RecordUpdate(profile, UpdatePhaseFailed, nil, abandonedUpdateFailure)
+	return false, action()
 }
 
 func updateInProgress(profile config.Profile) (bool, error) {

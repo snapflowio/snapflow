@@ -10,6 +10,7 @@
 import Plus from '@lucide/svelte/icons/plus';
 import type { HostMachine, Machine } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import { allHostMachinesQueryOptions } from '#lib/api/listings.ts';
 import {
 	allMachinesQueryOptions,
@@ -328,14 +329,14 @@ export class MachinesList {
 
 	deleteMachines = (targets: readonly Machine[]): void => {
 		this.bulkDeleteMutation.mutate(targets, {
-			onSuccess: ({ failed, succeeded }) => {
-				const deleted = new Set(succeeded.map((machine) => machine.id));
+			onSuccess: (settled) => {
+				const deleted = new Set(settled.succeeded.map((machine) => machine.id));
 				this.selectedIds = this.selectedIds.filter((id) => !deleted.has(id));
 				this.bulkDeleting = [];
-				const message = `${pluralize(succeeded.length, 'machine')} deleted`;
-				if (failed.length > 0) {
-					toast.error(`${message}; ${failed.length} failed`);
-				} else toast.success(message);
+				toastSettled(
+					settled,
+					`${pluralize(settled.succeeded.length, 'machine')} deleted`
+				);
 			},
 		});
 	};

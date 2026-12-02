@@ -20,8 +20,7 @@ import Meter, {
 	QUOTA_WARNING_RATIO,
 } from '#lib/components/ui/meter.svelte';
 import Money from '#lib/components/ui/money.svelte';
-import { hasMicroUsd } from '#lib/features/billing/lib/escrow-balance.ts';
-import { formatUsd } from '#lib/utils/usd.ts';
+import { formatUsd, hasMicroUsd } from '#lib/utils/usd.ts';
 
 interface MonthSpendWellProps {
 	overview: BillingOverviewDto | undefined;

@@ -7,6 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { API_KEY_HEADER } from '../../../auth/constants/api-key.constants';
+import { AUTH_COOKIE_PREFIX } from '../../../auth/constants/auth-security.constants';
+import { SECONDS_PER_HOUR } from '../../../common/constants/time.constants';
+import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
+
 export const RateLimitThrottler = {
 	ANONYMOUS: 'anonymous',
 	AUTHENTICATED: 'authenticated',
@@ -52,3 +57,14 @@ export const RATE_LIMIT_POLICY = {
 };
 
 export const FAILED_AUTHENTICATION_KEY_PREFIX = 'failed-authentication:';
+
+export const PROVEN_CREDENTIAL = {
+	keyPrefix: 'proven-credential:',
+	value: '1',
+	ttlSeconds: SECONDS_PER_HOUR,
+	digestAlgorithm: 'sha256',
+	digestEncoding: 'base64url',
+	headers: [API_KEY_HEADER, EDGE_SESSION_HEADER.id, EDGE_SESSION_HEADER.token],
+	cookiePrefixes: Object.values(AUTH_COOKIE_PREFIX),
+	sessionCookieName: 'session_token',
+} as const;

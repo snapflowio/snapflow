@@ -13,6 +13,8 @@ import (
 	"net"
 	"syscall"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
@@ -22,26 +24,23 @@ const (
 )
 
 type AcceptRetry struct {
-	delay time.Duration
+	backoff reconnect.Backoff
+}
+
+func NewAcceptRetry() *AcceptRetry {
+	return &AcceptRetry{backoff: reconnect.Backoff{
+		Minimum: acceptRetryInitialDelay,
+		Maximum: acceptRetryMaximumDelay,
+		Factor:  acceptRetryGrowth,
+	}}
 }
 
 func (retry *AcceptRetry) Wait(ctx context.Context, err error) bool {
-	if !transientAcceptError(err) {
-		return false
-	}
-	retry.delay = min(max(retry.delay*acceptRetryGrowth, acceptRetryInitialDelay), acceptRetryMaximumDelay)
-	timer := time.NewTimer(retry.delay)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
+	return transientAcceptError(err) && reconnect.Wait(ctx, retry.backoff.Next())
 }
 
 func (retry *AcceptRetry) Reset() {
-	retry.delay = 0
+	retry.backoff.Reset()
 }
 
 func transientAcceptError(err error) bool {

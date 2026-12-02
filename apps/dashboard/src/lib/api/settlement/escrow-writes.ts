@@ -14,15 +14,24 @@ import {
 	type Escrow,
 	type EscrowExecutorClients,
 	type EscrowPublicClient,
+	EscrowTransactionOutcome,
 	type PasskeySigner,
 	SettlementService,
 	type SignerLimitRaise,
 	type SignerScope,
+	SnapflowEscrowError,
 	type WalletFeeConfirmation,
 	WalletService,
 } from '@snapflow/sdk';
 import { mutationOptions } from '@tanstack/svelte-query';
-import { type Address, getAddress, type TransactionReceipt } from 'viem';
+import {
+	type Address,
+	type ContractFunctionName,
+	type erc20Abi,
+	getAddress,
+	type Hash,
+	type TransactionReceipt,
+} from 'viem';
 import {
 	ESCROW_DEPOSIT_MUTATION_KEY,
 	ESCROW_WITHDRAWAL_CANCEL_MUTATION_KEY,
@@ -65,6 +74,11 @@ export interface SignerAuthorizationChange extends EscrowFunderOnly {
 	scope: SignerScope;
 }
 
+export interface DepositSubmission {
+	transactionHash: Hash;
+	receipt: TransactionReceipt | null;
+}
+
 export interface FundingDeposit extends EscrowDepositFor {
 	batchedSignerScope: SignerScope | null;
 	onStep: (step: FundingDepositStep) => void;
@@ -93,6 +107,9 @@ export interface PayoutChangeCancellation extends EscrowFunderOnly {
 }
 
 const INDEXING_NOTE = 'It shows here once Snapflow indexes the block.';
+
+const ALLOWANCE_APPROVAL: ContractFunctionName<typeof erc20Abi, 'nonpayable'> =
+	'approve';
 
 const settlement = new SettlementService(client);
 const wallets = new WalletService(client);
@@ -127,6 +144,44 @@ export async function safeEscrowFunder(
 	};
 }
 
+function unconfirmedHash(error: unknown): Hash | null {
+	return error instanceof SnapflowEscrowError &&
+		error.transactionOutcome === EscrowTransactionOutcome.Unconfirmed &&
+		error.functionName !== ALLOWANCE_APPROVAL
+		? (error.transactionHash ?? null)
+		: null;
+}
+
+async function unlessUnconfirmed(
+	send: () => Promise<DepositSubmission>
+): Promise<DepositSubmission> {
+	try {
+		return await send();
+	} catch (error) {
+		const transactionHash = unconfirmedHash(error);
+		if (transactionHash === null) throw error;
+		return { transactionHash, receipt: null };
+	}
+}
+
+async function batchedDeposit(
+	funder: EscrowFunderSource,
+	amount: bigint,
+	signerScope: SignerScope
+): Promise<DepositSubmission> {
+	const clients = await funder();
+	const hashes = await settlement.setUpDelegatedPayments(
+		await settlement.escrow(clients),
+		{ deposit: amount, signerScope }
+	);
+	const hash = hashes.at(-1);
+	if (!hash) throw new Error('The deposit sent no transaction');
+	const receipt = await clients.publicClient
+		.getTransactionReceipt({ hash })
+		.catch(() => null);
+	return { transactionHash: hash, receipt };
+}
+
 async function fundingDeposit({
 	funder,
 	customer,
@@ -134,22 +189,23 @@ async function fundingDeposit({
 	batchedSignerScope,
 	onStep,
 	onDeposited,
-}: FundingDeposit): Promise<TransactionReceipt> {
+}: FundingDeposit): Promise<DepositSubmission> {
 	if (!batchedSignerScope) {
 		onStep(FundingDepositStep.Deposit);
-		const receipt = await (await escrowOf(funder)).depositFor(customer, amount);
+		const submission = await unlessUnconfirmed(async () => {
+			const receipt = await (await escrowOf(funder)).depositFor(
+				customer,
+				amount
+			);
+			return { transactionHash: receipt.transactionHash, receipt };
+		});
 		onDeposited();
-		return receipt;
+		return submission;
 	}
 	onStep(FundingDepositStep.Batched);
-	const clients = await funder();
-	const hashes = await settlement.setUpDelegatedPayments(
-		await settlement.escrow(clients),
-		{ deposit: amount, signerScope: batchedSignerScope }
+	return unlessUnconfirmed(() =>
+		batchedDeposit(funder, amount, batchedSignerScope)
 	);
-	const hash = hashes.at(-1);
-	if (!hash) throw new Error('The deposit sent no transaction');
-	return clients.publicClient.waitForTransactionReceipt({ hash });
 }
 
 export function escrowDepositMutationOptions() {

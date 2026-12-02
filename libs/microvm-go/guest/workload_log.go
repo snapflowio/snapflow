@@ -27,6 +27,7 @@ const (
 	LogExitCodeFile      = "exit_code"
 	LogStdoutMarker      = "\x01\x01\x01"
 	LogStderrMarker      = "\x02\x02\x02"
+	LogTruncationNotice  = LogStderrMarker + "\n[output truncated: the log size limit was reached]\n"
 )
 
 type MarkedLog struct {
@@ -63,11 +64,18 @@ func (l *MarkedLog) append(marker string, data []byte) {
 	if l.closed || l.truncated || l.writeErr != nil || len(data) == 0 {
 		return
 	}
-	if l.written+len(marker)+len(data) > l.limit {
+	if l.written+len(marker)+len(data) > l.limit-len(LogTruncationNotice) {
 		l.truncated = true
+		if l.written+len(LogTruncationNotice) <= l.limit {
+			l.write([]byte(LogTruncationNotice))
+		}
 		return
 	}
-	written, err := l.file.Write(append([]byte(marker), data...))
+	l.write(append([]byte(marker), data...))
+}
+
+func (l *MarkedLog) write(data []byte) {
+	written, err := l.file.Write(data)
 	l.written += written
 	l.writeErr = err
 }

@@ -106,7 +106,7 @@ func (store *LocalBlockStore) Snapshot(ctx context.Context, volumeID, destinatio
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := forkvm.CopyFile(store.paths.VolumeData(volumeID), destination); err != nil {
+	if err := forkvm.CopyFile(ctx, store.paths.VolumeData(volumeID), destination); err != nil {
 		return fmt.Errorf("snapshot local volume %s: %w", volumeID, err)
 	}
 	return nil
@@ -131,7 +131,7 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 	defer func() {
 		returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "replaced local volume image"))
 	}()
-	if err := moveFile(source, staging); err != nil {
+	if err := moveFile(ctx, source, staging); err != nil {
 		return fmt.Errorf("stage restored local volume: %w", err)
 	}
 	if err := atomicfile.Commit(staging); err != nil {
@@ -146,12 +146,12 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 	return nil
 }
 
-func moveFile(source, destination string) error {
+func moveFile(ctx context.Context, source, destination string) error {
 	err := os.Rename(source, destination)
 	if !errors.Is(err, unix.EXDEV) {
 		return err
 	}
-	if err := forkvm.CopyFile(source, destination); err != nil {
+	if err := forkvm.CopyFile(ctx, source, destination); err != nil {
 		return err
 	}
 	return resourcecleanup.Remove(source, "restored local volume source")

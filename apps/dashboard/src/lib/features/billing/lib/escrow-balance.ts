@@ -34,7 +34,3 @@ export function availableBreakdown(account: BreakdownAccount): string {
 		`frozen ${formatUsd(account.frozenMicroUsd)}`,
 	].join(' − ');
 }
-
-export function hasMicroUsd(value: string | null | undefined): boolean {
-	return value !== null && value !== undefined && BigInt(value) > 0n;
-}

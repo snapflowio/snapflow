@@ -55,6 +55,9 @@ const UNAUTHORIZED_NEXT_STEP =
 const ADD_FUNDS_NEXT_STEP =
 	'Add funds to the escrow on the Funding page of the dashboard, then retry.';
 const RATE_LIMITED_NEXT_STEP = 'Back off and retry after a short delay.';
+const SESSION_ONLY_ERROR_CODE = 'AUTH_METHOD_NOT_ALLOWED';
+const SESSION_ONLY_NEXT_STEP =
+	'API keys cannot make this change. Sign in to the Snapflow dashboard and change it there: automatic top-up on the Funding page, budgets on the Billing page.';
 
 const NEXT_STEPS: Readonly<Partial<Record<SnapflowErrorCode, string>>> = {
 	[SdkErrorCode.CONFIGURATION_MISSING]:
@@ -164,6 +167,7 @@ export function nextStepFor(
 	errorCode: string | undefined,
 	statusCode: number | undefined
 ): string | undefined {
+	if (errorCode === SESSION_ONLY_ERROR_CODE) return SESSION_ONLY_NEXT_STEP;
 	if (errorCode !== undefined && isSnapflowErrorCode(errorCode)) {
 		return NEXT_STEPS[errorCode];
 	}

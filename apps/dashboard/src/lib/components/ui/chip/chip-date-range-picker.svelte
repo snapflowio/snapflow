@@ -10,9 +10,6 @@
 <script lang="ts" module>
 import type { ClassValue } from 'svelte/elements';
 
-const POPOVER_SIDE_OFFSET = 6;
-const POPOVER_COLLISION_PADDING = 8;
-
 interface ChipDateRangePickerProps {
 	variant?: 'filled' | 'ghost';
 	label?: string;
@@ -33,7 +30,7 @@ interface ChipDateRangePickerProps {
 import { Popover } from 'bits-ui';
 import { formatDateRangeLabel } from '#lib/components/ui/calendar/calendar-date-utils.ts';
 import CalendarRangeView from '#lib/components/ui/calendar/calendar-range-view.svelte';
-import { POPOVER_ANIMATION_CLASS } from '#lib/components/ui/chip/chip-chrome.ts';
+import PopoverContent from '#lib/components/ui/popover/popover-content.svelte';
 import ChipTrigger from './chip-trigger.svelte';
 
 let {
@@ -72,26 +69,20 @@ function changeRange(start: string, end: string): void {
 			/>
 		{/snippet}
 	</Popover.Trigger>
-	<Popover.Portal>
-		<Popover.Content
-			align={props.align ?? 'start'}
-			sideOffset={POPOVER_SIDE_OFFSET}
-			collisionPadding={POPOVER_COLLISION_PADDING}
-			trapFocus={false}
-			class={[
-				POPOVER_ANIMATION_CLASS,
-				'z-(--z-popover) origin-[--bits-popover-content-transform-origin] rounded-xl border border-border bg-surface-1 shadow-(--shadow-medium)',
-			]}
-		>
-			<CalendarRangeView
-				{startDate}
-				{endDate}
-				showTime={props.showTime}
-				onRangeChange={changeRange}
-				onCancel={() => {
-					open = false;
-				}}
-			/>
-		</Popover.Content>
-	</Popover.Portal>
+	<PopoverContent
+		align={props.align ?? 'start'}
+		trapFocus={false}
+		mobileSheet
+		class="max-h-none p-0"
+	>
+		<CalendarRangeView
+			{startDate}
+			{endDate}
+			showTime={props.showTime}
+			onRangeChange={changeRange}
+			onCancel={() => {
+				open = false;
+			}}
+		/>
+	</PopoverContent>
 </Popover.Root>

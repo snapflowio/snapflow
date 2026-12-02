@@ -106,7 +106,7 @@ func (b *Backend) forkLocked(ctx context.Context, instanceID string, request typ
 	defer func() {
 		returnErr = errors.Join(returnErr, restorer.run())
 	}()
-	if err := b.materializeForkTarget(transaction, sourceData, request.ID, options); err != nil {
+	if err := b.materializeForkTarget(ctx, transaction, sourceData, request.ID, options); err != nil {
 		return "", err
 	}
 	forked, err := b.composeFork(ctx, transaction, sourceData.metadata, request, fastFork)
@@ -165,13 +165,13 @@ func (b *Backend) prepareForkSnapshotSource(ctx context.Context, sourceData fork
 	return fastFork, &forkSourceRestorer{restore: restoreSource}, nil
 }
 
-func (b *Backend) materializeForkTarget(transaction *lifecycle.Transaction,
+func (b *Backend) materializeForkTarget(ctx context.Context, transaction *lifecycle.Transaction,
 	sourceData forkSource,
 	forkID string,
 	options forkOptions,
 ) error {
 	targetDir := b.paths.InstanceDir(forkID)
-	if err := b.materializeForkSourceWithOptions(sourceData, forkID, options); err != nil {
+	if err := b.materializeForkSourceWithOptions(ctx, sourceData, forkID, options); err != nil {
 		return errors.Join(
 			fmt.Errorf("materialize instance fork source: %w", err),
 			resourcecleanup.Wrap("remove partial fork target", os.RemoveAll(targetDir)),

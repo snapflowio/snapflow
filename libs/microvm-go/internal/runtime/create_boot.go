@@ -66,7 +66,7 @@ func (b *Backend) bootInstance(
 		return err
 	}
 	if err := timer.time(guestServicesPhase, func() error {
-		return b.waitForGuestServicesReady(ctx, *metadata, process)
+		return b.waitForGuestServicesReady(ctx, *metadata, process, guestClient)
 	}); err != nil {
 		return err
 	}

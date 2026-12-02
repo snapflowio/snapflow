@@ -20,5 +20,5 @@ export const PAUSE_REASON_PROPERTY = {
 	enumName: 'VoucherLimit',
 	nullable: true,
 	description:
-		'Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly limit, or the escrow balance; null while the sandbox is not paused for payment or once vouchers flow again',
+		'Why the vouchers of a sandbox paused for payment stopped covering it: automatic payments off, revoked, stopping, expired, out of scope, their hourly or total limit, the escrow balance, the monthly spend limit, or a host payment key that was replaced; null while the sandbox is not paused for payment or once vouchers flow again',
 } as const;

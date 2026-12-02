@@ -14,8 +14,14 @@ import { TypedConfigService } from '../../../config/services/typed-config.servic
 import { CLOUDFLARE_WEBHOOK_AUTH_HEADER } from '../../../custom-domain/constants/custom-domain.constants';
 import { MACHINE_PROOF_HEADER } from '../../../machine/constants/machine-session.constants';
 import { EDGE_SESSION_HEADER } from '../../../networking/constants/edge.constants';
+import { SSH_ACCESS_TOKEN_HEADER } from '../../../sandbox/constants/ssh-access.constants';
+import {
+	isRecord,
+	REDACTED_LOG_VALUE,
+	redactSecretValues,
+	redactUrl,
+} from './secret-redaction.util';
 
-const REDACTED_LOG_VALUE = '[Redacted]';
 const SENSITIVE_REQUEST_HEADERS = [
 	'authorization',
 	'cookie',
@@ -25,6 +31,7 @@ const SENSITIVE_REQUEST_HEADERS = [
 	EDGE_SESSION_HEADER.token,
 	CLOUDFLARE_WEBHOOK_AUTH_HEADER,
 	CustomHeaders.DEVELOPMENT_ENROLLMENT_SECRET.name,
+	SSH_ACCESS_TOKEN_HEADER.name,
 ];
 const SENSITIVE_HTTP_LOG_PATHS = [
 	...SENSITIVE_REQUEST_HEADERS.map(
@@ -34,14 +41,6 @@ const SENSITIVE_HTTP_LOG_PATHS = [
 	'res.body',
 	'res.headers["set-cookie"]',
 ];
-const SENSITIVE_KEY =
-	/token|secret|signature|password|credential|key|code|otp|session|auth|^sig$/i;
-const IDENTIFIER_KEY = /ids?$/i;
-const SENSITIVE_PATH_PARENTS: ReadonlySet<string> = new Set(['access-grants']);
-const QUERY_SEPARATOR = '?';
-const PATH_SEPARATOR = '/';
-const QUERY_PAIR_SEPARATOR = '&';
-const QUERY_VALUE_SEPARATOR = '=';
 const STACK_FRAME_MARKER = 'at ';
 const LINE_BREAK = '\n';
 const CONTEXT_MESSAGE_DETAIL_ARGUMENTS = 3;
@@ -64,60 +63,10 @@ export function getPinoRedaction() {
 export function redactRequestSecrets(request: SerializedRequest): LogContext {
 	return {
 		...request,
-		url: redactedUrl(request.url),
-		query: redactedValue(request.query),
-		params: redactedValue(request.params),
+		url: redactUrl(request.url),
+		query: redactSecretValues(request.query),
+		params: redactSecretValues(request.params),
 	};
-}
-
-function redactedSegments(segments: readonly unknown[]): unknown[] {
-	return segments.map((segment, index) => {
-		const parent = segments[index - 1];
-		return typeof parent === 'string' && SENSITIVE_PATH_PARENTS.has(parent)
-			? REDACTED_LOG_VALUE
-			: redactedValue(segment);
-	});
-}
-
-function redactedUrl(url: string): string {
-	const queryStart = url.indexOf(QUERY_SEPARATOR);
-	const path = queryStart < 0 ? url : url.slice(0, queryStart);
-	const redactedPath = redactedSegments(path.split(PATH_SEPARATOR)).join(
-		PATH_SEPARATOR
-	);
-	if (queryStart < 0) return redactedPath;
-	const pairs = url
-		.slice(queryStart + 1)
-		.split(QUERY_PAIR_SEPARATOR)
-		.map((pair) => {
-			const valueStart = pair.indexOf(QUERY_VALUE_SEPARATOR);
-			const key = valueStart < 0 ? pair : pair.slice(0, valueStart);
-			return isSensitiveKey(key)
-				? [key, REDACTED_LOG_VALUE].join(QUERY_VALUE_SEPARATOR)
-				: pair;
-		});
-	return [redactedPath, pairs.join(QUERY_PAIR_SEPARATOR)].join(QUERY_SEPARATOR);
-}
-
-function redactedValue(value: unknown): unknown {
-	if (Array.isArray(value)) return redactedSegments(value);
-	if (!isPlainObject(value)) return value;
-	return Object.fromEntries(
-		Object.entries(value).map(([key, entry]) => [
-			key,
-			isSensitiveKey(key) ? REDACTED_LOG_VALUE : redactedValue(entry),
-		])
-	);
-}
-
-function isSensitiveKey(key: string): boolean {
-	try {
-		const name = decodeURIComponent(key);
-		return SENSITIVE_KEY.test(name) && !IDENTIFIER_KEY.test(name);
-	} catch (error) {
-		if (!(error instanceof URIError)) throw error;
-		return true;
-	}
 }
 
 export function swapMessageAndObject(
@@ -127,7 +76,7 @@ export function swapMessageAndObject(
 ): void {
 	const values: readonly unknown[] = args;
 	const [first, second, third] = values;
-	if (isPlainObject(first)) {
+	if (isRecord(first)) {
 		const contextual = swapped(second, third);
 		if (contextual) {
 			method.apply(this, [
@@ -158,13 +107,9 @@ function swapped(message: unknown, detail: unknown): SwappedArguments | null {
 
 function detailContext(detail: unknown): LogContext | null {
 	if (detail instanceof Error) return { err: detail };
-	if (isPlainObject(detail)) return detail;
+	if (isRecord(detail)) return detail;
 	if (isStackTrace(detail)) return { stack: detail };
 	return null;
-}
-
-function isPlainObject(value: unknown): value is LogContext {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isStackTrace(value: unknown): value is string {

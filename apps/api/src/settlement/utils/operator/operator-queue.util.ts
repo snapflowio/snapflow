@@ -15,6 +15,7 @@ import { isChainUnreachable, isDefinitiveRevert } from '../chain-error.util';
 export interface QueuedRelay<T> {
 	relay(item: T): Promise<void>;
 	fail(item: T, reason: string): Promise<void>;
+	retried?(item: T): Promise<void>;
 }
 
 function relayFailureReason(error: unknown): string | null {
@@ -23,10 +24,25 @@ function relayFailureReason(error: unknown): string | null {
 	return null;
 }
 
+async function settleFailure(
+	logger: Logger,
+	outcome: () => Promise<void> | undefined
+): Promise<void> {
+	try {
+		await outcome();
+	} catch (error) {
+		if (isChainUnreachable(error)) throw error;
+		logger.error(
+			'Recording the outcome of a queued item failed; it stays queued for the next run',
+			error
+		);
+	}
+}
+
 export async function relayEach<T>(
 	queued: readonly T[],
 	logger: Logger,
-	{ relay, fail }: QueuedRelay<T>
+	{ relay, fail, retried }: QueuedRelay<T>
 ): Promise<void> {
 	for (const item of queued) {
 		try {
@@ -39,29 +55,13 @@ export async function relayEach<T>(
 					'Relaying a queued item failed; it stays queued for the next run',
 					error
 				);
+				await settleFailure(logger, () => retried?.(item));
 				continue;
 			}
 			logger.error('Relaying a queued item failed', error);
-			await fail(item, reason);
+			await settleFailure(logger, () => fail(item, reason));
 		}
 	}
-}
-
-export function relayOnePerKey<T>(
-	queued: readonly T[],
-	inFlightKeys: Iterable<string>,
-	keyOf: (item: T) => string,
-	logger: Logger,
-	queuedRelay: QueuedRelay<T>
-): Promise<void> {
-	const busy = new Set(inFlightKeys);
-	const next = queued.filter((item) => {
-		const key = keyOf(item);
-		if (busy.has(key)) return false;
-		busy.add(key);
-		return true;
-	});
-	return relayEach(next, logger, queuedRelay);
 }
 
 interface QueuedOutcomes {

@@ -9,13 +9,11 @@ package microvm
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -133,42 +131,18 @@ func runtimeFeatures() []string {
 	}
 }
 
-func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (version string, resultErr error) {
+func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (string, error) {
 	target, err := runtime.engine.GuestServiceTarget(ctx, instanceID, guestspec.ToolboxService)
 	if err != nil {
 		return "", err
 	}
-	readinessCtx, cancel := context.WithTimeout(ctx, runtime.toolboxReadinessTimeout)
+	readinessCtx, cancel := context.WithTimeout(ctx, toolboxReadinessTimeout)
 	defer cancel()
-	endpoint := target.URL.ResolveReference(&url.URL{Path: toolboxapi.VersionPath})
-	request, err := http.NewRequestWithContext(readinessCtx, http.MethodGet, endpoint.String(), nil)
-	if err != nil {
-		return "", fmt.Errorf("create toolbox version request: %w", err)
-	}
-	target.ApplyHeaders(request.Header)
-	client := &http.Client{Transport: target.Transport}
-	response, err := client.Do(request)
-	if err != nil {
-		return "", err
-	}
-	defer func() {
-		if closeErr := response.Body.Close(); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close toolbox version response: %w", closeErr))
-		}
-	}()
-	if target.ObserveResponse != nil {
-		if err := target.ObserveResponse(readinessCtx, response.StatusCode); err != nil {
-			return "", fmt.Errorf("record toolbox response: %w", err)
-		}
-	}
-	if response.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("toolbox version returned HTTP %d", response.StatusCode)
-	}
 	var payload toolboxapi.VersionResponse
-	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
-		return "", fmt.Errorf("decode toolbox version response: %w", err)
+	if err := sandboxruntime.CallGuestService(readinessCtx, target, http.MethodGet, toolboxapi.VersionPath, nil, &payload); err != nil {
+		return "", fmt.Errorf("read the toolbox version: %w", err)
 	}
-	version = strings.TrimSpace(payload.Version)
+	version := strings.TrimSpace(payload.Version)
 	if version == "" {
 		return "", errors.New("toolbox version response is missing version")
 	}

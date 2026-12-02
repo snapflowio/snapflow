@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,11 +95,6 @@ type InstanceMetadata struct {
 	OwnSnapshot              *SnapshotOwnership            `json:"ownSnapshot,omitempty"`
 	SnapshotGeneration       uint64                        `json:"snapshotGeneration,omitempty"`
 	GenerationID             string                        `json:"generationId"`
-	GuestProtocolVersion     int                           `json:"guestProtocolVersion,omitempty"`
-	GuestBuildDigest         string                        `json:"guestBuildDigest,omitempty"`
-	GuestBootID              string                        `json:"guestBootId,omitempty"`
-	GuestKeyID               string                        `json:"guestKeyId,omitempty"`
-	GuestObservedAt          *time.Time                    `json:"guestObservedAt,omitempty"`
 	ControlAuthToken         string                        `json:"controlAuthToken"`
 	SnapshotControlAuthToken string                        `json:"snapshotControlAuthToken,omitempty"`
 	RestoreControlAuthToken  string                        `json:"restoreControlAuthToken,omitempty"`
@@ -150,8 +146,8 @@ func NewInstanceMetadata(request types.CreateRequest, hv hypervisor.Hypervisor, 
 		GPUQuota:      request.GPUQuota,
 		MemoryQuota:   request.MemoryQuota,
 		StorageQuota:  request.StorageQuota,
-		Env:           cloneStringMap(request.Env),
-		Labels:        cloneStringMap(request.Labels),
+		Env:           maps.Clone(request.Env),
+		Labels:        maps.Clone(request.Labels),
 		Entrypoint:    append([]string(nil), request.Entrypoint...),
 		RestartPolicy: request.RestartPolicy,
 		State:         types.RuntimeStateCreating,
@@ -269,17 +265,6 @@ func ListInstanceMetadata(paths layout.Paths) ([]InstanceMetadata, error) {
 		return nil, err
 	}
 	return listing.Instances, nil
-}
-
-func cloneStringMap(values map[string]string) map[string]string {
-	if len(values) == 0 {
-		return nil
-	}
-	cloned := make(map[string]string, len(values))
-	for key, value := range values {
-		cloned[key] = value
-	}
-	return cloned
 }
 
 type RunningMeter struct {

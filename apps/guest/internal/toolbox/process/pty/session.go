@@ -79,6 +79,7 @@ func (s *PTYSession) start() error {
 		cancel()
 		return fmt.Errorf("pty.StartWithSize: %w", err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	s.cmd = cmd
 	s.ptmx = ptmx
 	s.cancel = cancel

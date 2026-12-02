@@ -19,12 +19,14 @@ import {
 import {
 	MAXIMUM_EGRESS_BANDWIDTH_BPS,
 	MINIMUM_EGRESS_BANDWIDTH_BPS,
+	NETWORK_ALLOW_LIST_EXAMPLE,
 } from '../constants/network.constants';
 
 @ApiSchema({ name: 'UpdateSandboxNetworkSettings' })
 export class UpdateSandboxNetworkSettingsDto {
 	@ApiPropertyOptional({
-		description: 'Whether to block all network access for the sandbox',
+		description:
+			'Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)',
 		example: false,
 	})
 	@ValidateIf((_, value) => value !== undefined)
@@ -34,7 +36,7 @@ export class UpdateSandboxNetworkSettingsDto {
 	@ApiPropertyOptional({
 		description:
 			'Comma-separated list of allowed CIDR network addresses for the sandbox',
-		example: '192.168.1.0/16,10.0.0.0/24',
+		example: NETWORK_ALLOW_LIST_EXAMPLE,
 	})
 	@ValidateIf((_, value) => value !== undefined)
 	@IsString()

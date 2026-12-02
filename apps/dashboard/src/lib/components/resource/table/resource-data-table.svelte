@@ -224,7 +224,11 @@ function handleKeydown(event: KeyboardEvent): void {
 		{/if}
 
 		{#if hasMore && onLoadMore && data.length > 0}
-			<LoadMoreSentinel loading={loadingMore} {onLoadMore} />
+			<LoadMoreSentinel
+				loading={loadingMore}
+				loadedCount={data.length}
+				{onLoadMore}
+			/>
 		{/if}
 
 		{#if !isLoading && data.length === 0}

@@ -14,7 +14,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/imagecache"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -63,6 +65,14 @@ func hostStorageExhausted() Classification {
 
 func guestStorageExhausted() Classification {
 	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_NOT_READY, Phase: PhaseWorkload}
+}
+
+func tenantImageInvalid() Classification {
+	return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_IMAGE_INVALID, Phase: PhaseImage}
+}
+
+func IsTenantInput(err error) bool {
+	return errors.Is(err, builds.ErrInvalidContext) || errors.Is(err, imagecache.ErrRegistryAddressRefused)
 }
 
 func unclassified() Classification {
@@ -176,6 +186,9 @@ func Classify(err error) Classification {
 	}
 	if errors.Is(err, syscall.ENOSPC) {
 		return hostStorageExhausted()
+	}
+	if IsTenantInput(err) {
+		return tenantImageInvalid()
 	}
 	var problem *guest.ControlProblem
 	if errors.As(err, &problem) && IsRecoverable(problem.Message) {

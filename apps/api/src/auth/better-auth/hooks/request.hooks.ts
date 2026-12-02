@@ -33,6 +33,7 @@ import { AuthEvents } from '../../constants/auth-events.constants';
 import {
 	AUTH_PATH,
 	FRESH_SESSION_AUTH_PATHS,
+	IMPERSONATION_ALLOWED_AUTH_PATHS,
 	SECOND_FACTOR_STEP_UP_PATHS,
 } from '../../constants/auth-paths.constants';
 import { ApiKeyRevokedEvent } from '../../events/api-key-revoked.event';
@@ -68,24 +69,13 @@ export function createAuthHooks(
 	return {
 		before: createAuthMiddleware(async (context) => {
 			if (!context.request) return;
+			await assertImpersonationAllowed(context);
 			if (FRESH_SESSION_AUTH_PATHS.has(context.path)) {
-				await resolveRequestSession(context);
 				await freshSessionMiddleware(context);
 			}
-			if (context.path.startsWith(AUTH_PATH.ADMIN_PREFIX)) {
-				await guardAdminRequest(context, dependencies);
-			}
-			if (context.path === AUTH_PATH.EMAIL_OTP_SEND) {
-				await assertSignUpEmailPermanent(context);
-			}
-			if (context.path === AUTH_PATH.PASSKEY_DELETE) {
-				await guardPasskeyRemoval(context, dependencies);
-			}
-			if (context.path === AUTH_PATH.API_KEY_UPDATE) {
-				assertApiKeyUpdateAllowed(context);
-			}
-			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
-				await guardOrganizationRequest(context, dependencies);
+			await guardRequestPath(context, dependencies);
+			if (context.path === AUTH_PATH.REVOKE_SESSION) {
+				return resolveRevokedSessionHandle(context);
 			}
 		}),
 		after: createAuthMiddleware(async (context) => {
@@ -120,8 +110,83 @@ export function createAuthHooks(
 			if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
 				await handleOrganizationResponse(context, dependencies);
 			}
+			if (context.path === AUTH_PATH.LIST_SESSIONS) {
+				return withoutForeignSessionTokens(context);
+			}
 		}),
 	};
+}
+
+async function guardRequestPath(
+	context: AuthMiddlewareContext,
+	dependencies: AuthHookDependencies
+): Promise<void> {
+	if (context.path.startsWith(AUTH_PATH.ADMIN_PREFIX)) {
+		await guardAdminRequest(context, dependencies);
+	}
+	if (context.path === AUTH_PATH.EMAIL_OTP_SEND) {
+		await assertSignUpEmailPermanent(context);
+	}
+	if (context.path === AUTH_PATH.PASSKEY_DELETE) {
+		await guardPasskeyRemoval(context, dependencies);
+	}
+	if (context.path === AUTH_PATH.API_KEY_UPDATE) {
+		assertApiKeyUpdateAllowed(context);
+	}
+	if (context.path.startsWith(AUTH_PATH.ORGANIZATION_PREFIX)) {
+		await guardOrganizationRequest(context, dependencies);
+	}
+}
+
+async function assertImpersonationAllowed(
+	context: AuthMiddlewareContext
+): Promise<void> {
+	if (IMPERSONATION_ALLOWED_AUTH_PATHS.has(context.path)) return;
+	const session = await resolveRequestSession(context);
+	if (session?.session.impersonatedBy) {
+		throw APIError.from('FORBIDDEN', AUTH_ERROR.IMPERSONATION_FORBIDDEN);
+	}
+}
+
+interface SessionHandle {
+	id: string;
+	token: string;
+}
+
+function isSessionHandle(value: unknown): value is SessionHandle {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		typeof Reflect.get(value, 'id') === 'string' &&
+		typeof Reflect.get(value, 'token') === 'string'
+	);
+}
+
+function withoutForeignSessionTokens(context: AuthMiddlewareContext) {
+	const listed: unknown = context.context.returned;
+	if (!Array.isArray(listed)) return;
+	const ownToken = context.context.session?.session.token;
+	return context.json(
+		listed.map((session: unknown) =>
+			isSessionHandle(session) && session.token !== ownToken
+				? { ...session, token: session.id }
+				: session
+		)
+	);
+}
+
+async function resolveRevokedSessionHandle(context: AuthMiddlewareContext) {
+	const handle: unknown = context.body?.token;
+	if (typeof handle !== 'string') return;
+	const session = await resolveRequestSession(context);
+	if (!session) return;
+	const owned = await context.context.internalAdapter.listSessions(
+		session.user.id
+	);
+	const target = owned.find(({ id }) => id === handle);
+	return target
+		? { context: { body: { ...context.body, token: target.token } } }
+		: undefined;
 }
 
 function assertApiKeyUpdateAllowed(context: AuthMiddlewareContext): void {

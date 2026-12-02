@@ -6,6 +6,7 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
+import type { OrganizationPermissions } from '@snapflow/organization-access';
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
@@ -40,3 +41,19 @@ export const EMAIL_OTP_EXPIRES_IN_SECONDS = 10 * SECONDS_PER_MINUTE;
 export const EMAIL_OTP_ALLOWED_ATTEMPTS = 3;
 
 export const IMPERSONATION_SESSION_DURATION_SECONDS = 30 * SECONDS_PER_MINUTE;
+
+export const IMPERSONATION_FORBIDDEN_PERMISSIONS: OrganizationPermissions = {
+	organization: ['update', 'delete'],
+	member: ['create', 'update', 'delete'],
+	invitation: ['create', 'cancel'],
+	ac: ['create', 'update', 'delete'],
+	apiKey: ['create', 'update', 'delete'],
+	billing: ['manage'],
+	payouts: ['manage'],
+	webhooks: ['write', 'delete'],
+};
+
+export const AUTH_COOKIE_PREFIX = {
+	SECURE: '__Host-snapflow',
+	PLAIN: 'snapflow',
+} as const;

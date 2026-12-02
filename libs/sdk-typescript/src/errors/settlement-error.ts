@@ -49,18 +49,37 @@ export class SnapflowVoucherRejectedError extends SnapflowError {
 	}
 }
 
+export const EscrowTransactionOutcome = {
+	Reverted: 'transaction_reverted',
+	Replaced: 'transaction_replaced',
+	Unconfirmed: 'transaction_unconfirmed',
+} as const;
+
+export type EscrowTransactionOutcome =
+	(typeof EscrowTransactionOutcome)[keyof typeof EscrowTransactionOutcome];
+
 export class SnapflowEscrowError extends SnapflowError {
 	public readonly contractError?: string;
 	public readonly transactionHash?: Hash;
+	public readonly transactionOutcome?: EscrowTransactionOutcome;
+	public readonly functionName?: string;
 
 	constructor(
 		message: string,
-		details: Pick<SnapflowEscrowError, 'contractError' | 'transactionHash'>,
+		details: Pick<
+			SnapflowEscrowError,
+			| 'contractError'
+			| 'transactionHash'
+			| 'transactionOutcome'
+			| 'functionName'
+		>,
 		cause?: unknown
 	) {
 		super(message, undefined, undefined, details.contractError, { cause });
 		this.contractError = details.contractError;
 		this.transactionHash = details.transactionHash;
+		this.transactionOutcome = details.transactionOutcome;
+		this.functionName = details.functionName;
 	}
 }
 

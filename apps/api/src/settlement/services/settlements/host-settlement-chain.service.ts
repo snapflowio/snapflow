@@ -9,6 +9,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import {
+	type HostEarnings,
 	MAX_RELAY_FEE,
 	type PayoutPin,
 	snapflowEscrowAbi,
@@ -31,6 +32,7 @@ import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
 export interface ClaimRoom {
 	globalRoom: bigint;
 	hostRoom: bigint;
+	customerRoom: bigint;
 	room: bigint;
 }
 
@@ -70,13 +72,28 @@ export class HostSettlementChainService {
 		});
 	}
 
-	async claimRoom(host: Address): Promise<ClaimRoom> {
-		const [globalRoom, hostRoom] = await this.client.readContract({
+	async claimRoom(customer: Address, host: Address): Promise<ClaimRoom> {
+		const [globalRoom, hostRoom, customerRoom] = await this.client.readContract(
+			{
+				...this.contract,
+				functionName: 'claimRoomOf',
+				args: [customer, host],
+			}
+		);
+		return {
+			globalRoom,
+			hostRoom,
+			customerRoom,
+			room: minBigInt(globalRoom, minBigInt(hostRoom, customerRoom)),
+		};
+	}
+
+	hostEarnings(host: Address): Promise<HostEarnings> {
+		return this.client.readContract({
 			...this.contract,
-			functionName: 'claimRoomOf',
+			functionName: 'hostEarningsOf',
 			args: [host],
 		});
-		return { globalRoom, hostRoom, room: minBigInt(globalRoom, hostRoom) };
 	}
 
 	private get contract() {

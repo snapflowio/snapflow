@@ -27,13 +27,26 @@ export interface SandboxSystemSessionArgs {
 }
 
 const sandboxSystemSessionKey = (
-	sandboxId: string,
+	sandbox: Pick<Sandbox, 'id' | 'machineId'>,
 	service: SystemExposureService
-) => [SANDBOX_SYSTEM_SESSION_QUERY_SCOPE, sandboxId, service] as const;
+) =>
+	[
+		SANDBOX_SYSTEM_SESSION_QUERY_SCOPE,
+		sandbox.id,
+		sandbox.machineId ?? null,
+		service,
+	] as const;
 
 interface SandboxSystemSessionData {
 	expiresAt: number;
 	url: string;
+}
+
+function sessionStaleTime(
+	{ expiresAt }: SandboxSystemSessionData,
+	fetchedAt: number
+): number {
+	return Math.max(expiresAt - SESSION_REFRESH_LEAD_MILLISECONDS - fetchedAt, 0);
 }
 
 function sessionRefreshDelay({ expiresAt }: SandboxSystemSessionData): number {
@@ -66,7 +79,7 @@ export class SandboxSystemSession {
 
 	constructor(args: () => SandboxSystemSessionArgs) {
 		this.#queryKey = $derived(
-			sandboxSystemSessionKey(args().sandbox.id, args().service)
+			sandboxSystemSessionKey(args().sandbox, args().service)
 		);
 		this.query = createQuery(() => {
 			const { enabled, sandbox, service } = args();
@@ -74,7 +87,8 @@ export class SandboxSystemSession {
 				queryKey: this.#queryKey,
 				queryFn: () => openSandboxSystemSession(sandbox, service),
 				enabled,
-				staleTime: Number.POSITIVE_INFINITY,
+				staleTime: ({ state }) =>
+					state.data ? sessionStaleTime(state.data, state.dataUpdatedAt) : 0,
 				retry: shouldRetryToolboxRequest,
 				refetchInterval: ({ state }) =>
 					state.data ? sessionRefreshDelay(state.data) : false,
@@ -84,5 +98,8 @@ export class SandboxSystemSession {
 	}
 
 	refresh = (): Promise<void> =>
-		this.#queryClient.invalidateQueries({ queryKey: this.#queryKey });
+		this.#queryClient.invalidateQueries(
+			{ queryKey: this.#queryKey },
+			{ cancelRefetch: false }
+		);
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"go.opentelemetry.io/otel"
@@ -147,12 +148,17 @@ func (e *Executor) submit(
 	err error,
 	duration time.Duration,
 ) {
-	if err != nil {
+	switch {
+	case err == nil:
+		jobLog.InfoContext(ctx, "Job completed successfully")
+	case workload.IsTenantInput(err):
+		jobLog.WarnContext(ctx, "Job refused the tenant input", "error", err)
+	default:
 		jobLog.ErrorContext(ctx, "Job failed", "error", err)
+	}
+	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "job execution failed")
-	} else {
-		jobLog.InfoContext(ctx, "Job completed successfully")
 	}
 	result, encodeErr := e.jobResult(job, metadata, err, duration)
 	if encodeErr != nil {

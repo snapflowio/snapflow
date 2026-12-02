@@ -50,12 +50,17 @@ type ManagerConfig struct {
 	MachineID uuid.UUID
 }
 
+type SessionValidity interface {
+	ExpiresAt() time.Time
+}
+
 type ManagerDependencies struct {
 	Runtime      RuntimeTargetDialer
 	BuildLogs    BuildLogServer
 	SSHGateway   SSHGatewayDialer
 	Client       *control.Client
 	DesiredState *control.DesiredState
+	Session      SessionValidity
 }
 
 type tunnelSlot struct {
@@ -70,12 +75,14 @@ type Manager struct {
 	sshGateway             SSHGatewayDialer
 	client                 *control.Client
 	desired                *control.DesiredState
+	session                SessionValidity
 	credentials            control.SessionCredentials
 	machineID              uuid.UUID
 	issuer                 *certificateIssuer
 	streams                *streamAdmission
 	current                atomic.Pointer[plan.Plan]
 	planMu                 sync.Mutex
+	retainingExpiredPlan   bool
 	acknowledgementPending bool
 	mu                     sync.Mutex
 	tunnels                map[uuid.UUID]*tunnelSlot
@@ -90,6 +97,9 @@ func NewManager(cfg ManagerConfig, deps ManagerDependencies) (*Manager, error) {
 	if err := cfg.Session.Validate(); err != nil {
 		return nil, err
 	}
+	if deps.Session == nil {
+		return nil, errors.New("machine session validity is required")
+	}
 	issuer := &certificateIssuer{client: deps.Client, generation: cfg.Session.Generation, machineID: cfg.MachineID}
 	return &Manager{
 		log:         slog.Default().With(slog.String("component", "machine_tunnels")),
@@ -98,6 +108,7 @@ func NewManager(cfg ManagerConfig, deps ManagerDependencies) (*Manager, error) {
 		sshGateway:  deps.SSHGateway,
 		client:      deps.Client,
 		desired:     deps.DesiredState,
+		session:     deps.Session,
 		credentials: cfg.Session, machineID: cfg.MachineID,
 		issuer: issuer, streams: &streamAdmission{slots: make(chan struct{}, maximumMachineTunnelStreams)},
 		tunnels:      make(map[uuid.UUID]*tunnelSlot),
@@ -121,7 +132,7 @@ func (manager *Manager) Prepare(
 		return fmt.Errorf("prepare machine tunnel plan: %w", err)
 	}
 	tunnelPlan := manager.current.Load()
-	if tunnelPlan == nil || !tunnelPlan.ValidAt(time.Now()) {
+	if !manager.serves(tunnelPlan, time.Now()) {
 		manager.closeTunnels()
 		return errors.New("control plane returned no valid machine tunnel plan")
 	}
@@ -173,6 +184,7 @@ func (manager *Manager) reconcile(ctx context.Context, tunnelPlan plan.Plan) {
 		if !exists {
 			delete(manager.tunnels, edgeID)
 			closing = appendTunnel(closing, slot.active, slot.replacement)
+			manager.log.Info("Closing machine tunnel because its Edge left the tunnel plan", "edge_id", edgeID, "version", tunnelPlan.Version)
 			continue
 		}
 		closing = appendTunnel(closing, manager.reconcileSlot(ctx, slot, desired))
@@ -225,6 +237,12 @@ func (manager *Manager) promoteWhenReady(ctx context.Context, replacement *edgeT
 	manager.mu.Unlock()
 	manager.signalStateChanged()
 	if previous != nil {
+		manager.log.Info(
+			"Closing machine tunnel because its binding was replaced",
+			"edge_id", previous.binding.EdgeID,
+			"binding_id", previous.binding.Identity.ID,
+			"binding_revision", previous.binding.Identity.Revision,
+		)
 		previous.close()
 	}
 	manager.log.Info(
@@ -282,11 +300,16 @@ func (manager *Manager) target(
 	backendID uuid.UUID,
 	generation uint32,
 ) (plan.Target, bool) {
+	now := time.Now()
 	tunnelPlan := manager.current.Load()
-	if tunnelPlan == nil || !tunnelPlan.ValidAt(time.Now()) {
+	if !manager.serves(tunnelPlan, now) {
 		return plan.Target{}, false
 	}
-	return tunnelPlan.TargetFor(binding, backendID, generation, time.Now())
+	return tunnelPlan.TargetFor(binding, backendID, generation, now)
+}
+
+func (manager *Manager) serves(tunnelPlan *plan.Plan, now time.Time) bool {
+	return tunnelPlan != nil && (tunnelPlan.ValidAt(now) || now.Before(manager.session.ExpiresAt()))
 }
 
 func bindingForEdge(tunnelPlan plan.Plan, edgeID uuid.UUID) (plan.Binding, bool) {

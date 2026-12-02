@@ -10,7 +10,6 @@
 import { RequestContext, TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import {
 	USAGE_ARCHIVE_BATCH_SIZE,
 	USAGE_JOB,
@@ -28,7 +27,6 @@ export class UsageArchiveService {
 		private readonly locks: UsageLockService
 	) {}
 
-	@LogExecution(USAGE_JOB.ARCHIVE)
 	async archiveUsagePeriods(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>
 			this.locks.tryWithJobLock(USAGE_JOB.ARCHIVE, () => this.archiveBatch())

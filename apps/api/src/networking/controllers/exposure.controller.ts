@@ -32,6 +32,7 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -154,6 +155,7 @@ export class ExposureController {
 	}
 
 	@Post(':exposureId/access-grants')
+	@ForbidImpersonation()
 	@ApiHeader(CustomHeaders.IDEMPOTENCY_KEY)
 	@ApiOperation({
 		summary: 'Issue a short-lived single-use protected exposure grant',

@@ -11,11 +11,11 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
+import { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { OrganizationStorageCapService } from '../../organization/services/organization-storage-cap.service';
 import { SettingsService } from '../../settings/services/settings.service';
@@ -31,8 +31,6 @@ import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../events/sandbox-archived.event';
-import { SandboxDestroyedEvent } from '../events/sandbox-destroyed.event';
-import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
 import {
 	AUTO_ARCHIVE_CANDIDATES_SQL,
 	AUTO_DELETE_CANDIDATES_SQL,
@@ -50,34 +48,15 @@ import {
 	DELETE_ON_STOP_INTERVAL_MINUTES,
 	deletesImmediatelyOnStop,
 } from '../utils/runtime/ephemeral.util';
+import {
+	deletePolicy,
+	type LifecyclePolicyChange,
+	stopOrDeletePolicy,
+} from '../utils/state/sandbox-stop-policy.util';
 
 const LIFECYCLE_WORKER_LOCK_TTL_SECONDS = 60;
 const SANDBOX_LOCK_TTL_SECONDS = 30;
 const SANDBOX_ID_ORDER = { id: 'ASC' } as const;
-
-interface LifecyclePolicyChange {
-	updateData: Partial<Sandbox>;
-	publish?: (events: CommittedEventPublisher, updated: Sandbox) => void;
-}
-
-function publishStopped(
-	events: CommittedEventPublisher,
-	updated: Sandbox
-): void {
-	events.publish(SandboxEvents.STOPPED, new SandboxStoppedEvent(updated));
-}
-
-function stopOrDeletePolicy(sandbox: Sandbox): LifecyclePolicyChange {
-	return deletesImmediatelyOnStop(sandbox)
-		? deletePolicy(sandbox)
-		: {
-				updateData: {
-					pending: true,
-					desiredState: SandboxDesiredState.STOPPED,
-				},
-				publish: publishStopped,
-			};
-}
 
 function fundsStopPolicy(sandbox: Sandbox): LifecyclePolicyChange {
 	const policy = stopOrDeletePolicy(sandbox);
@@ -102,17 +81,6 @@ function archivePolicy(): LifecyclePolicyChange {
 	};
 }
 
-function deletePolicy(sandbox: Sandbox): LifecyclePolicyChange {
-	return {
-		updateData: Sandbox.getSoftDeleteUpdate(sandbox),
-		publish: (events, updated) =>
-			events.publish(
-				SandboxEvents.DESTROYED,
-				new SandboxDestroyedEvent(updated)
-			),
-	};
-}
-
 @Injectable()
 export class SandboxIdlePolicyManager {
 	private readonly logger = new Logger(SandboxIdlePolicyManager.name);
@@ -131,7 +99,6 @@ export class SandboxIdlePolicyManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('auto-stop-check')
 	@CreateRequestContext()
 	async autostopCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(
@@ -147,7 +114,6 @@ export class SandboxIdlePolicyManager {
 		);
 	}
 
-	@LogExecution('preemption-check')
 	@CreateRequestContext()
 	async preemptionCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(
@@ -158,6 +124,8 @@ export class SandboxIdlePolicyManager {
 				SandboxDesiredState.STARTED,
 				SandboxState.STOPPED,
 				SandboxDesiredState.STOPPED,
+				BackupState.COMPLETED,
+				MachineState.READY,
 				SANDBOX_WORKER_LIMITS.lifecycleBatchSize,
 			],
 			(sandbox) =>
@@ -167,7 +135,6 @@ export class SandboxIdlePolicyManager {
 		);
 	}
 
-	@LogExecution('auto-archive-check')
 	@CreateRequestContext()
 	async autoArchiveCheck(): Promise<void> {
 		const { archiveAfterStoppedDaysDefault } = await this.settings.get();
@@ -178,6 +145,8 @@ export class SandboxIdlePolicyManager {
 			[
 				SandboxState.STOPPED,
 				SandboxDesiredState.STOPPED,
+				BackupState.COMPLETED,
+				MachineState.READY,
 				organizationsAtCap,
 				ORGANIZATION_ARCHIVE_INTERVAL_MINUTES,
 				archiveAfterStoppedDaysDefault,
@@ -188,7 +157,6 @@ export class SandboxIdlePolicyManager {
 		);
 	}
 
-	@LogExecution('offline-machine-archive-check')
 	@CreateRequestContext()
 	async offlineMachineArchiveCheck(): Promise<void> {
 		const { archiveAfterMachineOfflineMinutes } = await this.settings.get();
@@ -241,11 +209,36 @@ export class SandboxIdlePolicyManager {
 			},
 			{ orderBy: SANDBOX_ID_ORDER }
 		);
-		await this.applyToAll(sandboxes, (sandbox) =>
-			sandbox.state === SandboxState.STARTED
-				? fundsStopPolicy(sandbox)
-				: archivePolicy()
+		const readyMachineIds = await this.readyMachineIds(sandboxes);
+		await this.applyToAll(
+			sandboxes.filter(
+				(sandbox) =>
+					sandbox.state === SandboxState.STARTED ||
+					sandbox.backupState === BackupState.COMPLETED ||
+					(sandbox.machineId !== null && readyMachineIds.has(sandbox.machineId))
+			),
+			(sandbox) =>
+				sandbox.state === SandboxState.STARTED
+					? fundsStopPolicy(sandbox)
+					: archivePolicy()
 		);
+	}
+
+	private async readyMachineIds(
+		sandboxes: readonly Sandbox[]
+	): Promise<ReadonlySet<string>> {
+		const machineIds = [
+			...new Set(
+				sandboxes.flatMap(({ machineId }) => (machineId ? [machineId] : []))
+			),
+		];
+		if (machineIds.length === 0) return new Set();
+		const machines = await this.entityManager.find(
+			Machine,
+			{ id: { $in: machineIds }, state: MachineState.READY },
+			{ fields: ['id'] }
+		);
+		return new Set(machines.map(({ id }) => id));
 	}
 
 	async stopApiKeySandboxes(apiKeyId: string): Promise<number> {
@@ -277,7 +270,6 @@ export class SandboxIdlePolicyManager {
 		return (await this.entityManager.count(Sandbox, archivedFilter)) === 0;
 	}
 
-	@LogExecution('auto-delete-check')
 	@CreateRequestContext()
 	async autoDeleteCheck(): Promise<void> {
 		await this.applyLifecyclePolicy(

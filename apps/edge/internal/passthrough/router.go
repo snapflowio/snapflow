@@ -127,7 +127,7 @@ func (router *Router) Run(ctx context.Context) error {
 	defer stop()
 	var connections sync.WaitGroup
 	var acceptErr error
-	var retry proxy.AcceptRetry
+	retry := proxy.NewAcceptRetry()
 	for {
 		connection, err := listener.Accept()
 		if err != nil {

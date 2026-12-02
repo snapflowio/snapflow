@@ -16,7 +16,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/process"
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
 	"github.com/snapflowio/guest/internal/common"
 )
@@ -44,7 +43,7 @@ func (s *Service) terminate(ctx context.Context, found *session) error {
 	}
 	pid := shell.Process.Pid
 	s.signalSession(ctx, found.id, pid, syscall.SIGTERM)
-	if s.waitForTermination(ctx, pid) {
+	if s.waitForTermination(ctx, found) {
 		s.logger.DebugContext(ctx, "Session terminated gracefully", "sessionId", found.id)
 		return nil
 	}
@@ -71,27 +70,19 @@ func (s *Service) reap(found *session, shell *exec.Cmd) {
 		s.logger.Debug("Failed to reap session process", "sessionId", found.id, "error", err)
 		return
 	}
+	found.recordShellExit(exitCode)
 	s.logger.Debug("Session shell exited", "sessionId", found.id, "exitCode", exitCode)
 }
 
-func (s *Service) waitForTermination(ctx context.Context, pid int) bool {
-	timeoutContext, cancel := context.WithTimeout(ctx, s.cfg.TerminationGracePeriod)
-	defer cancel()
-	ticker := time.NewTicker(s.cfg.TerminationCheckInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-timeoutContext.Done():
-			return false
-		case <-ticker.C:
-			parent, err := process.NewProcessWithContext(timeoutContext, int32(pid))
-			if err != nil {
-				return true
-			}
-			children, err := parent.ChildrenWithContext(timeoutContext)
-			if err != nil || len(children) == 0 {
-				return true
-			}
-		}
+func (s *Service) waitForTermination(ctx context.Context, found *session) bool {
+	grace := time.NewTimer(s.cfg.TerminationGracePeriod)
+	defer grace.Stop()
+	select {
+	case <-found.ended:
+		return true
+	case <-grace.C:
+		return false
+	case <-ctx.Done():
+		return false
 	}
 }

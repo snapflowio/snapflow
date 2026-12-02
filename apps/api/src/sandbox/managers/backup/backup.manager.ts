@@ -12,7 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { incrementInSlidingWindow } from '../../../infra/redis/utils/redis-window-counter.util';
@@ -33,6 +32,7 @@ import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../../enums/sandbox-mode.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
+import { SandboxConflictException } from '../../exceptions/sandbox-conflict.exception';
 import {
 	ERRORED_DRAINING_BACKUP_CANDIDATES_SQL,
 	IN_PROGRESS_BACKUP_CANDIDATES_SQL,
@@ -80,7 +80,6 @@ export class BackupManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(BackupJobName.CHECK_PENDING)
 	@CreateRequestContext()
 	async checkBackupStates(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_PENDING, async () => {
@@ -101,7 +100,6 @@ export class BackupManager {
 		});
 	}
 
-	@LogExecution(BackupJobName.CHECK_IN_PROGRESS)
 	@CreateRequestContext()
 	async checkBackupStatesInProgress(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_IN_PROGRESS, async () => {
@@ -128,7 +126,6 @@ export class BackupManager {
 		});
 	}
 
-	@LogExecution(BackupJobName.CHECK_ERRORED_DRAINING)
 	@CreateRequestContext()
 	async checkBackupStatesForErroredDraining(): Promise<void> {
 		await this.runWorker(BackupJobName.CHECK_ERRORED_DRAINING, async () => {
@@ -149,7 +146,6 @@ export class BackupManager {
 		});
 	}
 
-	@LogExecution(BackupJobName.SYNC_STOP_STATE)
 	@CreateRequestContext()
 	async syncStopStateCreateBackups(): Promise<void> {
 		await this.runWorker(BackupJobName.SYNC_STOP_STATE, async () => {
@@ -179,11 +175,26 @@ export class BackupManager {
 		try {
 			await this.backupRequests.setBackupPending(sandbox);
 		} catch (error) {
+			if (this.skipConcurrentChange(error, SANDBOX_CONTEXT, sandbox.id)) {
+				return;
+			}
 			this.logger.error(
 				`Error processing backup for sandbox ${sandbox.id}:`,
 				error
 			);
 		}
+	}
+
+	private skipConcurrentChange(
+		error: unknown,
+		context: string,
+		sandboxId: string
+	): boolean {
+		if (!(error instanceof SandboxConflictException)) return false;
+		this.logger.warn(
+			`Skipped the backup step for ${context} ${sandboxId} because another request changed it; the next tick retries`
+		);
+		return true;
 	}
 
 	private async runWorker(
@@ -231,6 +242,7 @@ export class BackupManager {
 			try {
 				await this.backupExecution.advance(sandbox, handledStates);
 			} catch (error) {
+				if (this.skipConcurrentChange(error, context, sandbox.id)) return;
 				await this.recordWorkerError(sandbox, error, context);
 			}
 		} catch (error) {

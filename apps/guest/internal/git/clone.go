@@ -8,6 +8,13 @@
 package git
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"strings"
+
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
@@ -16,7 +23,13 @@ import (
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
-const cloneDirectoryMode = 0o755
+const (
+	cloneDirectoryMode = 0o755
+	singleBranchFlag   = "--single-branch"
+	branchFlag         = "--branch"
+	detachFlag         = "--detach"
+	optionPrefix       = "-"
+)
 
 func ConfigureTransport() {
 	transport.UnsupportedCapabilities = []capability.Capability{capability.ThinPack}
@@ -30,7 +43,58 @@ type CloneOptions struct {
 	InsecureSkipTLS bool
 }
 
-func (s *Service) Clone(options CloneOptions) error {
+func (s *Service) Clone(ctx context.Context, options CloneOptions) error {
+	user, err := sandbox.DefaultUser()
+	if err != nil {
+		return err
+	}
+	_, statErr := os.Lstat(s.WorkDir)
+	if statErr != nil && !errors.Is(statErr, fs.ErrNotExist) {
+		return fmt.Errorf("inspect %s: %w", s.WorkDir, statErr)
+	}
+	if err := user.MkdirAll(s.WorkDir, cloneDirectoryMode); err != nil {
+		return err
+	}
+	clone := s.cloneInProcess
+	if cliInstalled() {
+		clone = s.cloneWithCLI
+	}
+	cloneErr := clone(ctx, options)
+	if cloneErr == nil {
+		return user.OwnTree(s.WorkDir)
+	}
+	if statErr == nil {
+		return cloneErr
+	}
+	if err := os.RemoveAll(s.WorkDir); err != nil {
+		return errors.Join(cloneErr, fmt.Errorf("remove the incomplete clone %s: %w", s.WorkDir, err))
+	}
+	return cloneErr
+}
+
+func (s *Service) cloneWithCLI(ctx context.Context, options CloneOptions) error {
+	if strings.HasPrefix(options.CommitSHA, optionPrefix) {
+		return fmt.Errorf("commit %q: %w", options.CommitSHA, plumbing.ErrReferenceNotFound)
+	}
+	args := []string{"clone", quietFlag, singleBranchFlag}
+	if options.Branch != "" {
+		args = append(args, branchFlag, options.Branch)
+	}
+	if _, err := runGit(ctx, gitCommand{
+		auth:            options.Auth,
+		insecureSkipTLS: options.InsecureSkipTLS,
+		args:            append(args, argumentSeparator, options.URL, s.WorkDir),
+	}); err != nil {
+		return err
+	}
+	if options.CommitSHA == "" {
+		return nil
+	}
+	_, err := runGit(ctx, gitCommand{dir: s.WorkDir, args: []string{"checkout", quietFlag, detachFlag, options.CommitSHA, argumentSeparator}})
+	return err
+}
+
+func (s *Service) cloneInProcess(ctx context.Context, options CloneOptions) error {
 	cloneOptions := &git.CloneOptions{
 		URL:             options.URL,
 		SingleBranch:    true,
@@ -40,26 +104,16 @@ func (s *Service) Clone(options CloneOptions) error {
 	if options.Branch != "" {
 		cloneOptions.ReferenceName = plumbing.NewBranchReferenceName(options.Branch)
 	}
-	user, err := sandbox.DefaultUser()
-	if err != nil {
-		return err
-	}
-	if err := user.MkdirAll(s.WorkDir, cloneDirectoryMode); err != nil {
-		return err
-	}
-	repository, err := git.PlainClone(s.WorkDir, false, cloneOptions)
+	repository, err := git.PlainCloneContext(ctx, s.WorkDir, false, cloneOptions)
 	if err != nil {
 		return err
 	}
 	if options.CommitSHA == "" {
-		return user.OwnTree(s.WorkDir)
+		return nil
 	}
 	worktree, err := repository.Worktree()
 	if err != nil {
 		return err
 	}
-	if err := worktree.Checkout(&git.CheckoutOptions{Hash: plumbing.NewHash(options.CommitSHA)}); err != nil {
-		return err
-	}
-	return user.OwnTree(s.WorkDir)
+	return worktree.Checkout(&git.CheckoutOptions{Hash: plumbing.NewHash(options.CommitSHA)})
 }

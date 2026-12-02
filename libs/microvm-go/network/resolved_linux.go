@@ -28,34 +28,93 @@ import (
 	"github.com/vishvananda/netns"
 )
 
-const resolvedAddressGrace = 30 * time.Second
+const (
+	resolvedAddressGrace  = 30 * time.Second
+	resolvedRefreshMargin = resolvedAddressGrace / 2
+)
+
+type resolvedEntry struct {
+	expiry  time.Time
+	domains []string
+}
+
+type flowRevocation struct {
+	reset     bool
+	resolved  bool
+	withdrawn []netip.Prefix
+	addresses []netip.Addr
+}
 
 type resolvedState struct {
 	domains []string
-	expiry  map[netip.Addr]time.Time
+	allowed []netip.Prefix
+	entries map[netip.Addr]*resolvedEntry
+	pending flowRevocation
 }
 
-func (m *Manager) resolvedResetNeeded(binding PolicyBinding) bool {
+func (m *Manager) resolvedResetPending(instanceID string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	state, known := m.resolved[instanceID]
+	return !known || state.pending.reset
+}
+
+func (m *Manager) updateResolvedPolicy(binding PolicyBinding, allowed []netip.Prefix) flowRevocation {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	domains := slices.Clone(binding.Policy.AllowedDomains)
 	state, known := m.resolved[binding.InstanceID]
 	if !known {
-		return true
+		state = &resolvedState{
+			domains: domains, allowed: slices.Clone(allowed), entries: make(map[netip.Addr]*resolvedEntry),
+			pending: flowRevocation{reset: true},
+		}
+		m.resolved[binding.InstanceID] = state
+		return state.pending
 	}
-	return slices.ContainsFunc(state.domains, func(domain string) bool {
-		return !slices.Contains(binding.Policy.AllowedDomains, domain)
+	if state.pending.reset {
+		clear(state.entries)
+	}
+	revocation := state.pending
+	revocation.resolved = revocation.resolved || (len(state.domains) == 0 && len(domains) > 0)
+	for _, prefix := range state.allowed {
+		if !slices.Contains(allowed, prefix) && !slices.Contains(revocation.withdrawn, prefix) {
+			revocation.withdrawn = append(revocation.withdrawn, prefix)
+		}
+	}
+	removed := slices.DeleteFunc(slices.Clone(state.domains), func(domain string) bool { return slices.Contains(domains, domain) })
+	revocation.addresses = append(revocation.addresses, state.forgetDomains(removed)...)
+	revocation.addresses = slices.DeleteFunc(revocation.addresses, func(address netip.Addr) bool {
+		_, readmitted := state.entries[address]
+		return readmitted
 	})
+	state.domains = domains
+	state.allowed = slices.Clone(allowed)
+	state.pending = revocation
+	return revocation
 }
 
-func (m *Manager) recordResolvedPolicy(binding PolicyBinding, reset bool) {
+func (state *resolvedState) forgetDomains(removed []string) []netip.Addr {
+	if len(removed) == 0 {
+		return nil
+	}
+	var forgotten []netip.Addr
+	for address, entry := range state.entries {
+		entry.domains = slices.DeleteFunc(entry.domains, func(domain string) bool { return slices.Contains(removed, domain) })
+		if len(entry.domains) == 0 {
+			delete(state.entries, address)
+			forgotten = append(forgotten, address)
+		}
+	}
+	return forgotten
+}
+
+func (m *Manager) settleRevocation(instanceID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	state, known := m.resolved[binding.InstanceID]
-	if !known || reset {
-		state = &resolvedState{expiry: make(map[netip.Addr]time.Time)}
-		m.resolved[binding.InstanceID] = state
+	if state, known := m.resolved[instanceID]; known {
+		state.pending = flowRevocation{}
 	}
-	state.domains = slices.Clone(binding.Policy.AllowedDomains)
 }
 
 func (m *Manager) resolvesFor(instanceID string, request *dns.Msg) bool {
@@ -73,7 +132,7 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 	if err != nil {
 		return err
 	}
-	addresses, ttl := resolvedAddresses(response, denied)
+	addresses, ttl := resolvedAddresses(request.Question[0].Name, response, denied)
 	if len(addresses) == 0 {
 		return nil
 	}
@@ -83,8 +142,9 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 	if !bound || !m.resolvesFor(instanceID, request) {
 		return nil
 	}
-	entries, err := m.extendResolved(instanceID, addresses, ttl+resolvedAddressGrace)
-	if err != nil {
+	domain := canonicalDomain(request.Question[0].Name)
+	entries, err := m.extendResolved(instanceID, domain, addresses, ttl)
+	if err != nil || len(entries) == 0 {
 		return err
 	}
 	ns, err := netns.GetFromName(binding.Namespace)
@@ -95,7 +155,11 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 	return netrules.AllowResolved(int(ns), entries)
 }
 
-func (m *Manager) extendResolved(instanceID string, addresses []netip.Addr, lifetime time.Duration) ([]netrules.ResolvedAddress, error) {
+func (m *Manager) extendResolved(
+	instanceID, domain string,
+	addresses []netip.Addr,
+	ttl time.Duration,
+) ([]netrules.ResolvedAddress, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	state, known := m.resolved[instanceID]
@@ -103,24 +167,33 @@ func (m *Manager) extendResolved(instanceID string, addresses []netip.Addr, life
 		return nil, nil
 	}
 	now := time.Now()
-	maps.DeleteFunc(state.expiry, func(_ netip.Addr, expiry time.Time) bool { return !expiry.After(now) })
+	maps.DeleteFunc(state.entries, func(_ netip.Addr, entry *resolvedEntry) bool { return !entry.expiry.After(now) })
 	untracked := 0
 	for _, address := range addresses {
-		if _, tracked := state.expiry[address]; !tracked {
+		if _, tracked := state.entries[address]; !tracked {
 			untracked++
 		}
 	}
-	if len(state.expiry)+untracked > netrules.ResolvedAllowedCapacity {
-		return nil, fmt.Errorf("instance %s already holds %d resolved allowed addresses", instanceID, len(state.expiry))
+	if len(state.entries)+untracked > netrules.ResolvedAllowedCapacity {
+		return nil, fmt.Errorf("instance %s already holds %d resolved allowed addresses", instanceID, len(state.entries))
 	}
-	entries := make([]netrules.ResolvedAddress, 0, len(addresses))
+	lifetime := ttl + resolvedAddressGrace
+	covered := now.Add(lifetime - resolvedRefreshMargin)
+	allowed := make([]netrules.ResolvedAddress, 0, len(addresses))
 	for _, address := range addresses {
-		expiry := now.Add(lifetime)
-		if current := state.expiry[address]; current.After(expiry) {
-			expiry = current
+		entry, tracked := state.entries[address]
+		if !tracked {
+			entry = &resolvedEntry{}
+			state.entries[address] = entry
 		}
-		state.expiry[address] = expiry
-		entries = append(entries, netrules.ResolvedAddress{Address: address, Timeout: expiry.Sub(now)})
+		if !slices.Contains(entry.domains, domain) {
+			entry.domains = append(entry.domains, domain)
+		}
+		if entry.expiry.After(covered) {
+			continue
+		}
+		entry.expiry = now.Add(lifetime)
+		allowed = append(allowed, netrules.ResolvedAddress{Address: address, Timeout: lifetime})
 	}
-	return entries, nil
+	return allowed, nil
 }

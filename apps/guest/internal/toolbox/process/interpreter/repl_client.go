@@ -65,7 +65,16 @@ func (c *Context) rejectQueued(queue <-chan execJob) {
 }
 
 func (c *Context) run(job execJob) {
-	c.attachWebSocket(job.ws)
+	select {
+	case readErr := <-job.inbound:
+		c.logger.Debug("Skipped an interpreter job whose client already left", "error", readErr)
+		if err := job.ws.Close(); err != nil {
+			c.logger.Debug("Failed to close an abandoned interpreter WebSocket", "error", err)
+		}
+		return
+	default:
+	}
+	c.attachWebSocket(job.ws, job.inbound)
 	result, err := c.executeCode(job.code, job.envs, job.timeout)
 	if common_errors.IsRequestTimeoutError(err) || result.Status == CommandStatusTimeout {
 		c.closeClient(WebSocketCloseTimeout, "")

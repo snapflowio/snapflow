@@ -39,6 +39,7 @@ type FailedPeriod = SessionPeriod &
 @Injectable()
 export class EarlySessionFailureService {
 	private readonly logger = new Logger(EarlySessionFailureService.name);
+	private contactSince: Date | undefined;
 
 	constructor(
 		private readonly entityManager: EntityManager,
@@ -53,10 +54,16 @@ export class EarlySessionFailureService {
 		windowEndAt: Date
 	): Promise<boolean> {
 		if (await earlyFailureCovers(manager, period)) return true;
+		if (lastHealthyAt === null) return false;
+		this.contactSince ??= await databaseNow(manager);
+		const contactSince = this.contactSince;
+		const silentFrom =
+			lastHealthyAt < contactSince && contactSince <= windowEndAt
+				? contactSince
+				: lastHealthyAt;
 		if (
-			lastHealthyAt === null ||
-			lastHealthyAt.getTime() + MACHINE_HEALTH_STALE_THRESHOLD_MS >=
-				windowEndAt.getTime()
+			silentFrom.getTime() + MACHINE_HEALTH_STALE_THRESHOLD_MS >=
+			windowEndAt.getTime()
 		) {
 			return false;
 		}
@@ -73,7 +80,15 @@ export class EarlySessionFailureService {
 	}
 
 	async detectOpen(): Promise<void> {
-		const candidates = await openEarlyFailures(this.entityManager.fork());
+		let candidates: { id: string }[];
+		try {
+			const manager = this.entityManager.fork();
+			this.contactSince ??= await databaseNow(manager);
+			candidates = await openEarlyFailures(manager);
+		} catch (error) {
+			this.contactSince = undefined;
+			throw error;
+		}
 		for (const { id } of candidates) {
 			try {
 				await this.detect(id);

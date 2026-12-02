@@ -23,6 +23,7 @@ import (
 const (
 	bufferedFlushInterval  = 100 * time.Millisecond
 	immediateFlushInterval = -1
+	connectionClose        = "close"
 )
 
 func (frontend *Frontend) proxy(
@@ -74,7 +75,21 @@ func (frontend *Frontend) proxy(
 			failedRequest *http.Request,
 			proxyErr error,
 		) {
-			if errors.Is(proxyErr, context.Canceled) || responseCounter.committed {
+			if responseCounter.committed {
+				return
+			}
+			if guardedBody.stalled() {
+				frontend.logger.Debug(
+					"edge HTTP client request body stalled",
+					"backend_id", tunnelTransport.SelectedRoute().BackendID,
+					"path", failedRequest.URL.Path,
+					"error", proxyErr,
+				)
+				writer.Header().Set(web.Connection, connectionClose)
+				writeEdgeError(writer, edgeErrorClientRequestStalled)
+				return
+			}
+			if errors.Is(proxyErr, context.Canceled) {
 				return
 			}
 			frontend.logger.Debug(

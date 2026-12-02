@@ -8,9 +8,6 @@
 -->
 
 <script lang="ts" module>
-const POPOVER_SIDE_OFFSET = 4;
-const POPOVER_COLLISION_PADDING = 8;
-
 export interface UsagePeriodValue<TPeriod extends string> {
 	period: TPeriod;
 	from: string;
@@ -22,12 +19,9 @@ export interface UsagePeriodValue<TPeriod extends string> {
 import { Popover } from 'bits-ui';
 import { formatDateRangeLabel } from '#lib/components/ui/calendar/calendar-date-utils.ts';
 import CalendarRangeView from '#lib/components/ui/calendar/calendar-range-view.svelte';
-import {
-	POPOVER_ANIMATION_CLASS,
-	POPOVER_SURFACE_CLASS,
-} from '#lib/components/ui/chip/chip-chrome.ts';
 import ChipDropdown from '#lib/components/ui/chip/chip-dropdown.svelte';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
+import PopoverContent from '#lib/components/ui/popover/popover-content.svelte';
 import { USAGE_PERIOD } from '#lib/features/billing/lib/usage-period.ts';
 
 interface UsagePeriodPickerProps {
@@ -86,28 +80,21 @@ function applyRange(from: string, to: string): void {
 	aria-label="Period"
 />
 <Popover.Root bind:open={rangeOpen}>
-	<Popover.Portal>
-		<Popover.Content
-			customAnchor={anchor}
-			align="end"
-			sideOffset={POPOVER_SIDE_OFFSET}
-			collisionPadding={POPOVER_COLLISION_PADDING}
-			trapFocus={false}
-			class={[
-				POPOVER_ANIMATION_CLASS,
-				POPOVER_SURFACE_CLASS,
-				'z-(--z-popover) origin-[--bits-popover-content-transform-origin]',
-			]}
-		>
-			<CalendarRangeView
-				startDate={selection.from || undefined}
-				endDate={selection.to || undefined}
-				showTime
-				onRangeChange={applyRange}
-				onCancel={() => {
-					rangeOpen = false;
-				}}
-			/>
-		</Popover.Content>
-	</Popover.Portal>
+	<PopoverContent
+		customAnchor={anchor}
+		align="end"
+		trapFocus={false}
+		mobileSheet
+		class="max-h-none p-0"
+	>
+		<CalendarRangeView
+			startDate={selection.from || undefined}
+			endDate={selection.to || undefined}
+			showTime
+			onRangeChange={applyRange}
+			onCancel={() => {
+				rangeOpen = false;
+			}}
+		/>
+	</PopoverContent>
 </Popover.Root>

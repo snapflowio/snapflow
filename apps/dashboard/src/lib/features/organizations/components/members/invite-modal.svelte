@@ -51,6 +51,7 @@ interface InviteModalProps {
 
 <script lang="ts">
 import { watch } from 'runed';
+import { settleEach } from '#lib/api/client/settle-each.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModal from '#lib/components/ui/chip-modal/chip-modal.svelte';
@@ -107,20 +108,17 @@ async function send(): Promise<void> {
 	submitting = true;
 	const attempted = [...emails];
 	const roles: MemberRoles = { baseRole, additionalRoles };
-	const results = await Promise.all(
-		attempted.map(async (email) => {
-			try {
-				await onInvite({ email, roles });
-				return null;
-			} catch (error) {
-				return { email, error: userErrorMessage(error) };
-			}
-		})
+	const { failed, succeeded } = await settleEach(attempted, (email) =>
+		onInvite({ email, roles })
 	);
 	submitting = false;
-	const failures = results.filter((result) => result !== null);
-	const sent = attempted.length - failures.length;
-	if (sent > 0) toast.success(`${pluralize(sent, 'invite')} sent`);
+	const failures = failed.map(({ item, error }) => ({
+		email: item,
+		error: userErrorMessage(error),
+	}));
+	if (succeeded.length > 0) {
+		toast.success(`${pluralize(succeeded.length, 'invite')} sent`);
+	}
 	if (failures.length > 0) {
 		emails = failures.map((result) => result.email);
 		failure = inviteFailureMessage(failures, attempted.length);

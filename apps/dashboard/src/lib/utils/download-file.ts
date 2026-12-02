@@ -7,11 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+const OBJECT_URL_REVOKE_DELAY_MILLISECONDS = 0;
+
 export function downloadFile(data: BlobPart, filename: string): void {
-	const url = URL.createObjectURL(new Blob([data]));
+	const url = URL.createObjectURL(
+		data instanceof Blob ? data : new Blob([data])
+	);
 	const anchor = document.createElement('a');
 	anchor.href = url;
 	anchor.download = filename;
 	anchor.click();
-	URL.revokeObjectURL(url);
+	window.setTimeout(
+		() => URL.revokeObjectURL(url),
+		OBJECT_URL_REVOKE_DELAY_MILLISECONDS
+	);
 }

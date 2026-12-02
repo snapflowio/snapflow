@@ -11,7 +11,6 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { StorageBillingService } from '../../../../billing/services/storage-billing.service';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { PLATFORM_SERVICE_BILLER } from '../../../constants/payment-channel.constants';
@@ -36,7 +35,6 @@ export class PlatformServiceBillerService {
 		return this.entityManager;
 	}
 
-	@LogExecution(PLATFORM_SERVICE_BILLER.JOB)
 	@CreateRequestContext()
 	async billPlatformServices(): Promise<void> {
 		await this.locks.runExclusive(

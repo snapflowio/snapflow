@@ -14,10 +14,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
-func (c *Context) attachWebSocket(ws *websocket.Conn) {
+func (c *Context) attachWebSocket(ws *websocket.Conn, inbound <-chan error) {
 	clientID := uuid.NewString()
 	client := &wsClient{
 		id:     clientID,
@@ -38,9 +37,7 @@ func (c *Context) attachWebSocket(ws *websocket.Conn) {
 	c.logger.Debug("Client attached to interpreter context", "clientId", client.id, "contextId", c.info.ID)
 	go client.writeLoop()
 	go func() {
-		readErr := <-wsstream.ReadInbound(ws, func(messageType int, payload []byte) {
-			client.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
-		})
+		readErr := <-inbound
 		client.logger.Debug("Interpreter WebSocket read ended", "error", readErr)
 		client.close()
 	}()

@@ -23,6 +23,7 @@ import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constant
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { millisecondsBetween } from '../../../common/utils/time.util';
+import { isTransientPlatformError } from '../../../machine-job/utils/transient-error.util';
 import {
 	ECR_CREDENTIALS,
 	ECR_REGISTRY_ROLE_FORBIDDEN,
@@ -107,6 +108,7 @@ export class EcrCredentialsService {
 			);
 			return auth;
 		} catch (error) {
+			if (isTransientPlatformError(error)) throw error;
 			await this.cacheEntry(
 				cacheKey,
 				{ kind: 'failure', message: errorMessage(error) },

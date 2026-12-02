@@ -120,7 +120,10 @@ func (s *Service) dialSandbox(ctx context.Context, sandboxID string) (*ssh.Clien
 }
 
 func grantRevoked(err error) bool {
-	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusGone} {
+	if apierror.HasCode(err, sshAccessInvalidCode) {
+		return true
+	}
+	for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusGone} {
 		if apierror.HasStatus(err, status) {
 			return true
 		}

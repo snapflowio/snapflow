@@ -190,10 +190,13 @@ export class MachineListingState {
 		};
 	}
 
-	save = (patch: ListingPatch): void => {
+	save = (patch: ListingPatch, onSaved?: () => void): void => {
 		const host = this.host;
 		if (!(host && this.canWrite) || this.saving) return;
-		this.#update.mutate({ machine: host, listing: this.#listing(host, patch) });
+		this.#update.mutate(
+			{ machine: host, listing: this.#listing(host, patch) },
+			{ onSuccess: onSaved }
+		);
 	};
 
 	setState = (state: ListingState): void => {
@@ -207,11 +210,14 @@ export class MachineListingState {
 	commitTrafficCap = (): void => {
 		const host = this.host;
 		const cap = parseTrafficCap(this.trafficCapText);
-		if (!host || cap === undefined) return;
-		if (cap !== host.listing.monthlyTrafficCapGb) {
-			this.save({ monthlyTrafficCapGb: cap });
+		if (!host || cap === undefined || this.saving) return;
+		if (cap === host.listing.monthlyTrafficCapGb) {
+			this.trafficCapDraft = null;
+			return;
 		}
-		this.trafficCapDraft = null;
+		this.save({ monthlyTrafficCapGb: cap }, () => {
+			this.trafficCapDraft = null;
+		});
 	};
 
 	openPublish = (): void => {

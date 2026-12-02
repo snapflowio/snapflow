@@ -15,13 +15,19 @@ import { Redis } from 'ioredis';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
 import { runWithAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
-import { REDIS_LOCK } from '../constants/redis.constants';
+import {
+	REDIS_LOCK,
+	REDIS_READY_EVENT,
+	REDIS_READY_STATUS,
+} from '../constants/redis.constants';
 import { RedisLeaseLostError } from '../exceptions/redis-lease-lost.exception';
 import type { RedisLease } from '../types/redis-lease.types';
+import { isRedisUnavailableError } from '../utils/redis-unavailable.util';
 
 @Injectable()
 export class RedisLockProvider {
 	private readonly logger = new Logger(RedisLockProvider.name);
+	private readyAgain: Promise<void> | undefined;
 
 	constructor(@InjectRedis() private readonly redis: Redis) {}
 
@@ -98,9 +104,17 @@ export class RedisLockProvider {
 		ttlSeconds: number
 	): Promise<RedisLease | null> {
 		const owner = randomUUID();
-		const acquired = await this.redis.set(key, owner, 'EX', ttlSeconds, 'NX');
-		if (acquired === null) return null;
 		const ttlMilliseconds = ttlSeconds * MILLISECONDS_PER_SECOND;
+		const sent = this.redis.status === REDIS_READY_STATUS;
+		const expiresAt = Date.now() + ttlMilliseconds;
+		let acquired: string | null;
+		try {
+			acquired = await this.redis.set(key, owner, 'EX', ttlSeconds, 'NX');
+		} catch (error: unknown) {
+			if (sent) void this.releaseAbandoned(key, owner, expiresAt);
+			throw error;
+		}
+		if (acquired === null) return null;
 		const lost = new AbortController();
 		let released = false;
 		let confirmedAt = Date.now();
@@ -134,9 +148,51 @@ export class RedisLockProvider {
 			release: async () => {
 				released = true;
 				clearInterval(renewal);
-				await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
+				try {
+					await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
+				} catch (error: unknown) {
+					this.logger.warn(
+						`Releasing lock '${key}' failed: ${errorMessage(error)}`
+					);
+					if (isRedisUnavailableError(error)) {
+						void this.releaseAbandoned(
+							key,
+							owner,
+							confirmedAt + ttlMilliseconds
+						);
+					}
+				}
 			},
 		};
+	}
+
+	private async releaseAbandoned(
+		key: string,
+		owner: string,
+		expiresAt: number
+	): Promise<void> {
+		while (Date.now() < expiresAt) {
+			try {
+				await this.redis.eval(REDIS_LOCK.releaseOwnedScript, 1, key, owner);
+				return;
+			} catch (error: unknown) {
+				this.logger.warn(
+					`Releasing abandoned lock attempt '${key}' failed: ${errorMessage(error)}`
+				);
+				if (!isRedisUnavailableError(error)) return;
+			}
+			if (this.redis.status !== REDIS_READY_STATUS) await this.nextReady();
+		}
+	}
+
+	private nextReady(): Promise<void> {
+		this.readyAgain ??= new Promise((resolve) => {
+			this.redis.once(REDIS_READY_EVENT, () => {
+				this.readyAgain = undefined;
+				resolve();
+			});
+		});
+		return this.readyAgain;
 	}
 
 	private async renew(

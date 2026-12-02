@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
@@ -222,13 +223,7 @@ func (b *Backend) terminateInterruptedSeed(
 }
 
 func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {
-	readinessErr := b.waitForGuestReady(ctx, metadata)
-	if readinessErr == nil {
-		readinessErr = b.waitForGuestServicesReady(ctx, metadata, process)
-	}
-	if readinessErr == nil {
-		readinessErr = b.waitForWorkloadReady(ctx, metadata)
-	}
+	readinessErr := b.awaitInFlightStartup(ctx, metadata, process)
 	if readinessErr == nil {
 		return process, nil
 	}
@@ -237,6 +232,21 @@ func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.I
 		return process, errors.Join(readinessErr, fmt.Errorf("terminate incomplete runtime startup: %w", err))
 	}
 	return hypervisor.Process{}, nil
+}
+
+func (b *Backend) awaitInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) error {
+	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
+	if err != nil {
+		return fmt.Errorf("create instance readiness client: %w", err)
+	}
+	defer client.Close()
+	if err := b.waitForGuestReadyWithClient(ctx, metadata, process, client); err != nil {
+		return err
+	}
+	if err := b.waitForGuestServicesReady(ctx, metadata, process, client); err != nil {
+		return err
+	}
+	return b.waitForWorkloadReadyWithClient(ctx, metadata, process, client)
 }
 
 func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {

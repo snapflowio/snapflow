@@ -12,7 +12,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { incrementInSlidingWindow } from '../../infra/redis/utils/redis-window-counter.util';
@@ -35,7 +34,6 @@ export class MachineDecommissionService {
 		private readonly redis: Redis
 	) {}
 
-	@LogExecution(MACHINE_DECOMMISSION_CHECK.JOB_NAME)
 	async handleCheckDecommissionMachines() {
 		await RequestContext.create(this.entityManager, async () => {
 			await this.redisLockProvider.runExclusive(

@@ -81,6 +81,7 @@ func (s *Service) start(ctx context.Context, reserved *session) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start session shell: %w", err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	reserved.attach(cmd, stdinWriter)
 	go s.reap(reserved, cmd)
 	return nil

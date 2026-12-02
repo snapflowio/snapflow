@@ -68,8 +68,27 @@ export function networkSettingsUpdate(
 				requireValidNetworkAllowList(networkAllowList);
 			updateData.networkBlockAll = false;
 		}
-	} else if (networkBlockAll === false) {
-		updateData.networkAllowList = null;
 	}
 	return updateData;
+}
+
+export function assertExplicitUnblockPolicy(
+	currentlyBlockAll: boolean,
+	networkBlockAll: boolean | undefined,
+	networkAllowList: string | undefined,
+	domainAllowList: string | undefined
+): void {
+	if (
+		currentlyBlockAll &&
+		networkBlockAll === false &&
+		networkAllowList === undefined &&
+		domainAllowList === undefined
+	) {
+		throw new BadRequestException(
+			apiError(
+				SandboxErrorCode.NETWORK_POLICY_INVALID,
+				'Turning off block-all needs an explicit egress policy. Pass networkAllowList or domainAllowList, or an empty string to allow all egress.'
+			)
+		);
+	}
 }

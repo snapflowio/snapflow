@@ -106,7 +106,9 @@ func transact(
 		return Result{}, restoreService(ctx, cfg, controlPlane, false, err)
 	}
 	if err := install.Activate(ctx, cfg.Profile, *record); err != nil {
-		return Result{}, restoreService(ctx, cfg, controlPlane, false, fmt.Errorf("install verified Snapflow update: %w", err))
+		activated, inspectErr := candidateActive(cfg.Profile, record)
+		cause := errors.Join(fmt.Errorf("install verified Snapflow update: %w", err), inspectErr)
+		return Result{}, restoreService(ctx, cfg, controlPlane, activated, cause)
 	}
 	collectReleases(cfg)
 	if err := cfg.SystemFiles(ctx); err != nil {
@@ -119,6 +121,14 @@ func transact(
 		return Result{}, err
 	}
 	return Result{Version: record.Version, Digest: record.Digest, Ready: true}, nil
+}
+
+func candidateActive(profile config.Profile, record *install.ReleaseRecord) (bool, error) {
+	current, err := install.InspectState(profile)
+	if err != nil {
+		return false, fmt.Errorf("inspect the Snapflow release after a failed activation: %w", err)
+	}
+	return current.Active != nil && current.Active.Digest == record.Digest, nil
 }
 
 func startReady(ctx context.Context, cfg Config, controlPlane *controlPlaneConnection) error {

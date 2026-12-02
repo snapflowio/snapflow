@@ -11,6 +11,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { isUUID } from 'class-validator';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { JobProjector } from '../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../machine-job/entities/job.entity';
@@ -103,6 +104,12 @@ export class SnapshotJobProjector implements JobTypeProjector {
 			state: SnapshotState.PULLING,
 		});
 		for (const snapshot of snapshots) {
+			if (
+				job.status !== JobStatus.COMPLETED &&
+				(await this.republishedFromOwnSource(job, snapshot))
+			) {
+				continue;
+			}
 			await this.project(
 				job,
 				snapshot,
@@ -110,6 +117,24 @@ export class SnapshotJobProjector implements JobTypeProjector {
 				PUBLISH_FAILURE_REASON
 			);
 		}
+	}
+
+	private async republishedFromOwnSource(
+		job: Job,
+		snapshot: Snapshot
+	): Promise<boolean> {
+		try {
+			if (await this.publication.publishesFromSourceOf(snapshot, job)) {
+				return false;
+			}
+			await this.publication.publish(snapshot, { id: job.machineId });
+		} catch (error) {
+			this.logger.error(
+				`Could not publish snapshot ${snapshot.id} from its own source: ${errorMessage(error)}`
+			);
+			await this.fail(snapshot, SnapshotState.ERROR, PUBLISH_FAILURE_REASON);
+		}
+		return true;
 	}
 
 	async projectBuild(job: Job): Promise<void> {

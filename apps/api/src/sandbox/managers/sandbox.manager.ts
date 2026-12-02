@@ -28,6 +28,7 @@ import { SandboxStoppedEvent } from '../events/sandbox-stopped.event';
 import { SandboxAbuseHoldException } from '../exceptions/sandbox-abuse-hold.exception';
 import { SandboxConflictException } from '../exceptions/sandbox-conflict.exception';
 import { SandboxRepository } from '../repositories/sandbox.repository';
+import { SandboxCaptureService } from '../services/lifecycle/sandbox-capture.service';
 import { SandboxLifecycleService } from '../services/lifecycle/sandbox-lifecycle.service';
 import { getStateChangeLockKey } from '../utils/lock-key.util';
 import { sanitizeSandboxError } from '../utils/sanitize-error.util';
@@ -58,7 +59,8 @@ export class SandboxManager extends TrackedJobs {
 		private readonly sandboxDestroyAction: SandboxDestroyAction,
 		private readonly sandboxArchiveAction: SandboxArchiveAction,
 		private readonly lifecycle: SandboxLifecycleService,
-		private readonly forkSources: SandboxForkSourceListener
+		private readonly forkSources: SandboxForkSourceListener,
+		private readonly captures: SandboxCaptureService
 	) {
 		super();
 	}
@@ -99,6 +101,11 @@ export class SandboxManager extends TrackedJobs {
 
 		if (sandbox.state === SandboxState.FORKING) {
 			await this.forkSources.settle(sandbox);
+			return false;
+		}
+
+		if (sandbox.state === SandboxState.SNAPSHOTTING) {
+			await this.captures.failCaptureOnSilentMachine(sandbox);
 			return false;
 		}
 

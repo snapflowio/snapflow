@@ -8,9 +8,12 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { JobProjectionStatus } from '../../machine-job/enums/job-projection-status.enum';
 import { BACKUP_JOB_TYPES } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
+import {
+	LIVE_JOB_SQL,
+	UNSETTLED_JOB_PROJECTIONS,
+} from '../../machine-job/queries/job-liveness.query';
 import { VOLUME_BACKUP_RETENTION } from '../constants/volume-backup.constants';
 import type { VolumeBackup } from '../entities/volume-backup.entity';
 import { VolumeBackupState } from '../enums/volume-backup-state.enum';
@@ -24,20 +27,15 @@ const ORPHANED_PENDING = `backup.state = ? AND NOT EXISTS (
 		WHERE job."resourceType" = ? AND job."resourceId" = backup."sandboxId"::text
 		  AND job."machineId" = backup."machineId"
 		  AND job.type = ANY(ARRAY[?]::varchar[])
-		  AND (job."completedAt" IS NULL OR job."projectionStatus" = ANY(ARRAY[?]::job_projection_status_enum[]))
+		  AND ${LIVE_JOB_SQL}
 	)`;
-
-const UNSETTLED_PROJECTIONS: readonly JobProjectionStatus[] = [
-	JobProjectionStatus.PENDING,
-	JobProjectionStatus.PROCESSING,
-];
 
 function orphanedPendingParameters(): unknown[] {
 	return [
 		VolumeBackupState.PENDING,
 		ResourceType.SANDBOX,
 		BACKUP_JOB_TYPES,
-		UNSETTLED_PROJECTIONS,
+		UNSETTLED_JOB_PROJECTIONS,
 	];
 }
 

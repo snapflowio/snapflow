@@ -6,6 +6,8 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
+import { HOST_EARNINGS_LOCKS } from "../libraries/EscrowLimits.sol";
+
 struct Voucher {
     address customer;
     address host;
@@ -118,6 +120,18 @@ struct FeeTerms {
 struct ClaimLimits {
     uint128 globalHourly;
     uint128 hostHourly;
+    uint128 customerHourly;
+}
+
+struct EarningsLock {
+    uint64 unlockAt;
+    uint128 amount;
+}
+
+struct HostEarnings {
+    uint128 available;
+    uint64 withdrawnUntil;
+    EarningsLock[HOST_EARNINGS_LOCKS] locks;
 }
 
 struct EpochUsage {

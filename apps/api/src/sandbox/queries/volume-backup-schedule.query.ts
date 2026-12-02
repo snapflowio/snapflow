@@ -11,6 +11,10 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { BACKUP_JOB_TYPES } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
+import {
+	LIVE_JOB_SQL,
+	UNSETTLED_JOB_PROJECTIONS,
+} from '../../machine-job/queries/job-liveness.query';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import { VolumeState } from '../../volume/enums/volume-state.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
@@ -31,7 +35,7 @@ const DUE_VOLUME_BACKUPS_SQL = `SELECT volume.id AS "volumeId", sandbox.id AS "s
 	  AND NOT EXISTS (
 	    SELECT 1 FROM job
 	    WHERE job."resourceType" = ? AND job."resourceId" = sandbox.id
-	      AND job.type = ANY(ARRAY[?]::varchar[]) AND job."completedAt" IS NULL
+	      AND job.type = ANY(ARRAY[?]::varchar[]) AND ${LIVE_JOB_SQL}
 	  )
 	ORDER BY volume."lastBackupAt" ASC NULLS FIRST, volume.id ASC
 	LIMIT ?`;
@@ -66,6 +70,7 @@ export function dueVolumeBackups(
 		JSON.stringify(params.organizationsAtCap),
 		ResourceType.SANDBOX,
 		BACKUP_JOB_TYPES,
+		UNSETTLED_JOB_PROJECTIONS,
 		params.limit,
 	]);
 }

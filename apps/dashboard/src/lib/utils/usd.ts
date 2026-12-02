@@ -169,3 +169,7 @@ export function usdcAmountError(
 	if (units === null) return INVALID_USDC_AMOUNT_MESSAGE;
 	return maximum !== undefined && units > maximum ? aboveMaximumMessage : null;
 }
+
+export function hasMicroUsd(value: string | null | undefined): boolean {
+	return value !== null && value !== undefined && BigInt(value) > 0n;
+}

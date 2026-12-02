@@ -15,7 +15,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { SandboxLastActivity } from '../../entities/sandbox-last-activity.entity';
 import {
@@ -76,7 +75,6 @@ export class SandboxActivityService {
 		return row?.lastActivityAt ?? null;
 	}
 
-	@LogExecution('flush-activity-to-db')
 	async flushActivityToDb(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>
 			this.flushActivityToDbInContext()

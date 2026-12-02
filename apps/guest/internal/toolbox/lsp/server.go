@@ -123,6 +123,7 @@ func (s *languageServer) Initialize(ctx context.Context, pathToProject string) e
 		cancel()
 		return fmt.Errorf("start %s language server: %w", s.languageID, err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	conn := jsonrpc2.NewConn(processContext, jsonrpc2.NewBufferedStream(&stdioStream{stdout: stdout, stdin: stdin}, jsonrpc2.VSCodeObjectCodec{}), jsonrpc2.HandlerWithError(s.handleServerRequest))
 	go s.awaitExit(cmd, conn)
 	client := &Client{conn: conn}

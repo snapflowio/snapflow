@@ -35,6 +35,7 @@ import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { UserWallet } from '../../entities/user-wallet.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
 import { SanctionsStatus } from '../../enums/sanctions-status.enum';
+import { fundingWalletPaying } from '../../queries/funding-wallet-paying.query';
 import { hostFundsHeld } from '../../queries/held-funds.query';
 import { payoutWalletPinned } from '../../queries/pinned-payout-wallet.query';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
@@ -198,11 +199,11 @@ export class PaymentWalletService {
 					{ organizationId, purpose },
 					{ lockMode: LockMode.PESSIMISTIC_WRITE }
 				);
-				if (
-					purpose === PaymentWalletPurpose.PAYOUT &&
-					current &&
-					!isAddressEqual(current.address, address)
-				) {
+				const replaced = current && !isAddressEqual(current.address, address);
+				if (replaced && purpose === PaymentWalletPurpose.FUNDING) {
+					await this.assertFundingReleasable(manager, organizationId, current);
+				}
+				if (replaced && purpose === PaymentWalletPurpose.PAYOUT) {
 					await this.notifyPayoutWalletChanged(
 						manager,
 						organizationId,
@@ -277,6 +278,27 @@ export class PaymentWalletService {
 		}
 	}
 
+	private async assertFundingReleasable(
+		manager: EntityManager,
+		organizationId: string,
+		wallet: PaymentWallet
+	): Promise<void> {
+		if (
+			await fundingWalletPaying(
+				manager,
+				configuredEscrow(this.config),
+				organizationId,
+				wallet.address
+			)
+		) {
+			throw new ConflictException({
+				code: PaymentWalletErrorCode.FUNDING_WALLET_PAYING,
+				message:
+					'Running sandboxes of this organization are paid from this funding wallet. Stop them before you unlink or replace it.',
+			});
+		}
+	}
+
 	async unlink(
 		organizationId: string,
 		purpose: PaymentWalletPurpose
@@ -290,6 +312,8 @@ export class PaymentWalletService {
 			if (!wallet) return;
 			if (purpose === PaymentWalletPurpose.PAYOUT) {
 				await this.assertPayoutUnlinkable(manager, organizationId, wallet);
+			} else {
+				await this.assertFundingReleasable(manager, organizationId, wallet);
 			}
 			await manager.nativeDelete(PaymentWallet, { id: wallet.id });
 			if (purpose === PaymentWalletPurpose.PAYOUT) {

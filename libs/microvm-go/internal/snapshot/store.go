@@ -15,6 +15,7 @@
 package snapshot
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,11 +46,11 @@ func NewStore(paths layout.Paths) Store {
 	return Store{paths: paths}
 }
 
-func (s Store) CreateStoppedWithID(id string, source state.InstanceMetadata, name string) (Snapshot, error) {
-	return s.createFromInstance(id, source, name, KindStopped)
+func (s Store) CreateStoppedWithID(ctx context.Context, id string, source state.InstanceMetadata, name string) (Snapshot, error) {
+	return s.createFromInstance(ctx, id, source, name, KindStopped)
 }
 
-func (s Store) createFromInstance(id string, source state.InstanceMetadata, name string, kind Kind) (created Snapshot, returnErr error) {
+func (s Store) createFromInstance(ctx context.Context, id string, source state.InstanceMetadata, name string, kind Kind) (created Snapshot, returnErr error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return Snapshot{}, fmt.Errorf("invalid snapshot id %q: %w", id, err)
 	}
@@ -66,7 +67,7 @@ func (s Store) createFromInstance(id string, source state.InstanceMetadata, name
 			returnErr = errors.Join(returnErr, fmt.Errorf("clean up partial snapshot: %w", cleanupErr))
 		}
 	}()
-	if err := s.copySnapshotPayload(payloadDir, source); err != nil {
+	if err := s.copySnapshotPayload(ctx, payloadDir, source); err != nil {
 		return Snapshot{}, err
 	}
 	size, err := DirectorySize(payloadDir)
@@ -94,7 +95,7 @@ func (s Store) createFromInstance(id string, source state.InstanceMetadata, name
 	return snapshot, nil
 }
 
-func (s Store) copySnapshotPayload(payloadDir string, source state.InstanceMetadata) error {
+func (s Store) copySnapshotPayload(ctx context.Context, payloadDir string, source state.InstanceMetadata) error {
 	files := []struct {
 		source string
 		name   string
@@ -104,21 +105,21 @@ func (s Store) copySnapshotPayload(payloadDir string, source state.InstanceMetad
 		{source: s.paths.InstanceMetadata(source.ID), name: "instance.metadata.json"},
 	}
 	for _, file := range files {
-		if err := copySnapshotFile(file.source, filepath.Join(payloadDir, file.name)); err != nil {
+		if err := copySnapshotFile(ctx, file.source, filepath.Join(payloadDir, file.name)); err != nil {
 			return err
 		}
 	}
 	return secureSnapshotTree(payloadDir)
 }
 
-func copySnapshotFile(source, destination string) error {
+func copySnapshotFile(ctx context.Context, source, destination string) error {
 	if source == "" {
 		return nil
 	}
 	if _, err := os.Stat(source); err != nil {
 		return fmt.Errorf("snapshot source %s: %w", source, err)
 	}
-	return forkvm.CopyFile(source, destination)
+	return forkvm.CopyFile(ctx, source, destination)
 }
 
 func (s Store) SaveRecord(record Record) error {

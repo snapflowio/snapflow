@@ -17,6 +17,7 @@ import {
 import { MachinePayoutState } from '../enums/machine-payout-state.enum';
 import { VoucherLimit } from '../enums/voucher-limit.enum';
 import { VoucherSigningMode } from '../enums/voucher-signing-mode.enum';
+import type { HostEarningsState } from '../utils/payouts/host-earnings.util';
 import { EscrowWindowsDto } from './escrow.dto';
 import { EscrowDomainDto } from './escrow-domain.dto';
 import { HostPayoutRegistrationDto } from './host-payout-registration.dto';
@@ -56,12 +57,6 @@ export class MachineSignedVoucherDto extends VoucherMessageDto {
 export class MachineVoucherSignerDto {
 	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
 	signerAddress: Address;
-
-	@ApiProperty({
-		description:
-			"True when the customer's own wallet signs, which no expiry, thaw or cap limits",
-	})
-	customerWallet: boolean;
 
 	@ApiProperty({
 		...NULLABLE_DATE,
@@ -153,7 +148,7 @@ export class MachineSettlementChannelDto {
 		enumName: 'VoucherLimit',
 		nullable: true,
 		description:
-			"What held the latest voucher below the charges: the customer's balance or signer ran short",
+			"What held the latest voucher below the charges: the customer's balance, monthly spend limit or signer ran short, or the host key it pays was retired",
 	})
 	voucherLimit: VoucherLimit | null;
 
@@ -272,6 +267,38 @@ export class MachinePayoutPinDto {
 	effectiveAt: Date | null;
 }
 
+@ApiSchema({ name: 'MachineHostEarnings' })
+export class MachineHostEarningsDto {
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description:
+			"Earnings the host key's claims credited that are past the escrow's withdrawal delay: what a settlement with a relay fee withdraws, micro-USD",
+	})
+	availableAmount: string;
+
+	@ApiProperty({
+		...UINT_STRING_API_PROPERTY,
+		description:
+			"Earnings the host key's claims credited that are still inside the escrow's withdrawal delay, micro-USD",
+	})
+	lockedAmount: string;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description:
+			'When the next locked earnings become available; null while none are locked',
+	})
+	nextUnlockAt: Date | null;
+
+	static from(state: HostEarningsState): MachineHostEarningsDto {
+		return {
+			availableAmount: state.availableMicroUsd.toString(),
+			lockedAmount: state.lockedMicroUsd.toString(),
+			nextUnlockAt: state.nextUnlockAt,
+		};
+	}
+}
+
 @ApiSchema({ name: 'MachineSettlementDocument' })
 export class MachineSettlementDocumentDto {
 	@ApiProperty({
@@ -357,11 +384,12 @@ export class MachineSettlementDocumentDto {
 	payoutMinimumMicroUsd: string;
 
 	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
+		type: MachineHostEarningsDto,
+		nullable: true,
 		description:
-			"The host key's escrow balance from earlier claims, as indexed: a settlement withdraws it together with what it claims, micro-USD",
+			"The host key's credited earnings read from the escrow: claims lock them for the withdrawal delay, and a settlement withdraws only the available part; null without a host key or while the chain is unreachable",
 	})
-	creditedAmount: string;
+	earnings: MachineHostEarningsDto | null;
 
 	@ApiProperty({ type: MachineSettlementRelayerDto })
 	relayer: MachineSettlementRelayerDto;

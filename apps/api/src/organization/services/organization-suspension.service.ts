@@ -13,10 +13,10 @@ import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DEFAULT_SUSPENSION_CLEANUP_GRACE_PERIOD_HOURS } from '@snapflow/organization-access';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { TrackJobExecution } from '../../common/decorators/track-job-execution.decorator';
 import { TrackedJobs } from '../../common/utils/concurrency/tracked-jobs.util';
+import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
@@ -71,6 +71,7 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		private readonly entityManager: EntityManager,
 		private readonly orm: MikroORM,
 		private readonly eventEmitter: EventEmitter2,
+		private readonly committedEvents: CommittedEventPublisher,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly organizations: OrganizationService,
 		private readonly ownership: OrganizationOwnershipService
@@ -215,7 +216,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		);
 	}
 
-	@LogExecution(ORGANIZATION_SUSPENSION.STOP_SANDBOXES_LOCK_KEY)
 	async stopSuspendedOrganizationSandboxes(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			ORGANIZATION_SUSPENSION.STOP_SANDBOXES_LOCK_KEY,
@@ -229,7 +229,6 @@ export class OrganizationSuspensionService extends TrackedJobs {
 		);
 	}
 
-	@LogExecution(ORGANIZATION_SUSPENSION.DEACTIVATE_SNAPSHOTS_LOCK_KEY)
 	async deactivateSuspendedOrganizationSnapshots(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
 			ORGANIZATION_SUSPENSION.DEACTIVATE_SNAPSHOTS_LOCK_KEY,
@@ -250,7 +249,7 @@ export class OrganizationSuspensionService extends TrackedJobs {
 	}
 
 	private emitAuthorizationChanged(organizationId: string): void {
-		this.eventEmitter.emit(
+		this.committedEvents.publish(
 			OrganizationEvents.AUTHORIZATION_CHANGED,
 			new OrganizationAuthorizationChangedEvent(organizationId)
 		);

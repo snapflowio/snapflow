@@ -12,7 +12,6 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
@@ -52,7 +51,6 @@ export class VolumeBackupScheduleManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(VolumeBackupJobName.SCHEDULE_RUNNING)
 	@CreateRequestContext()
 	async scheduleRunningVolumeBackups(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

@@ -54,6 +54,7 @@
 		"@snapflow/toolbox-api-client": "workspace:*",
 		"busboy": "catalog:",
 		"fast-glob": "catalog:",
+		"ignore": "catalog:",
 		"isomorphic-ws": "catalog:",
 		"pathe": "catalog:",
 		"shell-quote": "catalog:",

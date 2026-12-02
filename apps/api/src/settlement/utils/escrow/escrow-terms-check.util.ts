@@ -71,8 +71,9 @@ function roleProblems(check: EscrowTermsCheck): string[] {
 
 function windowProblems(check: EscrowTermsCheck): string[] {
 	const longest = Math.max(...check.signatureLifetimesSeconds);
-	const hostExitCapacity =
-		check.claimLimits.hostHourly * (HOST_EXIT_WINDOW / CLAIM_LIMIT_WINDOW);
+	const exitEpochs = HOST_EXIT_WINDOW / CLAIM_LIMIT_WINDOW;
+	const hostExitCapacity = check.claimLimits.hostHourly * exitEpochs;
+	const customerExitCapacity = check.claimLimits.customerHourly * exitEpochs;
 	return [
 		...(longest < check.payoutChangeDelaySeconds
 			? []
@@ -83,6 +84,11 @@ function windowProblems(check: EscrowTermsCheck): string[] {
 			? []
 			: [
 					`the escrow's per-host claim limit lets a host claim ${hostExitCapacity} micro-USD within HOST_EXIT_WINDOW, less than the largest exposure ceiling of ${check.maximumHostFloatMicroUsd} micro-USD`,
+				]),
+		...(customerExitCapacity >= check.maximumHostFloatMicroUsd
+			? []
+			: [
+					`the escrow's per-customer claim limit lets hosts claim ${customerExitCapacity} micro-USD from one customer within HOST_EXIT_WINDOW, less than the largest exposure ceiling of ${check.maximumHostFloatMicroUsd} micro-USD`,
 				]),
 	];
 }

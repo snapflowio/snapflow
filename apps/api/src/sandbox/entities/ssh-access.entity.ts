@@ -19,7 +19,7 @@ import { SandboxPlacement } from './sandbox-placement.entity';
 
 @Entity({ tableName: 'ssh_access' })
 @Unique({ name: 'UQ_ssh_access_sandbox', properties: ['sandboxId'] })
-@Unique({ name: 'UQ_ssh_access_token', properties: ['token'] })
+@Unique({ name: 'UQ_ssh_access_token_hash', properties: ['tokenHash'] })
 export class SshAccess {
 	@PrimaryKey({
 		type: 'uuid',
@@ -53,8 +53,9 @@ export class SshAccess {
 	@Property({
 		type: 'string',
 		columnType: 'text',
+		fieldName: 'tokenHash',
 	})
-	token: string;
+	tokenHash: string;
 
 	@Property({
 		type: 'datetime',

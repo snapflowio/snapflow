@@ -26,7 +26,6 @@ const (
 	tunnelHeartbeatTimeout = 30 * time.Second
 	certificateRenewalLead = 30 * time.Second
 	initialConnectionGrace = 30 * time.Second
-	sessionDrainTimeout    = 2 * time.Minute
 )
 
 type edgeTunnel struct {
@@ -80,8 +79,7 @@ func (tunnel *edgeTunnel) run(ctx context.Context) {
 			slog.String("edge_id", tunnel.binding.EdgeID.String()),
 			slog.String("binding_id", tunnel.binding.Identity.ID.String()),
 		),
-		backoff:      reconnect.DefaultBackoff(),
-		drainTimeout: sessionDrainTimeout,
+		backoff: reconnect.DefaultBackoff(),
 	}
 	supervisor.run(ctx)
 }

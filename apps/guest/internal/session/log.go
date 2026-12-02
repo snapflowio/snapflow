@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"time"
 
 	common_errors "github.com/snapflowio/common-go/pkg/errors"
@@ -119,7 +120,17 @@ func commandExited(exitCodePath string) (bool, error) {
 		return false, nil
 	}
 	_, exited, err := readExitCode(exitCodePath)
-	return exited, err
+	if err != nil || exited {
+		return exited, err
+	}
+	_, err = os.Stat(filepath.Dir(exitCodePath))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return true, nil
+	case err != nil:
+		return false, fmt.Errorf("inspect command directory: %w", err)
+	}
+	return false, nil
 }
 
 func logFileError(err error) error {

@@ -23,11 +23,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
-	gpuDetectionTimeout  = 5 * time.Second
 	gpuQueryColumns      = 9
 	mebibytesPerGibibyte = 1024
 	pciDomainLength      = 4
@@ -55,11 +53,8 @@ type HostGPUInfo struct {
 }
 
 func DetectHostGPUs(ctx context.Context) HostGPUInfo {
-	detectCtx, cancel := context.WithTimeout(ctx, gpuDetectionTimeout)
-	defer cancel()
-
 	cmd := exec.CommandContext(
-		detectCtx,
+		ctx,
 		"nvidia-smi",
 		"--query-gpu=index,uuid,pci.bus_id,name,memory.total,driver_version,pci.device_id,pci.sub_device_id,compute_cap",
 		"--format=csv,noheader,nounits",
@@ -192,19 +187,4 @@ func splitGPUVendorModel(name string) (string, string) {
 	default:
 		return "", name
 	}
-}
-
-func CheckGPUHealth(ctx context.Context, pciAddress string) error {
-	checkCtx, cancel := context.WithTimeout(ctx, gpuDetectionTimeout)
-	defer cancel()
-	want := normalizePCIBusID(pciAddress)
-	output, err := exec.CommandContext(checkCtx, "nvidia-smi", "--id="+want,
-		"--query-gpu=pci.bus_id", "--format=csv,noheader").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("nvidia-smi health check for %s: %w: %s", want, err, strings.TrimSpace(string(output)))
-	}
-	if reported := normalizePCIBusID(string(output)); reported != want {
-		return fmt.Errorf("nvidia-smi reported GPU %q for %s", reported, want)
-	}
-	return nil
 }

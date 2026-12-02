@@ -22496,8 +22496,8 @@
         },
         {
           "name": "CHK_payment_channel_voucher_error",
-          "expression": "\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope')",
-          "definition": "check (\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope'))"
+          "expression": "\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope', 'monthly_budget', 'host_key_retired')",
+          "definition": "check (\"voucherError\" is null or \"voucherError\" in ('customer_balance', 'signer_cap', 'signer_budget', 'signer_missing', 'signer_thawing', 'signer_revoked', 'signer_expired', 'signer_scope', 'monthly_budget', 'host_key_retired'))"
         }
       ],
       "triggers": [],
@@ -35550,8 +35550,8 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "token": {
-          "name": "token",
+        "tokenHash": {
+          "name": "tokenHash",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -35598,11 +35598,11 @@
         },
         {
           "columnNames": [
-            "token"
+            "tokenHash"
           ],
           "composite": false,
           "constraint": true,
-          "keyName": "UQ_ssh_access_token",
+          "keyName": "UQ_ssh_access_token_hash",
           "primary": false,
           "unique": true
         },
@@ -38240,6 +38240,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "relayAttemptedAt": {
+          "name": "relayAttemptedAt",
+          "type": "timestamptz(3)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "relayAttempts": {
+          "name": "relayAttempts",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
         },
         "safeNonce": {
           "name": "safeNonce",

@@ -20,20 +20,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 const workloadReadinessTimeout = 30 * time.Second
-
-func (b *Backend) waitForWorkloadReady(ctx context.Context, metadata state.InstanceMetadata) error {
-	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
-	if err != nil {
-		return fmt.Errorf("create workload readiness client: %w", err)
-	}
-	defer client.Close()
-	return b.waitForWorkloadReadyWithClient(ctx, metadata, b.runningProcess(ctx, metadata), client)
-}
 
 func (b *Backend) waitForWorkloadReadyWithClient(
 	ctx context.Context,

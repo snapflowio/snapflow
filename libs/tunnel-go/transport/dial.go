@@ -24,7 +24,10 @@ import (
 	"github.com/snapflowio/tunnel-go/protocol"
 )
 
-const datagramsRequiredCode quic.ApplicationErrorCode = 1
+const (
+	datagramsRequiredCode   quic.ApplicationErrorCode = 1
+	datagramsRequiredReason                           = "QUIC datagrams required"
+)
 
 const disabledUniStreams int64 = -1
 
@@ -54,7 +57,7 @@ func dial(
 	if !supportsDatagrams(connection) {
 		return nil, errors.Join(
 			errors.New("edge did not negotiate QUIC datagram support"),
-			connection.CloseWithError(datagramsRequiredCode, "QUIC datagrams required"),
+			connection.CloseWithError(datagramsRequiredCode, datagramsRequiredReason),
 		)
 	}
 	return newQUICSession(connection), nil
@@ -71,13 +74,6 @@ func dialHTTP2Session(
 		return nil, fmt.Errorf("dial edge HTTP/2 session: %w", err)
 	}
 	return newHTTP2Session(carrier), nil
-}
-
-func wrapQUIC(connection *quic.Conn) (*Session, error) {
-	if !supportsDatagrams(connection) {
-		return nil, errors.New("peer did not negotiate QUIC datagram support")
-	}
-	return newQUICSession(connection), nil
 }
 
 func serverTLSConfig(source *tls.Config) (*tls.Config, error) {

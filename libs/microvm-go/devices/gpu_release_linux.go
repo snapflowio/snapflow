@@ -57,10 +57,7 @@ func cleanseGPU(ctx context.Context, assignment GPUDevice) error {
 		return err
 	}
 	if driver := pciDriver(assignment.PCIAddress); driver != nvidiaDriver {
-		return fmt.Errorf("gpu %s came back on driver %q; health check and scrub need %q", assignment.PCIAddress, driver, nvidiaDriver)
-	}
-	if err := host.CheckGPUHealth(ctx, assignment.PCIAddress); err != nil {
-		return err
+		return fmt.Errorf("gpu %s came back on driver %q; the scrub needs %q", assignment.PCIAddress, driver, nvidiaDriver)
 	}
 	return scrubGPU(ctx, assignment.PCIAddress)
 }
@@ -103,7 +100,7 @@ func resetBelowBridge(device GPUDevice) error {
 		if path == bridge || !entry.IsDir() || !host.PCIAddressPattern.MatchString(entry.Name()) {
 			return nil
 		}
-		if _, member := inGroup[entry.Name()]; !member {
+		if _, member := inGroup[entry.Name()]; !member && !host.IsPCIBridge(entry.Name()) {
 			return fmt.Errorf("bridge %s also serves %s outside IOMMU group %d", filepath.Base(bridge), entry.Name(), device.IOMMUGroup)
 		}
 		return nil

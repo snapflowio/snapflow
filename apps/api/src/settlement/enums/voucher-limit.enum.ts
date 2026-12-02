@@ -16,6 +16,8 @@ export const VoucherLimit = {
 	SIGNER_REVOKED: 'signer_revoked',
 	SIGNER_EXPIRED: 'signer_expired',
 	SIGNER_SCOPE: 'signer_scope',
+	MONTHLY_BUDGET: 'monthly_budget',
+	HOST_KEY_RETIRED: 'host_key_retired',
 } as const;
 
 export type VoucherLimit = (typeof VoucherLimit)[keyof typeof VoucherLimit];

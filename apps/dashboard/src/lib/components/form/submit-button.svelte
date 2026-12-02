@@ -35,7 +35,7 @@ const form = useFormContext();
 			type="submit"
 			{variant}
 			loading={isSubmitting}
-			disabled={disabled || !canSubmit}
+			disabled={disabled || (!canSubmit && !isSubmitting)}
 		>
 			{@render label()}
 		</Chip>

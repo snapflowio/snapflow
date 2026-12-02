@@ -23,6 +23,7 @@ import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { CommonErrorCode } from '../../common/enums/common-error-code.enum';
 import { AccessDeniedException } from '../../common/exceptions/access-denied.exception';
 import {
+	isImpersonatedSession,
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
@@ -32,18 +33,29 @@ import {
 } from '../../common/utils/error/api-error.util';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
-import { FailedAuthenticationLimiter } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
+import {
+	evaluatedCredential,
+	FailedAuthenticationLimiter,
+} from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { ORGANIZATION_ERROR } from '../../organization/constants/organization-errors.constants';
 import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import { OrganizationService } from '../../organization/services/organization.service';
-import { permissionPairs } from '../../organization/utils/organization-permissions.util';
+import {
+	grantsPermission,
+	type PermissionPair,
+	permissionPairs,
+} from '../../organization/utils/organization-permissions.util';
 import { AUTH_ERROR } from '../constants/auth-errors.constants';
 import { AuthMethod } from '../constants/auth-method.constants';
-import { SESSION_FRESH_AGE_SECONDS } from '../constants/auth-security.constants';
+import {
+	IMPERSONATION_FORBIDDEN_PERMISSIONS,
+	SESSION_FRESH_AGE_SECONDS,
+} from '../constants/auth-security.constants';
 import { ALLOW_AUTH_METHODS_KEY } from '../decorators/allow-auth-methods.decorator';
+import { FORBID_IMPERSONATION_KEY } from '../decorators/forbid-impersonation.decorator';
 import { PUBLIC_ENDPOINT_KEY } from '../decorators/public-endpoint.decorator';
 import { REQUIRE_FRESH_SESSION_KEY } from '../decorators/require-fresh-session.decorator';
 import { AuthErrorCode } from '../enums/auth-error-code.enum';
@@ -60,10 +72,9 @@ const ORIGINLESS_FETCH_SITES: ReadonlySet<string> = new Set([
 	'same-origin',
 	'none',
 ]);
-const DEFAULT_AUTH_METHODS: readonly AuthMethod[] = [
-	AuthMethod.SESSION,
-	AuthMethod.API_KEY,
-];
+const ALL_AUTH_METHODS: readonly AuthMethod[] = Object.values(AuthMethod);
+
+type ReflectionTargets = Parameters<Reflector['getAllAndOverride']>[1];
 const SESSION_FRESH_AGE_MILLISECONDS =
 	SESSION_FRESH_AGE_SECONDS * MILLISECONDS_PER_SECOND;
 
@@ -88,19 +99,26 @@ export class SnapflowAuthGuard implements CanActivate {
 			this.reflector.getAllAndOverride<AuthMethod[]>(
 				ALLOW_AUTH_METHODS_KEY,
 				targets
-			) ?? DEFAULT_AUTH_METHODS;
-		const result = await this.failedAuthentication.guard(request, async () => {
-			const authenticated = await this.authAddonService.authenticate(
-				request,
-				allowedMethods
-			);
-			if (!authenticated) {
-				throw new UnauthorizedException(
-					commonApiError(CommonErrorCode.UNAUTHORIZED)
+			) ?? ALL_AUTH_METHODS;
+		const result = await this.failedAuthentication.guard(
+			request,
+			async () => {
+				const authenticated = await this.authAddonService.authenticate(
+					request,
+					ALL_AUTH_METHODS
 				);
-			}
-			return authenticated;
-		});
+				if (!authenticated) {
+					throw new UnauthorizedException(
+						commonApiError(CommonErrorCode.UNAUTHORIZED)
+					);
+				}
+				return authenticated;
+			},
+			evaluatedCredential(request.headers, ALL_AUTH_METHODS)
+		);
+		if (!allowedMethods.includes(result.method)) {
+			throw new ForbiddenException(AUTH_ERROR.AUTH_METHOD_NOT_ALLOWED);
+		}
 
 		request.user = result.user;
 		request.authMethod = result.method;
@@ -114,10 +132,41 @@ export class SnapflowAuthGuard implements CanActivate {
 		) {
 			assertFreshSession(result);
 		}
+		if (
+			isImpersonatedSession(result.user.credential) &&
+			this.forbidsImpersonation(targets)
+		) {
+			throw new ForbiddenException(AUTH_ERROR.IMPERSONATION_FORBIDDEN);
+		}
 		this.assertTrustedSessionOrigin(request);
 		assertOrganizationContextKept(request, result);
 		await this.assertOrganizationPermissions(context, result.user);
 		return true;
+	}
+
+	private forbidsImpersonation(targets: ReflectionTargets): boolean {
+		if (
+			this.reflector.getAllAndOverride<boolean>(
+				FORBID_IMPERSONATION_KEY,
+				targets
+			)
+		) {
+			return true;
+		}
+		const required = this.reflector.getAllAndOverride(
+			RequiredOrganizationPermissions,
+			targets
+		);
+		const requiredAny = this.reflector.getAllAndOverride(
+			RequiredAnyOrganizationPermissions,
+			targets
+		);
+		return (
+			(required !== undefined &&
+				permissionPairs(required).some(isImpersonationForbidden)) ||
+			(requiredAny !== undefined &&
+				permissionPairs(requiredAny).every(isImpersonationForbidden))
+		);
 	}
 
 	private async assertOrganizationPermissions(
@@ -205,6 +254,13 @@ function assertFreshSession(result: AuthenticationResult): void {
 	) {
 		throw new ForbiddenException(AUTH_ERROR.FRESH_SESSION_REQUIRED);
 	}
+	if (isImpersonatedSession(result.user.credential)) {
+		throw new ForbiddenException(AUTH_ERROR.IMPERSONATION_FORBIDDEN);
+	}
+}
+
+function isImpersonationForbidden(pair: PermissionPair): boolean {
+	return grantsPermission(IMPERSONATION_FORBIDDEN_PERMISSIONS, pair);
 }
 
 function isFresh(createdAt: Date): boolean {

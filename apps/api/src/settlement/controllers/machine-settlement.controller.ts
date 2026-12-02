@@ -72,7 +72,7 @@ export class MachineSettlementController {
 	@HttpCode(HttpStatus.ACCEPTED)
 	@ApiOperation({
 		summary:
-			"Submit the host key's EIP-712 HostWithdrawal with the channels to claim; Snapflow's relayer sends claimBatchAndWithdraw and is repaid the relay fee",
+			"Submit the host key's EIP-712 HostWithdrawal with the channels to claim; Snapflow's relayer sends claimBatchAndWithdraw and is repaid the relay fee from the earnings past the withdrawal delay, or only claimBatch at its own gas when the relay fee is 0",
 		operationId: 'settleMachineChannels',
 	})
 	@ApiResponse({ status: HttpStatus.ACCEPTED, type: HostSettlementDto })

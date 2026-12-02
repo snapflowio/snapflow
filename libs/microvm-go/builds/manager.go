@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -37,6 +38,8 @@ const (
 	contextDirectory = "context"
 	outputArchive    = "output.tar"
 	ociDirectory     = "oci"
+
+	builderWaitNotice = "[snapflow] waiting for builder capacity: %v\n"
 )
 
 type Manager struct {
@@ -157,8 +160,10 @@ type buildJob struct {
 
 func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *buildPhases) error {
 	acquiredAt := time.Now()
-	lease, err := m.awaitBuilder(buildCtx, job)
+	live := m.openLiveBuildLog(logReference(job.request))
+	lease, err := m.awaitBuilder(buildCtx, job, live)
 	if err != nil {
+		closeLiveBuildLog(ctx, job, live)
 		return m.writeFailedBuildLogs(ctx, job, buildLog{builder: builderLogsOf(err)}, err)
 	}
 	phases.builder = time.Since(acquiredAt)
@@ -166,11 +171,8 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	phases.machine = lease.builder.phases
 	phases.daemonReady = lease.builder.readyTime
 	solvedAt := time.Now()
-	live := m.openLiveBuildLog(logReference(job.request))
 	progress, solveErr := solve(buildCtx, lease.client(), job, live)
-	if err := live.Close(); err != nil {
-		slog.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", err)
-	}
+	closeLiveBuildLog(ctx, job, live)
 	phases.solve = time.Since(solvedAt)
 	phases.progress = progress
 	m.machine.ReleaseBuildDisk(lease.builder.id)
@@ -184,13 +186,30 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 	return m.writeBuildLogs(ctx, job.workspace.dir, logReference(job.request), job.request.BuildLogUploadURL, result)
 }
 
-func (m *Manager) awaitBuilder(ctx context.Context, job buildJob) (builderLease, error) {
+func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
+	if err := live.Close(); err != nil {
+		slog.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", err)
+	}
+}
+
+func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builderLease, error) {
 	retry := time.NewTicker(builderCapacityRetryInterval)
 	defer retry.Stop()
+	var waitingSince time.Time
 	for {
 		lease, err := m.leaseBuilder(ctx, job)
 		if err == nil || !insufficientCapacity(err) {
+			if err == nil && !waitingSince.IsZero() {
+				slog.InfoContext(ctx, "builder capacity became available", "image", job.request.Image, "waited", time.Since(waitingSince))
+			}
 			return lease, err
+		}
+		if waitingSince.IsZero() {
+			waitingSince = time.Now()
+			slog.InfoContext(ctx, "waiting for builder capacity", "image", job.request.Image, "reason", err)
+			if _, writeErr := fmt.Fprintf(live, builderWaitNotice, err); writeErr != nil {
+				slog.WarnContext(ctx, "could not stream the live build log", "image", job.request.Image, "error", writeErr)
+			}
 		}
 		select {
 		case <-ctx.Done():

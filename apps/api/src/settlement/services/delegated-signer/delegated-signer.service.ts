@@ -240,7 +240,7 @@ export class DelegatedSignerService {
 		}
 	}
 
-	private async payeeAllowed(
+	async payeeAllowed(
 		manager: EntityManager,
 		channel: PaymentChannel,
 		host: Address

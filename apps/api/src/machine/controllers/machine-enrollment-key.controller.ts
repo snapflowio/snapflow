@@ -39,6 +39,7 @@ import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
+import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
@@ -58,6 +59,7 @@ export class MachineEnrollmentKeyController {
 	constructor(private readonly keys: MachineEnrollmentKeyDirectoryService) {}
 
 	@Post()
+	@ForbidImpersonation()
 	@HttpCode(HttpStatus.CREATED)
 	@ApiOperation({
 		summary:

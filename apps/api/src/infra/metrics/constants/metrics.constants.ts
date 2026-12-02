@@ -7,10 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const METRICS_ENDPOINT = {
-	host: '0.0.0.0',
-	path: '/metrics',
-} as const;
+export const METRICS_ENDPOINT_PATH = '/metrics';
+
+export const SCHEDULED_JOB_STALL_PERIODS = 3;
 
 export const SNAPFLOW_METER_NAME = 'snapflow';
 
@@ -57,3 +56,8 @@ export const METRIC_UNIT = {
 } as const;
 
 export const MILLISECONDS_PER_SECOND = 1_000;
+
+export const SCHEDULED_JOB_DURATION_BUCKETS_SECONDS: readonly number[] = [
+	0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300,
+	600,
+];

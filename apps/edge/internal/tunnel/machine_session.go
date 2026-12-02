@@ -10,6 +10,7 @@ package tunnel
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -39,6 +40,7 @@ type machineSession struct {
 type sessionPool struct {
 	stable      *machineSession
 	replacement *machineSession
+	retiring    []*machineSession
 }
 
 func (pool *sessionPool) candidates() [maxSessionsPerBinding]*machineSession {
@@ -49,6 +51,10 @@ func (pool *sessionPool) candidates() [maxSessionsPerBinding]*machineSession {
 		pool.replacement,
 		pool.stable,
 	}
+}
+
+func (pool *sessionPool) members() []*machineSession {
+	return append([]*machineSession{pool.replacement, pool.stable}, pool.retiring...)
 }
 
 func (registry *Registry) sessionFor(
@@ -109,7 +115,7 @@ func (registry *Registry) install(session *machineSession) error {
 		pool.replacement == nil &&
 		sessionCount >= maxTunnelSessions
 	if steadyCapacityReached || replacementCapacityReached {
-		if pool.stable == nil && pool.replacement == nil {
+		if pool.stable == nil && pool.replacement == nil && len(pool.retiring) == 0 {
 			delete(registry.sessions, session.machineID)
 		}
 		registry.mu.Unlock()
@@ -123,6 +129,8 @@ func (registry *Registry) install(session *machineSession) error {
 	case pool.replacement == nil:
 		pool.replacement = session
 		registry.sessionNum.Add(1)
+	case pool.stable.draining.Load():
+		replaced = registry.retireStableLocked(pool, session, sessionCount)
 	default:
 		replaced = pool.replacement
 		pool.replacement = session
@@ -132,6 +140,29 @@ func (registry *Registry) install(session *machineSession) error {
 		registry.closeReplacedSession(replaced)
 	}
 	return nil
+}
+
+func (registry *Registry) retireStableLocked(
+	pool *sessionPool,
+	session *machineSession,
+	sessionCount int32,
+) *machineSession {
+	pool.retiring = append(pool.retiring, pool.stable)
+	pool.stable = pool.replacement
+	pool.replacement = session
+	if len(pool.retiring) <= maxRetiringSessionsPerMachine && sessionCount < maxTunnelSessions {
+		registry.sessionNum.Add(1)
+		return nil
+	}
+	evicted := 0
+	for index, candidate := range pool.retiring {
+		if candidate.activeStreams.Load() < pool.retiring[evicted].activeStreams.Load() {
+			evicted = index
+		}
+	}
+	replaced := pool.retiring[evicted]
+	pool.retiring = slices.Delete(pool.retiring, evicted, evicted+1)
+	return replaced
 }
 
 func (registry *Registry) closeReplacedSession(replaced *machineSession) {
@@ -164,8 +195,13 @@ func (registry *Registry) remove(session *machineSession) {
 		case pool.replacement:
 			pool.replacement = nil
 			removed = true
+		default:
+			if index := slices.Index(pool.retiring, session); index >= 0 {
+				pool.retiring = slices.Delete(pool.retiring, index, index+1)
+				removed = true
+			}
 		}
-		if pool.stable == nil {
+		if pool.stable == nil && len(pool.retiring) == 0 {
 			delete(registry.sessions, session.machineID)
 		}
 	}

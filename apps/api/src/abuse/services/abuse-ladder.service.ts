@@ -204,16 +204,12 @@ export class AbuseLadderService {
 		}
 		if (abuseCase.status !== AbuseCaseStatus.SUSPENDED) return;
 		if (abuseCase.organizationSuspendedAt === null) {
-			await this.suspensions.suspendUnlessSuspended(abuseCase.organizationId, {
-				reason: ORGANIZATION_SUSPENSION_REASON.ABUSE,
-				cleanupGracePeriodHours: ABUSE_LADDER.suspensionCleanupGracePeriodHours,
-			});
-			await this.stampEnforcement(abuseCase.id, 'organizationSuspendedAt');
+			await this.suspendOrganization(abuseCase.id);
 		}
 		if (abuseCase.pausedAt === null) {
 			try {
 				await this.lifecycle.holdForAbuse(abuseCase.sandboxId);
-				await this.stampEnforcement(abuseCase.id, 'pausedAt');
+				await this.stampPaused(abuseCase.id);
 			} catch (error) {
 				this.logger.error(
 					`Could not hold abusive sandbox ${abuseCase.sandboxId}: ${errorMessage(error)}`
@@ -222,16 +218,34 @@ export class AbuseLadderService {
 		}
 	}
 
-	private async stampEnforcement(
-		caseId: string,
-		field: 'organizationSuspendedAt' | 'pausedAt'
-	): Promise<void> {
+	private async suspendOrganization(caseId: string): Promise<void> {
+		await this.entityManager.fork().transactional(async (manager) => {
+			const locked = await manager.findOne(
+				AbuseCase,
+				{
+					id: caseId,
+					status: AbuseCaseStatus.SUSPENDED,
+					organizationSuspendedAt: null,
+				},
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (!locked) return;
+			await this.suspensions.suspendUnlessSuspended(locked.organizationId, {
+				reason: ORGANIZATION_SUSPENSION_REASON.ABUSE,
+				cleanupGracePeriodHours: ABUSE_LADDER.suspensionCleanupGracePeriodHours,
+			});
+			locked.organizationSuspendedAt = await databaseNow(manager);
+			await manager.flush();
+		});
+	}
+
+	private async stampPaused(caseId: string): Promise<void> {
 		await this.entityManager.fork().transactional(async (manager) => {
 			const now = await databaseNow(manager);
 			await manager.nativeUpdate(
 				AbuseCase,
-				{ id: caseId, status: AbuseCaseStatus.SUSPENDED, [field]: null },
-				{ [field]: now }
+				{ id: caseId, status: AbuseCaseStatus.SUSPENDED, pausedAt: null },
+				{ pausedAt: now }
 			);
 		});
 	}

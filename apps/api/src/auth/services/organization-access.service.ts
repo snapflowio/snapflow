@@ -16,18 +16,60 @@ import {
 	AUTH_CREDENTIAL_TYPES,
 	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
+import { OrganizationService } from '../../organization/services/organization.service';
 import {
 	grantsPermission,
 	type PermissionPair,
 	permissionPairs,
 	toPermissionRecord,
 } from '../../organization/utils/organization-permissions.util';
+import { UserService } from '../../user/services/user.service';
+import { isBanActive } from '../../user/utils/user-ban.util';
 import type { Auth } from '../better-auth/better-auth.config';
 import { InjectBetterAuth } from '../better-auth/better-auth.provider';
 
+type RequiredPermissions = Parameters<typeof permissionPairs>[0];
+
 @Injectable()
 export class OrganizationAccessService {
-	constructor(@InjectBetterAuth() private readonly auth: Auth) {}
+	constructor(
+		@InjectBetterAuth() private readonly auth: Auth,
+		private readonly organizations: OrganizationService,
+		private readonly users: UserService
+	) {}
+
+	async creatorAuthorized(
+		organizationId: string,
+		creatorId: string | null,
+		required: RequiredPermissions
+	): Promise<boolean> {
+		if (!creatorId) return false;
+		const membership = await this.organizations.findMembership(
+			organizationId,
+			creatorId
+		);
+		if (!membership) return false;
+		const creator = await this.users.findOne(creatorId);
+		return (
+			creator !== null &&
+			!isBanActive(creator) &&
+			(await this.roleGrantsAll(organizationId, membership.role, required))
+		);
+	}
+
+	async roleGrantsAll(
+		organizationId: string,
+		role: string,
+		required: RequiredPermissions
+	): Promise<boolean> {
+		const requested = permissionPairs(required);
+		const granted = await this.grantedPermissions(
+			organizationId,
+			role,
+			requested
+		);
+		return granted.length === requested.length;
+	}
 
 	async grantedPermissions(
 		organizationId: string,

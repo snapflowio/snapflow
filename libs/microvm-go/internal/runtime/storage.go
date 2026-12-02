@@ -47,7 +47,7 @@ func (b *Backend) createOverlayDisk(ctx context.Context, path string, sizeGiB in
 	if err := os.MkdirAll(filepath.Dir(path), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create overlay directory: %w", err)
 	}
-	if err := forkvm.CopyFile(template, path); err != nil {
+	if err := forkvm.CopyFile(ctx, template, path); err != nil {
 		return fmt.Errorf("clone empty overlay disk: %w", err)
 	}
 	return nil

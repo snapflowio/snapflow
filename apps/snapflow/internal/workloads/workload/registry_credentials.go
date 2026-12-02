@@ -9,6 +9,7 @@ package workload
 
 import (
 	"context"
+	"errors"
 	"sync"
 
 	"github.com/google/go-containerregistry/pkg/authn"
@@ -71,12 +72,24 @@ func TrackRegistryCredentials(ctx context.Context, payload proto.Message) (conte
 	return context.WithValue(ctx, registryCredentialsKey{}, credentials), credentials
 }
 
-func (c *RegistryCredentials) Rotate(payload proto.Message) {
-	for name, registry := range registrySlots(payload) {
+func (c *RegistryCredentials) Rotate(payload string, message proto.Message) error {
+	if err := decodeChecked(payload, message, validateRegistrySlots); err != nil {
+		return err
+	}
+	for name, registry := range registrySlots(message) {
 		if credential, found := c.byField[name]; found {
 			credential.rotate(registry)
 		}
 	}
+	return nil
+}
+
+func validateRegistrySlots(message proto.Message) error {
+	var errs []error
+	for _, registry := range registrySlots(message) {
+		errs = append(errs, validate(registry))
+	}
+	return errors.Join(errs...)
 }
 
 func RegistryAuthenticator(ctx context.Context, registry *machinev1alpha1.Registry) authn.Authenticator {

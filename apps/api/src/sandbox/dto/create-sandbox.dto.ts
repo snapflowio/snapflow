@@ -33,6 +33,7 @@ import { CreateBuildInfoDto } from '../../snapshot/dto/create-build-info.dto';
 import {
 	MAXIMUM_EGRESS_BANDWIDTH_BPS,
 	MINIMUM_EGRESS_BANDWIDTH_BPS,
+	NETWORK_ALLOW_LIST_EXAMPLE,
 } from '../constants/network.constants';
 import {
 	DEFAULT_SANDBOX_CPU,
@@ -153,7 +154,7 @@ export class CreateSandboxDto {
 	@ApiPropertyOptional({
 		description:
 			'Comma-separated list of allowed CIDR network addresses for the sandbox',
-		example: '192.168.1.0/16,10.0.0.0/24',
+		example: NETWORK_ALLOW_LIST_EXAMPLE,
 	})
 	@IsOptional()
 	@IsString()

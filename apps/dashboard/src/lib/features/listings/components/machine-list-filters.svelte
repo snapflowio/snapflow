@@ -8,8 +8,9 @@
 -->
 
 <script lang="ts" module>
-import { MachineCategory, MachineTier } from '@snapflow/api-client';
+import { MachineTier } from '@snapflow/api-client';
 import {
+	isMachineCategory,
 	MACHINE_CATEGORY_LABELS,
 	MACHINE_CATEGORY_ORDER,
 	MACHINE_TIER_LABELS,
@@ -43,12 +44,7 @@ const NO_GPU = '0';
 const GPU_PRESETS = [NO_GPU, '1', '2', '4', '8'];
 const VRAM_PRESETS = ['16', '24', '32', '48', '80', '96'];
 const RELIABILITY_PRESETS = ['90', '95', '99', '99.9'];
-const CATEGORY_VALUES = new Set<string>(Object.values(MachineCategory));
 const TIER_VALUES = new Set<string>(Object.values(MachineTier));
-
-function isMachineCategory(value: string): value is MachineCategory {
-	return CATEGORY_VALUES.has(value);
-}
 
 function isMachineTier(value: string): value is MachineTier {
 	return TIER_VALUES.has(value);

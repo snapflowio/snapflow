@@ -109,6 +109,26 @@ jobs:
           pnpm exec moon run guest:openapi
           changes="$(git status --porcelain --untracked-files=all -- apps/guest/internal/toolbox)"
           test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
+      - name: Verify the machine protocol is current and compatible
+        working-directory: libs/machine-proto
+        env:
+          BUF_VERSION: v1.75.0
+          PROTOC_GEN_GO_VERSION: v1.36.12
+          PROTO_DIRECTORY: libs/machine-proto
+        run: |
+          go install "github.com/bufbuild/buf/cmd/buf@${BUF_VERSION}"
+          go install "google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}"
+          buf lint
+          buf generate
+          changes="$(git status --porcelain --untracked-files=all -- .)"
+          test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
+          base="origin/${GITHUB_BASE_REF}"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git cat-file -e "${base}:${PROTO_DIRECTORY}/buf.yaml"; then
+            against="${RUNNER_TEMP}/machine-proto-base"
+            mkdir -p "$against"
+            git -C "$GITHUB_WORKSPACE" archive "$base" "$PROTO_DIRECTORY" | tar --extract --directory "$against"
+            buf breaking --against "${against}/${PROTO_DIRECTORY}"
+          fi
 
   deploy:
     name: Kubernetes deployment

@@ -190,8 +190,8 @@ const labelClass = $derived(
 	)
 );
 const stateProps = $derived({
-	disabled: (disabled || loading) && !blocked ? true : undefined,
-	'aria-disabled': blocked ? true : undefined,
+	disabled: disabled && !blocked && !loading ? true : undefined,
+	'aria-disabled': blocked || loading ? true : undefined,
 	'aria-busy': loading ? true : undefined,
 });
 

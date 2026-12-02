@@ -90,17 +90,21 @@ func allowedQuestion(domains []string, request *dns.Msg) bool {
 	return len(request.Question) == 1 && slices.Contains(domains, canonicalDomain(request.Question[0].Name))
 }
 
-func resolvedAddresses(response *dns.Msg, denied []netip.Prefix) ([]netip.Addr, time.Duration) {
+func resolvedAddresses(question string, response *dns.Msg, denied []netip.Prefix) ([]netip.Addr, time.Duration) {
 	ttl := maximumDNSTTL
 	for _, answer := range response.Answer {
 		ttl = min(ttl, time.Duration(answer.Header().Ttl)*time.Second)
 	}
 	ttl = max(ttl, minimumDNSTTL)
+	names := aliasChain(question, response.Answer)
 	addresses := make([]netip.Addr, 0, len(response.Answer))
 	for _, answer := range response.Answer {
 		answer.Header().Ttl = uint32(ttl.Seconds())
 		record, ok := answer.(*dns.A)
 		if !ok {
+			continue
+		}
+		if _, asked := names[canonicalDomain(record.Hdr.Name)]; !asked {
 			continue
 		}
 		address, ok := netip.AddrFromSlice(record.A)
@@ -115,6 +119,23 @@ func resolvedAddresses(response *dns.Msg, denied []netip.Prefix) ([]netip.Addr, 
 	}
 	slices.SortFunc(addresses, netip.Addr.Compare)
 	return slices.Compact(addresses), ttl
+}
+
+func aliasChain(question string, answers []dns.RR) map[string]struct{} {
+	targets := make(map[string]string)
+	for _, answer := range answers {
+		if alias, ok := answer.(*dns.CNAME); ok {
+			targets[canonicalDomain(alias.Hdr.Name)] = canonicalDomain(alias.Target)
+		}
+	}
+	names := make(map[string]struct{}, len(targets)+1)
+	for name, linked := canonicalDomain(question), true; linked; name, linked = targets[name] {
+		if _, seen := names[name]; seen {
+			break
+		}
+		names[name] = struct{}{}
+	}
+	return names
 }
 
 func trustedDNSEndpoint(value string) (string, error) {

@@ -77,11 +77,22 @@ export function escrowClaimItem(
 	};
 }
 
+export function withdrawsEarnings(relayFee: bigint): boolean {
+	return relayFee > 0n;
+}
+
 export function hostSettlementCalldata(
 	withdrawal: HostWithdrawal,
 	signature: Hex,
 	items: readonly EscrowClaimItem[]
 ): Hex {
+	if (!withdrawsEarnings(withdrawal.relayFee)) {
+		return encodeFunctionData({
+			abi: snapflowEscrowAbi,
+			functionName: 'claimBatch',
+			args: [items],
+		});
+	}
 	return items.length === 0
 		? encodeFunctionData({
 				abi: snapflowEscrowAbi,

@@ -49,12 +49,11 @@ func (e *Executor) rotateRegistryCredentials(ctx context.Context, credentials *w
 	if credentials == nil || renewed == nil {
 		return
 	}
-	payload, err := decodeRegistryPayload(renewed)
-	if err != nil {
-		e.log.WarnContext(ctx, "Kept the current registry credentials because the renewed job payload is invalid", "job_id", renewed.Id, "error", err)
+	newPayload, refreshable := registryPayloads()[renewed.Type]
+	if !refreshable {
 		return
 	}
-	if payload != nil {
-		credentials.Rotate(payload)
+	if err := credentials.Rotate(jobPayload(renewed), newPayload()); err != nil {
+		e.log.WarnContext(ctx, "Kept the current registry credentials because the renewed job payload is invalid", "job_id", renewed.Id, "error", err)
 	}
 }

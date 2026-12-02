@@ -8,9 +8,12 @@
  */
 
 import { setTimeout as sleep } from 'node:timers/promises';
-import { IsolationLevel } from '@mikro-orm/core';
+import { ConnectionException, IsolationLevel } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import {
+	DATABASE_CONNECTION_LOST_MESSAGES,
+	DATABASE_SOCKET_ERROR_CODES,
+	POSTGRES_DATA_EXCEPTION_CLASS,
 	RETRYABLE_TRANSACTION_SQLSTATES,
 	TRANSACTION_RETRY_POLICY,
 	TRANSIENT_DATABASE_SQLSTATES,
@@ -62,7 +65,33 @@ export async function runRetriedTransaction<Result>(
 }
 
 export function isTransientDatabaseError(error: unknown): boolean {
-	return hasSqlState(error, TRANSIENT_DATABASE_SQLSTATES);
+	if (
+		error instanceof ConnectionException ||
+		(error instanceof Error &&
+			DATABASE_CONNECTION_LOST_MESSAGES.has(error.message))
+	) {
+		return true;
+	}
+	return (
+		hasStringCode(error) &&
+		(TRANSIENT_DATABASE_SQLSTATES.has(error.code) ||
+			DATABASE_SOCKET_ERROR_CODES.has(error.code))
+	);
+}
+
+export function isDatabaseDataException(error: unknown): boolean {
+	return (
+		hasStringCode(error) && error.code.startsWith(POSTGRES_DATA_EXCEPTION_CLASS)
+	);
+}
+
+function hasStringCode(error: unknown): error is { code: string } {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'code' in error &&
+		typeof error.code === 'string'
+	);
 }
 
 function hasSqlState(

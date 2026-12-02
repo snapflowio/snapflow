@@ -258,10 +258,11 @@ export class PaymentChannelService {
 		manager: EntityManager,
 		organizationId: string
 	): Promise<Address> {
-		const funding = await manager.findOne(PaymentWallet, {
-			organizationId,
-			purpose: PaymentWalletPurpose.FUNDING,
-		});
+		const funding = await manager.findOne(
+			PaymentWallet,
+			{ organizationId, purpose: PaymentWalletPurpose.FUNDING },
+			{ lockMode: LockMode.PESSIMISTIC_READ }
+		);
 		if (!funding) {
 			throw new ConflictException({
 				code: SettlementErrorCode.FUNDING_WALLET_REQUIRED,

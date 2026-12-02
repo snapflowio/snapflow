@@ -126,6 +126,8 @@ export const privateKeyText = () =>
 export const portText = () =>
 	integerText({ minimum: 1, maximum: MAXIMUM_PORT });
 
+export const ipAddressText = () => z.union([z.ipv4(), z.ipv6()]);
+
 export const positiveIntegerText = () => integerText({ minimum: 1 });
 
 export const nonNegativeIntegerText = () => integerText({ minimum: 0 });

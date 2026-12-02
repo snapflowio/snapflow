@@ -19,6 +19,7 @@ import { MILLISECONDS_PER_SECOND, toMilliseconds } from './timeout.js';
 const IF_MATCH_HEADER = 'If-Match';
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 export const RETRY_AFTER_HEADER = 'retry-after';
+export const SSH_ACCESS_TOKEN_HEADER = 'X-Snapflow-SSH-Access-Token';
 
 export type ResponseBody<TResponses> = TResponses[keyof TResponses];
 

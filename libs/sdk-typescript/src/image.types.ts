@@ -17,6 +17,7 @@
 export interface Context {
 	sourcePath: string;
 	archivePath: string;
+	contextRoot?: string;
 }
 
 export interface PipInstallOptions {

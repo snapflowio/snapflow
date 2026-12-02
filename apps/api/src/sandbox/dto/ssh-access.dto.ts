@@ -11,6 +11,12 @@ import { ApiProperty } from '@nestjs/swagger';
 import { SSH_ACCESS } from '../constants/ssh-access.constants';
 import { SshAccess } from '../entities/ssh-access.entity';
 
+export type IssuedSshAccess = Pick<
+	SshAccess,
+	'id' | 'sandboxId' | 'expiresAt' | 'createdAt' | 'updatedAt'
+> &
+	Pick<SshAccessDto, 'token'>;
+
 export class SshAccessDto {
 	@ApiProperty({
 		description: 'Unique identifier for the SSH access',
@@ -60,10 +66,7 @@ export class SshAccessDto {
 	hostPublicKey: string;
 
 	static from(
-		sshAccess: Pick<
-			SshAccess,
-			'id' | 'sandboxId' | 'token' | 'expiresAt' | 'createdAt' | 'updatedAt'
-		>,
+		sshAccess: IssuedSshAccess,
 		host: string,
 		port: number,
 		hostPublicKey: string

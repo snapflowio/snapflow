@@ -11,7 +11,6 @@ import { LockMode, TransactionPropagation } from '@mikro-orm/core';
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -59,7 +58,6 @@ export class VolumeBackupRetentionManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(VolumeBackupJobName.PRUNE)
 	@CreateRequestContext()
 	async pruneVolumeBackups(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

@@ -35,6 +35,8 @@ const (
 	edgeErrorRateLimited
 	edgeErrorCapacityLimited
 	edgeErrorProtectedAccessRequired
+	edgeErrorOriginRejected
+	edgeErrorClientRequestStalled
 	edgeErrorUpstreamUnavailable
 	edgeErrorTargetUnavailable
 	edgeErrorTargetCapacity
@@ -61,6 +63,10 @@ func (failure edgeError) descriptor() edgeErrorDescriptor {
 		return edgeErrorDescriptor{code: "capacity_limited", message: "edge capacity reached", statusCode: http.StatusServiceUnavailable, retryAfter: shortRetryAfter}
 	case edgeErrorProtectedAccessRequired:
 		return edgeErrorDescriptor{code: "protected_access_required", message: "protected access is required", statusCode: http.StatusUnauthorized}
+	case edgeErrorOriginRejected:
+		return edgeErrorDescriptor{code: "origin_rejected", message: "request origin does not match the preview host", statusCode: http.StatusForbidden}
+	case edgeErrorClientRequestStalled:
+		return edgeErrorDescriptor{code: "client_request_stalled", message: "request body stalled", statusCode: http.StatusRequestTimeout}
 	case edgeErrorTargetUnavailable:
 		return edgeErrorDescriptor{code: "target_unavailable", message: "sandbox target is temporarily unavailable", statusCode: http.StatusServiceUnavailable, retryAfter: shortRetryAfter}
 	case edgeErrorTargetCapacity:

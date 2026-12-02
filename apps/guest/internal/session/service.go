@@ -29,9 +29,8 @@ const (
 )
 
 type Config struct {
-	ConfigDir                string
-	TerminationGracePeriod   time.Duration
-	TerminationCheckInterval time.Duration
+	ConfigDir              string
+	TerminationGracePeriod time.Duration
 }
 
 type Dependencies struct {

@@ -83,6 +83,7 @@ type builderPool struct {
 	ready    func(context.Context, *client.Client) error
 	mu       sync.Mutex
 	builders map[string]*warmBuilder
+	stopping map[string]chan struct{}
 }
 
 func newBuilderPool(machine BuilderMachine, paths layout.Paths, config Config) *builderPool {
@@ -94,6 +95,7 @@ func newBuilderPool(machine BuilderMachine, paths layout.Paths, config Config) *
 		now:      time.Now,
 		ready:    waitForDaemon,
 		builders: make(map[string]*warmBuilder),
+		stopping: make(map[string]chan struct{}),
 	}
 }
 
@@ -105,15 +107,24 @@ func tenantKey(tenant string) string {
 func (pool *builderPool) acquire(ctx context.Context, tenant string, daemonConfig []byte) (builderLease, error) {
 	key := tenantKey(tenant)
 	pool.mu.Lock()
+	if stopped, stopping := pool.stopping[key]; stopping {
+		pool.mu.Unlock()
+		select {
+		case <-stopped:
+		case <-ctx.Done():
+			return builderLease{}, fmt.Errorf("wait for the previous organization builder to stop: %w", ctx.Err())
+		}
+		return pool.acquire(ctx, tenant, daemonConfig)
+	}
 	if existing, found := pool.builders[key]; found {
 		if !bytes.Equal(existing.config, daemonConfig) {
 			if existing.active > 0 || !existing.started {
 				pool.mu.Unlock()
 				return builderLease{}, errBuilderReconfiguring
 			}
-			delete(pool.builders, key)
+			pool.retireLocked(existing)
 			pool.mu.Unlock()
-			pool.stop(ctx, existing)
+			pool.stopRetired(ctx, existing)
 			return pool.acquire(ctx, tenant, daemonConfig)
 		}
 		existing.active++
@@ -129,7 +140,7 @@ func (pool *builderPool) acquire(ctx context.Context, tenant string, daemonConfi
 	pool.builders[key] = builder
 	pool.mu.Unlock()
 	if evicted != nil {
-		pool.stop(ctx, evicted)
+		pool.stopRetired(ctx, evicted)
 	}
 	go pool.startShared(context.WithoutCancel(ctx), builder)
 	lease, err := pool.awaitReady(ctx, builder)
@@ -149,7 +160,7 @@ func (pool *builderPool) startShared(ctx context.Context, builder *warmBuilder) 
 	pooled := pool.builders[builder.key] == builder
 	discard := startErr != nil || (!pooled && builder.active == 0)
 	if discard && pooled {
-		delete(pool.builders, builder.key)
+		pool.retireLocked(builder)
 	}
 	idle := !discard && pooled && builder.active == 0
 	if idle {
@@ -158,7 +169,7 @@ func (pool *builderPool) startShared(ctx context.Context, builder *warmBuilder) 
 	pool.mu.Unlock()
 	close(builder.ready)
 	if discard {
-		pool.stop(ctx, builder)
+		pool.stopRetired(ctx, builder)
 		return
 	}
 	if idle {
@@ -193,7 +204,7 @@ func (pool *builderPool) evictLeastRecentlyUsedLocked() *warmBuilder {
 		}
 	}
 	if oldest != nil {
-		delete(pool.builders, oldest.key)
+		pool.retireLocked(oldest)
 	}
 	return oldest
 }
@@ -288,12 +299,12 @@ func (pool *builderPool) release(ctx context.Context, builder *warmBuilder, heal
 	pooled := pool.builders[builder.key] == builder
 	discard := !healthy && pooled
 	if discard {
-		delete(pool.builders, builder.key)
+		pool.retireLocked(builder)
 	}
 	idle := pooled && !discard && builder.active == 0 && builder.started && builder.startErr == nil
 	pool.mu.Unlock()
 	if discard {
-		pool.stop(ctx, builder)
+		pool.stopRetired(ctx, builder)
 	}
 	if idle {
 		pool.markIdle(ctx, builder)
@@ -309,7 +320,7 @@ func (pool *builderPool) reclaim(ctx context.Context, builder *warmBuilder) {
 	pool.mu.Lock()
 	idle := pool.builders[builder.key] == builder && builder.active == 0
 	if idle {
-		delete(pool.builders, builder.key)
+		pool.retireLocked(builder)
 	}
 	pool.mu.Unlock()
 	if !idle {
@@ -317,7 +328,23 @@ func (pool *builderPool) reclaim(ctx context.Context, builder *warmBuilder) {
 		return
 	}
 	slog.InfoContext(ctx, "stopping an idle organization builder to free capacity for a waiting workload", "builder_id", builder.id)
+	pool.stopRetired(ctx, builder)
+}
+
+func (pool *builderPool) retireLocked(builder *warmBuilder) {
+	delete(pool.builders, builder.key)
+	pool.stopping[builder.key] = make(chan struct{})
+}
+
+func (pool *builderPool) stopRetired(ctx context.Context, builder *warmBuilder) {
 	pool.stop(ctx, builder)
+	pool.mu.Lock()
+	stopped, stopping := pool.stopping[builder.key]
+	delete(pool.stopping, builder.key)
+	pool.mu.Unlock()
+	if stopping {
+		close(stopped)
+	}
 }
 
 func (pool *builderPool) stop(ctx context.Context, builder *warmBuilder) {

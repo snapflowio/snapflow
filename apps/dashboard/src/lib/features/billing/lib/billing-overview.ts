@@ -255,6 +255,16 @@ export const PAYMENT_HOLD_COPY = {
 		paused: 'the escrow balance ran out',
 		fix: BillingFix.Funding,
 	},
+	[VoucherLimit.MonthlyBudget]: {
+		title: 'Monthly spend limit reached',
+		paused: 'the monthly spend limit was reached',
+		fix: BillingFix.SpendLimits,
+	},
+	[VoucherLimit.HostKeyRetired]: {
+		title: 'The host replaced its payment key',
+		paused: 'the host replaced its payment key',
+		fix: BillingFix.Support,
+	},
 } as const satisfies Record<
 	VoucherLimit,
 	{ title: string; paused: string; fix: BillingFix }

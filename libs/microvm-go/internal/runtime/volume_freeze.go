@@ -19,9 +19,15 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -29,33 +35,40 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 )
 
-const volumeFreezeRenewalsPerLease = 3
+const (
+	volumeFreezeRenewalsPerLease = 3
+	procRoot                     = "/proc"
+	procIOFile                   = "io"
+	procIOWriteBytesField        = "write_bytes"
+)
 
 var errVolumeFreezeLapsed = errors.New("guest volume freeze lease lapsed before the thaw; the copy may be torn")
 
-func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.InstanceMetadata, mountPaths []string) (func() error, error) {
+func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.InstanceMetadata, mountPaths []string) (context.Context, func() error, error) {
 	if len(mountPaths) == 0 {
-		return func() error { return nil }, nil
+		return ctx, func() error { return nil }, nil
 	}
 	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	frozenAt := time.Now()
-	if err := client.FreezeVolumes(ctx, mountPaths); err != nil {
-		return nil, errors.Join(
+	frozenAt, err := b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths)
+	if err != nil {
+		return nil, nil, errors.Join(
 			fmt.Errorf("freeze guest volumes: %w", err),
 			resourcecleanup.Wrap("thaw guest volumes after failed freeze", thawGuestVolumes(ctx, client)),
 		)
 	}
+	copyCtx, cancelCopy := context.WithCancelCause(ctx)
 	renewCtx, stopRenewing := context.WithCancel(ctx)
 	leaseEnd := make(chan time.Time, 1)
 	go func() {
-		leaseEnd <- renewGuestVolumeFreeze(renewCtx, client, frozenAt.Add(control.VolumeFreezeLease))
+		leaseEnd <- renewGuestVolumeFreeze(renewCtx, client, frozenAt.Add(control.VolumeFreezeLease), cancelCopy)
 	}()
-	return func() error {
+	return copyCtx, func() error {
 		stopRenewing()
 		heldUntil := <-leaseEnd
+		cancelCopy(context.Canceled)
 		lapsed := time.Now().After(heldUntil)
 		thawErr := thawGuestVolumes(ctx, client)
 		if volumeFreezeLapsed(thawErr) {
@@ -68,7 +81,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 	}, nil
 }
 
-func renewGuestVolumeFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time) time.Time {
+func renewGuestVolumeFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
 	ticker := time.NewTicker(control.VolumeFreezeLease / volumeFreezeRenewalsPerLease)
 	defer ticker.Stop()
 	for {
@@ -85,9 +98,13 @@ func renewGuestVolumeFreeze(ctx context.Context, client *guestcontrol.Client, he
 		case ctx.Err() != nil:
 			return heldUntil
 		case volumeFreezeLapsed(err):
+			lapse(errVolumeFreezeLapsed)
 			return time.Time{}
 		default:
 			slog.WarnContext(ctx, "could not renew the guest volume freeze lease", "error", err)
+			if time.Now().After(heldUntil) {
+				lapse(errVolumeFreezeLapsed)
+			}
 		}
 	}
 }
@@ -173,7 +190,89 @@ func (b *Backend) flushGuestVolumes(ctx context.Context, metadata state.Instance
 		return err
 	}
 	defer client.Close()
-	return client.FreezeVolumes(ctx, mountPaths)
+	_, err = b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths)
+	return err
+}
+
+func (b *Backend) freezeGuestVolumesUntilStalled(ctx context.Context, metadata state.InstanceMetadata, client *guestcontrol.Client, mountPaths []string) (time.Time, error) {
+	process := b.runningProcess(ctx, metadata)
+	writeback := observeVMMWriteback(ctx, process, instanceMemoryBytes(metadata))
+	var sentAt time.Time
+	err := retryWhileRunning(
+		ctx,
+		process,
+		func() error {
+			sentAt = time.Now()
+			return client.FreezeVolumes(ctx, mountPaths)
+		},
+		func(err error) bool {
+			return guestRequestTimedOut(err) && writeback.advanced(ctx)
+		},
+	)
+	return sentAt, err
+}
+
+func guestRequestTimedOut(err error) bool {
+	var netErr net.Error
+	return errors.As(err, &netErr) && netErr.Timeout()
+}
+
+type vmmWriteback struct {
+	pid      int
+	budget   int64
+	first    int64
+	previous int64
+	observed bool
+}
+
+func observeVMMWriteback(ctx context.Context, process hypervisor.Process, budget int64) *vmmWriteback {
+	writeback := &vmmWriteback{pid: process.PID, budget: budget}
+	if !process.Running() {
+		return writeback
+	}
+	written, err := processWrittenBytes(process.PID)
+	if err != nil {
+		slog.WarnContext(ctx, "could not observe the VMM writeback; a timed-out volume freeze is not retried", "pid", process.PID, "error", err)
+		return writeback
+	}
+	writeback.first, writeback.previous, writeback.observed = written, written, true
+	return writeback
+}
+
+func (writeback *vmmWriteback) advanced(ctx context.Context) bool {
+	if !writeback.observed {
+		return false
+	}
+	written, err := processWrittenBytes(writeback.pid)
+	if err != nil {
+		slog.WarnContext(ctx, "could not observe the VMM writeback", "pid", writeback.pid, "error", err)
+		return false
+	}
+	if written <= writeback.previous || written-writeback.first > writeback.budget {
+		return false
+	}
+	writeback.previous = written
+	return true
+}
+
+func processWrittenBytes(pid int) (int64, error) {
+	path := filepath.Join(procRoot, strconv.Itoa(pid), procIOFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0, fmt.Errorf("read %s: %w", path, err)
+	}
+	for line := range strings.Lines(string(data)) {
+		field, value, found := strings.Cut(line, ":")
+		if !found || field != procIOWriteBytesField {
+			continue
+		}
+		written, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("parse %s in %s: %w", procIOWriteBytesField, path, err)
+		}
+		return written, nil
+	}
+	return 0, fmt.Errorf("%s has no %s field", path, procIOWriteBytesField)
 }
 
 func writableVolumeMountPaths(metadata state.InstanceMetadata) []string {

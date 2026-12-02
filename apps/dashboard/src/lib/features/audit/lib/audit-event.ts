@@ -8,7 +8,7 @@
  */
 
 import type { AuditLog } from '@snapflow/api-client';
-import { matchesSearch } from '#lib/utils/text.ts';
+import { matchesSearch, sentenceCase } from '#lib/utils/text.ts';
 
 const CLIENT_ERROR_STATUS = 400;
 const WORD_SEPARATOR = /_/g;
@@ -140,11 +140,6 @@ export const AUDIT_VIA_LABEL: Record<AuditVia, string> = {
 	machine: 'Machine',
 	system: 'System',
 };
-
-function sentenceCase(value: string): string {
-	const words = value.replace(WORD_SEPARATOR, ' ');
-	return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 export function auditUnknownLabel(value: unknown): string | undefined {
 	if (typeof value === 'string') return value;

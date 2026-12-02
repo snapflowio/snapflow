@@ -18,7 +18,9 @@ import {
 	type CreateExposureDto,
 	createSandboxExposure,
 	deleteSandboxExposure,
+	ExposureDesiredState,
 	type ExposureDto,
+	ExposureKind,
 	getSandboxExposure,
 	listSandboxExposures,
 	type UpdateExposureDto,
@@ -49,6 +51,16 @@ export class SandboxExposures {
 			path: { sandboxId: this.sandboxId },
 		});
 		return response.data;
+	}
+
+	async findPreview(port: number): Promise<ExposureDto | undefined> {
+		return (await this.list()).find(
+			(exposure) =>
+				exposure.kind === ExposureKind.Http &&
+				!exposure.systemService &&
+				exposure.targetPort === port &&
+				exposure.desiredState !== ExposureDesiredState.Deleted
+		);
 	}
 
 	async get(exposureId: string): Promise<ExposureDto> {

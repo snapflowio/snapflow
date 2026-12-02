@@ -15,6 +15,7 @@
 package forkvm
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -24,7 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
-func copyRegularFilePlain(srcPath, dstPath string, perms fs.FileMode) (retErr error) {
+func copyRegularFilePlain(ctx context.Context, srcPath, dstPath string, perms fs.FileMode) (retErr error) {
 	src, err := os.Open(srcPath)
 	if err != nil {
 		return err
@@ -52,8 +53,20 @@ func copyRegularFilePlain(srcPath, dstPath string, perms fs.FileMode) (retErr er
 	if err := dst.Chmod(perms); err != nil {
 		return fmt.Errorf("set mode of %s: %w", dstPath, err)
 	}
-	if _, err := io.Copy(dst, src); err != nil {
+	if _, err := io.Copy(dst, cancelableReader{ctx: ctx, reader: src}); err != nil {
 		return fmt.Errorf("copy file contents: %w", err)
 	}
 	return nil
+}
+
+type cancelableReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r cancelableReader) Read(buffer []byte) (int, error) {
+	if err := context.Cause(r.ctx); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(buffer)
 }

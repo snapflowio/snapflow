@@ -23,17 +23,18 @@ import (
 )
 
 const (
-	heartbeatInterval         = 10 * time.Second
-	heartbeatResponseTimeout  = 5 * time.Second
-	datagramDispatchStripes   = 16
-	datagramDispatchDepth     = 64
-	datagramDispatchByteLimit = 16 << 20
-	maxSteadyTunnelSessions   = 20_000
-	maxTunnelSessions         = 40_000
-	maxSessionsPerBinding     = 2
-	negativeTargetCacheLimit  = 10_000
-	targetUnavailableCacheTTL = 2 * time.Second
-	targetCapacityCacheTTL    = time.Second
+	heartbeatInterval             = 10 * time.Second
+	heartbeatResponseTimeout      = 5 * time.Second
+	datagramDispatchStripes       = 16
+	datagramDispatchDepth         = 64
+	datagramDispatchByteLimit     = 16 << 20
+	maxSteadyTunnelSessions       = 20_000
+	maxTunnelSessions             = 40_000
+	maxSessionsPerBinding         = 2
+	maxRetiringSessionsPerMachine = 8
+	negativeTargetCacheLimit      = 10_000
+	targetUnavailableCacheTTL     = 2 * time.Second
+	targetCapacityCacheTTL        = time.Second
 )
 
 var (

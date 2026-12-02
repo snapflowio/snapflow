@@ -16,6 +16,10 @@ import { TypedConfigService } from '../../../config/services/typed-config.servic
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { MachineMarketplaceService } from '../../../marketplace/services/machine-marketplace.service';
 import { SandboxClass } from '../../../sandbox/enums/sandbox-class.enum';
+import {
+	currentHostKey,
+	hostKeyHasUnsettledCharges,
+} from '../../../settlement/queries/host-keys.query';
 import { EscrowAttributionService } from '../../../settlement/services/escrow/escrow-attribution.service';
 import { MachineEnrollmentErrorCode } from '../../constants/machine-enrollment.constants';
 import type {
@@ -149,6 +153,17 @@ export class MachineRegistrationService {
 			throw new ConflictException({
 				code: MachineEnrollmentErrorCode.HOST_KEY_IN_USE,
 				message: 'This host key is already registered; generate a new one',
+			});
+		}
+		const current = await currentHostKey(manager, machineId);
+		if (
+			current &&
+			(await hostKeyHasUnsettledCharges(manager, machineId, current))
+		) {
+			throw new ConflictException({
+				code: MachineEnrollmentErrorCode.HOST_KEY_ROTATION_BUSY,
+				message:
+					'Drain the machine before replacing its host key; live sandboxes are still paid to the current key',
 			});
 		}
 		const now = await databaseNow(manager);

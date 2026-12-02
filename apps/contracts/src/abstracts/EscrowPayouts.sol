@@ -7,17 +7,26 @@
 pragma solidity 0.8.38;
 
 import { SignatureChecker } from "@openzeppelin-contracts/utils/cryptography/SignatureChecker.sol";
+import { Math } from "@openzeppelin-contracts/utils/math/Math.sol";
+import { SafeCast } from "@openzeppelin-contracts/utils/math/SafeCast.sol";
 import { EscrowHashing } from "../libraries/EscrowHashing.sol";
-import { EscrowLimits } from "../libraries/EscrowLimits.sol";
+import { EscrowLimits, HOST_EARNINGS_LOCKS } from "../libraries/EscrowLimits.sol";
 import { PayoutPins } from "../libraries/PayoutPins.sol";
-import { HostWithdrawal, PayoutPin } from "../types/EscrowTypes.sol";
+import { EarningsLock, HostEarnings, HostWithdrawal, PayoutPin } from "../types/EscrowTypes.sol";
 import { EscrowCompliance } from "./EscrowCompliance.sol";
+import { EscrowPause } from "./EscrowPause.sol";
 
-abstract contract EscrowPayouts is EscrowCompliance {
-    mapping(address host => uint256) private _hostBalances;
+abstract contract EscrowPayouts is EscrowCompliance, EscrowPause {
+    uint64 private immutable _earningsLockPeriod;
+
+    mapping(address host => HostEarnings) private _hostEarnings;
     mapping(address host => PayoutPin) private _payouts;
     mapping(address host => uint256) private _payoutNonces;
     mapping(address host => uint256) private _hostWithdrawalNonces;
+
+    constructor() {
+        _earningsLockPeriod = SafeCast.toUint64(Math.ceilDiv(withdrawalDelay, EscrowLimits.HOST_EARNINGS_LOCK_PERIODS));
+    }
 
     function setPayoutAddressWithSig(
         address host,
@@ -68,8 +77,13 @@ abstract contract EscrowPayouts is EscrowCompliance {
         _withdrawHost(withdrawal.host, withdrawal.relayFee);
     }
 
-    function hostBalanceOf(address host) external view returns (uint256) {
-        return _hostBalances[host];
+    function hostEarningsOf(address host)
+        external
+        view
+        returns (uint256 available, uint256 locked, uint64 nextUnlockAt)
+    {
+        (available, locked, nextUnlockAt) = _earningsOf(_hostEarnings[host], unfrozenTime());
+        if (nextUnlockAt != 0) nextUnlockAt += _frozenSeconds();
     }
 
     function hostWithdrawalNonceOf(address host) external view returns (uint256) {
@@ -107,10 +121,14 @@ abstract contract EscrowPayouts is EscrowCompliance {
         if (payout == address(0)) revert PayoutNotSet(host);
         _requireNotBlocked(host);
         _requireNotBlocked(payout);
-        uint256 amount = _takeHostEarnings(host);
+        HostEarnings storage earnings = _hostEarnings[host];
+        uint64 now_ = unfrozenTime();
+        (uint256 amount,,) = _earningsOf(earnings, now_);
+        earnings.available = 0;
+        earnings.withdrawnUntil = now_;
         if (amount == 0) revert NothingToWithdraw(host);
         if (relayFee > amount) revert RelayFeeTooHigh(relayFee, amount);
-        emit HostWithdrawn(host, payout, amount - relayFee);
+        emit HostWithdrawn(host, payout, amount - relayFee, relayFee);
         if (relayFee != 0) {
             _requireNotBlocked(msg.sender);
             emit RelayFeePaid(msg.sender, host, relayFee);
@@ -120,17 +138,41 @@ abstract contract EscrowPayouts is EscrowCompliance {
     }
 
     function _creditHost(address host, uint256 amount) internal {
-        if (amount == 0 || _divertHostEarningsIfBlocked(host, amount)) return;
-        _hostBalances[host] += amount;
+        if (amount == 0) return;
+        uint64 period = _earningsLockPeriod;
+        uint64 slot = unfrozenTime() / period + HOST_EARNINGS_LOCKS;
+        uint64 unlockAt = slot * period;
+        HostEarnings storage earnings = _hostEarnings[host];
+        EarningsLock storage lock = earnings.locks[slot % HOST_EARNINGS_LOCKS];
+        uint128 locked = SafeCast.toUint128(amount);
+        if (lock.unlockAt == unlockAt) {
+            lock.amount += locked;
+            return;
+        }
+        if (lock.unlockAt > earnings.withdrawnUntil) earnings.available += lock.amount;
+        lock.unlockAt = unlockAt;
+        lock.amount = locked;
     }
 
-    function _takeHostEarnings(address host) internal override returns (uint256 amount) {
-        amount = _hostBalances[host];
-        _hostBalances[host] = 0;
-    }
-
-    function _creditReleasedHostEarnings(address host, uint256 amount) internal override {
-        _hostBalances[host] += amount;
+    function _earningsOf(
+        HostEarnings storage earnings,
+        uint64 now_
+    )
+        private
+        view
+        returns (uint256 available, uint256 locked, uint64 nextUnlockAt)
+    {
+        available = earnings.available;
+        uint64 withdrawnUntil = earnings.withdrawnUntil;
+        for (uint256 i; i < HOST_EARNINGS_LOCKS; ++i) {
+            EarningsLock memory lock = earnings.locks[i];
+            if (lock.unlockAt > now_) {
+                locked += lock.amount;
+                if (nextUnlockAt == 0 || lock.unlockAt < nextUnlockAt) nextUnlockAt = lock.unlockAt;
+            } else if (lock.unlockAt > withdrawnUntil) {
+                available += lock.amount;
+            }
+        }
     }
 
     function _payoutAddressDigest(

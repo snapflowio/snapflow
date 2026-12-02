@@ -363,6 +363,7 @@ const payoutStatus = $derived(
 								inputmode="numeric"
 								placeholder="No cap"
 								disabled={!listing.canWrite}
+								readonly={listing.saving}
 								error={listing.trafficCapError !== null}
 								aria-invalid={listing.trafficCapError !== null || undefined}
 								value={listing.trafficCapText}

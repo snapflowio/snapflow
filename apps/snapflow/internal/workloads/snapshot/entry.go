@@ -9,6 +9,7 @@ package snapshot
 
 import (
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -46,13 +47,19 @@ const (
 )
 
 type task struct {
-	kind taskKind
-	done chan struct{}
-	err  error
+	kind        taskKind
+	done        chan struct{}
+	err         error
+	promote     chan struct{}
+	promoteOnce sync.Once
 }
 
 func newTask(kind taskKind) *task {
-	return &task{kind: kind, done: make(chan struct{})}
+	return &task{kind: kind, done: make(chan struct{}), promote: make(chan struct{})}
+}
+
+func (t *task) promoteNow() {
+	t.promoteOnce.Do(func() { close(t.promote) })
 }
 
 func templateMatches(prepared *machinev1alpha1.PreparedTemplate, preparation *machinev1alpha1.TemplatePreparation) bool {

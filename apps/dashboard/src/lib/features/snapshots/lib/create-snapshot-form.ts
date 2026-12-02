@@ -16,6 +16,7 @@ import {
 } from '@snapflow/api-client';
 import * as z from 'zod';
 import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
+import { toOptionalNumber } from '#lib/utils/format.ts';
 import { containerImageReferenceSchema } from './container-image-reference.ts';
 
 const SNAPSHOT_NAME_PATTERN = /^[a-zA-Z0-9_.\-:/]+$/;
@@ -136,8 +137,4 @@ export function toCreateSnapshot(value: CreateSnapshotValues): CreateSnapshot {
 		gpuType: value.gpu && value.gpuType ? [value.gpuType] : undefined,
 		sandboxClass: value.sandboxClass,
 	};
-}
-
-function toOptionalNumber(value: string): number | undefined {
-	return value.trim() === '' ? undefined : Number(value);
 }

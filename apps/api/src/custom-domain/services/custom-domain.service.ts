@@ -13,6 +13,7 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	ConflictException,
 	Injectable,
+	Logger,
 	NotFoundException,
 	ServiceUnavailableException,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-cod
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../common/utils/error/database-error.util';
+import { errorMessage } from '../../common/utils/error/error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { registrableDomain } from '../../common/utils/registrable-domain.util';
 import { addDays } from '../../common/utils/time.util';
@@ -51,6 +53,7 @@ import {
 
 @Injectable()
 export class CustomDomainService {
+	private readonly logger = new Logger(CustomDomainService.name);
 	private readonly reservedDomains: string[];
 
 	constructor(
@@ -200,7 +203,7 @@ export class CustomDomainService {
 		limit: number,
 		cursor?: string
 	): Promise<CustomDomainPageDto> {
-		const cnameTarget = await this.requireConfiguration();
+		const cnameTarget = await this.reachableCnameTarget();
 		const sandbox = await this.sandboxes.findOneByIdOrName(
 			sandboxId,
 			organizationId
@@ -268,7 +271,22 @@ export class CustomDomainService {
 		return this.zone.customHostnameTarget();
 	}
 
-	private toDto(domain: CustomDomain, cnameTarget: string): CustomDomainDto {
+	private async reachableCnameTarget(): Promise<string | null> {
+		if (!this.zone.isConfigured()) return null;
+		try {
+			return await this.zone.customHostnameTarget();
+		} catch (error) {
+			this.logger.warn(
+				`Listing custom domains without their CNAME target: ${errorMessage(error)}`
+			);
+			return null;
+		}
+	}
+
+	private toDto(
+		domain: CustomDomain,
+		cnameTarget: string | null
+	): CustomDomainDto {
 		return {
 			id: domain.id,
 			exposureId: domain.exposureId,

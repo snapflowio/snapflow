@@ -18,6 +18,7 @@ import {
 	VolumeState,
 } from '@snapflow/api-client';
 import { normalizeAllowList } from '#lib/features/sandboxes/lib/sandbox-network-policy.ts';
+import { toOptionalNumber } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
 import {
 	type CreateSandboxValues,
@@ -174,10 +175,6 @@ function toSecretBindings(
 		if (!secret) throw new Error(`Secret ${secretName} was not found`);
 		return { name, secretId: secret.id, version: secret.currentVersion };
 	});
-}
-
-function toOptionalNumber(value: string): number | undefined {
-	return value.trim() === '' ? undefined : Number(value);
 }
 
 function toKeyValueRecord(value: string): Record<string, string> | undefined {

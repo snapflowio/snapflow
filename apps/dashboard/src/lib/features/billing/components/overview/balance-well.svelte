@@ -21,10 +21,7 @@ import Well from '#lib/components/detail/well.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Money from '#lib/components/ui/money.svelte';
 import { formatRunway } from '#lib/features/billing/lib/billing-overview.ts';
-import {
-	availableBreakdown,
-	hasMicroUsd,
-} from '#lib/features/billing/lib/escrow-balance.ts';
+import { availableBreakdown } from '#lib/features/billing/lib/escrow-balance.ts';
 import { WELL_FOOTER_LINK_CLASS } from '#lib/features/billing/lib/well-footer-link.ts';
 import { settlementChain } from '#lib/integrations/wallet/wallet-networks.ts';
 import {
@@ -32,7 +29,7 @@ import {
 	formatDate,
 	formatDuration,
 } from '#lib/utils/format.ts';
-import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
+import { formatHourlyPrice, formatUsd, hasMicroUsd } from '#lib/utils/usd.ts';
 import AskBillingManager from '../ask-billing-manager.svelte';
 
 interface BalanceWellProps {

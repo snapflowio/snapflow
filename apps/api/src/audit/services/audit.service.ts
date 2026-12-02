@@ -10,7 +10,6 @@
 import { RequestContext, raw } from '@mikro-orm/core';
 import { EntityManager, MikroORM } from '@mikro-orm/postgresql';
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { createRangeFilter } from '../../common/utils/pagination/range-filter.util';
@@ -117,7 +116,6 @@ export class AuditService {
 		);
 	}
 
-	@LogExecution('resolve-dangling-audit-logs')
 	private async resolveDanglingLogsExclusively(): Promise<void> {
 		await RequestContext.create(this.orm.em, () =>
 			this.resolveDanglingLogsInContext()

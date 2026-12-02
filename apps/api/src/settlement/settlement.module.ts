@@ -177,6 +177,7 @@ import { SettlementSignerModule } from './settlement-signer.module';
 		HostSettlementOutcomeService,
 		HostSettlementService,
 		MachinePayoutStateService,
+		MemberWalletRevocationService,
 		PaymentChannelService,
 		PaymentWalletService,
 		SanctionsScreeningService,

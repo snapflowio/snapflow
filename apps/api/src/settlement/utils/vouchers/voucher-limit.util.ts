@@ -19,6 +19,7 @@ interface VoucherBounds {
 	charged: bigint;
 	previous: bigint;
 	balanceBound: bigint;
+	budgetBound: bigint | null;
 	signerBound: SignerBound | null;
 }
 
@@ -28,9 +29,11 @@ interface SignableVoucher {
 }
 
 export function signableCumulative(bounds: VoucherBounds): SignableVoucher {
-	const limits: [VoucherLimit, bigint][] = [
-		[VoucherLimit.CUSTOMER_BALANCE, bounds.balanceBound],
-	];
+	const limits: [VoucherLimit, bigint][] = [];
+	if (bounds.budgetBound !== null) {
+		limits.push([VoucherLimit.MONTHLY_BUDGET, bounds.budgetBound]);
+	}
+	limits.push([VoucherLimit.CUSTOMER_BALANCE, bounds.balanceBound]);
 	if (bounds.signerBound !== null) {
 		limits.push([bounds.signerBound.limit, bounds.signerBound.bound]);
 	}

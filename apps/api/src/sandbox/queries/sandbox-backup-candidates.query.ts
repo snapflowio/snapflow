@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LIVE_JOB_SQL } from '../../machine-job/queries/job-liveness.query';
+
 export const PENDING_BACKUP_CANDIDATES_SQL = `SELECT DISTINCT ON (sandbox."machineId") sandbox.id
 	FROM sandbox JOIN machine ON machine.id = sandbox."machineId"
 	WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox."backupState" = ?
@@ -35,6 +37,15 @@ export const STOP_STATE_BACKUP_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 	WHERE sandbox.state = ANY(ARRAY[?]::sandbox_state_enum[]) AND sandbox.mode = ?
 		AND sandbox."backupState" = ? AND sandbox."desiredState" <> ?
 		AND machine.state = ? LIMIT ?`;
+
+export const STALE_BACKUP_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
+	WHERE sandbox."backupState" = ? AND sandbox."desiredState" <> ? AND sandbox."updatedAt" < ?
+		AND NOT EXISTS (
+			SELECT 1 FROM job
+			WHERE job."resourceType" = ? AND job."resourceId" = sandbox.id
+			  AND job.type = ? AND ${LIVE_JOB_SQL}
+		)
+	ORDER BY sandbox."updatedAt" ASC, sandbox.id ASC LIMIT ?`;
 
 export const RETRYABLE_BACKUP_CANDIDATES_SQL = `SELECT id FROM sandbox
 	WHERE "backupState" = ? AND "desiredState" <> ? AND "updatedAt" < ?

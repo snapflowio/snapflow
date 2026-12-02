@@ -10,13 +10,9 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import {
-	SANDBOX_PRICE_BATCH_SIZE,
-	SANDBOX_PRICE_JOB,
-} from '../constants/sandbox-placement.constants';
+import { SANDBOX_PRICE_BATCH_SIZE } from '../constants/sandbox-placement.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxStartWaitService } from '../services/lifecycle/sandbox-start-wait.service';
 
@@ -33,7 +29,6 @@ export class SandboxStartWaitManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(SANDBOX_PRICE_JOB.START_WAIT)
 	@CreateRequestContext()
 	async settleStartWaits(): Promise<void> {
 		const now = await databaseNow(this.entityManager);

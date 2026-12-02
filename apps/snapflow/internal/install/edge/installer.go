@@ -108,11 +108,16 @@ func (installer *Installer) Update(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if err := installer.restart(ctx); err != nil || !waitHealthy(ctx) {
+		rolledBack := installedRelease{Active: active, Previous: current.Previous, Rejected: current.Rejected}
+		if ctx.Err() == nil {
+			rolledBack.Rejected = &record
+		}
 		return false, errors.Join(
 			fmt.Errorf("edge %s did not come up healthy; rolled back to %s", selected.Version, active.Version),
 			err,
-			installer.rollback(ctx, active.Digest),
-			writeState(installedRelease{Active: active, Previous: current.Previous, Rejected: &record}),
+			ctx.Err(),
+			installer.rollback(context.WithoutCancel(ctx), active.Digest),
+			writeState(rolledBack),
 		)
 	}
 	if err := writeState(installedRelease{Active: record, Previous: &active}); err != nil {

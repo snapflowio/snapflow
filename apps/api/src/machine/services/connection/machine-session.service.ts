@@ -37,7 +37,10 @@ import { MachineSession } from '../../entities/machine-session.entity';
 import { MachineApiErrorCode } from '../../enums/machine-api-error-code.enum';
 import { MachineSessionExpiry } from '../../enums/machine-session-expiry.enum';
 import { MachineState } from '../../enums/machine-state.enum';
-import { MACHINE_SESSION_FENCED_MESSAGE } from '../../utils/machine-error.util';
+import {
+	MACHINE_SESSION_EXPIRED_MESSAGE,
+	MACHINE_SESSION_FENCED_MESSAGE,
+} from '../../utils/machine-error.util';
 import { lockMachineForUpdate } from '../../utils/machine-lock.util';
 import { machineRemoved } from '../../utils/machine-removed.util';
 import { MachineLocationService } from './machine-location.service';
@@ -132,17 +135,13 @@ export class MachineSessionService {
 		const machine = await this.entityManager.findOne(Machine, {
 			id: session.machineId,
 		});
-		if (
-			!machine ||
-			!isMachineSessionCurrent(machine, session, observedAt, expiry)
-		) {
-			throw new UnauthorizedException(
-				apiError(
-					MachineApiErrorCode.SESSION_FENCED,
-					MACHINE_SESSION_FENCED_MESSAGE
-				)
-			);
-		}
+		const rejection = machineSessionRejection(
+			machine,
+			session,
+			observedAt,
+			expiry
+		);
+		if (rejection || !machine) throw rejection ?? machineSessionFenced();
 		await this.machineProofService.verify(request, machine, token);
 		return { machine, session };
 	}
@@ -159,26 +158,14 @@ export class MachineSessionService {
 			{ id: machineId },
 			{ lockMode: LockMode.PESSIMISTIC_READ }
 		);
-		if (!machine)
-			throw new UnauthorizedException(
-				apiError(
-					MachineApiErrorCode.SESSION_FENCED,
-					MACHINE_SESSION_FENCED_MESSAGE
-				)
-			);
+		if (!machine) throw machineSessionFenced();
 
 		const session = await manager.findOne(MachineSession, {
 			id: sessionId,
 			machineId,
 		});
-		if (!isMachineSessionCurrent(machine, session, observedAt)) {
-			throw new UnauthorizedException(
-				apiError(
-					MachineApiErrorCode.SESSION_FENCED,
-					MACHINE_SESSION_FENCED_MESSAGE
-				)
-			);
-		}
+		const rejection = machineSessionRejection(machine, session, observedAt);
+		if (rejection) throw rejection;
 		return machine;
 	}
 
@@ -195,7 +182,7 @@ export class MachineSessionService {
 				if (
 					!machine ||
 					!current ||
-					!isMachineSessionCurrent(
+					machineSessionRejection(
 						machine,
 						current,
 						now,
@@ -311,7 +298,13 @@ function machineStateAfterSessionClose(state: MachineState) {
 	} as const;
 }
 
-function isMachineSessionCurrent(
+function machineSessionFenced(): UnauthorizedException {
+	return new UnauthorizedException(
+		apiError(MachineApiErrorCode.SESSION_FENCED, MACHINE_SESSION_FENCED_MESSAGE)
+	);
+}
+
+function machineSessionRejection(
 	machine: Pick<Machine, 'sessionGeneration'> | null,
 	session: Pick<
 		MachineSession,
@@ -319,13 +312,25 @@ function isMachineSessionCurrent(
 	> | null,
 	observedAt: Date,
 	expiry: MachineSessionExpiry = MachineSessionExpiry.ENFORCED
-): boolean {
-	return Boolean(
-		machine &&
-			session &&
-			!session.revokedAt &&
-			(expiry === MachineSessionExpiry.RENEWABLE ||
-				session.expiresAt > observedAt) &&
-			machine.sessionGeneration === session.generation
-	);
+): UnauthorizedException | null {
+	if (
+		!machine ||
+		!session ||
+		session.revokedAt ||
+		machine.sessionGeneration !== session.generation
+	) {
+		return machineSessionFenced();
+	}
+	if (
+		expiry === MachineSessionExpiry.ENFORCED &&
+		session.expiresAt <= observedAt
+	) {
+		return new UnauthorizedException(
+			apiError(
+				MachineApiErrorCode.SESSION_EXPIRED,
+				MACHINE_SESSION_EXPIRED_MESSAGE
+			)
+		);
+	}
+	return null;
 }

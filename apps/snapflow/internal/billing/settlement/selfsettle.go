@@ -36,7 +36,7 @@ const (
 
 var (
 	errHostKeyUnfunded = errors.New("the host key holds no ETH to pay gas")
-	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limit leaves no room for this host's claims")
+	errClaimRoomEmpty  = errors.New("the escrow's hourly claim limits leave no room for this host's claims")
 )
 
 type exitClaim struct {
@@ -151,7 +151,7 @@ func (service *Service) submitExit(
 	head uint64,
 ) error {
 	host := service.host.Address()
-	if err := checkClaimRoom(ctx, chain, host); err != nil {
+	if err := checkClaimRoom(ctx, chain, host, due); err != nil {
 		return err
 	}
 	balance, err := chain.balanceOf(ctx, host)
@@ -199,15 +199,23 @@ func (service *Service) confirmExit(ctx context.Context, chain *escrowChain, tra
 	return nil
 }
 
-func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address) error {
-	room, err := chain.claimRoomOf(ctx, host)
-	if err != nil {
-		return err
+func checkClaimRoom(ctx context.Context, chain *escrowChain, host common.Address, due []exitClaim) error {
+	checked := make(map[common.Address]bool, len(due))
+	for _, claim := range due {
+		customer := claim.voucher.voucher.Customer
+		if checked[customer] {
+			continue
+		}
+		checked[customer] = true
+		room, err := chain.claimRoomOf(ctx, customer, host)
+		if err != nil {
+			return err
+		}
+		if room.Sign() > 0 {
+			return nil
+		}
 	}
-	if room.Sign() == 0 {
-		return errClaimRoomEmpty
-	}
-	return nil
+	return errClaimRoomEmpty
 }
 
 func (service *Service) exitCalldata(
@@ -218,11 +226,11 @@ func (service *Service) exitCalldata(
 	head uint64,
 ) ([]byte, bool, error) {
 	items := claimItems(due)
-	approved, err := service.exitPayoutApproved(ctx, chain, head)
+	withdraws, err := service.exitWithdraws(ctx, chain, head)
 	if err != nil {
 		return nil, false, err
 	}
-	if !approved {
+	if !withdraws {
 		calldata, err := chain.contract.TryPackClaimBatch(items)
 		return calldata, false, err
 	}
@@ -241,6 +249,18 @@ func (service *Service) exitCalldata(
 	}
 	calldata, err := chain.contract.TryPackClaimBatchAndWithdraw(items, withdrawal, signature)
 	return calldata, true, err
+}
+
+func (service *Service) exitWithdraws(ctx context.Context, chain *escrowChain, head uint64) (bool, error) {
+	approved, err := service.exitPayoutApproved(ctx, chain, head)
+	if err != nil || !approved {
+		return false, err
+	}
+	available, err := chain.availableEarningsOf(ctx, service.host.Address())
+	if err != nil {
+		return false, err
+	}
+	return available.Sign() > 0, nil
 }
 
 func (service *Service) exitPayoutApproved(ctx context.Context, chain *escrowChain, head uint64) (bool, error) {

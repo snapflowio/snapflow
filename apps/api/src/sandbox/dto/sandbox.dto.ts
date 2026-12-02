@@ -15,6 +15,7 @@ import { sandboxPlacementDto } from '../../placement/utils/sandbox-placement.uti
 import { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
 import { BuildInfoDto } from '../../snapshot/dto/build-info.dto';
 import { BackupState } from '../../volume/enums/backup-state.enum';
+import { NETWORK_ALLOW_LIST_EXAMPLE } from '../constants/network.constants';
 import {
 	DEFAULT_SANDBOX_OS_USER,
 	EXAMPLE_SANDBOX_ARCHIVE_INTERVAL_MINUTES,
@@ -127,7 +128,7 @@ export class SandboxDto {
 	@ApiPropertyOptional({
 		description:
 			'Comma-separated list of allowed CIDR network addresses for the sandbox',
-		example: '192.168.1.0/16,10.0.0.0/24',
+		example: NETWORK_ALLOW_LIST_EXAMPLE,
 	})
 	networkAllowList?: string;
 

@@ -36,6 +36,15 @@ export const AbuseSignalSeverity = {
 export type AbuseSignalSeverity =
 	(typeof AbuseSignalSeverity)[keyof typeof AbuseSignalSeverity];
 
+export const HARD_CAPABLE_ABUSE_SIGNALS: ReadonlySet<AbuseSignalKind> = new Set(
+	[
+		AbuseSignalKind.MINING_POOL_CONNECTION,
+		AbuseSignalKind.SMTP_ATTEMPTS,
+		AbuseSignalKind.STRATUM_HANDSHAKE,
+		AbuseSignalKind.HORIZONTAL_SCAN,
+	]
+);
+
 export const AbuseCaseStatus = {
 	OBSERVED: 'observed',
 	THROTTLED: 'throttled',

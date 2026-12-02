@@ -30,7 +30,10 @@ const (
 	commandFileName  = "cmd.sh"
 )
 
-var errSessionStarting = errors.New("the session shell is still starting")
+var (
+	errSessionStarting = errors.New("the session shell is still starting")
+	errSessionEnded    = errors.New("the session has ended because its shell exited (a command ran exit) or the session was deleted; create a new session")
+)
 
 type session struct {
 	id       string
@@ -42,6 +45,8 @@ type session struct {
 	shell    *exec.Cmd
 	stdin    io.Writer
 	user     sandbox.User
+	retained retention
+	exitCode *int
 }
 
 func (s *session) attach(shell *exec.Cmd, stdin io.Writer) {
@@ -49,6 +54,30 @@ func (s *session) attach(shell *exec.Cmd, stdin io.Writer) {
 	defer s.mu.Unlock()
 	s.shell = shell
 	s.stdin = stdin
+}
+
+func (s *session) hasEnded() bool {
+	select {
+	case <-s.ended:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *session) recordShellExit(code int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.exitCode = &code
+}
+
+func (s *session) shellExitCode() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.exitCode == nil {
+		return cancelledExit
+	}
+	return *s.exitCode
 }
 
 func (s *session) process() *exec.Cmd {

@@ -80,6 +80,7 @@ const (
 	UpdateDeferred        = "Update deferred by the control plane"
 	UpdateRolloutBusy     = "other machines are updating; the update timer retries shortly"
 	UpdateAppliedTitle    = "Update applied and the machine is ready"
+	UpdateResumeFailed    = "could not start the stopped Snapflow service:"
 	windowClockLayout     = "15:04"
 )
 

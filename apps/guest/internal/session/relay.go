@@ -11,14 +11,12 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"strconv"
 	"strings"
 	"sync"
 	"syscall"
-	"time"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/guest/internal/common"
@@ -33,16 +31,17 @@ const (
 )
 
 type relay struct {
-	command *command
-	logger  *slog.Logger
-	log     *guest.MarkedLog
-	readers []*os.File
-	holders []*os.File
-	status  *os.File
-	copied  sync.WaitGroup
+	command      *command
+	logger       *slog.Logger
+	log          *guest.MarkedLog
+	streams      []*pipeStream
+	status       *os.File
+	statusHolder *os.File
+	inputHolder  *os.File
+	copied       sync.WaitGroup
 }
 
-func startRelay(created *command, user sandbox.User, logger *slog.Logger) (*relay, error) {
+func startRelay(created *command, user sandbox.User, async bool, logger *slog.Logger) (*relay, error) {
 	if err := prepareCommand(created, user); err != nil {
 		return nil, err
 	}
@@ -63,46 +62,64 @@ func startRelay(created *command, user sandbox.User, logger *slog.Logger) (*rela
 	}
 	output := &relay{command: created, logger: logger, log: guest.NewMarkedLog(logFile, common.MaxCapturedOutputBytes)}
 	created.attachLog(output.log)
+	if err := output.openPipes(async); err != nil {
+		return nil, errors.Join(err, output.release())
+	}
+	for _, stream := range output.streams {
+		output.copied.Go(func() {
+			if err := stream.pump(); err != nil {
+				logger.Debug("Failed to relay command output", "commandId", created.id, "error", err)
+			}
+		})
+	}
+	return output, nil
+}
+
+func (r *relay) openPipes(async bool) error {
 	streams := []struct {
 		path   string
 		marker string
 	}{
-		{path: created.stdoutPath(), marker: stdoutMarker},
-		{path: created.stderrPath(), marker: stderrMarker},
+		{path: r.command.stdoutPath(), marker: stdoutMarker},
+		{path: r.command.stderrPath(), marker: stderrMarker},
 	}
 	for _, stream := range streams {
-		reader, err := output.openPipe(stream.path)
+		reader, holder, err := openPipe(stream.path)
 		if err != nil {
-			return nil, errors.Join(err, output.release())
+			return err
 		}
-		output.readers = append(output.readers, reader)
-		output.copied.Go(func() { output.copy(reader, stream.marker) })
+		opened, err := newPipeStream(reader, holder, r.log.Stream(stream.marker))
+		if err != nil {
+			return errors.Join(err, reader.Close(), holder.Close())
+		}
+		r.streams = append(r.streams, opened)
 	}
-	status, err := output.openPipe(created.statusPath())
+	status, statusHolder, err := openPipe(r.command.statusPath())
 	if err != nil {
-		return nil, errors.Join(err, output.release())
+		return err
 	}
-	output.status = status
-	return output, nil
+	r.status, r.statusHolder = status, statusHolder
+	if !async {
+		return nil
+	}
+	inputHolder, err := os.OpenFile(r.command.inputPath(), os.O_RDWR, 0)
+	if err != nil {
+		return fmt.Errorf("hold %s open: %w", r.command.inputPath(), err)
+	}
+	r.inputHolder = inputHolder
+	return nil
 }
 
-func (r *relay) openPipe(path string) (*os.File, error) {
+func openPipe(path string) (*os.File, *os.File, error) {
 	reader, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, fmt.Errorf("open %s for reading: %w", path, err)
+		return nil, nil, fmt.Errorf("open %s for reading: %w", path, err)
 	}
 	holder, err := os.OpenFile(path, os.O_WRONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("hold %s open: %w", path, err), reader.Close())
+		return nil, nil, errors.Join(fmt.Errorf("hold %s open: %w", path, err), reader.Close())
 	}
-	r.holders = append(r.holders, holder)
-	return reader, nil
-}
-
-func (r *relay) copy(reader *os.File, marker string) {
-	if _, err := io.Copy(r.log.Stream(marker), reader); err != nil {
-		r.logger.Debug("Failed to relay command output", "commandId", r.command.id, "error", err)
-	}
+	return reader, holder, nil
 }
 
 func (r *relay) finish(ended <-chan struct{}) {
@@ -114,17 +131,26 @@ func (r *relay) finish(ended <-chan struct{}) {
 		case <-finished:
 		}
 	}()
-	exitCode, statusErr := r.readStatus()
+	exitCode, err := r.readStatus()
 	close(finished)
-	err := r.release()
-	if statusErr == nil {
-		err = errors.Join(err, atomicfile.WriteFile(r.command.exitCodePath(), []byte(strconv.Itoa(exitCode)), exitCodeFileMode))
-	} else if !errors.Is(statusErr, os.ErrDeadlineExceeded) {
-		err = errors.Join(err, statusErr)
+	if err == nil {
+		err = r.publish(exitCode)
 	}
-	if err != nil {
+	if err = errors.Join(err, r.release()); err != nil {
 		r.logger.Debug("Failed to finish command", "commandId", r.command.id, "error", err)
 	}
+}
+
+func (r *relay) publish(exitCode int) error {
+	var err error
+	for _, stream := range r.streams {
+		err = errors.Join(err, stream.drain())
+	}
+	if err = errors.Join(err, atomicfile.WriteFile(r.command.exitCodePath(), []byte(strconv.Itoa(exitCode)), exitCodeFileMode)); err != nil {
+		return err
+	}
+	r.command.recordExitCode(exitCode)
+	return nil
 }
 
 func (r *relay) readStatus() (int, error) {
@@ -140,19 +166,19 @@ func (r *relay) readStatus() (int, error) {
 }
 
 func (r *relay) abandonStatus() {
-	if err := r.status.SetReadDeadline(time.Now()); err != nil && !errors.Is(err, os.ErrClosed) {
+	if err := closeHolder(r.statusHolder); err != nil {
 		r.logger.Debug("Failed to stop waiting for the command exit status", "commandId", r.command.id, "error", err)
 	}
 }
 
 func (r *relay) release() error {
-	var err error
-	for _, holder := range r.holders {
-		err = errors.Join(err, holder.Close())
+	err := errors.Join(closeHolder(r.statusHolder), closeHolder(r.inputHolder))
+	for _, stream := range r.streams {
+		err = errors.Join(err, closeHolder(stream.holder))
 	}
 	r.copied.Wait()
-	for _, reader := range r.readers {
-		err = errors.Join(err, reader.Close())
+	for _, stream := range r.streams {
+		err = errors.Join(err, stream.reader.Close())
 	}
 	if r.status != nil {
 		err = errors.Join(err, r.status.Close())
@@ -164,4 +190,14 @@ func (r *relay) release() error {
 		}
 	}
 	return err
+}
+
+func closeHolder(holder *os.File) error {
+	if holder == nil {
+		return nil
+	}
+	if err := holder.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+		return err
+	}
+	return nil
 }

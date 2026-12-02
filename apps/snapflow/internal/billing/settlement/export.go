@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	exitClaimDescription    = "claimBatch: claim accepted vouchers into the host key's escrow balance"
-	exitWithdrawDescription = "withdrawHost: pay the host key's escrow balance to its pinned payout address"
+	exitClaimDescription    = "claimBatch: claim accepted vouchers into the host key's escrow balance, locked for the escrow's withdrawal delay"
+	exitWithdrawDescription = "withdrawHost: pay the host key's earnings past the withdrawal delay to its pinned payout address; it reverts with NothingToWithdraw until some are"
 )
 
 type ExitCall struct {

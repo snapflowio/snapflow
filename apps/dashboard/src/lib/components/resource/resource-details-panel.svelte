@@ -22,6 +22,7 @@ const PANEL_WIDTH_STORAGE_KEY = 'snapflow-details-panel-width';
 const PREVIOUS_KEYS = ['up'] as const;
 const NEXT_KEYS = ['down'] as const;
 const PANEL_EDGE_OFFSET = 8;
+const ARROW_KEY_OWNER_SELECTOR = '[role="dialog"], [data-details-panel-body]';
 
 interface ResourceDetailsPanelProps {
 	open: boolean;
@@ -90,12 +91,21 @@ useDashboardAside(() =>
 	open ? { label: title, variant: 'panel', width, content: panel } : null
 );
 
+function ownsArrowKeys(target: EventTarget | null): boolean {
+	return (
+		target instanceof Element &&
+		target.closest(ARROW_KEY_OWNER_SELECTOR) !== null
+	);
+}
+
 function handleKeydown(event: KeyboardEvent): void {
 	if (!open || event.defaultPrevented || isEditableTarget(event.target)) {
 		return;
 	}
 	if (event.key === 'Escape') {
 		onClose();
+	} else if (ownsArrowKeys(event.target)) {
+		return;
 	} else if (event.key === 'ArrowUp' && onPrevious) {
 		event.preventDefault();
 		onPrevious();
@@ -165,7 +175,7 @@ function setWidth(next: number): void {
 			/>
 		</div>
 	</div>
-	<div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+	<div data-details-panel-body class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
 		{@render children()}
 	</div>
 {/snippet}

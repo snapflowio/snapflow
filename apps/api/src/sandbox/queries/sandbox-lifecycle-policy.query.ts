@@ -16,16 +16,22 @@ export const AUTO_STOP_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 		AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * sandbox."autoStopInterval"
 	ORDER BY sandbox."lastBackupAt" ASC, sandbox.id ASC LIMIT ?`;
 
+const ARCHIVE_BACKUP_REACHABLE_SQL = `(sandbox."backupState" = ?
+	OR EXISTS (SELECT 1 FROM machine
+		WHERE machine.id = sandbox."machineId" AND machine.state = ?))`;
+
 export const PREEMPTION_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 	WHERE sandbox."preemptedAt" IS NOT NULL AND sandbox.pending = false
 		AND ((sandbox.state = ? AND sandbox."desiredState" = ?)
-			OR (sandbox.state = ? AND sandbox."desiredState" = ?))
+			OR (sandbox.state = ? AND sandbox."desiredState" = ?
+				AND ${ARCHIVE_BACKUP_REACHABLE_SQL}))
 	ORDER BY sandbox."preemptedAt" ASC, sandbox.id ASC LIMIT ?`;
 
 export const AUTO_ARCHIVE_CANDIDATES_SQL = `SELECT sandbox.id FROM sandbox
 	JOIN sandbox_last_activity activity ON activity."sandboxId" = sandbox.id
 	LEFT JOIN organization_limits limits ON limits."organizationId" = sandbox."organizationId"
 	WHERE sandbox.state = ? AND sandbox."desiredState" = ? AND sandbox.pending = false
+		AND ${ARCHIVE_BACKUP_REACHABLE_SQL}
 		AND sandbox."organizationId" <> ALL(ARRAY[?]::uuid[])
 		AND activity."lastActivityAt" < NOW() - INTERVAL '1 minute' * COALESCE(
 			NULLIF(sandbox."autoArchiveInterval", ?),

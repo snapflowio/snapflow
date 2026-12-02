@@ -27,11 +27,11 @@ import {
 } from '#lib/features/earnings/lib/earnings-copy.ts';
 import {
 	EARNINGS_STATUS,
-	hasMicroUsd,
 	type NextPayout,
 	walletReadiness,
 } from '#lib/features/earnings/lib/earnings-status.ts';
 import { shortAddress } from '#lib/features/wallet/lib/payment-wallet.ts';
+import { hasMicroUsd } from '#lib/utils/usd.ts';
 
 interface EarningsWellsProps {
 	balance: HostEscrowBalance | undefined;
@@ -58,6 +58,27 @@ const breakdown = $derived(
 {#snippet pendingFooter()}
 	{#if balance}
 		<p class="flex flex-wrap items-center gap-x-1.5">
+			{#if balance.lockedMicroUsd && hasMicroUsd(balance.lockedMicroUsd)}
+				{@const locked = balance.lockedMicroUsd}
+				{@const unlocksAt = balance.nextUnlockAt}
+				<Tooltip content={EARNINGS_STATUS.locked.description}>
+					{#snippet child({ props })}
+						<span {...props} class="inline-flex items-center gap-1.5">
+							<StatusRing
+								shape={EARNINGS_STATUS.locked.shape}
+								tone={EARNINGS_STATUS.locked.tone}
+								class="size-3.5"
+							/>
+							<Money microUsd={locked} />
+							locked
+							{#if unlocksAt}
+								, next unlocks {shortDate(unlocksAt)}
+							{/if}
+							·
+						</span>
+					{/snippet}
+				</Tooltip>
+			{/if}
 			{#if hasMicroUsd(balance.frozenMicroUsd)}
 				<Tooltip content={EARNINGS_STATUS.held.description}>
 					{#snippet child({ props })}

@@ -57,6 +57,7 @@ import type {
 	OperatorCall,
 	OperatorTransactionSubject,
 } from '../../../types/operator-transaction.types';
+import { isChainUnreachable } from '../../../utils/chain-error.util';
 import { claimFailureOf } from '../../../utils/escrow/claim-failure.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { pointSettlementTransactionAt } from '../../../utils/escrow/settlement-transaction-hash.util';
@@ -240,45 +241,66 @@ export class OperatorTransactionService {
 		if (pending.length === 0) return;
 		const confirmed = await this.confirmedChain();
 		for (const transaction of pending) {
-			const outcome = await this.outcome(transaction, confirmed);
-			if (outcome.status === SettlementTransactionStatus.PENDING) continue;
-			await this.entityManager.fork().transactional(async (manager) => {
-				const current = await manager.findOneOrFail(
-					SettlementTransaction,
-					{ id: transaction.id },
-					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			try {
+				await this.settleOne(transaction, confirmed);
+			} catch (error) {
+				if (isChainUnreachable(error)) throw error;
+				this.logger.error(
+					`Concluding relayer transaction ${transaction.transactionHash} failed; retrying on the next run`,
+					error
 				);
-				if (
-					current.status !== SettlementTransactionStatus.PENDING ||
-					current.transactionHash !== transaction.transactionHash
-				) {
-					return;
-				}
-				current.status = outcome.status;
-				current.settledAt = await databaseNow(manager);
-				if (
-					'receipt' in outcome &&
-					outcome.receipt.transactionHash !== current.transactionHash
-				) {
-					await pointSettlementTransactionAt(
-						manager,
-						current,
-						outcome.receipt.transactionHash
-					);
-				}
-				if (outcome.status === SettlementTransactionStatus.SUCCEEDED) {
-					await this.claimsSettled(manager, current, outcome.receipt);
-				} else {
-					current.error = outcome.status;
-					this.logger.warn(
-						`Relayer ${current.kind} transaction ${current.transactionHash} ${current.status}`
-					);
-				}
-				await this.walletOutcomes.settle(manager, current);
-				await this.settlementOutcomes.settle(manager, current);
-				await this.payoutRegistrations.settle(manager, current);
-			});
+			}
 		}
+	}
+
+	private async settleOne(
+		transaction: SettlementTransaction,
+		confirmed: ConfirmedChain
+	): Promise<void> {
+		const outcome = await this.outcome(transaction, confirmed);
+		if (outcome.status === SettlementTransactionStatus.PENDING) return;
+		const walletState =
+			transaction.walletTransactionId === null
+				? null
+				: await this.walletOutcomes.walletState(
+						transaction.walletTransactionId
+					);
+		await this.entityManager.fork().transactional(async (manager) => {
+			const current = await manager.findOneOrFail(
+				SettlementTransaction,
+				{ id: transaction.id },
+				{ lockMode: LockMode.PESSIMISTIC_WRITE }
+			);
+			if (
+				current.status !== SettlementTransactionStatus.PENDING ||
+				current.transactionHash !== transaction.transactionHash
+			) {
+				return;
+			}
+			current.status = outcome.status;
+			current.settledAt = await databaseNow(manager);
+			if (
+				'receipt' in outcome &&
+				outcome.receipt.transactionHash !== current.transactionHash
+			) {
+				await pointSettlementTransactionAt(
+					manager,
+					current,
+					outcome.receipt.transactionHash
+				);
+			}
+			if (outcome.status === SettlementTransactionStatus.SUCCEEDED) {
+				await this.claimsSettled(manager, current, outcome.receipt);
+			} else {
+				current.error = outcome.status;
+				this.logger.warn(
+					`Relayer ${current.kind} transaction ${current.transactionHash} ${current.status}`
+				);
+			}
+			await this.walletOutcomes.settle(manager, current, walletState);
+			await this.settlementOutcomes.settle(manager, current);
+			await this.payoutRegistrations.settle(manager, current);
+		});
 	}
 
 	private async record(

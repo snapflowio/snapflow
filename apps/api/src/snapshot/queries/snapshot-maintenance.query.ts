@@ -7,11 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { FilterQuery } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { Machine } from '../../machine/entities/machine.entity';
 import { MachineSnapshotTargetReason } from '../../machine/enums/machine-snapshot-target-reason.enum';
 import { MachineState } from '../../machine/enums/machine-state.enum';
+import { Job } from '../../machine-job/entities/job.entity';
+import { JobStatus } from '../../machine-job/enums/job-status.enum';
 import { JobType } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
+import {
+	LIVE_JOB_FILTER,
+	UNSETTLED_JOB_PROJECTIONS,
+} from '../../machine-job/queries/job-liveness.query';
 import type { Snapshot } from '../entities/snapshot.entity';
 import { SnapshotState } from '../enums/snapshot-state.enum';
 
@@ -105,6 +113,46 @@ export async function settledRemovingSnapshotIds(
 			limit,
 		])
 	);
+}
+
+const PUBLICATION_JOB_TYPES: readonly JobType[] = [
+	JobType.INSPECT_SNAPSHOT_IN_REGISTRY,
+	JobType.PUBLISH_SNAPSHOT,
+	JobType.BUILD_SNAPSHOT,
+];
+
+const LEASED_OR_UNPROJECTED_JOB_FILTER = {
+	$or: [
+		{ status: JobStatus.IN_PROGRESS },
+		{ projectionStatus: { $in: [...UNSETTLED_JOB_PROJECTIONS] } },
+	],
+} satisfies FilterQuery<Job>;
+
+export async function hasLivePublicationJob(
+	manager: EntityManager,
+	snapshot: Pick<Snapshot, 'id' | 'ref' | 'buildInfo' | 'initialMachineId'>
+): Promise<boolean> {
+	if (!snapshot.initialMachineId) return false;
+	const resourceIds = [
+		snapshot.id,
+		snapshot.ref,
+		snapshot.buildInfo?.snapshotRef,
+	].filter((resourceId): resourceId is string => Boolean(resourceId));
+	const machine = await manager.findOne(
+		Machine,
+		{ id: snapshot.initialMachineId },
+		{ fields: ['state'] }
+	);
+	const live = await manager.count(Job, {
+		machineId: snapshot.initialMachineId,
+		resourceType: ResourceType.SNAPSHOT,
+		resourceId: { $in: resourceIds },
+		type: { $in: [...PUBLICATION_JOB_TYPES] },
+		...(machine?.state === MachineState.READY
+			? LIVE_JOB_FILTER
+			: LEASED_OR_UNPROJECTED_JOB_FILTER),
+	});
+	return live > 0;
 }
 
 export async function activeOrganizationSnapshotIds(

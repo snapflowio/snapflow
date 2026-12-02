@@ -129,6 +129,7 @@ export {
 	SnapflowPriceChangedError,
 } from './errors/sandbox-placement-error.js';
 export {
+	EscrowTransactionOutcome,
 	SnapflowEscrowError,
 	SnapflowVoucherRejectedError,
 	VoucherRejectionReason,

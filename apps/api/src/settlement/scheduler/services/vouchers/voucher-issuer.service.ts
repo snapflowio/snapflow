@@ -11,7 +11,6 @@ import { QueryOrder } from '@mikro-orm/core';
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
 import { addSeconds } from '../../../../common/utils/time.util';
 import { TypedConfigService } from '../../../../config/services/typed-config.service';
 import { databaseNow } from '../../../../infra/database/utils/database-time.util';
@@ -43,7 +42,6 @@ export class VoucherIssuerService {
 		return this.entityManager;
 	}
 
-	@LogExecution(VOUCHER_ISSUER.JOB)
 	@CreateRequestContext()
 	async issueDueVouchers(): Promise<void> {
 		await this.locks.runExclusive(

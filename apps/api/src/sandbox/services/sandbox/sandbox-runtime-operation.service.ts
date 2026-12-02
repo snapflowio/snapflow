@@ -37,6 +37,7 @@ import { SandboxRepository } from '../../repositories/sandbox.repository';
 import type { SandboxQuotaRequest } from '../../types/sandbox-quota.types';
 import { isEphemeral } from '../../utils/runtime/ephemeral.util';
 import {
+	assertExplicitUnblockPolicy,
 	assertOrganizationEgressBandwidth,
 	networkSettingsUpdate,
 } from '../../utils/runtime/sandbox-network-settings.util';
@@ -258,6 +259,12 @@ export class SandboxRuntimeOperationService {
 				)
 			);
 		}
+		assertExplicitUnblockPolicy(
+			sandbox.networkBlockAll,
+			networkBlockAll,
+			networkAllowList,
+			domainAllowList
+		);
 
 		const updateData = networkSettingsUpdate(
 			networkBlockAll,

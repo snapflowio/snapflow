@@ -66,7 +66,7 @@ func (b *Backend) prepareVolumeAttachments(ctx context.Context, metadata *state.
 			restore.InstanceID = metadata.ID
 			restore.Generation = request.Generation
 			restore.FencingToken = request.FencingToken
-			if err := b.restoreVolumeBackupArtifact(ctx, request.ID, restore, false); err != nil {
+			if err := b.RestoreVolumeBackup(ctx, request.ID, restore); err != nil {
 				return fmt.Errorf("restore volume %s before instance boot: %w", request.ID, err)
 			}
 		}

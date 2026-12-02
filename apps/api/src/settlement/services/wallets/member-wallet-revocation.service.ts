@@ -13,6 +13,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { OrganizationEvents } from '../../../organization/constants/organization-events.constants';
 import { Member } from '../../../organization/entities/member.entity';
 import { OrganizationMembershipChangedEvent } from '../../../organization/events/organization-membership-changed.event';
+import { strandedMemberWallets } from '../../queries/stranded-member-wallets.query';
 import { PaymentWalletService } from './payment-wallet.service';
 
 @Injectable()
@@ -36,13 +37,31 @@ export class MemberWalletRevocationService {
 				{ fields: ['id'] }
 			);
 		if (membership) return;
+		await this.unlink(event.organizationId, event.userId);
+	}
+
+	async unlinkStranded(): Promise<void> {
+		const stranded = await strandedMemberWallets(this.entityManager.fork());
+		for (const { organizationId, userId } of stranded) {
+			try {
+				await this.unlink(organizationId, userId);
+			} catch (error) {
+				this.logger.error(
+					`Unlinking the wallets removed member ${userId} linked to organization ${organizationId} failed; retrying on the next run`,
+					error
+				);
+			}
+		}
+	}
+
+	private async unlink(organizationId: string, userId: string): Promise<void> {
 		const purposes = await this.wallets.unlinkMemberWallets(
-			event.organizationId,
-			event.userId
+			organizationId,
+			userId
 		);
 		if (purposes.length === 0) return;
 		this.logger.log(
-			`Unlinked the ${purposes.join(', ')} wallet of organization ${event.organizationId} that removed member ${event.userId} had linked`
+			`Unlinked the ${purposes.join(', ')} wallet of organization ${organizationId} that removed member ${userId} had linked`
 		);
 	}
 }

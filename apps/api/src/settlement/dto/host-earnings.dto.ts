@@ -93,6 +93,27 @@ export class HostMachineEarningsDto {
 	creditedMicroUsd: string;
 
 	@ApiProperty({
+		...NULLABLE_AMOUNT_PROPERTY,
+		description:
+			"The credited earnings past the escrow's withdrawal delay, which the next payout can withdraw, in micro-USD; null while the chain is unreachable",
+	})
+	availableMicroUsd: string | null;
+
+	@ApiProperty({
+		...NULLABLE_AMOUNT_PROPERTY,
+		description:
+			"The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable",
+	})
+	lockedMicroUsd: string | null;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description:
+			'When the next locked earnings become available; null while none are locked or the chain is unreachable',
+	})
+	unlocksAt: Date | null;
+
+	@ApiProperty({
 		...AMOUNT_PROPERTY,
 		description: 'Earnings withdrawn so far, in micro-USD',
 	})
@@ -110,7 +131,7 @@ export class HostMachineEarningsDto {
 	@ApiProperty({
 		...AMOUNT_PROPERTY,
 		description:
-			'Unclaimed plus credited: everything the next payout withdraws before its relay fee, in micro-USD',
+			'Unclaimed plus credited: everything not paid out yet, in micro-USD',
 	})
 	pendingMicroUsd: string;
 
@@ -124,14 +145,14 @@ export class HostMachineEarningsDto {
 	@ApiProperty({
 		...NULLABLE_AMOUNT_PROPERTY,
 		description:
-			'What the next payout would bring the payout wallet: pending minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced',
+			'What the next payout would bring the payout wallet: the available earnings minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced or read',
 	})
 	netPayoutMicroUsd: string | null;
 
 	@ApiProperty({
 		...NULLABLE_AMOUNT_PROPERTY,
 		description:
-			'Pending earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced',
+			'Available earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced or read',
 	})
 	payoutThresholdMicroUsd: string | null;
 
@@ -179,6 +200,27 @@ export class HostEscrowBalanceDto {
 			'Credited and not withdrawn yet across all machines, in micro-USD',
 	})
 	creditedMicroUsd: string;
+
+	@ApiProperty({
+		...NULLABLE_AMOUNT_PROPERTY,
+		description:
+			"Credited earnings past the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable",
+	})
+	availableMicroUsd: string | null;
+
+	@ApiProperty({
+		...NULLABLE_AMOUNT_PROPERTY,
+		description:
+			"Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable",
+	})
+	lockedMicroUsd: string | null;
+
+	@ApiProperty({
+		...NULLABLE_DATE,
+		description:
+			'When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable',
+	})
+	nextUnlockAt: Date | null;
 
 	@ApiProperty({
 		...AMOUNT_PROPERTY,

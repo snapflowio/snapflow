@@ -153,11 +153,34 @@ const deadlineSoon = $derived(
 					>
 						<Money microUsd={machine.unclaimedMicroUsd} />
 					</KeyValueRow>
+					{#if machine.lockedMicroUsd === null}
+						<KeyValueRow
+							label={EARNINGS_STATUS.locked.label}
+							info={EARNINGS_STATUS.locked.description}
+							value={null}
+						/>
+					{:else}
+						<KeyValueRow
+							label={EARNINGS_STATUS.locked.label}
+							info={EARNINGS_STATUS.locked.description}
+						>
+							<span class="inline-flex items-baseline gap-2">
+								<Money microUsd={machine.lockedMicroUsd} />
+								{#if machine.unlocksAt}
+									<span class="text-(--text-muted)">
+										{`Next unlocks ${formatDateTime(machine.unlocksAt)}`}
+									</span>
+								{/if}
+							</span>
+						</KeyValueRow>
+					{/if}
 					<KeyValueRow
 						label={EARNINGS_STATUS.ready.label}
 						info={EARNINGS_STATUS.ready.description}
 					>
-						<Money microUsd={machine.creditedMicroUsd} />
+						<Money
+							microUsd={machine.availableMicroUsd ?? machine.creditedMicroUsd}
+						/>
 					</KeyValueRow>
 					<KeyValueRow label="Not paid out">
 						<Money microUsd={machine.pendingMicroUsd} />

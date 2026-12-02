@@ -18,6 +18,7 @@ import { JobStatus } from '../../../machine-job/enums/job-status.enum';
 import { JobType } from '../../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
+import { LIVE_JOB_FILTER } from '../../../machine-job/queries/job-liveness.query';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { VolumeBackupService } from '../../../volume/services/volume-backup.service';
@@ -130,7 +131,7 @@ export class SandboxBackupExecutionService {
 			resourceType: ResourceType.SANDBOX,
 			resourceId: sandboxId,
 			type: JobType.BACKUP_VOLUMES,
-			completedAt: null,
+			...LIVE_JOB_FILTER,
 		});
 		return inFlight > 0;
 	}

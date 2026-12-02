@@ -18,6 +18,7 @@ import {
 	type EscrowAccount,
 	type EscrowDomain,
 	escrowDomain,
+	type HostEarnings,
 	type HostWithdrawal,
 	MAX_RELAY_FEE,
 	MIN_AUTO_TOP_UP_INTERVAL,
@@ -472,6 +473,16 @@ export class Escrow {
 			this.publicClient.readContract({
 				...this.contract,
 				functionName: 'payoutOf',
+				args: [host],
+			})
+		);
+	}
+
+	public readHostEarnings(host: Address): Promise<HostEarnings> {
+		return readChain(() =>
+			this.publicClient.readContract({
+				...this.contract,
+				functionName: 'hostEarningsOf',
 				args: [host],
 			})
 		);

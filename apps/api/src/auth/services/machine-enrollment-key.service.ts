@@ -24,6 +24,7 @@ import { InjectBetterAuth } from '../better-auth/better-auth.provider';
 import { API_KEY_CONFIG_ID } from '../constants/api-key.constants';
 import { AuthEvents } from '../constants/auth-events.constants';
 import {
+	MACHINE_ENROLLMENT_KEY_CREATOR_PERMISSIONS,
 	MACHINE_ENROLLMENT_KEY_LIST_MAX,
 	MACHINE_ENROLLMENT_KEY_PERMISSIONS,
 	MachineEnrollmentKeyErrorCode,
@@ -33,9 +34,11 @@ import { ApiKeyRevokedEvent } from '../events/api-key-revoked.event';
 import {
 	API_KEY_CREATOR_FIELD,
 	API_KEY_SINGLE_USE_FIELD,
+	apiKeyCreator,
 	apiKeySingleUse,
 } from '../utils/api-key-metadata.util';
 import { assertGenuineApiKeyRejection } from '../utils/api-key-rejection.util';
+import { OrganizationAccessService } from './organization-access.service';
 
 interface MachineEnrollmentKeyRequest {
 	organizationId: string;
@@ -75,7 +78,8 @@ export class MachineEnrollmentKeyService {
 		@InjectBetterAuth() private readonly auth: Auth,
 		private readonly entityManager: EntityManager,
 		private readonly eventEmitter: EventEmitter2,
-		private readonly organizations: OrganizationService
+		private readonly organizations: OrganizationService,
+		private readonly access: OrganizationAccessService
 	) {}
 
 	create(
@@ -111,6 +115,28 @@ export class MachineEnrollmentKeyService {
 				limit: MACHINE_ENROLLMENT_KEY_LIST_MAX,
 			}
 		);
+	}
+
+	async authorizedCreators(
+		organizationId: string,
+		keys: readonly ApiKey[]
+	): Promise<ReadonlySet<string>> {
+		const authorized = new Set<string>();
+		const creators = new Set(
+			keys.flatMap((key) => apiKeyCreator(key.metadata) ?? [])
+		);
+		for (const creator of creators) {
+			if (
+				await this.access.creatorAuthorized(
+					organizationId,
+					creator,
+					MACHINE_ENROLLMENT_KEY_CREATOR_PERMISSIONS
+				)
+			) {
+				authorized.add(creator);
+			}
+		}
+		return authorized;
 	}
 
 	async revoke(organizationId: string, keyId: string): Promise<void> {
@@ -151,6 +177,15 @@ export class MachineEnrollmentKeyService {
 				API_KEY_CONFIG_ID.MACHINE_ENROLLMENT,
 				result.error?.code
 			);
+			throw keyInvalid();
+		}
+		if (
+			!(await this.access.creatorAuthorized(
+				result.key.referenceId,
+				apiKeyCreator(result.key.metadata),
+				MACHINE_ENROLLMENT_KEY_CREATOR_PERMISSIONS
+			))
+		) {
 			throw keyInvalid();
 		}
 		await this.organizations.assertActive(result.key.referenceId);

@@ -44,6 +44,7 @@ type Manager struct {
 
 	applyMu    sync.Mutex
 	resolverMu sync.Mutex
+	firewallMu sync.Mutex
 
 	mu            sync.Mutex
 	bindings      map[string]PolicyBinding
@@ -125,7 +126,7 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 			Policy: EgressPolicy{BlockAll: true},
 		}
 	}
-	return m.applySandboxRules(ns, binding)
+	return m.applySandboxRules(ns, binding, bound)
 }
 
 func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
@@ -258,8 +259,8 @@ func (m *Manager) ensureHostReady(ctx context.Context) error {
 }
 
 func (m *Manager) ensureFirewall(ctx context.Context) error {
-	m.applyMu.Lock()
-	defer m.applyMu.Unlock()
+	m.firewallMu.Lock()
+	defer m.firewallMu.Unlock()
 	err := m.firewall.ensure(ctx)
 	m.mu.Lock()
 	m.firewallReady = err == nil

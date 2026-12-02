@@ -8,6 +8,7 @@
 package git
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -27,13 +28,13 @@ func basicAuth(username, password *string) *go_git_http.BasicAuth {
 	return &go_git_http.BasicAuth{Username: *username, Password: *password}
 }
 
-func remoteOperation(c *echo.Context, operation func(*git.Service, *go_git_http.BasicAuth) error) error {
+func remoteOperation(c *echo.Context, operation func(*git.Service, context.Context, *go_git_http.BasicAuth) error) error {
 	var req GitRepoRequest
 	if err := httpx.BindBody(c, &req); err != nil {
 		return common_errors.NewInvalidBodyRequestError(fmt.Errorf("invalid request body: %w", err))
 	}
 	gitService := git.Service{WorkDir: req.Path}
-	if err := operation(&gitService, basicAuth(req.Username, req.Password)); err != nil && !errors.Is(err, go_git.NoErrAlreadyUpToDate) {
+	if err := operation(&gitService, c.Request().Context(), basicAuth(req.Username, req.Password)); err != nil && !errors.Is(err, go_git.NoErrAlreadyUpToDate) {
 		return classifyGitError(err)
 	}
 	return c.NoContent(http.StatusOK)

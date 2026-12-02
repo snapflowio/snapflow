@@ -23,6 +23,7 @@ import { isAPIError } from 'better-auth/api';
 import { Request, Response } from 'express';
 import { TRANSIENT_DATABASE_RETRY_AFTER_SECONDS } from '../../infra/database/constants/transaction-retry.constants';
 import { isTransientDatabaseError } from '../../infra/database/utils/serializable-transaction.util';
+import { FailedAuthenticationBlockedException } from '../../infra/rate-limit/exceptions/failed-authentication-blocked.exception';
 import { REDIS_UNAVAILABLE_RETRY_AFTER_SECONDS } from '../../infra/redis/constants/redis.constants';
 import { isRedisUnavailableError } from '../../infra/redis/utils/redis-unavailable.util';
 import { COMMON_ERROR_MESSAGES } from '../constants/api-error-code.constants';
@@ -39,11 +40,25 @@ function commonError(code: CommonErrorCode): NormalizedErrorResponse {
 	return { details: {}, code, message: COMMON_ERROR_MESSAGES[code] };
 }
 
+function unwrapTransientAuthError(exception: unknown): unknown {
+	if (
+		!isAPIError(exception) ||
+		exception.statusCode < HttpStatus.INTERNAL_SERVER_ERROR
+	) {
+		return exception;
+	}
+	const { cause } = exception;
+	return isTransientDatabaseError(cause) || isRedisUnavailableError(cause)
+		? cause
+		: exception;
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
 	private readonly logger = new Logger(AllExceptionsFilter.name);
 
-	catch(exception: unknown, host: ArgumentsHost): void {
+	catch(thrown: unknown, host: ArgumentsHost): void {
+		const exception = unwrapTransientAuthError(thrown);
 		const ctx = host.switchToHttp();
 		const response = ctx.getResponse<Response>();
 		const request = ctx.getRequest<Request>();
@@ -62,6 +77,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		let statusCode: number;
 		let normalized: NormalizedErrorResponse;
 
+		if (exception instanceof FailedAuthenticationBlockedException) {
+			response.setHeader(RETRY_AFTER_HEADER, exception.retryAfterSeconds);
+		}
 		if (exception instanceof HttpException) {
 			statusCode = exception.getStatus();
 			normalized = normalizeErrorResponse(

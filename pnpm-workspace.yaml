@@ -22,6 +22,8 @@ minimumReleaseAge: 2880
 overrides:
   vite: 8.3.8
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
+  'engine.io@<6.6.12': ^6.6.12
 
 auditConfig:
   ignoreGhsas:
@@ -229,3 +231,4 @@ catalog:
   'semver': 7.8.5
   '@types/semver': ^7.8.0
   import-in-the-middle: ^3.3.3
+  ignore: ^7.0.17

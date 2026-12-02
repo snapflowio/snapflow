@@ -15,6 +15,7 @@
 package forkvm
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -38,7 +39,7 @@ type CopyOptions struct {
 	SkipRelativePaths     map[string]struct{}
 }
 
-func CopyDirWithOptions(srcDir, dstDir string, options CopyOptions) error {
+func CopyDirWithOptions(ctx context.Context, srcDir, dstDir string, options CopyOptions) error {
 	info, err := os.Stat(srcDir)
 	if err != nil {
 		return fmt.Errorf("stat source directory: %w", err)
@@ -49,11 +50,12 @@ func CopyDirWithOptions(srcDir, dstDir string, options CopyOptions) error {
 	if err := os.MkdirAll(dstDir, info.Mode().Perm()); err != nil {
 		return fmt.Errorf("create destination directory: %w", err)
 	}
-	copier := &dirCopier{srcDir: srcDir, dstDir: dstDir, options: options}
+	copier := &dirCopier{ctx: ctx, srcDir: srcDir, dstDir: dstDir, options: options}
 	return filepath.WalkDir(srcDir, copier.visit)
 }
 
 type dirCopier struct {
+	ctx         context.Context
 	srcDir      string
 	dstDir      string
 	options     CopyOptions
@@ -116,7 +118,7 @@ func (c *dirCopier) copyFile(path, rel, dstPath string, mode fs.FileMode) error 
 		}
 		return nil
 	}
-	if err := copyRegularFile(path, dstPath, mode.Perm(), &c.reflinkDead); err != nil {
+	if err := copyRegularFile(c.ctx, path, dstPath, mode.Perm(), &c.reflinkDead); err != nil {
 		return fmt.Errorf("copy file %s: %w", path, err)
 	}
 	return nil
@@ -152,7 +154,7 @@ func linkRegularFile(srcPath, dstPath string) error {
 	return nil
 }
 
-func CopyFile(srcPath, dstPath string) error {
+func CopyFile(ctx context.Context, srcPath, dstPath string) error {
 	info, err := os.Stat(srcPath)
 	if err != nil {
 		return fmt.Errorf("stat source file: %w", err)
@@ -161,7 +163,7 @@ func CopyFile(srcPath, dstPath string) error {
 		return fmt.Errorf("source path is not a regular file: %s", srcPath)
 	}
 	reflinkDead := false
-	return copyRegularFile(srcPath, dstPath, info.Mode().Perm(), &reflinkDead)
+	return copyRegularFile(ctx, srcPath, dstPath, info.Mode().Perm(), &reflinkDead)
 }
 
 func ReflinkFile(srcPath, dstPath string, perms fs.FileMode) error {
@@ -171,7 +173,10 @@ func ReflinkFile(srcPath, dstPath string, perms fs.FileMode) error {
 	return copyRegularFileReflink(srcPath, dstPath, perms)
 }
 
-func copyRegularFile(srcPath, dstPath string, perms fs.FileMode, reflinkDead *bool) error {
+func copyRegularFile(ctx context.Context, srcPath, dstPath string, perms fs.FileMode, reflinkDead *bool) error {
+	if err := context.Cause(ctx); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create destination parent: %w", err)
 	}
@@ -187,12 +192,12 @@ func copyRegularFile(srcPath, dstPath string, perms fs.FileMode, reflinkDead *bo
 			*reflinkDead = true
 		}
 	}
-	if err := copyRegularFileSparse(srcPath, dstPath, perms); err == nil {
+	if err := copyRegularFileSparse(ctx, srcPath, dstPath, perms); err == nil {
 		return nil
 	} else if !errors.Is(err, ErrSparseUnsupported) {
 		return err
 	}
-	return copyRegularFilePlain(srcPath, dstPath, perms)
+	return copyRegularFilePlain(ctx, srcPath, dstPath, perms)
 }
 
 func shouldSkipRuntimePath(rel string, entry fs.DirEntry) bool {

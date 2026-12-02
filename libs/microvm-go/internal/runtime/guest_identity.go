@@ -54,7 +54,7 @@ func (b *Backend) prepareGuestForSnapshot(ctx context.Context, metadata state.In
 	if len(mountPaths) == 0 {
 		return nil
 	}
-	if err := client.FreezeVolumes(ctx, mountPaths); err != nil {
+	if _, err := b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths); err != nil {
 		return errors.Join(
 			fmt.Errorf("quiesce guest volumes before snapshot: %w", err),
 			resourcecleanup.Wrap("resume instance identity after volume quiesce failure", client.ResumeAfterFork(context.WithoutCancel(ctx))),
@@ -212,22 +212,11 @@ func (b *Backend) restoreGuest(
 	}); err != nil {
 		return nil, fmt.Errorf("restore guest: %w", err)
 	}
-	session, err := restored.Session(ctx)
-	if err != nil {
-		restored.Close()
-		return nil, fmt.Errorf("read restored guest session: %w", err)
-	}
 	if len(writableVolumeMountPaths(*metadata)) > 0 {
 		warnGuestVolumeThaw(ctx, metadata.ID, operationRestoreVolumes, thawGuestVolumesAfterSnapshot(ctx, restored))
 	}
-	observedAt := time.Now().UTC()
 	metadata.RestoreControlAuthToken = ""
 	metadata.WorkloadInitialized = metadata.WorkloadInitialized || workload != nil
-	metadata.GuestProtocolVersion = session.ProtocolVersion
-	metadata.GuestBuildDigest = session.BuildDigest
-	metadata.GuestBootID = session.BootID
-	metadata.GuestKeyID = session.GuestKeyID
-	metadata.GuestObservedAt = &observedAt
 	return restored, nil
 }
 

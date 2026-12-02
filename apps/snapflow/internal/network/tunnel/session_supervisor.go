@@ -20,16 +20,23 @@ type servingSession interface {
 	renewalDue() time.Time
 	failed() <-chan struct{}
 	failure() error
-	drain(ctx context.Context, timeout time.Duration)
+	drain(ctx context.Context) drainOutcome
 	close()
 }
 
+type drainOutcome string
+
+const (
+	drainIdle    drainOutcome = "no active streams"
+	drainFailed  drainOutcome = "session failed"
+	drainStopped drainOutcome = "tunnel stopped"
+)
+
 type sessionSupervisor struct {
-	establish    func(context.Context) (servingSession, error)
-	ready        func()
-	log          *slog.Logger
-	backoff      reconnect.Backoff
-	drainTimeout time.Duration
+	establish func(context.Context) (servingSession, error)
+	ready     func()
+	log       *slog.Logger
+	backoff   reconnect.Backoff
 }
 
 type supervision struct {
@@ -94,12 +101,11 @@ func (supervisor *sessionSupervisor) serve(ctx context.Context, state *supervisi
 		renewAt = state.renewalRetryAt
 	}
 	renewTimer := time.NewTimer(time.Until(renewAt))
+	defer renewTimer.Stop()
 	select {
 	case <-ctx.Done():
-		renewTimer.Stop()
 		return false
 	case <-state.current.failed():
-		renewTimer.Stop()
 		delay := supervisor.backoff.Next()
 		supervisor.log.Warn("Machine tunnel disconnected", "retry_in", delay, "error", state.current.failure())
 		state.current.close()
@@ -134,8 +140,10 @@ func (supervisor *sessionSupervisor) renew(ctx context.Context, state *supervisi
 	state.renewalRetryAt = time.Time{}
 	previous := state.current
 	state.current = replacement
-	drainTimeout := min(supervisor.drainTimeout, time.Until(replacement.renewalDue()))
-	state.draining.Go(func() { previous.drain(ctx, drainTimeout) })
+	supervisor.log.Info("Machine tunnel session renewed before its certificate expired; draining the previous session")
+	state.draining.Go(func() {
+		supervisor.log.Info("Previous machine tunnel session closed", "reason", previous.drain(ctx))
+	})
 	return true
 }
 

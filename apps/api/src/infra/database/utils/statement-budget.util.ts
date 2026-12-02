@@ -29,11 +29,14 @@ export function scopedStatementBudgetMilliseconds(): number | undefined {
 	return statementBudgets.getStore();
 }
 
-export function scheduledJobStatementBudgetMilliseconds(
-	cronExpression: string
-): number {
+export function scheduledJobPeriodMilliseconds(cronExpression: string): number {
 	const [first, second] = new CronTime(cronExpression).sendAt(CONSECUTIVE_RUNS);
-	const periodMilliseconds = second.toMillis() - first.toMillis();
+	return second.toMillis() - first.toMillis();
+}
+
+export function scheduledJobStatementBudgetMilliseconds(
+	periodMilliseconds: number
+): number {
 	return Math.min(
 		periodMilliseconds * SCHEDULED_JOB_STATEMENT_BUDGET_PERIODS,
 		POSTGRES_MAXIMUM_STATEMENT_TIMEOUT_MILLISECONDS

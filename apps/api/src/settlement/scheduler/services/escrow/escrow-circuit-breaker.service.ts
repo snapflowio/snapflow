@@ -93,7 +93,8 @@ export class EscrowCircuitBreakerService {
 		});
 		if (
 			current.globalHourly === MIN_CLAIM_LIMIT &&
-			current.hostHourly === MIN_CLAIM_LIMIT
+			current.hostHourly === MIN_CLAIM_LIMIT &&
+			current.customerHourly === MIN_CLAIM_LIMIT
 		) {
 			return 'Claim limits are already at the minimum.';
 		}
@@ -103,6 +104,7 @@ export class EscrowCircuitBreakerService {
 		const minimum: ClaimLimits = {
 			globalHourly: MIN_CLAIM_LIMIT,
 			hostHourly: MIN_CLAIM_LIMIT,
+			customerHourly: MIN_CLAIM_LIMIT,
 		};
 		const hash = await this.transactions.send(
 			SettlementTransactionKind.LOWER_CLAIM_LIMITS,

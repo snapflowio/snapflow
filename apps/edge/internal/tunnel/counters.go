@@ -101,7 +101,7 @@ func (registry *Registry) TunnelCounters() TunnelCounters {
 		BindingFenceRejections: registry.bindingFenceRejections.Load(),
 	}
 	for _, pool := range registry.sessions {
-		for _, session := range pool.candidates() {
+		for _, session := range pool.members() {
 			if session != nil {
 				result.add(session)
 			}

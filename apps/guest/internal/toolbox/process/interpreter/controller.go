@@ -95,6 +95,9 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	if rejection != nil {
 		return writeWSError(ws, rejection.message, rejection.code)
 	}
+	inbound := wsstream.ReadInbound(ws, func(messageType int, payload []byte) {
+		c.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
+	})
 	timeout, rejection := executeTimeout(request)
 	if rejection != nil {
 		return writeWSError(ws, rejection.message, rejection.code)
@@ -107,7 +110,7 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	if request.Envs != nil {
 		envs = *request.Envs
 	}
-	go target.enqueue(execJob{code: request.Code, envs: envs, timeout: timeout, ws: ws})
+	go target.enqueue(execJob{code: request.Code, envs: envs, timeout: timeout, ws: ws, inbound: inbound})
 	return nil
 }
 

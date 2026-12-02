@@ -51,6 +51,8 @@ async function startAnalytics(config: AnalyticsConfig): Promise<PostHog> {
 		disable_surveys: true,
 		disable_external_dependency_loading: true,
 		cross_subdomain_cookie: false,
+		opt_out_capturing_by_default: true,
+		opt_out_persistence_by_default: true,
 	});
 	return posthog;
 }
@@ -77,12 +79,12 @@ async function applyAnalytics(
 ): Promise<void> {
 	if (consent?.analytics) {
 		client ??= await startAnalytics(config);
-		client.opt_in_capturing();
+		client.opt_in_capturing({ captureEventName: false });
 		return;
 	}
 	if (client) {
-		client.opt_out_capturing();
 		client.reset();
+		client.opt_out_capturing();
 	}
 	await clearAnalyticsStorage();
 }

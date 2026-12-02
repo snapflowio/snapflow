@@ -12,6 +12,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
+import { MachineState } from '../../../machine/enums/machine-state.enum';
+import { MachineService } from '../../../machine/services/machine.service';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { OrganizationLimitsService } from '../../../organization/services/organization-limits.service';
 import { OrganizationStorageCapService } from '../../../organization/services/organization-storage-cap.service';
@@ -21,6 +23,7 @@ import {
 	SandboxPlacementControlService,
 } from '../../../placement/services/sandbox-placement-control.service';
 import { SandboxPlacementResolverService } from '../../../placement/services/sandbox-placement-resolver.service';
+import { BackupState } from '../../../volume/enums/backup-state.enum';
 import { SandboxEvents } from '../../constants/sandbox-events.constants';
 import { START_ORIGIN_DESIRED_STATES } from '../../constants/sandbox-state-machine.constants';
 import type {
@@ -30,6 +33,7 @@ import type {
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
+import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxArchivedEvent } from '../../events/sandbox-archived.event';
 import { SandboxDestroyedEvent } from '../../events/sandbox-destroyed.event';
@@ -76,7 +80,8 @@ export class SandboxLifecycleService {
 		private readonly storageCap: OrganizationStorageCapService,
 		private readonly startWaits: SandboxStartWaitService,
 		private readonly admission: SandboxAdmissionService,
-		private readonly committedEvents: CommittedEventPublisher
+		private readonly committedEvents: CommittedEventPublisher,
+		private readonly machines: MachineService
 	) {}
 
 	async archive(
@@ -116,6 +121,7 @@ export class SandboxLifecycleService {
 			);
 		}
 
+		await this.assertArchiveBackupReachable(sandbox);
 		await this.storageCap.assertAvailable(sandbox.organizationId);
 
 		const updatedSandbox = await this.sandboxRepository.updateWhere(
@@ -385,6 +391,20 @@ export class SandboxLifecycleService {
 			new SandboxStoppedEvent(stopped, force)
 		);
 		return stopped;
+	}
+
+	private async assertArchiveBackupReachable(sandbox: Sandbox): Promise<void> {
+		if (sandbox.backupState === BackupState.COMPLETED) return;
+		const machine = sandbox.machineId
+			? await this.machines.findOne(sandbox.machineId)
+			: null;
+		if (machine?.state === MachineState.READY) return;
+		throw new BadRequestException(
+			apiError(
+				SandboxPlacementErrorCode.MACHINE_UNAVAILABLE,
+				'The machine of the sandbox is unavailable, so it cannot back up the sandbox for archiving. Try again when the machine is back online.'
+			)
+		);
 	}
 
 	private async withdrawStart(sandbox: Sandbox): Promise<Sandbox | null> {

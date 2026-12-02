@@ -76,6 +76,7 @@ func (writer *countingResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, err
 	if err != nil {
 		return nil, nil, errors.Join(err, connection.Close())
 	}
+	idle := idleDeadlineConn{Conn: metered}
 	reader := bufio.NewReader(&countingReadCloser{ReadCloser: io.NopCloser(buffered.Reader), counter: counter})
-	return metered, bufio.NewReadWriter(reader, bufio.NewWriter(metered)), nil
+	return idle, bufio.NewReadWriter(reader, bufio.NewWriter(idle)), nil
 }

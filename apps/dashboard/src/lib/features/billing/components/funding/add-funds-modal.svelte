@@ -201,7 +201,7 @@ function submit(event: SubmitEvent): void {
 				progress={deposit.progress}
 				signerLabel={source.payerLabel ?? 'your wallet'}
 				{networkName}
-				transactionHash={deposit.receipt?.transactionHash ?? null}
+				transactionHash={deposit.submission?.transactionHash ?? null}
 			/>
 			{#if deposit.automaticPaymentsFailed}
 				<ChipModalError message={AUTOMATIC_PAYMENTS_FAILED} />

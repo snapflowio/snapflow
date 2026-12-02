@@ -217,14 +217,26 @@ export function fileDetailsQueryOptions(
 	});
 }
 
+const RANGE_HEADER = 'Range';
+const BYTE_RANGE_UNIT = 'bytes';
+
+interface SandboxFileDownloadOptions {
+	signal?: AbortSignal;
+	maximumBytes?: number;
+}
+
 export async function downloadSandboxFile(
 	client: SandboxToolboxClient,
 	path: string,
-	signal?: AbortSignal
+	{ signal, maximumBytes }: SandboxFileDownloadOptions = {}
 ): Promise<Blob> {
 	const response = await downloadFile({
 		client: client.client,
 		query: { path },
+		headers:
+			maximumBytes === undefined
+				? undefined
+				: { [RANGE_HEADER]: `${BYTE_RANGE_UNIT}=0-${maximumBytes - 1}` },
 		parseAs: 'blob',
 		signal,
 	});
@@ -239,7 +251,10 @@ async function fetchFilePreview(
 	path: string,
 	signal: AbortSignal
 ): Promise<FilePreview> {
-	const blob = await downloadSandboxFile(client, path, signal);
+	const blob = await downloadSandboxFile(client, path, {
+		signal,
+		maximumBytes: FILE_PREVIEW_MAXIMUM_BYTES,
+	});
 	const bytes = new Uint8Array(await blob.arrayBuffer());
 	const imageMimeType = getImageMimeType(path);
 	if (imageMimeType) {

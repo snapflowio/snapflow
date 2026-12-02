@@ -14,4 +14,8 @@
 
 package control
 
+import "errors"
+
 const RootFilesystemQuiescePath = "/run/snapflow/.root-upper"
+
+var errThawedElsewhere = errors.New("filesystem was thawed outside the guest agent")

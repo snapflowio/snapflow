@@ -13,7 +13,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
@@ -52,7 +51,6 @@ export class SnapshotPropagationManager {
 		return this.entityManager;
 	}
 
-	@LogExecution('propagate-machine-snapshots')
 	@CreateRequestContext()
 	async propagateSnapshots(): Promise<void> {
 		await this.eachActiveSnapshot(
@@ -64,7 +62,6 @@ export class SnapshotPropagationManager {
 		);
 	}
 
-	@LogExecution('scale-down-machine-snapshots')
 	@CreateRequestContext()
 	async scaleDownSnapshots(): Promise<void> {
 		await this.eachActiveSnapshot(

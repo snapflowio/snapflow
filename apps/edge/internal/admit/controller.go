@@ -139,6 +139,16 @@ func (controller *Controller) AdmitHTTP(
 	return controller.admit(controller.httpRate, limiter, source, scope)
 }
 
+func (controller *Controller) AllowHTTP(source netip.Addr) Result {
+	if controller.rejectWhileDraining() {
+		return ResultDraining
+	}
+	if !controller.allowRate(controller.httpRate, sourceip.Key(source)) {
+		return ResultRateLimited
+	}
+	return ResultAllowed
+}
+
 func (controller *Controller) AdmitHTTPConnection(
 	source netip.Addr,
 ) (*Permit, Result) {
@@ -156,8 +166,7 @@ func (controller *Controller) AllowUDP(source netip.Addr, newFlow bool) Result {
 	if newFlow && controller.rejectWhileDraining() {
 		return ResultDraining
 	}
-	if !controller.udpRate.allow(sourceip.Key(source), time.Now()) {
-		controller.rateRejected.Add(1)
+	if !controller.allowRate(controller.udpRate, sourceip.Key(source)) {
 		return ResultRateLimited
 	}
 	return ResultAllowed
@@ -180,8 +189,7 @@ func (controller *Controller) admit(
 		return nil, ResultDraining
 	}
 	source = sourceip.Key(source)
-	if rate != nil && !rate.allow(source, time.Now()) {
-		controller.rateRejected.Add(1)
+	if rate != nil && !controller.allowRate(rate, source) {
 		return nil, ResultRateLimited
 	}
 	permit, admitted := limiter.acquire(source, scope)
@@ -190,6 +198,14 @@ func (controller *Controller) admit(
 		return nil, ResultCapacity
 	}
 	return permit, ResultAllowed
+}
+
+func (controller *Controller) allowRate(rate *protocolRate, source netip.Addr) bool {
+	if rate.allow(source, time.Now()) {
+		return true
+	}
+	controller.rateRejected.Add(1)
+	return false
 }
 
 func (controller *Controller) rejectWhileDraining() bool {

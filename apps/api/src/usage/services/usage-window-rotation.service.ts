@@ -16,7 +16,6 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { BILLING_POLICY } from '../../billing/constants/billing-policy.constants';
 import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { millisecondsBetween } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { PlacementPrice } from '../../marketplace/entities/placement-price.entity';
@@ -41,7 +40,6 @@ export class UsageWindowRotationService {
 		private readonly periods: UsagePeriodService
 	) {}
 
-	@LogExecution(USAGE_JOB.WINDOW_ROTATION)
 	async closeAndReopenUsagePeriods(): Promise<void> {
 		await RequestContext.create(this.entityManager, () =>
 			this.locks.tryWithJobLock(USAGE_JOB.WINDOW_ROTATION, () =>

@@ -7,22 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { isSafeOperation, relayedSafeTransaction } from '@snapflow/contracts';
+import { errorMessage } from '../../../../common/utils/error/error.util';
+import { databaseNow } from '../../../../infra/database/utils/database-time.util';
 import { WALLET_RELAYER } from '../../../constants/user-wallet.constants';
 import { UserWallet } from '../../../entities/user-wallet.entity';
 import { WalletTransaction } from '../../../entities/wallet-transaction.entity';
 import { SettlementTransactionKind } from '../../../enums/settlement-transaction-kind.enum';
 import { WalletTransactionStatus } from '../../../enums/wallet-transaction-status.enum';
-import { SafeWalletChainService } from '../../../services/wallets/safe-wallet-chain.service';
+import { nextQueuedWalletTransactions } from '../../../queries/queued-wallet-transactions.query';
+import {
+	SafeWalletChainService,
+	type SafeWalletState,
+} from '../../../services/wallets/safe-wallet-chain.service';
 import { WalletFeeService } from '../../../services/wallets/wallet-fee.service';
 import { WalletTransactionService } from '../../../services/wallets/wallet-transaction.service';
 import { WalletTransactionOutcomeService } from '../../../services/wallets/wallet-transaction-outcome.service';
+import { isChainUnreachable } from '../../../utils/chain-error.util';
 import {
 	failQueued,
-	relayOnePerKey,
+	relayEach,
 } from '../../../utils/operator/operator-queue.util';
 import { transactionSigner } from '../../../utils/wallets/wallet-relay-call.util';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
@@ -41,29 +48,39 @@ export class WalletRelayerService {
 	) {}
 
 	async relayQueued(): Promise<void> {
-		const manager = this.entityManager.fork();
-		const inFlight = await manager.find(
-			WalletTransaction,
-			{ status: WalletTransactionStatus.SENT },
-			{ fields: ['userWalletId'] }
+		const queued = await nextQueuedWalletTransactions(
+			this.entityManager.fork(),
+			WALLET_RELAYER.BATCH_SIZE
 		);
-		const queued = await manager.find(
-			WalletTransaction,
-			{ status: WalletTransactionStatus.QUEUED },
-			{
-				orderBy: { safeNonce: QueryOrder.ASC, createdAt: QueryOrder.ASC },
-				limit: WALLET_RELAYER.BATCH_SIZE,
-			}
-		);
-		await relayOnePerKey(
-			queued,
-			inFlight.map(({ userWalletId }) => userWalletId),
-			({ userWalletId }) => userWalletId,
-			this.logger,
-			{
-				relay: ({ id }) => this.relay(id),
-				fail: (transaction, reason) => this.fail(transaction, reason),
-			}
+		await relayEach(queued, this.logger, {
+			relay: ({ id }) => this.relay(id),
+			fail: (transaction, reason) => this.fail(transaction, reason),
+			retried: (transaction) => this.retried(transaction),
+		});
+	}
+
+	private async retried(
+		transaction: Pick<WalletTransaction, 'id'>
+	): Promise<void> {
+		const attempts = await this.entityManager
+			.fork()
+			.transactional(async (manager) => {
+				const current = await manager.findOne(
+					WalletTransaction,
+					{ id: transaction.id, status: WalletTransactionStatus.QUEUED },
+					{ lockMode: LockMode.PESSIMISTIC_WRITE }
+				);
+				if (!current) return null;
+				current.relayAttempts += 1;
+				current.relayAttemptedAt = await databaseNow(manager);
+				return current.relayAttempts;
+			});
+		if (attempts === null || attempts < WALLET_RELAYER.MAXIMUM_ATTEMPTS) {
+			return;
+		}
+		await this.fail(
+			transaction,
+			`it could not be relayed in ${attempts} attempts`
 		);
 	}
 
@@ -128,14 +145,37 @@ export class WalletRelayerService {
 		);
 	}
 
-	private fail(
+	private async fail(
 		transaction: Pick<WalletTransaction, 'id'>,
 		reason: string
 	): Promise<void> {
-		return failQueued(this.entityManager, this.logger, this.outcomes, {
-			id: transaction.id,
-			description: `Wallet transaction ${transaction.id}`,
-			reason,
-		});
+		const walletState = await this.readableWalletState(transaction.id);
+		await failQueued(
+			this.entityManager,
+			this.logger,
+			{
+				fail: (manager, id, failure) =>
+					this.outcomes.fail(manager, id, failure, walletState),
+			},
+			{
+				id: transaction.id,
+				description: `Wallet transaction ${transaction.id}`,
+				reason,
+			}
+		);
+	}
+
+	private async readableWalletState(
+		walletTransactionId: string
+	): Promise<SafeWalletState | null> {
+		try {
+			return await this.outcomes.walletState(walletTransactionId);
+		} catch (error) {
+			if (isChainUnreachable(error)) throw error;
+			this.logger.warn(
+				`Wallet transaction ${walletTransactionId} fails without a wallet state refresh; the Safe state is unreadable: ${errorMessage(error)}`
+			);
+			return null;
+		}
 	}
 }

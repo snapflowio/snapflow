@@ -33,17 +33,31 @@ export function openNotificationSocket(
 ): () => void {
 	let closed = false;
 	let dispose: (() => void) | null = null;
-	void createNotificationSocket(organizationId).then((notificationSocket) => {
-		if (!closed) {
-			dispose = connectNotificationSocket(
-				notificationSocket,
-				queryClient,
-				handlers
-			);
+	let retryTimer: ReturnType<typeof setTimeout> | null = null;
+	const load = async (attempt: number): Promise<void> => {
+		retryTimer = null;
+		try {
+			const notificationSocket = await createNotificationSocket(organizationId);
+			if (!closed) {
+				dispose = connectNotificationSocket(
+					notificationSocket,
+					queryClient,
+					handlers
+				);
+			}
+		} catch {
+			if (!closed) {
+				retryTimer = setTimeout(
+					() => void load(attempt + 1),
+					reconnectDelay(attempt)
+				);
+			}
 		}
-	});
+	};
+	void load(0);
 	return () => {
 		closed = true;
+		if (retryTimer !== null) clearTimeout(retryTimer);
 		dispose?.();
 	};
 }

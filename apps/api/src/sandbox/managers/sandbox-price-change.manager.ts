@@ -18,7 +18,6 @@ import {
 	recordedPriceTerms,
 	repricedHourlyGross,
 } from '../../billing/utils/placement-pricing.util';
-import { LogExecution } from '../../common/decorators/log-execution.decorator';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { addDays, addMilliseconds } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
@@ -87,7 +86,6 @@ export class SandboxPriceChangeManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(SANDBOX_PRICE_JOB.PRICE_CHANGE)
 	@CreateRequestContext()
 	async applyPriceChanges(): Promise<void> {
 		await this.redisLockProvider.runExclusive(

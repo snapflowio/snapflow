@@ -17,7 +17,10 @@ import (
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-const resolveAccessOperation = "resolve SSH access grant"
+const (
+	resolveAccessOperation = "resolve SSH access grant"
+	sshAccessInvalidCode   = "ssh_access_invalid"
+)
 
 type accessGrant struct {
 	sandboxID string

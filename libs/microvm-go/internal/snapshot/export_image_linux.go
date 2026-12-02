@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -142,7 +143,7 @@ func backupImage(compressed compressedFileLayer, metadata state.InstanceMetadata
 		Entrypoint: append([]string(nil), entrypoint...),
 		Cmd:        append([]string(nil), record.Cmd...),
 		Env:        envMapToSlice(mergeMaps(record.Env, metadata.Env)),
-		Labels:     cloneMap(record.Labels),
+		Labels:     maps.Clone(record.Labels),
 		WorkingDir: record.WorkingDir,
 	}
 	img, err = mutate.ConfigFile(img, config)
@@ -170,23 +171,10 @@ func envMapToSlice(values map[string]string) []string {
 }
 
 func mergeMaps(base, overrides map[string]string) map[string]string {
-	merged := cloneMap(base)
-	if merged == nil && len(overrides) > 0 {
+	merged := maps.Clone(base)
+	if merged == nil {
 		merged = make(map[string]string, len(overrides))
 	}
-	for key, value := range overrides {
-		merged[key] = value
-	}
+	maps.Copy(merged, overrides)
 	return merged
-}
-
-func cloneMap(values map[string]string) map[string]string {
-	if len(values) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(values))
-	for key, value := range values {
-		out[key] = value
-	}
-	return out
 }

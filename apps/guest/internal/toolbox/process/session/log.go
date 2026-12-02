@@ -62,9 +62,9 @@ func (s *SessionController) respondWithLogs(c *echo.Context, sessionID, commandI
 		return err
 	}
 	common.MarkTruncated(c.Response().Header(), truncated)
-	stdout, stderr := session.Split(output)
+	combined, stdout, stderr := session.Demux(output)
 	return c.JSON(http.StatusOK, SessionCommandLogsResponse{
-		Output: string(output),
+		Output: string(combined),
 		Stdout: string(stdout),
 		Stderr: string(stderr),
 	})

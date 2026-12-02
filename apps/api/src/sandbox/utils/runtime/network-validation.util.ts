@@ -17,6 +17,7 @@ import {
 	overlappingNetwork,
 	parseCidr,
 } from '../../../common/utils/ip-address.util';
+import { NETWORK_ALLOW_LIST_EXAMPLE_ENTRY } from '../../constants/network.constants';
 
 const MAX_NETWORKS = 10;
 const MAX_DOMAINS = 64;
@@ -31,7 +32,7 @@ function parseIpv4Network(network: string): IpNetwork {
 		parsed = parseCidr(network);
 	} catch (error) {
 		throw new Error(
-			`Invalid network "${network}". Use an IPv4 CIDR range such as 203.0.113.0/24`,
+			`Invalid network "${network}". Use an IPv4 CIDR range such as ${NETWORK_ALLOW_LIST_EXAMPLE_ENTRY}`,
 			{ cause: error }
 		);
 	}

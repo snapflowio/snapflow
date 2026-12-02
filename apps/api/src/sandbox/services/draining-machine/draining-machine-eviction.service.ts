@@ -12,6 +12,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SandboxLifecycle } from '@snapflow/machine-proto';
 import { BillingRestrictedException } from '../../../billing/exceptions/billing-restricted.exception';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
+import { CommittedEventPublisher } from '../../../infra/database/services/committed-event-publisher.service';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import { PlacementKind } from '../../../marketplace/enums/placement-kind.enum';
@@ -29,7 +30,7 @@ import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { getStateChangeLockKey } from '../../utils/lock-key.util';
-import { deletesImmediatelyOnStop } from '../../utils/runtime/ephemeral.util';
+import { stopOrDeletePolicy } from '../../utils/state/sandbox-stop-policy.util';
 import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.service';
 
 @Injectable()
@@ -41,7 +42,8 @@ export class DrainingMachineEvictionService {
 		private readonly sandboxRepository: SandboxRepository,
 		private readonly machineReservations: MachineReservationService,
 		private readonly redisLockProvider: RedisLockProvider,
-		private readonly runtimeSpecs: SandboxRuntimeSpecService
+		private readonly runtimeSpecs: SandboxRuntimeSpecService,
+		private readonly committedEvents: CommittedEventPublisher
 	) {}
 
 	async migrateStoppedSandboxes(machine: Machine): Promise<void> {
@@ -158,13 +160,12 @@ export class DrainingMachineEvictionService {
 	}
 
 	private async requestStop(sandbox: Sandbox): Promise<void> {
-		const updateData: Partial<Sandbox> = deletesImmediatelyOnStop(sandbox)
-			? Sandbox.getSoftDeleteUpdate(sandbox)
-			: { pending: true, desiredState: SandboxDesiredState.STOPPED };
-		await this.sandboxRepository.updateWhere(sandbox.id, {
-			updateData,
+		const policy = stopOrDeletePolicy(sandbox);
+		const updated = await this.sandboxRepository.updateWhere(sandbox.id, {
+			updateData: policy.updateData,
 			whereCondition: { pending: false, state: SandboxState.STARTED },
 		});
+		policy.publish?.(this.committedEvents, updated);
 	}
 
 	async archiveStoppedSandboxes(machineId: string): Promise<void> {

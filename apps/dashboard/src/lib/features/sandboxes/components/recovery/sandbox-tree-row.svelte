@@ -56,6 +56,7 @@ let {
 		disabled={!canExpand || loading}
 		onclick={onToggle}
 		aria-label={`${expanded ? 'Collapse' : 'Expand'} forks of ${sandbox.name}`}
+		aria-expanded={canExpand ? expanded : undefined}
 	>
 		{#if loading}
 			<Loader class="size-3 animate-spin" />

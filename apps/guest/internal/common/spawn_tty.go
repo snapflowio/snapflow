@@ -51,6 +51,7 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 	if err != nil {
 		return -1, err
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	go resizeTTY(ctx, terminal, opts.SizeCh)
 	go func() {
 		if bytesCopied, copyErr := io.Copy(terminal, opts.StdIn); copyErr != nil {

@@ -19,6 +19,7 @@ import {
 	TIMEOUT_ERROR_NAME,
 	toSnapflowError,
 } from '#lib/api/client/api-client.ts';
+import { HttpStatus } from '#lib/api/errors/error-catalog.ts';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
 const TOOLBOX_QUERY_MAXIMUM_RETRIES = 3;
@@ -69,7 +70,10 @@ const fetchUntilStalled: Fetcher = async (input, init) => {
 	return abortWhenStalled(response, stall);
 };
 
-export function createToolboxClient(origin: string): Client {
+export function createToolboxClient(
+	origin: string,
+	onAccessRejected: () => void
+): Client {
 	const client = createClient(
 		createConfig({
 			baseUrl: origin,
@@ -78,9 +82,10 @@ export function createToolboxClient(origin: string): Client {
 			throwOnError: true,
 		})
 	);
-	client.interceptors.error.use((error, response) =>
-		toSnapflowError(error, response, isRetryableStatus)
-	);
+	client.interceptors.error.use((error, response) => {
+		if (response?.status === HttpStatus.UNAUTHORIZED) onAccessRejected();
+		return toSnapflowError(error, response, isRetryableStatus);
+	});
 	return client;
 }
 

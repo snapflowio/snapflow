@@ -21,6 +21,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/computer-use/plugin"
 	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 type Plugin struct {
@@ -42,10 +43,11 @@ func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error
 		return nil, fmt.Errorf("start the computer-use plugin: %w", failure)
 	}
 	pluginContext, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	pluginCommand := exec.CommandContext(pluginContext, path)
 	client := goplugin.NewClient(&goplugin.ClientConfig{
 		HandshakeConfig: plugin.Handshake(),
 		Plugins:         map[string]goplugin.Plugin{guestspec.ComputerUsePluginName: &plugin.Plugin{}},
-		Cmd:             exec.CommandContext(pluginContext, path),
+		Cmd:             pluginCommand,
 		Logger:          hclog.NewNullLogger(),
 	})
 	loaded := &Plugin{client: client, cancel: cancel}
@@ -54,6 +56,7 @@ func Load(ctx context.Context, logger *slog.Logger, path string) (*Plugin, error
 		loaded.Close()
 		return nil, err
 	}
+	sandbox.ReleaseOOMProtection(pluginCommand.Process.Pid)
 	if err := impl.Initialize(); err != nil {
 		loaded.Close()
 		return nil, fmt.Errorf("initialize the computer-use plugin: %w", err)

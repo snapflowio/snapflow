@@ -35,6 +35,10 @@
   value: {{ .role }}
 - name: METRICS_PORT
   value: {{ $root.Values.metrics.port | quote }}
+- name: METRICS_HOST
+  valueFrom:
+    fieldRef:
+      fieldPath: status.podIP
 - name: PORT
   value: "3001"
 - name: HTTP_KEEP_ALIVE_TIMEOUT_MS

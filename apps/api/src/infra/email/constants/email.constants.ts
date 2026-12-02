@@ -98,6 +98,8 @@ export const RETRYABLE_RESEND_ERRORS: ReadonlySet<string> = new Set([
 	'internal_server_error',
 ]);
 
+export const ALREADY_SENT_RESEND_ERROR = 'invalid_idempotent_request';
+
 export const FIRST_SERVER_ERROR_STATUS = 500;
 
 export const ONE_TIME_CODE_PURPOSE = {

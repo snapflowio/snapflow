@@ -11,7 +11,6 @@ import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PublicClient } from 'viem';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
 import { fullJitterBackoffMilliseconds } from '../../../../common/utils/concurrency/full-jitter-backoff.util';
 import { errorMessage } from '../../../../common/utils/error/error.util';
 import { minBigInt } from '../../../../common/utils/fixed-point.util';
@@ -30,12 +29,11 @@ import { SettlementChainCursor } from '../../../entities/settlement-chain-cursor
 import { SettlementAlertService } from '../../../services/alerts/settlement-alert.service';
 import { EscrowIngestionService } from '../../../services/escrow/escrow-ingestion.service';
 import { EscrowLogReaderService } from '../../../services/escrow/escrow-log-reader.service';
-import type { EscrowIdentity, EscrowLog } from '../../../types/escrow.types';
+import type { EscrowIdentity } from '../../../types/escrow.types';
 import {
 	type BlockRange,
 	nextBlockRange,
 } from '../../../utils/escrow/block-range.util';
-import { chainTimestamp } from '../../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 
 @Injectable()
@@ -59,7 +57,6 @@ export class EscrowIndexerService {
 		return this.entityManager;
 	}
 
-	@LogExecution(ESCROW_INDEXER.JOB)
 	@CreateRequestContext()
 	async indexConfirmedEvents(): Promise<void> {
 		if (Date.now() < this.retryAtMilliseconds) return;
@@ -156,7 +153,7 @@ export class EscrowIndexerService {
 				strict: true,
 			})
 		);
-		const timestamps = await this.blockTimestamps(logs);
+		const timestamps = await this.logs.blockTimestamps(logs);
 		await this.entityManager
 			.fork()
 			.transactional((manager) =>
@@ -178,24 +175,5 @@ export class EscrowIndexerService {
 			.fork()
 			.findOne(SettlementChainCursor, escrow);
 		return cursor ? BigInt(cursor.lastIndexedBlock) : null;
-	}
-
-	private async blockTimestamps(
-		logs: readonly EscrowLog[]
-	): Promise<Map<bigint, Date>> {
-		const timestamps = new Map<bigint, Date>();
-		for (const log of logs) {
-			if (timestamps.has(log.blockNumber)) continue;
-			const block = await this.client.getBlock({
-				blockNumber: log.blockNumber,
-			});
-			if (block.hash !== log.blockHash) {
-				throw new Error(
-					`Block ${log.blockNumber} changed while its escrow events were read`
-				);
-			}
-			timestamps.set(log.blockNumber, chainTimestamp(block.timestamp));
-		}
-		return timestamps;
 	}
 }

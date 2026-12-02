@@ -34,11 +34,6 @@ func initializeInstanceIdentity(metadata *state.InstanceMetadata) error {
 		return fmt.Errorf("generate control credential: %w", err)
 	}
 	metadata.GenerationID = uuid.NewString()
-	metadata.GuestProtocolVersion = 0
-	metadata.GuestBuildDigest = ""
-	metadata.GuestBootID = ""
-	metadata.GuestKeyID = ""
-	metadata.GuestObservedAt = nil
 	metadata.GuestServiceTokens = make(map[string]string)
 	for _, service := range metadata.GuestServices {
 		if !service.Credential {

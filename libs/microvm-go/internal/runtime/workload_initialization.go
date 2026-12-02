@@ -29,6 +29,7 @@ import (
 )
 
 type workloadControl interface {
+	guestLiveness
 	WorkloadReady(ctx context.Context) error
 }
 
@@ -85,7 +86,7 @@ func (b *Backend) completeRestoredGuest(
 	client workloadControl,
 ) (restoredGuestTimings, error) {
 	timings := restoredGuestTimings{}
-	if err := b.waitForGuestServicesReady(ctx, *metadata, process); err != nil {
+	if err := b.waitForGuestServicesReady(ctx, *metadata, process, client); err != nil {
 		return timings, err
 	}
 	timings.servicesReadyAt = time.Now()

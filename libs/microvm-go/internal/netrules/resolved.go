@@ -42,10 +42,15 @@ func resolvedAllowedSet(table *nftables.Table) *nftables.Set {
 	}
 }
 
-func addResolvedAllowedSet(batch *rulesetBatch, table *nftables.Table, reset bool) {
+func addResolvedAllowedSet(batch *rulesetBatch, table *nftables.Table, policy Policy) {
 	set := batch.addSet(resolvedAllowedSet(table), nil)
-	if reset {
+	if policy.ResetResolved {
 		batch.replaceSetElements(set, nil)
+		return
+	}
+	if withdrawn := addressElements(policy.WithdrawnResolved); len(withdrawn) > 0 {
+		batch.addSetElements(set, withdrawn)
+		batch.deleteSetElements(set, withdrawn)
 	}
 }
 

@@ -15,7 +15,6 @@ import { OrganizationEvents } from '../../organization/constants/organization-ev
 import { OrganizationMembershipChangedEvent } from '../../organization/events/organization-membership-changed.event';
 import { OrganizationRolesChangedEvent } from '../../organization/events/organization-roles-changed.event';
 import { OrganizationService } from '../../organization/services/organization.service';
-import { permissionPairs } from '../../organization/utils/organization-permissions.util';
 import { API_KEY_CONFIG_ID } from '../constants/api-key.constants';
 import { AuthEvents } from '../constants/auth-events.constants';
 import { MACHINE_ENROLLMENT_KEY_CREATOR_PERMISSIONS } from '../constants/machine-enrollment-key.constants';
@@ -103,13 +102,15 @@ export class OrganizationApiKeyRevocationService {
 		}
 		const unauthorized: ApiKeyGrant[] = [];
 		for (const key of keys) {
-			const requested = permissionPairs(requiredPermissions(key));
-			const granted = await this.access.grantedPermissions(
-				organizationId,
-				membership.role,
-				requested
-			);
-			if (granted.length < requested.length) unauthorized.push(key);
+			if (
+				!(await this.access.roleGrantsAll(
+					organizationId,
+					membership.role,
+					requiredPermissions(key)
+				))
+			) {
+				unauthorized.push(key);
+			}
 		}
 		await this.disable(unauthorized);
 	}

@@ -57,7 +57,7 @@ import { UserWallet } from './user-wallet.entity';
 	expression: `"recoveryOwnerKind" is null or "recoveryOwnerKind" in (${sqlValueList(RecoveryOwnerKind)})`,
 })
 export class WalletTransaction {
-	[OptionalProps]?: 'id' | 'createdAt' | 'updatedAt';
+	[OptionalProps]?: 'id' | 'relayAttempts' | 'createdAt' | 'updatedAt';
 
 	@PrimaryKey(uuidPrimaryKey)
 	id: string;
@@ -123,6 +123,12 @@ export class WalletTransaction {
 
 	@Property({ ...textColumn('error'), nullable: true })
 	error: string | null;
+
+	@Property({ ...integerColumn('relayAttempts'), default: 0 })
+	relayAttempts: number;
+
+	@Property({ ...timestampColumn('relayAttemptedAt'), nullable: true })
+	relayAttemptedAt: Date | null = null;
 
 	@Property({ ...timestampColumn('settledAt'), nullable: true })
 	settledAt: Date | null;

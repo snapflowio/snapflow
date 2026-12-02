@@ -202,7 +202,7 @@ func planIOMMUGroup(device GPUDevice) (GPUDevice, error) {
 	}
 	addresses := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir() && entry.Type()&os.ModeSymlink == 0 {
+		if !entry.IsDir() && entry.Type()&os.ModeSymlink == 0 || host.IsPCIBridge(entry.Name()) {
 			continue
 		}
 		addresses = append(addresses, entry.Name())

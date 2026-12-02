@@ -17,45 +17,23 @@
 package microvm
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/host"
+	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/layout"
 )
 
 func leasedGPUs(paths layout.Paths) ([]host.HostGPUDevice, error) {
-	directory := paths.SystemGPULeasesDir()
-	entries, err := os.ReadDir(directory)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
+	journals, unreadable, err := microvmruntime.ReadGPULeaseJournals(paths)
 	if err != nil {
-		return nil, fmt.Errorf("list GPU lease journals: %w", err)
+		return nil, err
 	}
-	extension := filepath.Ext(paths.SystemGPULease(""))
+	for _, failure := range unreadable {
+		slog.Warn("a GPU lease journal is unreadable; its GPU stays out of the inventory", "error", failure)
+	}
 	var leased []host.HostGPUDevice
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != extension {
-			continue
-		}
-		path := filepath.Join(directory, entry.Name())
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("read GPU lease journal %s: %w", path, err)
-		}
-		var journal struct {
-			Assignments []devices.GPUDevice `json:"assignments"`
-		}
-		if err := json.Unmarshal(data, &journal); err != nil {
-			slog.Warn("a GPU lease journal is unreadable; its GPU stays out of the inventory", "path", path, "error", err)
-			continue
-		}
+	for _, journal := range journals {
 		for _, assignment := range journal.Assignments {
 			leased = append(leased, host.HostGPUDevice{PCIAddress: assignment.PCIAddress, Model: assignment.Model})
 		}

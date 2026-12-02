@@ -11,24 +11,12 @@
 import * as z from 'zod';
 import { ROOT_PATH } from '#lib/api/sandboxes/files.ts';
 
-const OBJECT_URL_REVOKE_DELAY_MILLISECONDS = 0;
 const FILE_NAME_SEPARATOR = ', ';
+const NESTED_MOVE_MESSAGE = 'A folder cannot be moved inside itself.';
 
 const filesystemSearchSchema = z.object({
 	path: z.string().startsWith(ROOT_PATH).optional().catch(undefined),
 });
-
-function downloadBlob(blob: Blob, filename: string): void {
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = filename;
-	link.click();
-	window.setTimeout(
-		() => URL.revokeObjectURL(url),
-		OBJECT_URL_REVOKE_DELAY_MILLISECONDS
-	);
-}
 </script>
 
 <script lang="ts">
@@ -39,6 +27,7 @@ import {
 } from '@tanstack/svelte-query';
 import { onMount } from 'svelte';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
+import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
 	createFolderMutationOptions,
 	deleteNodeMutationOptions,
@@ -46,7 +35,6 @@ import {
 	type FilesystemNode,
 	fileDetailsQueryOptions,
 	filesystemQueryKeys,
-	getFilesystemName,
 	getFilesystemParentPath,
 	isSameOrDescendantPath,
 	joinFilesystemPath,
@@ -62,6 +50,7 @@ import SandboxPaneError from '#lib/features/sandboxes/components/sandbox-pane-er
 import { FileUploads } from '#lib/features/sandboxes/state/files/file-uploads.svelte.ts';
 import { FilesystemExplorer } from '#lib/features/sandboxes/state/files/filesystem-explorer.svelte.ts';
 import { SearchParams } from '#lib/routing/search-params.svelte.ts';
+import { downloadFile } from '#lib/utils/download-file.ts';
 import { pluralize } from '#lib/utils/text.ts';
 import FilePreviewPane from './file-preview-pane.svelte';
 import FilesystemPromptModal from './filesystem-prompt-modal.svelte';
@@ -175,14 +164,13 @@ const deleteNode = async () => {
 };
 const moveNode = async (source: string, destination: string) => {
 	if (isSameOrDescendantPath(destination, source)) {
-		toast.error('A folder cannot be moved inside itself.');
-		return;
+		toast.error(NESTED_MOVE_MESSAGE);
+		throw new SnapflowError(NESTED_MOVE_MESSAGE);
 	}
 	await moveMutation.mutateAsync({ destination, source });
 	if (selectedPath && isSameOrDescendantPath(selectedPath, source)) {
 		select(`${destination}${selectedPath.slice(source.length)}`);
 	}
-	toast.success(`Moved ${getFilesystemName(source)}`);
 };
 const explorer = new FilesystemExplorer(() => ({
 	client,
@@ -196,7 +184,7 @@ const uploadFiles = (files: readonly File[]) =>
 	uploads.request(files, targetDirectory);
 const downloadNode = async (node: FilesystemNode) => {
 	try {
-		downloadBlob(await downloadSandboxFile(client, node.path), node.name);
+		downloadFile(await downloadSandboxFile(client, node.path), node.name);
 		toast.success(`Downloaded ${node.name}`);
 	} catch (error) {
 		showApiError(error, 'Failed to download file');

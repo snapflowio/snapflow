@@ -157,4 +157,5 @@ type execJob struct {
 	envs    map[string]string
 	timeout time.Duration
 	ws      *websocket.Conn
+	inbound <-chan error
 }

@@ -21,7 +21,14 @@ import {
 	MAX_RELAY_FEE,
 	recoverHostWithdrawalSigner,
 } from '@snapflow/contracts';
-import { type Address, getAddress, type Hex, isAddressEqual } from 'viem';
+import {
+	type Address,
+	bytesToHex,
+	getAddress,
+	type Hex,
+	hexToBytes,
+	isAddressEqual,
+} from 'viem';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { addSeconds } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
@@ -38,7 +45,6 @@ import {
 	HostSettlementDto,
 	type SettleMachineChannelsDto,
 } from '../../dto/host-settlement.dto';
-import { EscrowAccount } from '../../entities/escrow-account.entity';
 import { HostSettlement } from '../../entities/host-settlement.entity';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { HostSettlementStatus } from '../../enums/host-settlement-status.enum';
@@ -54,6 +60,7 @@ import { withSettlementChain } from '../../utils/chain-error.util';
 import { chainSeconds, microUsd } from '../../utils/escrow/escrow-amount.util';
 import { chainTimestamp } from '../../utils/escrow/escrow-event-record.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
+import { hostEarningsState } from '../../utils/payouts/host-earnings.util';
 import {
 	hostShareBetween,
 	isSignerCapped,
@@ -63,12 +70,11 @@ import {
 import {
 	hostSettlementCalldata,
 	settlementItem,
+	withdrawsEarnings,
 } from '../../utils/settlements/host-settlement-call.util';
 import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { HostSettlementChainService } from './host-settlement-chain.service';
-
-const ZERO_AMOUNT = '0';
 
 interface SettlementItems {
 	items: HostSettlementItem[];
@@ -124,6 +130,11 @@ export class HostSettlementService {
 			host,
 			input.channelIds
 		);
+		if (!withdrawsEarnings(relayFee) && items.length === 0) {
+			throw this.underpaid(
+				'A settlement without a relay fee only claims channels; name at least one channel to claim'
+			);
+		}
 		await this.assertPayoutDue(manager, {
 			machineId: machine.id,
 			host,
@@ -217,23 +228,19 @@ export class HostSettlementService {
 		manager: EntityManager,
 		request: RequestedPayout
 	): Promise<void> {
-		const [settings, machine, account] = await Promise.all([
+		const [settings, machine, withdrawable] = await Promise.all([
 			this.settings.get(),
 			manager.findOneOrFail(
 				Machine,
 				{ id: request.machineId },
 				{ fields: ['draining'] }
 			),
-			manager.findOne(
-				EscrowAccount,
-				{ ...configuredEscrow(this.config), address: request.host },
-				{ fields: ['hostBalanceMicroUsd'] }
-			),
+			withdrawsEarnings(request.relayFeeMicroUsd)
+				? this.availableEarnings(request.host)
+				: request.earnedMicroUsd,
 		]);
 		const candidate = {
-			withdrawableMicroUsd:
-				request.earnedMicroUsd +
-				microUsd(account?.hostBalanceMicroUsd ?? ZERO_AMOUNT),
+			withdrawableMicroUsd: withdrawable,
 			relayFeeMicroUsd: request.relayFeeMicroUsd,
 			minimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
@@ -248,17 +255,25 @@ export class HostSettlementService {
 				? {
 						code: HostSettlementErrorCode.RELAY_FEE_EXCEEDS_PAYOUT,
 						message:
-							'The relay fee is not below what the payout withdraws; the earnings carry over until they cover it',
+							'The relay fee is not below the earnings past the withdrawal delay; they carry over until they cover it, and a settlement without a relay fee can claim meanwhile',
 						withdrawableMicroUsd: candidate.withdrawableMicroUsd.toString(),
 						relayFeeMicroUsd: candidate.relayFeeMicroUsd.toString(),
 					}
 				: {
 						code: HostSettlementErrorCode.PAYOUT_BELOW_MINIMUM,
 						message:
-							'The payout after its relay fee is below the payout minimum; the earnings carry over, and Snapflow claims any that near a deadline',
+							'What the settlement moves is below the payout minimum; the earnings carry over, and Snapflow claims any that near a deadline',
 						netPayoutMicroUsd: net.toString(),
 						minimumMicroUsd: candidate.minimumMicroUsd.toString(),
 					}
+		);
+	}
+
+	private availableEarnings(host: Address): Promise<bigint> {
+		return withSettlementChain(
+			this.logger,
+			async () =>
+				hostEarningsState(await this.chain.hostEarnings(host)).availableMicroUsd
 		);
 	}
 
@@ -275,7 +290,9 @@ export class HostSettlementService {
 			...configuredEscrow(this.config),
 			machineId: machine.id,
 			hostAddress: host,
-			channelId: { $in: [...channelIds] },
+			channelId: {
+				$in: channelIds.map((channelId) => bytesToHex(hexToBytes(channelId))),
+			},
 		});
 		const signed = await latestVouchers(
 			manager,
@@ -348,9 +365,17 @@ export class HostSettlementService {
 		signature: Hex,
 		items: readonly HostSettlementItem[]
 	): Promise<void> {
-		const [nonce, claimRoom] = await Promise.all([
+		const claims = await settlementClaims(manager, items);
+		const customers = new Set(
+			claims.map(({ voucher }) => getAddress(voucher.customer))
+		);
+		const [nonce, rooms] = await Promise.all([
 			this.chain.withdrawalNonce(withdrawal.host),
-			this.chain.claimRoom(withdrawal.host),
+			Promise.all(
+				[...customers].map((customer) =>
+					this.chain.claimRoom(customer, withdrawal.host)
+				)
+			),
 		]);
 		if (nonce !== withdrawal.nonce) {
 			throw new ConflictException({
@@ -359,19 +384,15 @@ export class HostSettlementService {
 				nonce: nonce.toString(),
 			});
 		}
-		if (items.length > 0 && claimRoom.room === 0n) {
+		if (rooms.length > 0 && rooms.every(({ room }) => room === 0n)) {
 			throw new ConflictException({
 				code: HostSettlementErrorCode.CLAIM_LIMIT_REACHED,
 				message:
-					"The escrow's hourly claim limit is used up for this host; claim again in the next hour or withdraw only what is credited",
+					"The escrow's hourly claim limits leave no room for these claims; claim again in the next hour or withdraw only the available earnings",
 			});
 		}
 		const simulation = await this.chain.simulate(
-			hostSettlementCalldata(
-				withdrawal,
-				signature,
-				await settlementClaims(manager, items)
-			),
+			hostSettlementCalldata(withdrawal, signature, claims),
 			items.length
 		);
 		if (simulation.failure !== null) {
@@ -381,7 +402,10 @@ export class HostSettlementService {
 				reason: simulation.failure,
 			});
 		}
-		if (withdrawal.relayFee < simulation.requiredFee) {
+		if (
+			withdrawsEarnings(withdrawal.relayFee) &&
+			withdrawal.relayFee < simulation.requiredFee
+		) {
 			throw this.underpaid(
 				`The relay fee must be at least ${simulation.requiredFee} to repay the gas`,
 				simulation.requiredFee

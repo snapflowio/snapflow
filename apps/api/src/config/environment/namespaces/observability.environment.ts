@@ -8,7 +8,11 @@
  */
 
 import { z } from 'zod';
-import { httpUrlText, portText } from '../utils/environment-schemas.util';
+import {
+	httpUrlText,
+	ipAddressText,
+	portText,
+} from '../utils/environment-schemas.util';
 import {
 	defineEnvironment,
 	environmentVariable,
@@ -31,8 +35,7 @@ export const observabilityEnvironment = defineEnvironment(
 	},
 	{
 		LOG_LEVEL: environmentVariable(z.enum(LOG_LEVELS).prefault('info'), {
-			description:
-				'Pino log level; debug also logs HTTP requests and times @LogExecution methods.',
+			description: 'Pino log level; debug also logs HTTP requests.',
 		}),
 		SQL_LOG_LEVEL: environmentVariable(z.enum(LOG_LEVELS), {
 			description:
@@ -44,7 +47,11 @@ export const observabilityEnvironment = defineEnvironment(
 		}),
 		METRICS_PORT: environmentVariable(portText().optional(), {
 			description:
-				'Port of the Prometheus metrics endpoint (/metrics on all interfaces); metrics are off without it. Keep it off the public ingress.',
+				'Port of the Prometheus metrics endpoint (/metrics on METRICS_HOST); metrics are off without it. Keep it off the public ingress.',
+		}),
+		METRICS_HOST: environmentVariable(ipAddressText().prefault('127.0.0.1'), {
+			description:
+				'Address the Prometheus metrics endpoint binds to; loopback by default. Kubernetes sets the pod IP so the in-cluster scrape reaches it.',
 		}),
 	}
 );

@@ -208,7 +208,7 @@ func (b *Backend) captureQuiescedExportMetadata(
 	}
 
 	snapshotID := uuid.NewString()
-	_, snapshotErr := b.snapshots.CreateStoppedWithID(snapshotID, metadata, "portable-export")
+	_, snapshotErr := b.snapshots.CreateStoppedWithID(ctx, snapshotID, metadata, "portable-export")
 	resumeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), exportResumeTimeout)
 	resumeErr := b.resumeSnapshotSource(resumeCtx, &metadata)
 	cancel()

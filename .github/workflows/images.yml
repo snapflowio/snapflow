@@ -30,6 +30,9 @@ jobs:
     name: Select applications
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       applications: >-
         ${{ github.event_name == 'workflow_dispatch' &&
@@ -40,12 +43,27 @@ jobs:
         if: github.event_name == 'push'
         with:
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - id: base
+        name: Find the last commit that main released
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          released="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow main.yml --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          if [[ -n "$released" ]] && git merge-base --is-ancestor "$released" HEAD; then
+            echo "sha=${released}" >>"$GITHUB_OUTPUT"
+          else
+            echo "sha=${GITHUB_REF}" >>"$GITHUB_OUTPUT"
+          fi
       - id: paths
         name: Detect application changes
         if: github.event_name == 'push'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
-          base: ${{ github.ref }}
+          base: ${{ steps.base.outputs.sha }}
           filters: .github/filters/images.yml
 
   publish:
@@ -57,6 +75,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
+      fail-fast: false
       matrix:
         application: ${{ fromJSON(needs.changes.outputs.applications) }}
     concurrency:

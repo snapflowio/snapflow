@@ -18,7 +18,6 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import { SandboxPlacement } from '../../../sandbox/entities/sandbox-placement.entity';
-import { SandboxNotFoundException } from '../../../sandbox/exceptions/sandbox-not-found.exception';
 import {
 	clearEnvironment,
 	MachineSandboxSecretDeliveryService,
@@ -57,16 +56,17 @@ export class MachineSandboxSecretsService {
 				session.id,
 				observedAt
 			);
-			const sandbox = await manager.findOne(Sandbox, { id: sandboxId });
-			if (!sandbox) {
-				throw new SandboxNotFoundException(sandboxId);
-			}
 			const placement = await manager.findOne(SandboxPlacement, {
 				sandboxId,
+				machineId,
 				releasedAt: null,
 			});
+			const sandbox = placement
+				? await manager.findOne(Sandbox, { id: sandboxId })
+				: null;
 			if (
-				placement?.machineId !== machineId ||
+				!placement ||
+				!sandbox ||
 				placement.assignmentGeneration !== query.assignmentGeneration
 			) {
 				throw new ConflictException(

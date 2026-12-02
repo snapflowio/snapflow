@@ -47,7 +47,6 @@ type RuntimeConfig struct {
 	KernelIdentity          string
 	InitrdIdentity          string
 	GuestPlatforms          []string
-	ToolboxReadinessTimeout time.Duration
 	FirecrackerVersion      string
 	CloudHypervisorVersion  string
 	MachineReleaseVersion   string
@@ -72,7 +71,6 @@ type Runtime struct {
 	kernelIdentity          string
 	initrdIdentity          string
 	guestPlatforms          []string
-	toolboxReadinessTimeout time.Duration
 	firecrackerVersion      string
 	cloudHypervisorVersion  string
 	machineReleaseVersion   string
@@ -128,10 +126,6 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("supported sandbox capabilities: %w", err)
 	}
-	timeout := cfg.ToolboxReadinessTimeout
-	if timeout <= 0 {
-		timeout = toolboxReadinessTimeout
-	}
 
 	return &Runtime{
 		engine:                  cfg.Engine,
@@ -142,7 +136,6 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 		kernelIdentity:          strings.TrimSpace(cfg.KernelIdentity),
 		initrdIdentity:          strings.TrimSpace(cfg.InitrdIdentity),
 		guestPlatforms:          slices.Clone(cfg.GuestPlatforms),
-		toolboxReadinessTimeout: timeout,
 		firecrackerVersion:      strings.TrimSpace(cfg.FirecrackerVersion),
 		cloudHypervisorVersion:  strings.TrimSpace(cfg.CloudHypervisorVersion),
 		machineReleaseVersion:   strings.TrimSpace(cfg.MachineReleaseVersion),

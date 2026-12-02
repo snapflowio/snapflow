@@ -7,20 +7,21 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { QueryOrder } from '@mikro-orm/core';
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Redis } from 'ioredis';
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
-import { LogExecution } from '../../../common/decorators/log-execution.decorator';
 import { TrackJobExecution } from '../../../common/decorators/track-job-execution.decorator';
 import { settleSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { TrackedJobs } from '../../../common/utils/concurrency/tracked-jobs.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
+import { JobType } from '../../../machine-job/enums/job-type.enum';
+import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
+import { UNSETTLED_JOB_PROJECTIONS } from '../../../machine-job/queries/job-liveness.query';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
 import {
 	BACKUP_MAINTENANCE_LOCK_TTL_SECONDS,
@@ -36,7 +37,10 @@ import {
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxDesiredState } from '../../enums/sandbox-desired-state.enum';
-import { RETRYABLE_BACKUP_CANDIDATES_SQL } from '../../queries/sandbox-backup-candidates.query';
+import {
+	RETRYABLE_BACKUP_CANDIDATES_SQL,
+	STALE_BACKUP_CANDIDATES_SQL,
+} from '../../queries/sandbox-backup-candidates.query';
 import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
 
 @Injectable()
@@ -56,7 +60,6 @@ export class BackupMaintenanceManager extends TrackedJobs {
 		return this.entityManager;
 	}
 
-	@LogExecution(BackupJobName.CHECK_STALE)
 	@CreateRequestContext()
 	async checkStaleInProgressBackups(): Promise<void> {
 		await this.redisLockProvider.runExclusive(
@@ -76,7 +79,6 @@ export class BackupMaintenanceManager extends TrackedJobs {
 	}
 
 	@TrackJobExecution()
-	@LogExecution(BackupJobName.RETRY_ERRORED)
 	@CreateRequestContext()
 	async retryErroredBackups(): Promise<void> {
 		const { retryIntervalHours } = BACKUP_POLICY;
@@ -105,11 +107,17 @@ export class BackupMaintenanceManager extends TrackedJobs {
 			desiredState: { $ne: SandboxDesiredState.DESTROYED },
 			updatedAt: { $lt: timeoutCutoff },
 		};
-		const staleSandboxes = await this.entityManager.find(Sandbox, staleFilter, {
-			fields: ['id'],
-			orderBy: { updatedAt: QueryOrder.ASC, id: QueryOrder.ASC },
-			limit: SANDBOX_WORKER_LIMITS.lifecycleBatchSize,
-		});
+		const staleSandboxes = await this.entityManager.execute<
+			Pick<Sandbox, 'id'>[]
+		>(STALE_BACKUP_CANDIDATES_SQL, [
+			BackupState.IN_PROGRESS,
+			SandboxDesiredState.DESTROYED,
+			timeoutCutoff,
+			ResourceType.SANDBOX,
+			JobType.CREATE_BACKUP,
+			UNSETTLED_JOB_PROJECTIONS,
+			SANDBOX_WORKER_LIMITS.lifecycleBatchSize,
+		]);
 		if (staleSandboxes.length === 0) return;
 
 		const affected = await this.entityManager.nativeUpdate(

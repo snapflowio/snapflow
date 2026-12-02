@@ -26,7 +26,6 @@ import (
 const (
 	renewalFraction           = 2
 	minimumRenewalDelay       = 10 * time.Second
-	renewalRetryDelay         = 5 * time.Second
 	creationRetryMinimumDelay = time.Second
 	creationRetryMaximumDelay = 30 * time.Second
 	creationRetryFactor       = 2
@@ -74,15 +73,18 @@ func CreateSession(ctx context.Context, client *Client, machineID string, onRetr
 	if strings.TrimSpace(machineID) == "" {
 		return nil, errors.New("registered machine identity is required")
 	}
-	backoff := reconnect.Backoff{
+	return createWithRetry(ctx, logger, sessionRetryBackoff(), onRetry, func() (*Session, error) {
+		return createOnce(ctx, logger, client, machineID)
+	})
+}
+
+func sessionRetryBackoff() reconnect.Backoff {
+	return reconnect.Backoff{
 		Minimum: creationRetryMinimumDelay,
 		Maximum: creationRetryMaximumDelay,
 		Factor:  creationRetryFactor,
 		Jitter:  creationRetryJitter,
 	}
-	return createWithRetry(ctx, logger, backoff, onRetry, func() (*Session, error) {
-		return createOnce(ctx, logger, client, machineID)
-	})
 }
 
 func createOnce(
@@ -185,6 +187,7 @@ func (s *Session) Run(ctx context.Context) error {
 }
 
 func (s *Session) renewUntilSuccess(ctx context.Context) error {
+	failures := sessionRetryBackoff()
 	for {
 		expiresAt, err := s.renew(ctx)
 		switch {
@@ -198,7 +201,7 @@ func (s *Session) renewUntilSuccess(ctx context.Context) error {
 			return err
 		}
 		s.log.WarnContext(ctx, "Machine session renewal failed; retrying", "error", err)
-		if !reconnect.Wait(ctx, renewalRetryDelay) {
+		if !reconnect.Wait(ctx, failures.Next()) {
 			return nil
 		}
 	}
@@ -217,9 +220,9 @@ func (s *Session) renew(ctx context.Context) (time.Time, error) {
 }
 
 func (s *Session) renewalDelay(now time.Time) time.Duration {
-	remaining := time.Until(s.expiry())
+	remaining := time.Until(s.ExpiresAt())
 	if !now.IsZero() {
-		remaining = s.expiry().Sub(now)
+		remaining = s.ExpiresAt().Sub(now)
 	}
 	delay := remaining / renewalFraction
 	if delay < minimumRenewalDelay {
@@ -228,7 +231,7 @@ func (s *Session) renewalDelay(now time.Time) time.Duration {
 	return delay
 }
 
-func (s *Session) expiry() time.Time {
+func (s *Session) ExpiresAt() time.Time {
 	s.expiryMu.RLock()
 	defer s.expiryMu.RUnlock()
 	return s.expiresAt

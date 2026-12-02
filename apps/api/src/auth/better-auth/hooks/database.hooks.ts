@@ -98,6 +98,13 @@ export function createAuthDatabaseHooks({
 				after: (session, context) =>
 					auditImpersonation(auditService, session, context),
 			},
+			update: {
+				before: async (data, context) => {
+					const current = context?.context.session?.session;
+					if (!data.expiresAt || !current?.impersonatedBy) return;
+					return { data: { ...data, expiresAt: current.expiresAt } };
+				},
+			},
 			delete: {
 				after: async (session, context) => {
 					await eventEmitter.emitAsync(

@@ -13,6 +13,7 @@ import {
 	AbuseCaseStatus,
 	AbuseSignalKind,
 	AbuseSignalSeverity,
+	HARD_CAPABLE_ABUSE_SIGNALS,
 } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
 import type { AbuseCase } from '../entities/abuse-case.entity';
@@ -25,10 +26,21 @@ export function mergeFindings(
 ): AbuseFindings {
 	const merged: AbuseFindings = { ...current };
 	const lastSeenAt = observedAt.toISOString();
-	for (const { kind, ...finding } of reported) {
-		merged[kind] = { ...finding, lastSeenAt };
+	for (const finding of reported) {
+		const { kind, ...record } = finding;
+		merged[kind] = { ...record, severity: serverSeverity(finding), lastSeenAt };
 	}
 	return merged;
+}
+
+function serverSeverity({
+	kind,
+	severity,
+}: Pick<MachineAbuseFindingDto, 'kind' | 'severity'>): AbuseSignalSeverity {
+	return severity === AbuseSignalSeverity.HARD &&
+		HARD_CAPABLE_ABUSE_SIGNALS.has(kind)
+		? AbuseSignalSeverity.HARD
+		: AbuseSignalSeverity.SOFT;
 }
 
 export function findingKinds(findings: AbuseFindings): AbuseSignalKind[] {
@@ -47,7 +59,11 @@ export function nextAbuseStatus(
 	) {
 		return abuseCase.status;
 	}
-	if (reported.some(({ severity }) => severity === AbuseSignalSeverity.HARD)) {
+	if (
+		reported.some(
+			(finding) => serverSeverity(finding) === AbuseSignalSeverity.HARD
+		)
+	) {
 		return AbuseCaseStatus.SUSPENDED;
 	}
 	const throttledFor = abuseCase.throttledAt

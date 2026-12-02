@@ -15,6 +15,7 @@
 package forkvm
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -25,7 +26,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func copyRegularFileSparse(srcPath, dstPath string, perms fs.FileMode) (retErr error) {
+func copyRegularFileSparse(ctx context.Context, srcPath, dstPath string, perms fs.FileMode) (retErr error) {
 	src, err := os.Open(srcPath)
 	if err != nil {
 		return err
@@ -56,17 +57,20 @@ func copyRegularFileSparse(srcPath, dstPath string, perms fs.FileMode) (retErr e
 	if err := unix.Ftruncate(int(dst.Fd()), size); err != nil {
 		return fmt.Errorf("truncate destination file: %w", err)
 	}
-	return copySparseExtents(int(src.Fd()), int(dst.Fd()), size)
+	return copySparseExtents(ctx, int(src.Fd()), int(dst.Fd()), size)
 }
 
-func copySparseExtents(srcFD, dstFD int, size int64) error {
+func copySparseExtents(ctx context.Context, srcFD, dstFD int, size int64) error {
 	for offset := int64(0); offset < size; {
+		if err := context.Cause(ctx); err != nil {
+			return err
+		}
 		dataStart, dataEnd, done, err := nextDataExtent(srcFD, offset, size)
 		if err != nil || done {
 			return err
 		}
 		if dataEnd > dataStart {
-			if err := copyExtent(srcFD, dstFD, dataStart, dataEnd-dataStart); err != nil {
+			if err := copyExtent(ctx, srcFD, dstFD, dataStart, dataEnd-dataStart); err != nil {
 				return err
 			}
 		}
@@ -106,17 +110,20 @@ func sparseSeekError(operation string, err error) error {
 
 const extentBufferBytes = 1 << 20
 
-func copyExtent(srcFD, dstFD int, offset, length int64) error {
-	copied, err := copyExtentInKernel(srcFD, dstFD, offset, length)
+func copyExtent(ctx context.Context, srcFD, dstFD int, offset, length int64) error {
+	copied, err := copyExtentInKernel(ctx, srcFD, dstFD, offset, length)
 	if err == nil || !copyFileRangeUnsupported(err) {
 		return err
 	}
-	return copyExtentBuffered(srcFD, dstFD, offset+copied, length-copied)
+	return copyExtentBuffered(ctx, srcFD, dstFD, offset+copied, length-copied)
 }
 
-func copyExtentInKernel(srcFD, dstFD int, offset, length int64) (int64, error) {
+func copyExtentInKernel(ctx context.Context, srcFD, dstFD int, offset, length int64) (int64, error) {
 	var copied int64
 	for copied < length {
+		if err := context.Cause(ctx); err != nil {
+			return copied, err
+		}
 		sourceOffset, destinationOffset := offset+copied, offset+copied
 		n, err := unix.CopyFileRange(srcFD, &sourceOffset, dstFD, &destinationOffset, int(length-copied), 0)
 		if err != nil {
@@ -134,13 +141,13 @@ func copyFileRangeUnsupported(err error) bool {
 	return errors.Is(err, unix.EXDEV) || errors.Is(err, unix.ENOSYS) || sparseUnsupported(err)
 }
 
-func copyExtentBuffered(srcFD, dstFD int, offset, length int64) error {
+func copyExtentBuffered(ctx context.Context, srcFD, dstFD int, offset, length int64) error {
 	buf := make([]byte, extentBufferBytes)
 	for remaining := length; remaining > 0; {
-		size := int64(len(buf))
-		if remaining < size {
-			size = remaining
+		if err := context.Cause(ctx); err != nil {
+			return err
 		}
+		size := min(int64(len(buf)), remaining)
 		n, err := unix.Pread(srcFD, buf[:int(size)], offset)
 		if err != nil {
 			return fmt.Errorf("read sparse extent: %w", err)
@@ -148,19 +155,25 @@ func copyExtentBuffered(srcFD, dstFD int, offset, length int64) error {
 		if n == 0 {
 			return io.ErrUnexpectedEOF
 		}
-		written := 0
-		for written < n {
-			wn, err := unix.Pwrite(dstFD, buf[written:n], offset+int64(written))
-			if err != nil {
-				return fmt.Errorf("write sparse extent: %w", err)
-			}
-			if wn == 0 {
-				return io.ErrShortWrite
-			}
-			written += wn
+		if err := writeFullAt(dstFD, buf[:n], offset); err != nil {
+			return err
 		}
 		offset += int64(n)
 		remaining -= int64(n)
+	}
+	return nil
+}
+
+func writeFullAt(fd int, data []byte, offset int64) error {
+	for written := 0; written < len(data); {
+		n, err := unix.Pwrite(fd, data[written:], offset+int64(written))
+		if err != nil {
+			return fmt.Errorf("write sparse extent: %w", err)
+		}
+		if n == 0 {
+			return io.ErrShortWrite
+		}
+		written += n
 	}
 	return nil
 }

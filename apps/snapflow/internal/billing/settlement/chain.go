@@ -123,16 +123,22 @@ func (chain *escrowChain) hostWithdrawalNonceOf(ctx context.Context, host common
 	return nonce, nil
 }
 
-func (chain *escrowChain) claimRoomOf(ctx context.Context, host common.Address) (*big.Int, error) {
-	room, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackClaimRoomOf(host),
+func (chain *escrowChain) claimRoomOf(ctx context.Context, customer, host common.Address) (*big.Int, error) {
+	room, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackClaimRoomOf(customer, host),
 		chain.contract.UnpackClaimRoomOf)
 	if err != nil {
-		return nil, fmt.Errorf("read claimRoomOf(%s): %w", host.Hex(), err)
+		return nil, fmt.Errorf("read claimRoomOf(%s, %s): %w", customer.Hex(), host.Hex(), err)
 	}
-	if room.GlobalRoom.Cmp(room.HostRoom) < 0 {
-		return room.GlobalRoom, nil
+	return minBig(room.GlobalRoom, minBig(room.HostRoom, room.CustomerRoom)), nil
+}
+
+func (chain *escrowChain) availableEarningsOf(ctx context.Context, host common.Address) (*big.Int, error) {
+	earnings, err := bind.Call(chain.instance, chain.callOpts(ctx), chain.contract.PackHostEarningsOf(host),
+		chain.contract.UnpackHostEarningsOf)
+	if err != nil {
+		return nil, fmt.Errorf("read hostEarningsOf(%s): %w", host.Hex(), err)
 	}
-	return room.HostRoom, nil
+	return earnings.Available, nil
 }
 
 func (chain *escrowChain) submit(opts *bind.TransactOpts, calldata []byte) (*types.Transaction, error) {
@@ -195,6 +201,13 @@ func bumpedFee(fee *big.Int) *big.Int {
 
 func maxBig(left, right *big.Int) *big.Int {
 	if left.Cmp(right) >= 0 {
+		return left
+	}
+	return right
+}
+
+func minBig(left, right *big.Int) *big.Int {
+	if left.Cmp(right) <= 0 {
 		return left
 	}
 	return right

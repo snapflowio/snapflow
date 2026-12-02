@@ -202,3 +202,7 @@ export function countLabel(
 	const noun = count === 1 && !hasMore ? singular : plural;
 	return `${formatCount(count)}${hasMore ? MORE_SUFFIX : ''} ${noun}`;
 }
+
+export function toOptionalNumber(value: string): number | undefined {
+	return value.trim() === '' ? undefined : Number(value);
+}

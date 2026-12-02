@@ -135,7 +135,7 @@ func (roundTripper *tunnelTransport) roundTripOnce(
 ) (*http.Response, error) {
 	request = withInformationalHeaderFilter(roundTripper.meteredRequest(request))
 	upstream := &http.Transport{
-		DialContext:            roundTripper.dial,
+		DialContext:            roundTripper.dialer(web.IsUpgrade(request)),
 		DisableKeepAlives:      true,
 		MaxResponseHeaderBytes: maximumUpstreamHeaderBytes,
 		ResponseHeaderTimeout:  roundTripper.route.Policy.ReadTimeout,
@@ -162,6 +162,21 @@ func (roundTripper *tunnelTransport) roundTripOnce(
 		callback:   upstream.CloseIdleConnections,
 	}
 	return response, nil
+}
+
+func (roundTripper *tunnelTransport) dialer(
+	upgrade bool,
+) func(context.Context, string, string) (net.Conn, error) {
+	if !upgrade {
+		return roundTripper.dial
+	}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		connection, err := roundTripper.dial(ctx, network, address)
+		if err != nil {
+			return nil, err
+		}
+		return idleDeadlineConn{Conn: connection}, nil
+	}
 }
 
 func (roundTripper *tunnelTransport) dial(

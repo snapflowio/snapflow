@@ -12,7 +12,9 @@ import type { VoucherLimit } from '../enums/voucher-limit.enum';
 
 export type AdmissionVoucherLimit = Exclude<
 	VoucherLimit,
-	typeof VoucherLimit.CUSTOMER_BALANCE
+	| typeof VoucherLimit.CUSTOMER_BALANCE
+	| typeof VoucherLimit.MONTHLY_BUDGET
+	| typeof VoucherLimit.HOST_KEY_RETIRED
 >;
 
 export interface AdmissionSignerLimit {

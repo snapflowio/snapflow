@@ -10,9 +10,9 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { LogExecution } from '../../../../common/decorators/log-execution.decorator';
 import { RedisLockProvider } from '../../../../infra/redis/providers/redis-lock.provider';
 import { SETTLEMENT_OPERATOR } from '../../../constants/host-settlement.constants';
+import { MemberWalletRevocationService } from '../../../services/wallets/member-wallet-revocation.service';
 import { isChainUnreachable } from '../../../utils/chain-error.util';
 import { AutoTopUpKeeperService } from '../auto-top-up/auto-top-up-keeper.service';
 import { EscrowCircuitBreakerService } from '../escrow/escrow-circuit-breaker.service';
@@ -39,14 +39,14 @@ export class SettlementOperatorService {
 		private readonly platformSettlement: PlatformSettlementService,
 		private readonly deadlineClaims: DeadlineClaimService,
 		private readonly autoTopUps: AutoTopUpKeeperService,
-		private readonly relayerHealth: RelayerHealthService
+		private readonly relayerHealth: RelayerHealthService,
+		private readonly memberWallets: MemberWalletRevocationService
 	) {}
 
 	get em(): EntityManager {
 		return this.entityManager;
 	}
 
-	@LogExecution(SETTLEMENT_OPERATOR.JOB)
 	@CreateRequestContext()
 	async operate(): Promise<void> {
 		await this.locks.runExclusive(
@@ -68,6 +68,10 @@ export class SettlementOperatorService {
 			[
 				'claim host channels before their deadline',
 				() => this.deadlineClaims.claimDue(),
+			],
+			[
+				'unlink wallets of removed members',
+				() => this.memberWallets.unlinkStranded(),
 			],
 			['relay host settlements', () => this.hostSettlements.relayQueued()],
 			['top up balances', () => this.autoTopUps.topUpDue()],

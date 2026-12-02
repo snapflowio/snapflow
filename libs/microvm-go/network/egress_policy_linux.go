@@ -76,7 +76,7 @@ func (m *Manager) applyBinding(instanceID string) error {
 		return fmt.Errorf("open network namespace %s: %w", binding.Namespace, err)
 	}
 	defer ns.Close()
-	return errors.Join(m.applySandboxRules(ns, binding), m.applySandboxShaping(ns, binding))
+	return errors.Join(m.applySandboxRules(ns, binding, true), m.applySandboxShaping(ns, binding))
 }
 
 func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) error {
@@ -91,16 +91,23 @@ func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) 
 	return applySandboxShaping(handle, traffic)
 }
 
-func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding) error {
-	reset := m.resolvedResetNeeded(binding)
-	sandbox, err := m.sandboxRules(binding, reset)
+func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding, bound bool) error {
+	sandbox, err := m.sandboxRules(binding, m.resolvedResetPending(binding.InstanceID))
 	if err != nil {
 		return err
 	}
+	if !bound {
+		return netrules.ApplySandbox(int(ns), sandbox)
+	}
+	revocation := m.updateResolvedPolicy(binding, sandbox.Policy.Allowed)
+	sandbox.Policy.WithdrawnResolved = revocation.addresses
 	if err := netrules.ApplySandbox(int(ns), sandbox); err != nil {
 		return err
 	}
-	m.recordResolvedPolicy(binding, reset)
+	if err := netrules.RevokeFlows(int(ns), sandbox, revocation.resolved, revocation.withdrawn); err != nil {
+		return err
+	}
+	m.settleRevocation(binding.InstanceID)
 	return nil
 }
 

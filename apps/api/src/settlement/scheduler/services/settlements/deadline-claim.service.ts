@@ -37,6 +37,10 @@ import { configuredEscrow } from '../../../utils/escrow/escrow-identity.util';
 import { EscrowWriterService } from '../escrow/escrow-writer.service';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
 
+function claimRoomKey(customer: Address, host: Address): string {
+	return `${customer}:${host}`.toLowerCase();
+}
+
 @Injectable()
 export class DeadlineClaimService {
 	private readonly logger = new Logger(DeadlineClaimService.name);
@@ -98,13 +102,15 @@ export class DeadlineClaimService {
 		cutoff: Date
 	): Promise<HostSettlementItem[]> {
 		const items = await settlementClaims(manager, due);
-		const rooms = new Map<Address, ClaimRoom>();
+		const rooms = new Map<string, ClaimRoom>();
 		const claimable: HostSettlementItem[] = [];
 		let limited = 0;
 		for (const [index, claim] of due.entries()) {
-			const host = items[index].voucher.host;
-			const room = rooms.get(host) ?? (await this.chain.claimRoom(host));
-			rooms.set(host, room);
+			const { customer, host } = items[index].voucher;
+			const key = claimRoomKey(customer, host);
+			const room =
+				rooms.get(key) ?? (await this.chain.claimRoom(customer, host));
+			rooms.set(key, room);
 			if (room.room === 0n) {
 				limited += 1;
 				continue;
@@ -117,7 +123,7 @@ export class DeadlineClaimService {
 
 	private async alertLimited(
 		limited: number,
-		rooms: ReadonlyMap<Address, ClaimRoom>,
+		rooms: ReadonlyMap<string, ClaimRoom>,
 		cutoff: Date
 	): Promise<void> {
 		if (limited === 0) return;

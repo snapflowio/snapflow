@@ -10,6 +10,7 @@ package telemetry
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 	"time"
 
@@ -49,14 +50,22 @@ func NewHostSampler() (*HostSampler, error) {
 }
 
 func (sampler *HostSampler) Sample() (HostSample, error) {
-	current, memoryUtilization, err := sampler.readHostCounters()
-	if err != nil {
-		return HostSample{}, err
-	}
 	sampler.mu.Lock()
 	defer sampler.mu.Unlock()
+	networkInterfaces, err := resolveNetworkInterfaces()
+	if err != nil {
+		return sampler.smoothed, err
+	}
+	current, memoryUtilization, err := sampler.readHostCounters(networkInterfaces)
+	if err != nil {
+		return sampler.smoothed, err
+	}
 	previous := sampler.previous
 	sampler.previous = current
+	if !maps.Equal(networkInterfaces, sampler.networkInterfaces) {
+		sampler.networkInterfaces = networkInterfaces
+		previous.network = current.network
+	}
 	result := HostSample{MemoryUtilization: memoryUtilization}
 	if previous.observedAt.IsZero() {
 		sampler.smoothed = result
@@ -64,7 +73,7 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 	}
 	elapsed := current.observedAt.Sub(previous.observedAt).Seconds()
 	if elapsed <= 0 {
-		return HostSample{}, errors.New("host metric sample interval is invalid")
+		return sampler.smoothed, errors.New("host metric sample interval is invalid")
 	}
 	if current.cpuTotal > previous.cpuTotal && current.cpuIdle >= previous.cpuIdle {
 		totalDelta := current.cpuTotal - previous.cpuTotal
@@ -96,7 +105,9 @@ func (sampler *HostSampler) Sample() (HostSample, error) {
 	return result, nil
 }
 
-func (sampler *HostSampler) readHostCounters() (hostCounters, float32, error) {
+func (sampler *HostSampler) readHostCounters(
+	networkInterfaces map[string]struct{},
+) (hostCounters, float32, error) {
 	stat, err := sampler.proc.Stat()
 	if err != nil {
 		return hostCounters{}, 0, fmt.Errorf("read host CPU counters: %w", err)
@@ -105,7 +116,7 @@ func (sampler *HostSampler) readHostCounters() (hostCounters, float32, error) {
 	if err != nil {
 		return hostCounters{}, 0, err
 	}
-	network, err := readNetwork(sampler.proc, sampler.networkInterfaces)
+	network, err := readNetwork(sampler.proc, networkInterfaces)
 	if err != nil {
 		return hostCounters{}, 0, err
 	}

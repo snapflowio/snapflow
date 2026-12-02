@@ -202,17 +202,19 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 	if err := b.verifyBackupFences(ctx, instanceID, metadata, work); err != nil {
 		return err
 	}
+	copyCtx := ctx
 	if running {
-		thaw, err := b.freezeGuestVolumes(ctx, metadata, backupVolumeMountPaths(metadata, work))
+		frozenCtx, thaw, err := b.freezeGuestVolumes(ctx, metadata, backupVolumeMountPaths(metadata, work))
 		if err != nil {
 			return err
 		}
 		defer func() {
 			returnErr = errors.Join(returnErr, resourcecleanup.Wrap("thaw guest volumes after backup snapshot", thaw()))
 		}()
+		copyCtx = frozenCtx
 	}
 	for _, item := range work {
-		if err := b.volumes.Snapshot(ctx, item.volumeID, item.rawPath); err != nil {
+		if err := b.volumes.Snapshot(copyCtx, item.volumeID, item.rawPath); err != nil {
 			return fmt.Errorf("snapshot volume %s: %w", item.volumeID, err)
 		}
 	}

@@ -43,7 +43,7 @@ export function createAuthPlugins(dependencies: AuthPluginDependencies) {
 		createApiKeyPlugin(),
 		createPasskeyPlugin(configService),
 		createLastLoginMethodPlugin(),
-		bearer(),
+		bearer({ requireSignature: true }),
 		createCaptchaPlugin(configService),
 		...createOrganizationPlugins({ ...dependencies, dashboardUrl })
 	);

@@ -33,6 +33,7 @@ export {
 export type {
 	ClaimLimits,
 	EscrowAccount,
+	HostEarnings,
 	PayoutPin,
 	SignerGrant,
 	SignerScope,

@@ -100,6 +100,26 @@ func CheckUpdate(ctx context.Context, profileName config.ProfileName, requested 
 	return check, nil
 }
 
+func ResumeStoppedService(ctx context.Context, profileName config.ProfileName, service *ServiceManager) error {
+	profile, err := maintenanceProfile(profileName)
+	if err != nil {
+		return err
+	}
+	return install.UnlessUpdating(profile, func() error {
+		status, err := service.Status(ctx)
+		if err != nil {
+			return err
+		}
+		if !status.Enabled || status.Active {
+			return nil
+		}
+		if err := service.Start(ctx); err != nil {
+			return fmt.Errorf("start the stopped Snapflow service: %w", err)
+		}
+		return nil
+	})
+}
+
 func ApplyUpdate(ctx context.Context, cfg MaintenanceConfig) (update.Result, error) {
 	options, err := cfg.updateConfig()
 	if err != nil {

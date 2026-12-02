@@ -40,6 +40,10 @@ import { microUsd } from '../../utils/escrow/escrow-amount.util';
 import { configuredEscrow } from '../../utils/escrow/escrow-identity.util';
 import { machinePayoutState } from '../../utils/payouts/effective-payout.util';
 import {
+	type HostEarningsState,
+	hostEarningsState,
+} from '../../utils/payouts/host-earnings.util';
+import {
 	hostShareBetween,
 	netPayout,
 	payoutDue,
@@ -52,6 +56,7 @@ import {
 import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from '../escrow/chain-clock.service';
 import { RelayFeeQuoteService } from '../relay/relay-fee-quote.service';
+import { HostSettlementChainService } from '../settlements/host-settlement-chain.service';
 
 const ZERO = '0';
 
@@ -68,6 +73,13 @@ type EarningsField =
 	| 'withdrawnMicroUsd'
 	| 'frozenMicroUsd'
 	| 'pendingMicroUsd';
+
+type ChainEarningsField = 'availableMicroUsd' | 'lockedMicroUsd';
+
+type LockedSplit = Pick<
+	HostMachineEarningsDto,
+	'availableMicroUsd' | 'lockedMicroUsd' | 'unlocksAt'
+>;
 
 type PayoutForecast = Pick<
 	HostMachineEarningsDto,
@@ -87,7 +99,8 @@ export class HostEarningsService {
 		private readonly settings: SettingsService,
 		private readonly chainClock: ChainClockService,
 		private readonly quotes: RelayFeeQuoteService,
-		private readonly escrowTerms: EscrowTermsService
+		private readonly escrowTerms: EscrowTermsService,
+		private readonly chain: HostSettlementChainService
 	) {}
 
 	async forOrganization(organizationId: string): Promise<HostEscrowBalanceDto> {
@@ -117,13 +130,15 @@ export class HostEarningsService {
 		const byAddress = new Map(
 			accounts.map((account) => [account.address, account])
 		);
-		const [settings, now, schedules, quote, registering] = await Promise.all([
-			this.settings.get(),
-			this.chainClock.now(),
-			hostPayoutSchedules(manager, escrow, { keys, channels }),
-			this.quote(),
-			registeringHosts(manager, escrow, addresses),
-		]);
+		const [settings, now, schedules, quote, registering, earnings] =
+			await Promise.all([
+				this.settings.get(),
+				this.chainClock.now(),
+				hostPayoutSchedules(manager, escrow, { keys, channels }),
+				this.quote(),
+				registeringHosts(manager, escrow, addresses),
+				this.earnings(addresses),
+			]);
 		const payoutMinimum = MicroUsd.fromCents(
 			settings.hostPayoutMinimumCents
 		).toBigInt();
@@ -142,8 +157,13 @@ export class HostEarningsService {
 			const schedule = schedules.get(key.address) ?? NO_SCHEDULE;
 			const owed = unclaimed.get(key.address) ?? 0n;
 			const credited = microUsd(account?.hostBalanceMicroUsd ?? ZERO);
-			const pending = owed + credited;
-			const payout = forecast(quote, schedule, pending, payoutMinimum);
+			const chainEarnings = earnings?.get(key.address) ?? null;
+			const payout = forecast(
+				quote,
+				schedule,
+				chainEarnings?.availableMicroUsd ?? null,
+				payoutMinimum
+			);
 			return {
 				machineId: key.machineId,
 				machineName: key.machineName,
@@ -160,10 +180,11 @@ export class HostEarningsService {
 				}),
 				unclaimedMicroUsd: owed.toString(),
 				creditedMicroUsd: credited.toString(),
+				...lockedSplit(chainEarnings),
 				withdrawnMicroUsd: account?.hostWithdrawnMicroUsd ?? ZERO,
 				frozenMicroUsd: account?.frozenMicroUsd ?? ZERO,
 				blockedAt: activeBlockedAt(account, now),
-				pendingMicroUsd: pending.toString(),
+				pendingMicroUsd: (owed + credited).toString(),
 				...payout,
 				nextPayoutAt: payout.payoutDue
 					? addSeconds(now, HOST_PAYOUT_CHECK_SECONDS)
@@ -175,6 +196,9 @@ export class HostEarningsService {
 			payoutWalletAddress: wallet?.address ?? null,
 			unclaimedMicroUsd: total(machines, 'unclaimedMicroUsd'),
 			creditedMicroUsd: total(machines, 'creditedMicroUsd'),
+			availableMicroUsd: chainTotal(earnings, 'availableMicroUsd'),
+			lockedMicroUsd: chainTotal(earnings, 'lockedMicroUsd'),
+			nextUnlockAt: soonest(machines.map(({ unlocksAt }) => unlocksAt)),
 			withdrawnMicroUsd: total(machines, 'withdrawnMicroUsd'),
 			frozenMicroUsd: total(machines, 'frozenMicroUsd'),
 			pendingMicroUsd: total(machines, 'pendingMicroUsd'),
@@ -184,6 +208,28 @@ export class HostEarningsService {
 			nextPayoutAt: soonest(machines.map(({ nextPayoutAt }) => nextPayoutAt)),
 			machines,
 		};
+	}
+
+	private async earnings(
+		addresses: readonly Address[]
+	): Promise<ReadonlyMap<Address, HostEarningsState> | null> {
+		try {
+			const states = await Promise.all(
+				addresses.map(
+					async (address) =>
+						[
+							address,
+							hostEarningsState(await this.chain.hostEarnings(address)),
+						] as const
+				)
+			);
+			return new Map(states);
+		} catch (error) {
+			this.logger.warn(
+				`Serving host earnings without the locked and available split: ${errorMessage(error)}`
+			);
+			return null;
+		}
 	}
 
 	private async quote(): Promise<SettlementFeeQuote | null> {
@@ -201,10 +247,10 @@ export class HostEarningsService {
 function forecast(
 	quote: SettlementFeeQuote | null,
 	schedule: HostPayoutSchedule,
-	pendingMicroUsd: bigint,
+	availableMicroUsd: bigint | null,
 	minimumMicroUsd: bigint
 ): PayoutForecast {
-	if (!quote) {
+	if (!quote || availableMicroUsd === null) {
 		return {
 			relayFeeMicroUsd: null,
 			netPayoutMicroUsd: null,
@@ -213,7 +259,7 @@ function forecast(
 		};
 	}
 	const candidate = {
-		withdrawableMicroUsd: pendingMicroUsd,
+		withdrawableMicroUsd: availableMicroUsd,
 		relayFeeMicroUsd: settlementRelayFee(
 			quote,
 			Math.min(schedule.owedChannels, MAX_BATCH_SIZE)
@@ -236,6 +282,27 @@ function total(
 ): string {
 	return machines
 		.reduce((sum, machine) => sum + microUsd(machine[field]), 0n)
+		.toString();
+}
+
+function lockedSplit(state: HostEarningsState | null): LockedSplit {
+	if (state === null) {
+		return { availableMicroUsd: null, lockedMicroUsd: null, unlocksAt: null };
+	}
+	return {
+		availableMicroUsd: state.availableMicroUsd.toString(),
+		lockedMicroUsd: state.lockedMicroUsd.toString(),
+		unlocksAt: state.nextUnlockAt,
+	};
+}
+
+function chainTotal(
+	earnings: ReadonlyMap<Address, HostEarningsState> | null,
+	field: ChainEarningsField
+): string | null {
+	if (earnings === null) return null;
+	return [...earnings.values()]
+		.reduce((sum, state) => sum + state[field], 0n)
 		.toString();
 }
 

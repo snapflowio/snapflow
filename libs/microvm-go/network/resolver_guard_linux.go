@@ -31,7 +31,9 @@ import (
 	"github.com/snapflowio/microvm-go/types"
 
 	"github.com/miekg/dns"
+	"golang.org/x/net/netutil"
 	"golang.org/x/net/publicsuffix"
+	"golang.org/x/time/rate"
 )
 
 const (
@@ -41,6 +43,9 @@ const (
 	resolverDomainCapacity  = 4096
 	resolverInstanceQueries = 64
 	resolverGuardQueries    = 4096
+
+	resolverInstanceQueryRate  = rate.Limit(200)
+	resolverInstanceQueryBurst = 400
 )
 
 type resolverStats struct {
@@ -48,6 +53,7 @@ type resolverStats struct {
 	throttled uint64
 	domains   map[string]time.Time
 	inflight  chan struct{}
+	rate      *rate.Limiter
 }
 
 type resolvedAnswer func(instanceID string, request, response *dns.Msg) error
@@ -90,7 +96,7 @@ func (guard *resolverGuard) start(ctx context.Context) error {
 	}
 	guard.servers = []*dns.Server{
 		{PacketConn: packetConn, Handler: guard},
-		{Listener: listener, Handler: guard},
+		{Listener: netutil.LimitListener(listener, resolverGuardQueries), Handler: guard},
 	}
 	for _, server := range guard.servers {
 		go func() {
@@ -116,6 +122,9 @@ func (guard *resolverGuard) answer(writer dns.ResponseWriter, request *dns.Msg) 
 	}
 	instanceID, known := guard.identify(source.Addr().Unmap())
 	if !known {
+		return failure(request, dns.RcodeRefused)
+	}
+	if !guard.withinRate(instanceID) {
 		return failure(request, dns.RcodeRefused)
 	}
 	for _, question := range request.Question {
@@ -150,6 +159,17 @@ func (guard *resolverGuard) answer(writer dns.ResponseWriter, request *dns.Msg) 
 	return response
 }
 
+func (guard *resolverGuard) withinRate(instanceID string) bool {
+	guard.mu.Lock()
+	defer guard.mu.Unlock()
+	stats := guard.statsLocked(instanceID)
+	if stats.rate.Allow() {
+		return true
+	}
+	stats.throttled++
+	return false
+}
+
 func (guard *resolverGuard) admit(instanceID string) (func(), bool) {
 	guard.mu.Lock()
 	defer guard.mu.Unlock()
@@ -176,7 +196,11 @@ func (guard *resolverGuard) admit(instanceID string) (func(), bool) {
 func (guard *resolverGuard) statsLocked(instanceID string) *resolverStats {
 	stats, ok := guard.stats[instanceID]
 	if !ok {
-		stats = &resolverStats{domains: make(map[string]time.Time), inflight: make(chan struct{}, resolverInstanceQueries)}
+		stats = &resolverStats{
+			domains:  make(map[string]time.Time),
+			inflight: make(chan struct{}, resolverInstanceQueries),
+			rate:     rate.NewLimiter(resolverInstanceQueryRate, resolverInstanceQueryBurst),
+		}
 		guard.stats[instanceID] = stats
 	}
 	return stats

@@ -48,7 +48,7 @@ func (daemon *Daemon) prepareTunnels(
 		tunnel.ManagerConfig{Session: ready.session.Credentials(), MachineID: machineID},
 		tunnel.ManagerDependencies{
 			Runtime: prepared.runtime, Client: daemon.client, DesiredState: prepared.desiredState,
-			BuildLogs: prepared.buildLogs, SSHGateway: prepared.sshGateway,
+			BuildLogs: prepared.buildLogs, SSHGateway: prepared.sshGateway, Session: ready.session,
 		},
 	)
 	if err != nil {

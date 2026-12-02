@@ -15,7 +15,6 @@ import { MILLISECONDS_PER_SECOND } from '#lib/utils/format.ts';
 
 const NAME_MAX_LENGTH = 100;
 const RESEND_COOLDOWN_SECONDS = 30;
-const AUTO_VERIFY_DELAY_MS = 300;
 const NAME_CHARACTERS_PATTERN = /^[\p{L}\s\-']+$/u;
 const CONSECUTIVE_SPACES_PATTERN = /\s\s/;
 const emailSchema = z.email();
@@ -110,13 +109,6 @@ const clock = new Clock(MILLISECONDS_PER_SECOND);
 const countdown = $derived(
 	Math.max(0, Math.ceil((resendAt - clock.now) / MILLISECONDS_PER_SECOND))
 );
-
-$effect(() => {
-	if (stage !== 'code' || !codeComplete || busy) return;
-	errorMessage = null;
-	const timer = setTimeout(() => void verifyCode(), AUTO_VERIFY_DELAY_MS);
-	return () => clearTimeout(timer);
-});
 
 async function requestCode(): Promise<void> {
 	await sendSignInOtp(email.trim(), await humanVerification.token());
@@ -261,6 +253,9 @@ function useDifferentEmail() {
 				disabled={pending || resending}
 				invalid={Boolean(errorMessage)}
 				bind:value={code}
+				onComplete={() => {
+					if (!busy) void verifyCode();
+				}}
 			/>
 			{#if errorMessage}
 				<AuthFormMessage type="error" align="center">

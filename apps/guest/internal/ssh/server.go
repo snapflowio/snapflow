@@ -252,6 +252,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 		s.logger.Error("Unable to start command", "error", err)
 		return
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	stopSignals := s.relaySignals(session, cmd)
 	exitCode, waitErr := common.ExitCode(cmd.Wait())
 	stopSignals()

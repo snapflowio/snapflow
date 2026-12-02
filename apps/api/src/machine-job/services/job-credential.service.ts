@@ -7,7 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { create, fromJsonString } from '@bufbuild/protobuf';
+import {
+	create,
+	type DescMessage,
+	fromJsonString,
+	type MessageShape,
+	toJsonString,
+} from '@bufbuild/protobuf';
 import { Injectable, Logger } from '@nestjs/common';
 import {
 	BackupVolumesPayloadSchema,
@@ -20,6 +26,7 @@ import {
 	InspectSnapshotPayloadSchema,
 	PublishSnapshotPayloadSchema,
 	type Registry,
+	RegistrySchema,
 	ResizeVolumePayloadSchema,
 	RestoreVolumePayloadSchema,
 	SnapshotSandboxPayloadSchema,
@@ -40,6 +47,7 @@ import {
 } from '../../docker-registry/utils/registry-token-scope.util';
 import {
 	assertValidMachineJson,
+	assertValidMachineMessage,
 	encodeMachineMessage,
 } from '../../machine/utils/proto/machine-message.util';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service';
@@ -50,6 +58,17 @@ import {
 	type JobRegistrySources,
 	jobRegistrySourcesSchema,
 } from '../schemas/job-registry-sources.schema';
+
+function encodeRegistryRefresh<Desc extends DescMessage>(
+	schema: Desc,
+	payload: MessageShape<Desc>,
+	registries: readonly (Registry | undefined)[]
+): string {
+	for (const registry of registries) {
+		if (registry) assertValidMachineMessage(RegistrySchema, registry);
+	}
+	return toJsonString(schema, payload);
+}
 
 type JobHydration = (
 	job: Job,
@@ -152,7 +171,9 @@ export class JobCredentialService {
 	): Promise<string> {
 		const payload = fromJsonString(CreateBackupPayloadSchema, raw);
 		payload.registry = await this.backupRegistry(job, payload, sources);
-		return encodeMachineMessage(CreateBackupPayloadSchema, payload);
+		return encodeRegistryRefresh(CreateBackupPayloadSchema, payload, [
+			payload.registry,
+		]);
 	}
 
 	private backupRegistry(
@@ -221,7 +242,10 @@ export class JobCredentialService {
 			payload,
 			sources
 		);
-		return encodeMachineMessage(BuildSnapshotPayloadSchema, payload);
+		return encodeRegistryRefresh(BuildSnapshotPayloadSchema, payload, [
+			payload.registry,
+			payload.cacheRegistry,
+		]);
 	}
 
 	private buildRegistries(

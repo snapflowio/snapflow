@@ -10,18 +10,48 @@ package http
 import (
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"os"
 	"sync"
 	"time"
+
+	"github.com/snapflowio/tunnel-go/streamio"
 )
 
-const clientStallWindow = time.Minute
+const (
+	clientStallWindow  = time.Minute
+	upgradedIdleWindow = 10 * time.Minute
+)
+
+type idleDeadlineConn struct {
+	net.Conn
+}
+
+func (connection idleDeadlineConn) Read(destination []byte) (int, error) {
+	if err := connection.SetDeadline(time.Now().Add(upgradedIdleWindow)); err != nil {
+		return 0, err
+	}
+	return connection.Conn.Read(destination)
+}
+
+func (connection idleDeadlineConn) Write(payload []byte) (int, error) {
+	if err := connection.SetDeadline(time.Now().Add(upgradedIdleWindow)); err != nil {
+		return 0, err
+	}
+	return connection.Conn.Write(payload)
+}
+
+func (connection idleDeadlineConn) CloseWrite() error {
+	return streamio.CloseWrite(connection.Conn)
+}
 
 type stallGuardedBody struct {
 	io.ReadCloser
 	controller *http.ResponseController
 	mu         sync.Mutex
 	released   bool
+	deadline   time.Time
 }
 
 func (body *stallGuardedBody) Read(destination []byte) (int, error) {
@@ -36,7 +66,14 @@ func (body *stallGuardedBody) setReadDeadline(deadline time.Time) error {
 	if body.released {
 		return nil
 	}
+	body.deadline = deadline
 	return body.controller.SetReadDeadline(deadline)
+}
+
+func (body *stallGuardedBody) stalled() bool {
+	body.mu.Lock()
+	defer body.mu.Unlock()
+	return !body.deadline.IsZero() && !time.Now().Before(body.deadline)
 }
 
 func (body *stallGuardedBody) release() {
@@ -54,6 +91,9 @@ func withProgressDeadline(
 		return 0, err
 	}
 	transferred, operationErr := operation()
+	if errors.Is(operationErr, os.ErrDeadlineExceeded) {
+		return transferred, operationErr
+	}
 	if clearErr := setDeadline(time.Time{}); clearErr != nil {
 		return transferred, errors.Join(operationErr, clearErr)
 	}

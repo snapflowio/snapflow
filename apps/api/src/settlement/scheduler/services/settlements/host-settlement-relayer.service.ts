@@ -33,6 +33,7 @@ import {
 import {
 	hostSettlementCalldata,
 	hostWithdrawalOf,
+	withdrawsEarnings,
 } from '../../../utils/settlements/host-settlement-call.util';
 import { OperatorTransactionService } from '../operator/operator-transaction.service';
 
@@ -91,7 +92,8 @@ export class HostSettlementRelayerService {
 		if (simulation.failure !== null) {
 			return this.fail(settlement, simulation.failure);
 		}
-		if (microUsd(settlement.relayFeeMicroUsd) < simulation.requiredFee) {
+		const relayFee = microUsd(settlement.relayFeeMicroUsd);
+		if (withdrawsEarnings(relayFee) && relayFee < simulation.requiredFee) {
 			return this.fail(settlement, HOST_SETTLEMENT_FAILURE.UNDERPAID);
 		}
 		await this.transactions.send(

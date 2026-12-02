@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
 )
@@ -50,6 +51,8 @@ const (
 	GuestHostSessionHeader         = "X-Snapflow-Host-Session"
 	GuestSessionSignatureAlgorithm = "ed25519"
 	GuestSessionSignatureDomain    = "snapflow.guest.session.v1"
+	GuestSessionInvalidCode        = "GUEST_SESSION_INVALID"
+	SessionRenewalMargin           = time.Minute
 )
 
 func ProtocolFeatures() []string {

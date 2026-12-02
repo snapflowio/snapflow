@@ -23,6 +23,7 @@ import (
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/git"
 	"github.com/snapflowio/guest/internal/lifecycle"
+	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/session"
 	"github.com/snapflowio/guest/internal/ssh"
 	"github.com/snapflowio/guest/internal/terminal"
@@ -51,10 +52,7 @@ const (
 	logCompress   = true
 )
 
-const (
-	terminationCheckInterval = 100 * time.Millisecond
-	terminationGracePeriod   = 5 * time.Second
-)
+const terminationGracePeriod = 5 * time.Second
 
 type component struct {
 	name string
@@ -117,6 +115,9 @@ func run() int {
 	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
 	slog.SetDefault(logger)
 	git.ConfigureTransport()
+	if err := sandbox.ProtectAgentFromOOM(); err != nil {
+		logger.Warn("Failed to protect the guest daemon from the OOM killer", "error", err)
+	}
 
 	if err := serve(ctx, logger, cfg); err != nil {
 		logger.Error("Guest daemon stopped", "error", err)
@@ -145,9 +146,8 @@ func serve(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
 	sessions := session.New(session.Config{
-		ConfigDir:                common.StateDirectory,
-		TerminationGracePeriod:   terminationGracePeriod,
-		TerminationCheckInterval: terminationCheckInterval,
+		ConfigDir:              common.StateDirectory,
+		TerminationGracePeriod: terminationGracePeriod,
 	}, session.Dependencies{Logger: logger})
 	if err := sessions.Prepare(); err != nil {
 		return err

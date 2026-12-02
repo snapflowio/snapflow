@@ -35,6 +35,7 @@ import { getUserHomeDir, getWorkDir } from '@snapflow/toolbox-api-client';
 import type { CodeInterpreter } from './code-interpreter.js';
 import type { ComputerUse } from './computer-use.js';
 import type { EdgeToolboxSession } from './edge-toolbox-session.js';
+import { SnapflowNotFoundError } from './errors/snapflow-error.js';
 import type { FileSystem } from './file-system.js';
 import type { Git } from './git.js';
 import { type LspLanguageId, LspServer } from './lsp-server.js';
@@ -45,7 +46,11 @@ import { SandboxLifecycle } from './sandbox/sandbox-lifecycle.js';
 import type { SandboxSecretBindings } from './sandbox/sandbox-secret-bindings.js';
 import { createSandboxServices } from './sandbox/sandbox-services.js';
 import { CODE_TOOLBOX_LANGUAGE_LABEL } from './snapflow.types.js';
-import { IDEMPOTENCY_KEY_HEADER, requestSignal } from './utils/http.js';
+import {
+	IDEMPOTENCY_KEY_HEADER,
+	requestSignal,
+	SSH_ACCESS_TOKEN_HEADER,
+} from './utils/http.js';
 import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
@@ -150,7 +155,7 @@ export class Sandbox extends SandboxLifecycle {
 		port: number,
 		token: string
 	): Promise<void> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposureId = await this.existingPreviewExposureId(port);
 		await revokeProtectedAccessGrant({
 			client: this.client,
 			path: {
@@ -182,8 +187,10 @@ export class Sandbox extends SandboxLifecycle {
 	}
 
 	public async listCustomDomains(port: number): Promise<CustomDomainDto[]> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposure = await this.exposures.findPreview(port);
 		const domains: CustomDomainDto[] = [];
+		if (!exposure) return domains;
+		const exposureId = exposure.id;
 		let cursor: string | undefined;
 		do {
 			const page = (
@@ -203,7 +210,7 @@ export class Sandbox extends SandboxLifecycle {
 		port: number,
 		domainId: string
 	): Promise<void> {
-		const exposureId = await this.ensurePreviewExposureId(port);
+		const exposureId = await this.existingPreviewExposureId(port);
 		await deleteCustomDomain({
 			client: this.client,
 			path: { sandboxId: this.id, exposureId, domainId },
@@ -217,6 +224,16 @@ export class Sandbox extends SandboxLifecycle {
 				path: { sandboxId: this.id, port },
 			})
 		).data;
+		return exposure.id;
+	}
+
+	private async existingPreviewExposureId(port: number): Promise<string> {
+		const exposure = await this.exposures.findPreview(port);
+		if (!exposure) {
+			throw new SnapflowNotFoundError(
+				`Sandbox ${this.id} has no preview exposure on port ${port}`
+			);
+		}
 		return exposure.id;
 	}
 
@@ -260,7 +277,7 @@ export class Sandbox extends SandboxLifecycle {
 		await revokeSshAccess({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
-			query: { token },
+			headers: { [SSH_ACCESS_TOKEN_HEADER]: token },
 		});
 	}
 }

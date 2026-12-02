@@ -158,11 +158,7 @@ export const ERRORED_SANDBOX_STATES: ReadonlySet<SandboxState> = new Set([
 ]);
 
 export const SYNCHRONIZATION_TERMINAL_STATES: ReadonlySet<SandboxState> =
-	new Set([
-		SandboxState.DESTROYED,
-		SandboxState.BUILD_FAILED,
-		SandboxState.SNAPSHOTTING,
-	]);
+	new Set([SandboxState.DESTROYED, SandboxState.BUILD_FAILED]);
 
 export const ERROR_RECOVERY_TARGETS: ReadonlySet<SandboxDesiredState> = new Set(
 	[SandboxDesiredState.ARCHIVED, SandboxDesiredState.DESTROYED]
@@ -187,4 +183,9 @@ export const ARCHIVABLE_STATES: readonly SandboxState[] = [
 export const ARCHIVE_ACTIONABLE_BACKUP_STATES: readonly BackupState[] = [
 	BackupState.COMPLETED,
 	BackupState.ERROR,
+];
+
+export const ARCHIVE_STRANDABLE_BACKUP_STATES: readonly BackupState[] = [
+	BackupState.PENDING,
+	BackupState.NONE,
 ];

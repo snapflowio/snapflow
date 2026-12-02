@@ -327,7 +327,8 @@ export class SandboxObservedStatusProjector {
 							observedAt,
 							NOTICE_COOLDOWN_SECONDS.paymentHold,
 							kind,
-							held.id
+							held.id,
+							...(paymentHoldLimit ? [paymentHoldLimit] : [])
 						),
 						{
 							kind,

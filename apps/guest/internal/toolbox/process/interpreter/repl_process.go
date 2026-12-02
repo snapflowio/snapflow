@@ -67,6 +67,7 @@ func (c *Context) start(ctx context.Context) error {
 		cancel()
 		return fmt.Errorf("failed to start Python worker: %w", err)
 	}
+	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	c.cmd = cmd
 	c.stdin = stdin
 	c.cancel = cancel

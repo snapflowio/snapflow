@@ -33,7 +33,7 @@ func (b *Backend) loadForkSource(instanceID string) (forkSource, error) {
 	return forkSource{metadata: metadata}, err
 }
 
-func (b *Backend) materializeForkSourceWithOptions(source forkSource, forkID string, options forkOptions) error {
+func (b *Backend) materializeForkSourceWithOptions(ctx context.Context, source forkSource, forkID string, options forkOptions) error {
 	targetDir := b.paths.InstanceDir(forkID)
 	copyOptions := forkvm.CopyOptions{
 		SkipRelativePaths: map[string]struct{}{
@@ -47,7 +47,7 @@ func (b *Backend) materializeForkSourceWithOptions(source forkSource, forkID str
 	if source.metadata.State == types.RuntimeStateStarted {
 		copyOptions.SkipRelativePaths[filepath.Base(b.paths.InstanceSnapshotsDir(source.metadata.ID))] = struct{}{}
 	}
-	if err := forkvm.CopyDirWithOptions(b.paths.InstanceDir(source.metadata.ID), targetDir, copyOptions); err != nil {
+	if err := forkvm.CopyDirWithOptions(ctx, b.paths.InstanceDir(source.metadata.ID), targetDir, copyOptions); err != nil {
 		return err
 	}
 	if source.metadata.State != types.RuntimeStateStarted {

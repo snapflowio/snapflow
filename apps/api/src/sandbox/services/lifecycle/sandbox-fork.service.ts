@@ -54,6 +54,7 @@ import { SandboxRuntimeSpecService } from '../sandbox/sandbox-runtime-spec.servi
 import { SandboxCreateNotifier } from './sandbox-create-notifier.service';
 
 const MAXIMUM_FORK_ANCESTORS = 50;
+const FORK_RESERVATION_REJECTION_LOG_LEVEL = 'warn';
 
 function forkSourceMachineId(
 	sourceSandbox: Sandbox,
@@ -259,7 +260,9 @@ export class SandboxForkService {
 				volumeIds: (forkedSandbox.volumes ?? []).map(
 					({ volumeId }) => volumeId
 				),
-			}
+			},
+			[],
+			FORK_RESERVATION_REJECTION_LOG_LEVEL
 		);
 		if (!reservedMachine) {
 			throw new BadRequestException(

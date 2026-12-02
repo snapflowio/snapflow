@@ -19,6 +19,7 @@ export enum MachineApiErrorCode {
 	AUTHENTICATION_UNAVAILABLE = 'machine_authentication_unavailable',
 	SESSION_INVALID = 'machine_session_invalid',
 	SESSION_FENCED = 'machine_session_fenced',
+	SESSION_EXPIRED = 'machine_session_expired',
 	SESSION_NOT_RENEWABLE = 'machine_session_not_renewable',
 	REPORT_INVALID = 'machine_report_invalid',
 	USAGE_RECEIPT_INVALID = 'machine_usage_receipt_invalid',

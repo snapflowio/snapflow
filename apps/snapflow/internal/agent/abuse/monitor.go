@@ -137,7 +137,7 @@ func (monitor *Monitor) flushFindings(ctx context.Context) error {
 	}
 	report.Sandboxes = report.Sandboxes[max(0, len(report.Sandboxes)-maximumReportSandboxes):]
 	err := reportAbuseSignals(ctx, monitor.client, report)
-	if err == nil || apierror.IsPermanent(err) {
+	if err == nil || control.IsRefusal(err) {
 		monitor.unsent = nil
 	}
 	return err

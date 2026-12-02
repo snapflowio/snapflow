@@ -14,3 +14,13 @@ export const PENDING_ON_UNAVAILABLE_MACHINE_SQL = `SELECT sandbox.id FROM sandbo
 			OR machine."lastHealthyAt" IS NULL
 			OR machine."lastHealthyAt" < NOW() - make_interval(mins => ?))
 	ORDER BY sandbox.id ASC LIMIT ?`;
+
+export const ARCHIVE_ON_SILENT_MACHINE_SQL = `SELECT sandbox.id FROM sandbox
+	LEFT JOIN machine ON machine.id = sandbox."machineId"
+	WHERE sandbox."desiredState" = ?
+		AND sandbox.state::text = ANY(ARRAY[?]::text[])
+		AND sandbox."backupState"::text = ANY(ARRAY[?]::text[])
+		AND (machine.id IS NULL OR (machine.state <> ?
+			AND (machine."lastHealthyAt" IS NULL
+				OR machine."lastHealthyAt" < NOW() - make_interval(mins => ?))))
+	ORDER BY sandbox.id ASC LIMIT ?`;

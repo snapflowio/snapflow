@@ -7,9 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { fromJsonString } from '@bufbuild/protobuf';
 import { Injectable, Logger } from '@nestjs/common';
+import { PublishSnapshotPayloadSchema } from '@snapflow/machine-proto';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { ImageReference } from '../../../common/values/image-reference.value';
+import { MachineRegistryCredentialService } from '../../../docker-registry/services/access/machine-registry-credential.service';
 import { DockerRegistryImageCleanupService } from '../../../docker-registry/services/docker-registry-image-cleanup.service';
 import { DockerRegistryLookupService } from '../../../docker-registry/services/docker-registry-lookup.service';
 import { DockerRegistrySourceService } from '../../../docker-registry/services/docker-registry-source.service';
@@ -17,6 +20,7 @@ import { SnapshotManagerRegistryService } from '../../../docker-registry/service
 import { registryRepositoryPrefix } from '../../../docker-registry/utils/docker-registry-url.util';
 import { OCI_DIGEST_PREFIX } from '../../../machine/constants/machine-snapshot.constants';
 import { Machine } from '../../../machine/entities/machine.entity';
+import type { Job } from '../../../machine-job/entities/job.entity';
 import { JobConflictException } from '../../../machine-job/exceptions/job-conflict.exception';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { Snapshot } from '../../entities/snapshot.entity';
@@ -50,7 +54,8 @@ export class SnapshotPublicationService {
 		private readonly snapshotManagerRegistry: SnapshotManagerRegistryService,
 		private readonly registryLookup: DockerRegistryLookupService,
 		private readonly registryImages: DockerRegistryImageCleanupService,
-		private readonly machineJobDispatch: MachineJobDispatchService
+		private readonly machineJobDispatch: MachineJobDispatchService,
+		private readonly registryCredentials: MachineRegistryCredentialService
 	) {}
 
 	async inspect(snapshot: Snapshot, machine: Machine): Promise<void> {
@@ -82,6 +87,37 @@ export class SnapshotPublicationService {
 		snapshot: Snapshot,
 		machine: Pick<Machine, 'id'>
 	): Promise<void> {
+		const { ref, sourceRef, sourceRegistry } =
+			await this.publicationSource(snapshot);
+		await this.unlessInProgress(() =>
+			this.machineJobDispatch.publishSnapshot(
+				machine,
+				sourceRef,
+				sourceRegistry ?? undefined,
+				ref,
+				this.snapshotManagerRegistry.internal()
+			)
+		);
+	}
+
+	async publishesFromSourceOf(
+		snapshot: Snapshot,
+		job: Pick<Job, 'payload' | 'registrySources'>
+	): Promise<boolean> {
+		if (!job.payload) return true;
+		const { sourceRef, sourceRegistry } =
+			await this.publicationSource(snapshot);
+		const sourceRegistryId = sourceRegistry
+			? this.registryCredentials.reference(sourceRegistry).registryId
+			: null;
+		return (
+			sourceRef ===
+				fromJsonString(PublishSnapshotPayloadSchema, job.payload).sourceRef &&
+			sourceRegistryId === (job.registrySources?.sourceRegistry ?? null)
+		);
+	}
+
+	private async publicationSource(snapshot: Snapshot) {
 		const ref = snapshot.ref;
 		if (!ref) {
 			throw new Error(`Snapshot ${snapshot.id} has no published reference`);
@@ -92,15 +128,7 @@ export class SnapshotPublicationService {
 				sourceRef,
 				snapshot.organizationId ?? undefined
 			)) ?? (await this.registryLookup.getDefaultDockerHubRegistry());
-		await this.unlessInProgress(() =>
-			this.machineJobDispatch.publishSnapshot(
-				machine,
-				sourceRef,
-				sourceRegistry ?? undefined,
-				ref,
-				this.snapshotManagerRegistry.internal()
-			)
-		);
+		return { ref, sourceRef, sourceRegistry };
 	}
 
 	async build(snapshot: Snapshot, machine: Machine): Promise<void> {

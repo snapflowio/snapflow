@@ -15,13 +15,20 @@ import { SECONDS_PER_MINUTE } from '../../../common/constants/time.constants';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { incrementInFixedWindow } from '../../../infra/redis/utils/redis-window-counter.util';
 import { MACHINE_HEALTH_STALE_THRESHOLD_MS } from '../../../machine/constants/machine.constants';
+import { MachineState } from '../../../machine/enums/machine-state.enum';
 import { MachineService } from '../../../machine/services/machine.service';
+import { JobErrorCode } from '../../../machine-job/enums/job-error-code.enum';
 import { BackupState } from '../../../volume/enums/backup-state.enum';
-import { ARCHIVABLE_STATES } from '../../constants/sandbox-state-machine.constants';
+import { MACHINE_UNAVAILABLE_GRACE_MILLISECONDS } from '../../constants/sandbox.constants';
+import {
+	ARCHIVABLE_STATES,
+	ARCHIVE_STRANDABLE_BACKUP_STATES,
+} from '../../constants/sandbox-state-machine.constants';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxState } from '../../enums/sandbox-state.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
 import { SandboxBackupRequestService } from '../../services/backup/sandbox-backup-request.service';
+import { SandboxBackupStateService } from '../../services/backup/sandbox-backup-state.service';
 import {
 	DONT_SYNC_AGAIN,
 	machineSilent,
@@ -34,6 +41,8 @@ const ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES = 12;
 const ARCHIVE_BACKUP_RETRY_WINDOW_SECONDS =
 	ARCHIVE_BACKUP_RETRY_WINDOW_MINUTES * SECONDS_PER_MINUTE;
 const ARCHIVE_BACKUP_RETRIES_EXHAUSTED_REASON = `Failed to archive sandbox after ${ARCHIVE_BACKUP_RETRY_LIMIT} retries`;
+const SILENT_MACHINE_BACKUP_FAILURE =
+	'The machine of the sandbox is offline, so it could not back up the sandbox for archiving.';
 
 function archiveBackupRetryKey(sandboxId: string): string {
 	return `archive-error-retry-${sandboxId}`;
@@ -45,7 +54,8 @@ export class SandboxArchiveAction extends SandboxAction {
 		protected readonly machineService: MachineService,
 		protected readonly sandboxRepository: SandboxRepository,
 		@InjectRedis() private readonly redis: Redis,
-		private readonly backupRequests: SandboxBackupRequestService
+		private readonly backupRequests: SandboxBackupRequestService,
+		private readonly backupState: SandboxBackupStateService
 	) {
 		super(machineService, sandboxRepository);
 	}
@@ -57,6 +67,11 @@ export class SandboxArchiveAction extends SandboxAction {
 
 		if (sandbox.backupState === BackupState.ERROR) {
 			await this.retryBackup(sandbox);
+			return DONT_SYNC_AGAIN;
+		}
+
+		if (ARCHIVE_STRANDABLE_BACKUP_STATES.includes(sandbox.backupState)) {
+			await this.failBackupOnSilentMachine(sandbox);
 			return DONT_SYNC_AGAIN;
 		}
 
@@ -83,6 +98,22 @@ export class SandboxArchiveAction extends SandboxAction {
 			);
 		}
 		return DONT_SYNC_AGAIN;
+	}
+
+	private async failBackupOnSilentMachine(sandbox: Sandbox): Promise<void> {
+		const machine = sandbox.machineId
+			? await this.machineService.findOne(sandbox.machineId)
+			: null;
+		if (
+			machine?.state === MachineState.READY ||
+			!machineSilent(machine, MACHINE_UNAVAILABLE_GRACE_MILLISECONDS)
+		) {
+			return;
+		}
+		await this.backupState.update(sandbox.id, BackupState.ERROR, {
+			backupErrorReason: SILENT_MACHINE_BACKUP_FAILURE,
+			backupErrorCode: JobErrorCode.RUNTIME_UNAVAILABLE,
+		});
 	}
 
 	private async markArchived(sandbox: Sandbox): Promise<void> {

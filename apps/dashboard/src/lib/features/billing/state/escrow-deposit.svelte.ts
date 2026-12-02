@@ -107,16 +107,17 @@ export class EscrowDeposit {
 			BigInt(this.#account?.burnMicroUsdPerHour ?? '0')
 		)
 	);
-	readonly receipt = $derived(this.mutation.data ?? null);
+	readonly submission = $derived(this.mutation.data ?? null);
 	readonly progress: DepositProgress | null = $derived.by(() => {
 		if (this.pending) return DepositProgress.Signing;
-		const receipt = this.receipt;
-		if (!receipt) return null;
-		if (this.#inputs.observed(receipt.transactionHash)) {
+		const submission = this.submission;
+		if (!submission) return null;
+		if (this.#inputs.observed(submission.transactionHash)) {
 			return DepositProgress.Confirming;
 		}
 		const indexed = this.#account?.indexedThroughBlock ?? null;
-		return indexed !== null && BigInt(indexed) >= receipt.blockNumber
+		const block = submission.receipt?.blockNumber;
+		return indexed !== null && block !== undefined && BigInt(indexed) >= block
 			? DepositProgress.Added
 			: DepositProgress.Sent;
 	});

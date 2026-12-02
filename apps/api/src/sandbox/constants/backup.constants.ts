@@ -28,6 +28,7 @@ export const RETRYABLE_BACKUP_ERROR_CODES: readonly JobErrorCode[] = [
 	JobErrorCode.IMAGE_UNAVAILABLE,
 	JobErrorCode.DEADLINE_EXCEEDED,
 	JobErrorCode.MACHINE_BUSY,
+	JobErrorCode.INSUFFICIENT_CAPACITY,
 	JobErrorCode.RUNTIME_UNAVAILABLE,
 ];
 

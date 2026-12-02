@@ -35,8 +35,12 @@ func (reporter updateStatusReporter) Run(ctx context.Context) error {
 }
 
 func (daemon *Daemon) reportUpdateStatus(ctx context.Context) {
-	if err := install.ReconcileAbandonedUpdate(daemon.cfg.Profile); err != nil {
+	updating, err := install.ReconcileAbandonedUpdate(daemon.cfg.Profile)
+	if err != nil {
 		daemon.logger.WarnContext(ctx, "Failed to check for an abandoned update", "error", err)
+	}
+	if updating {
+		return
 	}
 	status, err := install.InspectUpdateStatus(daemon.cfg.Profile)
 	if err != nil {

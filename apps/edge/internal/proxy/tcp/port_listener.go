@@ -80,7 +80,7 @@ func (public *portListener) Close() {
 }
 
 func (public *portListener) serve(ctx context.Context) {
-	var retry proxy.AcceptRetry
+	retry := proxy.NewAcceptRetry()
 	for {
 		connection, err := public.socket.Accept()
 		if err != nil {
