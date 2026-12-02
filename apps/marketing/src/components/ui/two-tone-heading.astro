@@ -1,5 +1,5 @@
 ---
-import BlurText from '@/components/react-bits/blur-text.astro';
+import WordReveal from '@/components/ui/word-reveal.astro';
 import { DISPLAY, HEADING } from '@/lib/marketing-styles';
 
 const TONES = {
@@ -37,17 +37,17 @@ const {
 } = Astro.props;
 const colors = TONES[tone];
 const qualifierClass = `${QUALIFIER_LINE} ${colors.qualifier}`;
-const segments = qualifier
+const lines = qualifier
 	? [{ text: statement }, { text: qualifier, class: qualifierClass }]
 	: [{ text: statement }];
 ---
 
 <Tag
 	class:list={[SIZES[size], colors.statement, className]}
-	data-blur-text={reveal ? '' : undefined}
+	data-word-reveal={reveal ? '' : undefined}
 >
 	{reveal ? (
-		<BlurText segments={segments} />
+		<WordReveal lines={lines} />
 	) : (
 		<Fragment>
 			{statement}

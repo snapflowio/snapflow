@@ -25,6 +25,10 @@
 	--grain-opacity: 0.11;
 	--rise-distance: 8px;
 	--rise-stagger: 80ms;
+	--word-reveal-blur: 12px;
+	--word-reveal-rise: 0.25em;
+	--word-reveal-duration: 640ms;
+	--word-reveal-stagger: 90ms;
 	--terminal-screen: #050505;
 	--device-shadow:
 		0 2px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
@@ -153,6 +157,19 @@
 	}
 }
 
+@keyframes snapflow-word-reveal {
+	from {
+		opacity: 0;
+		filter: blur(var(--word-reveal-blur));
+		translate: 0 var(--word-reveal-rise);
+	}
+	to {
+		opacity: 1;
+		filter: none;
+		translate: none;
+	}
+}
+
 @keyframes snapflow-terminal-line {
 	from {
 		opacity: 0;
@@ -179,5 +196,25 @@
 	[data-rise-ready] [data-rise]:not([data-risen]) {
 		opacity: 0;
 		translate: 0 var(--rise-distance);
+	}
+
+	[data-rise-ready]
+		[data-word-reveal]:not([data-risen])
+		[data-word-reveal-word],
+	[data-rise-ready][data-page-loading]
+		[data-word-reveal]
+		[data-word-reveal-word] {
+		opacity: 0;
+	}
+
+	[data-rise-ready]:not([data-page-loading])
+		[data-word-reveal][data-risen]
+		[data-word-reveal-word] {
+		animation: snapflow-word-reveal var(--word-reveal-duration) var(--ease-out)
+			both;
+		animation-delay: calc(
+			var(--word-reveal-order) *
+			var(--word-reveal-stagger)
+		);
 	}
 }

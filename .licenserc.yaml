@@ -38,7 +38,6 @@ header:
       - "apps/guest/internal/toolbox/docs/**"
       - "apps/guest/internal/terminal/static/**"
       - "apps/marketing/.astro/**"
-      - "apps/marketing/src/components/react-bits/**"
       - "apps/docs/.astro/**"
       - "apps/docs/src/content/docs/sdk/**"
       - "apps/contracts/dependencies/**"
@@ -119,29 +118,6 @@ header:
       - "libs/contracts/src/generated/**"
       - "libs/contracts-go/escrow/*.gen.go"
       - "libs/toolbox-api-client/src/**"
-    license-location-threshold: 80
-    comment: on-failure
-    language:
-      TypeScript:
-        extensions:
-          - ".ts"
-          - ".mts"
-          - ".cts"
-        comment_style_id: SlashAsterisk
-
-  - license:
-      content: |
-        Adapted from [component] in React Bits (https://github.com/DavidHDev/react-bits).
-        Copyright (c) 2026 David Haz.
-        Licensed under the MIT + Commons Clause License Condition v1.0.
-        The full license text is in apps/marketing/THIRD_PARTY_NOTICES.md.
-      pattern: |
-        Adapted from \w+ in React Bits \(https://github\.com/DavidHDev/react-bits\)\.
-        Copyright \(c\) \d{4} David Haz\.
-        Licensed under the MIT \+ Commons Clause License Condition v1\.0\.
-        The full license text is in apps/marketing/THIRD_PARTY_NOTICES\.md\.
-    paths:
-      - "apps/marketing/src/components/react-bits/**/*.{ts,tsx}"
     license-location-threshold: 80
     comment: on-failure
     language:
