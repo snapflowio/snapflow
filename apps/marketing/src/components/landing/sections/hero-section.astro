@@ -1,0 +1,42 @@
+---
+import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
+import { Button } from '@/components/ui/button';
+import { Path } from '@/constants/paths';
+
+const HERO_ACTION = 'max-md:flex-1';
+---
+
+<section
+	id="top"
+	class="relative isolate flex min-h-[min(100svh,60rem)] flex-col overflow-hidden bg-bg max-md:min-h-[min(100svh,52rem)]"
+>
+	<MachineField client:load />
+	<div class="relative z-1 mx-auto w-full max-w-page px-gutter pt-hero-top">
+		<div data-scene-heading class="max-w-3xl">
+			<h1
+				class="text-balance font-medium font-sans text-(--text-primary) text-display"
+			>
+				Deploy apps.
+				<span class="block text-(--text-muted)">Powered by many.</span>
+			</h1>
+			<p class="mt-8 max-w-measure text-(--text-secondary) text-lead">
+				Snapflow is a marketplace of independently operated machines. Compare
+				them, pick one, and deploy—for quick jobs, temporary sandboxes,
+				always-on apps, and everything in between.
+			</p>
+			<div class="mt-10 flex gap-3">
+				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className={HERO_ACTION}>
+					Get Started
+				</Button>
+				<Button
+					href={Path.DOCS}
+					variant="secondary"
+					size="lg"
+					className={HERO_ACTION}
+				>
+					Read the docs
+				</Button>
+			</div>
+		</div>
+	</div>
+</section>

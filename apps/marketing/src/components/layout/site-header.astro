@@ -22,40 +22,37 @@ const navLinks = [
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
 const toggleBar =
 	'h-0.5 w-6 rounded-full bg-current transition-[transform,opacity,background-color] duration-(--motion-standard) motion-reduce:transition-none group-aria-expanded:bg-(--text-primary)';
-const navLink = hero
-	? 'text-(--text-inverse)/75 hover-hover:text-(--text-inverse) aria-[current=page]:text-(--text-inverse)'
-	: 'text-(--text-muted) hover-hover:text-(--text-primary) aria-[current=page]:text-(--text-primary)';
-const openAppMobile = hero
-	? 'max-md:bg-accent-fill max-md:text-(--text-on-accent)'
-	: '';
+const navLink =
+	'text-(--text-muted) hover-hover:text-(--text-primary) aria-[current=page]:text-(--text-primary)';
 const openAppClass = buttonClass(
-	hero ? 'inverse' : 'primary',
+	'primary',
 	'default',
-	`max-md:h-12 max-md:px-6 max-md:text-base ${openAppMobile}`
+	'max-md:h-12 max-md:px-6 max-md:text-base'
 );
 ---
 
 <header
 	class:list={[
-		'relative z-20 flex',
+		'flex text-(--text-primary)',
 		hero
-			? 'bg-brand text-(--text-inverse)'
-			: 'border-border border-b bg-bg text-(--text-primary)',
+			? 'absolute inset-x-0 top-0 z-10000'
+			: 'relative z-20 border-border border-b bg-bg',
 	]}
 >
 	<nav
-		class={`${CONTENT_WIDTH} ${hero ? '' : SECTION_INSET} relative flex items-center justify-between py-6 max-md:py-4`}
+		class:list={[
+			'relative flex items-center justify-between py-6 max-md:py-4',
+			hero
+				? 'mx-auto w-full max-w-page px-gutter'
+				: `${CONTENT_WIDTH} ${SECTION_INSET}`,
+		]}
 		aria-label="Main navigation"
 	>
 		<a
 			href={Path.HOME}
 			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md`}
 		>
-			<img
-				src="/assets/snapflow-logo.svg"
-				alt="Snapflow home"
-				class:list={['size-8', hero && 'brightness-0']}
-			>
+			<img src="/assets/snapflow-logo.svg" alt="Snapflow home" class="size-8">
 		</a>
 		<button
 			type="button"

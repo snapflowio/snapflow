@@ -19,9 +19,6 @@ export const BUTTON_VARIANTS = {
 		'border border-white/5 bg-surface-5 text-(--text-primary) hover-hover:bg-surface-6',
 	outline:
 		'border border-border bg-transparent text-(--text-primary) hover-hover:bg-surface-5',
-	inverse: 'bg-bg text-(--text-primary) hover-hover:bg-surface-3',
-	'inverse-outline':
-		'border border-(--text-inverse)/25 bg-transparent text-(--text-inverse) hover-hover:bg-(--text-inverse)/10',
 } as const;
 
 export const BUTTON_SIZES = {
