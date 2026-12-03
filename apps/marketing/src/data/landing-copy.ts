@@ -200,6 +200,33 @@ export const SECURITY_COPY = {
 	],
 } as const;
 
+export const HOSTS_COPY = {
+	statement: 'Your idle machines,',
+	qualifier: 'earning in USDC.',
+	action: 'Become a host',
+	fieldLabel:
+		'A field of grey machines. Idle machines wake one by one as purple light fills their cores, and thin threads of light carry earnings from each running machine to a single payout point.',
+	points: [
+		{
+			title: 'Install with one command',
+			body: 'Copy it from the dashboard. The daemon checks for KVM, benchmarks the machine and updates itself from signed releases.',
+		},
+		{
+			title: 'List it at your rates',
+			body: 'List each machine and set your own CPU, memory and disk rates. You keep 100% of them; renters pay the fee on top.',
+		},
+		{
+			title: 'Paid in USDC',
+			body: 'Earnings settle from the escrow on Base to your payout wallet once they reach the payout minimum.',
+		},
+		{
+			title: 'Safe by design',
+			body: 'Every guest is a jailed microVM, kept off your LAN with capped bandwidth. ',
+			link: { label: 'How isolation works →', href: '#security' },
+		},
+	],
+} as const;
+
 export const CLOSING_COPY = {
 	statement: 'Bring your app.',
 	qualifier: 'Let it flow.',

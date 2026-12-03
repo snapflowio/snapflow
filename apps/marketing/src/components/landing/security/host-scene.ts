@@ -30,6 +30,10 @@ import {
 	ENVIRONMENT_VERTEX_SHADER,
 } from '@/components/landing/visuals/webgl/dither-stage';
 import {
+	GLASS_CORE_FRAGMENT_SHADER,
+	SOLID_VERTEX_SHADER,
+} from '@/components/landing/visuals/webgl/glass-shaders';
+import {
 	cellCenters,
 	createGuestGeometry,
 	createPlinthGeometry,
@@ -38,10 +42,8 @@ import {
 	hostSize,
 } from './host-geometry';
 import {
-	GUEST_FRAGMENT_SHADER,
 	PROBE_FRAGMENT_SHADER,
 	SHELL_FRAGMENT_SHADER,
-	SOLID_VERTEX_SHADER,
 	SURFACE_FRAGMENT_SHADER,
 } from './host-shaders';
 import {
@@ -120,7 +122,7 @@ function shellMaterial() {
 function guestMaterial() {
 	return new ShaderMaterial({
 		vertexShader: SOLID_VERTEX_SHADER,
-		fragmentShader: GUEST_FRAGMENT_SHADER,
+		fragmentShader: GLASS_CORE_FRAGMENT_SHADER,
 		uniforms: {
 			u_light: { value: GUEST.light },
 			u_low: { value: GUEST.low },
