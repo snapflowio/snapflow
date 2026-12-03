@@ -8,11 +8,47 @@
  */
 
 import { glslFloat } from '@/components/landing/visuals/webgl/glsl-chunks';
-import { BACKDROP, COIN } from './usdc-config';
+import { COIN, FLOOR, LENS, SPILL } from './usdc-config';
 
 const MARK_SPAN = glslFloat(COIN.ring[0] * 1.5);
 const MARK_RADIUS = glslFloat(COIN.ring[0] * 0.76);
 const MARK_STEP = glslFloat(2 / COIN.markSize);
+const FLOOR_PITCH = Math.atan(FLOOR.horizon * FLOOR.tanHalf);
+const SIN_PITCH = glslFloat(Math.sin(FLOOR_PITCH));
+const COS_PITCH = glslFloat(Math.cos(FLOOR_PITCH));
+
+const FLOOR_GLSL = /* glsl */ `
+uniform float u_floorAspect;
+uniform float u_floorTime;
+uniform float u_floorCopyFade;
+
+float floorHash(vec2 cell) {
+	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+vec2 floorField(vec2 ndc) {
+	vec3 ray = vec3(ndc.x * u_floorAspect * ${glslFloat(FLOOR.tanHalf)}, ndc.y * ${glslFloat(FLOOR.tanHalf)}, -1.0);
+	float rawDown = ${SIN_PITCH} - ray.y * ${COS_PITCH};
+	float down = max(rawDown, 0.002);
+	float reach = ${glslFloat(FLOOR.height)} / down;
+	vec2 ground = vec2(ray.x, -ray.y * ${SIN_PITCH} - ${COS_PITCH}) * reach;
+	vec2 grid = ground / ${glslFloat(FLOOR.tile)} + vec2(0.0, u_floorTime * ${glslFloat(FLOOR.drift)});
+	vec2 cell = floor(grid);
+	vec2 local = abs(fract(grid) - 0.5);
+	vec2 footprint = fwidth(grid);
+	float blur = max(footprint.x, footprint.y);
+	float tile = 1.0 - smoothstep(${glslFloat(FLOOR.tileHalf)} - blur, ${glslFloat(FLOOR.tileHalf)} + blur, max(local.x, local.y));
+	float detail = 1.0 - smoothstep(${glslFloat(FLOOR.detailFrom)}, ${glslFloat(FLOOR.detailTo)}, blur);
+	tile = mix(${glslFloat(FLOOR.cover)}, tile, detail);
+	float seed = floorHash(cell);
+	float pulse = 0.5 + 0.5 * sin(u_floorTime * ${glslFloat(FLOOR.pulseRate)} * (0.6 + seed) + seed * 40.0);
+	float lit = step(${glslFloat(FLOOR.litShare)}, seed) * pulse * detail;
+	float mask = smoothstep(0.0, ${glslFloat(FLOOR.horizonSoft)}, rawDown) * exp(-reach * ${glslFloat(FLOOR.fog)});
+	float toward = mix(${glslFloat(FLOOR.copyRest)}, 1.0, smoothstep(${glslFloat(FLOOR.copyFrom)}, ${glslFloat(FLOOR.copyTo)}, ndc.x));
+	float copy = mix(1.0, toward, u_floorCopyFade);
+	return vec2(tile * (${glslFloat(FLOOR.base)} + lit * ${glslFloat(FLOOR.lit)}), mask * copy);
+}
+`;
 
 export const COIN_VERTEX_SHADER = /* glsl */ `
 varying vec3 v_normal;
@@ -21,6 +57,7 @@ varying vec3 v_local;
 varying vec3 v_localNormal;
 varying vec3 v_tangentX;
 varying vec3 v_tangentZ;
+varying vec4 v_clip;
 
 void main() {
 	v_local = position;
@@ -31,11 +68,13 @@ void main() {
 	vec4 view = modelViewMatrix * vec4(position, 1.0);
 	v_position = view.xyz;
 	gl_Position = projectionMatrix * view;
+	v_clip = gl_Position;
 }
 `;
 
 export const COIN_FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D u_mark;
+uniform vec2 u_ndcPerUnit;
 uniform float u_markDepth;
 uniform float u_dim;
 uniform float u_faceLow;
@@ -48,6 +87,9 @@ varying vec3 v_local;
 varying vec3 v_localNormal;
 varying vec3 v_tangentX;
 varying vec3 v_tangentZ;
+varying vec4 v_clip;
+
+${FLOOR_GLSL}
 
 void main() {
 	vec3 normal = normalize(v_normal);
@@ -80,7 +122,10 @@ void main() {
 	float sideness = 1.0 - smoothstep(0.1, 0.4, abs(v_localNormal.y));
 	float bevelness = clamp(1.0 - faceness - sideness, 0.0, 1.0);
 
-	float face = body + innerRim;
+	vec2 ndc = v_clip.xy / v_clip.w;
+	vec2 bend = (normal.xy - view.xy) * ${glslFloat(LENS.refract)} - radial.xy * u_ndcPerUnit * ${glslFloat(LENS.magnify)};
+	vec2 seen = floorField(ndc + bend - vec2(0.0, ${glslFloat(LENS.lookDown)}));
+	float face = body * ${glslFloat(LENS.faceKeep)} + innerRim + seen.x * seen.y * ${glslFloat(LENS.seen)};
 	float rim = 0.6 + 0.18 * soft + 0.12 * sin(atan(v_local.z, v_local.x) * 3.0 + soft * 4.0);
 	float bevel = 0.8 + 0.25 * soft;
 	float base = face * faceness + rim * sideness + bevel * bevelness;
@@ -89,22 +134,39 @@ void main() {
 }
 `;
 
-export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
-uniform float u_time;
-uniform vec2 u_lineMiddle;
-uniform vec2 u_lineDirection;
-uniform vec2 u_lineNormal;
-uniform float u_spread;
-uniform float u_halfLength;
-varying vec3 v_world;
+export const FLOOR_VERTEX_SHADER = /* glsl */ `
+varying vec4 v_clip;
 
 void main() {
-	vec2 point = v_world.xy - u_lineMiddle;
-	float across = abs(dot(point, u_lineNormal));
-	float along = dot(point, u_lineDirection);
-	float beam = exp(-pow(across / (u_spread * ${glslFloat(BACKDROP.spread)}), 2.0)) * ${glslFloat(BACKDROP.beam)};
-	float bands = 0.5 + 0.5 * sin(along * ${glslFloat(BACKDROP.bandFrequency)} - u_time * ${glslFloat(BACKDROP.bandSpeed)});
-	float value = beam * (0.8 + 0.2 * bands) * smoothstep(1.2, 0.15, abs(along) / u_halfLength);
-	gl_FragColor = vec4(0.0, value, 0.0, 1.0);
+	gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+	v_clip = gl_Position;
+}
+`;
+
+export const FLOOR_FRAGMENT_SHADER = /* glsl */ `
+uniform vec4 u_spill[${SPILL.maxCoins}];
+uniform int u_spillCount;
+varying vec4 v_clip;
+
+${FLOOR_GLSL}
+
+void main() {
+	vec2 ndc = v_clip.xy / v_clip.w;
+	vec2 field = floorField(ndc);
+	float spill = 0.0;
+	if (field.y > 0.004) {
+		for (int index = 0; index < ${SPILL.maxCoins}; index++) {
+			if (index >= u_spillCount) break;
+			vec4 coin = u_spill[index];
+			vec2 offset = (ndc - coin.xy) / vec2(coin.z, coin.z * u_floorAspect * ${glslFloat(SPILL.squash)});
+			float spread = dot(offset, offset);
+			if (coin.w <= 0.0 || spread > ${glslFloat(SPILL.cutoff)}) continue;
+			spread = sqrt(spread);
+			float ring = exp(-pow((spread - ${glslFloat(SPILL.ring)}) / ${glslFloat(SPILL.ringWidth)}, 2.0));
+			float core = exp(-spread * spread * 4.0) * ${glslFloat(SPILL.core)};
+			spill += (ring + core) * coin.w;
+		}
+	}
+	gl_FragColor = vec4(min(spill, 1.0) * field.y * ${glslFloat(SPILL.gain)}, field.x * field.y, 0.0, 1.0);
 }
 `;

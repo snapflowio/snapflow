@@ -92,10 +92,48 @@ export const COIN = {
 export const BACKDROP = {
 	depth: -6,
 	overscan: 1.1,
-	beam: 0.24,
-	spread: 2.6,
-	bandFrequency: 0.5,
-	bandSpeed: 0.1,
+} as const;
+
+export const FLOOR = {
+	tanHalf: 0.36,
+	horizon: 0.4,
+	height: 3,
+	tile: 0.3,
+	tileHalf: 0.34,
+	cover: 0.46,
+	detailFrom: 0.3,
+	detailTo: 0.75,
+	base: 0.48,
+	lit: 0.4,
+	litShare: 0.84,
+	pulseRate: 0.22,
+	fog: 0.03,
+	horizonSoft: 0.05,
+	drift: 0.06,
+	copyFrom: -0.15,
+	copyTo: 0.5,
+	copyRest: 0.08,
+} as const;
+
+export const SPILL = {
+	maxCoins: 16,
+	drop: 0.55,
+	reach: 1.25,
+	squash: 0.3,
+	ring: 0.72,
+	ringWidth: 0.3,
+	core: 0.25,
+	cutoff: 2,
+	gain: 0.42,
+	minimumFacing: 0.25,
+} as const;
+
+export const LENS = {
+	refract: 0.1,
+	magnify: 0.35,
+	faceKeep: 0.5,
+	seen: 1.6,
+	lookDown: 0.45,
 } as const;
 
 export const DUST = {

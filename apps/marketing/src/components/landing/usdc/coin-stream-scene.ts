@@ -20,6 +20,7 @@ import {
 	ShaderMaterial,
 	Vector2,
 	Vector3,
+	Vector4,
 } from 'three';
 import {
 	createDitherStage,
@@ -29,16 +30,19 @@ import {
 } from '@/components/landing/visuals/webgl/dither-stage';
 import { createCoinGeometry, createMarkTexture } from './coin-geometry';
 import {
-	BACKDROP_FRAGMENT_SHADER,
 	COIN_FRAGMENT_SHADER,
 	COIN_VERTEX_SHADER,
+	FLOOR_FRAGMENT_SHADER,
+	FLOOR_VERTEX_SHADER,
 } from './coin-shaders';
 import {
 	BACKDROP,
 	CAMERA,
 	COIN,
 	DUST,
+	FLOOR,
 	RENDER,
+	SPILL,
 	STREAM,
 	STREAM_TONES,
 	WAVE,
@@ -70,17 +74,26 @@ function waveTurn(seconds: number, along: number) {
 	return (passed + smootherstep((phase - passed) / WAVE.flipShare)) * Math.PI;
 }
 
-function createBackdrop() {
+type FloorUniforms = ReturnType<typeof createFloorUniforms>;
+
+function createFloorUniforms() {
+	return {
+		u_floorAspect: { value: 1 },
+		u_floorTime: { value: 0 },
+		u_floorCopyFade: { value: 0 },
+	};
+}
+
+function createBackdrop(floor: FloorUniforms) {
 	const material = new ShaderMaterial({
-		vertexShader: ENVIRONMENT_VERTEX_SHADER,
-		fragmentShader: BACKDROP_FRAGMENT_SHADER,
+		vertexShader: FLOOR_VERTEX_SHADER,
+		fragmentShader: FLOOR_FRAGMENT_SHADER,
 		uniforms: {
-			u_time: { value: 0 },
-			u_lineMiddle: { value: new Vector2() },
-			u_lineDirection: { value: new Vector2() },
-			u_lineNormal: { value: new Vector2() },
-			u_spread: { value: 1 },
-			u_halfLength: { value: 1 },
+			...floor,
+			u_spill: {
+				value: Array.from({ length: SPILL.maxCoins }, () => new Vector4()),
+			},
+			u_spillCount: { value: 0 },
 		},
 	});
 	const mesh = new Mesh(new PlaneGeometry(1, 1), material);
@@ -124,7 +137,9 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 	const camera = new PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
 	camera.position.set(0, 0, CAMERA.distance);
 
-	const backdrop = createBackdrop();
+	const floor = createFloorUniforms();
+	const ndcPerUnit = { value: new Vector2(1, 1) };
+	const backdrop = createBackdrop(floor);
 	scene.add(backdrop);
 	const dust = createDust();
 	scene.add(dust.mesh);
@@ -146,6 +161,8 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 				u_faceHigh: { value: COIN.faceHigh },
 				u_key: { value: new Vector3(...COIN.key) },
 				u_strip: { value: new Vector3(...COIN.strip) },
+				u_ndcPerUnit: ndcPerUnit,
+				...floor,
 			},
 		});
 		const mesh: CoinMesh = new Mesh(geometry, material);
@@ -184,22 +201,17 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 		};
 	}
 
-	function fitBackdrop(next: Line, halfWidth: number, halfHeight: number) {
+	function fitBackdrop(halfWidth: number, halfHeight: number) {
 		const scale = (CAMERA.distance - BACKDROP.depth) / CAMERA.distance;
+		const top = FLOOR.horizon + FLOOR.horizonSoft;
+		const bottom = -BACKDROP.overscan;
 		backdrop.scale.set(
 			halfWidth * 2 * scale * BACKDROP.overscan,
-			halfHeight * 2 * scale * BACKDROP.overscan,
+			(top - bottom) * halfHeight * scale,
 			1
 		);
-		const uniforms = backdrop.material.uniforms;
-		uniforms.u_lineMiddle.value
-			.copy(next.start)
-			.addScaledVector(next.direction, next.length / 2)
-			.multiplyScalar(scale);
-		uniforms.u_lineDirection.value.copy(next.direction);
-		uniforms.u_lineNormal.value.copy(next.normal);
-		uniforms.u_spread.value = next.radius * scale;
-		uniforms.u_halfLength.value = (next.length / 2) * scale;
+		backdrop.position.y = ((top + bottom) / 2) * halfHeight * scale;
+		ndcPerUnit.value.set(1 / halfWidth, 1 / halfHeight);
 	}
 
 	function resize(columns: number, rows: number) {
@@ -209,13 +221,22 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 		camera.updateProjectionMatrix();
 		const fitted = layoutLine(aspect);
 		line = fitted.line;
-		fitBackdrop(line, fitted.halfWidth, fitted.halfHeight);
+		fitBackdrop(fitted.halfWidth, fitted.halfHeight);
+		floor.u_floorAspect.value = aspect;
+		floor.u_floorCopyFade.value = aspect > STREAM.wideAbove ? 1 : 0;
 		while (coins.length < line.count) coins.push(createCoin());
 		for (const coin of coins.slice(line.count)) {
 			scene.remove(coin);
 			coin.material.dispose();
 		}
 		coins = coins.slice(0, line.count);
+		for (const spill of backdrop.material.uniforms.u_spill.value) {
+			spill.set(0, 0, 1, 0);
+		}
+		backdrop.material.uniforms.u_spillCount.value = Math.min(
+			line.count,
+			SPILL.maxCoins
+		);
 		for (const coin of coins) coin.scale.setScalar(line.radius);
 	}
 
@@ -226,6 +247,7 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 	const across3 = new Vector3();
 	const spin = new Quaternion();
 	const matrix = new Matrix4();
+	const projected = new Vector3();
 
 	function placeCoins(current: Line, seconds: number, flow: number) {
 		const { start, direction, normal, radius, count, length } = current;
@@ -257,7 +279,22 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 			coin.quaternion.multiply(spin);
 			coin.material.uniforms.u_dim.value =
 				STREAM.dimBase + coin.position.z / (radius * STREAM.dimDepth);
+			placeSpill(index, coin, Math.abs(axis.z));
 		});
+	}
+
+	function placeSpill(index: number, coin: CoinMesh, facing: number) {
+		const spill = backdrop.material.uniforms.u_spill.value[index];
+		if (!(spill && line)) return;
+		projected.copy(coin.position).project(camera);
+		const reach = line.radius * ndcPerUnit.value.x * SPILL.reach;
+		const strength = MathUtils.smoothstep(facing, SPILL.minimumFacing, 1);
+		spill.set(
+			projected.x,
+			projected.y - line.radius * ndcPerUnit.value.y * SPILL.drop * 2,
+			reach,
+			strength
+		);
 	}
 
 	function placeDust(current: Line, flow: number) {
@@ -281,7 +318,7 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 		const flow = seconds / STREAM.loopSeconds;
 		placeCoins(line, seconds, flow);
 		placeDust(line, flow);
-		backdrop.material.uniforms.u_time.value = seconds;
+		floor.u_floorTime.value = seconds;
 		stage.render(scene, camera);
 	}
 
