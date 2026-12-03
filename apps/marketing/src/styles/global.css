@@ -45,7 +45,6 @@
 	--dither-3: #6e6c68;
 	--dither-4: #b2b0aa;
 	--dither-5: #f0ede6;
-	--dither-light: var(--dither-5);
 }
 
 @theme inline {

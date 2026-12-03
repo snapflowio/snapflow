@@ -7,9 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DITHER_RAMP_TOKENS } from '../dither-style';
-import type { PaletteEntry } from '../webgl/shader-scene';
-
 export const SCENE = {
 	cameraHeight: 1,
 	minimumAspect: 1.1,
@@ -30,19 +27,19 @@ export const RIVER = {
 	straightReach: 0.6,
 	wobbleFrequency: 2.1,
 	wobbleAmplitude: 0.12,
-	flowSpeed: 0.55,
+	flowSpeed: 0.32,
 } as const;
 
 export const WATERFALL = {
-	fallSpeed: 1.6,
+	fallSpeed: 1.05,
 	lipWidth: 0.82,
 	lipBand: 0.08,
 	poolReach: 1.6,
 	plungeHeight: 0.12,
 	mistReach: 1.1,
 	mistHeight: 0.4,
-	mistStrength: 0.38,
-	mistRise: 0.35,
+	mistStrength: 0.22,
+	mistRise: 0.2,
 } as const;
 
 const RIPPLE_RINGS = 3;
@@ -62,7 +59,7 @@ export const RIPPLE = {
 	widthGrowth: 1.5,
 	drift: 0.12,
 	clickStrength: 1,
-	ambientIntervalMs: 900,
+	ambientIntervalMs: 2600,
 	ambientStrength: 0.7,
 	ambientDepth: { min: 1.5, max: 6 },
 	ambientAcross: 0.7,
@@ -72,18 +69,18 @@ export const TERRAIN = {
 	contourScale: 0.45,
 	contourCount: 7,
 	contourWidth: 0.16,
-	contourStrength: 0.5,
+	contourStrength: 0.35,
 	strataPerUnit: 9,
 	strataWidth: 0.22,
-	strataStrength: 0.6,
-	rockFill: 0.3,
+	strataStrength: 0.35,
+	rockFill: 0.1,
 	rimWidth: 0.1,
-	rimStrength: 0.7,
+	rimStrength: 0.45,
 } as const;
 
 export const GLINT = {
-	rate: 5,
-	threshold: 0.993,
+	rate: 2,
+	threshold: 0.997,
 	minimumBody: 0.56,
 } as const;
 
@@ -100,27 +97,6 @@ export const CLEAR_ZONE = {
 	noiseScale: 2.4,
 	noiseAmount: 0.1,
 } as const;
-
-const PAGE_TOKEN = '--bg';
-
-const [
-	BANK_TOKEN,
-	DEEP_TOKEN,
-	MID_TOKEN,
-	CURRENT_TOKEN,
-	RIPPLE_TOKEN,
-	GLINT_TOKEN,
-] = DITHER_RAMP_TOKENS;
-
-export const RIVER_PALETTE = [
-	['u_bank', BANK_TOKEN],
-	['u_deep', DEEP_TOKEN],
-	['u_mid', MID_TOKEN],
-	['u_current', CURRENT_TOKEN],
-	['u_ripple', RIPPLE_TOKEN],
-	['u_glint', GLINT_TOKEN],
-	['u_page', PAGE_TOKEN],
-] as const satisfies readonly PaletteEntry<string>[];
 
 export const CLIFF_BASE_BELOW_HORIZON = SCENE.cameraHeight / SCENE.cliffDepth;
 

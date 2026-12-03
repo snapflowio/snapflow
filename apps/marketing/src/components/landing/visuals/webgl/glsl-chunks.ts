@@ -8,10 +8,16 @@
  */
 
 import {
-	BAYER_LEVELS,
-	BAYER_MATRIX,
-	DITHER_STYLE,
+	BAYER_CELL_OFFSET,
+	BAYER_OCTAVES,
+	BAYER_QUADRANTS,
+	DITHER_PALETTE,
+	DITHER_TONE_TOKENS,
+	TONE,
+	TONE_CURVE,
 } from '@/components/landing/visuals/dither-style';
+
+const HALF_STEP = 0.5;
 
 export const FULLSCREEN_VERTEX_SHADER = /* glsl */ `
 attribute vec2 a_position;
@@ -72,23 +78,77 @@ float hash(vec2 p) {
 }
 `;
 
-const BAYER_LOOKUP = BAYER_MATRIX.flatMap((row, y) =>
-	row.map(
-		(level, x) =>
-			`if (index == ${x + y * DITHER_STYLE.bayerSize}) return ${glslFloat(level / BAYER_LEVELS)};`
-	)
-).join('\n\t');
-
-export const BAYER_GLSL = /* glsl */ `
-float bayer4(vec2 position) {
-	int x = int(mod(position.x, ${glslFloat(DITHER_STYLE.bayerSize)}));
-	int y = int(mod(position.y, ${glslFloat(DITHER_STYLE.bayerSize)}));
-	int index = x + y * ${DITHER_STYLE.bayerSize};
-	${BAYER_LOOKUP}
-	return 0.0;
-}
-`;
-
 export function glslFloat(value: number) {
 	return Number.isInteger(value) ? value.toFixed(1) : String(value);
 }
+
+const BAYER_OCTAVE_SCALE = BAYER_QUADRANTS.length;
+const BAYER_OCTAVE_WEIGHT = BAYER_OCTAVE_SCALE * BAYER_OCTAVE_SCALE;
+const BAYER_QUADRANT_LEVELS = BAYER_QUADRANTS.flat().map((level) =>
+	glslFloat(level / BAYER_OCTAVE_WEIGHT)
+);
+
+const BAYER_TERMS = Array.from(
+	{ length: BAYER_OCTAVES },
+	(_, octave) =>
+		`bayer2(position * ${glslFloat(BAYER_OCTAVE_SCALE ** -octave)}) * ${glslFloat(BAYER_OCTAVE_WEIGHT ** -octave)}`
+).join(' + ');
+
+export const BAYER_GLSL = /* glsl */ `
+float bayer2(vec2 position) {
+	vec2 cell = mod(floor(position), ${glslFloat(BAYER_OCTAVE_SCALE)});
+	return cell.y < ${glslFloat(HALF_STEP)}
+		? (cell.x < ${glslFloat(HALF_STEP)} ? ${BAYER_QUADRANT_LEVELS[0]} : ${BAYER_QUADRANT_LEVELS[1]})
+		: (cell.x < ${glslFloat(HALF_STEP)} ? ${BAYER_QUADRANT_LEVELS[2]} : ${BAYER_QUADRANT_LEVELS[3]});
+}
+
+float ditherThreshold(vec2 pixel) {
+	vec2 position = pixel;
+	return ${BAYER_TERMS} + ${glslFloat(BAYER_CELL_OFFSET)};
+}
+`;
+
+const TONE_UNIFORMS = DITHER_PALETTE.map(
+	([uniform]) => `uniform vec3 ${uniform};`
+).join('\n');
+
+const TONE_DEFINES = Object.entries(TONE)
+	.map(([name, index]) => `#define TONE_${name.toUpperCase()} u_tone${index}`)
+	.join('\n');
+
+const LAST_TONE = DITHER_TONE_TOKENS.length - 1;
+
+const TONE_LOOKUP = Array.from(
+	{ length: LAST_TONE },
+	(_, index) =>
+		`if (level < ${glslFloat(index + HALF_STEP)}) return u_tone${index};`
+).join('\n\t');
+
+export const DITHER_TONE_GLSL = /* glsl */ `
+${TONE_UNIFORMS}
+${TONE_DEFINES}
+#define ACCENT u_accent
+
+${BAYER_GLSL}
+
+vec3 toneColor(float level) {
+	${TONE_LOOKUP}
+	return u_tone${LAST_TONE};
+}
+
+float softLight(float level) {
+	return level < ${glslFloat(TONE_CURVE.knee)}
+		? level
+		: ${glslFloat(TONE_CURVE.knee)} + (level - ${glslFloat(TONE_CURVE.knee)}) * ${glslFloat(TONE_CURVE.shoulder)};
+}
+
+vec3 dithered(float level, float threshold) {
+	float soft = softLight(max(level, 0.0));
+	float base = floor(soft);
+	return threshold < fract(soft) ? toneColor(base + 1.0) : toneColor(base);
+}
+
+bool covers(float coverage, float threshold) {
+	return threshold < coverage;
+}
+`;

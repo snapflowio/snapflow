@@ -23,7 +23,6 @@ const REVEAL = {
 	visibleRatio: 0.3,
 } as const;
 
-const BLOCK_SIZE = DITHER_STYLE.cellSize * REVEAL.blockCells;
 const COVER_TOKEN = '--bg';
 const OPAQUE = 255;
 const TRANSPARENT = 0;
@@ -34,10 +33,11 @@ function thresholds({ width, height }: CanvasSize) {
 	const values = new Float32Array(width * height);
 	const lastRow = Math.max(height - 1, 1);
 	for (let row = 0; row < height; row += 1) {
-		const pattern = BAYER_MATRIX[row % DITHER_STYLE.bayerSize];
+		const pattern = BAYER_MATRIX[row % DITHER_STYLE.bayerSize] ?? [];
 		const sweep = (row / lastRow) * REVEAL.sweepWeight;
 		for (let column = 0; column < width; column += 1) {
-			const rank = pattern[column % DITHER_STYLE.bayerSize] / BAYER_LEVELS;
+			const rank =
+				(pattern[column % DITHER_STYLE.bayerSize] ?? 0) / BAYER_LEVELS;
 			values[row * width + column] = sweep + rank * (1 - REVEAL.sweepWeight);
 		}
 	}
@@ -65,14 +65,18 @@ function runReveal(canvas: HTMLCanvasElement, onFinish: () => void) {
 		context.putImageData(pixels, 0, 0);
 	};
 
-	const size = observeCanvasSize(canvas, BLOCK_SIZE, (next) => {
-		limits = thresholds(next);
-		pixels = context.createImageData(next.width, next.height);
-		for (let index = 0; index < limits.length; index += 1) {
-			pixels.data.set(fill, index * RGBA);
-		}
-		paint();
-	});
+	const size = observeCanvasSize(
+		canvas,
+		(next) => {
+			limits = thresholds(next);
+			pixels = context.createImageData(next.width, next.height);
+			for (let index = 0; index < limits.length; index += 1) {
+				pixels.data.set(fill, index * RGBA);
+			}
+			paint();
+		},
+		REVEAL.blockCells
+	);
 
 	const tick = (now: number) => {
 		startedAt ??= now;

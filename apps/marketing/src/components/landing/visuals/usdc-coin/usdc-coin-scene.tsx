@@ -11,12 +11,11 @@ import { OrthographicCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { BufferGeometry, Group, InstancedMesh, Material } from 'three';
-import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
+import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
 import {
 	CAMERA,
 	COIN,
 	FINISHES,
-	MINIMUM_CELL_DEVICE_PIXELS,
 	MOTION,
 	STILL_FRAME_SECONDS,
 	WARMUP_FRAMES,
@@ -30,12 +29,13 @@ import { createCoinMaterial, readCoinColors } from './usdc-coin-material';
 
 export type CoinFrameloop = 'always' | 'never' | 'demand';
 
-export function cellPixelRatio(cellSize: number) {
-	const devicePixels = Math.max(
-		MINIMUM_CELL_DEVICE_PIXELS,
-		Math.round(cellSize * window.devicePixelRatio)
-	);
-	return window.devicePixelRatio / devicePixels;
+export function CellPixelRatio() {
+	const size = useThree((state) => state.size);
+	const setDpr = useThree((state) => state.setDpr);
+	useEffect(() => {
+		setDpr(cellPixelRatio(size.width, size.height));
+	}, [size.width, size.height, setDpr]);
+	return null;
 }
 
 export function Warmup({ onReady }: { onReady: () => void }) {
@@ -175,7 +175,6 @@ export function UsdcCoinScene({
 	return (
 		<Canvas
 			frameloop={frameloop}
-			dpr={cellPixelRatio(DITHER_STYLE.cellSize)}
 			className="[image-rendering:pixelated]"
 			fallback={null}
 			gl={{
@@ -185,6 +184,7 @@ export function UsdcCoinScene({
 			}}
 			onCreated={({ gl }) => gl.setClearColor(0, 0)}
 		>
+			<CellPixelRatio />
 			<FittedCamera />
 			<Coin animate={animate} />
 			<Warmup onReady={onReady} />

@@ -7,11 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	DITHER_LIGHT_TOKEN,
-	DITHER_RAMP_TOKENS,
-} from '@/components/landing/visuals/dither-style';
-
 export type Triple = readonly [number, number, number];
 
 export type Box = {
@@ -99,7 +94,7 @@ export const CABLE = {
 	floor: { center: [2.94, 0.014, 0.12], half: [0.08, 0.014, 0.014] },
 	riser: { center: [2.86, 0.14, 0.12], half: [0.014, 0.13, 0.014] },
 	port: { center: [2.86, 0.32, 0.04], half: [0.08, 0.06, 0.07] },
-	pulseRate: 0.9,
+	pulseRate: 0.5,
 	pulseWidth: 0.08,
 	pulseLength: 0.5,
 	start: 3.02,
@@ -137,8 +132,8 @@ export const MOON = {
 	position: [2.55, 1.85],
 	radius: 0.15,
 	softEdge: 0.7,
-	patchLevel: 1.1,
-	ambient: 0.25,
+	patchLevel: 1.4,
+	ambient: 0.4,
 } as const;
 
 export const SKY = {
@@ -164,10 +159,10 @@ export const SKY = {
 } as const;
 
 export const SHADING = {
-	floor: 0.8,
+	floor: 1,
 	slab: 0.35,
-	backWall: 0.95,
-	leftWall: 0.7,
+	backWall: 1.2,
+	leftWall: 0.95,
 	frame: 1.5,
 	desk: 1.2,
 	monitor: 0.8,
@@ -190,7 +185,7 @@ export const SHADING = {
 	machineFalloff: 1.1,
 	machineOffset: [0, 0.4, 0.6],
 	direct: 0.8,
-	ambient: 0.2,
+	ambient: 0.3,
 	idleGlow: 0.4,
 	bayLift: 1.7,
 	edgeBevel: 0.9,
@@ -198,16 +193,16 @@ export const SHADING = {
 	screenOff: 0.6,
 	screenLevel: 3.4,
 	scanDensity: 40,
-	scanSpeed: 0.5,
+	scanSpeed: 0.25,
 	scanDim: 0.4,
 	facing: 0.5,
-	busyRate: 6,
+	busyRate: 2.5,
 	busyChance: 0.35,
 } as const;
 
 export const CAMERA = {
 	direction: [-1, -0.82, -1],
-	margin: 1.06,
+	margin: 1.24,
 	distance: 20,
 } as const;
 
@@ -220,7 +215,7 @@ export const MARCH = {
 
 export const SPARKS = {
 	count: 7,
-	secondsPerTrip: 4.5,
+	secondsPerTrip: 7,
 	arc: 0.45,
 	halfCells: 1.2,
 	fade: 0.4,
@@ -236,7 +231,7 @@ export const FADE = {
 	noiseScale: 2.4,
 	noiseAmount: 0.08,
 	guard: 0.02,
-	glowStrength: 0.5,
+	glowStrength: 0.18,
 	glowFalloff: 1.6,
 } as const;
 
@@ -294,19 +289,3 @@ export const EASING = {
 } as const;
 
 export const STILL_FRAME_SECONDS = 2;
-
-const SECTION_BACKGROUND_TOKEN = '--bg';
-
-const [DARKEST, NIGHT, NIGHT_BRIGHT, BRAND, BRAND_BRIGHT, PAPER] =
-	DITHER_RAMP_TOKENS;
-
-export const NIGHT_SHIFT_PALETTE = [
-	['u_background', SECTION_BACKGROUND_TOKEN],
-	['u_ink', DARKEST],
-	['u_night', NIGHT],
-	['u_nightBright', NIGHT_BRIGHT],
-	['u_brand', BRAND],
-	['u_brandBright', BRAND_BRIGHT],
-	['u_paper', PAPER],
-	['u_light', DITHER_LIGHT_TOKEN],
-] as const;

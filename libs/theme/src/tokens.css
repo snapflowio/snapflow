@@ -170,12 +170,13 @@
 	--badge-amber-bg: rgb(255 213 97 / 12%);
 	--badge-amber-text: #ffd27a;
 
-	--dither-0: #050208;
-	--dither-1: #160a33;
-	--dither-2: #36196b;
-	--dither-3: #9b5de5;
-	--dither-4: #c7a5f4;
-	--dither-5: #f0ede6;
+	--dither-0: #0a0a0a;
+	--dither-1: #1a1a19;
+	--dither-2: #302f2c;
+	--dither-3: #57554f;
+	--dither-4: #96938d;
+	--dither-5: #e4e1da;
+	--dither-accent: #9b5de5;
 
 	--z-grain: 10001;
 	--grain-opacity: 0.08;

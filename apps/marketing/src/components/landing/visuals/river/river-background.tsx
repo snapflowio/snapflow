@@ -10,7 +10,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
-import { DITHER_STYLE } from '../dither-style';
 import { measureClearZone } from '../webgl/clear-zone';
 import { startShaderScene } from '../webgl/shader-scene';
 import { createRippleField, type Projection } from './ripple-field';
@@ -18,7 +17,6 @@ import {
 	CLEAR_ZONE,
 	CLIFF_BASE_BELOW_HORIZON,
 	RIPPLE,
-	RIVER_PALETTE,
 	SCENE,
 } from './river-config';
 import { riverFragmentShader, riverUniformNames } from './river-shader';
@@ -62,8 +60,6 @@ export function RiverBackground({
 			canvas,
 			fragmentShader: riverFragmentShader,
 			uniformNames: riverUniformNames,
-			palette: RIVER_PALETTE,
-			cellSize: DITHER_STYLE.cellSize,
 			stillFrameSeconds: reducedMotion ? STILL_FRAME_SECONDS : null,
 			onResize: (size, program) => {
 				projection.horizon = measureHorizon(canvas, foot);

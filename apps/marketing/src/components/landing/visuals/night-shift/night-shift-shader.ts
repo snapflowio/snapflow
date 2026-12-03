@@ -7,12 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
 import {
-	BAYER_CELL_OFFSET,
-	DITHER_STYLE,
-} from '@/components/landing/visuals/dither-style';
-import {
-	BAYER_GLSL,
+	DITHER_TONE_GLSL,
 	glslFloat as f,
 	HASH_GLSL,
 	SIMPLEX_NOISE_GLSL,
@@ -274,35 +271,13 @@ uniform float u_rows;
 uniform float u_screen;
 uniform float u_link;
 uniform float u_work;
-uniform vec3 u_background;
-uniform vec3 u_ink;
-uniform vec3 u_night;
-uniform vec3 u_nightBright;
-uniform vec3 u_brand;
-uniform vec3 u_brandBright;
-uniform vec3 u_paper;
-uniform vec3 u_light;
 
 ${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
-${BAYER_GLSL}
+${DITHER_TONE_GLSL}
 
 vec3 g_center;
 vec3 g_extent;
-
-vec3 rampColor(float level) {
-	if (level < 0.5) return u_ink;
-	if (level < 1.5) return u_night;
-	if (level < 2.5) return u_nightBright;
-	if (level < 3.5) return u_brand;
-	if (level < 4.5) return u_brandBright;
-	return u_paper;
-}
-
-vec3 dithered(float level, float threshold) {
-	float base = floor(level);
-	return threshold < fract(level) ? rampColor(base + 1.0) : rampColor(base);
-}
 
 float sdBox(vec3 p, vec3 center, vec3 extent) {
 	vec3 q = abs(p - center) - extent;
@@ -364,21 +339,21 @@ float baseLevel(float material) {
 
 vec3 skyColor(vec3 origin, vec3 ray, float threshold) {
 	vec3 q = origin + ray * ((${f(SKY.planeZ)} - origin.z) / ray.z);
-	if (!inWindow(q.xy)) return u_background;
+	if (!inWindow(q.xy)) return TONE_INK;
 	float hill = ${f(SKY.hillBase)} + ${f(SKY.hillAmplitude)} * sin(q.x * ${f(SKY.hillFrequency)}) +
 		${f(SKY.hillAmplitude * SKY.hillHarmonicAmplitude)} * sin(q.x * ${f(SKY.hillFrequency * SKY.hillHarmonicFrequency)} + ${f(SKY.hillHarmonicPhase)});
 	float river = hill - ${f(SKY.hillAmplitude * SKY.riverDepth)};
 	if (q.y < hill) {
 		bool glint = abs(q.y - river) < ${f(SKY.riverHeight)} &&
 			hash(floor(q.xy * ${f(SKY.starDensity * SKY.glintDensity)}) + floor(u_time * ${f(SKY.glintRate)})) > ${f(SKY.glintChance)};
-		return glint ? u_brand : u_ink;
+		return glint ? TONE_MID : TONE_INK;
 	}
 	vec2 toMoon = q.xy - vec2(${f(MOON.position[0])}, ${f(MOON.position[1])});
 	float moon = 1.0 - smoothstep(${f(MOON.radius * MOON.softEdge)}, ${f(MOON.radius)}, length(toMoon));
-	if (threshold < moon) return u_paper;
+	if (threshold < moon) return TONE_PAPER;
 	vec2 star = floor(q.xy * ${f(SKY.starDensity)});
 	float twinkle = hash(star + floor(u_time * ${f(SKY.twinkleRate)} + hash(star) * ${f(SKY.twinkleSpread)}));
-	if (hash(star) > ${f(SKY.starChance)} && twinkle > ${f(SKY.twinkleOn)}) return u_brandBright;
+	if (hash(star) > ${f(SKY.starChance)} && twinkle > ${f(SKY.twinkleOn)}) return TONE_LIGHT;
 	return dithered(${f(SKY.gradientBase)} + (q.y - ${f(WINDOW.center[1])}) * ${f(SKY.gradientSlope)}, threshold);
 }
 
@@ -431,7 +406,7 @@ float surfaceLevel(vec3 p, vec3 n, float material, float glow, float edge) {
 void main() {
 	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
-	float threshold = bayer4(pixel) + ${f(BAYER_CELL_OFFSET)};
+	float threshold = ditherThreshold(pixel);
 	vec2 local = (uv - u_frame.xy) / u_frame.zw;
 	float frameAspect = (u_frame.z * u_resolution.x) / (u_frame.w * u_resolution.y);
 
@@ -439,7 +414,7 @@ void main() {
 	float frameFade = 1.0 - smoothstep(${f(FADE.inner)}, ${f(FADE.outer)}, length(local) + ragged);
 	frameFade *= smoothstep(0.0, ${f(FADE.guard)}, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
 	if (!(threshold < frameFade)) {
-		gl_FragColor = vec4(u_background, 1.0);
+		gl_FragColor = vec4(TONE_INK, 1.0);
 		return;
 	}
 
@@ -487,8 +462,8 @@ void main() {
 				bool lit = threshold < rowShare(ledRow) * u_power;
 				bool busy = hash(vec2(ledRow, floor(u_time * ${f(SHADING.busyRate)}))) > ${f(SHADING.busyChance)};
 				bool status = ledRow == ${f(MACHINE.statusRow)};
-				vec3 ledColor = (status || (busy && threshold < u_work)) ? u_light : u_paper;
-				color = lit ? ledColor : u_ink;
+				vec3 ledColor = status ? ACCENT : (busy && threshold < u_work ? TONE_PAPER : TONE_LIGHT);
+				color = lit ? ledColor : TONE_INK;
 			}
 		}
 		if (material == ${f(Material.MONITOR)} && front) {
@@ -505,13 +480,13 @@ void main() {
 			bool lit = material == ${f(Material.PORT)}
 				? threshold < flow * ${f(CABLE.portShare)}
 				: pulse < ${f(CABLE.pulseWidth / CABLE.pulseLength)} && threshold < flow;
-			if (lit) color = u_light;
+			if (lit) color = ACCENT;
 		}
 	} else {
 		color = skyColor(origin, ray, threshold);
-		if (color == u_background) {
+		if (color == TONE_INK) {
 			float haze = ${f(FADE.glowStrength)} * exp(-${f(FADE.glowFalloff)} * dot(local, local)) * u_power + ragged;
-			color = threshold < haze * frameFade ? u_night : u_background;
+			color = threshold < haze * frameFade ? TONE_SHADOW : TONE_INK;
 		}
 	}
 
@@ -526,7 +501,7 @@ void main() {
 		bool hidden = surface && (depth > hit.x + ${f(SPARKS.depthBias)} || spark.z < 0.0);
 		bool covered = max(offset.x, offset.y) < ${f(SPARKS.halfCells)} * cell;
 		if (covered && !hidden && threshold < u_work * (1.0 - along * ${f(SPARKS.fade)})) {
-			color = along >= ${f(SPARKS.colorSwitch)} ? u_light : u_paper;
+			color = along >= ${f(SPARKS.colorSwitch)} ? TONE_LIGHT : TONE_PAPER;
 		}
 	}
 

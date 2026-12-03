@@ -7,18 +7,25 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
 import {
-	BAYER_CELL_OFFSET,
-	DITHER_STYLE,
-} from '@/components/landing/visuals/dither-style';
-import {
-	BAYER_GLSL,
+	DITHER_TONE_GLSL,
 	glslFloat as f,
+	HASH_GLSL,
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
-import { BLEND, HALO, PLANET, SHADING } from './globe-horizon-config';
+import {
+	BEACON,
+	BLEND,
+	HALO,
+	PLANET,
+	SHADING,
+	SITES,
+} from './globe-horizon-config';
 
 export const globeHorizonUniformNames = ['u_rotation', 'u_radius'] as const;
+
+const DEGREES_PER_RADIAN = 180 / Math.PI;
 
 export const globeHorizonFragmentShader = /* glsl */ `
 precision highp float;
@@ -28,43 +35,20 @@ uniform float u_time;
 uniform float u_rotation;
 uniform float u_radius;
 uniform sampler2D u_land;
-uniform vec3 u_ink;
-uniform vec3 u_night;
-uniform vec3 u_nightBright;
-uniform vec3 u_brand;
-uniform vec3 u_brandBright;
-uniform vec3 u_paper;
 
+${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
-${BAYER_GLSL}
+${DITHER_TONE_GLSL}
 
 const float PI = 3.141592653589793;
-
-vec3 rampColor(float level) {
-	if (level < 0.5) return u_ink;
-	if (level < 1.5) return u_night;
-	if (level < 2.5) return u_nightBright;
-	if (level < 3.5) return u_brand;
-	if (level < 4.5) return u_brandBright;
-	return u_paper;
-}
-
-vec3 dithered(float level, float threshold) {
-	float base = floor(level);
-	return threshold < fract(level) ? rampColor(base + 1.0) : rampColor(base);
-}
-
-bool covers(float coverage, float threshold) {
-	return threshold < coverage;
-}
 
 void main() {
 	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
-	float threshold = bayer4(pixel) + ${f(BAYER_CELL_OFFSET)};
+	float threshold = ditherThreshold(pixel);
 	vec2 surface = (pixel + 0.5 - vec2(u_resolution.x * 0.5, 0.0)) / u_radius;
 	float distanceFromCenter = length(surface);
-	vec3 color = u_ink;
+	vec3 color = TONE_INK;
 
 	if (distanceFromCenter < 1.0) {
 		vec3 view = vec3(surface, sqrt(1.0 - distanceFromCenter * distanceFromCenter));
@@ -90,6 +74,24 @@ void main() {
 		level += rim * ${f(DITHER_STYLE.edgeLift)};
 		color = dithered(level, threshold);
 
+		vec2 degrees = vec2(longitude, latitude) * ${f(DEGREES_PER_RADIAN)};
+		vec2 siteCell = floor(degrees / ${f(SITES.gridDegrees)});
+		vec2 siteCenter = (siteCell + 0.25 + 0.5 * vec2(hash(siteCell), hash(siteCell + 7.3))) * ${f(SITES.gridDegrees)};
+		vec2 toSite = (degrees - siteCenter) * vec2(cos(latitude), 1.0);
+		if (land && hash(siteCell + 3.1) > ${f(SITES.chance)} && length(toSite) < ${f(SITES.radiusDegrees)}) {
+			color = dithered(${f(SITES.level)} * daylight + ${f(SHADING.landNight)} * (1.0 - daylight), threshold);
+		}
+
+		float beaconLatitude = ${f(BEACON.latitude)} / ${f(DEGREES_PER_RADIAN)};
+		float beaconLongitude = ${f(BEACON.longitude)} / ${f(DEGREES_PER_RADIAN)};
+		vec3 beacon = vec3(cos(beaconLatitude) * cos(beaconLongitude), sin(beaconLatitude), -sin(beaconLongitude) * cos(beaconLatitude));
+		float beaconDegrees = acos(clamp(dot(world, beacon), -1.0, 1.0)) * ${f(DEGREES_PER_RADIAN)};
+		float ringPhase = fract(u_time / ${f(BEACON.ringSeconds)});
+		float ringRadius = ringPhase * ${f(BEACON.ringReachDegrees)};
+		float ring = (1.0 - smoothstep(0.0, ${f(BEACON.ringWidthDegrees)}, abs(beaconDegrees - ringRadius))) *
+			(1.0 - ringPhase) * ${f(BEACON.ringStrength)};
+		if (beaconDegrees < ${f(BEACON.radiusDegrees)}) color = ACCENT;
+		if (covers(ring, threshold)) color = ACCENT;
 	} else {
 		float halo = exp(-(distanceFromCenter - 1.0) * ${f(HALO.falloff)}) * ${f(HALO.strength)};
 		halo *= smoothstep(0.0, ${f(HALO.topFade)}, 1.0 - uv.y);
@@ -99,7 +101,7 @@ void main() {
 	float ragged = snoise(uv * vec2(u_resolution.x / u_resolution.y, 1.0) * ${f(BLEND.noiseScale)}) * ${f(BLEND.noiseAmount)};
 	float sideFade = distanceFromCenter < 1.0 ? ${f(BLEND.planetSideFade)} : ${f(BLEND.sideFade)};
 	float sides = smoothstep(0.0, sideFade, min(uv.x, 1.0 - uv.x) + ragged);
-	if (!covers(sides, threshold)) color = u_ink;
+	if (!covers(sides, threshold)) color = TONE_INK;
 
 	gl_FragColor = vec4(color, 1.0);
 }

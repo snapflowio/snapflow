@@ -8,17 +8,13 @@
  */
 
 import { DitherCanvas } from '../dither-canvas';
-import {
-	QUIET_DITHER_PALETTE,
-	STILL_FRAME_SECONDS,
-} from './quiet-dither-config';
+import { STILL_FRAME_SECONDS } from './quiet-dither-config';
 import { quietDitherFragmentShader } from './quiet-dither-shader';
 
 export function QuietDither() {
 	return (
 		<DitherCanvas
 			fragmentShader={quietDitherFragmentShader}
-			palette={QUIET_DITHER_PALETTE}
 			stillFrameSeconds={STILL_FRAME_SECONDS}
 		/>
 	);

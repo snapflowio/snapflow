@@ -16,14 +16,13 @@ import {
 	MeshBasicMaterial,
 	SRGBColorSpace,
 } from 'three';
-import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
 import {
 	createCoinMaterial,
 	readCoinColors,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-material';
 import {
+	CellPixelRatio,
 	type CoinFrameloop,
-	cellPixelRatio,
 	Warmup,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-scene';
 import {
@@ -44,9 +43,12 @@ const HALF_TURN = Math.PI;
 
 function createPadlockMaterials() {
 	const colors = readCoinColors();
-	const [darkest] = colors.ramp;
-	const keyhole = new Color();
-	if (darkest) keyhole.setRGB(darkest.x, darkest.y, darkest.z, SRGBColorSpace);
+	const keyhole = new Color().setRGB(
+		colors.accent.x,
+		colors.accent.y,
+		colors.accent.z,
+		SRGBColorSpace
+	);
 	return {
 		body: createCoinMaterial(FINISHES.body, colors),
 		shackle: createCoinMaterial(FINISHES.shackle, colors),
@@ -139,7 +141,6 @@ export function PadlockScene({
 				far: CAMERA.far,
 			}}
 			frameloop={frameloop}
-			dpr={cellPixelRatio(DITHER_STYLE.cellSize)}
 			className="[image-rendering:pixelated]"
 			fallback={null}
 			gl={{
@@ -149,6 +150,7 @@ export function PadlockScene({
 			}}
 			onCreated={({ gl }) => gl.setClearColor(0, 0)}
 		>
+			<CellPixelRatio />
 			<Padlock animate={animate} />
 			<Warmup onReady={onReady} />
 		</Canvas>

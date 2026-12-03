@@ -8,14 +8,12 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { DITHER_STYLE } from '@/components/landing/visuals/dither-style';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
 import { startShaderScene } from '../webgl/shader-scene';
 import {
 	EASING,
 	FRAME,
-	NIGHT_SHIFT_PALETTE,
 	NIGHT_SHIFT_STEPS,
 	type NightShiftState,
 	type NightShiftStep,
@@ -112,8 +110,6 @@ export function NightShift({ step }: NightShiftProps) {
 			canvas,
 			fragmentShader: nightShiftFragmentShader,
 			uniformNames: nightShiftUniformNames,
-			palette: NIGHT_SHIFT_PALETTE,
-			cellSize: DITHER_STYLE.cellSize,
 			stillFrameSeconds: reducedMotion ? STILL_FRAME_SECONDS : null,
 			onResize: (_size, program) =>
 				program.uniform4fv('u_frame', measureFrame(canvas)),
