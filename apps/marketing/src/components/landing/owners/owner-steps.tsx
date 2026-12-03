@@ -42,7 +42,7 @@ export function OwnerSteps() {
 				</div>
 			</fieldset>
 			<div
-				className={`${SCENE_FRAME} mt-8 flex w-full max-w-5xl flex-col justify-end p-3 pt-72 sm:aspect-16/10 sm:p-6`}
+				className={`${SCENE_FRAME} mt-8 flex w-full flex-col justify-end p-3 pt-72 sm:aspect-video sm:p-6`}
 			>
 				<div className="absolute inset-x-0 top-0 h-80 sm:inset-0 sm:h-auto">
 					<NightShift step={step.scene} />
