@@ -12,7 +12,6 @@ import {
 	glslFloat as f,
 	HASH_GLSL,
 	SIMPLEX_NOISE_GLSL,
-	STAGE_VIEW_GLSL,
 } from '../webgl/glsl-chunks';
 import {
 	CLIFF_BASE_BELOW_HORIZON,
@@ -25,8 +24,13 @@ import {
 	WATERFALL,
 } from './river-config';
 
+export const riverUniformNames = ['u_horizon', 'u_ripples'] as const;
+
 export const riverFragmentShader = /* glsl */ `
-${STAGE_VIEW_GLSL}
+precision highp float;
+
+uniform vec2 u_resolution;
+uniform float u_time;
 uniform float u_horizon;
 uniform vec4 u_ripples[${RIPPLE.capacity}];
 
@@ -120,8 +124,8 @@ vec3 cliff(float worldX, float height, float threshold) {
 		float fall = height + u_time * ${f(WATERFALL.fallSpeed)};
 		float sheet = snoise(vec2(across * 5.0, fall * 1.1)) * 0.5 + 0.5;
 		float streak = snoise(vec2(across * 11.0, fall * 0.45)) * 0.5 + 0.5;
-		color = covers(0.35 + sheet * 0.4, threshold) ? SIGNAL_DIM : SIGNAL_SHADOW;
-		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = SIGNAL_MID;
+		color = covers(0.35 + sheet * 0.4, threshold) ? TONE_DIM : TONE_SHADOW;
+		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = TONE_MID;
 		float lip = smoothstep(ridge - ${f(WATERFALL.lipBand)}, ridge, height);
 		float spray = smoothstep(0.7, 0.95, sheet) + lip;
 		if (covers(spray, threshold)) color = TONE_PAPER;
@@ -146,57 +150,48 @@ vec3 cliff(float worldX, float height, float threshold) {
 	return color;
 }
 
-vec3 bank(float worldX, float depth, float edge, float nearness, float threshold) {
-	float terrain = fbm(vec2(worldX, depth) * ${f(TERRAIN.contourScale)}) * 0.5 + 0.5;
-	float contour = lineMask(terrain, ${f(TERRAIN.contourCount)}, ${f(TERRAIN.contourWidth)});
-	float shore = 1.0 - smoothstep(1.0, 2.5, edge);
-	float lines = contour * mix(${f(TERRAIN.contourStrength)}, 1.0, shore * 0.5) * mix(0.35, 1.0, nearness);
-	return covers(lines, threshold) ? TONE_SHADOW : TONE_INK;
-}
-
-vec3 water(vec2 pixel, float worldX, float depth, float across, float halfWidth, float nearness, float threshold) {
+vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
+	float halfWidth = riverHalfWidth(depth);
+	float across = (worldX - riverCenter(depth)) / halfWidth;
 	float edge = abs(across);
+	float nearness = smoothstep(${f(SCENE.cliffDepth)}, ${f(SCENE.nearDepth)}, depth);
+	float depthFromCliff = ${f(SCENE.cliffDepth)} - depth;
+	float spray = mist(worldX, 0.0, depthFromCliff);
+
+	if (edge > 1.0) {
+		float terrain = fbm(vec2(worldX, depth) * ${f(TERRAIN.contourScale)}) * 0.5 + 0.5;
+		float contour = lineMask(terrain, ${f(TERRAIN.contourCount)}, ${f(TERRAIN.contourWidth)});
+		float shore = 1.0 - smoothstep(1.0, 2.5, edge);
+		float lines = contour * mix(${f(TERRAIN.contourStrength)}, 1.0, shore * 0.5) * mix(0.35, 1.0, nearness);
+		vec3 bank = covers(lines, threshold) ? TONE_SHADOW : TONE_INK;
+		return covers(spray, threshold) ? TONE_PAPER : bank;
+	}
+
 	float flow = depth + u_time * ${f(RIVER.flowSpeed)};
 	float channel = 1.0 - edge * edge;
 	float body = fbm(vec2(worldX * 1.1, flow * 0.55)) * 0.5 + 0.5;
 	float swirl = mix(0.12, 0.72, body) * (0.55 + 0.45 * channel) * mix(0.45, 1.0, nearness);
-	vec3 color = covers(swirl, threshold) ? SIGNAL_DIM : SIGNAL_SHADOW;
+	vec3 color = covers(swirl, threshold) ? TONE_DIM : TONE_SHADOW;
 
 	float streak = snoise(vec2(across * halfWidth * 4.0, flow * 0.5 + u_time * 0.3));
 	float current = smoothstep(0.45, 0.85, streak) * channel * mix(0.5, 1.0, nearness);
-	if (covers(current, threshold)) color = SIGNAL_MID;
+	if (covers(current, threshold)) color = TONE_MID;
 
 	float churn = snoise(vec2(worldX * 3.0, flow * 2.0)) * 0.5 + 0.5;
 	float pool = smoothstep(${f(SCENE.cliffDepth - WATERFALL.poolReach)}, ${f(SCENE.cliffDepth)}, depth) * churn;
 	float shoreFoam = smoothstep(0.9, 1.0, edge) * smoothstep(0.45, 1.0, churn) * nearness;
 	if (covers(max(pool, shoreFoam), threshold)) color = TONE_PAPER;
 
-	if (covers(rippleCoverage(worldX, depth), threshold)) color = SIGNAL_LIGHT;
+	if (covers(rippleCoverage(worldX, depth), threshold)) color = TONE_LIGHT;
 
 	float sparkle = hash(pixel + floor(u_time * ${f(GLINT.rate)}));
 	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_PAPER;
 
-	return color;
-}
-
-vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
-	float halfWidth = riverHalfWidth(depth);
-	float across = (worldX - riverCenter(depth)) / halfWidth;
-	float edge = abs(across);
-	float nearness = smoothstep(${f(SCENE.cliffDepth)}, ${f(SCENE.nearDepth)}, depth);
-	float spray = mist(worldX, 0.0, ${f(SCENE.cliffDepth)} - depth);
-
-	vec3 color;
-	if (edge > 1.0) {
-		color = bank(worldX, depth, edge, nearness, threshold);
-	} else {
-		color = water(pixel, worldX, depth, across, halfWidth, nearness, threshold);
-	}
 	return covers(spray, threshold) ? TONE_PAPER : color;
 }
 
 void main() {
-	vec2 pixel = floor(viewCoord());
+	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
 	float aspect = max(u_resolution.x / u_resolution.y, ${f(SCENE.minimumAspect)});
 	float threshold = ditherThreshold(pixel);
@@ -214,7 +209,6 @@ void main() {
 		float height = (${f(CLIFF_BASE_BELOW_HORIZON)} - below) * ${f(SCENE.cliffDepth)};
 		color = cliff(worldX, height, threshold);
 	}
-	color = covers(edgeFade, organicThreshold(pixel)) ? color : TONE_INK;
-	gl_FragColor = viewColor(powerOn(color, threshold));
+	gl_FragColor = vec4(covers(edgeFade, threshold) ? color : TONE_INK, 1.0);
 }
 `;

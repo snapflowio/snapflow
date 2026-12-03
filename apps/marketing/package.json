@@ -14,7 +14,6 @@
 		"@snapflow/theme": "workspace:*",
 		"astro": "catalog:",
 		"cookie": "catalog:",
-		"motion": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"three": "catalog:"

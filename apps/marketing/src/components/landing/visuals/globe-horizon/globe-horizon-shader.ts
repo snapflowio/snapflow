@@ -72,15 +72,14 @@ void main() {
 			? mix(${f(SHADING.landNight)}, ${f(SHADING.land)} + diffuse * ${f(SHADING.landLight)}, daylight)
 			: mix(${f(SHADING.oceanNight)}, ${f(SHADING.ocean)} + diffuse * ${f(SHADING.oceanLight)}, daylight);
 		level += rim * ${f(DITHER_STYLE.edgeLift)};
-		float surface = surfaceThreshold(vec2(longitude * cos(latitude), latitude), u_radius);
-		color = dithered(level, surface);
+		color = dithered(level, threshold);
 
 		vec2 degrees = vec2(longitude, latitude) * ${f(DEGREES_PER_RADIAN)};
 		vec2 siteCell = floor(degrees / ${f(SITES.gridDegrees)});
 		vec2 siteCenter = (siteCell + 0.25 + 0.5 * vec2(hash(siteCell), hash(siteCell + 7.3))) * ${f(SITES.gridDegrees)};
 		vec2 toSite = (degrees - siteCenter) * vec2(cos(latitude), 1.0);
 		if (land && hash(siteCell + 3.1) > ${f(SITES.chance)} && length(toSite) < ${f(SITES.radiusDegrees)}) {
-			color = signalDithered(${f(SITES.level)} * daylight + ${f(SHADING.landNight)} * (1.0 - daylight), surface);
+			color = dithered(${f(SITES.level)} * daylight + ${f(SHADING.landNight)} * (1.0 - daylight), threshold);
 		}
 
 		float beaconLatitude = ${f(BEACON.latitude)} / ${f(DEGREES_PER_RADIAN)};
@@ -91,19 +90,19 @@ void main() {
 		float ringRadius = ringPhase * ${f(BEACON.ringReachDegrees)};
 		float ring = (1.0 - smoothstep(0.0, ${f(BEACON.ringWidthDegrees)}, abs(beaconDegrees - ringRadius))) *
 			(1.0 - ringPhase) * ${f(BEACON.ringStrength)};
-		if (beaconDegrees < ${f(BEACON.radiusDegrees)}) color = SIGNAL_PAPER;
-		if (covers(ring, surface)) color = SIGNAL_LIGHT;
+		if (beaconDegrees < ${f(BEACON.radiusDegrees)}) color = TONE_PAPER;
+		if (covers(ring, threshold)) color = TONE_PAPER;
 	} else {
 		float halo = exp(-(distanceFromCenter - 1.0) * ${f(HALO.falloff)}) * ${f(HALO.strength)};
 		halo *= smoothstep(0.0, ${f(HALO.topFade)}, 1.0 - uv.y);
-		color = dithered(halo, organicThreshold(pixel));
+		color = dithered(halo, threshold);
 	}
 
 	float ragged = snoise(uv * vec2(u_resolution.x / u_resolution.y, 1.0) * ${f(BLEND.noiseScale)}) * ${f(BLEND.noiseAmount)};
 	float sideFade = distanceFromCenter < 1.0 ? ${f(BLEND.planetSideFade)} : ${f(BLEND.sideFade)};
 	float sides = smoothstep(0.0, sideFade, min(uv.x, 1.0 - uv.x) + ragged);
-	if (!covers(sides, organicThreshold(pixel))) color = TONE_INK;
+	if (!covers(sides, threshold)) color = TONE_INK;
 
-	gl_FragColor = vec4(powerOn(color, threshold), 1.0);
+	gl_FragColor = vec4(color, 1.0);
 }
 `;

@@ -50,10 +50,9 @@ export const RACK = {
 } as const;
 
 export const SHADING = {
-	ambient: 1,
-	key: 1.9,
-	keyDirection: [-0.35, 0.85, -0.4],
-	toneCurve: 0.35,
+	top: 2.7,
+	front: 1.8,
+	side: 1.2,
 	heightGain: 0.4,
 	far: 0,
 	outline: 0.05,
@@ -89,15 +88,11 @@ export const PLACEMENT = {
 	poolFalloff: 2,
 	topGlow: 0.6,
 	stillFramePicks: 4.5,
-	spillStrength: 0.45,
-	spillFalloff: 0.9,
 } as const;
 
 export const GROUND = {
 	gridWidth: 0.04,
-	baseLevel: 0.3,
-	gridLift: 0.6,
-	contactReach: 0.35,
+	gridLevel: 0.35,
 	hazeFalloff: 14,
 	hazeStrength: 0.15,
 } as const;

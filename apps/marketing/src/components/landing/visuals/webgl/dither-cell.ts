@@ -16,20 +16,16 @@ function devicePixelRatio() {
 	return window.devicePixelRatio || DEFAULT_PIXEL_RATIO;
 }
 
-function cellDevicePixels(pixelRatio: number, growth = 1) {
-	return Math.max(
-		MINIMUM_CELL_DEVICE_PIXELS,
-		Math.round(DITHER_STYLE.cellSize * pixelRatio * growth)
-	);
-}
-
 export function ditherCell(multiple = 1) {
 	const pixelRatio = devicePixelRatio();
-	const devicePixels = cellDevicePixels(pixelRatio) * multiple;
+	const devicePixels =
+		Math.max(
+			MINIMUM_CELL_DEVICE_PIXELS,
+			Math.round(DITHER_STYLE.cellSize * pixelRatio)
+		) * multiple;
 	return { devicePixels, cssPixels: devicePixels / pixelRatio };
 }
 
-export function cellPixelRatio(growth = 1) {
-	const pixelRatio = devicePixelRatio();
-	return pixelRatio / cellDevicePixels(pixelRatio, growth);
+export function cellPixelRatio() {
+	return devicePixelRatio() / ditherCell().devicePixels;
 }

@@ -12,7 +12,6 @@ import {
 	DITHER_TONE_GLSL,
 	glslFloat as f,
 	HASH_GLSL,
-	LIGHTING_GLSL,
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
 import {
@@ -27,8 +26,6 @@ import {
 
 const NO_HIT = 100000;
 const MAX_MACHINE_HEIGHT = (RACK.maxUnits + RACK.towerUnits) * RACK.unitPitch;
-const KEY_DIRECTION = `normalize(vec3(${SHADING.keyDirection.map(f).join(', ')}))`;
-const NEIGHBOUR_REACH = 1;
 
 export const machineFieldFragmentShader = /* glsl */ `
 precision highp float;
@@ -39,7 +36,6 @@ uniform float u_time;
 ${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
 ${DITHER_TONE_GLSL}
-${LIGHTING_GLSL}
 
 float machineHeight(vec2 cell) {
 	if (cell.y < ${f(FIELD.firstRow)}) return 0.0;
@@ -61,21 +57,6 @@ vec3 pickedMachine(float cycle) {
 		if (height > 0.0) return vec3(cell, height);
 	}
 	return vec3(0.0);
-}
-
-float floorContact(vec2 point) {
-	float occlusion = 0.0;
-	vec2 home = floor(point);
-	for (int dx = -${NEIGHBOUR_REACH}; dx <= ${NEIGHBOUR_REACH}; dx++) {
-		for (int dz = -${NEIGHBOUR_REACH}; dz <= ${NEIGHBOUR_REACH}; dz++) {
-			vec2 neighbour = home + vec2(float(dx), float(dz));
-			if (machineHeight(neighbour) > 0.0) {
-				float gap = rectDistance(point, neighbour + 0.5, vec2(${f(FIELD.halfWidth)}, ${f(FIELD.halfDepth)}));
-				occlusion = max(occlusion, contactOcclusion(gap, ${f(GROUND.contactReach)}));
-			}
-		}
-	}
-	return occlusion;
 }
 
 void main() {
@@ -154,7 +135,7 @@ void main() {
 		bool front = hitNormal.z < -0.5;
 		bool isPicked = hitCell.x == picked.x && hitCell.y == picked.y;
 		float detail = 1.0 - smoothstep(${f(RACK.detailNear)}, ${f(RACK.detailFar)}, hitT);
-		float level = keyLight(hitNormal, ${KEY_DIRECTION}, ${f(SHADING.ambient)}, ${f(SHADING.key)});
+		float level = top ? ${f(SHADING.top)} : (front ? ${f(SHADING.front)} : ${f(SHADING.side)});
 		level += point.y / ${f(MAX_MACHINE_HEIGHT)} * ${f(SHADING.heightGain)};
 
 		float edgeAcross = top
@@ -191,11 +172,7 @@ void main() {
 				inUnit > ${f(LEDS.bottom)} && inUnit < ${f(LEDS.top)};
 			if (ledSlot) level -= ${f(LEDS.offDim)} * detail;
 		}
-		vec2 fromPicked = hitCell - picked;
-		float signal = isPicked
-			? glow
-			: signalSpill(glow * ${f(PLACEMENT.spillStrength)}, vec3(fromPicked.x, 0.0, fromPicked.y), ${f(PLACEMENT.spillFalloff)});
-		color = litDithered(toneCurve(mix(level, ${f(SHADING.far)}, fog), ${f(SHADING.toneCurve)}), signal, threshold);
+		color = dithered(mix(level, ${f(SHADING.far)}, fog), threshold);
 
 		float sweep = 1.0 - smoothstep(0.0, ${f(PLACEMENT.sweepWidth)}, abs(hitCell.x + 0.5 - sweepX));
 		if (edge > 0.0 && covers(sweep * (1.0 - fog), threshold)) color = TONE_LIGHT;
@@ -203,12 +180,12 @@ void main() {
 		if (ledSlot && hitT < ${f(LEDS.maxDistance)}) {
 			float blink = hash(hitCell * 5.3 + unit + floor(u_time * ${f(LEDS.rate)} * (0.5 + hash(hitCell + unit))));
 			bool lit = isPicked ? covers(glow, threshold) : blink > ${f(LEDS.onChance)};
-			if (lit) color = SIGNAL_LIGHT;
+			if (lit) color = TONE_ACCENT;
 		}
 
 		if (isPicked) {
-			if (edge > 0.0 && covers(glow, threshold)) color = SIGNAL_LIGHT;
-			if (top && covers(glow * ${f(PLACEMENT.topGlow)}, threshold)) color = SIGNAL_PAPER;
+			if (edge > 0.0 && covers(glow, threshold)) color = TONE_ACCENT;
+			if (top && covers(glow * ${f(PLACEMENT.topGlow)}, threshold)) color = TONE_PAPER;
 		}
 	} else if (ray.y < 0.0) {
 		vec3 point = origin + ray * groundT;
@@ -217,13 +194,11 @@ void main() {
 		float line = smoothstep(0.5 - ${f(GROUND.gridWidth)}, 0.5, max(aisle.x, aisle.y));
 		vec2 toPicked = point.xz - (picked + 0.5);
 		float pool = exp(-dot(toPicked, toPicked) * ${f(PLACEMENT.poolFalloff)}) * glow * ${f(PLACEMENT.poolStrength)};
-		float floorLevel = (${f(GROUND.baseLevel)} + line * ${f(GROUND.gridLift)}) *
-			(1.0 - floorContact(point.xz)) * (1.0 - fog);
-		color = dithered(floorLevel, threshold);
-		if (covers(pool, threshold)) color = SIGNAL_DIM;
+		color = covers(line * ${f(GROUND.gridLevel)} * (1.0 - fog), threshold) ? TONE_SHADOW : TONE_INK;
+		if (covers(pool, threshold)) color = TONE_DIM;
 	} else {
 		float haze = exp(-(uv.y - ${f(FIELD.horizon)}) * ${f(GROUND.hazeFalloff)}) * ${f(GROUND.hazeStrength)};
-		color = covers(haze, organicThreshold(pixel)) ? TONE_SHADOW : TONE_INK;
+		color = covers(haze, threshold) ? TONE_SHADOW : TONE_INK;
 	}
 
 	vec2 toBeam = picked + 0.5 - origin.xz;
@@ -235,15 +210,15 @@ void main() {
 	if (along > 0.0 && beamT < hitT && beamY > pickedHeight) {
 		float beam = (1.0 - smoothstep(0.0, ${f(PLACEMENT.beamRadius)}, offAxis)) * glow *
 			(1.0 - smoothstep(pickedHeight, pickedHeight + ${f(PLACEMENT.beamHeight)}, beamY));
-		if (covers(beam, threshold)) color = beam > ${f(PLACEMENT.beamBright)} ? SIGNAL_PAPER : SIGNAL_MID;
+		if (covers(beam, threshold)) color = beam > ${f(PLACEMENT.beamBright)} ? TONE_PAPER : TONE_ACCENT;
 	}
 
 	vec2 fromCenter = (uv - vec2(0.5, ${f(VIGNETTE.centerY)})) / vec2(${f(VIGNETTE.radiusX)}, ${f(VIGNETTE.radiusY)});
 	float ragged = snoise(uv * vec2(aspect, 1.0) * ${f(VIGNETTE.noiseScale)}) * ${f(VIGNETTE.noiseAmount)};
 	float blend = 1.0 - smoothstep(${f(VIGNETTE.inner)}, 1.0, length(fromCenter) + ragged);
 	blend *= smoothstep(0.0, ${f(VIGNETTE.guard)}, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
-	if (!covers(blend, organicThreshold(pixel))) color = TONE_INK;
+	if (!covers(blend, threshold)) color = TONE_INK;
 
-	gl_FragColor = vec4(powerOn(color, threshold), 1.0);
+	gl_FragColor = vec4(color, 1.0);
 }
 `;

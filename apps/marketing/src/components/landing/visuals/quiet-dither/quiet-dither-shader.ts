@@ -11,18 +11,20 @@ import {
 	DITHER_TONE_GLSL,
 	glslFloat as f,
 	SIMPLEX_NOISE_GLSL,
-	STAGE_VIEW_GLSL,
 } from '../webgl/glsl-chunks';
 import { FIELD } from './quiet-dither-config';
 
 export const quietDitherFragmentShader = /* glsl */ `
-${STAGE_VIEW_GLSL}
+precision highp float;
+
+uniform vec2 u_resolution;
+uniform float u_time;
+
 ${SIMPLEX_NOISE_GLSL}
 ${DITHER_TONE_GLSL}
 
 void main() {
-	vec2 fragCoord = viewCoord();
-	vec2 uv = fragCoord / u_resolution;
+	vec2 uv = gl_FragCoord.xy / u_resolution;
 	float aspect = u_resolution.x / u_resolution.y;
 	vec2 point = vec2(uv.x * aspect, uv.y);
 	float drift = u_time * ${f(FIELD.drift)};
@@ -31,8 +33,6 @@ void main() {
 	float field = mix(broad, detail, ${f(FIELD.detailWeight)}) * 0.5 + 0.5;
 	float fade = 1.0 - (1.0 - smoothstep(0.0, ${f(FIELD.floorFade)}, uv.y)) * ${f(FIELD.floorStrength)};
 	float level = clamp((field * ${f(FIELD.gain)} + ${f(FIELD.lift)}) * fade, 0.0, 1.0) * ${f(FIELD.levels)};
-	vec2 pixel = floor(fragCoord);
-	vec3 color = dithered(level - ${f(FIELD.toneShift)}, organicThreshold(pixel));
-	gl_FragColor = viewColor(powerOn(color, ditherThreshold(pixel)));
+	gl_FragColor = vec4(dithered(level - ${f(FIELD.toneShift)}, ditherThreshold(gl_FragCoord.xy)), 1.0);
 }
 `;

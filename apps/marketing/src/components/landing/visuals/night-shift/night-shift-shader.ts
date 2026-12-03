@@ -12,7 +12,6 @@ import {
 	DITHER_TONE_GLSL,
 	glslFloat as f,
 	HASH_GLSL,
-	LIGHTING_GLSL,
 	SIMPLEX_NOISE_GLSL,
 } from '../webgl/glsl-chunks';
 import {
@@ -33,7 +32,6 @@ import {
 	RUG,
 	SHADING,
 	SHELF,
-	SIGNAL,
 	SKY,
 	SPARKS,
 	type Triple,
@@ -277,7 +275,6 @@ uniform float u_work;
 ${HASH_GLSL}
 ${SIMPLEX_NOISE_GLSL}
 ${DITHER_TONE_GLSL}
-${LIGHTING_GLSL}
 
 vec3 g_center;
 vec3 g_extent;
@@ -458,13 +455,7 @@ void main() {
 			bay = rowAt(p.y, ${f(MACHINE.bayHalfHeight)});
 			if (bay >= 0.0) level += rowShare(bay) * u_power * ${f(SHADING.bayLift)};
 		}
-		float signal = material == ${f(Material.MACHINE)}
-			? glow
-			: max(
-				signalSpill(u_screen * ${f(SIGNAL.screenSpill)}, p - ${vec3(MONITOR.light)}, ${f(SIGNAL.screenFalloff)}),
-				signalSpill(glow * ${f(SIGNAL.machineSpill)}, p - ${vec3(MACHINE.center)} - ${vec3(SHADING.machineOffset)}, ${f(SIGNAL.machineFalloff)})
-			);
-		color = litDithered(min(level, ${f(SHADING.maxLevel)}), signal, threshold);
+		color = dithered(min(level, ${f(SHADING.maxLevel)}), threshold);
 		if (bay >= 0.0 && abs(p.x - ${f(LED_X)}) < ${f(MACHINE.ledHalfWidth)}) {
 			float ledRow = rowAt(p.y, ${f(MACHINE.ledHalfHeight)});
 			if (ledRow >= 0.0) {
@@ -472,14 +463,14 @@ void main() {
 				bool busy = hash(vec2(ledRow, floor(u_time * ${f(SHADING.busyRate)}))) > ${f(SHADING.busyChance)};
 				bool status = ledRow == ${f(MACHINE.statusRow)};
 				bool accent = status || (busy && threshold < u_work);
-				color = lit ? (accent ? SIGNAL_LIGHT : SIGNAL_PAPER) : TONE_INK;
+				color = lit ? (accent ? TONE_ACCENT : TONE_PAPER) : TONE_INK;
 			}
 		}
 		if (material == ${f(Material.MONITOR)} && front) {
 			vec2 screen = abs(p.xy - ${vec3(MONITOR.center)}.xy) / ${vec3(MONITOR.half)}.xy;
 			if (max(screen.x, screen.y) < ${f(MONITOR.screenInset)}) {
 				float scan = step(0.5, fract(p.y * ${f(SHADING.scanDensity)} - u_time * ${f(SHADING.scanSpeed)})) * ${f(SHADING.scanDim)};
-				color = litDithered(mix(${f(SHADING.screenOff)}, ${f(SHADING.screenLevel)} - scan, u_screen), u_screen, threshold);
+				color = dithered(mix(${f(SHADING.screenOff)}, ${f(SHADING.screenLevel)} - scan, u_screen), threshold);
 			}
 		}
 		if (material == ${f(Material.CABLE)} || material == ${f(Material.PORT)}) {
@@ -489,13 +480,13 @@ void main() {
 			bool lit = material == ${f(Material.PORT)}
 				? threshold < flow * ${f(CABLE.portShare)}
 				: pulse < ${f(CABLE.pulseWidth / CABLE.pulseLength)} && threshold < flow;
-			if (lit) color = SIGNAL_LIGHT;
+			if (lit) color = TONE_ACCENT;
 		}
 	} else {
 		color = skyColor(origin, ray, threshold);
 		if (color == TONE_INK) {
 			float haze = ${f(FADE.glowStrength)} * exp(-${f(FADE.glowFalloff)} * dot(local, local)) * u_power + ragged;
-			color = covers(haze * frameFade, organicThreshold(pixel)) ? TONE_SHADOW : TONE_INK;
+			color = threshold < haze * frameFade ? TONE_SHADOW : TONE_INK;
 		}
 	}
 
@@ -510,10 +501,10 @@ void main() {
 		bool hidden = surface && (depth > hit.x + ${f(SPARKS.depthBias)} || spark.z < 0.0);
 		bool covered = max(offset.x, offset.y) < ${f(SPARKS.halfCells)} * cell;
 		if (covered && !hidden && threshold < u_work * (1.0 - along * ${f(SPARKS.fade)})) {
-			color = along >= ${f(SPARKS.colorSwitch)} ? SIGNAL_LIGHT : SIGNAL_PAPER;
+			color = along >= ${f(SPARKS.colorSwitch)} ? TONE_ACCENT : TONE_PAPER;
 		}
 	}
 
-	gl_FragColor = vec4(powerOn(color, threshold), 1.0);
+	gl_FragColor = vec4(color, 1.0);
 }
 `;

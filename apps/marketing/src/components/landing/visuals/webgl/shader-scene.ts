@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { startPowerOnReveal } from '@/components/landing/visuals/dither-reveal';
 import {
 	DITHER_PALETTE,
 	type DitherPaletteUniform,
@@ -20,15 +19,9 @@ import {
 	readCssColor,
 } from './fullscreen-program';
 import { observeVisibility } from './observe-visibility';
-import { observeScrollProgress, ScrollProgressMode } from './scroll-progress';
 
 const MILLISECONDS_PER_SECOND = 1000;
-const SCENE_UNIFORMS = [
-	'u_resolution',
-	'u_time',
-	'u_reveal',
-	'u_progress',
-] as const;
+const SCENE_UNIFORMS = ['u_resolution', 'u_time'] as const;
 
 function setupNothing() {
 	return () => undefined;
@@ -45,7 +38,6 @@ export type ShaderSceneOptions<Name extends string> = {
 	fragmentShader: string;
 	uniformNames?: readonly Name[];
 	stillFrameSeconds: number | null;
-	progressMode?: ScrollProgressMode;
 	setup?: (gl: WebGLRenderingContext) => (() => void) | null;
 	onResize?: (size: CanvasSize, program: SceneProgram<Name>) => void;
 	onFrame?: (seconds: number, program: SceneProgram<Name>) => void;
@@ -57,7 +49,6 @@ export function startShaderScene<Name extends string>({
 	fragmentShader,
 	uniformNames = [],
 	stillFrameSeconds,
-	progressMode = ScrollProgressMode.Traverse,
 	setup = setupNothing,
 	onResize,
 	onFrame,
@@ -86,14 +77,6 @@ export function startShaderScene<Name extends string>({
 		if (rgb) program.uniform3fv(uniform, rgb);
 	}
 
-	const section = canvas.closest('section') ?? canvas;
-	const visibility = observeVisibility(section);
-	const stopReveal = startPowerOnReveal(
-		canvas,
-		stillFrameSeconds !== null,
-		(reveal) => program.uniform1f('u_reveal', reveal)
-	);
-
 	let drawn = false;
 	const draw = (seconds: number) => {
 		onFrame?.(seconds, program);
@@ -110,21 +93,7 @@ export function startShaderScene<Name extends string>({
 		onResize?.(size, program);
 		if (stillFrameSeconds !== null) draw(stillFrameSeconds);
 	});
-
-	const redraw = () => {
-		if (stillFrameSeconds !== null && canvasSize.current()) {
-			draw(stillFrameSeconds);
-		}
-	};
-
-	const scrollProgress = observeScrollProgress(
-		section,
-		progressMode,
-		(progress) => {
-			program.uniform1f('u_progress', progress);
-			redraw();
-		}
-	);
+	const visibility = observeVisibility(canvas.closest('section') ?? canvas);
 
 	let frame = 0;
 	if (stillFrameSeconds === null) {
@@ -138,13 +107,15 @@ export function startShaderScene<Name extends string>({
 	}
 
 	return {
-		redraw,
+		redraw: () => {
+			if (stillFrameSeconds !== null && canvasSize.current()) {
+				draw(stillFrameSeconds);
+			}
+		},
 		dispose: () => {
 			cancelAnimationFrame(frame);
-			stopReveal();
 			canvasSize.dispose();
 			visibility.dispose();
-			scrollProgress.dispose();
 			teardown();
 			program.dispose();
 		},

@@ -1,5 +1,6 @@
 ---
 import AppWindow from '@/components/landing/vignette/app-window.astro';
+import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
 import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
 import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,7 @@ const HERO_ACTION = 'max-sm:flex-1';
 			class={`${SCENE_FRAME} mx-auto max-w-hero-band px-hero-band-x py-hero-band-y`}
 		>
 			<MachineField client:visible={ISLAND_VISIBLE} />
+			<DitherReveal client:visible={ISLAND_VISIBLE} />
 			<AppWindow class="relative mx-auto max-w-hero-window" />
 		</div>
 	</div>

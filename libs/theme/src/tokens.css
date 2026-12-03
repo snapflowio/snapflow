@@ -140,7 +140,7 @@
 	--accent: #b385ef;
 	--accent-soft: #e2c8ff;
 	--brand-accent: #9b5de5;
-	--selection-muted: color-mix(in srgb, var(--brand-accent) 35%, transparent);
+	--selection-muted: rgb(155 93 229 / 35%);
 	--focus-ring: var(--accent);
 	--focus-ring-width: 2px;
 	--focus-ring-offset: 2px;
@@ -170,23 +170,18 @@
 	--badge-amber-bg: rgb(255 213 97 / 12%);
 	--badge-amber-text: #ffd27a;
 
-	--dither-0: var(--bg);
-	--dither-1: var(--surface-3);
-	--dither-2: var(--surface-7);
-	--dither-3: #64625d;
-	--dither-4: var(--text-muted);
-	--dither-5: var(--text-primary);
-
-	--signal-1: #160a33;
-	--signal-2: #36196b;
-	--signal-3: var(--brand-accent);
-	--signal-4: #c7a5f4;
+	--dither-0: #0a0a0a;
+	--dither-1: #160a33;
+	--dither-2: #36196b;
+	--dither-3: #9b5de5;
+	--dither-4: #c7a5f4;
+	--dither-5: #f0ede6;
 
 	--z-grain: 10001;
 	--grain-opacity: 0.08;
 	--static-scanline: rgb(0 0 0 / 8%);
 	--static-scanline-period: 4px;
-	--static-band-purple: color-mix(in srgb, var(--brand-accent) 2%, transparent);
+	--static-band-purple: rgb(155 93 229 / 2%);
 	--static-band-blue: rgb(43 79 255 / 2%);
 	--static-band-width: 3px;
 
