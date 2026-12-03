@@ -61,6 +61,45 @@ const FAQ_GROUP = 'faq';
 	</div>
 </section>
 
+<style>
+[data-faq-list] {
+	interpolate-size: allow-keywords;
+}
+
+[data-faq-list] details::details-content {
+	block-size: 0;
+	overflow-y: clip;
+	transition:
+		block-size var(--motion-emphasis) var(--ease-out-quart),
+		content-visibility var(--motion-emphasis) allow-discrete;
+}
+
+[data-faq-list] details[open]::details-content {
+	block-size: auto;
+}
+
+[data-faq-answer] {
+	opacity: 0;
+	translate: 0 calc(var(--rise-distance) * -0.5);
+	transition:
+		opacity var(--motion-standard) var(--ease-out),
+		translate var(--motion-emphasis) var(--ease-out-quart);
+}
+
+details[open] [data-faq-answer] {
+	opacity: 1;
+	translate: 0 0;
+	transition-delay: 60ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-faq-list] details::details-content,
+	[data-faq-answer] {
+		transition: none;
+	}
+}
+</style>
+
 <script>
 function reserveFaqHeight(frame: HTMLElement) {
 	const list = frame.querySelector<HTMLElement>('[data-faq-list]');
