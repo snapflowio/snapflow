@@ -10,29 +10,29 @@ const POINT_TEXT = 'text-feature-compact lg:text-feature';
 ---
 
 <section id="payments" class={RULED_SECTION}>
-	<div class={`${PAGE_CONTAINER} flex flex-col gap-2`}>
-		<div class="relative flex flex-col gap-2 lg:block lg:min-h-[44rem]">
-			<div
-				data-rise
-				class="relative z-10 flex flex-col items-start gap-8 lg:max-w-[27rem]"
-			>
-				<TwoToneHeading
-					size="section"
-					statement={USDC_COPY.statement}
-					qualifier={USDC_COPY.qualifier}
-				/>
-				<a href={Path.DASHBOARD_SIGNUP} class={buttonClass('paper', 'sm')}>
-					{USDC_COPY.action}
-				</a>
-			</div>
-			<UsdcStream
-				label={USDC_COPY.streamLabel}
-				class="-mx-gutter h-[24rem] sm:h-[30rem] lg:absolute lg:-inset-y-16 lg:right-[calc((100%-100vw)/2)] lg:left-[calc((100%-100vw)/2)] lg:mx-0 lg:h-auto"
+	<div
+		class={`${PAGE_CONTAINER} relative flex flex-col gap-2 lg:min-h-[36rem] lg:justify-center lg:gap-14`}
+	>
+		<div
+			data-rise
+			class="relative z-10 flex flex-col items-start gap-8 lg:max-w-[34rem]"
+		>
+			<TwoToneHeading
+				size="section"
+				statement={USDC_COPY.statement}
+				qualifier={USDC_COPY.qualifier}
 			/>
+			<a href={Path.DASHBOARD_SIGNUP} class={buttonClass('paper', 'sm')}>
+				{USDC_COPY.action}
+			</a>
 		</div>
+		<UsdcStream
+			label={USDC_COPY.streamLabel}
+			class="-mx-gutter h-[24rem] sm:h-[30rem] lg:absolute lg:-inset-y-section lg:right-[calc((100%-100vw)/2)] lg:left-[calc((100%-100vw)/2)] lg:mx-0 lg:h-auto"
+		/>
 		<ul
 			data-rise
-			class="relative z-10 m-0 grid list-none grid-cols-1 gap-x-5 gap-y-7 p-0 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-4 lg:gap-y-8"
+			class="relative z-10 m-0 grid list-none grid-cols-1 gap-x-5 gap-y-7 p-0 sm:grid-cols-2 sm:gap-y-5 lg:max-w-[34rem] lg:gap-y-8"
 		>
 			{USDC_COPY.points.map(([title, body]) => (
 				<li class="flex flex-col gap-2 border-white/10 border-l pl-4 lg:pr-4">

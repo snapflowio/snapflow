@@ -28,7 +28,7 @@ export const RENDER = {
 	supersample: 2,
 	glow: 0.95,
 	glowRadius: 2.6,
-	fade: [0.05, 0.05, 0.12, 0.12],
+	fade: [0.12, 0.28, 0.34, 0.34],
 } as const;
 
 export const CAMERA = {
