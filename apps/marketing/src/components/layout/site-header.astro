@@ -39,7 +39,7 @@ const navLink =
 const openAppClass = buttonClass(
 	'inverse',
 	'default',
-	'md:rounded-[1.25rem]! md:transition-[color,background-color,border-radius] md:duration-(--motion-header) md:ease-(--ease-header) md:group-data-solid/header:rounded-lg! group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
+	'group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
 );
 ---
 
@@ -53,7 +53,7 @@ const openAppClass = buttonClass(
 >
 	<div
 		aria-hidden="true"
-		class="absolute inset-x-0 inset-y-0 mx-auto max-w-full rounded-none border border-transparent transition-[background-color,border-color,box-shadow,backdrop-filter,max-width,left,right,top,bottom,border-radius] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:inset-x-header-box-x max-md:group-data-solid/header:inset-x-[calc(var(--spacing-gutter)-0.875rem)] group-data-solid/header:inset-y-header-box-inset group-data-solid/header:max-w-header-box group-data-solid/header:rounded-header-box group-data-solid/header:border-white/8 group-data-solid/header:bg-bg/85 group-data-solid/header:shadow-(--cta-bar-shadow) group-data-solid/header:backdrop-blur-xl"
+		class="absolute inset-0 border-transparent border-b transition-[background-color,border-color] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:border-border group-data-solid/header:bg-bg"
 	></div>
 	<nav
 		class={`${PAGE_CONTAINER} relative flex h-header items-center justify-between`}
@@ -61,7 +61,7 @@ const openAppClass = buttonClass(
 	>
 		<a
 			href={Path.HOME}
-			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) transition-[color,translate] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:text-brand md:group-data-solid/header:translate-x-2`}
+			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) transition-colors duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:text-brand`}
 			aria-label="Snapflow home"
 		>
 			<SnapflowMark className="size-8" />

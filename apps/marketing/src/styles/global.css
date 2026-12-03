@@ -46,19 +46,6 @@
 		var(--spacing-gutter)
 	);
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
-	--spacing-header-box-inset: 0.375rem;
-	--container-header-box: calc(
-		var(--container-page) -
-		2 *
-		var(--spacing-gutter) +
-		2 *
-		var(--spacing-header-box-inset)
-	);
-	--spacing-header-box-x: calc(
-		var(--spacing-gutter) -
-		var(--spacing-header-box-inset)
-	);
-	--radius-header-box: calc(var(--radius-lg) + var(--spacing-header-box-inset));
 	--spacing-header: 4rem;
 	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
 	--spacing-closing: clamp(36rem, 82vh, 52rem);
