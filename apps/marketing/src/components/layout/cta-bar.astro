@@ -1,4 +1,5 @@
 ---
+import { SnapflowMark } from '@/components/ui/brand-marks';
 import { Button } from '@/components/ui/button';
 import { Path } from '@/constants/paths';
 import { HERO_COPY } from '@/data/landing-copy';
@@ -8,15 +9,21 @@ import { HERO_COPY } from '@/data/landing-copy';
 	aria-label={HERO_COPY.primaryAction}
 	data-cta-bar
 	inert
-	class="fixed inset-x-4 bottom-4 z-9999 mx-auto flex max-w-xl translate-y-[calc(100%+2rem)] items-center justify-between gap-4 rounded-full bg-brand py-1.5 pr-1.5 pl-6 opacity-0 shadow-(--cta-bar-shadow) transition-[translate,opacity] duration-(--motion-emphasis) ease-(--ease-out) [--focus-ring:var(--text-inverse)] data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none"
+	class="fixed inset-x-4 bottom-4 z-9999 mx-auto flex w-fit max-w-[calc(100%-2rem)] translate-y-[calc(100%+2rem)] items-center gap-3 rounded-full border border-white/8 bg-bg/85 py-1.5 pr-1.5 pl-2 opacity-0 shadow-(--cta-bar-shadow) backdrop-blur-xl transition-[translate,opacity] duration-(--motion-emphasis) ease-(--ease-out) data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none sm:gap-4"
 >
-	<p class="m-0 truncate font-medium text-(--text-inverse) text-base">
+	<span
+		class="grid size-8 shrink-0 place-items-center rounded-full bg-white/5 text-brand"
+		aria-hidden="true"
+	>
+		<SnapflowMark className="size-4.5" />
+	</span>
+	<p class="m-0 min-w-0 truncate font-medium text-(--text-primary) text-base">
 		{HERO_COPY.statement}
-		<span class="text-(--text-inverse)/60 max-sm:hidden"
+		<span class="text-(--text-tertiary) max-sm:hidden"
 			>{HERO_COPY.qualifier}</span
 		>
 	</p>
-	<Button href={Path.DASHBOARD_SIGNUP} variant="inverse">
+	<Button href={Path.DASHBOARD_SIGNUP} variant="primary">
 		{HERO_COPY.primaryAction}
 	</Button>
 </aside>
@@ -24,68 +31,49 @@ import { HERO_COPY } from '@/data/landing-copy';
 <script>
 const VISIBLE_ATTRIBUTE = 'data-visible';
 const HIDE_ZONE_SELECTOR = '[data-cta-bar-hide]';
-const CONTENT_SELECTOR = 'main :is(h2, h3, h4, p, summary, a)';
-const CLEARANCE_PX = 12;
-const SHOW_DELAY_MS = 160;
-const RESIZE_SETTLE_MS = 200;
-
-function watch(
-	targets: Iterable<Element>,
-	onScreen: Set<Element>,
-	render: () => void,
-	rootMargin?: string
-) {
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) onScreen.add(entry.target);
-				else onScreen.delete(entry.target);
-			}
-			render();
-		},
-		{ rootMargin }
-	);
-	for (const target of targets) observer.observe(target);
-	return observer;
-}
-
-function coverMargin(bar: HTMLElement) {
-	const top = bar.offsetTop - CLEARANCE_PX;
-	const left = Math.max(0, bar.offsetLeft - CLEARANCE_PX);
-	const right = Math.max(
-		0,
-		window.innerWidth - bar.offsetLeft - bar.offsetWidth - CLEARANCE_PX
-	);
-	return `${-top}px ${-right}px 0px ${-left}px`;
-}
+const SCROLL_THRESHOLD_PX = 6;
+const IDLE_SHOW_MS = 700;
 
 function setupCtaBar(bar: HTMLElement) {
 	const zones = new Set<Element>();
-	const covered = new Set<Element>();
-	let showTimer = 0;
-	let resizeTimer = 0;
+	let lastY = window.scrollY;
+	let readingDown = false;
+	let idleTimer = 0;
 
-	const setVisible = (visible: boolean) => {
+	const render = () => {
+		const visible = zones.size === 0 && !readingDown;
 		bar.toggleAttribute(VISIBLE_ATTRIBUTE, visible);
 		bar.inert = !visible;
 	};
-	const render = () => {
-		window.clearTimeout(showTimer);
-		if (zones.size > 0 || covered.size > 0) setVisible(false);
-		else showTimer = window.setTimeout(setVisible, SHOW_DELAY_MS, true);
-	};
 
-	watch(document.querySelectorAll(HIDE_ZONE_SELECTOR), zones, render);
-	const content = document.querySelectorAll(CONTENT_SELECTOR);
-	let contentObserver = watch(content, covered, render, coverMargin(bar));
-	window.addEventListener('resize', () => {
-		window.clearTimeout(resizeTimer);
-		resizeTimer = window.setTimeout(() => {
-			contentObserver.disconnect();
-			covered.clear();
-			contentObserver = watch(content, covered, render, coverMargin(bar));
-		}, RESIZE_SETTLE_MS);
+	const observer = new IntersectionObserver((entries) => {
+		for (const entry of entries) {
+			if (entry.isIntersecting) zones.add(entry.target);
+			else zones.delete(entry.target);
+		}
+		render();
 	});
+	for (const zone of document.querySelectorAll(HIDE_ZONE_SELECTOR)) {
+		observer.observe(zone);
+	}
+
+	window.addEventListener(
+		'scroll',
+		() => {
+			const y = window.scrollY;
+			const delta = y - lastY;
+			if (Math.abs(delta) < SCROLL_THRESHOLD_PX) return;
+			lastY = y;
+			readingDown = delta > 0;
+			render();
+			window.clearTimeout(idleTimer);
+			idleTimer = window.setTimeout(() => {
+				readingDown = false;
+				render();
+			}, IDLE_SHOW_MS);
+		},
+		{ passive: true }
+	);
 }
 
 const bar = document.querySelector<HTMLElement>('[data-cta-bar]');
