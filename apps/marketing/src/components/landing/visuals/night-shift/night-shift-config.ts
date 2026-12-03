@@ -132,8 +132,8 @@ export const MOON = {
 	position: [2.55, 1.85],
 	radius: 0.15,
 	softEdge: 0.7,
-	patchLevel: 1.4,
-	ambient: 0.4,
+	patchLevel: 1.1,
+	ambient: 0.25,
 } as const;
 
 export const SKY = {
@@ -159,10 +159,10 @@ export const SKY = {
 } as const;
 
 export const SHADING = {
-	floor: 1,
+	floor: 0.8,
 	slab: 0.35,
-	backWall: 1.2,
-	leftWall: 0.95,
+	backWall: 0.95,
+	leftWall: 0.7,
 	frame: 1.5,
 	desk: 1.2,
 	monitor: 0.8,
@@ -185,7 +185,7 @@ export const SHADING = {
 	machineFalloff: 1.1,
 	machineOffset: [0, 0.4, 0.6],
 	direct: 0.8,
-	ambient: 0.3,
+	ambient: 0.2,
 	idleGlow: 0.4,
 	bayLift: 1.7,
 	edgeBevel: 0.9,
@@ -231,7 +231,7 @@ export const FADE = {
 	noiseScale: 2.4,
 	noiseAmount: 0.08,
 	guard: 0.02,
-	glowStrength: 0.18,
+	glowStrength: 0.5,
 	glowFalloff: 1.6,
 } as const;
 

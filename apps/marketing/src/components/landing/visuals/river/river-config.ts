@@ -38,8 +38,8 @@ export const WATERFALL = {
 	plungeHeight: 0.12,
 	mistReach: 1.1,
 	mistHeight: 0.4,
-	mistStrength: 0.22,
-	mistRise: 0.2,
+	mistStrength: 0.38,
+	mistRise: 0.35,
 } as const;
 
 const RIPPLE_RINGS = 3;
@@ -69,33 +69,24 @@ export const TERRAIN = {
 	contourScale: 0.45,
 	contourCount: 7,
 	contourWidth: 0.16,
-	contourStrength: 0.35,
+	contourStrength: 0.5,
 	strataPerUnit: 9,
 	strataWidth: 0.22,
-	strataStrength: 0.35,
-	rockFill: 0.1,
+	strataStrength: 0.6,
+	rockFill: 0.3,
 	rimWidth: 0.1,
-	rimStrength: 0.45,
+	rimStrength: 0.7,
 } as const;
 
 export const GLINT = {
-	rate: 2,
-	threshold: 0.997,
+	rate: 5,
+	threshold: 0.993,
 	minimumBody: 0.56,
 } as const;
 
 export const EDGE_FADE = {
 	top: 0.12,
 	bottom: 0.24,
-} as const;
-
-export const CLEAR_ZONE = {
-	selector: '[data-scene-heading]',
-	padding: 1,
-	minRadius: 0.01,
-	falloff: 1.22,
-	noiseScale: 2.4,
-	noiseAmount: 0.1,
 } as const;
 
 export const CLIFF_BASE_BELOW_HORIZON = SCENE.cameraHeight / SCENE.cliffDepth;

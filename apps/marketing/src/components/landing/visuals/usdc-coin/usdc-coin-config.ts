@@ -69,33 +69,30 @@ export const CAMERA = {
 export const LIGHTING = {
 	keyDirection: [-0.65, 0.8, 1],
 	fillDirection: [0.8, -0.3, 0.6],
-	ambient: 0.1,
-	key: 0.5,
-	fill: 0.12,
-	ceiling: 3.6,
-	highlightFrom: 1.6,
-	highlightTo: 2.8,
+	ambient: 0.08,
+	key: 0.55,
+	fill: 0.14,
 	falloff: 0.2,
 	falloffAcross: 0.6,
 	rimPower: 2.6,
 	bandWidth: 0.5,
 	glintRate: 4,
-	glintThreshold: 0.993,
+	glintThreshold: 0.985,
 	glintMinimumKey: 0.9,
 } as const;
 
 export const GLINT_SWEEP = {
-	speed: 0.8,
-	period: 12,
+	speed: 1.1,
+	period: 9,
 	offset: 3,
 	width: 0.22,
 	slant: 0.6,
-	amount: 0.7,
+	amount: 1.4,
 } as const;
 
 export const FINISHES = {
 	rim: { densityOffset: 0.2, glint: true },
 	edge: { densityOffset: -0.08, glint: false },
-	field: { densityOffset: 0.1, glint: false },
-	emblem: { densityOffset: 0.26, glint: false, highlight: true },
+	field: { densityOffset: 0.04, glint: false },
+	emblem: { densityOffset: 0.26, glint: true },
 } as const;

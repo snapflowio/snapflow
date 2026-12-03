@@ -21,10 +21,10 @@ import {
 	readCoinColors,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-material';
 import {
-	CellPixelRatio,
 	type CoinFrameloop,
 	Warmup,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-scene';
+import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
 import {
 	CAMERA,
 	FINISHES,
@@ -43,12 +43,9 @@ const HALF_TURN = Math.PI;
 
 function createPadlockMaterials() {
 	const colors = readCoinColors();
-	const keyhole = new Color().setRGB(
-		colors.highlight.x,
-		colors.highlight.y,
-		colors.highlight.z,
-		SRGBColorSpace
-	);
+	const [darkest] = colors.ramp;
+	const keyhole = new Color();
+	if (darkest) keyhole.setRGB(darkest.x, darkest.y, darkest.z, SRGBColorSpace);
 	return {
 		body: createCoinMaterial(FINISHES.body, colors),
 		shackle: createCoinMaterial(FINISHES.shackle, colors),
@@ -141,6 +138,7 @@ export function PadlockScene({
 				far: CAMERA.far,
 			}}
 			frameloop={frameloop}
+			dpr={cellPixelRatio()}
 			className="[image-rendering:pixelated]"
 			fallback={null}
 			gl={{
@@ -150,7 +148,6 @@ export function PadlockScene({
 			}}
 			onCreated={({ gl }) => gl.setClearColor(0, 0)}
 		>
-			<CellPixelRatio />
 			<Padlock animate={animate} />
 			<Warmup onReady={onReady} />
 		</Canvas>

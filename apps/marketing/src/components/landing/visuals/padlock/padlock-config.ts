@@ -58,7 +58,7 @@ export const MOTION = {
 	maxFrameSeconds: 0.1,
 } as const;
 
-export const STILL_FRAME_SECONDS = 0;
+export const STILL_FRAME_SECONDS = 2.2;
 
 export const CAMERA = {
 	distance: 6,
@@ -68,6 +68,6 @@ export const CAMERA = {
 } as const;
 
 export const FINISHES = {
-	body: { densityOffset: 0.08, glint: false, sparkle: false },
-	shackle: { densityOffset: 0.14, glint: false, sparkle: false },
+	body: { densityOffset: 0.04, glint: false, sparkle: false },
+	shackle: { densityOffset: 0.2, glint: false, sparkle: false },
 } as const;

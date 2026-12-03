@@ -113,7 +113,7 @@ export function observeCanvasSize(
 			size = null;
 			return;
 		}
-		const cell = ditherCell(bounds.width, bounds.height, cellMultiple);
+		const cell = ditherCell(cellMultiple);
 		const width = Math.ceil(bounds.width / cell.cssPixels);
 		const height = Math.ceil(bounds.height / cell.cssPixels);
 		if (canvas.width !== width || canvas.height !== height) {

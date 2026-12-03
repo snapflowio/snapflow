@@ -33,6 +33,6 @@ void main() {
 	float field = mix(broad, detail, ${f(FIELD.detailWeight)}) * 0.5 + 0.5;
 	float fade = 1.0 - (1.0 - smoothstep(0.0, ${f(FIELD.floorFade)}, uv.y)) * ${f(FIELD.floorStrength)};
 	float level = clamp((field * ${f(FIELD.gain)} + ${f(FIELD.lift)}) * fade, 0.0, 1.0) * ${f(FIELD.levels)};
-	gl_FragColor = vec4(dithered(level, ditherThreshold(gl_FragCoord.xy)), 1.0);
+	gl_FragColor = vec4(dithered(level - ${f(FIELD.toneShift)}, ditherThreshold(gl_FragCoord.xy)), 1.0);
 }
 `;

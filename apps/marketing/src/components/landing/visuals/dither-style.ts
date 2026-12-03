@@ -8,15 +8,9 @@
  */
 
 export const DITHER_STYLE = {
-	cellSize: 1.5,
-	bayerSize: 8,
-	edgeLift: 0.6,
-	maxInternalPixels: 420_000,
-} as const;
-
-export const TONE_CURVE = {
-	knee: 3,
-	shoulder: 0.5,
+	cellSize: 3,
+	bayerSize: 4,
+	edgeLift: 1.1,
 } as const;
 
 export const BAYER_QUADRANTS = [
@@ -66,8 +60,13 @@ export const TONE = {
 	paper: 5,
 } as const satisfies Record<string, number>;
 
-export const DITHER_PALETTE = DITHER_TONE_TOKENS.map(
-	(token, index) => [`u_tone${index}`, token] as const
-);
+export const DITHER_ACCENT = ['u_accent', '--accent-soft'] as const;
+
+export const DITHER_PALETTE = [
+	...DITHER_TONE_TOKENS.map(
+		(token, index) => [`u_tone${index}`, token] as const
+	),
+	DITHER_ACCENT,
+];
 
 export type DitherPaletteUniform = (typeof DITHER_PALETTE)[number][0];

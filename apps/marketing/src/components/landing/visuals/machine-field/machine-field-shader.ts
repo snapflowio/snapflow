@@ -59,10 +59,6 @@ vec3 pickedMachine(float cycle) {
 	return vec3(0.0);
 }
 
-vec3 litColor(float coverage, float threshold, vec3 base) {
-	return covers(coverage, threshold) ? TONE_PAPER : base;
-}
-
 void main() {
 	vec2 pixel = floor(gl_FragCoord.xy);
 	vec2 uv = (pixel + 0.5) / u_resolution;
@@ -81,6 +77,7 @@ void main() {
 	float pickedHeight = pick.z;
 	float glow = step(0.0001, pickedHeight) * smoothstep(0.0, ${f(PLACEMENT.fadeIn)}, phase) *
 		(1.0 - smoothstep(${f(PLACEMENT.fadeOut)}, 1.0, phase));
+	float sweepX = origin.x + (fract(u_time / ${f(PLACEMENT.sweepSeconds)}) * 2.0 - 1.0) * ${f(PLACEMENT.sweepRange)};
 
 	float groundT = ray.y < 0.0 ? -origin.y / ray.y : ${f(NO_HIT)};
 	float limit = min(groundT, ${f(FIELD.maxDistance)});
@@ -177,15 +174,18 @@ void main() {
 		}
 		color = dithered(mix(level, ${f(SHADING.far)}, fog), threshold);
 
-		if (ledSlot && hitT < ${f(LEDS.maxDistance)} && !isPicked) {
+		float sweep = 1.0 - smoothstep(0.0, ${f(PLACEMENT.sweepWidth)}, abs(hitCell.x + 0.5 - sweepX));
+		if (edge > 0.0 && covers(sweep * (1.0 - fog), threshold)) color = TONE_LIGHT;
+
+		if (ledSlot && hitT < ${f(LEDS.maxDistance)}) {
 			float blink = hash(hitCell * 5.3 + unit + floor(u_time * ${f(LEDS.rate)} * (0.5 + hash(hitCell + unit))));
-			if (blink > ${f(LEDS.onChance)}) color = dithered(${f(LEDS.level)}, threshold);
+			bool lit = isPicked ? covers(glow, threshold) : blink > ${f(LEDS.onChance)};
+			if (lit) color = TONE_ACCENT;
 		}
 
 		if (isPicked) {
-			if (ledSlot) color = litColor(glow, threshold, color);
-			if (edge > 0.0) color = litColor(glow, threshold, color);
-			if (top) color = litColor(glow * ${f(PLACEMENT.topGlow)}, threshold, color);
+			if (edge > 0.0 && covers(glow, threshold)) color = TONE_ACCENT;
+			if (top && covers(glow * ${f(PLACEMENT.topGlow)}, threshold)) color = TONE_PAPER;
 		}
 	} else if (ray.y < 0.0) {
 		vec3 point = origin + ray * groundT;
@@ -210,7 +210,7 @@ void main() {
 	if (along > 0.0 && beamT < hitT && beamY > pickedHeight) {
 		float beam = (1.0 - smoothstep(0.0, ${f(PLACEMENT.beamRadius)}, offAxis)) * glow *
 			(1.0 - smoothstep(pickedHeight, pickedHeight + ${f(PLACEMENT.beamHeight)}, beamY));
-		color = litColor(beam, threshold, color);
+		if (covers(beam, threshold)) color = beam > ${f(PLACEMENT.beamBright)} ? TONE_PAPER : TONE_ACCENT;
 	}
 
 	vec2 fromCenter = (uv - vec2(0.5, ${f(VIGNETTE.centerY)})) / vec2(${f(VIGNETTE.radiusX)}, ${f(VIGNETTE.radiusY)});

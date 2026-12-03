@@ -10,15 +10,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
-import { measureClearZone } from '../webgl/clear-zone';
 import { startShaderScene } from '../webgl/shader-scene';
 import { createRippleField, type Projection } from './ripple-field';
-import {
-	CLEAR_ZONE,
-	CLIFF_BASE_BELOW_HORIZON,
-	RIPPLE,
-	SCENE,
-} from './river-config';
+import { CLIFF_BASE_BELOW_HORIZON, RIPPLE, SCENE } from './river-config';
 import { riverFragmentShader, riverUniformNames } from './river-shader';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -68,10 +62,6 @@ export function RiverBackground({
 					SCENE.minimumAspect
 				);
 				program.uniform1f('u_horizon', projection.horizon);
-				program.uniform4fv(
-					'u_clear',
-					measureClearZone(canvas, CLEAR_ZONE.selector, CLEAR_ZONE.padding)
-				);
 				program.uniform4fv('u_ripples', ripples.data);
 			},
 			onFirstFrame: () => setDrawn(true),

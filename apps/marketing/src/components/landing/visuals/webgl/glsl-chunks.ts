@@ -11,10 +11,10 @@ import {
 	BAYER_CELL_OFFSET,
 	BAYER_OCTAVES,
 	BAYER_QUADRANTS,
+	DITHER_ACCENT,
 	DITHER_PALETTE,
 	DITHER_TONE_TOKENS,
 	TONE,
-	TONE_CURVE,
 } from '@/components/landing/visuals/dither-style';
 
 const HALF_STEP = 0.5;
@@ -112,9 +112,12 @@ const TONE_UNIFORMS = DITHER_PALETTE.map(
 	([uniform]) => `uniform vec3 ${uniform};`
 ).join('\n');
 
-const TONE_DEFINES = Object.entries(TONE)
-	.map(([name, index]) => `#define TONE_${name.toUpperCase()} u_tone${index}`)
-	.join('\n');
+const TONE_DEFINES = [
+	...Object.entries(TONE).map(
+		([name, index]) => `#define TONE_${name.toUpperCase()} u_tone${index}`
+	),
+	`#define TONE_ACCENT ${DITHER_ACCENT[0]}`,
+].join('\n');
 
 const LAST_TONE = DITHER_TONE_TOKENS.length - 1;
 
@@ -135,16 +138,9 @@ vec3 toneColor(float level) {
 	return u_tone${LAST_TONE};
 }
 
-float softLight(float level) {
-	return level < ${glslFloat(TONE_CURVE.knee)}
-		? level
-		: ${glslFloat(TONE_CURVE.knee)} + (level - ${glslFloat(TONE_CURVE.knee)}) * ${glslFloat(TONE_CURVE.shoulder)};
-}
-
 vec3 dithered(float level, float threshold) {
-	float soft = softLight(max(level, 0.0));
-	float base = floor(soft);
-	return threshold < fract(soft) ? toneColor(base + 1.0) : toneColor(base);
+	float base = floor(level);
+	return threshold < fract(level) ? toneColor(base + 1.0) : toneColor(base);
 }
 
 bool covers(float coverage, float threshold) {

@@ -8,8 +8,8 @@
  */
 
 export const PLANET = {
-	wideRadiusOfWidth: 0.34,
-	narrowRadiusOfWidth: 0.52,
+	wideRadiusOfWidth: 0.43,
+	narrowRadiusOfWidth: 0.62,
 	narrowBreakpoint: 769,
 	tilt: 0.2,
 	facingLongitude: -35,
@@ -18,18 +18,18 @@ export const PLANET = {
 } as const;
 
 export const SHADING = {
-	ocean: 0.7,
-	oceanLight: 0.8,
-	land: 2.2,
-	landLight: 1.7,
-	landNight: 1.2,
-	oceanNight: 0.3,
-	terminatorWidth: 0.45,
-	terminatorOffset: 0.12,
-	lightX: -0.55,
-	lightY: 0.65,
-	lightZ: 0.6,
-	rimStart: 0.92,
+	ocean: 0.75,
+	oceanLight: 1.05,
+	land: 2.6,
+	landLight: 1.75,
+	landNight: 2,
+	oceanNight: 0.45,
+	terminatorWidth: 0.3,
+	terminatorOffset: 0.1,
+	lightX: -0.5,
+	lightY: 0.7,
+	lightZ: 0.65,
+	rimStart: 0.9,
 	coastline: 0.5,
 } as const;
 
@@ -51,14 +51,14 @@ export const BEACON = {
 } as const;
 
 export const HALO = {
-	falloff: 5,
-	strength: 0.55,
-	topFade: 0.25,
+	falloff: 3.2,
+	strength: 1.15,
+	topFade: 0.18,
 } as const;
 
 export const BLEND = {
-	sideFade: 0.16,
-	planetSideFade: 0.06,
+	sideFade: 0.14,
+	planetSideFade: 0.04,
 	noiseScale: 3,
 	noiseAmount: 0.04,
 } as const;

@@ -29,15 +29,6 @@ import { createCoinMaterial, readCoinColors } from './usdc-coin-material';
 
 export type CoinFrameloop = 'always' | 'never' | 'demand';
 
-export function CellPixelRatio() {
-	const size = useThree((state) => state.size);
-	const setDpr = useThree((state) => state.setDpr);
-	useEffect(() => {
-		setDpr(cellPixelRatio(size.width, size.height));
-	}, [size.width, size.height, setDpr]);
-	return null;
-}
-
 export function Warmup({ onReady }: { onReady: () => void }) {
 	const gl = useThree((state) => state.gl);
 	const scene = useThree((state) => state.scene);
@@ -175,6 +166,7 @@ export function UsdcCoinScene({
 	return (
 		<Canvas
 			frameloop={frameloop}
+			dpr={cellPixelRatio()}
 			className="[image-rendering:pixelated]"
 			fallback={null}
 			gl={{
@@ -184,7 +176,6 @@ export function UsdcCoinScene({
 			}}
 			onCreated={({ gl }) => gl.setClearColor(0, 0)}
 		>
-			<CellPixelRatio />
 			<FittedCamera />
 			<Coin animate={animate} />
 			<Warmup onReady={onReady} />

@@ -462,8 +462,8 @@ void main() {
 				bool lit = threshold < rowShare(ledRow) * u_power;
 				bool busy = hash(vec2(ledRow, floor(u_time * ${f(SHADING.busyRate)}))) > ${f(SHADING.busyChance)};
 				bool status = ledRow == ${f(MACHINE.statusRow)};
-				bool bright = status || (busy && threshold < u_work);
-				color = lit ? (bright ? TONE_PAPER : TONE_LIGHT) : TONE_INK;
+				bool accent = status || (busy && threshold < u_work);
+				color = lit ? (accent ? TONE_ACCENT : TONE_PAPER) : TONE_INK;
 			}
 		}
 		if (material == ${f(Material.MONITOR)} && front) {
@@ -480,7 +480,7 @@ void main() {
 			bool lit = material == ${f(Material.PORT)}
 				? threshold < flow * ${f(CABLE.portShare)}
 				: pulse < ${f(CABLE.pulseWidth / CABLE.pulseLength)} && threshold < flow;
-			if (lit) color = TONE_PAPER;
+			if (lit) color = TONE_ACCENT;
 		}
 	} else {
 		color = skyColor(origin, ray, threshold);
@@ -501,7 +501,7 @@ void main() {
 		bool hidden = surface && (depth > hit.x + ${f(SPARKS.depthBias)} || spark.z < 0.0);
 		bool covered = max(offset.x, offset.y) < ${f(SPARKS.halfCells)} * cell;
 		if (covered && !hidden && threshold < u_work * (1.0 - along * ${f(SPARKS.fade)})) {
-			color = along >= ${f(SPARKS.colorSwitch)} ? TONE_LIGHT : TONE_PAPER;
+			color = along >= ${f(SPARKS.colorSwitch)} ? TONE_ACCENT : TONE_PAPER;
 		}
 	}
 
