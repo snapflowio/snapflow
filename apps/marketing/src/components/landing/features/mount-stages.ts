@@ -7,11 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { mountLazyScenes } from '@/components/landing/visuals/webgl/mount-lazy-scene';
 import { STAGE, STAGE_PART, StageScene } from './stage-config';
-import type { StagePlayer } from './stage-player';
 
 const STAGE_SELECTOR = '[data-workload-stage]';
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const PRELOAD_MARGIN = '300px 0px';
 const SCALE_PROPERTY = '--stage-scale';
 
@@ -31,50 +30,18 @@ function observeScale(root: HTMLElement) {
 	}).observe(root);
 }
 
-function controlStage(root: HTMLElement, reducedMotion: MediaQueryList) {
-	const scene = root.dataset.workloadStage;
-	if (!isScene(scene)) return;
-	observeScale(root);
-	let near = false;
-	let visible = false;
-	let loading = false;
-	let player: StagePlayer | null = null;
-
-	async function load(stageScene: StageScene) {
-		loading = true;
-		const { createStagePlayer } = await import('./stage-player');
-		player = createStagePlayer(root, stageScene);
-		update();
-	}
-
-	function update() {
-		if (!player) {
-			if (near && !loading && isScene(scene)) void load(scene);
-			return;
-		}
-		if (reducedMotion.matches) player.still();
-		else if (visible && !document.hidden) player.play();
-		else player.pause();
-	}
-
-	new IntersectionObserver(
-		([entry]) => {
-			near = entry.isIntersecting;
-			update();
-		},
-		{ rootMargin: PRELOAD_MARGIN }
-	).observe(root);
-	new IntersectionObserver(([entry]) => {
-		visible = entry.isIntersecting;
-		update();
-	}).observe(root);
-	document.addEventListener('visibilitychange', update);
-	reducedMotion.addEventListener('change', update);
-}
-
 export function mountWorkloadStages() {
-	const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
 	for (const root of document.querySelectorAll<HTMLElement>(STAGE_SELECTOR)) {
-		controlStage(root, reducedMotion);
+		observeScale(root);
 	}
+	mountLazyScenes(
+		STAGE_SELECTOR,
+		async (root) => {
+			const scene = root.dataset.workloadStage;
+			if (!isScene(scene)) return null;
+			const { createStagePlayer } = await import('./stage-player');
+			return createStagePlayer(root, scene);
+		},
+		{ preloadMargin: PRELOAD_MARGIN }
+	);
 }
