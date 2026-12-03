@@ -7,53 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { UsdcPlayer } from './usdc-player';
+import { mountLazyScenes } from '@/components/landing/visuals/webgl/mount-lazy-scene';
 
 const STREAM_SELECTOR = '[data-usdc-stream]';
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-const PRELOAD_MARGIN = '400px 0px';
-
-function controlStream(root: HTMLElement, reducedMotion: MediaQueryList) {
-	let near = false;
-	let visible = false;
-	let loading = false;
-	let player: UsdcPlayer | null = null;
-
-	async function load() {
-		loading = true;
-		const { createUsdcPlayer } = await import('./usdc-player');
-		player = createUsdcPlayer(root);
-		update();
-	}
-
-	function update() {
-		if (!player) {
-			if (near && !loading) void load();
-			return;
-		}
-		if (reducedMotion.matches) player.still();
-		else if (visible && !document.hidden) player.play();
-		else player.pause();
-	}
-
-	new IntersectionObserver(
-		([entry]) => {
-			near = entry.isIntersecting;
-			update();
-		},
-		{ rootMargin: PRELOAD_MARGIN }
-	).observe(root);
-	new IntersectionObserver(([entry]) => {
-		visible = entry.isIntersecting;
-		update();
-	}).observe(root);
-	document.addEventListener('visibilitychange', update);
-	reducedMotion.addEventListener('change', update);
-}
 
 export function mountUsdcStream() {
-	const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
-	for (const root of document.querySelectorAll<HTMLElement>(STREAM_SELECTOR)) {
-		controlStream(root, reducedMotion);
-	}
+	mountLazyScenes(STREAM_SELECTOR, async (root) => {
+		const { createUsdcPlayer } = await import('./usdc-player');
+		return createUsdcPlayer(root);
+	});
 }

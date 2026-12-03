@@ -7,15 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DITHER_TONE_TOKENS } from '@/components/landing/visuals/dither-style';
-import {
-	BAYER_GLSL,
-	glslFloat,
-} from '@/components/landing/visuals/webgl/glsl-chunks';
+import { glslFloat } from '@/components/landing/visuals/webgl/glsl-chunks';
 import { BACKDROP, COIN } from './usdc-config';
 
-const TONE_COUNT = DITHER_TONE_TOKENS.length;
-const LEVELS = glslFloat(TONE_COUNT - 1);
 const MARK_SPAN = glslFloat(COIN.ring[0] * 1.5);
 const MARK_RADIUS = glslFloat(COIN.ring[0] * 0.76);
 const MARK_STEP = glslFloat(2 / COIN.markSize);
@@ -95,34 +89,6 @@ void main() {
 }
 `;
 
-export const ENVIRONMENT_VERTEX_SHADER = /* glsl */ `
-varying vec3 v_normal;
-varying vec3 v_world;
-
-void main() {
-	mat4 model = modelMatrix;
-	#ifdef USE_INSTANCING
-		model = modelMatrix * instanceMatrix;
-	#endif
-	vec4 world = model * vec4(position, 1.0);
-	v_world = world.xyz;
-	v_normal = normalize(mat3(viewMatrix) * mat3(model) * normal);
-	gl_Position = projectionMatrix * viewMatrix * world;
-}
-`;
-
-export const DUST_FRAGMENT_SHADER = /* glsl */ `
-uniform float u_level;
-uniform float u_diffuse;
-uniform vec3 u_key;
-varying vec3 v_normal;
-
-void main() {
-	float lambert = max(dot(normalize(v_normal), normalize(u_key)), 0.0);
-	gl_FragColor = vec4(0.0, u_level + lambert * u_diffuse, 0.0, 1.0);
-}
-`;
-
 export const BACKDROP_FRAGMENT_SHADER = /* glsl */ `
 uniform float u_time;
 uniform vec2 u_lineMiddle;
@@ -140,59 +106,5 @@ void main() {
 	float bands = 0.5 + 0.5 * sin(along * ${glslFloat(BACKDROP.bandFrequency)} - u_time * ${glslFloat(BACKDROP.bandSpeed)});
 	float value = beam * (0.8 + 0.2 * bands) * smoothstep(1.2, 0.15, abs(along) / u_halfLength);
 	gl_FragColor = vec4(0.0, value, 0.0, 1.0);
-}
-`;
-
-export const POST_VERTEX_SHADER = /* glsl */ `
-void main() {
-	gl_Position = vec4(position.xy, 0.0, 1.0);
-}
-`;
-
-export const POST_FRAGMENT_SHADER = /* glsl */ `
-uniform sampler2D u_scene;
-uniform vec2 u_cells;
-uniform vec3 u_light[${TONE_COUNT}];
-uniform vec3 u_structure[${TONE_COUNT}];
-uniform float u_glow;
-uniform float u_glowRadius;
-uniform vec4 u_fade;
-
-${BAYER_GLSL}
-
-float quantise(float value, float threshold) {
-	float scaled = clamp(value, 0.0, 1.0) * ${LEVELS};
-	float base = floor(scaled);
-	return min(${LEVELS}, base + (scaled - base > threshold ? 1.0 : 0.0));
-}
-
-void main() {
-	vec2 cell = floor(gl_FragCoord.xy);
-	vec2 uv = (cell + 0.5) / u_cells;
-	vec4 scene = texture2D(u_scene, uv);
-
-	vec2 reach = u_glowRadius / u_cells;
-	float glow = 0.0;
-	for (int ring = 1; ring <= 3; ring++) {
-		float ringScale = float(ring);
-		for (int tap = 0; tap < 10; tap++) {
-			float angle = float(tap) * 0.6283 + ringScale * 0.9;
-			glow += texture2D(u_scene, uv + vec2(cos(angle), sin(angle)) * reach * ringScale).r / ringScale;
-		}
-	}
-	glow *= u_glow / 18.3;
-
-	float fade =
-		smoothstep(0.0, u_fade.x, uv.x) *
-		smoothstep(0.0, u_fade.y, 1.0 - uv.x) *
-		smoothstep(0.0, u_fade.z, 1.0 - uv.y) *
-		smoothstep(0.0, u_fade.w, uv.y);
-
-	float subject = max(scene.r, glow * (1.0 - scene.b)) * fade;
-	float environment = scene.g * fade;
-	float threshold = ditherThreshold(vec2(cell.x, u_cells.y - 1.0 - cell.y));
-	int lightLevel = int(quantise(subject, threshold));
-	int structureLevel = int(quantise(environment, threshold));
-	gl_FragColor = vec4(lightLevel > 0 ? u_light[lightLevel] : u_structure[structureLevel], 1.0);
 }
 `;

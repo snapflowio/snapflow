@@ -1,0 +1,64 @@
+---
+import HostScene from '@/components/landing/security/host-scene.astro';
+import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import { SECURITY_COPY } from '@/data/landing-copy';
+import { PAGE_CONTAINER, RULED_SECTION } from '@/lib/marketing-styles';
+
+const POINT_TEXT = 'text-feature-compact lg:text-feature';
+const GROUP_PLACEMENT = [
+	'lg:col-start-1 lg:row-start-2',
+	'lg:col-start-3 lg:row-start-2',
+] as const;
+---
+
+<section id="security" class={RULED_SECTION}>
+	<div
+		class={`${PAGE_CONTAINER} grid grid-cols-1 gap-2 lg:grid-cols-[17rem_minmax(0,1fr)_17rem] lg:gap-x-6 lg:gap-y-0`}
+	>
+		<div
+			data-rise
+			class="relative z-10 flex flex-col items-start gap-8 lg:col-span-3 lg:items-center lg:text-center"
+		>
+			<TwoToneHeading
+				size="section"
+				statement={SECURITY_COPY.statement}
+				qualifier={SECURITY_COPY.qualifier}
+			/>
+			<a href={Path.DASHBOARD_HOST_SIGNUP} class={buttonClass('paper', 'sm')}>
+				{SECURITY_COPY.action}
+			</a>
+		</div>
+		<HostScene
+			label={SECURITY_COPY.sceneLabel}
+			class="-mx-gutter h-[19rem] sm:h-[26rem] lg:col-start-2 lg:row-start-2 lg:-mx-24 lg:-my-16 lg:h-auto lg:min-h-[40rem]"
+		/>
+		<div
+			data-rise
+			class="relative z-10 mt-6 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:contents"
+		>
+			{SECURITY_COPY.groups.map((group, index) => (
+				<div
+					class={`relative z-10 flex flex-col gap-5 lg:self-center lg:gap-6 ${GROUP_PLACEMENT[index]}`}
+				>
+					<p class="m-0 font-mono text-(--text-subtle) text-xs uppercase tracking-[0.06em]">
+						{group.label}
+					</p>
+					<ul class="m-0 flex list-none flex-col gap-7 p-0 lg:gap-10">
+						{group.points.map(([title, body]) => (
+							<li class="flex flex-col gap-2 border-white/10 border-l pl-4">
+								<h3
+									class={`m-0 font-normal text-(--text-primary) ${POINT_TEXT}`}
+								>
+									{title}
+								</h3>
+								<p class={`m-0 text-(--text-tertiary) ${POINT_TEXT}`}>{body}</p>
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</div>
+	</div>
+</section>

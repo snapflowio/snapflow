@@ -160,12 +160,48 @@ export const USDC_COPY = {
 		],
 		[
 			'Withdraw any time',
-			'Take out unused USDC whenever you like. Withdrawals unlock after a 24 hour delay.',
+			'Take out unused USDC whenever you like. Withdrawals unlock after a 48 hour delay.',
 		],
 		[
 			'Hosts earn USDC',
 			'Hosts are paid to their own payout address. Running on your own machines is free.',
 		],
+	],
+} as const;
+
+export const SECURITY_COPY = {
+	statement: 'Isolated from day one.',
+	qualifier: 'For guests and hosts alike.',
+	action: 'Become a host',
+	sceneLabel:
+		'A grey host machine carries six glass enclosures, each holding a purple sandbox. Now and then one sandbox sends a probe of light that meets its own glass wall and fades, leaving the host and the other sandboxes untouched.',
+	groups: [
+		{
+			label: 'Your code',
+			points: [
+				[
+					'A machine of its own',
+					"Every sandbox is a microVM with its own kernel. Other guests on the same host can't see or reach it.",
+				],
+				[
+					'Private by choice',
+					'Private snapshots are only cached on machines you own, and you can run on your own machines at no charge.',
+				],
+			],
+		},
+		{
+			label: 'Your machine',
+			points: [
+				[
+					'Guests stay in their box',
+					'Each VM is jailed as an unprivileged user with hard CPU, memory and disk limits. None of your folders are shared in.',
+				],
+				[
+					'Your network stays yours',
+					"Guests can't reach your LAN, your router or each other. Outbound mail is blocked and bandwidth is capped.",
+				],
+			],
+		},
 	],
 } as const;
 

@@ -8,14 +8,11 @@
  */
 
 import {
-	HalfFloatType,
 	IcosahedronGeometry,
 	InstancedMesh,
-	LinearFilter,
 	MathUtils,
 	Matrix4,
 	Mesh,
-	OrthographicCamera,
 	PerspectiveCamera,
 	PlaneGeometry,
 	Quaternion,
@@ -23,21 +20,18 @@ import {
 	ShaderMaterial,
 	Vector2,
 	Vector3,
-	Vector4,
-	WebGLRenderer,
-	WebGLRenderTarget,
 } from 'three';
-import { DITHER_TONE_TOKENS } from '@/components/landing/visuals/dither-style';
-import { readCssColor } from '@/components/landing/visuals/webgl/fullscreen-program';
+import {
+	createDitherStage,
+	type DitherStage,
+	DUST_FRAGMENT_SHADER,
+	ENVIRONMENT_VERTEX_SHADER,
+} from '@/components/landing/visuals/webgl/dither-stage';
 import { createCoinGeometry, createMarkTexture } from './coin-geometry';
 import {
 	BACKDROP_FRAGMENT_SHADER,
 	COIN_FRAGMENT_SHADER,
 	COIN_VERTEX_SHADER,
-	DUST_FRAGMENT_SHADER,
-	ENVIRONMENT_VERTEX_SHADER,
-	POST_FRAGMENT_SHADER,
-	POST_VERTEX_SHADER,
 } from './coin-shaders';
 import {
 	BACKDROP,
@@ -50,7 +44,6 @@ import {
 	WAVE,
 } from './usdc-config';
 
-const MISSING_TONE = [0, 0, 0] as const;
 const GOLDEN_RATIO = 0.6180339;
 const PLASTIC_RATIO = 0.7548776;
 const SILVER_SEED = 0.5698403;
@@ -66,12 +59,6 @@ type Line = {
 
 type CoinMesh = Mesh<ReturnType<typeof createCoinGeometry>, ShaderMaterial>;
 
-function readTones(tokens: readonly string[]) {
-	return tokens.map(
-		(token) => new Vector3(...(readCssColor(token) ?? MISSING_TONE))
-	);
-}
-
 function smootherstep(value: number) {
 	const t = MathUtils.clamp(value, 0, 1);
 	return t * t * t * (t * (t * 6 - 15) + 10);
@@ -81,31 +68,6 @@ function waveTurn(seconds: number, along: number) {
 	const phase = seconds / WAVE.periodSeconds - along * WAVE.span;
 	const passed = Math.floor(phase);
 	return (passed + smootherstep((phase - passed) / WAVE.flipShare)) * Math.PI;
-}
-
-function createPost(sceneTarget: WebGLRenderTarget) {
-	const material = new ShaderMaterial({
-		vertexShader: POST_VERTEX_SHADER,
-		fragmentShader: POST_FRAGMENT_SHADER,
-		depthTest: false,
-		depthWrite: false,
-		uniforms: {
-			u_scene: { value: sceneTarget.texture },
-			u_cells: { value: new Vector2(1, 1) },
-			u_light: { value: readTones(DITHER_TONE_TOKENS) },
-			u_structure: { value: readTones(STREAM_TONES) },
-			u_glow: { value: RENDER.glow },
-			u_glowRadius: { value: RENDER.glowRadius },
-			u_fade: { value: new Vector4(...RENDER.fade) },
-		},
-	});
-	const scene = new Scene();
-	scene.add(new Mesh(new PlaneGeometry(2, 2), material));
-	return {
-		scene,
-		material,
-		camera: new OrthographicCamera(-1, 1, 1, -1, 0, 1),
-	};
 }
 
 function createBackdrop() {
@@ -149,26 +111,15 @@ function createDust() {
 }
 
 export function createCoinStream(canvas: HTMLCanvasElement) {
-	let renderer: WebGLRenderer;
-	try {
-		renderer = new WebGLRenderer({
-			canvas,
-			antialias: false,
-			alpha: false,
-			powerPreference: 'low-power',
-		});
-	} catch {
-		return null;
-	}
-	renderer.setPixelRatio(1);
-	renderer.autoClear = false;
-
-	const sceneTarget = new WebGLRenderTarget(1, 1, {
-		type: HalfFloatType,
-		minFilter: LinearFilter,
-		magFilter: LinearFilter,
+	const created = createDitherStage(canvas, {
+		supersample: RENDER.supersample,
+		glow: RENDER.glow,
+		glowRadius: RENDER.glowRadius,
+		fade: RENDER.fade,
+		structureTones: STREAM_TONES,
 	});
-	const post = createPost(sceneTarget);
+	if (!created) return null;
+	const stage: DitherStage = created;
 	const scene = new Scene();
 	const camera = new PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
 	camera.position.set(0, 0, CAMERA.distance);
@@ -253,12 +204,7 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 
 	function resize(columns: number, rows: number) {
 		const aspect = columns / rows;
-		renderer.setSize(columns, rows, false);
-		sceneTarget.setSize(
-			columns * RENDER.supersample,
-			rows * RENDER.supersample
-		);
-		post.material.uniforms.u_cells.value.set(columns, rows);
+		stage.resize(columns, rows);
 		camera.aspect = aspect;
 		camera.updateProjectionMatrix();
 		const fitted = layoutLine(aspect);
@@ -336,13 +282,7 @@ export function createCoinStream(canvas: HTMLCanvasElement) {
 		placeCoins(line, seconds, flow);
 		placeDust(line, flow);
 		backdrop.material.uniforms.u_time.value = seconds;
-		renderer.setRenderTarget(sceneTarget);
-		renderer.setClearColor(0x000000, 0);
-		renderer.clear();
-		renderer.render(scene, camera);
-		renderer.setRenderTarget(null);
-		renderer.clear();
-		renderer.render(post.scene, post.camera);
+		stage.render(scene, camera);
 	}
 
 	return { resize, render };

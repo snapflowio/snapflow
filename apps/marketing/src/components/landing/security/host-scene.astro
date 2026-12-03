@@ -1,0 +1,31 @@
+---
+import { HOST_PART } from './security-config';
+
+interface Props {
+	label: string;
+	class?: string;
+}
+
+const { label, class: className } = Astro.props;
+---
+
+<figure
+	data-host-scene
+	role="img"
+	aria-label={label}
+	class:list={[
+		'pointer-events-none relative m-0 overflow-hidden select-none',
+		className,
+	]}
+>
+	<canvas
+		data-part={HOST_PART.field}
+		class="absolute top-0 left-0 [image-rendering:pixelated]"
+	></canvas>
+</figure>
+
+<script>
+import { mountHostScene } from './mount-host-scene';
+
+mountHostScene();
+</script>
