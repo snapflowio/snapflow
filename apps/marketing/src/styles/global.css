@@ -36,6 +36,17 @@
 	--device-screen-shadow: inset 0 2px 8px rgb(0 0 0 / 50%);
 	--vignette-shadow: 0 24px 80px rgb(0 0 0 / 45%);
 	--cta-bar-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+	--vhs-scanline: rgb(10 10 10 / 6%);
+	--vhs-scanline-period: 3px;
+	--vhs-band-height: 6rem;
+	--vhs-band-light: rgb(240 237 230 / 3%);
+	--vhs-band-dark: rgb(10 10 10 / 4%);
+	--vhs-roll-duration: 12s;
+	--vhs-shift: 1px;
+	--vhs-fringe-warm: rgb(255 72 120 / 18%);
+	--vhs-fringe-cool: rgb(72 196 255 / 18%);
+	--vhs-jitter: 1px;
+	--vhs-jitter-duration: 11s;
 }
 
 @theme inline {
@@ -68,6 +79,9 @@
 		var(--spacing-hero-bottom)
 	);
 
+	--text-hero: clamp(2.75rem, 6vw, 5.25rem);
+	--text-hero--line-height: 1.02;
+	--text-hero--letter-spacing: -0.025em;
 	--text-display: clamp(2.5rem, 7vw, 6.25rem);
 	--text-display--line-height: 0.96;
 	--text-display--letter-spacing: -0.045em;
@@ -139,6 +153,66 @@
 	}
 }
 
+@layer components {
+	.vhs-slab::before,
+	.vhs-slab::after {
+		content: "";
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+	}
+
+	.vhs-slab::before {
+		background-image: repeating-linear-gradient(
+			0deg,
+			var(--vhs-scanline) 0 1px,
+			transparent 1px var(--vhs-scanline-period)
+		);
+	}
+
+	.vhs-slab::after {
+		background-image: linear-gradient(
+			180deg,
+			transparent,
+			var(--vhs-band-light) 45%,
+			var(--vhs-band-dark) 55%,
+			transparent
+		);
+		background-repeat: no-repeat;
+		background-size: 100% var(--vhs-band-height);
+		background-position: 0 calc(-1 * var(--vhs-band-height));
+	}
+
+	.vhs-slab h1 {
+		text-shadow:
+			var(--vhs-shift) 0 var(--vhs-fringe-warm),
+			calc(-1 * var(--vhs-shift)) 0 var(--vhs-fringe-cool);
+	}
+}
+
+@keyframes snapflow-vhs-roll {
+	from {
+		background-position: 0 calc(-1 * var(--vhs-band-height));
+	}
+	to {
+		background-position: 0 calc(100% + var(--vhs-band-height));
+	}
+}
+
+@keyframes snapflow-vhs-jitter {
+	0%,
+	96%,
+	100% {
+		translate: none;
+	}
+	97% {
+		translate: var(--vhs-jitter) 0;
+	}
+	98% {
+		translate: calc(-1 * var(--vhs-jitter)) 0;
+	}
+}
+
 @keyframes snapflow-cursor {
 	0%,
 	100% {
@@ -197,6 +271,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+	.vhs-slab::after {
+		animation: snapflow-vhs-roll var(--vhs-roll-duration) linear infinite;
+	}
+
+	.vhs-slab h1 {
+		animation: snapflow-vhs-jitter var(--vhs-jitter-duration) steps(1, end)
+			infinite;
+	}
+
 	[data-rise-ready] [data-rise] {
 		transition:
 			opacity var(--motion-emphasis) var(--ease-out),

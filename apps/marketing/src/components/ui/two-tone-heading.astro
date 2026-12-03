@@ -1,6 +1,6 @@
 ---
 import WordReveal from '@/components/ui/word-reveal.astro';
-import { DISPLAY, HEADING } from '@/lib/marketing-styles';
+import { DISPLAY, HEADING, HERO_DISPLAY } from '@/lib/marketing-styles';
 
 const TONES = {
 	paper: {
@@ -13,7 +13,11 @@ const TONES = {
 	},
 } as const;
 
-const SIZES = { display: DISPLAY, heading: HEADING } as const;
+const SIZES = {
+	hero: HERO_DISPLAY,
+	display: DISPLAY,
+	heading: HEADING,
+} as const;
 const QUALIFIER_LINE = 'block';
 
 interface Props {
