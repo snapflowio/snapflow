@@ -110,11 +110,6 @@ export const FEATURES_COPY = {
 			],
 		},
 	],
-	machines: {
-		lead: 'Featured ',
-		highlight: 'machines',
-		action: 'See all machines',
-	},
 } as const;
 
 export const CAPACITY_COPY = {

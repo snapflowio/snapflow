@@ -3,7 +3,6 @@ import { PANEL_SCENES } from '@/components/landing/features/stage-content';
 import WorkloadStage from '@/components/landing/features/workload-stage.astro';
 import UiIcon from '@/components/landing/vignette/ui-icon.astro';
 import type { UiIconName } from '@/components/landing/vignette/ui-icon-paths';
-import { MACHINES } from '@/components/landing/vignette/vignette-data';
 import { buttonClass } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
@@ -22,8 +21,6 @@ const PANEL_ACTIONS = [
 	Path.DASHBOARD_HOST_SIGNUP,
 	null,
 ] as const;
-const STRIP_PANEL = 0;
-const STRIP_MACHINE_COUNT = 5;
 
 const FEATURES_CONTAINER =
 	'mx-auto w-full max-w-features px-6 sm:px-8 lg:px-16';
@@ -38,9 +35,7 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 	icon: NAV_ICONS[index],
 	scene: PANEL_SCENES[index],
 	action: PANEL_ACTIONS[index],
-	strip: index === STRIP_PANEL,
 }));
-const stripMachines = MACHINES.slice(0, STRIP_MACHINE_COUNT);
 ---
 
 <section id="product" class={RULED_SECTION}>
@@ -129,42 +124,6 @@ const stripMachines = MACHINES.slice(0, STRIP_MACHINE_COUNT);
 								<a href={panel.action} class={buttonClass('paper', 'sm')}>
 									{FEATURES_COPY.action}
 								</a>
-							</div>
-						)}
-						{panel.strip && (
-							<div class="col-span-full flex flex-col gap-3 xl:row-start-4 xl:mt-12">
-								<p class={`m-0 text-(--text-primary) ${FEATURE_TEXT}`}>
-									{FEATURES_COPY.machines.lead}
-									<span>{FEATURES_COPY.machines.highlight}</span>
-								</p>
-								<div class="flex flex-col items-start gap-3 xl:flex-row xl:items-center xl:justify-between">
-									<ul
-										class={`m-0 flex min-w-0 list-none flex-wrap gap-x-8 p-0 ${FEATURE_TEXT}`}
-									>
-										{stripMachines.map((machine) => (
-											<li class="min-w-0 nth-[n+5]:hidden wide:nth-[n+5]:block">
-												<a
-													href={Path.DASHBOARD_SIGNUP}
-													class="flex items-center gap-3 py-3 text-(--text-secondary) transition-colors duration-150 hover-hover:text-(--text-primary) motion-reduce:transition-none"
-												>
-													<span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/5">
-														<UiIcon name="cpu" class="size-5" />
-													</span>
-													<span class="min-w-0 text-pretty break-words">
-														{machine.name}
-													</span>
-												</a>
-											</li>
-										))}
-									</ul>
-									<a
-										href={Path.DASHBOARD_SIGNUP}
-										class="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/5 bg-surface-1 px-3 py-1 font-medium text-(--text-primary) text-base transition-colors hover-hover:bg-surface-3 motion-reduce:transition-none"
-									>
-										{FEATURES_COPY.machines.action}
-										<UiIcon name="chevronRight" class="size-3 text-white/50" />
-									</a>
-								</div>
 							</div>
 						)}
 					</section>
