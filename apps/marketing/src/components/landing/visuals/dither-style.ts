@@ -17,26 +17,7 @@ export const BAYER_QUADRANTS = [
 	[0, 2],
 	[3, 1],
 ] as const;
-const BAYER_BASE = BAYER_QUADRANTS.length;
-const BAYER_QUADRANT_COUNT = BAYER_BASE * BAYER_BASE;
-
-function bayerMatrix(size: number): readonly (readonly number[])[] {
-	if (size < BAYER_BASE) return [[0]];
-	const half = size / BAYER_BASE;
-	const inner = bayerMatrix(half);
-	return Array.from({ length: size }, (_, y) =>
-		Array.from(
-			{ length: size },
-			(_, x) =>
-				BAYER_QUADRANT_COUNT * (inner[y % half]?.[x % half] ?? 0) +
-				(BAYER_QUADRANTS[Math.floor(y / half)]?.[Math.floor(x / half)] ?? 0)
-		)
-	);
-}
-
-export const BAYER_MATRIX = bayerMatrix(DITHER_STYLE.bayerSize);
-
-export const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
+const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
 
 export const BAYER_CELL_OFFSET = 1 / (2 * BAYER_LEVELS);
 

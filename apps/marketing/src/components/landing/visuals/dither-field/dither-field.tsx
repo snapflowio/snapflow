@@ -10,17 +10,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
-import { startShaderScene } from './webgl/shader-scene';
+import { readCssColor } from '../webgl/fullscreen-program';
+import { startShaderScene } from '../webgl/shader-scene';
+import {
+	DITHER_FIELD,
+	DITHER_FIELD_TONES,
+	ditherFieldUniformNames,
+} from './dither-field-config';
+import { ditherFieldFragmentShader } from './dither-field-shader';
 
-type DitherCanvasProps = {
-	fragmentShader: string;
-	stillFrameSeconds: number;
-};
-
-export function DitherCanvas({
-	fragmentShader,
-	stillFrameSeconds,
-}: DitherCanvasProps) {
+export function DitherField() {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [webglUnavailable, setWebglUnavailable] = useState(false);
 	const [drawn, setDrawn] = useState(false);
@@ -29,18 +28,28 @@ export function DitherCanvas({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
+		const tones = DITHER_FIELD_TONES.map(
+			([uniform, customProperty]) =>
+				[uniform, readCssColor(customProperty)] as const
+		);
 		const scene = startShaderScene({
 			canvas,
-			fragmentShader,
+			fragmentShader: ditherFieldFragmentShader,
+			uniformNames: ditherFieldUniformNames,
+			stillFrameSeconds: reducedMotion ? DITHER_FIELD.stillFrameSeconds : null,
+			onResize: (_size, program) => {
+				for (const [uniform, color] of tones) {
+					if (color) program.uniform3fv(uniform, color);
+				}
+			},
 			onFirstFrame: () => setDrawn(true),
-			stillFrameSeconds: reducedMotion ? stillFrameSeconds : null,
 		});
 		if (!scene) {
 			setWebglUnavailable(true);
 			return;
 		}
-		return scene.dispose;
-	}, [fragmentShader, stillFrameSeconds, reducedMotion]);
+		return () => scene.dispose();
+	}, [reducedMotion]);
 
 	return (
 		<div

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { formatUsd, PRICING } from '@/data/pricing';
+import { PRICING } from '@/data/pricing';
 import type { UiIconName } from './ui-icon-paths';
 import type { UiBadgeTone } from './ui-styles';
 
@@ -26,10 +26,6 @@ const NO_GPU_LABEL = 'None';
 
 export function customerPrice(hostPrice: number) {
 	return hostPrice * (1 + PRICING.FEE_PERCENT / PERCENT);
-}
-
-export function hourly(amount: number) {
-	return `${formatUsd(amount)}${HOURLY_UNIT}`;
 }
 
 export function gib(amount: number) {
@@ -159,7 +155,7 @@ export const SIDEBAR_GROUPS = [
 	{
 		label: 'Compute',
 		items: [
-			{ label: 'Sandboxes', icon: 'terminal' },
+			{ label: 'Sandboxes', icon: 'terminalWindow' },
 			{ label: 'Snapshots', icon: 'image' },
 			{ label: 'Volumes', icon: 'database' },
 			{ label: 'Marketplace', icon: 'cpu' },
@@ -168,7 +164,7 @@ export const SIDEBAR_GROUPS = [
 	{
 		label: 'Configuration',
 		items: [
-			{ label: 'Registries', icon: 'hex' },
+			{ label: 'Registries', icon: 'hexSimple' },
 			{ label: 'Secrets', icon: 'key' },
 		],
 	},

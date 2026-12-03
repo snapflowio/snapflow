@@ -10,11 +10,7 @@ interface Props {
 const { amount, class: className } = Astro.props;
 ---
 
-<span
-	class:list={[
-		'whitespace-nowrap text-(--text-primary) tabular-nums',
-		className,
-	]}
+<span class:list={['whitespace-nowrap tabular-nums', className]}
 	>{formatUsd(amount)}<span class="text-(--text-muted)"
 		>{HOURLY_UNIT}</span
 	></span

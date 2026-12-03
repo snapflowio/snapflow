@@ -9,7 +9,7 @@
 
 export const LOAD_GATE_ATTRIBUTE = 'data-load-gate';
 export const LOAD_GATE_READY = 'ready';
-export const LOAD_GATE_PENDING = 'pending';
+const LOAD_GATE_PENDING = 'pending';
 
 export function loadGateState(ready: boolean) {
 	return ready ? LOAD_GATE_READY : LOAD_GATE_PENDING;

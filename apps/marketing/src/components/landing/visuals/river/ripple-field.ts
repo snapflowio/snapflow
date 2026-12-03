@@ -17,7 +17,7 @@ import {
 
 const RIPPLE_COMPONENTS = 4;
 
-export type ScreenPoint = {
+type ScreenPoint = {
 	x: number;
 	y: number;
 };

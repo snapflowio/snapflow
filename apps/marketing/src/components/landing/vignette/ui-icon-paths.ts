@@ -16,22 +16,26 @@ type IconShape =
 	  ]
 	| readonly ['ellipse', { cx: number; cy: number; rx: number; ry: number }];
 
+export const IconPaint = {
+	Lucide: 'lucide',
+	Stroke: 'stroke',
+	Fill: 'fill',
+} as const;
+
+type IconPaint = (typeof IconPaint)[keyof typeof IconPaint];
+
 type IconDefinition = {
 	viewBox: string;
-	strokeWidth: number;
-	filled?: boolean;
+	paint: IconPaint;
 	shapes: readonly IconShape[];
 };
 
 const LUCIDE_VIEW_BOX = '0 0 24 24';
-const LUCIDE_STROKE = 2;
-const SNAPFLOW_STROKE = 1.55;
 
 export const UI_ICONS = {
-	terminal: {
+	terminalWindow: {
 		viewBox: '0 0 16 14',
-		strokeWidth: 0,
-		filled: true,
+		paint: IconPaint.Fill,
 		shapes: [
 			[
 				'path',
@@ -46,7 +50,7 @@ export const UI_ICONS = {
 	},
 	image: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [
 			['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }],
 			['circle', { cx: 9, cy: 9, r: 2 }],
@@ -55,7 +59,7 @@ export const UI_ICONS = {
 	},
 	database: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [
 			['ellipse', { cx: 12, cy: 5, rx: 9, ry: 3 }],
 			['path', { d: 'M3 5V19A9 3 0 0 0 21 19V5' }],
@@ -64,7 +68,7 @@ export const UI_ICONS = {
 	},
 	cpu: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [
 			[
 				'path',
@@ -76,9 +80,9 @@ export const UI_ICONS = {
 			['rect', { x: 8, y: 8, width: 8, height: 8, rx: 1 }],
 		],
 	},
-	hex: {
+	hexSimple: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: SNAPFLOW_STROKE,
+		paint: IconPaint.Stroke,
 		shapes: [
 			['path', { d: 'M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z' }],
 			['circle', { cx: 12, cy: 12, r: 4 }],
@@ -86,12 +90,13 @@ export const UI_ICONS = {
 	},
 	key: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [
+			['path', { d: 'm2 21 9.6-9.6' }],
 			[
 				'path',
 				{
-					d: 'm2 21 9.6-9.6M7.5 15.5l2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19',
+					d: 'm7.5 15.5 2.3 2.3a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0L4 19',
 				},
 			],
 			['circle', { cx: 15.5, cy: 7.5, r: 5.5 }],
@@ -99,7 +104,7 @@ export const UI_ICONS = {
 	},
 	credit: {
 		viewBox: '-1 -2 24 24',
-		strokeWidth: SNAPFLOW_STROKE,
+		paint: IconPaint.Stroke,
 		shapes: [
 			['circle', { cx: 10.25, cy: 9.75, r: 8.5 }],
 			['circle', { cx: 10.25, cy: 9.75, r: 3.5 }],
@@ -107,15 +112,23 @@ export const UI_ICONS = {
 	},
 	search: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [
 			['path', { d: 'm21 21-4.34-4.34' }],
 			['circle', { cx: 11, cy: 11, r: 8 }],
 		],
 	},
+	plus: {
+		viewBox: LUCIDE_VIEW_BOX,
+		paint: IconPaint.Lucide,
+		shapes: [
+			['path', { d: 'M5 12h14' }],
+			['path', { d: 'M12 5v14' }],
+		],
+	},
 	chevronRight: {
 		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
+		paint: IconPaint.Lucide,
 		shapes: [['path', { d: 'm9 18 6-6-6-6' }]],
 	},
 } as const satisfies Record<string, IconDefinition>;

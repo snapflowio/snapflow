@@ -1,25 +1,32 @@
 ---
-import { UI_ICONS, type UiIconName } from './ui-icon-paths';
+import { IconPaint, UI_ICONS, type UiIconName } from './ui-icon-paths';
 
 interface Props {
 	name: UiIconName;
 	class?: string;
 }
 
+const ICON_STROKE_WIDTH = 1.55;
+const NON_SCALING_STROKE = 'non-scaling-stroke';
+
 const { name, class: className } = Astro.props;
-const icon = UI_ICONS[name];
-const filled = 'filled' in icon && icon.filled;
+const { viewBox, paint, shapes } = UI_ICONS[name];
+const filled = paint === IconPaint.Fill;
+const vectorEffect =
+	paint === IconPaint.Lucide ? NON_SCALING_STROKE : undefined;
 ---
 
 <svg
-	class:list={['size-[15px] shrink-0', className]}
-	viewBox={icon.viewBox}
+	class:list={['shrink-0', className]}
+	viewBox={viewBox}
 	fill={filled ? 'currentColor' : 'none'}
 	stroke={filled ? 'none' : 'currentColor'}
-	stroke-width={icon.strokeWidth}
+	stroke-width={filled ? undefined : ICON_STROKE_WIDTH}
 	stroke-linecap="round"
 	stroke-linejoin="round"
 	aria-hidden="true"
 >
-	{icon.shapes.map(([Tag, attributes]) => <Tag {...attributes} />)}
+	{shapes.map(([Tag, attributes]) => (
+		<Tag {...attributes} vector-effect={vectorEffect} />
+	))}
 </svg>

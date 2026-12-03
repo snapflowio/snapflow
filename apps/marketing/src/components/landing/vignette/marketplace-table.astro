@@ -3,12 +3,16 @@ import UiBadge from './ui-badge.astro';
 import UiIcon from './ui-icon.astro';
 import UiRate from './ui-rate.astro';
 import {
-	UI_PANEL_HEADER,
-	UI_PANEL_TITLE,
-	UI_PILL_BUTTON,
-	UI_PILL_BUTTON_QUIET,
+	UI_CHIP_ICON,
+	UI_CHIP_PRIMARY,
+	UI_CHIP_SECONDARY,
+	UI_MAIN,
 	UI_ROW,
 	UI_ROW_SELECTED,
+	UI_TABLE_FOOTER,
+	UI_TABLE_HEAD,
+	UI_TOOLBAR,
+	UI_TOOLBAR_TITLE,
 } from './ui-styles';
 import {
 	customerPrice,
@@ -33,7 +37,7 @@ const FROM_2XL = '@max-2xl:hidden';
 const FROM_3XL = '@max-3xl:hidden';
 const FROM_WIDE = '@max-[54rem]:hidden';
 const FROM_WIDEST = '@max-[64rem]:hidden';
-const END = 'justify-self-end text-right';
+const END = 'justify-self-end text-right tabular-nums';
 const [machine, gpu, vcpu, ram, location, reliability, price] =
 	MARKETPLACE_COLUMNS;
 const headers = [
@@ -47,23 +51,21 @@ const headers = [
 ];
 ---
 
-<div class="@container flex min-w-0 flex-1 flex-col">
-	<div class={UI_PANEL_HEADER}>
+<div class={UI_MAIN}>
+	<div class={UI_TOOLBAR}>
 		<div class="flex items-center gap-2">
-			<span class={UI_PANEL_TITLE}>{TITLE}</span>
+			<span class={UI_TOOLBAR_TITLE}>{TITLE}</span>
 			<UiBadge>{MACHINES.length}</UiBadge>
 		</div>
 		<div class="flex items-center gap-2">
-			<span class:list={[UI_PILL_BUTTON_QUIET, FROM_MD]}>{SORT_LABEL}</span>
-			<span class={UI_PILL_BUTTON}>{ACTION_LABEL}</span>
+			<span class:list={[UI_CHIP_SECONDARY, FROM_MD]}>{SORT_LABEL}</span>
+			<span class={UI_CHIP_PRIMARY}>
+				<UiIcon name="plus" class={UI_CHIP_ICON} />
+				{ACTION_LABEL}
+			</span>
 		</div>
 	</div>
-	<div
-		class:list={[
-			COLUMNS,
-			'grid h-10 items-center gap-4 border-border border-b px-4 text-(--text-muted) text-xs',
-		]}
-	>
+	<div class:list={[COLUMNS, UI_TABLE_HEAD]}>
 		{headers.map((header) => <span class={header.class}>{header.label}</span>)}
 		<span class={FROM_3XL}></span>
 	</div>
@@ -72,39 +74,32 @@ const headers = [
 			class:list={[
 				UI_ROW,
 				COLUMNS,
-				'group h-12 gap-4 px-4',
+				'gap-4 px-4',
 				row === HOST_MACHINE && UI_ROW_SELECTED,
 			]}
 		>
-			<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
+			<span class="flex min-w-0 items-center gap-2">
 				<span class="truncate">{row.name}</span>
-				<UiBadge
-					tone={TIER_TONE[row.tier]}
-					class={`rounded-full ${FROM_WIDEST}`}
-				>
+				<UiBadge tone={TIER_TONE[row.tier]} class={FROM_WIDEST}>
 					{row.tier}
 				</UiBadge>
 			</span>
 			<span class={`${FROM_MD} truncate`}>{formatGpu(row.gpu)}</span>
-			<span class={`${FROM_2XL} ${END} tabular-nums`}>{row.vcpu}</span>
-			<span class={`${FROM_3XL} ${END} tabular-nums`}>
-				{gib(row.memoryGiB)}
-			</span>
+			<span class={`${FROM_2XL} ${END}`}>{row.vcpu}</span>
+			<span class={`${FROM_3XL} ${END}`}>{gib(row.memoryGiB)}</span>
 			<span class={`${FROM_WIDE} truncate`}>{row.location}</span>
-			<span class={`${FROM_2XL} ${END} tabular-nums`}>
+			<span class={`${FROM_2XL} ${END}`}>
 				{percentFromBasisPoints(row.reliabilityBasisPoints)}
 			</span>
 			<UiRate amount={customerPrice(row.hostPrice)} class={END} />
 			<UiIcon
 				name="chevronRight"
-				class={`${FROM_3XL} size-4 text-(--text-subtle) transition-colors duration-(--motion-quick) group-hover:text-(--text-primary)`}
+				class={`${FROM_3XL} size-4 text-(--text-subtle)`}
 			/>
 		</div>
 	))}
-	<div
-		class="mt-auto flex h-12 items-center justify-between gap-3 border-border border-t px-4 text-(--text-muted) text-xs"
-	>
-		<span>{footerLabel}</span>
+	<div class={UI_TABLE_FOOTER}>
+		<span class="truncate">{footerLabel}</span>
 		<span class={FROM_MD}>{PAGE_SIZE_LABEL}</span>
 	</div>
 </div>

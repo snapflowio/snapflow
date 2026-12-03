@@ -1,16 +1,12 @@
 ---
-import { UI_BADGE, UI_BADGE_DOT, type UiBadgeTone } from './ui-styles';
+import { UI_BADGE, type UiBadgeTone } from './ui-styles';
 
 interface Props {
 	tone?: UiBadgeTone;
-	dot?: boolean;
 	class?: string;
 }
 
-const { tone = 'neutral', dot = false, class: className } = Astro.props;
+const { tone = 'neutral', class: className } = Astro.props;
 ---
 
-<span class:list={[UI_BADGE[tone], className]}>
-	{dot && <span class={UI_BADGE_DOT} aria-hidden="true"></span>}
-	<slot />
-</span>
+<span class:list={[UI_BADGE[tone], className]}><slot /></span>
