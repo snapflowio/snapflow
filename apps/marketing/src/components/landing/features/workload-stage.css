@@ -1,0 +1,422 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.workload-stage {
+	--stage-width: 699px;
+	--stage-height: 540px;
+	--stage-line: var(--text-primary);
+	--stage-text: var(--text-primary);
+	--stage-accent: var(--accent);
+	--stage-accent-soft: var(--accent-soft);
+	--stage-sandbox: var(--text-secondary);
+	--stage-sandbox-glow: var(--text-primary);
+	--stage-host: var(--warning);
+	--stage-keyword: var(--caution);
+	--stage-card: var(--surface-3);
+	--stage-cover: var(--bg);
+	--stage-shadow: #000;
+	--stage-tick: var(--surface-7);
+	--stage-border: rgb(255 255 255 / 3%);
+	--stage-hairline: rgb(255 255 255 / 5%);
+	--stage-ghost: rgb(255 255 255 / 10%);
+	--stage-cursor: rgb(255 255 255 / 50%);
+	--stage-hover-mix: 5%;
+	--stage-terminal-shadow:
+		0 1px 3px rgb(0 0 0 / 50%), 0 2px 32px rgb(0 0 0 / 60%);
+	--stage-type-size: max(12px, 8px / var(--stage-scale, 1));
+	--stage-tip-size: max(10px, 8px / var(--stage-scale, 1));
+	--t-enter: 0.85s;
+
+	position: relative;
+	width: 100%;
+	aspect-ratio: 699 / 540;
+	overflow: hidden;
+	border: 1px solid var(--stage-border);
+	border-radius: var(--radius-stage);
+	background: var(--surface-1);
+	font-family: var(--font-mono);
+}
+
+.workload-stage *,
+.workload-stage ::before,
+.workload-stage ::after {
+	box-sizing: border-box;
+}
+
+.workload-stage .stage-inner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--stage-width);
+	height: var(--stage-height);
+	transform-origin: 0 0;
+}
+
+.workload-stage .stage-canvas {
+	position: absolute;
+	inset: 0;
+	width: var(--stage-width);
+	height: var(--stage-height);
+	pointer-events: none;
+}
+
+.workload-stage .terminal {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 5;
+	display: inline-flex;
+	align-items: flex-start;
+	overflow: hidden;
+	margin: 0;
+	padding: 24px 32px;
+	border: 1px solid var(--stage-hairline);
+	border-radius: 10px;
+	background: var(--surface-3);
+	box-shadow: var(--stage-terminal-shadow);
+	color: var(--stage-text);
+	font-family: inherit;
+	font-size: var(--stage-type-size);
+	font-weight: inherit;
+	text-align: left;
+	appearance: none;
+	line-height: 20px;
+	letter-spacing: 0.03em;
+	white-space: nowrap;
+	cursor: pointer;
+	transform: translate(-50%, -50%);
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		transform var(--press-duration, 0.16s) cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.workload-stage .terminal::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	padding: 1px;
+	border-radius: inherit;
+	background: linear-gradient(var(--stage-hairline), transparent);
+	pointer-events: none;
+	mask:
+		linear-gradient(#fff 0 0) content-box,
+		linear-gradient(#fff 0 0);
+	mask-composite: exclude;
+}
+
+.workload-stage .terminal:focus-visible {
+	outline: 2px solid var(--stage-accent);
+	outline-offset: 4px;
+}
+
+.workload-stage .terminal.deploy-hover {
+	background-color: color-mix(
+		in srgb,
+		var(--surface-3),
+		#fff var(--stage-hover-mix)
+	);
+}
+
+.workload-stage .command {
+	display: contents;
+}
+
+.workload-stage .cmd-subject {
+	color: var(--stage-keyword);
+}
+
+.workload-stage .cmd-action {
+	color: var(--stage-accent-soft);
+}
+
+.workload-stage .cursor {
+	position: absolute;
+	top: 24px;
+	left: calc(100% - 32px);
+	display: none;
+	margin-left: 1px;
+	color: var(--stage-cursor);
+	opacity: 0;
+}
+
+.workload-stage .terminal.typing .cursor {
+	display: inline;
+	opacity: 1;
+	animation: workload-blink 1s step-end infinite var(--stage-play, running);
+}
+
+.workload-stage .terminal-highlight {
+	position: absolute;
+	inset: 0;
+	background: #fff;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.workload-stage .terminal-highlight.pulse {
+	animation: workload-highlight-pulse var(--click-duration, 0.56s)
+		cubic-bezier(0.4, 0, 0.2, 1) var(--stage-play, running);
+}
+
+.workload-stage .terminal.pressed {
+	animation: workload-terminal-press var(--click-duration, 0.56s)
+		cubic-bezier(0.4, 0, 0.2, 1) var(--stage-play, running);
+}
+
+.workload-stage .terminal.held {
+	background-color: var(--surface-3);
+	animation: none;
+	transform: translate(-50%, -50%) scale(var(--held-scale, 0.95));
+	transition-duration: 0s, 0s, var(--press-duration, 0.16s);
+}
+
+.workload-stage .endpoint-ring {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	transform-origin: 50%;
+}
+
+.workload-stage .pill-entry {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	will-change: transform;
+}
+
+.workload-stage .pill-wrap {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 68px;
+	height: 68px;
+	transform: translate(-50%, -50%);
+}
+
+.workload-stage .pill {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 68px;
+	height: 68px;
+	border: 1px solid var(--stage-hairline);
+	border-radius: 50px;
+	background: var(--surface-3);
+	box-shadow: var(--stage-terminal-shadow);
+	color: var(--stage-text);
+	font-size: var(--stage-tip-size);
+	letter-spacing: 0.02em;
+	opacity: 0;
+	transition:
+		opacity var(--t-enter) ease-out,
+		background-color 0.4s ease,
+		border-color 0.4s ease,
+		box-shadow 0.4s ease;
+}
+
+.workload-stage .endpoint-ring .pill {
+	transition:
+		opacity 0.4s ease-out,
+		background-color 80ms linear,
+		border-color 80ms linear,
+		box-shadow 0.15s;
+	background-color: color-mix(
+		in srgb,
+		var(--surface-3),
+		#fff calc(var(--wave, 0) * 4.5%)
+	);
+	border-color: rgb(255 255 255 / calc(0.05 + var(--wave, 0) * 0.04));
+}
+
+.workload-stage .pill-icon {
+	width: 18px;
+	height: 18px;
+}
+
+.workload-stage .endpoint-ring .pill.hexagonal {
+	position: relative;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.workload-stage .hexagon-art {
+	position: absolute;
+	top: -2px;
+	left: 0;
+	width: 68px;
+	height: 72px;
+	pointer-events: none;
+	fill: var(--stage-ghost);
+	stroke: var(--stage-ghost);
+}
+
+.workload-stage .hexagon-highlight {
+	fill: var(--stage-ghost);
+	stroke: none;
+	opacity: calc(var(--wave, 0) * 0.45);
+	transition: opacity 80ms linear;
+}
+
+.workload-stage .pill.hexagonal .pill-icon {
+	position: relative;
+}
+
+.workload-stage .pill-tip {
+	position: absolute;
+	bottom: calc(100% + 8px);
+	left: 50%;
+	padding: 4px 8px;
+	border: 1px solid var(--stage-hairline);
+	border-radius: 5px;
+	background: var(--surface-3);
+	color: var(--stage-text);
+	font-size: var(--stage-tip-size);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(-50%) translateY(4px);
+	transition:
+		opacity 0.15s,
+		transform 0.15s;
+}
+
+.workload-stage .pill-wrap:hover .pill-tip {
+	opacity: 1;
+	transform: translate(-50%) translateY(0);
+}
+
+.workload-stage .terminal.sandbox {
+	align-items: center;
+	justify-content: center;
+	width: 220px;
+	height: 70px;
+}
+
+.workload-stage .terminal.sandbox .command {
+	position: relative;
+	display: inline-flex;
+}
+
+.workload-stage .terminal.sandbox .cmd-action {
+	color: var(--stage-accent);
+}
+
+.workload-stage .terminal.sandbox .cursor {
+	top: 0;
+	left: 100%;
+}
+
+.workload-stage .flow-text {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	pointer-events: none;
+}
+
+.workload-stage .flow-text span {
+	position: absolute;
+	color: var(--stage-text);
+	font-size: var(--stage-type-size);
+	line-height: 1.2;
+	letter-spacing: 0.03em;
+	white-space: pre;
+	pointer-events: auto;
+	user-select: text;
+	transform: translateY(-50%);
+}
+
+.workload-stage .terminal.code-terminal {
+	--held-scale: 0.96;
+
+	top: 269.258px;
+	left: 200.758px;
+	width: 231.516px;
+	height: 242.516px;
+	padding: 20px 22px;
+	border-width: 0.758px;
+	border-radius: 7.58px;
+	color: var(--stage-text);
+	font-family: inherit;
+	font-size: 9.854px;
+	line-height: 18.191px;
+	letter-spacing: 0.2956px;
+	text-align: left;
+	user-select: text;
+}
+
+.workload-stage .code-terminal.deploy-hover {
+	background: color-mix(in srgb, var(--surface-3), #fff 2%);
+}
+
+.workload-stage .code-lines {
+	display: block;
+	white-space: pre;
+	user-select: text;
+}
+
+.workload-stage .code-char {
+	position: relative;
+	opacity: 0.1;
+}
+
+.workload-stage.paused {
+	--stage-play: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.workload-stage
+		:is(
+			.pill-entry,
+			.pill,
+			.endpoint-ring .pill,
+			.terminal-highlight,
+			.terminal-highlight.pulse,
+			.terminal,
+			.terminal.pressed,
+			.terminal.held
+		) {
+		transition-duration: 1ms;
+		animation-duration: 1ms;
+	}
+}
+
+@keyframes workload-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+@keyframes workload-highlight-pulse {
+	0% {
+		opacity: 0;
+	}
+	45% {
+		opacity: 0.05;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes workload-terminal-press {
+	0%,
+	100% {
+		transform: translate(-50%, -50%) scale(1);
+	}
+	45% {
+		transform: translate(-50%, -50%) scale(0.95);
+	}
+}

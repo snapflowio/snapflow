@@ -1,0 +1,182 @@
+---
+import UiIcon from '@/components/landing/vignette/ui-icon.astro';
+import './workload-stage.css';
+import { FLOW, RING, STAGE, StageScene } from './stage-config';
+import {
+	CODE_SEGMENTS,
+	FLOW_LABELS,
+	GRID_COMMAND,
+	RING_CAPABILITIES,
+	RING_COMMAND,
+	RING_MACHINES,
+} from './stage-content';
+import { hexagonPath } from './stage-runtime';
+
+interface Props {
+	scene: StageScene;
+	label: string;
+}
+
+const { scene, label } = Astro.props;
+const canvasWidth = STAGE.width * STAGE.pixelRatio;
+const canvasHeight = STAGE.height * STAGE.pixelRatio;
+const HEXAGON_ART = { width: 68, height: 72 } as const;
+const hexagon = hexagonPath(HEXAGON_ART.width, HEXAGON_ART.height);
+const offscreen = `transform: translate(${RING.offscreenX}px,0)`;
+const HTML_ESCAPES: Record<string, string> = {
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+};
+const codeHtml = CODE_SEGMENTS.flatMap(([text, tone]) =>
+	[...text].map(
+		(character) =>
+			`<span class="code-char" data-tone="${tone}">${HTML_ESCAPES[character] ?? character}</span>`
+	)
+).join('');
+const flowLabels = (
+	Object.keys(FLOW_LABELS) as (keyof typeof FLOW_LABELS)[]
+).map((group) => {
+	const [left, top] = FLOW.labels[group];
+	return { text: FLOW_LABELS[group], style: `left:${left}px;top:${top}px` };
+});
+---
+
+<figure
+	class="workload-stage paused"
+	data-workload-stage={scene}
+	aria-label={label}
+>
+	<div class="stage-inner" data-part="stage-inner">
+		{scene === StageScene.Ring && (
+			<>
+				<button
+					type="button"
+					class="terminal"
+					data-part="terminal"
+					aria-label={`Run ${RING_COMMAND.subject}${RING_COMMAND.separator}${RING_COMMAND.final}`}
+				>
+					<span class="cmd-subject">{RING_COMMAND.subject}</span>
+					<span>{RING_COMMAND.separator}</span>
+					<span class="command">
+						<span class="cmd-action" data-part="action"></span>
+						<span class="cursor" aria-hidden="true">
+							|
+						</span>
+					</span>
+					<span class="terminal-highlight" data-part="highlight"></span>
+				</button>
+				<div class="endpoint-ring" data-part="ring">
+					{RING_CAPABILITIES.map((capability) => (
+						<div
+							class="pill-entry"
+							data-pill
+							data-slot={capability.slot}
+							style={offscreen}
+						>
+							<div class="pill-wrap" data-part="pill-wrap">
+								<div class="pill hexagonal" data-part="pill">
+									<svg
+										class="hexagon-art"
+										viewBox={`0 0 ${HEXAGON_ART.width} ${HEXAGON_ART.height}`}
+										aria-hidden="true"
+									>
+										<path d={hexagon} />
+										<path class="hexagon-highlight" d={hexagon} />
+									</svg>
+									<UiIcon name={capability.icon} class="pill-icon" />
+								</div>
+								<div class="pill-tip">{capability.tooltip}</div>
+							</div>
+						</div>
+					))}
+					{RING_MACHINES.map((machine) => (
+						<div
+							class="pill-entry"
+							data-pill
+							data-slot={machine.slot}
+							style={offscreen}
+						>
+							<div class="pill-wrap" data-part="pill-wrap">
+								<div class="pill" data-part="pill">
+									{machine.label}
+								</div>
+								<div class="pill-tip">{machine.tooltip}</div>
+							</div>
+						</div>
+					))}
+				</div>
+			</>
+		)}
+		{scene === StageScene.Grid && (
+			<>
+				<canvas
+					class="stage-canvas"
+					data-part="grid"
+					width={canvasWidth}
+					height={canvasHeight}
+				></canvas>
+				<button
+					type="button"
+					class="terminal sandbox"
+					data-part="terminal"
+					aria-label={`Run ${GRID_COMMAND.subject}${GRID_COMMAND.action}`}
+				>
+					<span class="command">
+						<span class="cmd-subject" data-part="subject"></span>
+						<span class="cmd-action" data-part="action"></span>
+						<span class="cursor" aria-hidden="true">
+							|
+						</span>
+					</span>
+					<span class="terminal-highlight" data-part="highlight"></span>
+				</button>
+			</>
+		)}
+		{scene === StageScene.Flow && (
+			<>
+				<canvas
+					class="stage-canvas"
+					data-part="flow"
+					width={canvasWidth}
+					height={canvasHeight}
+				></canvas>
+				<div class="flow-text">
+					{flowLabels.map((flowLabel) => (
+						<span style={flowLabel.style}>{flowLabel.text}</span>
+					))}
+				</div>
+			</>
+		)}
+		{scene === StageScene.Code && (
+			<>
+				<canvas
+					class="stage-canvas"
+					data-part="code-grid"
+					width={canvasWidth}
+					height={canvasHeight}
+				></canvas>
+				<button
+					type="button"
+					class="terminal code-terminal"
+					data-part="code-terminal"
+					aria-label="Run the code and light up the machines it runs on"
+					aria-disabled="true"
+				>
+					<span
+						class="code-lines"
+						data-part="code"
+						aria-hidden="true"
+						set:html={codeHtml}
+					/>
+					<span
+						class="terminal-highlight"
+						data-part="code-highlight"
+						aria-hidden="true"
+					></span>
+				</button>
+			</>
+		)}
+	</div>
+</figure>

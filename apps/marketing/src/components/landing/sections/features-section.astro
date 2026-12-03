@@ -1,0 +1,183 @@
+---
+import { PANEL_SCENES } from '@/components/landing/features/stage-content';
+import WorkloadStage from '@/components/landing/features/workload-stage.astro';
+import UiIcon from '@/components/landing/vignette/ui-icon.astro';
+import type { UiIconName } from '@/components/landing/vignette/ui-icon-paths';
+import { MACHINES } from '@/components/landing/vignette/vignette-data';
+import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import { FEATURES_COPY } from '@/data/landing-copy';
+import { RULED_SECTION } from '@/lib/marketing-styles';
+
+const NAV_ICONS = [
+	'cpu',
+	'terminalWindow',
+	'credit',
+	'key',
+] as const satisfies readonly UiIconName[];
+const PANEL_ACTIONS = [
+	Path.DASHBOARD_SIGNUP,
+	Path.DOCS,
+	Path.DASHBOARD_HOST_SIGNUP,
+	null,
+] as const;
+const STRIP_PANEL = 0;
+const STRIP_MACHINE_COUNT = 5;
+
+const FEATURES_CONTAINER =
+	'mx-auto w-full max-w-features px-6 sm:px-8 lg:px-16';
+const PANEL_TEXT = 'text-panel-compact lg:text-panel';
+const FEATURE_TEXT = 'text-feature-compact lg:text-feature';
+const LEFT_COLUMN = 'col-span-full xl:col-span-8 xl:col-start-1';
+const NAV_LINK =
+	'flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent py-1 pr-3 pl-2.5 text-(--text-tertiary) text-base transition-[color,background-color,border-color,backdrop-filter] duration-(--motion-standard) ease-out-quart hover-hover:text-(--text-primary) data-active:border-white/5 data-active:bg-white/5 data-active:text-(--text-primary) data-active:backdrop-blur-(--blur-pill) [&[data-active]_svg]:text-(--accent)';
+
+const panels = FEATURES_COPY.panels.map((panel, index) => ({
+	...panel,
+	icon: NAV_ICONS[index],
+	scene: PANEL_SCENES[index],
+	action: PANEL_ACTIONS[index],
+	strip: index === STRIP_PANEL,
+}));
+const stripMachines = MACHINES.slice(0, STRIP_MACHINE_COUNT);
+---
+
+<section id="product" class={RULED_SECTION}>
+	<div class={`${FEATURES_CONTAINER} flex flex-col gap-13 sm:gap-16`}>
+		<div class="grid grid-cols-6 gap-x-5 lg:grid-cols-24">
+			<div class="col-span-6 lg:col-span-20">
+				<TwoToneHeading
+					size="section"
+					layout="inline"
+					statement={FEATURES_COPY.statement}
+					qualifier={FEATURES_COPY.qualifier}
+				/>
+			</div>
+		</div>
+		<div class="grid grid-cols-6 gap-x-5 md:grid-cols-24">
+			<nav
+				aria-label={FEATURES_COPY.navLabel}
+				data-features-nav
+				class="sticky top-24 hidden self-start md:col-span-5 md:block lg:col-span-4 xl:col-span-3"
+			>
+				<ul
+					class="m-0 flex list-none flex-col items-start gap-2 p-0 xl:gap-3 xl:pt-3"
+				>
+					{panels.map((panel) => (
+						<li>
+							<a href={`#${panel.id}`} data-features-link class={NAV_LINK}>
+								<UiIcon
+									name={panel.icon}
+									class="size-4.5 transition-colors duration-(--motion-standard) ease-out-quart"
+								/>
+								{panel.label}
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+			<div
+				class="col-span-6 flex flex-col gap-22 sm:gap-30 md:col-span-19 md:col-start-6 xl:col-span-21 xl:col-start-4 xl:gap-50"
+			>
+				{panels.map((panel) => (
+					<section
+						id={panel.id}
+						data-features-panel={panel.id}
+						aria-label={panel.label}
+						class="grid scroll-mt-24 grid-cols-1 gap-x-5 gap-y-8 sm:gap-y-10 md:grid-cols-19 xl:grid-cols-21 xl:grid-rows-[auto_auto_1fr] xl:gap-y-0"
+					>
+						<div
+							class={`${LEFT_COLUMN} flex flex-col gap-6 md:col-span-17 lg:col-span-15 xl:row-start-1 xl:mt-4`}
+						>
+							<div class="flex flex-col gap-2">
+								<h3
+									class={`m-0 font-normal text-(--text-primary) ${PANEL_TEXT}`}
+								>
+									{panel.heading}
+								</h3>
+								<p class={`m-0 text-(--text-tertiary) ${PANEL_TEXT}`}>
+									{panel.lead}
+								</p>
+							</div>
+						</div>
+						<div class="col-span-full xl:col-span-12 xl:col-start-10 xl:row-span-3 xl:row-start-1">
+							<WorkloadStage scene={panel.scene} label={panel.stageLabel} />
+						</div>
+						<ul
+							class={`${LEFT_COLUMN} m-0 grid list-none grid-cols-1 gap-y-6 p-0 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-8 md:gap-y-6 xl:row-start-2 xl:mt-10 xl:gap-y-7`}
+						>
+							{panel.features.map(([title, body]) => (
+								<li class="flex flex-col gap-2 sm:pr-2 xl:pr-0">
+									<h4
+										class={`m-0 font-normal text-(--text-primary) ${FEATURE_TEXT}`}
+									>
+										{title}
+									</h4>
+									<p
+										class={`m-0 text-(--text-tertiary) xl:pr-2 ${FEATURE_TEXT}`}
+									>
+										{body}
+									</p>
+								</li>
+							))}
+						</ul>
+						{panel.action && (
+							<div
+								class={`${LEFT_COLUMN} xl:row-start-3 xl:mt-10 xl:mb-4 xl:self-start`}
+							>
+								<a href={panel.action} class={buttonClass('paper', 'sm')}>
+									{FEATURES_COPY.action}
+								</a>
+							</div>
+						)}
+						{panel.strip && (
+							<div class="col-span-full flex flex-col gap-3 xl:row-start-4 xl:mt-12">
+								<p class={`m-0 text-(--text-primary) ${FEATURE_TEXT}`}>
+									{FEATURES_COPY.machines.lead}
+									<span>{FEATURES_COPY.machines.highlight}</span>
+								</p>
+								<div class="flex flex-col items-start gap-3 xl:flex-row xl:items-center xl:justify-between">
+									<ul
+										class={`m-0 flex min-w-0 list-none flex-wrap gap-x-8 p-0 ${FEATURE_TEXT}`}
+									>
+										{stripMachines.map((machine) => (
+											<li class="min-w-0 nth-[n+5]:hidden wide:nth-[n+5]:block">
+												<a
+													href={Path.DASHBOARD_SIGNUP}
+													class="flex items-center gap-3 py-3 text-(--text-secondary) transition-colors duration-150 hover-hover:text-(--text-primary) motion-reduce:transition-none"
+												>
+													<span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/5">
+														<UiIcon name="cpu" class="size-5" />
+													</span>
+													<span class="min-w-0 text-pretty break-words">
+														{machine.name}
+													</span>
+												</a>
+											</li>
+										))}
+									</ul>
+									<a
+										href={Path.DASHBOARD_SIGNUP}
+										class="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/5 bg-surface-1 px-3 py-1 font-medium text-(--text-primary) text-base transition-colors hover-hover:bg-surface-3 motion-reduce:transition-none"
+									>
+										{FEATURES_COPY.machines.action}
+										<UiIcon name="chevronRight" class="size-3 text-white/50" />
+									</a>
+								</div>
+							</div>
+						)}
+					</section>
+				))}
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+import { mountWorkloadStages } from '@/components/landing/features/mount-stages';
+import { mountSectionNav } from '@/components/landing/features/section-nav';
+
+mountSectionNav();
+mountWorkloadStages();
+</script>

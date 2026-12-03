@@ -15,6 +15,108 @@ export const HERO_COPY = {
 	secondaryAction: 'Read the docs',
 } as const;
 
+export const FEATURES_COPY = {
+	statement: 'Many machines.',
+	qualifier: 'One marketplace.',
+	navLabel: 'Product',
+	action: 'Learn more',
+	panels: [
+		{
+			id: 'features-marketplace',
+			label: 'Marketplace',
+			heading: 'You choose what matters',
+			lead: 'Choose the resources and location. Snapflow shows the machines that fit, nearest first.',
+			stageLabel:
+				'snapflow.quote() lists machines that fit, then snapflow.create() deploys to one.',
+			features: [
+				[
+					'Choose what it needs',
+					'Set the CPU, memory, and storage, and add a GPU when needed.',
+				],
+				[
+					'One all-in price',
+					'Every machine that fits shows one hourly price before you start.',
+				],
+				[
+					'Placed for you',
+					'Pick a machine yourself or let the API place it within your limits.',
+				],
+			],
+		},
+		{
+			id: 'features-sandboxes',
+			label: 'Sandboxes',
+			heading: 'From quick jobs to always-on apps',
+			lead: 'Start a job that stops when it is done, or keep an app, API, or game server running.',
+			stageLabel:
+				'sandbox.start() brings a fleet of isolated sandboxes online.',
+			features: [
+				[
+					'Work inside it',
+					'Run commands, open a shell, follow logs, and move files through the SDK.',
+				],
+				[
+					'Keep data between runs',
+					'Attach a volume, take snapshots, and schedule backups you can restore.',
+				],
+				[
+					'Update without starting over',
+					'Roll out a new container image, keep earlier versions, and return to one when needed.',
+				],
+			],
+		},
+		{
+			id: 'features-hosts',
+			label: 'Hosts',
+			heading: 'Put your spare compute to work',
+			lead: 'Install Snapflow, choose how much of the machine to make available, and set your price.',
+			stageLabel:
+				'Hosts connect machines, machines run sandboxes, and sandboxes pay hosts.',
+			features: [
+				[
+					'Connect your machine',
+					'Install Snapflow and link the machine to your account with a one-time code.',
+				],
+				[
+					'Set its limits',
+					'Choose how much CPU, memory, storage, and supported GPU capacity Snapflow can use.',
+				],
+				[
+					'Paid in USDC',
+					'Set one hourly price for the whole machine and keep 100% of it, paid on Base.',
+				],
+			],
+		},
+		{
+			id: 'features-sdk',
+			label: 'SDK',
+			heading: 'Dashboard or API. Same platform.',
+			lead: 'Create and control sandboxes from your own code with the TypeScript SDK.',
+			stageLabel:
+				'TypeScript code creates a sandbox and lights up the machines it runs on.',
+			features: [
+				[
+					'Run it once or keep it online',
+					'Start a job that stops when it is done, or keep a service running.',
+				],
+				[
+					'Put it online',
+					'Expose HTTP, TCP, or UDP ports on a Snapflow address or your own domain.',
+				],
+				[
+					'Files, Git, and shells',
+					'Move files, run Git operations, and open persistent sessions and PTYs.',
+				],
+			],
+		},
+	],
+	machines: {
+		lead: 'Featured ',
+		highlight: 'machines',
+		action: 'See all machines',
+	},
+} as const;
+
 export const CLOSING_COPY = {
 	statement: 'Bring your app.',
 	qualifier: 'Let it flow.',

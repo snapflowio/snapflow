@@ -51,7 +51,7 @@ export function RiverBackground() {
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		const section = canvas.closest(STAGE_SELECTOR);
+		const section = canvas.closest<HTMLElement>(STAGE_SELECTOR);
 		const foot = section?.querySelector(FOOT_SELECTOR) ?? null;
 		const ripples = createRippleField();
 		const projection: Projection = {

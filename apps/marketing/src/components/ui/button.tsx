@@ -18,9 +18,12 @@ export const BUTTON_VARIANTS = {
 	inverse: 'bg-(--text-inverse) text-(--text-primary) hover-hover:bg-surface-3',
 	'inverse-outline':
 		'border border-(--text-inverse)/40 bg-transparent text-(--text-inverse) hover-hover:bg-(--text-inverse)/8',
+	paper:
+		'bg-(--text-primary) text-(--text-inverse) inset-ring inset-ring-black/5 hover-hover:bg-white',
 } as const;
 
 export const BUTTON_SIZES = {
+	sm: 'h-9 px-4 text-base',
 	default: 'h-10 px-5 text-sm',
 	lg: 'h-12 px-6 text-base',
 } as const;

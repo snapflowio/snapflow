@@ -16,6 +16,8 @@ export const HERO_DISPLAY =
 	'text-balance font-heading font-normal text-hero [-webkit-text-stroke:var(--text-hero-stroke)_currentColor]';
 export const DISPLAY = 'text-balance font-medium text-display';
 export const HEADING = 'text-balance font-medium text-heading';
+export const SECTION_HEADING =
+	'font-heading font-normal text-section-compact lg:text-section';
 export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';
 export const ITEM_TITLE = 'font-medium text-item text-(--text-primary)';
 export const BODY = 'text-base leading-relaxed text-(--text-secondary)';
