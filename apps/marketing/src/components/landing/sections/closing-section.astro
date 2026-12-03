@@ -1,5 +1,5 @@
 ---
-import { RiverBackground } from '@/components/landing/visuals/river/river-background';
+import { WATERFALL_FOOT_ATTRIBUTE } from '@/components/landing/visuals/river/river-config';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
@@ -7,40 +7,26 @@ import { CLOSING_COPY } from '@/data/landing-copy';
 import {
 	ACTIONS_GAP,
 	HEADING_GAP,
-	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
 	TEXT_SCRIM,
 } from '@/lib/marketing-styles';
-
-const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 ---
 
 <section
 	id="early-access"
-	class="relative isolate overflow-hidden pt-56 pb-section text-center md:pt-72"
+	class="relative z-1 flex min-h-closing items-center pt-section pb-closing-bottom"
 >
-	<RiverBackground
-		client:visible={ISLAND_VISIBLE}
-		waterfallFootSelector={`[${WATERFALL_FOOT_ATTRIBUTE}]`}
-	/>
-	<div
-		class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-bg"
-		aria-hidden="true"
-	></div>
-	<div class={`${PAGE_CONTAINER} relative z-1 flex flex-col items-center`}>
-		<div {...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }} class="h-0 w-full"></div>
-		<div class="mt-20">
-			<div class="relative isolate">
-				<div class={TEXT_SCRIM} aria-hidden="true"></div>
-				<TwoToneHeading
-					size="display"
-					statement={CLOSING_COPY.statement}
-					qualifier={CLOSING_COPY.qualifier}
-				/>
-				<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>{CLOSING_COPY.lead}</p>
-			</div>
-			<div class={`${ACTIONS_GAP} flex justify-center`}>
+	<div class={`${PAGE_CONTAINER} relative`}>
+		<div class="relative isolate max-w-closing-copy">
+			<div class={TEXT_SCRIM} aria-hidden="true"></div>
+			<TwoToneHeading
+				size="hero"
+				statement={CLOSING_COPY.statement}
+				qualifier={CLOSING_COPY.qualifier}
+			/>
+			<p class={`${HEADING_GAP} ${LEAD}`}>{CLOSING_COPY.lead}</p>
+			<div class={ACTIONS_GAP}>
 				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className="gap-2">
 					{CLOSING_COPY.action}
 					<svg
@@ -59,5 +45,9 @@ const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 				</Button>
 			</div>
 		</div>
+		<div
+			{...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }}
+			class="h-0 w-full max-lg:mt-closing-waterfall lg:absolute lg:inset-x-0 lg:top-1/2"
+		></div>
 	</div>
 </section>

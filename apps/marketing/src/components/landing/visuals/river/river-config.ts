@@ -7,9 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+export const RIVER_STAGE_ATTRIBUTE = 'data-river-stage';
+export const WATERFALL_FOOT_ATTRIBUTE = 'data-river-waterfall-foot';
+
 export const SCENE = {
 	cameraHeight: 1,
 	minimumAspect: 1.1,
+	wideOffset: 0.2,
+	wideMinimumWidth: 1024,
 	nearDepth: 1,
 	cliffDepth: 8,
 	cliffHeight: 1.4,

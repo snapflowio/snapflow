@@ -45,6 +45,10 @@
 	);
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
 	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
+	--spacing-closing: clamp(36rem, 82vh, 52rem);
+	--spacing-closing-bottom: clamp(10rem, 18vw, 16rem);
+	--spacing-closing-waterfall: 24rem;
+	--container-closing-copy: 44rem;
 	--spacing-hero-top: clamp(7rem, 16vh, 10rem);
 	--spacing-hero-bottom: clamp(3rem, 7vh, 4.5rem);
 	--spacing-hero-overlap: clamp(5rem, 12vw, 10rem);

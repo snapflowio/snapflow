@@ -2,11 +2,14 @@
 import ClosingSection from '@/components/landing/sections/closing-section.astro';
 import FaqSection from '@/components/landing/sections/faq-section.astro';
 import HeroSection from '@/components/landing/sections/hero-section.astro';
+import { RiverBackground } from '@/components/landing/visuals/river/river-background';
+import { RIVER_STAGE_ATTRIBUTE } from '@/components/landing/visuals/river/river-config';
 import CtaBar from '@/components/layout/cta-bar.astro';
 import RiseObserver from '@/components/layout/rise-observer.astro';
 import SiteFooter from '@/components/layout/site-footer.astro';
 import SkipLink from '@/components/layout/skip-link.astro';
 import BaseLayout from '@/layouts/base-layout.astro';
+import { ISLAND_VISIBLE } from '@/lib/marketing-styles';
 import { landingStructuredData } from '@/lib/structured-data';
 
 const MAIN_CONTENT_ID = 'main-content';
@@ -20,12 +23,15 @@ const MAIN_CONTENT_ID = 'main-content';
 		<HeroSection />
 		<main id={MAIN_CONTENT_ID}>
 			<FaqSection />
-			<div data-cta-bar-hide>
-				<ClosingSection />
-			</div>
 		</main>
-		<div data-cta-bar-hide>
-			<SiteFooter />
+		<div
+			{...{ [RIVER_STAGE_ATTRIBUTE]: '' }}
+			data-cta-bar-hide
+			class="relative isolate overflow-clip"
+		>
+			<RiverBackground client:visible={ISLAND_VISIBLE} />
+			<ClosingSection />
+			<SiteFooter variant="stage" />
 		</div>
 	</div>
 	<CtaBar />

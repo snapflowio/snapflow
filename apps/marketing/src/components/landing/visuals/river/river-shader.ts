@@ -24,7 +24,11 @@ import {
 	WATERFALL,
 } from './river-config';
 
-export const riverUniformNames = ['u_horizon', 'u_ripples'] as const;
+export const riverUniformNames = [
+	'u_horizon',
+	'u_offset',
+	'u_ripples',
+] as const;
 
 export const riverFragmentShader = /* glsl */ `
 precision highp float;
@@ -32,6 +36,7 @@ precision highp float;
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_horizon;
+uniform float u_offset;
 uniform vec4 u_ripples[${RIPPLE.capacity}];
 
 ${SIMPLEX_NOISE_GLSL}
@@ -202,10 +207,10 @@ void main() {
 	vec3 color;
 	if (below > ${f(CLIFF_BASE_BELOW_HORIZON)}) {
 		float depth = ${f(SCENE.cameraHeight)} / below;
-		float worldX = (uv.x - 0.5) * aspect * depth;
+		float worldX = (uv.x - 0.5 - u_offset) * aspect * depth;
 		color = ground(pixel, worldX, depth, threshold);
 	} else {
-		float worldX = (uv.x - 0.5) * aspect * ${f(SCENE.cliffDepth)};
+		float worldX = (uv.x - 0.5 - u_offset) * aspect * ${f(SCENE.cliffDepth)};
 		float height = (${f(CLIFF_BASE_BELOW_HORIZON)} - below) * ${f(SCENE.cliffDepth)};
 		color = cliff(worldX, height, threshold);
 	}

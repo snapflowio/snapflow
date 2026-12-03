@@ -10,6 +10,15 @@ import {
 	TAP_TARGET,
 } from '@/lib/marketing-styles';
 
+interface Props {
+	variant?: 'page' | 'stage';
+}
+
+const { variant = 'page' } = Astro.props;
+const FOOTER_SURFACE = {
+	page: 'border-border border-t bg-bg',
+	stage: 'bg-linear-to-b from-transparent via-bg/90 via-35% to-bg',
+} as const;
 const FOOTER_LINK = `${MUTED_LINK} flex min-h-11 w-fit cursor-pointer items-center text-left text-(--text-secondary) md:min-h-0`;
 const FOOTER_HEADING = 'mb-4 text-meta text-(--text-muted)';
 const EXTERNAL = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -34,16 +43,24 @@ const groups = [
 ] as const;
 ---
 
-<footer class="relative border-border border-t bg-bg py-24 max-md:py-16">
+<footer
+	class:list={['relative z-1 py-24 max-md:py-16', FOOTER_SURFACE[variant]]}
+>
 	<div class={PAGE_CONTAINER}>
-		<div class="grid gap-12 md:grid-cols-2 lg:grid-cols-12">
-			<div class="md:col-span-2 lg:col-span-6">
+		<div class="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12 lg:gap-x-12">
+			<div class="col-span-2 lg:col-span-6">
 				<a
 					href={Path.HOME}
-					class={`${TAP_TARGET} -m-1.5 inline-flex items-center justify-center rounded-md text-brand`}
+					class={`${TAP_TARGET} -m-1.5 inline-flex items-center gap-3 rounded-md p-1.5`}
 					aria-label="Snapflow home"
 				>
-					<SnapflowMark className="size-8" />
+					<SnapflowMark className="size-8 text-brand" />
+					<span
+						class="font-heading text-(--text-primary) text-3xl leading-none"
+						aria-hidden="true"
+					>
+						{SITE_CONFIG.NAME}
+					</span>
 				</a>
 				<p class={`${META} mt-6 max-w-80 leading-relaxed`}>
 					Run apps, jobs, and development environments on independently operated

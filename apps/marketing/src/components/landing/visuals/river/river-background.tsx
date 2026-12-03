@@ -12,7 +12,13 @@ import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { loadGateState } from '@/lib/load-gate';
 import { startShaderScene } from '../webgl/shader-scene';
 import { createRippleField, type Projection } from './ripple-field';
-import { CLIFF_BASE_BELOW_HORIZON, RIPPLE, SCENE } from './river-config';
+import {
+	CLIFF_BASE_BELOW_HORIZON,
+	RIPPLE,
+	RIVER_STAGE_ATTRIBUTE,
+	SCENE,
+	WATERFALL_FOOT_ATTRIBUTE,
+} from './river-config';
 import { riverFragmentShader, riverUniformNames } from './river-shader';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -29,13 +35,14 @@ function measureHorizon(canvas: HTMLCanvasElement, foot: Element | null) {
 	return footHeight + CLIFF_BASE_BELOW_HORIZON;
 }
 
-type RiverBackgroundProps = {
-	waterfallFootSelector: string;
-};
+const STAGE_SELECTOR = `[${RIVER_STAGE_ATTRIBUTE}]`;
+const FOOT_SELECTOR = `[${WATERFALL_FOOT_ATTRIBUTE}]`;
 
-export function RiverBackground({
-	waterfallFootSelector,
-}: RiverBackgroundProps) {
+function sceneOffset(width: number) {
+	return width >= SCENE.wideMinimumWidth ? SCENE.wideOffset : 0;
+}
+
+export function RiverBackground() {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [webglUnavailable, setWebglUnavailable] = useState(false);
 	const [drawn, setDrawn] = useState(false);
@@ -44,10 +51,14 @@ export function RiverBackground({
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
-		const section = canvas.closest('section');
-		const foot = section?.querySelector(waterfallFootSelector) ?? null;
+		const section = canvas.closest(STAGE_SELECTOR);
+		const foot = section?.querySelector(FOOT_SELECTOR) ?? null;
 		const ripples = createRippleField();
-		const projection: Projection = { horizon: DEFAULT_HORIZON, aspect: 1 };
+		const projection: Projection = {
+			horizon: DEFAULT_HORIZON,
+			aspect: 1,
+			offset: 0,
+		};
 		let lastAmbientSeconds = 0;
 
 		const scene = startShaderScene({
@@ -61,7 +72,9 @@ export function RiverBackground({
 					size.width / size.height,
 					SCENE.minimumAspect
 				);
+				projection.offset = sceneOffset(canvas.getBoundingClientRect().width);
 				program.uniform1f('u_horizon', projection.horizon);
+				program.uniform1f('u_offset', projection.offset);
 				program.uniform4fv('u_ripples', ripples.data);
 			},
 			onFirstFrame: () => setDrawn(true),
@@ -100,7 +113,7 @@ export function RiverBackground({
 			section?.removeEventListener('pointerdown', onPointerDown);
 			scene.dispose();
 		};
-	}, [reducedMotion, waterfallFootSelector]);
+	}, [reducedMotion]);
 
 	return (
 		<div
