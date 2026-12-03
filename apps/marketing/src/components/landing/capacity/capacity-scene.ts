@@ -8,15 +8,14 @@
  */
 
 import {
-	type FieldBounds,
 	FieldLayer,
 	type LightField,
 } from '@/components/landing/features/light-field';
 import {
+	EVENT,
+	LIGHT,
 	MACHINE,
 	MACHINES,
-	ONLINE,
-	REQUEST,
 	REQUESTS,
 	SHADE,
 	SHIMMER,
@@ -30,20 +29,17 @@ import {
 } from './world-map';
 
 const CENTER = 0.5;
-const OVERLAPPING_FLASHES = Math.ceil(
-	(ONLINE.rise + ONLINE.fall) / ONLINE.every
-);
+const TRACE_STEP = 0.5;
+const LOCK_RISE = 0.25;
+const HALO_CELLS = 4;
+const PULSE_START_CELLS = 1.5;
 
-type Placed = {
-	x: number;
-	y: number;
-	bounds: FieldBounds;
-};
+type Point = readonly [x: number, y: number];
 
 type Request = {
-	x: number;
-	y: number;
-	target: Placed;
+	from: Point;
+	to: Point;
+	bend: Point;
 	distance: number;
 };
 
@@ -65,18 +61,108 @@ function graticuleDistance(degrees: number, step: number) {
 	return Math.min(offset, step - offset);
 }
 
+function arcControl(from: Point, to: Point): Point {
+	const dx = to[0] - from[0];
+	const dy = to[1] - from[1];
+	const length = Math.hypot(dx, dy) || 1;
+	const flip = dx / length > 0 ? 1 : -1;
+	const lift = EVENT.arcLift * length;
+	return [
+		(from[0] + to[0]) / 2 + (dy / length) * lift * flip,
+		(from[1] + to[1]) / 2 - (dx / length) * lift * flip,
+	];
+}
+
+function arcPoint({ from, to, bend }: Request, t: number): Point {
+	const a = (1 - t) * (1 - t);
+	const b = 2 * (1 - t) * t;
+	const c = t * t;
+	return [
+		a * from[0] + b * bend[0] + c * to[0],
+		a * from[1] + b * bend[1] + c * to[1],
+	];
+}
+
 export function createCapacityScene(field: LightField) {
 	const mask = decodeLandMask();
 	let statics = new Float32Array(0);
 	let landShade = new Float32Array(0);
 	let columnX = new Float32Array(0);
 	let rowY = new Float32Array(0);
-	let machines: Placed[] = [];
+	let machines: Point[] = [];
 	let requests: Request[] = [];
 
-	function place(x: number, y: number): Placed {
-		const half = MACHINE.half;
-		return { x, y, bounds: [x - half, y - half, x + half, y + half] };
+	function stamp(
+		target: Float32Array,
+		column: number,
+		row: number,
+		value: number
+	) {
+		const { columns, rows } = field.grid();
+		if (column < 0 || row < 0 || column >= columns || row >= rows) return;
+		const index = row * columns + column;
+		if (value > target[index]) target[index] = value;
+	}
+
+	function square(
+		target: Float32Array,
+		[x, y]: Point,
+		cells: number,
+		value: number
+	) {
+		if (value <= 0) return;
+		const { cell } = field.grid();
+		const left = Math.round(x / cell - cells / 2);
+		const top = Math.round(y / cell - cells / 2);
+		for (let row = 0; row < cells; row++) {
+			for (let column = 0; column < cells; column++) {
+				stamp(target, left + column, top + row, value);
+			}
+		}
+	}
+
+	function ring(
+		target: Float32Array,
+		[x, y]: Point,
+		radius: number,
+		thickness: number,
+		value: number
+	) {
+		if (value <= 0 || radius <= 0) return;
+		const { cell } = field.grid();
+		const reach = radius + thickness;
+		const firstColumn = Math.floor((x - reach) / cell);
+		const lastColumn = Math.ceil((x + reach) / cell);
+		const firstRow = Math.floor((y - reach) / cell);
+		const lastRow = Math.ceil((y + reach) / cell);
+		for (let row = firstRow; row <= lastRow; row++) {
+			for (let column = firstColumn; column <= lastColumn; column++) {
+				const distance = Math.hypot(
+					(column + CENTER) * cell - x,
+					(row + CENTER) * cell - y
+				);
+				if (Math.abs(distance - radius) <= thickness / 2) {
+					stamp(target, column, row, value);
+				}
+			}
+		}
+	}
+
+	function trace(
+		target: Float32Array,
+		request: Request,
+		progress: number,
+		value: number
+	) {
+		if (value <= 0 || progress <= 0) return;
+		const { cell } = field.grid();
+		const steps = Math.ceil(
+			(request.distance * (1 + EVENT.arcLift) * progress) / (cell * TRACE_STEP)
+		);
+		for (let step = 0; step <= steps; step++) {
+			const [x, y] = arcPoint(request, (progress * step) / steps);
+			stamp(target, Math.floor(x / cell), Math.floor(y / cell), value);
+		}
 	}
 
 	function paintStatics(map: WorldMap, columns: number, rows: number) {
@@ -141,15 +227,14 @@ export function createCapacityScene(field: LightField) {
 	}
 
 	function placePoints(map: WorldMap, width: number, height: number) {
-		const inside = ([x, y]: readonly [number, number]) =>
-			x > 0 && x < width && y > 0 && y < height;
+		const inside = ([x, y]: Point) => x > 0 && x < width && y > 0 && y < height;
 		const visible = MACHINES.map((point) => ({
 			point,
 			screen: map.project(point),
 		})).filter(({ screen }) => inside(screen));
-		machines = visible.map(({ screen: [x, y] }) => place(x, y));
+		machines = visible.map(({ screen }) => screen);
 		requests = REQUESTS.flatMap((point) => {
-			const screen = map.project(point);
+			const from = map.project(point);
 			const nearest = visible.reduce<(typeof visible)[number] | null>(
 				(best, candidate) =>
 					!best ||
@@ -158,11 +243,15 @@ export function createCapacityScene(field: LightField) {
 						: best,
 				null
 			);
-			if (!(nearest && inside(screen))) return [];
-			const [x, y] = screen;
-			const target = place(...nearest.screen);
+			if (!(nearest && inside(from))) return [];
+			const to = nearest.screen;
 			return [
-				{ x, y, target, distance: Math.hypot(target.x - x, target.y - y) },
+				{
+					from,
+					to,
+					bend: arcControl(from, to),
+					distance: Math.hypot(to[0] - from[0], to[1] - from[1]),
+				},
 			];
 		});
 	}
@@ -208,120 +297,89 @@ export function createCapacityScene(field: LightField) {
 		}
 	}
 
-	function flashes(seconds: number) {
-		if (!machines.length) return;
-		const latest = Math.floor(seconds / ONLINE.every);
-		for (let back = 0; back <= OVERLAPPING_FLASHES; back++) {
-			const flash = latest - back;
-			if (flash < 0) continue;
-			const age = seconds - flash * ONLINE.every;
-			const envelope =
-				age < ONLINE.rise
-					? smooth(age / ONLINE.rise)
-					: 1 - smooth((age - ONLINE.rise) / ONLINE.fall);
-			if (envelope <= 0) continue;
-			const machine = machines[(flash * ONLINE.stride) % machines.length];
-			const spread = clamp01(age / (ONLINE.rise + ONLINE.fall));
-			field.rect(
-				FieldLayer.Light,
-				machine.bounds,
-				ONLINE.point * envelope,
-				MACHINE.softness
-			);
-			field.blob(
-				FieldLayer.Light,
-				machine.x,
-				machine.y,
-				ONLINE.glowRadius,
-				ONLINE.glow * envelope
-			);
-			field.ring(
-				FieldLayer.Light,
-				machine.x,
-				machine.y,
-				ONLINE.ringReach * spread,
-				ONLINE.ringWidth,
-				ONLINE.ring * envelope * (1 - spread)
-			);
-		}
+	function search(light: Float32Array, request: Request, phase: number) {
+		const { cell } = field.grid();
+		const present =
+			smooth(phase / EVENT.appear) *
+			(1 - smooth((phase - EVENT.fadeAt) / EVENT.fade));
+		const pulse = (phase % EVENT.pulseEvery) / EVENT.pulseEvery;
+		const reachAt = EVENT.searchAt + EVENT.search;
+		const grow = smooth((phase - EVENT.searchAt) / EVENT.search);
+		const sweep =
+			phase < EVENT.searchAt
+				? 0
+				: 1 - smooth((phase - reachAt) / EVENT.ringFade);
+		square(light, request.from, HALO_CELLS, LIGHT.accent * present);
+		square(light, request.from, MACHINE.cells, LIGHT.white * present);
+		ring(
+			light,
+			request.from,
+			(PULSE_START_CELLS + pulse * EVENT.pulseCells) * cell,
+			cell,
+			LIGHT.accent * (1 - pulse) * present
+		);
+		ring(
+			light,
+			request.from,
+			request.distance * grow,
+			EVENT.ringCells * cell,
+			LIGHT.accent * sweep * present
+		);
+		return present;
 	}
 
-	function request(seconds: number) {
-		if (!requests.length) return;
-		const cycle = Math.floor(seconds / REQUEST.period);
-		const phase = seconds - cycle * REQUEST.period;
-		const { x, y, target, distance } = requests[cycle % requests.length];
-		const presence =
-			smooth(phase / REQUEST.arrive) *
-			(1 - smooth((phase - REQUEST.leaveAt) / REQUEST.leave));
-		const radius = Math.max(0, phase - REQUEST.spreadAt) * REQUEST.speed;
-		const reach = Math.max(distance * REQUEST.overshoot, 1);
-		const wave = 1 - clamp01(radius / reach);
-		const lockAt = REQUEST.spreadAt + distance / REQUEST.speed;
-		const lock = smooth((phase - lockAt) / REQUEST.arrive) * presence;
-		const beam = smooth((phase - lockAt) / REQUEST.beam);
-		field.ring(
-			FieldLayer.Light,
-			x,
-			y,
-			radius,
-			REQUEST.ringWidth,
-			REQUEST.ring * wave * presence
-		);
-		field.line(
-			FieldLayer.Light,
-			[x, y, target.x, target.y],
-			REQUEST.beamWidth,
-			REQUEST.beamAmount * presence,
-			0,
-			beam
-		);
-		field.rect(
-			FieldLayer.Light,
-			target.bounds,
-			REQUEST.lockPoint * lock,
-			MACHINE.softness
-		);
+	function answer(light: Float32Array, request: Request, phase: number) {
+		const { cell } = field.grid();
+		const reachAt = EVENT.searchAt + EVENT.search;
+		const age = phase - reachAt;
+		const out = 1 - smooth((phase - EVENT.fadeAt) / EVENT.fade);
+		const lock = smooth(age / LOCK_RISE) * out;
+		if (lock <= 0) return 0;
+		const online = clamp01(age / EVENT.online);
 		field.blob(
 			FieldLayer.Light,
-			target.x,
-			target.y,
-			REQUEST.lockRadius,
-			REQUEST.lock * lock
+			request.to[0],
+			request.to[1],
+			EVENT.glowRadius,
+			EVENT.glow * lock
 		);
-		field.blob(
-			FieldLayer.Light,
-			x,
-			y,
-			REQUEST.haloRadius,
-			REQUEST.halo *
-				presence *
-				(1 -
-					REQUEST.pulseDepth +
-					REQUEST.pulseDepth * Math.sin(seconds * REQUEST.pulseSpeed))
+		square(light, request.to, HALO_CELLS, LIGHT.bright * lock);
+		square(light, request.to, MACHINE.cells, LIGHT.white * lock);
+		ring(
+			light,
+			request.to,
+			HALO_CELLS * cell + EVENT.onlineReach * online,
+			cell,
+			LIGHT.accent * (1 - online) * lock
 		);
-		field.blob(
-			FieldLayer.Light,
-			x,
-			y,
-			REQUEST.pointRadius,
-			REQUEST.pointAmount * presence
-		);
+		trace(light, request, smooth(age / EVENT.beam), LIGHT.accent * out);
+		const travel = age - EVENT.beam;
+		if (travel > 0) {
+			square(
+				light,
+				arcPoint(request, (travel % EVENT.packet) / EVENT.packet),
+				EVENT.packetCells,
+				LIGHT.white * out
+			);
+		}
+		return lock;
 	}
 
 	function render(seconds: number) {
 		field.clear();
 		shimmer(seconds);
+		const light = field.values(FieldLayer.Light);
+		const structure = field.values(FieldLayer.Structure);
+		const cycle = Math.floor(seconds / EVENT.period);
+		const request = requests.length ? requests[cycle % requests.length] : null;
+		const phase = seconds - cycle * EVENT.period;
+		const lit = request
+			? search(light, request, phase) + answer(light, request, phase)
+			: 0;
 		for (const machine of machines) {
-			field.rect(
-				FieldLayer.Structure,
-				machine.bounds,
-				MACHINE.amount,
-				MACHINE.softness
-			);
+			if (lit > 0 && request?.to === machine) continue;
+			square(structure, machine, MACHINE.cells, MACHINE.level);
 		}
-		flashes(seconds);
-		request(seconds);
 		field.draw();
 	}
 
