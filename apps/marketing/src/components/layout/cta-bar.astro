@@ -23,20 +23,71 @@ import { HERO_COPY } from '@/data/landing-copy';
 
 <script>
 const VISIBLE_ATTRIBUTE = 'data-visible';
-const bar = document.querySelector<HTMLElement>('[data-cta-bar]');
-const hideZones = document.querySelectorAll('[data-cta-bar-hide]');
+const HIDE_ZONE_SELECTOR = '[data-cta-bar-hide]';
+const CONTENT_SELECTOR = 'main :is(h2, h3, h4, p, summary, a)';
+const CLEARANCE_PX = 12;
+const SHOW_DELAY_MS = 160;
+const RESIZE_SETTLE_MS = 200;
 
-if (bar && hideZones.length > 0) {
-	const onScreen = new Set<Element>();
-	const observer = new IntersectionObserver((entries) => {
-		for (const entry of entries) {
-			if (entry.isIntersecting) onScreen.add(entry.target);
-			else onScreen.delete(entry.target);
-		}
-		const show = onScreen.size === 0;
-		bar.toggleAttribute(VISIBLE_ATTRIBUTE, show);
-		bar.inert = !show;
-	});
-	for (const zone of hideZones) observer.observe(zone);
+function watch(
+	targets: Iterable<Element>,
+	onScreen: Set<Element>,
+	render: () => void,
+	rootMargin?: string
+) {
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) onScreen.add(entry.target);
+				else onScreen.delete(entry.target);
+			}
+			render();
+		},
+		{ rootMargin }
+	);
+	for (const target of targets) observer.observe(target);
+	return observer;
 }
+
+function coverMargin(bar: HTMLElement) {
+	const top = bar.offsetTop - CLEARANCE_PX;
+	const left = Math.max(0, bar.offsetLeft - CLEARANCE_PX);
+	const right = Math.max(
+		0,
+		window.innerWidth - bar.offsetLeft - bar.offsetWidth - CLEARANCE_PX
+	);
+	return `${-top}px ${-right}px 0px ${-left}px`;
+}
+
+function setupCtaBar(bar: HTMLElement) {
+	const zones = new Set<Element>();
+	const covered = new Set<Element>();
+	let showTimer = 0;
+	let resizeTimer = 0;
+
+	const setVisible = (visible: boolean) => {
+		bar.toggleAttribute(VISIBLE_ATTRIBUTE, visible);
+		bar.inert = !visible;
+	};
+	const render = () => {
+		window.clearTimeout(showTimer);
+		if (zones.size > 0 || covered.size > 0) setVisible(false);
+		else showTimer = window.setTimeout(setVisible, SHOW_DELAY_MS, true);
+	};
+
+	watch(document.querySelectorAll(HIDE_ZONE_SELECTOR), zones, render);
+	const content = document.querySelectorAll(CONTENT_SELECTOR);
+	let contentObserver = watch(content, covered, render, coverMargin(bar));
+	window.addEventListener('resize', () => {
+		window.clearTimeout(resizeTimer);
+		resizeTimer = window.setTimeout(() => {
+			contentObserver.disconnect();
+			covered.clear();
+			contentObserver = watch(content, covered, render, coverMargin(bar));
+		}, RESIZE_SETTLE_MS);
+	});
+}
+
+const bar = document.querySelector<HTMLElement>('[data-cta-bar]');
+if (bar) setupCtaBar(bar);
 </script>
