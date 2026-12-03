@@ -11,9 +11,13 @@ import {
 	BAYER_CELL_OFFSET,
 	BAYER_OCTAVES,
 	BAYER_QUADRANTS,
-	DITHER_ACCENT,
 	DITHER_PALETTE,
-	DITHER_TONE_TOKENS,
+	ENVIRONMENT_TONE_TOKENS,
+	ENVIRONMENT_UNIFORM,
+	ORGANIC_NOISE,
+	POWER_ON,
+	SIGNAL_MASK_PHASE,
+	SIGNAL_UNIFORM,
 	TONE,
 } from '@/components/landing/visuals/dither-style';
 
@@ -106,36 +110,85 @@ float ditherThreshold(vec2 pixel) {
 	vec2 position = pixel;
 	return ${BAYER_TERMS} + ${glslFloat(BAYER_CELL_OFFSET)};
 }
+
+float organicThreshold(vec2 pixel) {
+	return fract(${glslFloat(ORGANIC_NOISE.scale)} * fract(dot(pixel, vec2(${glslFloat(ORGANIC_NOISE.x)}, ${glslFloat(ORGANIC_NOISE.y)}))));
+}
+
+float surfaceThreshold(vec2 surface, float cellsPerUnit) {
+	return ditherThreshold(floor(surface * cellsPerUnit));
+}
 `;
+
+const [LUMA_RED, LUMA_GREEN, LUMA_BLUE] = POWER_ON.lumaWeights.map(glslFloat);
+
+export const POWER_ON_GLSL = /* glsl */ `
+uniform float u_reveal;
+
+bool poweredOn(vec3 color, float threshold) {
+	float luma = dot(color, vec3(${LUMA_RED}, ${LUMA_GREEN}, ${LUMA_BLUE}));
+	float chroma = max(max(color.r, color.g), color.b) - min(min(color.r, color.g), color.b);
+	float priority = clamp(max(luma * ${glslFloat(POWER_ON.lumaGain)}, chroma * ${glslFloat(POWER_ON.chromaGain)}), 0.0, 1.0);
+	return mix(1.0 - priority, threshold, ${glslFloat(POWER_ON.spread)}) < u_reveal;
+}
+`;
+
+export const LIGHTING_GLSL = /* glsl */ `
+float keyLight(vec3 normal, vec3 toLight, float ambient, float strength) {
+	return ambient + strength * max(dot(normal, toLight), 0.0);
+}
+
+float rectDistance(vec2 point, vec2 center, vec2 halfSize) {
+	vec2 outside = abs(point - center) - halfSize;
+	return length(max(outside, 0.0)) + min(max(outside.x, outside.y), 0.0);
+}
+
+float contactOcclusion(float distance, float reach) {
+	return 1.0 - smoothstep(0.0, reach, distance);
+}
+
+float signalSpill(float strength, vec3 offset, float falloff) {
+	return strength * exp(-dot(offset, offset) * falloff);
+}
+`;
+
+const LAST_TONE = ENVIRONMENT_TONE_TOKENS.length - 1;
 
 const TONE_UNIFORMS = DITHER_PALETTE.map(
 	([uniform]) => `uniform vec3 ${uniform};`
 ).join('\n');
 
-const TONE_DEFINES = [
-	...Object.entries(TONE).map(
-		([name, index]) => `#define TONE_${name.toUpperCase()} u_tone${index}`
-	),
-	`#define TONE_ACCENT ${DITHER_ACCENT[0]}`,
-].join('\n');
+const TONE_DEFINES = Object.entries(TONE)
+	.flatMap(([name, index]) => [
+		`#define TONE_${name.toUpperCase()} ${ENVIRONMENT_UNIFORM}${index}`,
+		`#define SIGNAL_${name.toUpperCase()} ${SIGNAL_UNIFORM}${index}`,
+	])
+	.join('\n');
 
-const LAST_TONE = DITHER_TONE_TOKENS.length - 1;
-
-const TONE_LOOKUP = Array.from(
-	{ length: LAST_TONE },
-	(_, index) =>
-		`if (level < ${glslFloat(index + HALF_STEP)}) return u_tone${index};`
-).join('\n\t');
+function toneLookup(uniform: string) {
+	return [
+		...Array.from(
+			{ length: LAST_TONE },
+			(_, index) =>
+				`if (level < ${glslFloat(index + HALF_STEP)}) return ${uniform}${index};`
+		),
+		`return ${uniform}${LAST_TONE};`,
+	].join('\n\t');
+}
 
 export const DITHER_TONE_GLSL = /* glsl */ `
 ${TONE_UNIFORMS}
 ${TONE_DEFINES}
 
 ${BAYER_GLSL}
+${POWER_ON_GLSL}
 
 vec3 toneColor(float level) {
-	${TONE_LOOKUP}
-	return u_tone${LAST_TONE};
+	${toneLookup(ENVIRONMENT_UNIFORM)}
+}
+
+vec3 signalColor(float level) {
+	${toneLookup(SIGNAL_UNIFORM)}
 }
 
 vec3 dithered(float level, float threshold) {
@@ -143,7 +196,32 @@ vec3 dithered(float level, float threshold) {
 	return threshold < fract(level) ? toneColor(base + 1.0) : toneColor(base);
 }
 
+vec3 signalDithered(float level, float threshold) {
+	float base = floor(level);
+	return threshold < fract(level) ? signalColor(base + 1.0) : signalColor(base);
+}
+
+float signalMask(float threshold) {
+	return fract(threshold + ${glslFloat(SIGNAL_MASK_PHASE)});
+}
+
+vec3 litDithered(float level, float signal, float threshold) {
+	return signalMask(threshold) < signal
+		? signalDithered(level, threshold)
+		: dithered(level, threshold);
+}
+
+float toneCurve(float level, float strength) {
+	float normalized = clamp(level / ${glslFloat(LAST_TONE)}, 0.0, 1.0);
+	float shaped = normalized * normalized * (3.0 - 2.0 * normalized);
+	return mix(normalized, shaped, strength) * ${glslFloat(LAST_TONE)};
+}
+
 bool covers(float coverage, float threshold) {
 	return threshold < coverage;
+}
+
+vec3 powerOn(vec3 color, float threshold) {
+	return poweredOn(color, threshold) ? color : TONE_INK;
 }
 `;

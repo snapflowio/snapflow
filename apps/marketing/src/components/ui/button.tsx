@@ -10,7 +10,7 @@
 import type { AnchorHTMLAttributes } from 'react';
 
 const BUTTON_BASE =
-	'relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium tracking-[0.01em] no-underline transition-colors duration-(--motion-quick) ease-out disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:pointer-coarse:min-h-11';
+	'relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-[550] tracking-[0.01em] no-underline transition-colors duration-(--motion-quick) ease-out disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-md:pointer-coarse:min-h-11';
 
 export const BUTTON_VARIANTS = {
 	primary:

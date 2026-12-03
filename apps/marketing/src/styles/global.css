@@ -154,17 +154,17 @@
 		background-color: var(--dither-5);
 	}
 	8.333% {
-		background-color: var(--dither-4);
+		background-color: var(--signal-4);
 	}
 	16.667% {
-		background-color: var(--dither-3);
+		background-color: var(--signal-3);
 	}
 	25% {
-		background-color: var(--dither-2);
+		background-color: var(--signal-2);
 	}
 	33.333%,
 	100% {
-		background-color: var(--dither-1);
+		background-color: var(--signal-1);
 	}
 }
 

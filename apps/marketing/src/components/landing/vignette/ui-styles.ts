@@ -33,21 +33,22 @@ export type UiBadgeTone = keyof typeof UI_BADGE;
 export const UI_BADGE_DOT = 'size-1.5 shrink-0 rounded-full bg-current';
 
 export const UI_PILL_BUTTON =
-	'inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-accent-fill px-3.5 font-medium text-(--text-on-accent) text-xs';
+	'inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-accent-fill px-3.5 font-[550] text-(--text-on-accent) text-xs tracking-[0.01em]';
 export const UI_PILL_BUTTON_QUIET =
-	'inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-3 px-3.5 font-medium text-(--text-primary) text-xs';
+	'inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-white/5 bg-surface-5 px-3.5 font-[550] text-(--text-primary) text-xs tracking-[0.01em]';
 export const UI_ROW =
 	'grid items-center border-border border-b transition-colors duration-(--motion-quick) last:border-b-0 hover-hover:bg-surface-hover';
 export const UI_ROW_SELECTED = 'bg-surface-3 hover-hover:bg-surface-3';
 export const UI_KEY_VALUE_ROW =
 	'flex h-11 items-center justify-between gap-3 px-4';
 export const UI_FIELD =
-	'flex h-9 min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3 text-(--text-primary) text-sm';
+	'flex h-10 min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-surface-3 px-3 text-(--text-primary) text-sm shadow-(--shadow-subtle)';
 export const UI_SEGMENTED =
-	'grid h-8 auto-cols-fr grid-flow-col items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 text-xs';
+	'grid h-8 auto-cols-fr grid-flow-col items-center gap-1 rounded-full bg-surface-3 p-1 text-xs';
 export const UI_SEGMENT =
-	'flex h-full items-center justify-center whitespace-nowrap rounded-md px-3 font-medium text-(--text-muted)';
-export const UI_SEGMENT_ACTIVE = 'bg-surface-5 text-(--text-primary)';
+	'flex h-full items-center justify-center whitespace-nowrap rounded-full px-3 font-medium text-(--text-subtle)';
+export const UI_SEGMENT_ACTIVE =
+	'bg-surface-5 text-(--text-primary) shadow-(--shadow-raised)';
 export const UI_METER = 'h-1.5 overflow-hidden rounded-full bg-surface-5';
 export const UI_METER_FILL = 'block h-full rounded-full bg-accent-fill';
 export const UI_SWITCH =

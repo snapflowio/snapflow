@@ -213,6 +213,13 @@ export const MARCH = {
 	normalOffset: 0.003,
 } as const;
 
+export const SIGNAL = {
+	screenSpill: 0.55,
+	screenFalloff: 2.5,
+	machineSpill: 0.5,
+	machineFalloff: 1.4,
+} as const;
+
 export const SPARKS = {
 	count: 7,
 	secondsPerTrip: 7,

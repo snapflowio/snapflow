@@ -17,11 +17,16 @@ import {
 	SRGBColorSpace,
 } from 'three';
 import {
+	ENVIRONMENT_UNIFORM,
+	TONE,
+} from '@/components/landing/visuals/dither-style';
+import {
 	createCoinMaterial,
-	readCoinColors,
+	readDitherPalette,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-material';
 import {
 	type CoinFrameloop,
+	usePowerOnReveal,
 	Warmup,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-scene';
 import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
@@ -41,14 +46,16 @@ import {
 
 const HALF_TURN = Math.PI;
 
+const KEYHOLE_TONE = `${ENVIRONMENT_UNIFORM}${TONE.ink}` as const;
+
 function createPadlockMaterials() {
-	const colors = readCoinColors();
-	const [darkest] = colors.ramp;
+	const palette = readDitherPalette();
+	const darkest = palette.get(KEYHOLE_TONE);
 	const keyhole = new Color();
 	if (darkest) keyhole.setRGB(darkest.x, darkest.y, darkest.z, SRGBColorSpace);
 	return {
-		body: createCoinMaterial(FINISHES.body, colors),
-		shackle: createCoinMaterial(FINISHES.shackle, colors),
+		body: createCoinMaterial(FINISHES.body, palette),
+		shackle: createCoinMaterial(FINISHES.shackle, palette),
 		keyhole: new MeshBasicMaterial({ color: keyhole, toneMapped: false }),
 	};
 }
@@ -96,6 +103,7 @@ function Padlock({ animate }: { animate: boolean }) {
 	const clock = useRef(STILL_FRAME_SECONDS);
 	const viewport = useThree((state) => state.viewport);
 	const scale = Math.min(viewport.width, viewport.height) / PADLOCK.heightUnits;
+	usePowerOnReveal(materials, animate);
 	useEffect(
 		() => () => {
 			disposePadlockGeometry(geometry);

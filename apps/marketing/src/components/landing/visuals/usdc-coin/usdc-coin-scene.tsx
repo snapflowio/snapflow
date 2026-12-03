@@ -10,7 +10,14 @@
 import { OrthographicCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import type { BufferGeometry, Group, InstancedMesh, Material } from 'three';
+import {
+	type BufferGeometry,
+	type Group,
+	type InstancedMesh,
+	type Material,
+	ShaderMaterial,
+} from 'three';
+import { startPowerOnReveal } from '@/components/landing/visuals/dither-reveal';
 import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
 import {
 	CAMERA,
@@ -25,7 +32,7 @@ import {
 	createCoinGeometry,
 	disposeCoinGeometry,
 } from './usdc-coin-geometry';
-import { createCoinMaterial, readCoinColors } from './usdc-coin-material';
+import { createCoinMaterial, readDitherPalette } from './usdc-coin-material';
 
 export type CoinFrameloop = 'always' | 'never' | 'demand';
 
@@ -68,13 +75,31 @@ function FittedCamera() {
 	);
 }
 
+export function usePowerOnReveal(
+	materials: Record<string, Material>,
+	animate: boolean
+) {
+	const canvas = useThree((state) => state.gl.domElement);
+	useEffect(
+		() =>
+			startPowerOnReveal(canvas, !animate, (reveal) => {
+				for (const material of Object.values(materials)) {
+					if (material instanceof ShaderMaterial) {
+						material.uniforms.u_reveal.value = reveal;
+					}
+				}
+			}),
+		[canvas, materials, animate]
+	);
+}
+
 function createCoinMaterials() {
-	const colors = readCoinColors();
+	const palette = readDitherPalette();
 	return {
-		field: createCoinMaterial(FINISHES.field, colors),
-		rim: createCoinMaterial(FINISHES.rim, colors),
-		edge: createCoinMaterial(FINISHES.edge, colors),
-		emblem: createCoinMaterial(FINISHES.emblem, colors),
+		field: createCoinMaterial(FINISHES.field, palette),
+		rim: createCoinMaterial(FINISHES.rim, palette),
+		edge: createCoinMaterial(FINISHES.edge, palette),
+		emblem: createCoinMaterial(FINISHES.emblem, palette),
 	};
 }
 
@@ -127,6 +152,7 @@ function Coin({ animate }: { animate: boolean }) {
 	const materials = useMemo(() => createCoinMaterials(), []);
 	const group = useRef<Group>(null);
 	const clock = useRef(STILL_FRAME_SECONDS);
+	usePowerOnReveal(materials, animate);
 	useEffect(
 		() => () => {
 			disposeCoinGeometry(geometry);

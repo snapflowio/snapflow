@@ -17,39 +17,12 @@ export const BAYER_QUADRANTS = [
 	[0, 2],
 	[3, 1],
 ] as const;
-const BAYER_BASE = BAYER_QUADRANTS.length;
-const BAYER_QUADRANT_COUNT = BAYER_BASE * BAYER_BASE;
 
-function bayerMatrix(size: number): readonly (readonly number[])[] {
-	if (size < BAYER_BASE) return [[0]];
-	const half = size / BAYER_BASE;
-	const inner = bayerMatrix(half);
-	return Array.from({ length: size }, (_, y) =>
-		Array.from(
-			{ length: size },
-			(_, x) =>
-				BAYER_QUADRANT_COUNT * (inner[y % half]?.[x % half] ?? 0) +
-				(BAYER_QUADRANTS[Math.floor(y / half)]?.[Math.floor(x / half)] ?? 0)
-		)
-	);
-}
-
-export const BAYER_MATRIX = bayerMatrix(DITHER_STYLE.bayerSize);
-
-export const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
+const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
 
 export const BAYER_CELL_OFFSET = 1 / (2 * BAYER_LEVELS);
 
 export const BAYER_OCTAVES = Math.log2(DITHER_STYLE.bayerSize);
-
-export const DITHER_TONE_TOKENS = [
-	'--dither-0',
-	'--dither-1',
-	'--dither-2',
-	'--dither-3',
-	'--dither-4',
-	'--dither-5',
-] as const;
 
 export const TONE = {
 	ink: 0,
@@ -60,13 +33,51 @@ export const TONE = {
 	paper: 5,
 } as const satisfies Record<string, number>;
 
-export const DITHER_ACCENT = ['u_accent', '--accent-soft'] as const;
+export const ENVIRONMENT_TONE_TOKENS = [
+	'--dither-0',
+	'--dither-1',
+	'--dither-2',
+	'--dither-3',
+	'--dither-4',
+	'--dither-5',
+] as const;
+
+export const SIGNAL_TONE_TOKENS = [
+	'--dither-0',
+	'--signal-1',
+	'--signal-2',
+	'--signal-3',
+	'--signal-4',
+	'--dither-5',
+] as const;
+
+export const ENVIRONMENT_UNIFORM = 'u_tone';
+export const SIGNAL_UNIFORM = 'u_signal';
 
 export const DITHER_PALETTE = [
-	...DITHER_TONE_TOKENS.map(
-		(token, index) => [`u_tone${index}`, token] as const
+	...ENVIRONMENT_TONE_TOKENS.map(
+		(token, index) => [`${ENVIRONMENT_UNIFORM}${index}`, token] as const
 	),
-	DITHER_ACCENT,
+	...SIGNAL_TONE_TOKENS.map(
+		(token, index) => [`${SIGNAL_UNIFORM}${index}`, token] as const
+	),
 ];
 
 export type DitherPaletteUniform = (typeof DITHER_PALETTE)[number][0];
+
+export const SIGNAL_MASK_PHASE = 0.5;
+
+export const ORGANIC_NOISE = {
+	x: 0.06711056,
+	y: 0.00583715,
+	scale: 52.9829189,
+} as const;
+
+export const POWER_ON = {
+	emphasisSpans: 4,
+	visibleRatio: 0.3,
+	lumaWeights: [0.2126, 0.7152, 0.0722],
+	lumaGain: 1.15,
+	chromaGain: 1.8,
+	spread: 0.35,
+} as const;

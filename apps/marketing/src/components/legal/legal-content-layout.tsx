@@ -31,7 +31,7 @@ export function LegalContentLayout({
 						Last updated on <time>{lastUpdated}</time>
 					</p>
 				)}
-				<div className="max-w-180 space-y-8 text-base leading-[1.7] text-(--text-secondary) [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4 [&_a]:rounded-sm hover:[&_a]:text-(--accent-soft) [&_code]:bg-surface-1 [&_code]:px-1 [&_code]:font-mono [&_h2]:mt-12 [&_h2]:mb-6 [&_h2]:font-medium [&_h2]:text-[clamp(1.75rem,4vw,2.75rem)] [&_h2]:leading-[1.15] [&_h2]:text-(--text-primary) [&_h3]:mt-8 [&_h3]:mb-4 [&_h3]:font-medium [&_h3]:text-2xl [&_h3]:text-(--text-primary) [&_li]:text-(--text-secondary) [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_strong]:text-(--text-primary) [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6">
+				<div className="max-w-180 space-y-8 text-base leading-[1.7] text-(--text-secondary) [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-4 [&_a]:rounded-sm hover:[&_a]:text-(--text-primary) [&_code]:bg-surface-1 [&_code]:px-1 [&_code]:font-mono [&_h2]:mt-12 [&_h2]:mb-6 [&_h2]:font-medium [&_h2]:text-[clamp(1.75rem,4vw,2.75rem)] [&_h2]:leading-[1.15] [&_h2]:text-(--text-primary) [&_h3]:mt-8 [&_h3]:mb-4 [&_h3]:font-medium [&_h3]:text-2xl [&_h3]:text-(--text-primary) [&_li]:text-(--text-secondary) [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_strong]:text-(--text-primary) [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6">
 					{children}
 				</div>
 			</main>

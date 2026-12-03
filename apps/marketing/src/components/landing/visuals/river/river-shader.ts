@@ -124,8 +124,8 @@ vec3 cliff(float worldX, float height, float threshold) {
 		float fall = height + u_time * ${f(WATERFALL.fallSpeed)};
 		float sheet = snoise(vec2(across * 5.0, fall * 1.1)) * 0.5 + 0.5;
 		float streak = snoise(vec2(across * 11.0, fall * 0.45)) * 0.5 + 0.5;
-		color = covers(0.35 + sheet * 0.4, threshold) ? TONE_DIM : TONE_SHADOW;
-		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = TONE_MID;
+		color = covers(0.35 + sheet * 0.4, threshold) ? SIGNAL_DIM : SIGNAL_SHADOW;
+		if (covers(smoothstep(0.45, 0.8, streak), threshold)) color = SIGNAL_MID;
 		float lip = smoothstep(ridge - ${f(WATERFALL.lipBand)}, ridge, height);
 		float spray = smoothstep(0.7, 0.95, sheet) + lip;
 		if (covers(spray, threshold)) color = TONE_PAPER;
@@ -171,18 +171,18 @@ vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
 	float channel = 1.0 - edge * edge;
 	float body = fbm(vec2(worldX * 1.1, flow * 0.55)) * 0.5 + 0.5;
 	float swirl = mix(0.12, 0.72, body) * (0.55 + 0.45 * channel) * mix(0.45, 1.0, nearness);
-	vec3 color = covers(swirl, threshold) ? TONE_DIM : TONE_SHADOW;
+	vec3 color = covers(swirl, threshold) ? SIGNAL_DIM : SIGNAL_SHADOW;
 
 	float streak = snoise(vec2(across * halfWidth * 4.0, flow * 0.5 + u_time * 0.3));
 	float current = smoothstep(0.45, 0.85, streak) * channel * mix(0.5, 1.0, nearness);
-	if (covers(current, threshold)) color = TONE_MID;
+	if (covers(current, threshold)) color = SIGNAL_MID;
 
 	float churn = snoise(vec2(worldX * 3.0, flow * 2.0)) * 0.5 + 0.5;
 	float pool = smoothstep(${f(SCENE.cliffDepth - WATERFALL.poolReach)}, ${f(SCENE.cliffDepth)}, depth) * churn;
 	float shoreFoam = smoothstep(0.9, 1.0, edge) * smoothstep(0.45, 1.0, churn) * nearness;
 	if (covers(max(pool, shoreFoam), threshold)) color = TONE_PAPER;
 
-	if (covers(rippleCoverage(worldX, depth), threshold)) color = TONE_LIGHT;
+	if (covers(rippleCoverage(worldX, depth), threshold)) color = SIGNAL_LIGHT;
 
 	float sparkle = hash(pixel + floor(u_time * ${f(GLINT.rate)}));
 	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_PAPER;
@@ -209,6 +209,7 @@ void main() {
 		float height = (${f(CLIFF_BASE_BELOW_HORIZON)} - below) * ${f(SCENE.cliffDepth)};
 		color = cliff(worldX, height, threshold);
 	}
-	gl_FragColor = vec4(covers(edgeFade, threshold) ? color : TONE_INK, 1.0);
+	color = covers(edgeFade, organicThreshold(pixel)) ? color : TONE_INK;
+	gl_FragColor = vec4(powerOn(color, threshold), 1.0);
 }
 `;
