@@ -1,0 +1,111 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+export const STREAM_PART = {
+	field: 'field',
+} as const;
+
+export const STREAM_FRAME_RATE = 30;
+
+export const STILL_SECONDS = 14;
+
+export const STREAM_TONES = [
+	'--bg',
+	'--surface-1',
+	'--surface-5',
+	'--surface-7',
+	'--text-disabled',
+	'--text-tertiary',
+] as const;
+
+export const RENDER = {
+	supersample: 2,
+	glow: 0.95,
+	glowRadius: 2.6,
+	fade: [0.05, 0.05, 0.12, 0.12],
+} as const;
+
+export const CAMERA = {
+	fov: 30,
+	distance: 16,
+	near: 0.1,
+	far: 100,
+} as const;
+
+export const STREAM = {
+	wideAbove: 1.2,
+	wide: {
+		start: [-0.26, 1.5],
+		end: [1.4, -1.4],
+		radius: 0.135,
+	},
+	narrow: {
+		start: [-1.3, 1.15],
+		end: [1.3, -1.25],
+		radius: 0.17,
+	},
+	spacing: 1.75,
+	minimumCoins: 5,
+	loopSeconds: 54,
+	depth: 0.55,
+	sway: 0.1,
+	swaySpeed: 0.21,
+	twist: 1.9,
+	rock: 0.3,
+	rockSpeed: 0.17,
+	spinSpeed: 0.06,
+	dimBase: 0.94,
+	dimDepth: 7,
+} as const;
+
+export const WAVE = {
+	periodSeconds: 10,
+	span: 1,
+	flipShare: 0.32,
+} as const;
+
+export const COIN = {
+	halfThickness: 0.2,
+	bevel: 0.11,
+	bevelSteps: 7,
+	ring: [0.72, 0.8],
+	ringHeight: 0.03,
+	ringSteps: 8,
+	segments: 64,
+	markSize: 256,
+	markBlur: 9,
+	markFontSize: 170,
+	markOffset: 8,
+	markDepth: 0.6,
+	faceLow: 0.28,
+	faceHigh: 0.44,
+	key: [-0.5, 0.7, 0.55],
+	strip: [0.75, 0.62, 0.1],
+} as const;
+
+export const BACKDROP = {
+	depth: -6,
+	overscan: 1.1,
+	beam: 0.24,
+	spread: 2.6,
+	bandFrequency: 0.5,
+	bandSpeed: 0.1,
+} as const;
+
+export const DUST = {
+	count: 70,
+	size: 0.03,
+	level: 0.55,
+	diffuse: 0.25,
+	nearest: 1,
+	depthRange: 5,
+	drift: 0.75,
+	overshoot: 2,
+	reach: 2.8,
+} as const;

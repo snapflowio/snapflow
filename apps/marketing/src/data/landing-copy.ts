@@ -143,6 +143,32 @@ export const CAPACITY_COPY = {
 	],
 } as const;
 
+export const USDC_COPY = {
+	statement: 'Pay for what you run.',
+	qualifier: 'Settled in USDC on Base.',
+	action: 'Add funds',
+	streamLabel:
+		'Glass USDC coins tumble slowly in a diagonal stream, flipping one after another like a wave.',
+	points: [
+		[
+			'Escrow on Base',
+			'Deposit USDC into an on-chain escrow contract. Your balance stays yours until you use it.',
+		],
+		[
+			'Pay per use',
+			"Sandboxes draw from your balance only while they run, at the host's price plus a 20% markup.",
+		],
+		[
+			'Withdraw any time',
+			'Take out unused USDC whenever you like. Withdrawals unlock after a 24 hour delay.',
+		],
+		[
+			'Hosts earn USDC',
+			'Hosts are paid to their own payout address. Running on your own machines is free.',
+		],
+	],
+} as const;
+
 export const CLOSING_COPY = {
 	statement: 'Bring your app.',
 	qualifier: 'Let it flow.',
