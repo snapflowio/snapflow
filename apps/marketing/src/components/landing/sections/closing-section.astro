@@ -11,6 +11,7 @@ import {
 	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
+	TEXT_SCRIM,
 } from '@/lib/marketing-styles';
 
 const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
@@ -24,16 +25,23 @@ const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 		client:visible={ISLAND_VISIBLE}
 		waterfallFootSelector={`[${WATERFALL_FOOT_ATTRIBUTE}]`}
 	/>
+	<div
+		class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-bg"
+		aria-hidden="true"
+	></div>
 	<div class={`${PAGE_CONTAINER} relative z-1 flex flex-col items-center`}>
 		<div {...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }} class="h-0 w-full"></div>
-		<div data-rise data-scene-heading class="mt-20">
-			<TwoToneHeading
-				size="display"
-				reveal
-				statement={CLOSING_COPY.statement}
-				qualifier={CLOSING_COPY.qualifier}
-			/>
-			<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>{CLOSING_COPY.lead}</p>
+		<div data-rise class="mt-20">
+			<div class="relative isolate">
+				<div class={TEXT_SCRIM} aria-hidden="true"></div>
+				<TwoToneHeading
+					size="display"
+					reveal
+					statement={CLOSING_COPY.statement}
+					qualifier={CLOSING_COPY.qualifier}
+				/>
+				<p class={`${HEADING_GAP} ${LEAD} mx-auto`}>{CLOSING_COPY.lead}</p>
+			</div>
 			<div class={`${ACTIONS_GAP} flex justify-center`}>
 				<Button href={Path.DASHBOARD_SIGNUP} size="lg" className="gap-2">
 					{CLOSING_COPY.action}

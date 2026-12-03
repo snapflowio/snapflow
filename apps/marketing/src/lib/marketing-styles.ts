@@ -23,6 +23,8 @@ export const TEXT_LINK =
 	'rounded-sm text-accent underline-offset-4 transition-colors duration-(--motion-quick) hover-hover:underline';
 export const MUTED_LINK =
 	'rounded-sm transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary)';
+export const TEXT_SCRIM =
+	'pointer-events-none absolute top-1/2 left-1/2 -z-1 h-[150%] w-[140%] -translate-1/2 bg-[radial-gradient(ellipse,var(--bg)_35%,transparent_70%)] opacity-85 blur-xl';
 export const TAP_TARGET = 'min-h-11 min-w-11';
 export const HEADING_GAP = 'mt-8';
 export const ACTIONS_GAP = 'mt-10';
