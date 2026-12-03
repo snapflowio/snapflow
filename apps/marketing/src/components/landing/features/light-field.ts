@@ -109,13 +109,22 @@ function quantise(value: number, threshold: number) {
 	return Math.min(LEVELS, base + (scaled - base > threshold ? 1 : 0));
 }
 
+export type LightFieldOptions = {
+	unitWidth?: () => number;
+	structureTones?: readonly string[];
+};
+
 export function createLightField(
 	canvas: HTMLCanvasElement,
 	root: HTMLElement,
-	onResize: () => void
+	onResize: () => void,
+	{
+		unitWidth = () => STAGE.width,
+		structureTones = STRUCTURE_TONE_TOKENS,
+	}: LightFieldOptions = {}
 ) {
 	const context = canvas.getContext('2d', { alpha: false });
-	const structureRamp = readRamp(STRUCTURE_TONE_TOKENS);
+	const structureRamp = readRamp(structureTones);
 	const lightRamp = readRamp(DITHER_TONE_TOKENS);
 	const paper = structureRamp[LEVELS];
 	const toneAt = (light: number, structure: number, threshold: number) => {
@@ -144,7 +153,7 @@ export function createLightField(
 	const size = observeCanvasSize(canvas, ({ width, height }) => {
 		columns = width;
 		rows = height;
-		cell = (ditherCell().cssPixels * STAGE.width) / root.clientWidth;
+		cell = (ditherCell().cssPixels * unitWidth()) / root.clientWidth;
 		image = context?.createImageData(columns, rows) ?? null;
 		layers = {
 			structure: new Float32Array(columns * rows),
@@ -183,6 +192,8 @@ export function createLightField(
 	}
 
 	return {
+		grid: () => ({ columns, rows, cell }),
+		values: (layer: FieldLayer) => layers[layer],
 		clear() {
 			layers.structure.fill(0);
 			layers.light.fill(0);

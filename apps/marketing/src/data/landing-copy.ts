@@ -117,6 +117,32 @@ export const FEATURES_COPY = {
 	},
 } as const;
 
+export const CAPACITY_COPY = {
+	statement: 'Capacity that grows',
+	qualifier: 'with every host.',
+	action: 'Become a host',
+	mapLabel:
+		'A world map of machines. New machines light up as they come online, and each request is caught by the nearest machine.',
+	points: [
+		[
+			'Machines worldwide',
+			'Hosts run Snapflow on their own hardware, wherever they are.',
+		],
+		[
+			'Located by IP',
+			'Each machine gets its location from its IP address, so you can see where your sandbox will run.',
+		],
+		[
+			'Nearest first',
+			'Sandboxes go to the closest machine that fits your limits.',
+		],
+		[
+			'Bring your own machines',
+			'Connect machines you own and run your sandboxes on them at no charge.',
+		],
+	],
+} as const;
+
 export const CLOSING_COPY = {
 	statement: 'Bring your app.',
 	qualifier: 'Let it flow.',
