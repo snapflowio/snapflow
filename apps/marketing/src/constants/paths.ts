@@ -9,7 +9,6 @@
 
 export const Path = {
 	HOME: '/',
-	HOSTS: '/#hosts',
 	BLOG: '/blog',
 	DASHBOARD: '/dashboard',
 	DASHBOARD_LOGIN: '/dashboard/login',

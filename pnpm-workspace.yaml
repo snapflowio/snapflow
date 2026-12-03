@@ -77,8 +77,6 @@ catalog:
   '@nestjs/swagger': ^12.1.1
   '@nestjs/websockets': ^12.4.2
   'cloudflare': 7.3.0
-  '@react-three/drei': ^10.7.9
-  '@react-three/fiber': ^9.8.2
   '@socket.io/redis-adapter': ^8.3.0
   '@wagmi/cli': 2.10.1
   '@wagmi/core': 3.6.9
@@ -113,7 +111,6 @@ catalog:
   '@types/react': ^19.3.0
   '@types/react-dom': ^19.3.0
   'tldts': 7.4.22
-  '@types/three': ^0.187.0
   '@better-auth/api-key': 1.7.26
   '@better-auth/core': 1.7.26
   '@better-auth/utils': 0.5.1
@@ -134,7 +131,6 @@ catalog:
   'tailwind-merge': 3.7.0
   'tailwindcss': ^4.3.5
   'tw-animate-css': ^1.4.0
-  'three': ^0.187.0
   'typescript': ~6.0.3
   'viem': ^2.57.18
   'vite': 8.3.8

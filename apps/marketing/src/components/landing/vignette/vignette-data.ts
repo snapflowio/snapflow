@@ -41,7 +41,7 @@ export function percentFromBasisPoints(basisPoints: number) {
 	return `${PERCENT_FORMAT.format(basisPoints / BASIS_POINTS_PER_PERCENT)}%`;
 }
 
-export function joinDetails(parts: readonly string[]) {
+function joinDetails(parts: readonly string[]) {
 	return parts.join(DETAIL_SEPARATOR);
 }
 
@@ -59,13 +59,9 @@ export const TIER_TONE = {
 	[MachineTier.Datacenter]: 'neutral',
 } as const satisfies Record<MachineTier, UiBadgeTone>;
 
-export const ResourceState = {
+const ResourceState = {
 	Running: 'Running',
 	Stopped: 'Stopped',
-	Online: 'Online',
-	Offline: 'Offline',
-	Listed: 'Listed',
-	Benchmarking: 'Benchmarking',
 } as const;
 
 type ResourceState = (typeof ResourceState)[keyof typeof ResourceState];
@@ -73,10 +69,6 @@ type ResourceState = (typeof ResourceState)[keyof typeof ResourceState];
 export const STATE_TONE = {
 	[ResourceState.Running]: 'success',
 	[ResourceState.Stopped]: 'neutral',
-	[ResourceState.Online]: 'success',
-	[ResourceState.Offline]: 'error',
-	[ResourceState.Listed]: 'success',
-	[ResourceState.Benchmarking]: 'warning',
 } as const satisfies Record<ResourceState, UiBadgeTone>;
 
 export function formatGpu(gpu: { model: string; memoryGiB: number } | null) {
@@ -158,7 +150,7 @@ export const MACHINES = [
 	},
 ] as const;
 
-export const [HOST_MACHINE, , , SERVER_MACHINE, OFFLINE_MACHINE] = MACHINES;
+export const [HOST_MACHINE] = MACHINES;
 
 export const FITTING_MACHINES = MACHINES.filter((machine) => machine.gpu);
 
@@ -219,15 +211,6 @@ export const PLACEMENT_LIMITS = [
 	['Max price', hourly(MAX_PRICE)],
 ] as const;
 
-export const REQUIREMENTS = [
-	['vCPU', '8'],
-	['Memory', gib(16)],
-	['Storage', gib(40)],
-	['GPU', 'Any'],
-	['Runs', 'Until stopped'],
-	['Location', AUTOMATIC_LOCATION_LABEL],
-] as const;
-
 export const RESOURCE_CHIPS = [
 	'8 vCPU',
 	`${gib(16)} RAM`,
@@ -266,46 +249,3 @@ export const WORKLOADS = [
 	},
 	{ name: SANDBOX.name, detail: 'Up 6 days', state: SANDBOX.state },
 ] as const;
-
-export const RECOVERY = {
-	workload: 'worker-batch',
-	from: OFFLINE_MACHINE,
-	to: SERVER_MACHINE,
-	note: 'Moved from its latest backup',
-} as const;
-
-export const HOST_LISTING = {
-	machine: HOST_MACHINE,
-	state: ResourceState.Listed,
-	price: HOST_MACHINE.hostPrice,
-	interruptiblePrice: 0.36,
-	wallet: '0x7a3f…e91c',
-	network: 'USDC on Base',
-} as const;
-
-export const ENROLLMENT = {
-	code: 'K7QX-4M2P',
-	state: ResourceState.Benchmarking,
-	checks: ['KVM', 'NVIDIA driver', 'Network'],
-} as const;
-
-export const MACHINE_LIMITS = [
-	{ label: 'vCPU', used: 24, total: HOST_MACHINE.vcpu, unit: 'vCPU' },
-	{ label: 'Memory', used: 48, total: HOST_MACHINE.memoryGiB, unit: 'GiB' },
-	{ label: 'Storage', used: 400, total: 1000, unit: 'GiB' },
-] as const;
-
-export const MACHINE_CONTROL = {
-	state: ResourceState.Online,
-	available: 'Available for new work',
-	currentWork: SANDBOX.name,
-	cpuInUse: 31,
-} as const;
-
-export function limitLabel(used: number, total: number, unit: string) {
-	return `${COUNT_FORMAT.format(used)} of ${COUNT_FORMAT.format(total)} ${unit}`;
-}
-
-export function shareOf(used: number, total: number) {
-	return `${(used / total) * PERCENT}%`;
-}

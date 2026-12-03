@@ -7,8 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { formatUsd, PRICING } from '@/data/pricing';
-
 export const HERO_COPY = {
 	statement: 'Deploy apps.',
 	qualifier: 'Powered by many.',
@@ -17,39 +15,10 @@ export const HERO_COPY = {
 	secondaryAction: 'Read the docs',
 } as const;
 
-export const PROBLEM_COPY = {
-	statement: 'Spare compute is everywhere.',
-	qualifier: 'A lot of it goes unused.',
-	items: [
-		[
-			'Good machines sit unused',
-			'Useful CPU and GPU capacity is already everywhere in homes, offices, and more; but most platforms were never built to use it.',
-		],
-		[
-			'Most clouds stop at their own fleet.',
-			"Capacity outside a provider's regions, hardware catalog, and infrastructure remains out of reach.",
-		],
-		[
-			'Not every machine will do.',
-			'Apps have requirements. Machines have limits. You need to see the specs, the price, and who runs a machine before you trust it with work.',
-		],
-		[
-			'Machines come and go. Apps should not.',
-			'Machines can slow down, disconnect, or disappear. The platform has to detect failures and recover workloads somewhere else.',
-		],
-	],
-} as const;
-
 export const MARKETPLACE_COPY = {
 	statement: 'Many machines.',
 	qualifier: 'One marketplace.',
 	lead: 'Hosts list their machines and set their own prices. You compare them in one place and pick where each workload runs—or let the API place it within your limits.',
-} as const;
-
-export const REQUIREMENTS_COPY = {
-	statement: 'You choose',
-	qualifier: 'what matters.',
-	lead: 'Choose the resources, location, and how long it should run. Snapflow shows the machines that fit, each with one all-in hourly price, before you start.',
 } as const;
 
 export const CAPABILITIES_COPY = {
@@ -111,64 +80,6 @@ export const TERMINAL_COPY = {
 		'await sandbox.stop()',
 		'await sandbox.start()',
 	],
-} as const;
-
-export const OWNERS_COPY = {
-	statement: 'Put your spare compute',
-	qualifier: 'to work.',
-	lead: 'Install Snapflow, choose how much of the machine to make available, set your price, and pause it whenever you need it back.',
-	steps: [
-		{
-			title: 'Connect',
-			scene: 'connect',
-			heading: 'Connect your machine.',
-			paragraphs: [
-				'Install Snapflow and link the machine to your account with a one-time code.',
-				'Snapflow benchmarks the machine before it is listed for work.',
-			],
-		},
-		{
-			title: 'Limits',
-			scene: 'limits',
-			heading: 'Set its limits.',
-			paragraphs: [
-				'Choose how much CPU, memory, storage, and supported GPU capacity Snapflow can use.',
-				'On supported machines, sandboxes run in microVMs separate from the machine and one another.',
-			],
-		},
-		{
-			title: 'Control',
-			scene: 'control',
-			heading: 'Choose when it works.',
-			paragraphs: [
-				'Make the machine available when it suits you, and pause new work when you need the machine back.',
-				'See its status, current work, and resource use from the dashboard.',
-			],
-		},
-	],
-} as const;
-
-export const HOSTS_COPY = {
-	statement: 'Your machine. Your price.',
-	qualifier: 'Paid in USDC.',
-	lead: 'Rent out a Linux machine for isolated sandboxes. Prices are in dollars and paid in USDC on Base.',
-	facts: [
-		[
-			'Your price',
-			'Set one hourly price for the whole machine and a lower interruptible rate, and keep 100% of both.',
-		],
-		[
-			'Customers',
-			`They pay your price plus a ${PRICING.FEE_PERCENT}% Snapflow fee, billed by the second from a USDC escrow. Deposits start at ${formatUsd(PRICING.MINIMUM_DEPOSIT_USD)}.`,
-		],
-		[
-			'Payouts',
-			`USDC on Base, sent to a wallet only you control. Payouts start at ${formatUsd(PRICING.HOST_PAYOUT_MINIMUM_USD)}.`,
-		],
-		['Your own machines', 'Running sandboxes on machines you own is free.'],
-	],
-	requirement: 'Runs on Linux (x86_64 or arm64) with KVM',
-	requirementLink: 'Full requirements in the FAQ →',
 } as const;
 
 export const CLOSING_COPY = {

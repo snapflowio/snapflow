@@ -2,11 +2,7 @@
 import ClosingSection from '@/components/landing/sections/closing-section.astro';
 import FaqSection from '@/components/landing/sections/faq-section.astro';
 import HeroSection from '@/components/landing/sections/hero-section.astro';
-import HostsSection from '@/components/landing/sections/hosts-section.astro';
 import MarketplaceSection from '@/components/landing/sections/marketplace-section.astro';
-import OwnersSection from '@/components/landing/sections/owners-section.astro';
-import ProblemSection from '@/components/landing/sections/problem-section.astro';
-import RequirementsSection from '@/components/landing/sections/requirements-section.astro';
 import SdkSection from '@/components/landing/sections/sdk-section.astro';
 import WorkloadsSection from '@/components/landing/sections/workloads-section.astro';
 import CtaBar from '@/components/layout/cta-bar.astro';
@@ -26,13 +22,9 @@ const MAIN_CONTENT_ID = 'main-content';
 	>
 		<HeroSection />
 		<main id={MAIN_CONTENT_ID}>
-			<ProblemSection />
 			<MarketplaceSection />
-			<RequirementsSection />
 			<WorkloadsSection />
 			<SdkSection />
-			<OwnersSection />
-			<HostsSection />
 			<FaqSection />
 			<div data-cta-bar-hide>
 				<ClosingSection />

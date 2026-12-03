@@ -39,8 +39,6 @@ export const UI_PILL_BUTTON_QUIET =
 export const UI_ROW =
 	'grid items-center border-border border-b transition-colors duration-(--motion-quick) last:border-b-0 hover-hover:bg-surface-hover';
 export const UI_ROW_SELECTED = 'bg-surface-3 hover-hover:bg-surface-3';
-export const UI_KEY_VALUE_ROW =
-	'flex h-11 items-center justify-between gap-3 px-4';
 export const UI_FIELD =
 	'flex h-9 min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3 text-(--text-primary) text-sm';
 export const UI_SEGMENTED =
@@ -48,12 +46,6 @@ export const UI_SEGMENTED =
 export const UI_SEGMENT =
 	'flex h-full items-center justify-center whitespace-nowrap rounded-md px-3 font-medium text-(--text-muted)';
 export const UI_SEGMENT_ACTIVE = 'bg-surface-5 text-(--text-primary)';
-export const UI_METER = 'h-1.5 overflow-hidden rounded-full bg-surface-5';
-export const UI_METER_FILL = 'block h-full rounded-full bg-accent-fill';
-export const UI_SWITCH =
-	'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-accent-fill p-0.5';
-export const UI_SWITCH_THUMB =
-	'ml-auto size-4 rounded-full bg-(--text-on-accent)';
 
 export const BENTO_GRID = 'grid grid-cols-1 gap-3 md:grid-cols-12';
 export const BENTO_CARD =

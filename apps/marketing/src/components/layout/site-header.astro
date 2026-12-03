@@ -12,7 +12,7 @@ interface Props {
 const { variant = 'slab' } = Astro.props;
 const slab = variant === 'slab';
 const navLinks = [
-	{ href: Path.HOSTS, label: 'Hosts', visible: true },
+	{ href: Path.DASHBOARD_HOST_SIGNUP, label: 'Hosts', visible: true },
 	{ href: Path.DOCS, label: 'Docs', visible: true },
 	{ href: Path.BLOG, label: 'Blog', visible: BLOG_POSTS.length > 0 },
 ].filter((link) => link.visible);
