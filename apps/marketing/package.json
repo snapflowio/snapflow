@@ -10,6 +10,7 @@
 		"@snapflow/consent": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/theme": "workspace:*",
+		"animejs": "catalog:",
 		"astro": "catalog:",
 		"cookie": "catalog:",
 		"react": "catalog:",

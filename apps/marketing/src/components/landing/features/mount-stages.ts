@@ -7,91 +7,69 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { StageScene } from './stage-config';
-import {
-	createStageClock,
-	observeStageScale,
-	type SceneContext,
-	stagePart,
-} from './stage-runtime';
+import { STAGE, STAGE_PART, StageScene } from './stage-config';
+import type { StagePlayer } from './stage-player';
 
 const STAGE_SELECTOR = '[data-workload-stage]';
-const PAUSED_CLASS = 'paused';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-const SCENES = {
-	[StageScene.Ring]: () =>
-		import('./ring-scene').then((module) => module.mountRingScene),
-	[StageScene.Grid]: () =>
-		import('./grid-scene').then((module) => module.mountGridScene),
-	[StageScene.Flow]: () =>
-		import('./flow-scene').then((module) => module.mountFlowScene),
-	[StageScene.Code]: () =>
-		import('./code-scene').then((module) => module.mountCodeScene),
-} as const;
+const PRELOAD_MARGIN = '300px 0px';
+const SCALE_PROPERTY = '--stage-scale';
 
 function isScene(value: string | undefined): value is StageScene {
 	return Object.values<string | undefined>(StageScene).includes(value);
 }
 
+function observeScale(root: HTMLElement) {
+	const inner = root.querySelector<HTMLElement>(
+		`[data-part="${STAGE_PART.inner}"]`
+	);
+	if (!inner) return;
+	new ResizeObserver(() => {
+		const scale = root.clientWidth / STAGE.width;
+		inner.style.transform = `scale(${scale})`;
+		root.style.setProperty(SCALE_PROPERTY, String(scale));
+	}).observe(root);
+}
+
 function controlStage(root: HTMLElement, reducedMotion: MediaQueryList) {
 	const scene = root.dataset.workloadStage;
 	if (!isScene(scene)) return;
-	const inner = stagePart(root, 'stage-inner');
-	observeStageScale(root, inner);
+	observeScale(root);
+	let near = false;
 	let visible = false;
-	let mounted: { clock: SceneContext['clock']; abort: AbortController } | null =
-		null;
 	let loading = false;
+	let player: StagePlayer | null = null;
 
-	async function mount() {
-		if (!isScene(scene)) return;
+	async function load(stageScene: StageScene) {
 		loading = true;
-		const abort = new AbortController();
-		const clock = createStageClock();
-		const context: SceneContext = {
-			root,
-			inner,
-			clock,
-			signal: abort.signal,
-			reduced: reducedMotion.matches,
-		};
-		const create = await SCENES[scene]();
-		loading = false;
-		mounted = { clock, abort };
-		clock.setActive(visible && !document.hidden);
-		void create(context).start();
-	}
-
-	function destroy() {
-		mounted?.abort.abort();
-		mounted?.clock.destroy();
-		mounted = null;
+		const { createStagePlayer } = await import('./stage-player');
+		player = createStagePlayer(root, stageScene);
+		update();
 	}
 
 	function update() {
-		const active = visible && !document.hidden;
-		root.classList.toggle(PAUSED_CLASS, !active);
-		if (!active) {
-			mounted?.clock.setActive(false);
+		if (!player) {
+			if (near && !loading && isScene(scene)) void load(scene);
 			return;
 		}
-		if (!mounted && !loading) {
-			void mount();
-			return;
-		}
-		mounted?.clock.setActive(true);
+		if (reducedMotion.matches) player.still();
+		else if (visible && !document.hidden) player.play();
+		else player.pause();
 	}
 
+	new IntersectionObserver(
+		([entry]) => {
+			near = entry.isIntersecting;
+			update();
+		},
+		{ rootMargin: PRELOAD_MARGIN }
+	).observe(root);
 	new IntersectionObserver(([entry]) => {
 		visible = entry.isIntersecting;
 		update();
 	}).observe(root);
 	document.addEventListener('visibilitychange', update);
-	reducedMotion.addEventListener('change', () => {
-		destroy();
-		update();
-	});
+	reducedMotion.addEventListener('change', update);
 }
 
 export function mountWorkloadStages() {

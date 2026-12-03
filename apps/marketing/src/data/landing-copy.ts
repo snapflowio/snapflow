@@ -27,7 +27,7 @@ export const FEATURES_COPY = {
 			heading: 'You choose what matters',
 			lead: 'Choose the resources and location. Snapflow shows the machines that fit, nearest first.',
 			stageLabel:
-				'snapflow.quote() lists machines that fit, then snapflow.create() deploys to one.',
+				'A request lands and a ring of light spreads until the nearest machine that fits inside the limit catches it.',
 			features: [
 				[
 					'Choose what it needs',
@@ -49,7 +49,7 @@ export const FEATURES_COPY = {
 			heading: 'From quick jobs to always-on apps',
 			lead: 'Start a job that stops when it is done, or keep an app, API, or game server running.',
 			stageLabel:
-				'sandbox.start() brings a fleet of isolated sandboxes online.',
+				'Isolated sandboxes glow with running work, snapshots freeze their light into tiles, and a tile restores a sandbox.',
 			features: [
 				[
 					'Work inside it',
@@ -71,7 +71,7 @@ export const FEATURES_COPY = {
 			heading: 'Put your spare compute to work',
 			lead: 'Install Snapflow, choose how much of the machine to make available, and set your price.',
 			stageLabel:
-				'Hosts connect machines, machines run sandboxes, and sandboxes pay hosts.',
+				'Machines join and light up as they run work, and their output collects into a pool that settles into payouts.',
 			features: [
 				[
 					'Connect your machine',
@@ -93,7 +93,7 @@ export const FEATURES_COPY = {
 			heading: 'Dashboard or API. Same platform.',
 			lead: 'Create and control sandboxes from your own code with the TypeScript SDK.',
 			stageLabel:
-				'TypeScript code creates a sandbox and lights up the machines it runs on.',
+				'TypeScript SDK code creates a sandbox, runs a command on its cores, and opens a preview port.',
 			features: [
 				[
 					'Run it once or keep it online',
