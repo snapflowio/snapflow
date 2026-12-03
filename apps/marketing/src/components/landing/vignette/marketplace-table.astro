@@ -27,11 +27,12 @@ const ACTION_LABEL = 'Create sandbox';
 const footerLabel = `Showing ${MACHINES.length} of ${MACHINES.length}`;
 const PAGE_SIZE_LABEL = '25 per page';
 const COLUMNS =
-	'grid-cols-[minmax(0,1fr)_auto] @md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_5.5rem] @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_5rem_5.5rem] @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_4.5rem_5rem_5.5rem_1rem] @4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_3rem_4.5rem_minmax(0,1.2fr)_5rem_5.5rem_1rem]';
+	'grid-cols-[minmax(0,1fr)_auto] @md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_5.5rem] @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_5rem_5.5rem] @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_4.5rem_5rem_5.5rem_1rem] @min-[54rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_3rem_4.5rem_minmax(0,1.2fr)_5rem_5.5rem_1rem]';
 const FROM_MD = '@max-md:hidden';
 const FROM_2XL = '@max-2xl:hidden';
 const FROM_3XL = '@max-3xl:hidden';
-const FROM_4XL = '@max-4xl:hidden';
+const FROM_WIDE = '@max-[54rem]:hidden';
+const FROM_WIDEST = '@max-[64rem]:hidden';
 const END = 'justify-self-end text-right';
 const [machine, gpu, vcpu, ram, location, reliability, price] =
 	MARKETPLACE_COLUMNS;
@@ -40,7 +41,7 @@ const headers = [
 	{ label: gpu, class: FROM_MD },
 	{ label: vcpu, class: `${FROM_2XL} ${END}` },
 	{ label: ram, class: `${FROM_3XL} ${END}` },
-	{ label: location, class: FROM_4XL },
+	{ label: location, class: FROM_WIDE },
 	{ label: reliability, class: `${FROM_2XL} ${END}` },
 	{ label: price, class: END },
 ];
@@ -77,7 +78,10 @@ const headers = [
 		>
 			<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
 				<span class="truncate">{row.name}</span>
-				<UiBadge tone={TIER_TONE[row.tier]} class={`rounded-full ${FROM_4XL}`}>
+				<UiBadge
+					tone={TIER_TONE[row.tier]}
+					class={`rounded-full ${FROM_WIDEST}`}
+				>
 					{row.tier}
 				</UiBadge>
 			</span>
@@ -86,7 +90,7 @@ const headers = [
 			<span class={`${FROM_3XL} ${END} tabular-nums`}>
 				{gib(row.memoryGiB)}
 			</span>
-			<span class={`${FROM_4XL} truncate`}>{row.location}</span>
+			<span class={`${FROM_WIDE} truncate`}>{row.location}</span>
 			<span class={`${FROM_2XL} ${END} tabular-nums`}>
 				{percentFromBasisPoints(row.reliabilityBasisPoints)}
 			</span>

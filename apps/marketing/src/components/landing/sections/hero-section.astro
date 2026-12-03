@@ -58,14 +58,14 @@ const HERO_ACTION = 'max-sm:flex-1';
 			</div>
 		</div>
 	</div>
-	<div class={`${PAGE_CONTAINER} relative -mt-hero-overlap`}>
+	<div class="relative -mt-hero-overlap px-hero-band-inset">
 		<div
 			data-rise
-			class={`${SCENE_FRAME} px-3 pt-24 pb-3 sm:px-8 sm:pb-16 lg:pt-20 lg:pr-10 lg:pb-20 lg:pl-[14%]`}
+			class={`${SCENE_FRAME} mx-auto max-w-hero-band px-hero-band-x py-hero-band-y`}
 		>
 			<MachineField client:visible={ISLAND_VISIBLE} />
 			<DitherReveal client:visible={ISLAND_VISIBLE} />
-			<AppWindow class="relative" />
+			<AppWindow class="relative mx-auto max-w-hero-window" />
 		</div>
 	</div>
 </section>

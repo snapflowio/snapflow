@@ -96,9 +96,9 @@ export const GROUND = {
 
 export const VIGNETTE = {
 	centerY: 0.5,
-	radiusX: 0.56,
-	radiusY: 0.66,
-	inner: 0.32,
+	radiusX: 0.92,
+	radiusY: 1.05,
+	inner: 0.58,
 	noiseScale: 2.2,
 	noiseAmount: 0.1,
 	guard: 0.04,

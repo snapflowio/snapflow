@@ -46,11 +46,23 @@
 @theme {
 	--container-page: 80rem;
 	--container-measure: 34rem;
+	--container-hero-band: 103rem;
+	--container-hero-window: calc(
+		var(--container-page) -
+		2 *
+		var(--spacing-gutter)
+	);
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
 	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
 	--spacing-hero-top: clamp(7rem, 16vh, 10rem);
 	--spacing-hero-bottom: clamp(3rem, 7vh, 4.5rem);
 	--spacing-hero-overlap: clamp(5rem, 12vw, 10rem);
+	--spacing-hero-band-inset: clamp(0.75rem, 2.8vw, 2.5rem);
+	--spacing-hero-band-x: calc(
+		var(--spacing-gutter) -
+		var(--spacing-hero-band-inset)
+	);
+	--spacing-hero-band-y: clamp(3rem, 5.5vw, 5rem);
 	--spacing-hero-slab-bottom: calc(
 		var(--spacing-hero-overlap) +
 		var(--spacing-hero-bottom)

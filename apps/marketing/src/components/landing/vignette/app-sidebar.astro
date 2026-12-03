@@ -20,7 +20,7 @@ const GROUP_LABEL = 'px-2 font-medium text-(--text-subtle) text-xs';
 ---
 
 <div
-	class="flex w-56 shrink-0 flex-col gap-4 border-border border-r bg-bg p-3 max-lg:hidden"
+	class="flex w-56 shrink-0 flex-col gap-3 overflow-hidden border-border border-r bg-bg p-3 contain-size max-lg:hidden"
 >
 	<div class="flex h-8 items-center justify-between gap-2 px-1">
 		<SnapflowMark className="size-6 text-brand" />
@@ -47,7 +47,7 @@ const GROUP_LABEL = 'px-2 font-medium text-(--text-subtle) text-xs';
 			</span>
 		))}
 	</div>
-	<div class="flex flex-col gap-5">
+	<div class="flex flex-col gap-4">
 		{SIDEBAR_GROUPS.map((group) => (
 			<div class="flex flex-col gap-1">
 				{group.label && (
