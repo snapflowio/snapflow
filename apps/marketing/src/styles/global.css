@@ -44,11 +44,22 @@
 		var(--spacing-gutter)
 	);
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
+	--spacing-header-pill-inset: 0.375rem;
 	--container-header-pill: calc(
 		var(--container-page) -
 		2 *
 		var(--spacing-gutter) +
-		2.5rem
+		2 *
+		var(--spacing-header-pill-inset)
+	);
+	--spacing-header-pill-x: calc(
+		var(--spacing-gutter) -
+		var(--spacing-header-pill-inset)
+	);
+	--radius-header-pill: calc(
+		var(--spacing-header) /
+		2 -
+		var(--spacing-header-pill-inset)
 	);
 	--spacing-header: 4rem;
 	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
@@ -65,10 +76,6 @@
 		var(--spacing-hero-band-inset)
 	);
 	--spacing-hero-band-y: clamp(3rem, 5.5vw, 5rem);
-	--spacing-header-release: calc(
-		var(--spacing-hero-overlap) +
-		var(--spacing-header)
-	);
 	--spacing-hero-slab-bottom: calc(
 		var(--spacing-hero-overlap) +
 		var(--spacing-hero-bottom)
