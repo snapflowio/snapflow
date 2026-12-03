@@ -95,7 +95,7 @@ export const CONSENT_BANNER_STYLES = `
 h2 {
 	margin: 2px 0 6px;
 	color: var(--consent-text-strong);
-	font-family: var(--font-heading, Chalet, "Instrument Sans", sans-serif);
+	font-family: var(--font-heading, "Funnel Display", "Instrument Sans", sans-serif);
 	font-size: 18px;
 	font-weight: 400;
 	line-height: 1.2;

@@ -13,7 +13,7 @@
 
 .sl-markdown-content :is(h1, h2, h3, h4, h5) {
 	font-family: var(--font-heading);
-	font-weight: 400;
+	font-weight: var(--font-weight-title);
 	letter-spacing: var(--heading-tracking);
 	color: var(--text-primary);
 }
@@ -99,7 +99,7 @@
 .card .title,
 .sl-link-card .title {
 	font-family: var(--font-heading);
-	font-weight: 400;
+	font-weight: var(--font-weight-title);
 	letter-spacing: var(--heading-tracking);
 	color: var(--text-primary);
 }

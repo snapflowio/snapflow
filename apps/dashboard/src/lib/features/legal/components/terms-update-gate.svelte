@@ -147,7 +147,7 @@ async function signOutOfAccount(): Promise<void> {
 					<h1
 						id="terms-update-title"
 						tabindex="-1"
-						class="font-heading text-(--text-primary) text-2xl outline-none"
+						class="font-heading font-title text-(--text-primary) text-2xl outline-none"
 						{@attach focusHeading}
 					>
 						We've updated our Terms
