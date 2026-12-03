@@ -60,7 +60,7 @@ vec3 pickedMachine(float cycle) {
 }
 
 vec3 litColor(float coverage, float threshold, vec3 base) {
-	return covers(coverage, threshold) ? ACCENT : base;
+	return covers(coverage, threshold) ? TONE_PAPER : base;
 }
 
 void main() {

@@ -9,7 +9,6 @@
 
 import { Color, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import {
-	DITHER_ACCENT_TOKEN,
 	DITHER_STYLE,
 	DITHER_TONE_TOKENS,
 	TONE,
@@ -60,8 +59,8 @@ const fragmentShader = `
 	uniform float u_densityOffset;
 	uniform float u_sweepAmount;
 	uniform bool u_sparkle;
-	uniform bool u_accented;
-	uniform vec3 u_accent;
+	uniform bool u_highlighted;
+	uniform vec3 u_highlight;
 	uniform vec3 u_ramp[${DITHER_TONE_TOKENS.length}];
 	uniform vec3 u_glint;
 	varying vec3 v_viewNormal;
@@ -97,7 +96,7 @@ const fragmentShader = `
 		float level = floor(scaled);
 		float blend = clamp((fract(scaled) - 0.5) / ${glslFloat(LIGHTING.bandWidth)} + 0.5, 0.0, 1.0);
 		vec3 color = threshold < blend ? rampColor(level + 1.0) : rampColor(level);
-		if (u_accented && threshold < smoothstep(${glslFloat(LIGHTING.accentFrom)}, ${glslFloat(LIGHTING.accentTo)}, scaled)) color = u_accent;
+		if (u_highlighted && threshold < smoothstep(${glslFloat(LIGHTING.highlightFrom)}, ${glslFloat(LIGHTING.highlightTo)}, scaled)) color = u_highlight;
 
 		float sweepAt = mod(u_time * ${glslFloat(GLINT_SWEEP.speed)}, ${glslFloat(GLINT_SWEEP.period)}) - ${glslFloat(GLINT_SWEEP.offset)};
 		float sweep = 1.0 - smoothstep(0.0, ${glslFloat(GLINT_SWEEP.width)}, abs(v_viewPosition.x + v_viewPosition.y * ${glslFloat(GLINT_SWEEP.slant)} - sweepAt));
@@ -127,7 +126,7 @@ export function readCoinColors() {
 	return {
 		ramp,
 		glint: readToken(styles, DITHER_TONE_TOKENS[TONE.light]),
-		accent: readToken(styles, DITHER_ACCENT_TOKEN),
+		highlight: readToken(styles, DITHER_TONE_TOKENS[TONE.paper]),
 	};
 }
 
@@ -137,11 +136,11 @@ export type DitherFinish = {
 	densityOffset: number;
 	glint: boolean;
 	sparkle?: boolean;
-	accent?: boolean;
+	highlight?: boolean;
 };
 
 export function createCoinMaterial(
-	{ densityOffset, glint, sparkle = true, accent = false }: DitherFinish,
+	{ densityOffset, glint, sparkle = true, highlight = false }: DitherFinish,
 	colors: CoinColors
 ) {
 	return new ShaderMaterial({
@@ -152,8 +151,8 @@ export function createCoinMaterial(
 			u_densityOffset: { value: densityOffset },
 			u_sweepAmount: { value: glint ? GLINT_SWEEP.amount : 0 },
 			u_sparkle: { value: sparkle },
-			u_accented: { value: accent },
-			u_accent: { value: colors.accent },
+			u_highlighted: { value: highlight },
+			u_highlight: { value: colors.highlight },
 			u_ramp: { value: colors.ramp },
 			u_glint: { value: colors.glint },
 		},

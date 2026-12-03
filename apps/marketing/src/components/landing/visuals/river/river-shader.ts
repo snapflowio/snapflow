@@ -184,7 +184,7 @@ vec3 ground(vec2 pixel, float worldX, float depth, float threshold) {
 	float shoreFoam = smoothstep(0.9, 1.0, edge) * smoothstep(0.45, 1.0, churn) * nearness;
 	if (covers(max(pool, shoreFoam), threshold)) color = TONE_DIM;
 
-	if (covers(rippleCoverage(worldX, depth), threshold)) color = ACCENT;
+	if (covers(rippleCoverage(worldX, depth), threshold)) color = TONE_LIGHT;
 
 	float sparkle = hash(pixel + floor(u_time * ${f(GLINT.rate)}));
 	if (sparkle > ${f(GLINT.threshold)} && body > ${f(GLINT.minimumBody)}) color = TONE_LIGHT;

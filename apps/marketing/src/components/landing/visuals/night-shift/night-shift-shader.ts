@@ -462,8 +462,8 @@ void main() {
 				bool lit = threshold < rowShare(ledRow) * u_power;
 				bool busy = hash(vec2(ledRow, floor(u_time * ${f(SHADING.busyRate)}))) > ${f(SHADING.busyChance)};
 				bool status = ledRow == ${f(MACHINE.statusRow)};
-				vec3 ledColor = status ? ACCENT : (busy && threshold < u_work ? TONE_PAPER : TONE_LIGHT);
-				color = lit ? ledColor : TONE_INK;
+				bool bright = status || (busy && threshold < u_work);
+				color = lit ? (bright ? TONE_PAPER : TONE_LIGHT) : TONE_INK;
 			}
 		}
 		if (material == ${f(Material.MONITOR)} && front) {
@@ -480,7 +480,7 @@ void main() {
 			bool lit = material == ${f(Material.PORT)}
 				? threshold < flow * ${f(CABLE.portShare)}
 				: pulse < ${f(CABLE.pulseWidth / CABLE.pulseLength)} && threshold < flow;
-			if (lit) color = ACCENT;
+			if (lit) color = TONE_PAPER;
 		}
 	} else {
 		color = skyColor(origin, ray, threshold);

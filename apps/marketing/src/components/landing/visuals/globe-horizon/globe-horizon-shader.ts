@@ -90,8 +90,8 @@ void main() {
 		float ringRadius = ringPhase * ${f(BEACON.ringReachDegrees)};
 		float ring = (1.0 - smoothstep(0.0, ${f(BEACON.ringWidthDegrees)}, abs(beaconDegrees - ringRadius))) *
 			(1.0 - ringPhase) * ${f(BEACON.ringStrength)};
-		if (beaconDegrees < ${f(BEACON.radiusDegrees)}) color = ACCENT;
-		if (covers(ring, threshold)) color = ACCENT;
+		if (beaconDegrees < ${f(BEACON.radiusDegrees)}) color = TONE_PAPER;
+		if (covers(ring, threshold)) color = TONE_PAPER;
 	} else {
 		float halo = exp(-(distanceFromCenter - 1.0) * ${f(HALO.falloff)}) * ${f(HALO.strength)};
 		halo *= smoothstep(0.0, ${f(HALO.topFade)}, 1.0 - uv.y);

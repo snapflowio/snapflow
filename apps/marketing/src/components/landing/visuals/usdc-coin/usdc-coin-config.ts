@@ -73,8 +73,8 @@ export const LIGHTING = {
 	key: 0.5,
 	fill: 0.12,
 	ceiling: 3.6,
-	accentFrom: 1.6,
-	accentTo: 2.8,
+	highlightFrom: 1.6,
+	highlightTo: 2.8,
 	falloff: 0.2,
 	falloffAcross: 0.6,
 	rimPower: 2.6,
@@ -97,5 +97,5 @@ export const FINISHES = {
 	rim: { densityOffset: 0.2, glint: true },
 	edge: { densityOffset: -0.08, glint: false },
 	field: { densityOffset: 0.1, glint: false },
-	emblem: { densityOffset: 0.26, glint: false, accent: true },
+	emblem: { densityOffset: 0.26, glint: false, highlight: true },
 } as const;

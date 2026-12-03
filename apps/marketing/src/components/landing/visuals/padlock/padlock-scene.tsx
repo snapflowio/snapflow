@@ -44,9 +44,9 @@ const HALF_TURN = Math.PI;
 function createPadlockMaterials() {
 	const colors = readCoinColors();
 	const keyhole = new Color().setRGB(
-		colors.accent.x,
-		colors.accent.y,
-		colors.accent.z,
+		colors.highlight.x,
+		colors.highlight.y,
+		colors.highlight.z,
 		SRGBColorSpace
 	);
 	return {

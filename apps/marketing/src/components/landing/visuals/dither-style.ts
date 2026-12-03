@@ -66,13 +66,8 @@ export const TONE = {
 	paper: 5,
 } as const satisfies Record<string, number>;
 
-export const DITHER_ACCENT_TOKEN = '--dither-accent';
-
-export const DITHER_PALETTE = [
-	...DITHER_TONE_TOKENS.map(
-		(token, index) => [`u_tone${index}`, token] as const
-	),
-	['u_accent', DITHER_ACCENT_TOKEN],
-] as const;
+export const DITHER_PALETTE = DITHER_TONE_TOKENS.map(
+	(token, index) => [`u_tone${index}`, token] as const
+);
 
 export type DitherPaletteUniform = (typeof DITHER_PALETTE)[number][0];

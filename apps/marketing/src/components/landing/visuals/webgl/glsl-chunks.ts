@@ -127,7 +127,6 @@ const TONE_LOOKUP = Array.from(
 export const DITHER_TONE_GLSL = /* glsl */ `
 ${TONE_UNIFORMS}
 ${TONE_DEFINES}
-#define ACCENT u_accent
 
 ${BAYER_GLSL}
 
