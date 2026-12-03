@@ -23,7 +23,6 @@ const COUNT_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE);
 
 export const HOURLY_UNIT = '/h';
 const NO_GPU_LABEL = 'None';
-export const AUTOMATIC_LOCATION_LABEL = 'Automatic (nearest)';
 
 export function customerPrice(hostPrice: number) {
 	return hostPrice * (1 + PRICING.FEE_PERCENT / PERCENT);
@@ -58,18 +57,6 @@ export const TIER_TONE = {
 	[MachineTier.Community]: 'neutral',
 	[MachineTier.Datacenter]: 'neutral',
 } as const satisfies Record<MachineTier, UiBadgeTone>;
-
-const ResourceState = {
-	Running: 'Running',
-	Stopped: 'Stopped',
-} as const;
-
-type ResourceState = (typeof ResourceState)[keyof typeof ResourceState];
-
-export const STATE_TONE = {
-	[ResourceState.Running]: 'success',
-	[ResourceState.Stopped]: 'neutral',
-} as const satisfies Record<ResourceState, UiBadgeTone>;
 
 export function formatGpu(gpu: { model: string; memoryGiB: number } | null) {
 	return gpu
@@ -152,8 +139,6 @@ export const MACHINES = [
 
 export const [HOST_MACHINE] = MACHINES;
 
-export const FITTING_MACHINES = MACHINES.filter((machine) => machine.gpu);
-
 export const MARKETPLACE_COLUMNS = [
 	'Machine',
 	'GPU',
@@ -194,58 +179,3 @@ export const SIDEBAR_GROUPS = [
 }[];
 
 export const ACTIVE_SIDEBAR_ITEM = 'Marketplace';
-
-export const PLACEMENT_KINDS = [
-	'Any matching machine',
-	'Specific machine',
-] as const;
-
-const MAX_PRICE = 0.8;
-
-export const PLACEMENT_LIMITS = [
-	['Category', 'GPU'],
-	['Tier', `${MachineTier.Verified} or better`],
-	['Location', 'Europe'],
-	['Runs', 'Until stopped'],
-	['On machine loss', 'Move'],
-	['Max price', hourly(MAX_PRICE)],
-] as const;
-
-export const RESOURCE_CHIPS = [
-	'8 vCPU',
-	`${gib(16)} RAM`,
-	`${gib(40)} disk`,
-	'1 GPU',
-] as const;
-
-export const SANDBOX_PORTS = ['3000 HTTP', '25565 TCP', '27015 UDP'] as const;
-export const SANDBOX_VERSIONS = ['1.4.2', '1.4.1', '1.3.0'] as const;
-export const SANDBOX_PROTOCOL = 'HTTPS';
-
-export const SANDBOX = {
-	name: 'api-preview',
-	state: ResourceState.Running,
-	image: 'ghcr.io/acme/api:1.4.2',
-	machine: HOST_MACHINE,
-	price: customerPrice(HOST_MACHINE.hostPrice),
-	address: 'api-preview.snapflow.run',
-	volume: joinDetails(['data', gib(20)]),
-	snapshots: joinDetails(['Nightly', '7 kept']),
-} as const;
-
-export const SANDBOX_DETAILS = [
-	['Ports', joinDetails(SANDBOX_PORTS)],
-	['Address', SANDBOX.address],
-	['Volume', SANDBOX.volume],
-	['Snapshots', SANDBOX.snapshots],
-	['Versions', joinDetails(SANDBOX_VERSIONS)],
-] as const;
-
-export const WORKLOADS = [
-	{
-		name: 'nightly-report',
-		detail: 'Exited 0 · 4m 12s',
-		state: ResourceState.Stopped,
-	},
-	{ name: SANDBOX.name, detail: 'Up 6 days', state: SANDBOX.state },
-] as const;

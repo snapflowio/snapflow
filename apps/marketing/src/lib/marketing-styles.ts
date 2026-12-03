@@ -18,7 +18,6 @@ export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';
 export const ITEM_TITLE = 'font-medium text-item text-(--text-primary)';
 export const BODY = 'text-base leading-relaxed text-(--text-secondary)';
 export const META = 'text-meta text-(--text-muted)';
-export const MONO_FONT = 'font-mono';
 export const MUTED_LINK =
 	'rounded-sm transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary)';
 export const TEXT_SCRIM =
@@ -26,6 +25,5 @@ export const TEXT_SCRIM =
 export const TAP_TARGET = 'min-h-11 min-w-11';
 export const HEADING_GAP = 'mt-8';
 export const ACTIONS_GAP = 'mt-10';
-export const VISUAL_GAP = 'mt-16 md:mt-24';
 
 export const ISLAND_VISIBLE = { rootMargin: '600px' } as const;

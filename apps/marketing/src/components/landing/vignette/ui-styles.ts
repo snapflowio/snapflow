@@ -13,11 +13,6 @@ export const UI_PANEL_HEADER =
 	'flex h-12 items-center justify-between gap-3 border-border border-b px-4';
 export const UI_PANEL_TITLE =
 	'truncate font-medium text-(--text-primary) text-sm';
-export const UI_LABEL = 'text-(--text-muted) text-xs';
-export const UI_VALUE = 'text-(--text-primary) text-sm tabular-nums';
-export const UI_MONO = 'font-mono text-xs tracking-normal';
-export const UI_TILE_ICON =
-	'flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-(--text-secondary)';
 
 const BADGE_BASE =
 	'inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[0.5em] px-[0.5em] py-[0.2em] font-medium text-xs tabular-nums';
@@ -39,22 +34,8 @@ export const UI_PILL_BUTTON_QUIET =
 export const UI_ROW =
 	'grid items-center border-border border-b transition-colors duration-(--motion-quick) last:border-b-0 hover-hover:bg-surface-hover';
 export const UI_ROW_SELECTED = 'bg-surface-3 hover-hover:bg-surface-3';
-export const UI_FIELD =
-	'flex h-9 min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3 text-(--text-primary) text-sm';
 export const UI_SEGMENTED =
 	'grid h-8 auto-cols-fr grid-flow-col items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 text-xs';
 export const UI_SEGMENT =
 	'flex h-full items-center justify-center whitespace-nowrap rounded-md px-3 font-medium text-(--text-muted)';
 export const UI_SEGMENT_ACTIVE = 'bg-surface-5 text-(--text-primary)';
-
-export const BENTO_GRID = 'grid grid-cols-1 gap-3 md:grid-cols-12';
-export const BENTO_CARD =
-	'relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface-1 transition-colors duration-(--motion-quick) hover-hover:border-border-strong';
-export const BENTO_TEXT = 'flex flex-col gap-3 p-6 md:p-8';
-export const BENTO_VIGNETTE = 'mx-6 mt-auto mb-6 md:mx-8 md:mb-8';
-export const BENTO_LIST =
-	'divide-y divide-border overflow-hidden rounded-lg border border-border bg-bg text-sm tracking-normal';
-export const BENTO_LIST_ROW =
-	'flex h-12 items-center justify-between gap-3 px-3.5 text-(--text-secondary)';
-export const BENTO_TITLE =
-	'm-0 text-balance font-medium text-(--text-primary) text-2xl leading-tight tracking-[-0.02em]';

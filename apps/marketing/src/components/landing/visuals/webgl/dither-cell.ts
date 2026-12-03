@@ -25,7 +25,3 @@ export function ditherCell(multiple = 1) {
 		) * multiple;
 	return { devicePixels, cssPixels: devicePixels / pixelRatio };
 }
-
-export function cellPixelRatio() {
-	return devicePixelRatio() / ditherCell().devicePixels;
-}

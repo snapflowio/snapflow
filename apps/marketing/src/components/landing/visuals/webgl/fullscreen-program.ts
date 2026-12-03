@@ -20,7 +20,7 @@ const RED_CHANNEL = [1, 3] as const;
 const GREEN_CHANNEL = [3, 5] as const;
 const BLUE_CHANNEL = [5, 7] as const;
 
-export type RgbColor = readonly [number, number, number];
+type RgbColor = readonly [number, number, number];
 
 export type FullscreenProgram<Name extends string> = {
 	uniform1f: (name: Name, value: number) => void;
@@ -138,7 +138,7 @@ function readChannel(hex: string, [start, end]: readonly [number, number]) {
 	return Number.parseInt(hex.slice(start, end), HEX_RADIX) / COLOR_CHANNEL_MAX;
 }
 
-export function parseHexColor(value: string): RgbColor | null {
+function parseHexColor(value: string): RgbColor | null {
 	const hex = value.trim();
 	if (!HEX_COLOR_PATTERN.test(hex)) return null;
 	return [

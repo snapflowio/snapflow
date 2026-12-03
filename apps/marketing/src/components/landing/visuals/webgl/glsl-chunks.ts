@@ -94,7 +94,7 @@ const BAYER_TERMS = Array.from(
 		`bayer2(position * ${glslFloat(BAYER_OCTAVE_SCALE ** -octave)}) * ${glslFloat(BAYER_OCTAVE_WEIGHT ** -octave)}`
 ).join(' + ');
 
-export const BAYER_GLSL = /* glsl */ `
+const BAYER_GLSL = /* glsl */ `
 float bayer2(vec2 position) {
 	vec2 cell = mod(floor(position), ${glslFloat(BAYER_OCTAVE_SCALE)});
 	return cell.y < ${glslFloat(HALF_STEP)}

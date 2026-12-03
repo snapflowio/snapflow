@@ -105,15 +105,6 @@ export const UI_ICONS = {
 			['circle', { cx: 10.25, cy: 9.75, r: 3.5 }],
 		],
 	},
-	server: {
-		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
-		shapes: [
-			['rect', { x: 2, y: 2, width: 20, height: 8, rx: 2 }],
-			['rect', { x: 2, y: 14, width: 20, height: 8, rx: 2 }],
-			['path', { d: 'M6 6h.01M6 18h.01' }],
-		],
-	},
 	search: {
 		viewBox: LUCIDE_VIEW_BOX,
 		strokeWidth: LUCIDE_STROKE,
@@ -126,11 +117,6 @@ export const UI_ICONS = {
 		viewBox: LUCIDE_VIEW_BOX,
 		strokeWidth: LUCIDE_STROKE,
 		shapes: [['path', { d: 'm9 18 6-6-6-6' }]],
-	},
-	check: {
-		viewBox: LUCIDE_VIEW_BOX,
-		strokeWidth: LUCIDE_STROKE,
-		shapes: [['path', { d: 'M20 6 9 17l-5-5' }]],
 	},
 } as const satisfies Record<string, IconDefinition>;
 

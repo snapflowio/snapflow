@@ -29,11 +29,9 @@ function setupNothing() {
 
 type SceneUniform = (typeof SCENE_UNIFORMS)[number] | DitherPaletteUniform;
 
-export type SceneProgram<Name extends string> = FullscreenProgram<
-	Name | SceneUniform
->;
+type SceneProgram<Name extends string> = FullscreenProgram<Name | SceneUniform>;
 
-export type ShaderSceneOptions<Name extends string> = {
+type ShaderSceneOptions<Name extends string> = {
 	canvas: HTMLCanvasElement;
 	fragmentShader: string;
 	uniformNames?: readonly Name[];
