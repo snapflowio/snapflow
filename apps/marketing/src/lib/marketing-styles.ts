@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 export const PAGE_CONTAINER = 'mx-auto w-full max-w-page px-gutter';
-const SECTION = 'relative py-section';
+export const SECTION = 'relative py-section';
 export const RULED_SECTION = `${SECTION} before:absolute before:inset-x-0 before:top-0 before:mx-auto before:h-px before:w-[calc(100%-2*var(--spacing-gutter))] before:max-w-[calc(var(--container-page)-2*var(--spacing-gutter))] before:bg-border`;
 export const SPLIT_GRID = 'grid gap-16 lg:grid-cols-12 lg:gap-x-12';
 export const SCENE_FRAME =
@@ -17,7 +17,7 @@ export const HERO_DISPLAY =
 export const DISPLAY = 'text-balance font-medium text-display';
 export const HEADING = 'text-balance font-medium text-heading';
 export const SECTION_HEADING =
-	'font-heading font-normal text-section-compact lg:text-section';
+	'text-balance font-heading font-normal text-section-compact lg:text-section';
 export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';
 export const ITEM_TITLE = 'font-medium text-item text-(--text-primary)';
 export const BODY = 'text-base leading-relaxed text-(--text-secondary)';

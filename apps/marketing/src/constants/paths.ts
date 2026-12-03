@@ -20,4 +20,12 @@ export const Path = {
 	ABUSE: '/abuse',
 } as const;
 
+export const LandingSection = {
+	PRODUCT: 'product',
+	PAYMENTS: 'payments',
+	SECURITY: 'security',
+	HOSTS: 'hosts',
+	FAQ: 'faq',
+} as const;
+
 export type Path = (typeof Path)[keyof typeof Path];

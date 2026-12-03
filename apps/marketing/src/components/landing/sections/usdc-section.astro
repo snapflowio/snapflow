@@ -2,14 +2,14 @@
 import UsdcStream from '@/components/landing/usdc/usdc-stream.astro';
 import { buttonClass } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
-import { Path } from '@/constants/paths';
+import { LandingSection, Path } from '@/constants/paths';
 import { USDC_COPY } from '@/data/landing-copy';
 import { PAGE_CONTAINER, RULED_SECTION } from '@/lib/marketing-styles';
 
 const POINT_TEXT = 'text-feature-compact lg:text-feature';
 ---
 
-<section id="payments" class={RULED_SECTION}>
+<section id={LandingSection.PAYMENTS} class={RULED_SECTION}>
 	<div
 		class={`${PAGE_CONTAINER} relative flex flex-col gap-2 lg:min-h-[36rem] lg:justify-center lg:gap-14`}
 	>

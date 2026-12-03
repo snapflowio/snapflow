@@ -5,9 +5,9 @@ import UiIcon from '@/components/landing/vignette/ui-icon.astro';
 import type { UiIconName } from '@/components/landing/vignette/ui-icon-paths';
 import { buttonClass } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
-import { Path } from '@/constants/paths';
+import { LandingSection, Path } from '@/constants/paths';
 import { FEATURES_COPY } from '@/data/landing-copy';
-import { RULED_SECTION } from '@/lib/marketing-styles';
+import { PAGE_CONTAINER, SECTION } from '@/lib/marketing-styles';
 
 const NAV_ICONS = [
 	'cpu',
@@ -22,8 +22,6 @@ const PANEL_ACTIONS = [
 	null,
 ] as const;
 
-const FEATURES_CONTAINER =
-	'mx-auto w-full max-w-features px-6 sm:px-8 lg:px-16';
 const PANEL_TEXT = 'text-panel-compact lg:text-panel';
 const FEATURE_TEXT = 'text-feature-compact lg:text-feature';
 const LEFT_COLUMN = 'col-span-full xl:col-span-8 xl:col-start-1';
@@ -38,8 +36,8 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 }));
 ---
 
-<section id="product" class={RULED_SECTION}>
-	<div class={`${FEATURES_CONTAINER} flex flex-col gap-13 sm:gap-16`}>
+<section id={LandingSection.PRODUCT} class={SECTION}>
+	<div class={`${PAGE_CONTAINER} flex flex-col gap-13 sm:gap-16`}>
 		<div class="grid grid-cols-6 gap-x-5 lg:grid-cols-24">
 			<div class="col-span-6 lg:col-span-20">
 				<TwoToneHeading
@@ -54,7 +52,7 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 			<nav
 				aria-label={FEATURES_COPY.navLabel}
 				data-features-nav
-				class="sticky top-24 hidden self-start md:col-span-5 md:block lg:col-span-4 xl:col-span-3"
+				class="sticky top-24 hidden self-start md:col-span-5 md:block lg:col-span-4"
 			>
 				<ul
 					class="m-0 flex list-none flex-col items-start gap-2 p-0 xl:gap-3 xl:pt-3"
@@ -73,14 +71,14 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 				</ul>
 			</nav>
 			<div
-				class="col-span-6 flex flex-col gap-22 sm:gap-30 md:col-span-19 md:col-start-6 xl:col-span-21 xl:col-start-4 xl:gap-50"
+				class="col-span-6 flex flex-col gap-22 sm:gap-30 md:col-span-19 md:col-start-6 xl:col-span-20 xl:col-start-5 xl:gap-50"
 			>
 				{panels.map((panel) => (
 					<section
 						id={panel.id}
 						data-features-panel={panel.id}
 						aria-label={panel.label}
-						class="grid scroll-mt-24 grid-cols-1 gap-x-5 gap-y-8 sm:gap-y-10 md:grid-cols-19 xl:grid-cols-21 xl:grid-rows-[auto_auto_1fr] xl:gap-y-0"
+						class="grid scroll-mt-8 grid-cols-1 gap-x-5 gap-y-8 sm:gap-y-10 md:grid-cols-19 xl:grid-cols-20 xl:grid-rows-[auto_auto_1fr] xl:gap-y-0"
 					>
 						<div
 							class={`${LEFT_COLUMN} flex flex-col gap-6 md:col-span-17 lg:col-span-15 xl:row-start-1 xl:mt-4`}
@@ -96,7 +94,7 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 								</p>
 							</div>
 						</div>
-						<div class="col-span-full xl:col-span-12 xl:col-start-10 xl:row-span-3 xl:row-start-1">
+						<div class="col-span-full xl:col-span-12 xl:col-start-9 xl:row-span-3 xl:row-start-1">
 							<WorkloadStage scene={panel.scene} label={panel.stageLabel} />
 						</div>
 						<ul
@@ -123,6 +121,7 @@ const panels = FEATURES_COPY.panels.map((panel, index) => ({
 							>
 								<a href={panel.action} class={buttonClass('paper', 'sm')}>
 									{FEATURES_COPY.action}
+									<span class="sr-only">{` about ${panel.label}`}</span>
 								</a>
 							</div>
 						)}

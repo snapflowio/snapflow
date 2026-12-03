@@ -37,7 +37,6 @@
 @theme {
 	--container-page: 80rem;
 	--container-measure: 34rem;
-	--container-features: 96.625rem;
 	--container-hero-band: 103rem;
 	--container-hero-window: calc(
 		var(--container-page) -
@@ -45,6 +44,7 @@
 		var(--spacing-gutter)
 	);
 	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
+	--spacing-header: 4rem;
 	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
 	--spacing-closing: clamp(36rem, 82vh, 52rem);
 	--spacing-closing-bottom: clamp(10rem, 18vw, 16rem);
@@ -59,12 +59,16 @@
 		var(--spacing-hero-band-inset)
 	);
 	--spacing-hero-band-y: clamp(3rem, 5.5vw, 5rem);
+	--spacing-header-release: calc(
+		var(--spacing-hero-overlap) +
+		var(--spacing-header)
+	);
 	--spacing-hero-slab-bottom: calc(
 		var(--spacing-hero-overlap) +
 		var(--spacing-hero-bottom)
 	);
 
-	--text-hero: clamp(2.75rem, 6vw, 5.25rem);
+	--text-hero: clamp(2.5rem, 6vw, 5.25rem);
 	--text-hero--line-height: 1.02;
 	--text-hero--letter-spacing: -0.02em;
 	--text-hero-stroke: 0.018em;
@@ -127,6 +131,7 @@
 		overflow-y: scroll;
 		background: var(--bg);
 		scroll-behavior: smooth;
+		scroll-padding-top: var(--spacing-header);
 		touch-action: pan-y;
 	}
 
@@ -148,6 +153,14 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		touch-action: pan-y;
+	}
+
+	p,
+	li,
+	h3,
+	h4,
+	summary {
+		text-wrap: pretty;
 	}
 
 	code,

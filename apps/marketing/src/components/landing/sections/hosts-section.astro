@@ -2,14 +2,14 @@
 import MachineField from '@/components/landing/hosts/machine-field.astro';
 import { buttonClass } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
-import { Path } from '@/constants/paths';
+import { LandingSection, Path } from '@/constants/paths';
 import { HOSTS_COPY } from '@/data/landing-copy';
 import { PAGE_CONTAINER, RULED_SECTION } from '@/lib/marketing-styles';
 
 const POINT_TEXT = 'text-feature-compact lg:text-feature';
 ---
 
-<section id="hosts" class={RULED_SECTION}>
+<section id={LandingSection.HOSTS} class={RULED_SECTION}>
 	<div class={PAGE_CONTAINER}>
 		<div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-x-12">
 			<div
@@ -51,7 +51,7 @@ const POINT_TEXT = 'text-feature-compact lg:text-feature';
 		</div>
 		<MachineField
 			label={HOSTS_COPY.fieldLabel}
-			class="-mb-section mx-[calc((100%-100vw)/2)] mt-6 h-[20rem] sm:h-[26rem] lg:-mt-8 lg:h-[32rem]"
+			class="-mb-section mx-[calc((100%-100vw)/2)] mt-6 h-[16rem] sm:h-[26rem] lg:-mt-8 lg:h-[32rem]"
 		/>
 	</div>
 </section>
