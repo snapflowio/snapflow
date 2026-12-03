@@ -7,13 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Color, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
-import {
-	DITHER_PALETTE,
-	DITHER_STYLE,
-	type DitherPaletteUniform,
-	TONE,
-} from '@/components/landing/visuals/dither-style';
+import { ShaderMaterial } from 'three';
+import { DITHER_STYLE, TONE } from '@/components/landing/visuals/dither-style';
+import type { DitherPalette } from '@/components/landing/visuals/webgl/dither-palette';
 import { DITHER_TONE_GLSL } from '@/components/landing/visuals/webgl/glsl-chunks';
 import { GLINT_SWEEP, LIGHTING } from './usdc-coin-config';
 
@@ -92,29 +88,6 @@ const fragmentShader = `
 		gl_FragColor = vec4(color, 1.0);
 	}
 `;
-
-function readToken(styles: CSSStyleDeclaration, token: string) {
-	const value = styles.getPropertyValue(token).trim();
-	if (!value) {
-		throw new Error(`The dithered mesh needs ${token} in global.css`);
-	}
-	const color = new Color().setStyle(value);
-	const srgb = new Color();
-	color.getRGB(srgb, SRGBColorSpace);
-	return new Vector3(srgb.r, srgb.g, srgb.b);
-}
-
-export function readDitherPalette() {
-	const styles = getComputedStyle(document.documentElement);
-	return new Map<DitherPaletteUniform, Vector3>(
-		DITHER_PALETTE.map(([uniform, token]) => [
-			uniform,
-			readToken(styles, token),
-		])
-	);
-}
-
-export type DitherPalette = ReturnType<typeof readDitherPalette>;
 
 export type DitherFinish = {
 	densityOffset: number;

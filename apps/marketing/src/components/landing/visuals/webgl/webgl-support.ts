@@ -12,7 +12,7 @@ let supported: boolean | null = null;
 export function supportsWebgl() {
 	if (supported === null) {
 		const canvas = document.createElement('canvas');
-		const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+		const context = canvas.getContext('webgl2');
 		supported = context !== null;
 		context?.getExtension('WEBGL_lose_context')?.loseContext();
 	}

@@ -7,13 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DitherCanvas } from '../dither-canvas';
+import { ShaderView } from '../stage/shader-view';
+import type { StageSceneProps } from '../stage/stage-context';
 import { STILL_FRAME_SECONDS } from './quiet-dither-config';
 import { quietDitherFragmentShader } from './quiet-dither-shader';
 
-export function QuietDither() {
+export function QuietDither({ track }: StageSceneProps) {
 	return (
-		<DitherCanvas
+		<ShaderView
+			track={track}
 			fragmentShader={quietDitherFragmentShader}
 			stillFrameSeconds={STILL_FRAME_SECONDS}
 		/>

@@ -91,6 +91,12 @@ export const EDGE_FADE = {
 
 export const CLIFF_BASE_BELOW_HORIZON = SCENE.cameraHeight / SCENE.cliffDepth;
 
+export const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
+
+export const DEFAULT_HORIZON = 0.8;
+
+export const STILL_FRAME_SECONDS = 12;
+
 export function riverCenter(depth: number) {
 	const progress = Math.min(
 		Math.max(

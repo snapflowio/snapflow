@@ -19,6 +19,7 @@ import {
 } from 'three';
 import { startPowerOnReveal } from '@/components/landing/visuals/dither-reveal';
 import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
+import { readDitherPalette } from '@/components/landing/visuals/webgl/dither-palette';
 import {
 	CAMERA,
 	COIN,
@@ -32,7 +33,7 @@ import {
 	createCoinGeometry,
 	disposeCoinGeometry,
 } from './usdc-coin-geometry';
-import { createCoinMaterial, readDitherPalette } from './usdc-coin-material';
+import { createCoinMaterial } from './usdc-coin-material';
 
 export type CoinFrameloop = 'always' | 'never' | 'demand';
 

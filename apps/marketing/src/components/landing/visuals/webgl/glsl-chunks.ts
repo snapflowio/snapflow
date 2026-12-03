@@ -30,6 +30,31 @@ void main() {
 }
 `;
 
+export const STAGE_VERTEX_SHADER = /* glsl */ `
+void main() {
+	gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+export const STAGE_VIEW_GLSL = /* glsl */ `
+uniform vec2 u_resolution;
+uniform vec2 u_viewOrigin;
+uniform float u_viewRadius;
+uniform float u_time;
+uniform float u_progress;
+
+vec2 viewCoord() {
+	return gl_FragCoord.xy - u_viewOrigin;
+}
+
+vec4 viewColor(vec3 color) {
+	vec2 halfSize = u_resolution * ${glslFloat(HALF_STEP)};
+	vec2 corner = abs(viewCoord() - halfSize) - (halfSize - u_viewRadius);
+	if (length(max(corner, 0.0)) > u_viewRadius) discard;
+	return vec4(color, 1.0);
+}
+`;
+
 export const SIMPLEX_NOISE_GLSL = /* glsl */ `
 vec3 mod289v3(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec2 mod289v2(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }

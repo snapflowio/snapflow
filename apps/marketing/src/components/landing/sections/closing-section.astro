@@ -1,5 +1,6 @@
 ---
-import { RiverBackground } from '@/components/landing/visuals/river/river-background';
+import { WATERFALL_FOOT_ATTRIBUTE } from '@/components/landing/visuals/river/river-config';
+import StageView from '@/components/landing/visuals/stage/stage-view.astro';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
@@ -7,23 +8,17 @@ import { CLOSING_COPY } from '@/data/landing-copy';
 import {
 	ACTIONS_GAP,
 	HEADING_GAP,
-	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
 	TEXT_SCRIM,
 } from '@/lib/marketing-styles';
-
-const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 ---
 
 <section
 	id="early-access"
 	class="relative isolate overflow-hidden pt-56 pb-section text-center md:pt-72"
 >
-	<RiverBackground
-		client:visible={ISLAND_VISIBLE}
-		waterfallFootSelector={`[${WATERFALL_FOOT_ATTRIBUTE}]`}
-	/>
+	<StageView scene="river" />
 	<div
 		class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-bg"
 		aria-hidden="true"

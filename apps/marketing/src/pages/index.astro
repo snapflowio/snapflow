@@ -9,6 +9,7 @@ import ProblemSection from '@/components/landing/sections/problem-section.astro'
 import RequirementsSection from '@/components/landing/sections/requirements-section.astro';
 import SdkSection from '@/components/landing/sections/sdk-section.astro';
 import WorkloadsSection from '@/components/landing/sections/workloads-section.astro';
+import { LandingStage } from '@/components/landing/visuals/stage/landing-stage';
 import CtaBar from '@/components/layout/cta-bar.astro';
 import RiseObserver from '@/components/layout/rise-observer.astro';
 import SiteFooter from '@/components/layout/site-footer.astro';
@@ -22,8 +23,9 @@ const MAIN_CONTENT_ID = 'main-content';
 <BaseLayout structuredData={landingStructuredData()} pageLoader>
 	<SkipLink target={MAIN_CONTENT_ID} />
 	<div
-		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
+		class="relative isolate min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
 	>
+		<LandingStage client:idle />
 		<HeroSection />
 		<main id={MAIN_CONTENT_ID}>
 			<ProblemSection />

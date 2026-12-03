@@ -10,8 +10,9 @@ export const PAGE_CONTAINER = 'mx-auto w-full max-w-page px-gutter';
 export const SECTION = 'relative py-section';
 export const RULED_SECTION = `${SECTION} before:absolute before:inset-x-0 before:top-0 before:mx-auto before:h-px before:w-[calc(100%-2*var(--spacing-gutter))] before:max-w-[calc(var(--container-page)-2*var(--spacing-gutter))] before:bg-border`;
 export const SPLIT_GRID = 'grid gap-16 lg:grid-cols-12 lg:gap-x-12';
-export const SCENE_FRAME =
-	'relative isolate overflow-hidden rounded-2xl border border-border bg-bg';
+export const STAGE_FRAME =
+	'relative isolate overflow-hidden rounded-2xl border border-border';
+export const SCENE_FRAME = `${STAGE_FRAME} bg-bg`;
 export const DISPLAY = 'text-balance font-medium text-display';
 export const HEADING = 'text-balance font-medium text-heading';
 export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';

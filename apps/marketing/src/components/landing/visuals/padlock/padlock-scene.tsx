@@ -20,16 +20,14 @@ import {
 	ENVIRONMENT_UNIFORM,
 	TONE,
 } from '@/components/landing/visuals/dither-style';
-import {
-	createCoinMaterial,
-	readDitherPalette,
-} from '@/components/landing/visuals/usdc-coin/usdc-coin-material';
+import { createCoinMaterial } from '@/components/landing/visuals/usdc-coin/usdc-coin-material';
 import {
 	type CoinFrameloop,
 	usePowerOnReveal,
 	Warmup,
 } from '@/components/landing/visuals/usdc-coin/usdc-coin-scene';
 import { cellPixelRatio } from '@/components/landing/visuals/webgl/dither-cell';
+import { readDitherPalette } from '@/components/landing/visuals/webgl/dither-palette';
 import {
 	CAMERA,
 	FINISHES,
