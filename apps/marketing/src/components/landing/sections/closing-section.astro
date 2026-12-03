@@ -30,12 +30,11 @@ const WATERFALL_FOOT_ATTRIBUTE = 'data-snapflow-waterfall-foot';
 	></div>
 	<div class={`${PAGE_CONTAINER} relative z-1 flex flex-col items-center`}>
 		<div {...{ [WATERFALL_FOOT_ATTRIBUTE]: '' }} class="h-0 w-full"></div>
-		<div data-rise class="mt-20">
+		<div class="mt-20">
 			<div class="relative isolate">
 				<div class={TEXT_SCRIM} aria-hidden="true"></div>
 				<TwoToneHeading
 					size="display"
-					reveal
 					statement={CLOSING_COPY.statement}
 					qualifier={CLOSING_COPY.qualifier}
 				/>
