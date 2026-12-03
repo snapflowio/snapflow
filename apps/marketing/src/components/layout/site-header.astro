@@ -47,13 +47,13 @@ const openAppClass = buttonClass(
 	data-site-header
 	data-solid={slab ? undefined : ''}
 	class:list={[
-		'group/header z-10000 flex text-(--text-inverse) transition-colors duration-(--motion-page) ease-(--ease-out-quart) [--focus-ring:var(--text-inverse)] data-solid:text-(--text-primary) data-solid:[--focus-ring:var(--accent)] motion-reduce:transition-none',
+		'group/header z-10000 flex text-(--text-inverse) transition-colors duration-(--motion-header) ease-(--ease-header) [--focus-ring:var(--text-inverse)] data-solid:text-(--text-primary) data-solid:[--focus-ring:var(--accent)] motion-reduce:transition-none',
 		slab ? 'fixed inset-x-0 top-0' : 'sticky top-0',
 	]}
 >
 	<div
 		aria-hidden="true"
-		class="absolute inset-x-0 inset-y-0 mx-auto max-w-full rounded-none border border-transparent transition-[background-color,border-color,box-shadow,backdrop-filter,max-width,left,right,top,bottom,border-radius] duration-(--motion-page) ease-(--ease-out-quart) motion-reduce:transition-none group-data-solid/header:inset-x-header-pill-x max-md:group-data-solid/header:inset-x-[calc(var(--spacing-gutter)-0.875rem)] group-data-solid/header:inset-y-header-pill-inset group-data-solid/header:max-w-header-pill group-data-solid/header:rounded-header-pill group-data-solid/header:border-white/8 group-data-solid/header:bg-bg/85 group-data-solid/header:shadow-(--cta-bar-shadow) group-data-solid/header:backdrop-blur-xl"
+		class="absolute inset-x-0 inset-y-0 mx-auto max-w-full rounded-none border border-transparent transition-[background-color,border-color,box-shadow,backdrop-filter,max-width,left,right,top,bottom,border-radius] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:inset-x-header-pill-x max-md:group-data-solid/header:inset-x-[calc(var(--spacing-gutter)-0.875rem)] group-data-solid/header:inset-y-header-pill-inset group-data-solid/header:max-w-header-pill group-data-solid/header:rounded-header-pill group-data-solid/header:border-white/8 group-data-solid/header:bg-bg/85 group-data-solid/header:shadow-(--cta-bar-shadow) group-data-solid/header:backdrop-blur-xl"
 	></div>
 	<nav
 		class={`${PAGE_CONTAINER} relative flex h-header items-center justify-between`}
@@ -61,7 +61,7 @@ const openAppClass = buttonClass(
 	>
 		<a
 			href={Path.HOME}
-			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) transition-colors duration-(--motion-standard) motion-reduce:transition-none group-data-solid/header:text-brand`}
+			class={`${TAP_TARGET} -m-1.5 flex items-center justify-center rounded-md text-(--text-inverse) transition-[color,translate] duration-(--motion-header) ease-(--ease-header) motion-reduce:transition-none group-data-solid/header:text-brand md:group-data-solid/header:translate-x-2`}
 			aria-label="Snapflow home"
 		>
 			<SnapflowMark className="size-8" />

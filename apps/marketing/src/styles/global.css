@@ -28,6 +28,8 @@
 	--terminal-screen: #050505;
 	--vignette-shadow: 0 24px 80px rgb(0 0 0 / 45%);
 	--cta-bar-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+	--motion-header: 560ms;
+	--ease-header: cubic-bezier(0.45, 0, 0.2, 1);
 }
 
 @theme inline {
