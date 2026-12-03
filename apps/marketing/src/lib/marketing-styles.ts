@@ -12,7 +12,8 @@ export const RULED_SECTION = `${SECTION} before:absolute before:inset-x-0 before
 export const SPLIT_GRID = 'grid gap-16 lg:grid-cols-12 lg:gap-x-12';
 export const SCENE_FRAME =
 	'relative isolate overflow-hidden rounded-2xl border border-border bg-bg';
-export const HERO_DISPLAY = 'text-balance font-heading font-normal text-hero';
+export const HERO_DISPLAY =
+	'text-balance font-heading font-normal text-hero [-webkit-text-stroke:var(--text-hero-stroke)_currentColor]';
 export const DISPLAY = 'text-balance font-medium text-display';
 export const HEADING = 'text-balance font-medium text-heading';
 export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';
