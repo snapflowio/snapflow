@@ -12,6 +12,7 @@ import { RIVER_STAGE_ATTRIBUTE } from '@/components/landing/visuals/river/river-
 import CtaBar from '@/components/layout/cta-bar.astro';
 import RiseObserver from '@/components/layout/rise-observer.astro';
 import SiteFooter from '@/components/layout/site-footer.astro';
+import SiteHeader from '@/components/layout/site-header.astro';
 import SkipLink from '@/components/layout/skip-link.astro';
 import BaseLayout from '@/layouts/base-layout.astro';
 import { ISLAND_VISIBLE } from '@/lib/marketing-styles';
@@ -22,11 +23,12 @@ const MAIN_CONTENT_ID = 'main-content';
 
 <BaseLayout structuredData={landingStructuredData()} pageLoader>
 	<SkipLink target={MAIN_CONTENT_ID} />
+	<SiteHeader />
 	<div
 		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
 	>
-		<HeroSection />
 		<main id={MAIN_CONTENT_ID}>
+			<HeroSection />
 			<FeaturesSection />
 			<CapacitySection />
 			<UsdcSection />

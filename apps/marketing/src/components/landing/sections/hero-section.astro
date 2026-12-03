@@ -1,7 +1,6 @@
 ---
 import AppWindow from '@/components/landing/vignette/app-window.astro';
 import { DitherField } from '@/components/landing/visuals/dither-field/dither-field';
-import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
@@ -18,7 +17,11 @@ const HERO_ACTION = 'max-sm:flex-1';
 
 <section id="top" data-cta-bar-hide class="relative isolate">
 	<div class="relative bg-brand [--focus-ring:var(--text-inverse)]">
-		<SiteHeader />
+		<div
+			data-header-sentinel
+			aria-hidden="true"
+			class="pointer-events-none absolute inset-x-0 top-0 bottom-header-release"
+		></div>
 		<div class={`${PAGE_CONTAINER} pt-hero-top pb-hero-slab-bottom`}>
 			<TwoToneHeading
 				as="h1"
