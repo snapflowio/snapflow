@@ -1,0 +1,70 @@
+---
+import { SnapflowMark } from '@/components/ui/brand-marks';
+import UiIcon from './ui-icon.astro';
+import { UI_SEGMENT, UI_SEGMENT_ACTIVE, UI_SEGMENTED } from './ui-styles';
+import {
+	ACTIVE_SIDEBAR_ITEM,
+	DASHBOARD_MODES,
+	ORGANIZATION_NAME,
+	SIDEBAR_GROUPS,
+} from './vignette-data';
+
+const FIND_LABEL = 'Find…';
+const FIND_SHORTCUT = '/';
+const [activeMode] = DASHBOARD_MODES;
+const ITEM =
+	'flex h-8 items-center gap-2 rounded-lg border border-transparent px-2 font-medium text-sm transition-colors duration-(--motion-quick)';
+const ITEM_ACTIVE = 'border-border-subtle bg-surface-1 text-(--text-primary)';
+const ITEM_IDLE = 'text-(--text-subtle) hover-hover:text-(--text-secondary)';
+const GROUP_LABEL = 'px-2 font-medium text-(--text-subtle) text-xs';
+---
+
+<div
+	class="flex w-56 shrink-0 flex-col gap-4 border-border border-r bg-bg p-3 max-lg:hidden"
+>
+	<div class="flex h-8 items-center justify-between gap-2 px-1">
+		<SnapflowMark className="size-6 text-brand" />
+		<span
+			class="flex h-7 items-center gap-1.5 rounded-lg border border-border px-2 text-(--text-subtle) text-xs"
+		>
+			<UiIcon name="search" class="size-3" />
+			{FIND_LABEL}
+			<span class="font-mono text-[10px]">{FIND_SHORTCUT}</span>
+		</span>
+	</div>
+	<div class="flex h-8 items-center gap-2 px-1 text-(--text-primary) text-sm">
+		<span
+			class="flex size-6 items-center justify-center rounded-full bg-surface-3 text-(--text-secondary) text-[10px] ring-1 ring-white/10 ring-inset"
+			aria-hidden="true"
+			>{ORGANIZATION_NAME.charAt(0)}</span
+		>
+		<span class="font-medium">{ORGANIZATION_NAME}</span>
+	</div>
+	<div class={UI_SEGMENTED}>
+		{DASHBOARD_MODES.map((mode) => (
+			<span class:list={[UI_SEGMENT, mode === activeMode && UI_SEGMENT_ACTIVE]}>
+				{mode}
+			</span>
+		))}
+	</div>
+	<div class="flex flex-col gap-5">
+		{SIDEBAR_GROUPS.map((group) => (
+			<div class="flex flex-col gap-1">
+				{group.label && (
+					<span class={`${GROUP_LABEL} mb-1`}>{group.label}</span>
+				)}
+				{group.items.map(({ label, icon }) => (
+					<span
+						class:list={[
+							ITEM,
+							label === ACTIVE_SIDEBAR_ITEM ? ITEM_ACTIVE : ITEM_IDLE,
+						]}
+					>
+						<UiIcon name={icon} />
+						<span class="ml-1 truncate">{label}</span>
+					</span>
+				))}
+			</div>
+		))}
+	</div>
+</div>

@@ -9,18 +9,23 @@ import ProblemSection from '@/components/landing/sections/problem-section.astro'
 import RequirementsSection from '@/components/landing/sections/requirements-section.astro';
 import SdkSection from '@/components/landing/sections/sdk-section.astro';
 import WorkloadsSection from '@/components/landing/sections/workloads-section.astro';
+import CtaBar from '@/components/layout/cta-bar.astro';
 import RiseObserver from '@/components/layout/rise-observer.astro';
 import SiteFooter from '@/components/layout/site-footer.astro';
+import SkipLink from '@/components/layout/skip-link.astro';
 import BaseLayout from '@/layouts/base-layout.astro';
 import { landingStructuredData } from '@/lib/structured-data';
+
+const MAIN_CONTENT_ID = 'main-content';
 ---
 
 <BaseLayout structuredData={landingStructuredData()} pageLoader>
+	<SkipLink target={MAIN_CONTENT_ID} />
 	<div
 		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
 	>
 		<HeroSection />
-		<main>
+		<main id={MAIN_CONTENT_ID}>
 			<ProblemSection />
 			<MarketplaceSection />
 			<RequirementsSection />
@@ -29,9 +34,14 @@ import { landingStructuredData } from '@/lib/structured-data';
 			<OwnersSection />
 			<HostsSection />
 			<FaqSection />
-			<ClosingSection />
+			<div data-cta-bar-hide>
+				<ClosingSection />
+			</div>
 		</main>
-		<SiteFooter />
+		<div data-cta-bar-hide>
+			<SiteFooter />
+		</div>
 	</div>
+	<CtaBar />
 	<RiseObserver />
 </BaseLayout>

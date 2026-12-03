@@ -1,0 +1,101 @@
+---
+import UiBadge from './ui-badge.astro';
+import UiRate from './ui-rate.astro';
+import {
+	UI_FIELD,
+	UI_LABEL,
+	UI_PANEL,
+	UI_PANEL_HEADER,
+	UI_PANEL_TITLE,
+	UI_ROW,
+	UI_ROW_SELECTED,
+	UI_SEGMENT,
+	UI_SEGMENT_ACTIVE,
+	UI_SEGMENTED,
+} from './ui-styles';
+import {
+	customerPrice,
+	FITTING_MACHINES,
+	HOST_MACHINE,
+	PLACEMENT_KINDS,
+	PLACEMENT_LIMITS,
+	TIER_TONE,
+} from './vignette-data';
+
+const [FLEXIBLE, PINNED] = PLACEMENT_KINDS;
+
+interface Props {
+	kind: (typeof PLACEMENT_KINDS)[number];
+	class?: string;
+}
+
+const { kind, class: className } = Astro.props;
+const TITLE = 'Placement';
+const PLACED_LABEL = 'Placed on';
+const RADIO =
+	'flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong';
+const RADIO_DOT = 'size-2 rounded-full bg-accent-fill';
+---
+
+<div aria-hidden="true" class:list={[UI_PANEL, 'flex flex-col', className]}>
+	<div class={UI_PANEL_HEADER}>
+		<span class={UI_PANEL_TITLE}>{TITLE}</span>
+	</div>
+	<div class="p-4">
+		<div class={UI_SEGMENTED}>
+			{PLACEMENT_KINDS.map((option) => (
+				<span class:list={[UI_SEGMENT, option === kind && UI_SEGMENT_ACTIVE]}>
+					{option}
+				</span>
+			))}
+		</div>
+	</div>
+	{kind === PINNED && (
+		<div class="flex flex-1 flex-col border-border border-t">
+			{FITTING_MACHINES.map((machine) => (
+				<div
+					class:list={[
+						UI_ROW,
+						'h-14 grid-cols-[auto_minmax(0,1fr)_auto] gap-3 px-4',
+						machine === HOST_MACHINE && UI_ROW_SELECTED,
+					]}
+				>
+					<span class={RADIO}>
+						{machine === HOST_MACHINE && <span class={RADIO_DOT}></span>}
+					</span>
+					<span class="flex min-w-0 flex-col">
+						<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
+							<span class="truncate">{machine.name}</span>
+							<UiBadge tone={TIER_TONE[machine.tier]} class="rounded-full">
+								{machine.tier}
+							</UiBadge>
+						</span>
+						<span class={`${UI_LABEL} truncate`}>{machine.location}</span>
+					</span>
+					<UiRate amount={customerPrice(machine.hostPrice)} />
+				</div>
+			))}
+		</div>
+	)}
+	{kind === FLEXIBLE && (
+		<dl class="m-0 grid flex-1 grid-cols-2 content-start gap-3 px-4 pb-4">
+			{PLACEMENT_LIMITS.map(([label, value]) => (
+				<div class="flex min-w-0 flex-col gap-1.5">
+					<dt class={UI_LABEL}>{label}</dt>
+					<dd class={`${UI_FIELD} m-0`}>
+						<span class="truncate">{value}</span>
+					</dd>
+				</div>
+			))}
+		</dl>
+	)}
+	<div
+		class="flex h-14 items-center justify-between gap-3 border-border border-t bg-bg px-4"
+	>
+		<span class="flex min-w-0 flex-col">
+			<span class={UI_LABEL}>{PLACED_LABEL}</span>
+			<span class="truncate text-(--text-primary)">{HOST_MACHINE.name}</span>
+		</span>
+		<UiRate amount={customerPrice(HOST_MACHINE.hostPrice)} />
+	</div>
+</div>

@@ -1,5 +1,5 @@
 ---
-import { ApproachStepper } from '@/components/landing/approach/approach-stepper';
+import { OwnerSteps } from '@/components/landing/owners/owner-steps';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { OWNERS_COPY } from '@/data/landing-copy';
 import {
@@ -8,17 +8,21 @@ import {
 	LEAD,
 	PAGE_CONTAINER,
 	RULED_SECTION,
+	VISUAL_GAP,
 } from '@/lib/marketing-styles';
 ---
 
 <section id="our-approach" class={RULED_SECTION}>
-	<div class={PAGE_CONTAINER}>
-		<ApproachStepper client:visible={ISLAND_VISIBLE}>
+	<div class={`${PAGE_CONTAINER} flex flex-col items-center text-center`}>
+		<div data-rise class="flex flex-col items-center">
 			<TwoToneHeading
 				statement={OWNERS_COPY.statement}
 				qualifier={OWNERS_COPY.qualifier}
 			/>
-			<p class={`${HEADING_GAP} ${LEAD}`}>{OWNERS_COPY.lead}</p>
-		</ApproachStepper>
+			<p class={`${HEADING_GAP} ${LEAD} mb-0`}>{OWNERS_COPY.lead}</p>
+		</div>
+		<div data-rise class={`${VISUAL_GAP} w-full`}>
+			<OwnerSteps client:visible={ISLAND_VISIBLE} />
+		</div>
 	</div>
 </section>

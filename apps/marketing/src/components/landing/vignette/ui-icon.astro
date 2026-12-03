@@ -1,0 +1,25 @@
+---
+import { UI_ICONS, type UiIconName } from './ui-icon-paths';
+
+interface Props {
+	name: UiIconName;
+	class?: string;
+}
+
+const { name, class: className } = Astro.props;
+const icon = UI_ICONS[name];
+const filled = 'filled' in icon && icon.filled;
+---
+
+<svg
+	class:list={['size-[15px] shrink-0', className]}
+	viewBox={icon.viewBox}
+	fill={filled ? 'currentColor' : 'none'}
+	stroke={filled ? 'none' : 'currentColor'}
+	stroke-width={icon.strokeWidth}
+	stroke-linecap="round"
+	stroke-linejoin="round"
+	aria-hidden="true"
+>
+	{icon.shapes.map(([Tag, attributes]) => <Tag {...attributes} />)}
+</svg>

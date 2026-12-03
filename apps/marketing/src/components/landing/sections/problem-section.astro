@@ -1,4 +1,5 @@
 ---
+import RecoveryPanel from '@/components/landing/vignette/recovery-panel.astro';
 import { CloudLock } from '@/components/landing/visuals/cloud-lock';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { PROBLEM_COPY } from '@/data/landing-copy';
@@ -8,8 +9,10 @@ import {
 	ITEM_TITLE,
 	LIST_GAP,
 	PAGE_CONTAINER,
+	SCENE_FRAME,
 	SECTION,
 	SPLIT_GRID,
+	VISUAL_GAP,
 } from '@/lib/marketing-styles';
 ---
 
@@ -22,20 +25,25 @@ import {
 					qualifier={PROBLEM_COPY.qualifier}
 				/>
 			</div>
-			<ul class={`mt-16 grid list-none p-0 sm:grid-cols-2 ${LIST_GAP}`}>
+			<ul
+				class={`${VISUAL_GAP} m-0 grid list-none p-0 sm:grid-cols-2 ${LIST_GAP}`}
+			>
 				{PROBLEM_COPY.items.map(([title, copy]) => (
 					<li data-rise>
-						<h3 class={ITEM_TITLE}>{title}</h3>
-						<p class={`${BODY} mt-2`}>{copy}</p>
+						<h3 class={`${ITEM_TITLE} m-0`}>{title}</h3>
+						<p class={`${BODY} m-0 mt-2`}>{copy}</p>
 					</li>
 				))}
 			</ul>
 		</div>
 		<div
 			data-rise
-			class="mx-auto aspect-square w-full max-w-md lg:col-span-5 lg:max-w-none"
+			class={`${SCENE_FRAME} flex aspect-4/5 w-full flex-col justify-end p-3 sm:p-6 lg:col-span-5`}
 		>
-			<CloudLock client:visible={ISLAND_VISIBLE} />
+			<div class="absolute inset-x-0 top-0 bottom-[38%]">
+				<CloudLock client:visible={ISLAND_VISIBLE} />
+			</div>
+			<RecoveryPanel class="relative w-full sm:ml-auto sm:max-w-xs" />
 		</div>
 	</div>
 </section>

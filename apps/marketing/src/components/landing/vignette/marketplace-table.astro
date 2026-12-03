@@ -1,0 +1,106 @@
+---
+import UiBadge from './ui-badge.astro';
+import UiIcon from './ui-icon.astro';
+import UiRate from './ui-rate.astro';
+import {
+	UI_PANEL_HEADER,
+	UI_PANEL_TITLE,
+	UI_PILL_BUTTON,
+	UI_PILL_BUTTON_QUIET,
+	UI_ROW,
+	UI_ROW_SELECTED,
+} from './ui-styles';
+import {
+	customerPrice,
+	formatGpu,
+	gib,
+	HOST_MACHINE,
+	MACHINES,
+	MARKETPLACE_COLUMNS,
+	percentFromBasisPoints,
+	TIER_TONE,
+} from './vignette-data';
+
+const TITLE = 'Marketplace';
+const SORT_LABEL = 'Nearest first';
+const ACTION_LABEL = 'Create sandbox';
+const footerLabel = `Showing ${MACHINES.length} of ${MACHINES.length}`;
+const PAGE_SIZE_LABEL = '25 per page';
+const COLUMNS =
+	'grid-cols-[minmax(0,1fr)_auto] @md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_5.5rem] @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_5rem_5.5rem] @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.2fr)_3rem_4.5rem_5rem_5.5rem_1rem] @4xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_3rem_4.5rem_minmax(0,1.2fr)_5rem_5.5rem_1rem]';
+const FROM_MD = '@max-md:hidden';
+const FROM_2XL = '@max-2xl:hidden';
+const FROM_3XL = '@max-3xl:hidden';
+const FROM_4XL = '@max-4xl:hidden';
+const END = 'justify-self-end text-right';
+const [machine, gpu, vcpu, ram, location, reliability, price] =
+	MARKETPLACE_COLUMNS;
+const headers = [
+	{ label: machine, class: '' },
+	{ label: gpu, class: FROM_MD },
+	{ label: vcpu, class: `${FROM_2XL} ${END}` },
+	{ label: ram, class: `${FROM_3XL} ${END}` },
+	{ label: location, class: FROM_4XL },
+	{ label: reliability, class: `${FROM_2XL} ${END}` },
+	{ label: price, class: END },
+];
+---
+
+<div class="@container flex min-w-0 flex-1 flex-col">
+	<div class={UI_PANEL_HEADER}>
+		<div class="flex items-center gap-2">
+			<span class={UI_PANEL_TITLE}>{TITLE}</span>
+			<UiBadge>{MACHINES.length}</UiBadge>
+		</div>
+		<div class="flex items-center gap-2">
+			<span class:list={[UI_PILL_BUTTON_QUIET, FROM_MD]}>{SORT_LABEL}</span>
+			<span class={UI_PILL_BUTTON}>{ACTION_LABEL}</span>
+		</div>
+	</div>
+	<div
+		class:list={[
+			COLUMNS,
+			'grid h-10 items-center gap-4 border-border border-b px-4 text-(--text-muted) text-xs',
+		]}
+	>
+		{headers.map((header) => <span class={header.class}>{header.label}</span>)}
+		<span class={FROM_3XL}></span>
+	</div>
+	{MACHINES.map((row) => (
+		<div
+			class:list={[
+				UI_ROW,
+				COLUMNS,
+				'group h-12 gap-4 px-4',
+				row === HOST_MACHINE && UI_ROW_SELECTED,
+			]}
+		>
+			<span class="flex min-w-0 items-center gap-2 text-(--text-primary)">
+				<span class="truncate">{row.name}</span>
+				<UiBadge tone={TIER_TONE[row.tier]} class={`rounded-full ${FROM_4XL}`}>
+					{row.tier}
+				</UiBadge>
+			</span>
+			<span class={`${FROM_MD} truncate`}>{formatGpu(row.gpu)}</span>
+			<span class={`${FROM_2XL} ${END} tabular-nums`}>{row.vcpu}</span>
+			<span class={`${FROM_3XL} ${END} tabular-nums`}>
+				{gib(row.memoryGiB)}
+			</span>
+			<span class={`${FROM_4XL} truncate`}>{row.location}</span>
+			<span class={`${FROM_2XL} ${END} tabular-nums`}>
+				{percentFromBasisPoints(row.reliabilityBasisPoints)}
+			</span>
+			<UiRate amount={customerPrice(row.hostPrice)} class={END} />
+			<UiIcon
+				name="chevronRight"
+				class={`${FROM_3XL} size-4 text-(--text-subtle) transition-colors duration-(--motion-quick) group-hover:text-(--text-primary)`}
+			/>
+		</div>
+	))}
+	<div
+		class="mt-auto flex h-12 items-center justify-between gap-3 border-border border-t px-4 text-(--text-muted) text-xs"
+	>
+		<span>{footerLabel}</span>
+		<span class={FROM_MD}>{PAGE_SIZE_LABEL}</span>
+	</div>
+</div>

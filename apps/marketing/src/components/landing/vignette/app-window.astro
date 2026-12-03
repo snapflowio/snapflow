@@ -1,0 +1,16 @@
+---
+import AppSidebar from './app-sidebar.astro';
+import MarketplaceTable from './marketplace-table.astro';
+import { UI_PANEL } from './ui-styles';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div aria-hidden="true" class:list={[UI_PANEL, 'flex', className]}>
+	<AppSidebar />
+	<MarketplaceTable />
+</div>

@@ -1,54 +1,71 @@
 ---
+import AppWindow from '@/components/landing/vignette/app-window.astro';
+import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
+import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
 import SiteHeader from '@/components/layout/site-header.astro';
 import { Button } from '@/components/ui/button';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
 import { HERO_COPY } from '@/data/landing-copy';
 import {
-	ACTIONS_GAP,
 	HEADING_GAP,
+	ISLAND_VISIBLE,
 	PAGE_CONTAINER,
+	SCENE_FRAME,
 } from '@/lib/marketing-styles';
 
-const HERO_ACTION = 'max-md:flex-1';
+const HERO_ACTION = 'max-sm:flex-1';
 ---
 
-<section
-	id="top"
-	class="relative isolate bg-brand [--focus-ring:var(--text-inverse)]"
->
-	<SiteHeader />
-	<div class={`${PAGE_CONTAINER} pt-hero-top pb-hero-bottom`}>
-		<TwoToneHeading
-			as="h1"
-			size="display"
-			tone="ink"
-			reveal
-			statement={HERO_COPY.statement}
-			qualifier={HERO_COPY.qualifier}
-		/>
-		<div data-rise>
-			<p class={`${HEADING_GAP} max-w-measure text-lead text-(--text-inverse)`}>
-				{HERO_COPY.lead}
-			</p>
-			<div class={`${ACTIONS_GAP} flex gap-3`}>
-				<Button
-					href={Path.DASHBOARD_SIGNUP}
-					variant="inverse"
-					size="lg"
-					className={HERO_ACTION}
-				>
-					{HERO_COPY.primaryAction}
-				</Button>
-				<Button
-					href={Path.DOCS}
-					variant="inverse-outline"
-					size="lg"
-					className={HERO_ACTION}
-				>
-					{HERO_COPY.secondaryAction}
-				</Button>
+<section id="top" data-cta-bar-hide class="relative isolate">
+	<div class="relative bg-brand [--focus-ring:var(--text-inverse)]">
+		<SiteHeader />
+		<div class={`${PAGE_CONTAINER} pt-hero-top pb-hero-slab-bottom`}>
+			<TwoToneHeading
+				as="h1"
+				size="display"
+				tone="ink"
+				reveal
+				class="whitespace-nowrap"
+				statement={HERO_COPY.statement}
+				qualifier={HERO_COPY.qualifier}
+			/>
+			<div
+				data-rise
+				class={`${HEADING_GAP} flex flex-col gap-y-10 lg:flex-row lg:items-end lg:justify-between lg:gap-x-12`}
+			>
+				<p class="m-0 max-w-measure text-lead text-(--text-inverse)">
+					{HERO_COPY.lead}
+				</p>
+				<div class="flex gap-3 lg:shrink-0">
+					<Button
+						href={Path.DASHBOARD_SIGNUP}
+						variant="inverse"
+						size="lg"
+						className={HERO_ACTION}
+					>
+						{HERO_COPY.primaryAction}
+					</Button>
+					<Button
+						href={Path.DOCS}
+						variant="inverse-outline"
+						size="lg"
+						className={HERO_ACTION}
+					>
+						{HERO_COPY.secondaryAction}
+					</Button>
+				</div>
 			</div>
+		</div>
+	</div>
+	<div class={`${PAGE_CONTAINER} relative -mt-hero-overlap`}>
+		<div
+			data-rise
+			class={`${SCENE_FRAME} px-3 pt-24 pb-3 sm:px-8 sm:pb-16 lg:pt-20 lg:pr-10 lg:pb-20 lg:pl-[14%]`}
+		>
+			<MachineField client:visible={ISLAND_VISIBLE} />
+			<DitherReveal client:visible={ISLAND_VISIBLE} />
+			<AppWindow class="relative" />
 		</div>
 	</div>
 </section>

@@ -33,4 +33,4 @@ export const DITHER_RAMP_TOKENS = [
 	'--dither-5',
 ] as const;
 
-export const DITHER_LIGHT_TOKEN = '--accent-soft';
+export const DITHER_LIGHT_TOKEN = '--dither-light';

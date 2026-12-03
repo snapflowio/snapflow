@@ -7,12 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	DISPLAY,
-	META,
-	MUTED_LINK,
-	PAGE_CONTAINER,
-} from '@/lib/marketing-styles';
+import { DISPLAY, META, PAGE_CONTAINER } from '@/lib/marketing-styles';
 
 export const LEGAL_CONTENT_ID = 'legal-content';
 
@@ -40,27 +35,6 @@ export function LegalContentLayout({
 					{children}
 				</div>
 			</main>
-			<footer className="border-border border-t bg-bg py-8">
-				<div
-					className={`${META} ${PAGE_CONTAINER} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-(--text-muted)`}
-				>
-					<span>© 2026 Snapflow. All rights reserved.</span>
-					<span className="flex gap-6">
-						<a
-							href="/privacy"
-							className={`${MUTED_LINK} inline-flex min-h-11 items-center`}
-						>
-							Privacy
-						</a>
-						<a
-							href="/terms"
-							className={`${MUTED_LINK} inline-flex min-h-11 items-center`}
-						>
-							Terms
-						</a>
-					</span>
-				</div>
-			</footer>
 		</div>
 	);
 }

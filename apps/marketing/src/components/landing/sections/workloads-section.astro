@@ -1,16 +1,45 @@
 ---
+import UiBadge from '@/components/landing/vignette/ui-badge.astro';
+import {
+	BENTO_CARD,
+	BENTO_GRID,
+	BENTO_LIST,
+	BENTO_LIST_ROW,
+	BENTO_TEXT,
+	BENTO_TITLE,
+	BENTO_VIGNETTE,
+	UI_FIELD,
+	UI_LABEL,
+	UI_MONO,
+} from '@/components/landing/vignette/ui-styles';
+import {
+	AUTOMATIC_LOCATION_LABEL,
+	FITTING_MACHINES,
+	RESOURCE_CHIPS,
+	SANDBOX,
+	SANDBOX_PORTS,
+	SANDBOX_PROTOCOL,
+	SANDBOX_VERSIONS,
+	STATE_TONE,
+	WORKLOADS,
+} from '@/components/landing/vignette/vignette-data';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
-import { CAPABILITIES_COPY } from '@/data/landing-copy';
+import { CAPABILITIES_COPY, TERMINAL_COPY } from '@/data/landing-copy';
 import {
 	BODY,
-	INDEX_NUMBER,
-	ITEM_TITLE,
-	indexNumber,
-	LIST_GAP,
 	PAGE_CONTAINER,
 	RULED_SECTION,
 	VISUAL_GAP,
 } from '@/lib/marketing-styles';
+
+const [once, needs, inside, online, data, update] = CAPABILITIES_COPY.items;
+const [currentVersion] = SANDBOX_VERSIONS;
+const PROMPT = '>';
+const fitLabel = `${FITTING_MACHINES.length} fit`;
+const storage = [
+	['Volume', SANDBOX.volume],
+	['Snapshots', SANDBOX.snapshots],
+] as const;
 ---
 
 <section id="capabilities" class={RULED_SECTION}>
@@ -21,16 +50,112 @@ import {
 				qualifier={CAPABILITIES_COPY.qualifier}
 			/>
 		</div>
-		<ol
-			class={`${VISUAL_GAP} m-0 grid list-none p-0 sm:grid-cols-2 lg:grid-cols-3 ${LIST_GAP}`}
-		>
-			{CAPABILITIES_COPY.items.map(([title, copy], index) => (
-				<li data-rise>
-					<span class={INDEX_NUMBER}>{indexNumber(index)}</span>
-					<h3 class={`${ITEM_TITLE} mt-4`}>{title}</h3>
-					<p class={`${BODY} mt-2`}>{copy}</p>
-				</li>
-			))}
-		</ol>
+		<div class={`${VISUAL_GAP} ${BENTO_GRID}`}>
+			<article data-rise class={`${BENTO_CARD} md:col-span-5 lg:col-span-4`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{once[0]}</h3>
+					<p class={`${BODY} m-0`}>{once[1]}</p>
+				</div>
+				<div aria-hidden="true" class={`${BENTO_VIGNETTE} ${BENTO_LIST}`}>
+					{WORKLOADS.map((workload) => (
+						<div class={BENTO_LIST_ROW}>
+							<span class="flex min-w-0 flex-col">
+								<span class="truncate text-(--text-primary)">
+									{workload.name}
+								</span>
+								<span class={`${UI_LABEL} truncate`}>{workload.detail}</span>
+							</span>
+							<UiBadge tone={STATE_TONE[workload.state]} dot>
+								{workload.state}
+							</UiBadge>
+						</div>
+					))}
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-7 lg:col-span-8`}>
+				<div class={`${BENTO_TEXT} lg:grid lg:grid-cols-2 lg:gap-8`}>
+					<h3 class={BENTO_TITLE}>{needs[0]}</h3>
+					<p class={`${BODY} m-0`}>{needs[1]}</p>
+				</div>
+				<div aria-hidden="true" class={`${BENTO_VIGNETTE} flex flex-col gap-3`}>
+					<div class="flex flex-wrap gap-2">
+						{RESOURCE_CHIPS.map((chip) => (
+							<UiBadge tone="outline">{chip}</UiBadge>
+						))}
+					</div>
+					<div class={UI_FIELD}>
+						<span class="truncate">{AUTOMATIC_LOCATION_LABEL}</span>
+						<UiBadge tone="accent">
+							{fitLabel}
+						</UiBadge>
+					</div>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-6 lg:col-span-5`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{inside[0]}</h3>
+					<p class={`${BODY} m-0`}>{inside[1]}</p>
+				</div>
+				<ul
+					aria-hidden="true"
+					class={`${BENTO_VIGNETTE} ${UI_MONO} m-0 flex list-none flex-col gap-2 overflow-hidden rounded-lg bg-terminal-screen p-4 text-(--text-secondary)`}
+				>
+					<li class="truncate text-(--text-muted)">{TERMINAL_COPY.install}</li>
+					{TERMINAL_COPY.phrases.map((phrase, index) => (
+						<li class:list={['truncate', index === 0 && 'text-accent']}>
+							<span class="text-(--text-subtle)">{PROMPT} </span>
+							{phrase}
+						</li>
+					))}
+				</ul>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-6 lg:col-span-7`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{online[0]}</h3>
+					<p class={`${BODY} m-0 max-w-measure`}>{online[1]}</p>
+				</div>
+				<div aria-hidden="true" class={`${BENTO_VIGNETTE} flex flex-col gap-3`}>
+					<div class="flex flex-wrap gap-2">
+						{SANDBOX_PORTS.map((port) => (
+							<UiBadge tone="outline">{port}</UiBadge>
+						))}
+					</div>
+					<div class={UI_FIELD}>
+						<span class="truncate">{SANDBOX.address}</span>
+						<UiBadge tone="accent">{SANDBOX_PROTOCOL}</UiBadge>
+					</div>
+				</div>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-6 lg:col-span-7`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{data[0]}</h3>
+					<p class={`${BODY} m-0 max-w-measure`}>{data[1]}</p>
+				</div>
+				<dl aria-hidden="true" class={`${BENTO_VIGNETTE} ${BENTO_LIST} m-0`}>
+					{storage.map(([label, value]) => (
+						<div class={BENTO_LIST_ROW}>
+							<dt class={UI_LABEL}>{label}</dt>
+							<dd class="m-0 truncate text-(--text-primary)">{value}</dd>
+						</div>
+					))}
+				</dl>
+			</article>
+			<article data-rise class={`${BENTO_CARD} md:col-span-6 lg:col-span-5`}>
+				<div class={BENTO_TEXT}>
+					<h3 class={BENTO_TITLE}>{update[0]}</h3>
+					<p class={`${BODY} m-0`}>{update[1]}</p>
+				</div>
+				<div
+					aria-hidden="true"
+					class={`${BENTO_VIGNETTE} flex flex-wrap gap-2`}
+				>
+					{SANDBOX_VERSIONS.map((version) => (
+						<UiBadge tone={version === currentVersion ? 'accent' : 'outline'}>
+							{version}
+						</UiBadge>
+					))}
+				</div>
+			</article>
+		</div>
 	</div>
 </section>

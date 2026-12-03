@@ -1,38 +1,38 @@
 ---
-import { DitherReveal } from '@/components/landing/visuals/dither-reveal';
-import { MachineField } from '@/components/landing/visuals/machine-field/machine-field';
+import PlacementPanel from '@/components/landing/vignette/placement-panel.astro';
+import { PLACEMENT_KINDS } from '@/components/landing/vignette/vignette-data';
 import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { MARKETPLACE_COPY } from '@/data/landing-copy';
 import {
-	ISLAND_VISIBLE,
 	LEAD,
 	PAGE_CONTAINER,
 	RULED_SECTION,
-	SCENE_FRAME,
 	SPLIT_GRID,
 	VISUAL_GAP,
 } from '@/lib/marketing-styles';
+
+const placementOrder = [...PLACEMENT_KINDS].reverse();
 ---
 
 <section id="intro-platform" class={RULED_SECTION}>
 	<div class={PAGE_CONTAINER}>
-		<div class={`${SPLIT_GRID} items-start gap-y-8`}>
+		<div class={`${SPLIT_GRID} items-end gap-y-8`}>
 			<div data-rise class="lg:col-span-6">
 				<TwoToneHeading
 					statement={MARKETPLACE_COPY.statement}
 					qualifier={MARKETPLACE_COPY.qualifier}
 				/>
 			</div>
-			<p data-rise class={`${LEAD} lg:col-span-5 lg:col-start-8`}>
+			<p data-rise class={`${LEAD} m-0 lg:col-span-5 lg:col-start-8`}>
 				{MARKETPLACE_COPY.lead}
 			</p>
 		</div>
-		<div
-			data-rise
-			class={`${VISUAL_GAP} ${SCENE_FRAME} aspect-16/9 max-md:aspect-square`}
-		>
-			<MachineField client:visible={ISLAND_VISIBLE} />
-			<DitherReveal client:visible={ISLAND_VISIBLE} />
+		<div class={`${VISUAL_GAP} grid gap-3 md:grid-cols-2`}>
+			{placementOrder.map((kind) => (
+				<div data-rise class="flex">
+					<PlacementPanel kind={kind} class="w-full" />
+				</div>
+			))}
 		</div>
 	</div>
 </section>

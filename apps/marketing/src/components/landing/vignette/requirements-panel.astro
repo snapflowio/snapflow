@@ -1,0 +1,75 @@
+---
+import UiBadge from './ui-badge.astro';
+import UiRate from './ui-rate.astro';
+import {
+	UI_FIELD,
+	UI_LABEL,
+	UI_PANEL,
+	UI_PANEL_HEADER,
+	UI_PANEL_TITLE,
+	UI_PILL_BUTTON,
+	UI_ROW,
+	UI_ROW_SELECTED,
+} from './ui-styles';
+import {
+	customerPrice,
+	FITTING_MACHINES,
+	HOST_MACHINE,
+	REQUIREMENTS,
+} from './vignette-data';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+const TITLE = 'Requirements';
+const FIT_TITLE = 'Machines that fit';
+const PRICE_LABEL = 'All-in hourly price';
+const ACTION_LABEL = 'Create sandbox';
+---
+
+<div aria-hidden="true" class:list={[UI_PANEL, className]}>
+	<div class={UI_PANEL_HEADER}>
+		<span class={UI_PANEL_TITLE}>{TITLE}</span>
+	</div>
+	<dl class="m-0 grid grid-cols-2 gap-3 p-4">
+		{REQUIREMENTS.map(([label, value]) => (
+			<div class="flex min-w-0 flex-col gap-1.5 last:col-span-2">
+				<dt class={UI_LABEL}>{label}</dt>
+				<dd class={`${UI_FIELD} m-0`}>
+					<span class="truncate">{value}</span>
+				</dd>
+			</div>
+		))}
+	</dl>
+	<div class="flex h-10 items-center gap-2 border-border border-y px-4">
+		<span class={UI_PANEL_TITLE}>{FIT_TITLE}</span>
+		<UiBadge>{FITTING_MACHINES.length}</UiBadge>
+	</div>
+	{FITTING_MACHINES.map((machine) => (
+		<div
+			class:list={[
+				UI_ROW,
+				'h-11 grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]',
+				machine === HOST_MACHINE && UI_ROW_SELECTED,
+			]}
+		>
+			<span class="truncate text-(--text-primary)">{machine.name}</span>
+			<span class="truncate max-sm:hidden">{machine.location}</span>
+			<UiRate amount={customerPrice(machine.hostPrice)} />
+		</div>
+	))}
+	<div
+		class="flex items-center justify-between gap-3 border-border border-t bg-bg px-4 py-3"
+	>
+		<div class="flex flex-col">
+			<span class={UI_LABEL}>{PRICE_LABEL}</span>
+			<UiRate
+				amount={customerPrice(HOST_MACHINE.hostPrice)}
+				class="text-base"
+			/>
+		</div>
+		<span class={UI_PILL_BUTTON}>{ACTION_LABEL}</span>
+	</div>
+</div>

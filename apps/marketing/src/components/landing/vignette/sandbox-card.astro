@@ -1,0 +1,60 @@
+---
+import UiBadge from './ui-badge.astro';
+import UiIcon from './ui-icon.astro';
+import UiRate from './ui-rate.astro';
+import {
+	UI_LABEL,
+	UI_MONO,
+	UI_PANEL,
+	UI_PANEL_HEADER,
+	UI_PANEL_TITLE,
+	UI_PILL_BUTTON_QUIET,
+	UI_TILE_ICON,
+	UI_VALUE,
+} from './ui-styles';
+import { SANDBOX, SANDBOX_DETAILS, STATE_TONE } from './vignette-data';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+const CONNECT_LABEL = 'Connect';
+const MACHINE_LABEL = 'Machine';
+const PRICE_LABEL = 'Price';
+---
+
+<div aria-hidden="true" class:list={[UI_PANEL, className]}>
+	<div class={UI_PANEL_HEADER}>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<span class={UI_TILE_ICON}
+				><UiIcon name="terminal" class="size-3.5" /></span
+			>
+			<span class={UI_PANEL_TITLE}>{SANDBOX.name}</span>
+			<UiBadge tone={STATE_TONE[SANDBOX.state]} dot>{SANDBOX.state}</UiBadge>
+		</div>
+		<span class:list={[UI_PILL_BUTTON_QUIET, 'max-sm:hidden']}
+			>{CONNECT_LABEL}</span
+		>
+	</div>
+	<div class="grid grid-cols-2 gap-4 border-border border-b p-4">
+		<div class="flex min-w-0 flex-col gap-1">
+			<span class={UI_LABEL}>{MACHINE_LABEL}</span>
+			<span class={`${UI_VALUE} truncate`}>{SANDBOX.machine.name}</span>
+			<span class="truncate text-xs">{SANDBOX.machine.location}</span>
+		</div>
+		<div class="flex min-w-0 flex-col items-end gap-1 text-right">
+			<span class={UI_LABEL}>{PRICE_LABEL}</span>
+			<UiRate amount={SANDBOX.price} class="text-sm" />
+			<span class={`${UI_MONO} max-w-full truncate`}>{SANDBOX.image}</span>
+		</div>
+	</div>
+	<dl class="m-0 divide-y divide-border">
+		{SANDBOX_DETAILS.map(([label, value]) => (
+			<div class="grid h-11 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 px-4">
+				<dt class={UI_LABEL}>{label}</dt>
+				<dd class="m-0 truncate text-(--text-primary)">{value}</dd>
+			</div>
+		))}
+	</dl>
+</div>
