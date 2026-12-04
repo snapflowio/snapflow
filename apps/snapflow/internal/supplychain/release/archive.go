@@ -9,8 +9,6 @@ package release
 
 import (
 	"archive/tar"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -70,7 +68,7 @@ func CreateBundle(destination io.Writer, manifest Manifest, sources BundleSource
 	return closeWriters()
 }
 
-func verifySourceFile(sourcePath string, expected File) (resultErr error) {
+func verifySourceFile(sourcePath string, expected File) error {
 	info, err := os.Lstat(sourcePath)
 	if err != nil {
 		return err
@@ -78,22 +76,11 @@ func verifySourceFile(sourcePath string, expected File) (resultErr error) {
 	if !info.Mode().IsRegular() || info.Size() != expected.Size {
 		return fmt.Errorf("source must be a regular %d-byte file", expected.Size)
 	}
-	source, err := os.Open(sourcePath)
+	actual, err := fileDigest(sourcePath, expected.Size)
 	if err != nil {
 		return err
 	}
-	defer func() {
-		if err := source.Close(); err != nil {
-			resultErr = errors.Join(resultErr, err)
-		}
-	}()
-	hash := sha256.New()
-	written, err := io.Copy(hash, io.LimitReader(source, expected.Size+1))
-	if err != nil {
-		return err
-	}
-	actual := digestPrefix + hex.EncodeToString(hash.Sum(nil))
-	if written != expected.Size || actual != expected.SHA256 {
+	if actual != expected.SHA256 {
 		return errors.New("source content changed after manifest creation")
 	}
 	return nil

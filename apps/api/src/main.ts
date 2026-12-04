@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MikroORM } from '@mikro-orm/postgresql';
 import { Logger, type Type, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -30,7 +29,6 @@ import { resolveClientIpHeader } from './http/client-ip.config';
 import { corsOptions } from './http/cors-options.config';
 import { createOpenApiDocument } from './http/openapi.config';
 import { trustedProxyChain } from './http/trusted-proxy.config';
-import { assertDatabaseSchemaReady } from './infra/database/utils/database-schema-readiness.util';
 import { startTelemetry } from './telemetry';
 
 const PROCESS_FAILURE_EXIT_CODE = 1;
@@ -73,7 +71,6 @@ export async function bootstrap() {
 	server.use(resolveClientIpHeader);
 	server.all(AUTH_HANDLER_ROUTE, toNodeHandler(app.get<Auth>(BETTER_AUTH)));
 	configureBodyParsers(app);
-	await assertDatabaseSchemaReady(app.get(MikroORM));
 
 	app.set('query parser', 'extended');
 
@@ -119,7 +116,6 @@ async function bootstrapContext(module: Type): Promise<void> {
 	app.useLogger(app.get(PinoLogger));
 	app.flushLogs();
 	const config = app.get(TypedConfigService);
-	await assertDatabaseSchemaReady(app.get(MikroORM));
 	app.enableShutdownHooks();
 	Logger.log(`Snapflow ${config.get('processRole')} process is running`);
 }

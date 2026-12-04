@@ -75,7 +75,7 @@ export interface SignerAuthorizationChange extends EscrowFunderOnly {
 }
 
 export interface DepositSubmission {
-	transactionHash: Hash;
+	transactionHash: Hash | null;
 	receipt: TransactionReceipt | null;
 }
 
@@ -144,12 +144,12 @@ export async function safeEscrowFunder(
 	};
 }
 
-function unconfirmedHash(error: unknown): Hash | null {
-	return error instanceof SnapflowEscrowError &&
+function isUnconfirmedDeposit(error: unknown): error is SnapflowEscrowError {
+	return (
+		error instanceof SnapflowEscrowError &&
 		error.transactionOutcome === EscrowTransactionOutcome.Unconfirmed &&
 		error.functionName !== ALLOWANCE_APPROVAL
-		? (error.transactionHash ?? null)
-		: null;
+	);
 }
 
 async function unlessUnconfirmed(
@@ -158,9 +158,8 @@ async function unlessUnconfirmed(
 	try {
 		return await send();
 	} catch (error) {
-		const transactionHash = unconfirmedHash(error);
-		if (transactionHash === null) throw error;
-		return { transactionHash, receipt: null };
+		if (!isUnconfirmedDeposit(error)) throw error;
+		return { transactionHash: error.transactionHash ?? null, receipt: null };
 	}
 }
 

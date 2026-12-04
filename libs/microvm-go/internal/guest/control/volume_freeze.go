@@ -15,7 +15,6 @@
 package control
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -50,9 +49,7 @@ type volumeFreeze struct {
 
 func (s *Server) freezeVolumes(c *echo.Context) error {
 	request := FreezeVolumesRequest{}
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, maxVolumeFreezeRequestBytes))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
+	if err := decodeBoundedJSON(c, &request, maxVolumeFreezeRequestBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "VOLUME_FREEZE_INVALID", "Volume freeze request is invalid", false, nil)
 	}
 	if err := request.Validate(); err != nil {

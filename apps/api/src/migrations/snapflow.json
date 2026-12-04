@@ -3280,6 +3280,19 @@
         },
         {
           "columnNames": [
+            "userId",
+            "createdAt",
+            "id"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "IDX_audit_log_user_created",
+          "primary": false,
+          "unique": false,
+          "where": "\"userId\" is not null"
+        },
+        {
+          "columnNames": [
             "createdAt",
             "id"
           ],

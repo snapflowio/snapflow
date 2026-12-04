@@ -7,18 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	lazy,
-	Suspense,
-	useCallback,
-	useState,
-	useSyncExternalStore,
-} from 'react';
-import { coinFrameloop } from '@/components/landing/visuals/usdc-coin/usdc-coin';
-import { useInView } from '@/hooks/use-in-view';
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { loadGateState } from '@/lib/load-gate';
-import { subscribeNothing, supportsWebgl } from './webgl/webgl-support';
+import { lazy } from 'react';
+import { LazyWebglScene } from './webgl/lazy-webgl-scene';
 
 const PadlockScene = lazy(() =>
 	import('./padlock/padlock-scene').then((module) => ({
@@ -27,33 +17,5 @@ const PadlockScene = lazy(() =>
 );
 
 export function CloudLock() {
-	const { ref, visible } = useInView<HTMLDivElement>();
-	const webgl = useSyncExternalStore<boolean | null>(
-		subscribeNothing,
-		supportsWebgl,
-		() => null
-	);
-	const reducedMotion = usePrefersReducedMotion();
-	const [ready, setReady] = useState(false);
-	const markReady = useCallback(() => setReady(true), []);
-	return (
-		<div
-			ref={ref}
-			className="relative size-full"
-			aria-hidden="true"
-			data-load-gate={loadGateState(ready || webgl === false)}
-		>
-			<div className={`absolute inset-0 ${ready ? '' : 'invisible'}`}>
-				{webgl && (
-					<Suspense fallback={null}>
-						<PadlockScene
-							frameloop={coinFrameloop(ready, visible, reducedMotion)}
-							animate={!reducedMotion}
-							onReady={markReady}
-						/>
-					</Suspense>
-				)}
-			</div>
-		</div>
-	);
+	return <LazyWebglScene scene={PadlockScene} className="relative size-full" />;
 }

@@ -2988,22 +2988,22 @@ const file_machine_v1alpha1_job_proto_rawDesc = "" +
 	"\tcpu_quota\x18\x02 \x01(\x05R\bcpuQuota\x12!\n" +
 	"\fmemory_quota\x18\x03 \x01(\x05R\vmemoryQuota\x12#\n" +
 	"\rstorage_quota\x18\x04 \x01(\x05R\fstorageQuota\x12\"\n" +
-	"\fcapabilities\x18\x05 \x03(\tR\fcapabilities\"\x87\x01\n" +
+	"\fcapabilities\x18\x05 \x03(\tR\fcapabilities\"\xa4\x01\n" +
 	"\x12SnapshotInfoResult\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
-	"\asize_gb\x18\x02 \x01(\x01R\x06sizeGB\x12\x1e\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12)\n" +
+	"\asize_gb\x18\x02 \x01(\x01B\x10\xbaH\r\x12\v@\x01)\x00\x00\x00\x00\x00\x00\x00\x00R\x06sizeGB\x12\x1e\n" +
 	"\n" +
 	"entrypoint\x18\x03 \x03(\tR\n" +
 	"entrypoint\x12\x10\n" +
-	"\x03cmd\x18\x04 \x03(\tR\x03cmd\x12\x12\n" +
-	"\x04hash\x18\x05 \x01(\tR\x04hash\"C\n" +
-	"\x14SnapshotDigestResult\x12\x12\n" +
-	"\x04hash\x18\x01 \x01(\tR\x04hash\x12\x17\n" +
-	"\asize_gb\x18\x02 \x01(\x01R\x06sizeGB\"\x88\x01\n" +
+	"\x03cmd\x18\x04 \x03(\tR\x03cmd\x12\x1d\n" +
+	"\x04hash\x18\x05 \x01(\tB\t\xbaH\x06r\x04\xa8\xb5\x18\x01R\x04hash\"`\n" +
+	"\x14SnapshotDigestResult\x12\x1d\n" +
+	"\x04hash\x18\x01 \x01(\tB\t\xbaH\x06r\x04\xa8\xb5\x18\x01R\x04hash\x12)\n" +
+	"\asize_gb\x18\x02 \x01(\x01B\x10\xbaH\r\x12\v@\x01)\x00\x00\x00\x00\x00\x00\x00\x00R\x06sizeGB\"\xa8\x01\n" +
 	"\x15SnapshotSandboxResult\x12\x10\n" +
-	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x12\n" +
-	"\x04hash\x18\x02 \x01(\tR\x04hash\x12\x17\n" +
-	"\asize_gb\x18\x03 \x01(\x01R\x06sizeGB\x12\x1e\n" +
+	"\x03ref\x18\x01 \x01(\tR\x03ref\x12 \n" +
+	"\x04hash\x18\x02 \x01(\tB\f\xbaH\t\xd8\x01\x01r\x04\xa8\xb5\x18\x01R\x04hash\x12)\n" +
+	"\asize_gb\x18\x03 \x01(\x01B\x10\xbaH\r\x12\v@\x01)\x00\x00\x00\x00\x00\x00\x00\x00R\x06sizeGB\x12\x1e\n" +
 	"\n" +
 	"entrypoint\x18\x04 \x03(\tR\n" +
 	"entrypoint\x12\x10\n" +
@@ -3106,13 +3106,13 @@ const file_machine_v1alpha1_job_proto_rawDesc = "" +
 	" \x01(\rR\x10pcieCurrentWidth\x12$\n" +
 	"\x0epcie_max_width\x18\v \x01(\rR\fpcieMaxWidth\x124\n" +
 	"\x16uncorrected_ecc_errors\x18\f \x01(\x04R\x14uncorrectedEccErrors\x122\n" +
-	"\x15retired_pages_pending\x18\r \x01(\bR\x13retiredPagesPending\"\xb9\x02\n" +
+	"\x15retired_pages_pending\x18\r \x01(\bR\x13retiredPagesPending\"\xc3\x02\n" +
 	"\x15BenchmarkMeasurements\x122\n" +
 	"\x03cpu\x18\x01 \x01(\v2 .machine.v1alpha1.CpuMeasurementR\x03cpu\x12;\n" +
 	"\x06memory\x18\x02 \x01(\v2#.machine.v1alpha1.MemoryMeasurementR\x06memory\x125\n" +
-	"\x04disk\x18\x03 \x01(\v2!.machine.v1alpha1.DiskMeasurementR\x04disk\x12B\n" +
+	"\x04disk\x18\x03 \x01(\v2!.machine.v1alpha1.DiskMeasurementR\x04disk\x12L\n" +
 	"\n" +
-	"speedtests\x18\x04 \x03(\v2\".machine.v1alpha1.SpeedtestReceiptR\n" +
+	"speedtests\x18\x04 \x03(\v2\".machine.v1alpha1.SpeedtestReceiptB\b\xbaH\x05\x92\x01\x02\x10@R\n" +
 	"speedtests\x124\n" +
 	"\x04gpus\x18\x05 \x03(\v2 .machine.v1alpha1.GpuMeasurementR\x04gpus\"\xf6\x02\n" +
 	"\x16BenchmarkMachineResult\x12!\n" +

@@ -15,41 +15,37 @@ const SIGNING_OUT_MESSAGE = 'Signing you out…';
 
 <script lang="ts">
 import LogOut from '@lucide/svelte/icons/log-out';
-import { useQueryClient } from '@tanstack/svelte-query';
+import { createMutation } from '@tanstack/svelte-query';
 import { onMount } from 'svelte';
-import { signOut } from '#lib/api/auth/session.ts';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import ErrorShell from '#lib/components/app/error-shell.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import Spinner from '#lib/components/ui/spinner.svelte';
 
-const queryClient = useQueryClient();
-let signingOut = $state(true);
-let failure = $state<string | null>(null);
+const signingOut = createMutation(() =>
+	inlineFailureMutation(signOutMutationOptions())
+);
+const failure = $derived(
+	signingOut.isError ? userErrorMessage(signingOut.error) : null
+);
 
-async function leave(): Promise<void> {
-	signingOut = true;
-	failure = null;
-	try {
-		await signOut(queryClient);
-	} catch (error) {
-		failure = userErrorMessage(error);
-	} finally {
-		signingOut = false;
-	}
+function leave(): void {
+	signingOut.mutate();
 }
 
 onMount(() => {
-	const timer = setTimeout(() => void leave(), SIGN_OUT_DELAY_MS);
+	const timer = setTimeout(leave, SIGN_OUT_DELAY_MS);
 	return () => clearTimeout(timer);
 });
 </script>
 
 {#snippet icon()}
-	{#if signingOut}
-		<Spinner class="size-5.5" />
-	{:else}
+	{#if failure}
 		<LogOut class="size-5.5" />
+	{:else}
+		<Spinner class="size-5.5" />
 	{/if}
 {/snippet}
 
@@ -61,7 +57,7 @@ onMount(() => {
 >
 	<ErrorShell title={TITLE} description={failure ?? SIGNING_OUT_MESSAGE} {icon}>
 		{#if failure}
-			<Chip variant="primary" onclick={() => void leave()}>Try again</Chip>
+			<Chip variant="primary" onclick={leave}>Try again</Chip>
 		{/if}
 	</ErrorShell>
 </div>

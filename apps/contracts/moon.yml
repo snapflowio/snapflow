@@ -58,7 +58,7 @@ tasks:
     outputs: ["test/vectors/vouchers.json"]
 
   deploy-local:
-    description: "Deploys CreateX, the mock USDC, the escrow and its deposit router at the current salts when they are missing, funding every dev account and recording them in deployments/31337.json, and the Safe passkey wallet contracts at their canonical addresses when SafeL2 is missing; the first dev account is the admin, the second the guardian and the third the fee receiver"
+    description: "Deploys CreateX, the mock USDC, the escrow and its deposit router at the current salts when they are missing, funding every dev account and recording them in deployments/31337.json once they have code on chain, and the Safe passkey wallet contracts at their canonical addresses when SafeL2 is missing; the first dev account is the admin, the second the guardian and the third the fee receiver"
     script: |
       set -euo pipefail
       mapfile -t accounts < <(cast rpc eth_accounts --rpc-url "${DEV_CHAIN_RPC_URL}" | jq -r '.[]')
@@ -66,6 +66,7 @@ tasks:
         LOCAL_GUARDIAN="${accounts[1]}" LOCAL_FEE_RECEIVER="${accounts[2]}" \
         forge script script/DeployLocal.s.sol \
         --rpc-url "${DEV_CHAIN_RPC_URL}" --broadcast --unlocked --sender "${accounts[0]}"
+      bash script/record-deployment.sh "${DEV_CHAIN_RPC_URL}"
       safe="$(jq -r '.address' script/safe/safe-l2.json)"
       if [[ "$(cast code "${safe}" --rpc-url "${DEV_CHAIN_RPC_URL}")" != "0x" ]]; then
         echo "SafeL2 is already deployed at ${safe}"
@@ -95,10 +96,11 @@ tasks:
       runInCI: false
 
   deploy-base-sepolia:
-    description: "Deploys the escrow and its deposit router on Base Sepolia from the Foundry keystore ESCROW_DEPLOYER_ACCOUNT, with the admin Safe holding every role, the treasury Safe receiving platform fees (both checked against their owners and threshold on chain) and the relayer as guardian; verifies both on Sourcify, records them in deployments/84532.json and writes the settlement values"
+    description: "Deploys the escrow and its deposit router on Base Sepolia from the Foundry keystore ESCROW_DEPLOYER_ACCOUNT, with the admin Safe holding every role, the treasury Safe receiving platform fees (both checked against their owners and threshold on chain) and the relayer as guardian; verifies both on Sourcify, records them in deployments/84532.json once both have code on chain and writes the settlement values; if the broadcast stops part-way, finish it with forge script --resume and the same flags, then run bash script/record-deployment.sh base_sepolia and deploy:settlement-values"
     script: >-
       forge script script/DeployEscrow.s.sol --rpc-url base_sepolia --broadcast --slow --verify --verifier sourcify
       --account "${ESCROW_DEPLOYER_ACCOUNT:?set ESCROW_DEPLOYER_ACCOUNT to the Foundry keystore name}" &&
+      bash script/record-deployment.sh base_sepolia &&
       cd ../.. && bash deploy/scripts/settlement-values.sh
     deps: ["~:build"]
     env:
@@ -121,10 +123,11 @@ tasks:
       runInCI: false
 
   deploy-base:
-    description: "Deploys the escrow and its deposit router on Base from the Ledger account ESCROW_DEPLOYER, with ESCROW_SAFE holding every role, ESCROW_FEE_RECEIVER (the treasury Safe) receiving platform fees (both checked against their _OWNERS and _THRESHOLD on chain) and ESCROW_GUARDIAN (the relayer) as guardian; verifies both on Sourcify, records them in deployments/8453.json and writes the production settlement values"
+    description: "Deploys the escrow and its deposit router on Base from the Ledger account ESCROW_DEPLOYER, with ESCROW_SAFE holding every role, ESCROW_FEE_RECEIVER (the treasury Safe) receiving platform fees (both checked against their _OWNERS and _THRESHOLD on chain) and ESCROW_GUARDIAN (the relayer) as guardian; verifies both on Sourcify, records them in deployments/8453.json once both have code on chain and writes the production settlement values; if the broadcast stops part-way, finish it with forge script --resume and the same flags, then run bash script/record-deployment.sh base and deploy:settlement-values"
     script: >-
       forge script script/DeployEscrow.s.sol --rpc-url base --broadcast --slow --verify --verifier sourcify
       --ledger --sender "${ESCROW_DEPLOYER:?set ESCROW_DEPLOYER to the Ledger deployer address}" &&
+      bash script/record-deployment.sh base &&
       cd ../.. && bash deploy/scripts/settlement-values.sh
     deps: ["~:build"]
     env:

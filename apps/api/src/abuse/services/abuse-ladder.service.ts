@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { randomUUID } from 'node:crypto';
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -39,6 +38,7 @@ import {
 } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
+import { lockOrOpenAbuseCase } from '../queries/open-abuse-case.query';
 import { mergeFindings, nextAbuseStatus } from '../utils/abuse-ladder.util';
 import { enqueueAbuseCaseNotices } from '../utils/abuse-notices.util';
 
@@ -146,22 +146,15 @@ export class AbuseLadderService {
 		mode: AbuseEnforcementMode
 	): Promise<AbuseCase> {
 		const now = await databaseNow(manager);
-		const abuseCase =
-			(await manager.findOne(
-				AbuseCase,
-				{ sandboxId: sandbox.id, status: { $ne: AbuseCaseStatus.RESOLVED } },
-				{ lockMode: LockMode.PESSIMISTIC_WRITE }
-			)) ??
-			manager.create(AbuseCase, {
-				id: randomUUID(),
+		const { abuseCase } = await lockOrOpenAbuseCase(
+			manager,
+			{
 				sandboxId: sandbox.id,
 				organizationId: sandbox.organizationId,
 				machineId,
-				status: AbuseCaseStatus.OBSERVED,
-				findings: {},
-				firstSeenAt: now,
-				lastSeenAt: now,
-			});
+			},
+			now
+		);
 		const previousStatus = abuseCase.status;
 		abuseCase.machineId = machineId;
 		abuseCase.lastSeenAt = now;

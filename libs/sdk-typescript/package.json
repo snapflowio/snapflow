@@ -12,6 +12,10 @@
 			"types": "./index.d.ts",
 			"default": "./index.js"
 		},
+		"./retrying-fetch": {
+			"types": "./utils/retrying-fetch.d.ts",
+			"default": "./utils/retrying-fetch.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"browser": {
@@ -54,9 +58,9 @@
 		"@snapflow/toolbox-api-client": "workspace:*",
 		"busboy": "catalog:",
 		"fast-glob": "catalog:",
-		"ignore": "catalog:",
 		"isomorphic-ws": "catalog:",
 		"pathe": "catalog:",
+		"picomatch": "catalog:",
 		"shell-quote": "catalog:",
 		"smol-toml": "catalog:",
 		"tar": "catalog:",
@@ -69,6 +73,7 @@
 		"@arethetypeswrong/cli": "catalog:",
 		"@types/busboy": "catalog:",
 		"@types/node": "catalog:",
+		"@types/picomatch": "catalog:",
 		"@types/ws": "catalog:",
 		"typescript": "catalog:",
 		"viem": "catalog:"

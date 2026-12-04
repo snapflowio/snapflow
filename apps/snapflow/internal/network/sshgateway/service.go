@@ -20,6 +20,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/network/control"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/sync/singleflight"
 )
@@ -126,11 +127,17 @@ func (s *Service) Run(ctx context.Context) error {
 }
 
 func (s *Service) acceptLoop(ctx context.Context, listener net.Listener, connections *sync.WaitGroup) error {
+	retry := reconnect.NewAcceptRetry()
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
+			if retry.Wait(ctx, err) {
+				s.log.WarnContext(ctx, "SSH relay accept failed; retrying", "error", err)
+				continue
+			}
 			return s.acceptFailed(ctx, listener, err)
 		}
+		retry.Reset()
 		s.admit(ctx, conn, connections)
 	}
 }

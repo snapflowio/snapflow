@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DOCKER_HUB_URL } from '../constants/docker-registry-persistence.constants';
+import {
+	DOCKER_HUB_HOSTS,
+	DOCKER_HUB_URL,
+} from '../constants/docker-registry-persistence.constants';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
 
 const DEFAULT_REGISTRY_PROJECT = 'snapflow';
@@ -39,10 +42,12 @@ export function registryHost(url: string): string {
 }
 
 export function normalizeRegistryUrl(url: string): string {
-	if (!url || url.trim() === '' || url.toLowerCase().includes(DOCKER_HUB_URL)) {
+	if (url.trim() === '') {
 		return DOCKER_HUB_URL;
 	}
-	return registryEndpoint(url);
+	const endpoint = registryEndpoint(url);
+	const host = URL.parse(endpoint)?.hostname;
+	return host && DOCKER_HUB_HOSTS.has(host) ? DOCKER_HUB_URL : endpoint;
 }
 
 export function registryProject(

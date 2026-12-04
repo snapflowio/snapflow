@@ -54,6 +54,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 	}
 	frozenAt, err := b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths)
 	if err != nil {
+		defer client.Close()
 		return nil, nil, errors.Join(
 			fmt.Errorf("freeze guest volumes: %w", err),
 			resourcecleanup.Wrap("thaw guest volumes after failed freeze", thawGuestVolumes(ctx, client)),
@@ -66,6 +67,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 		leaseEnd <- renewGuestVolumeFreeze(renewCtx, client, frozenAt.Add(control.VolumeFreezeLease), cancelCopy)
 	}()
 	return copyCtx, func() error {
+		defer client.Close()
 		stopRenewing()
 		heldUntil := <-leaseEnd
 		cancelCopy(context.Canceled)

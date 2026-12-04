@@ -390,10 +390,4 @@ export class Job {
 		this.createdAt = new Date();
 		this.updatedAt = new Date();
 	}
-
-	getResultMetadata(): Record<string, unknown> | null {
-		return this.resultMetadata
-			? (JSON.parse(this.resultMetadata) as Record<string, unknown>)
-			: null;
-	}
 }

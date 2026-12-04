@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
 
 const checksumSeparator = "  "
@@ -24,7 +26,7 @@ func parseChecksums(encoded []byte) (map[string]string, error) {
 	for line := range strings.SplitSeq(text, "\n") {
 		encodedDigest, name, found := strings.Cut(line, checksumSeparator)
 		digest := sha256DigestPrefix + encodedDigest
-		if !found || !validSHA256(digest) || !validAssetName(name) {
+		if !found || !release.ValidSHA256(digest) || !validAssetName(name) {
 			return nil, fmt.Errorf("the signed checksums hold a malformed line %q", line)
 		}
 		if _, duplicate := sums[name]; duplicate {

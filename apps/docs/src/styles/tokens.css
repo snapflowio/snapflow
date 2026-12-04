@@ -7,39 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-@font-face {
-	font-family: Chalet;
-	src: url("../assets/fonts/chalet_londonnineteensixty.woff2") format("woff2");
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Instrument Sans";
-	src: url("../assets/fonts/InstrumentSans-latin.woff2") format("woff2");
-	font-display: swap;
-	font-style: normal;
-	font-weight: 400 700;
-}
-
-@font-face {
-	font-family: "Chivo Mono";
-	src: url("../assets/fonts/ChivoMono-latin.woff2") format("woff2");
-	font-display: swap;
-	font-style: normal;
-	font-weight: 400 800;
-}
-
 @theme inline {
-	--font-sans:
-		"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-		"Helvetica Neue", Arial, "Noto Sans", sans-serif;
-	--font-heading:
-		"Chalet", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-		sans-serif;
-	--font-mono:
-		"Chivo Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-		"Courier New", monospace;
-
 	--text-micro: 10px;
 	--text-caption: 12px;
 	--text-small: 13px;
@@ -48,21 +16,11 @@
 
 	--radius-frame: var(--frame-radius);
 
-	--color-bg: var(--bg);
-	--color-surface-1: var(--surface-1);
 	--color-surface-2: var(--surface-2);
-	--color-surface-3: var(--surface-3);
 	--color-surface-4: var(--surface-4);
-	--color-surface-5: var(--surface-5);
-	--color-surface-6: var(--surface-6);
-	--color-surface-7: var(--surface-7);
-	--color-surface-hover: var(--surface-hover);
-	--color-surface-active: var(--surface-active);
-	--color-border: var(--border);
 	--color-brand: var(--brand-accent);
 	--color-brand-hover: var(--brand-accent-hover);
 	--color-brand-secondary: var(--brand-secondary);
-	--color-destructive: var(--destructive);
 
 	--color-accent-200: var(--brand-secondary);
 	--color-accent-600: var(--brand-accent);
@@ -79,47 +37,22 @@
 }
 
 :root {
-	color-scheme: dark;
-
-	--bg: #0a0a0a;
-	--surface-1: #0d0d0d;
 	--surface-2: #0f0f0f;
-	--surface-3: #111111;
 	--surface-4: #161616;
-	--surface-5: #1f1f1e;
-	--surface-6: #2a2a29;
-	--surface-7: #363634;
-	--surface-hover: color-mix(in srgb, var(--text-primary) 4%, transparent);
-	--surface-active: color-mix(in srgb, var(--text-primary) 7%, transparent);
 
-	--border: #2a2a29;
 	--border-width: 1px;
 	--frame-radius: 0px;
 
-	--text-primary: #f0ede6;
-	--text-secondary: rgb(240 237 230 / 84%);
-	--text-tertiary: rgb(240 237 230 / 72%);
-	--text-body: rgb(240 237 230 / 79%);
-	--text-muted: rgb(240 237 230 / 51%);
-	--text-icon: rgb(240 237 230 / 59%);
 	--text-on-brand: #0a0a0a;
 
-	--brand-accent: #9b5de5;
 	--brand-accent-hover: #b385ef;
 	--brand-secondary: #e2c8ff;
-	--selection-muted: rgb(155 93 229 / 38%);
 
-	--destructive: #ff635c;
-	--text-error: #ffaaa4;
-	--badge-error-bg: rgb(255 99 92 / 14%);
-	--badge-error-text: #ff998d;
 	--badge-brand-bg: rgb(155 93 229 / 16%);
 	--badge-brand-text: #e2c8ff;
 
 	--shadow-medium-value: 0 4px 12px rgb(0 0 0 / 32%);
 	--backdrop-overlay: rgb(0 0 0 / 60%);
-	--grain-opacity: 0.08;
-	--z-grain: 10001;
 	--hover-duration: 150ms;
 
 	--heading-leading: 1.1;

@@ -120,7 +120,7 @@ func (c *OCILayoutCache) writeBlob(digest gcr.Hash, content io.ReadCloser) (resu
 	if err := os.MkdirAll(filepath.Dir(target), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create blob directory: %w", err)
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(target), "."+digest.Hex+"-*")
+	temporary, err := os.CreateTemp(filepath.Join(string(c.path), ingestDirectory), digest.Hex+"-*")
 	if err != nil {
 		return fmt.Errorf("create temporary blob: %w", err)
 	}

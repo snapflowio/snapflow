@@ -321,7 +321,10 @@ export class SecretService {
 		}
 		const names = new Set<string>();
 		for (const binding of bindings) {
-			if (names.has(binding.name) || binding.name in ordinaryEnvironment) {
+			if (
+				names.has(binding.name) ||
+				Object.hasOwn(ordinaryEnvironment, binding.name)
+			) {
 				throw new UnprocessableEntityException({
 					code: SECRET_PROBLEM_CODE.DUPLICATE_ENVIRONMENT_NAME,
 					message: `Environment name ${binding.name} is duplicated`,

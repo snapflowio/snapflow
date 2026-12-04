@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { Readable } from 'node:stream';
 import type {
 	Cursor,
 	EntityClass,
@@ -14,6 +15,7 @@ import type {
 	QueryOrderMap,
 } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { DATA_EXPORT } from '../constants/data-export.constants';
 
 function pickFields<Entity extends object, Field extends keyof Entity & string>(
 	row: Entity,
@@ -25,7 +27,7 @@ function pickFields<Entity extends object, Field extends keyof Entity & string>(
 	>;
 }
 
-export async function exportRows<
+export async function exportRow<
 	Entity extends object,
 	Field extends keyof Entity & string,
 >(
@@ -33,14 +35,31 @@ export async function exportRows<
 	entity: EntityClass<Entity>,
 	where: FilterQuery<NoInfer<Entity>>,
 	fields: readonly Field[]
-): Promise<Pick<Entity, Field>[]> {
-	const rows = await manager.find(entity, where, {
+): Promise<Pick<Entity, Field> | null> {
+	const row = await manager.findOne(entity, where, {
 		fields: [...fields] as never,
+		disableIdentityMap: true,
 	});
-	return rows.map((row) => pickFields(row, fields));
+	return row ? pickFields(row, fields) : null;
 }
 
-export async function exportRowsInPages<
+async function* allRows<
+	Entity extends object,
+	Field extends keyof Entity & string,
+>(
+	manager: EntityManager,
+	entity: EntityClass<Entity>,
+	where: FilterQuery<NoInfer<Entity>>,
+	fields: readonly Field[]
+): AsyncGenerator<Pick<Entity, Field>> {
+	const rows = await manager.find(entity, where, {
+		fields: [...fields] as never,
+		disableIdentityMap: true,
+	});
+	for (const row of rows) yield pickFields(row, fields);
+}
+
+async function* pagedRows<
 	Entity extends object,
 	Field extends keyof Entity & string,
 >(
@@ -48,10 +67,8 @@ export async function exportRowsInPages<
 	entity: EntityClass<Entity>,
 	where: FilterQuery<NoInfer<Entity>>,
 	fields: readonly Field[],
-	orderBy: QueryOrderMap<NoInfer<Entity>>,
-	pageSize: number
-): Promise<Pick<Entity, Field>[]> {
-	const rows: Pick<Entity, Field>[] = [];
+	orderBy: QueryOrderMap<NoInfer<Entity>>
+): AsyncGenerator<Pick<Entity, Field>> {
 	let after: string | null = null;
 	do {
 		const page: Cursor<Entity, never, never, never, false> =
@@ -59,14 +76,38 @@ export async function exportRowsInPages<
 				where,
 				fields: [...fields] as never,
 				orderBy,
-				first: pageSize,
+				first: DATA_EXPORT.PAGE_SIZE,
 				includeCount: false,
 				overfetch: true,
 				disableIdentityMap: true,
 				...(after ? { after } : {}),
 			});
-		for (const row of page) rows.push(pickFields(row, fields));
+		for (const row of page) yield pickFields(row, fields);
 		after = page.hasNextPage ? page.endCursor : null;
 	} while (after);
-	return rows;
+}
+
+export function exportRows<
+	Entity extends object,
+	Field extends keyof Entity & string,
+>(
+	manager: EntityManager,
+	entity: EntityClass<Entity>,
+	where: FilterQuery<NoInfer<Entity>>,
+	fields: readonly Field[]
+): Readable {
+	return Readable.from(allRows(manager, entity, where, fields));
+}
+
+export function exportRowsInPages<
+	Entity extends object,
+	Field extends keyof Entity & string,
+>(
+	manager: EntityManager,
+	entity: EntityClass<Entity>,
+	where: FilterQuery<NoInfer<Entity>>,
+	fields: readonly Field[],
+	orderBy: QueryOrderMap<NoInfer<Entity>>
+): Readable {
+	return Readable.from(pagedRows(manager, entity, where, fields, orderBy));
 }

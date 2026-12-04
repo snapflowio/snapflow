@@ -10,19 +10,17 @@
 package suite
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"runtime"
 	"runtime/debug"
-	"strconv"
-	"strings"
 	"time"
 
+	"github.com/shirou/gopsutil/v4/disk"
+	"github.com/shirou/gopsutil/v4/mem"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
-	"golang.org/x/sys/unix"
 )
 
 const (
@@ -34,8 +32,6 @@ const (
 	diskWorkingSetBytes     = 4 * gibibyte
 	vramReserveBytes        = gibibyte
 	systemRoot              = "/"
-	memoryInfoPath          = "/proc/meminfo"
-	memoryAvailableField    = "MemAvailable:"
 )
 
 func DefaultPlan(profile machinev1alpha1.BenchmarkProfile, diskDirectory string) (Plan, error) {
@@ -84,40 +80,20 @@ func memoryBudget(limit uint64) (uint64, error) {
 	return min(limit, available-memoryReserveBytes), nil
 }
 
-func availableMemory() (bytes uint64, resultErr error) {
-	file, err := os.Open(memoryInfoPath)
+func availableMemory() (uint64, error) {
+	stats, err := mem.VirtualMemory()
 	if err != nil {
-		return 0, fmt.Errorf("open %s: %w", memoryInfoPath, err)
+		return 0, fmt.Errorf("inspect available memory: %w", err)
 	}
-	defer func() {
-		if closeErr := file.Close(); closeErr != nil {
-			resultErr = errors.Join(resultErr, fmt.Errorf("close %s: %w", memoryInfoPath, closeErr))
-		}
-	}()
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 2 || fields[0] != memoryAvailableField {
-			continue
-		}
-		kilobytes, err := strconv.ParseUint(fields[1], 10, 64)
-		if err != nil {
-			return 0, fmt.Errorf("parse available memory: %w", err)
-		}
-		return kilobytes * kibibyte, nil
-	}
-	if err := scanner.Err(); err != nil {
-		return 0, fmt.Errorf("read %s: %w", memoryInfoPath, err)
-	}
-	return 0, errors.New("the kernel does not report available memory")
+	return stats.Available, nil
 }
 
 func availableDisk(directory string) (uint64, error) {
-	var stats unix.Statfs_t
-	if err := unix.Statfs(directory, &stats); err != nil {
+	usage, err := disk.Usage(directory)
+	if err != nil {
 		return 0, fmt.Errorf("inspect free disk space in %s: %w", directory, err)
 	}
-	return stats.Bfree * uint64(stats.Bsize), nil
+	return usage.Free, nil
 }
 
 func separateConnectionClient() *http.Client {

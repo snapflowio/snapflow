@@ -12,9 +12,10 @@ const UNCONFIRMED_REASON = 'Type your email to confirm';
 </script>
 
 <script lang="ts">
-import { createQuery, useQueryClient } from '@tanstack/svelte-query';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { deleteUserAccount } from '#lib/api/auth/account.ts';
-import { signOut } from '#lib/api/auth/session.ts';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
+import { quietMutation } from '#lib/api/client/mutation-meta.ts';
 import { accountDeletionBlockersQueryOptions } from '#lib/api/deletion-blockers.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import DeletionBlockers from '#lib/components/settings/deletion-blockers.svelte';
@@ -33,9 +34,12 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
 const auth = getAuth();
-const queryClient = useQueryClient();
+const signingOut = createMutation(() =>
+	quietMutation(signOutMutationOptions())
+);
 let open = $state(false);
-let pending = $state(false);
+let deleting = $state(false);
+const pending = $derived(deleting || signingOut.isPending);
 let errorMessage = $state<string | null>(null);
 
 const blockersQuery = createQuery(() => ({
@@ -54,9 +58,15 @@ function setOpen(next: boolean): void {
 	if (!next) errorMessage = null;
 }
 
+function leaveDeletedAccount(): void {
+	open = false;
+	toast.success('Account deleted');
+	void goto(resolve(Path.LOGIN), { replace: true });
+}
+
 async function deleteAccount(): Promise<void> {
 	if (blocked || pending) return;
-	pending = true;
+	deleting = true;
 	errorMessage = null;
 	try {
 		const deletion = await deleteUserAccount();
@@ -64,13 +74,10 @@ async function deleteAccount(): Promise<void> {
 			errorMessage = userErrorMessage(deletion.error);
 			return;
 		}
-		await signOut(queryClient).catch(() => undefined);
-		open = false;
-		toast.success('Account deleted');
-		await goto(resolve(Path.LOGIN), { replace: true });
 	} finally {
-		pending = false;
+		deleting = false;
 	}
+	signingOut.mutate(undefined, { onSettled: leaveDeletedAccount });
 }
 </script>
 

@@ -10,24 +10,13 @@
 import {
 	ceilDivide,
 	decimalScale,
-	parseFixed,
 } from '../../../common/utils/fixed-point.util';
 import type { ResourceShapeFields } from '../../../common/values/resource-shape.value';
 import { USAGE_RESOURCE_SCALE } from '../../../usage/constants/usage-accounting.constants';
+import { allocationUnits } from '../../../usage/utils/usage-quantities.util';
 import type { ComputeRates, PricedCapacity } from '../../types/pricing.types';
 
 const RESOURCE_FACTOR = decimalScale(USAGE_RESOURCE_SCALE);
-
-export function scaledResource(value: number, name: string): bigint {
-	if (!Number.isFinite(value) || value < 0) {
-		throw new Error(`${name} must be a nonnegative finite number`);
-	}
-	return parseFixed(
-		value.toFixed(USAGE_RESOURCE_SCALE),
-		USAGE_RESOURCE_SCALE,
-		name
-	);
-}
 
 export function shapeFits(
 	capacity: PricedCapacity,
@@ -48,10 +37,10 @@ export function sliceHourMicroUsd(
 		throw new Error('The shape does not fit the machine');
 	}
 	return ceilDivide(
-		BigInt(card.vcpuHourMicroUsd) * scaledResource(shape.cpu, 'vCPU') +
+		BigInt(card.vcpuHourMicroUsd) * allocationUnits(shape.cpu, 'vCPU') +
 			BigInt(card.memoryGibHourMicroUsd) *
-				scaledResource(shape.memoryGiB, 'memory') +
-			BigInt(card.gpuHourMicroUsd) * scaledResource(shape.gpu, 'GPU'),
+				allocationUnits(shape.memoryGiB, 'memory') +
+			BigInt(card.gpuHourMicroUsd) * allocationUnits(shape.gpu, 'GPU'),
 		RESOURCE_FACTOR
 	);
 }

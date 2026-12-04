@@ -19,6 +19,7 @@ import {
 	type Account,
 	type Address,
 	BaseError,
+	BundleFailedError,
 	type Chain,
 	decodeFunctionData,
 	getContractError,
@@ -28,6 +29,7 @@ import {
 	type ReplacementReason,
 	type TransactionReceipt,
 	type Transport,
+	type WaitForCallsStatusReturnType,
 	type WalletClient,
 } from 'viem';
 import {
@@ -107,27 +109,62 @@ async function waitForReceipt(
 	hash: Hash,
 	functionName: string | undefined
 ): Promise<TransactionReceipt> {
-	const progress: ChainProgress = { stalledFailures: 0 };
-	for (let attempt = 1; ; attempt++) {
-		try {
-			return await waitForSameCallReceipt(publicClient, hash, functionName);
-		} catch (error) {
-			if (!(error instanceof BaseError)) {
-				throw toEscrowError(error, hash);
-			}
-			if (await chainStalled(publicClient, progress)) {
-				throw new SnapflowEscrowError(
-					`Transaction ${hash} was sent, but its receipt could not be confirmed: ${error.shortMessage}`,
+	try {
+		return await waitWhileChainAdvances(
+			publicClient,
+			() => waitForSameCallReceipt(publicClient, hash, functionName),
+			(cause) =>
+				new SnapflowEscrowError(
+					`Transaction ${hash} was sent, but its receipt could not be confirmed: ${cause.shortMessage}`,
 					{
 						transactionHash: hash,
 						transactionOutcome: EscrowTransactionOutcome.Unconfirmed,
 						functionName,
 					},
-					error
-				);
+					cause
+				)
+		);
+	} catch (error) {
+		throw toEscrowError(error, hash);
+	}
+}
+
+async function waitWhileChainAdvances<T>(
+	publicClient: EscrowPublicClient,
+	wait: () => Promise<T>,
+	unconfirmed: (cause: BaseError) => SnapflowEscrowError
+): Promise<T> {
+	const progress: ChainProgress = { stalledFailures: 0 };
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await wait();
+		} catch (error) {
+			if (!(error instanceof BaseError)) {
+				throw error;
+			}
+			if (await chainStalled(publicClient, progress)) {
+				throw unconfirmed(error);
 			}
 			await abortableDelay(receiptRetryDelay(attempt));
 		}
+	}
+}
+
+async function waitForCallBundle(
+	walletClient: EscrowWalletClient,
+	id: string
+): Promise<WaitForCallsStatusReturnType> {
+	try {
+		return await walletClient.waitForCallsStatus({
+			id,
+			throwOnFailure: true,
+			timeout: WITHOUT_TIMEOUT,
+		});
+	} catch (error) {
+		if (error instanceof BundleFailedError) {
+			throw toEscrowError(error);
+		}
+		throw error;
 	}
 }
 
@@ -265,7 +302,16 @@ async function sendSteps(
 			})
 		);
 		const { receipts = [] } = await readChain(() =>
-			walletClient.waitForCallsStatus({ id, throwOnFailure: true })
+			waitWhileChainAdvances(
+				publicClient,
+				() => waitForCallBundle(walletClient, id),
+				(cause) =>
+					new SnapflowEscrowError(
+						`Call bundle ${id} was sent, but its status could not be confirmed: ${cause.shortMessage}`,
+						{ transactionOutcome: EscrowTransactionOutcome.Unconfirmed },
+						cause
+					)
+			)
 		);
 		const hashes = new Set(receipts.map((receipt) => receipt.transactionHash));
 		return Promise.all(

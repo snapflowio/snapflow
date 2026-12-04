@@ -91,7 +91,8 @@ export function prepareCreateSandboxLabels(
 
 export async function resolveBuildInfo(
 	client: Client,
-	params: CreateSandboxParams
+	params: CreateSandboxParams,
+	signal: AbortSignal | undefined
 ): Promise<CreateBuildInfo | undefined> {
 	if (!('image' in params)) {
 		return undefined;
@@ -102,7 +103,8 @@ export async function resolveBuildInfo(
 	if (params.image instanceof Image) {
 		const contextHashes = await SnapshotService.processImageContext(
 			client,
-			params.image
+			params.image,
+			signal
 		);
 		return { contextHashes, dockerfileContent: params.image.dockerfile };
 	}

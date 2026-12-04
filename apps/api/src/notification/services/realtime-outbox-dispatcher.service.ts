@@ -195,10 +195,17 @@ export class RealtimeOutboxDispatcherService {
 				}
 			);
 		} catch (error) {
-			await this.releaseAfterFailure(eventId, lockId, attempts, error);
 			this.logger.error(
 				`Realtime outbox event ${eventId} failed: ${errorMessage(error)}`,
 				errorStack(error)
+			);
+			await this.releaseAfterFailure(eventId, lockId, attempts, error).catch(
+				(releaseError: unknown) => {
+					this.logger.error(
+						`Realtime outbox event ${eventId} could not be released; it retries after its lease: ${errorMessage(releaseError)}`,
+						errorStack(releaseError)
+					);
+				}
 			);
 		}
 	}

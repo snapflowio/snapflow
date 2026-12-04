@@ -1,11 +1,18 @@
 // Copyright (c) 2026 Snapflow. All rights reserved.
 //
-// Snapflow is licensed under the GNU Affero General Public License v3.0.
-// You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
 //
-// SPDX-License-Identifier: AGPL-3.0
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
 
-package proxy
+package reconnect
 
 import (
 	"context"
@@ -13,8 +20,6 @@ import (
 	"net"
 	"syscall"
 	"time"
-
-	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
@@ -24,11 +29,11 @@ const (
 )
 
 type AcceptRetry struct {
-	backoff reconnect.Backoff
+	backoff Backoff
 }
 
 func NewAcceptRetry() *AcceptRetry {
-	return &AcceptRetry{backoff: reconnect.Backoff{
+	return &AcceptRetry{backoff: Backoff{
 		Minimum: acceptRetryInitialDelay,
 		Maximum: acceptRetryMaximumDelay,
 		Factor:  acceptRetryGrowth,
@@ -36,7 +41,7 @@ func NewAcceptRetry() *AcceptRetry {
 }
 
 func (retry *AcceptRetry) Wait(ctx context.Context, err error) bool {
-	return transientAcceptError(err) && reconnect.Wait(ctx, retry.backoff.Next())
+	return transientAcceptError(err) && Wait(ctx, retry.backoff.Next())
 }
 
 func (retry *AcceptRetry) Reset() {

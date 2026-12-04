@@ -8,15 +8,18 @@
 package fs
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"syscall"
 
 	"github.com/labstack/echo/v5"
+	"github.com/snapflowio/guest/internal/common"
 )
+
+const destinationInsideSourceMessage = "destination is inside the source"
 
 // @Summary		Move or rename file/directory
 // @Description	Move or rename a file or directory from source to destination
@@ -27,14 +30,21 @@ import (
 // @Router			/files/move [post]
 // @id				MoveFile
 func MoveFile(c *echo.Context) error {
-	source, destination, sourceInfo, err := moveTargets(c.QueryParam("source"), c.QueryParam("destination"))
+	source, destination, err := moveTargets(c.QueryParam("source"), c.QueryParam("destination"))
 	if err != nil {
 		return err
 	}
-	if err := os.Rename(source, destination); err == nil {
+	err = os.Rename(source, destination)
+	switch {
+	case err == nil:
 		return c.NoContent(http.StatusOK)
+	case !errors.Is(err, syscall.EXDEV):
+		return pathError(err)
 	}
-	if err := copyFile(source, destination, sourceInfo); err != nil {
+	if err := copyTree(source, destination); err != nil {
+		if cleanupErr := os.RemoveAll(destination); cleanupErr != nil {
+			err = errors.Join(err, fmt.Errorf("remove partial destination: %w", cleanupErr))
+		}
 		return badRequest(fmt.Sprintf("failed to move file: %v", err))
 	}
 	if err := os.RemoveAll(source); err != nil {
@@ -46,26 +56,28 @@ func MoveFile(c *echo.Context) error {
 	return c.NoContent(http.StatusOK)
 }
 
-func moveTargets(sourcePath, destinationPath string) (string, string, os.FileInfo, error) {
+func moveTargets(sourcePath, destinationPath string) (string, string, error) {
 	if sourcePath == "" || destinationPath == "" {
-		return "", "", nil, badRequest("source and destination paths are required")
+		return "", "", badRequest("source and destination paths are required")
 	}
 	source, err := filepath.Abs(sourcePath)
 	if err != nil {
-		return "", "", nil, badRequest("invalid source path")
+		return "", "", badRequest("invalid source path")
 	}
 	destination, err := filepath.Abs(destinationPath)
 	if err != nil {
-		return "", "", nil, badRequest("invalid destination path")
+		return "", "", badRequest("invalid destination path")
 	}
-	sourceInfo, err := os.Stat(source)
-	if err != nil {
-		return "", "", nil, pathError(err)
+	if _, err := os.Lstat(source); err != nil {
+		return "", "", pathError(err)
+	}
+	if common.Within(source, destination) {
+		return "", "", badRequest(destinationInsideSourceMessage)
 	}
 	if err := requireFreeDestination(destination); err != nil {
-		return "", "", nil, err
+		return "", "", err
 	}
-	return source, destination, sourceInfo, nil
+	return source, destination, nil
 }
 
 func requireFreeDestination(destination string) error {
@@ -76,7 +88,7 @@ func requireFreeDestination(destination string) error {
 	if !parentInfo.IsDir() {
 		return badRequest("destination parent must be a directory")
 	}
-	_, err = os.Stat(destination)
+	_, err = os.Lstat(destination)
 	switch {
 	case err == nil:
 		return echo.NewHTTPError(http.StatusConflict, "destination already exists")
@@ -85,51 +97,4 @@ func requireFreeDestination(destination string) error {
 	default:
 		return badRequest(err.Error())
 	}
-}
-
-func copyFile(src, dst string, srcInfo os.FileInfo) error {
-	if srcInfo.IsDir() {
-		return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
-			if err != nil {
-				return err
-			}
-
-			relPath, err := filepath.Rel(src, path)
-			if err != nil {
-				return err
-			}
-			targetPath := filepath.Join(dst, relPath)
-
-			if info.IsDir() {
-				return os.MkdirAll(targetPath, info.Mode())
-			}
-
-			return copyFileContents(path, targetPath, info)
-		})
-	}
-	return copyFileContents(src, dst, srcInfo)
-}
-
-func copyFileContents(src, dst string, sourceInfo os.FileInfo) (returnErr error) {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		returnErr = errors.Join(returnErr, in.Close())
-	}()
-
-	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, sourceInfo.Mode())
-	if err != nil {
-		return err
-	}
-	written, writeErr := bufio.NewReader(in).WriteTo(out)
-	closeErr := out.Close()
-	if err := errors.Join(writeErr, closeErr); err != nil {
-		return err
-	}
-	if written != sourceInfo.Size() {
-		return fmt.Errorf("copied %d bytes, expected %d", written, sourceInfo.Size())
-	}
-	return nil
 }

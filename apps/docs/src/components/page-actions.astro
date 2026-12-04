@@ -91,13 +91,20 @@ const menuId = 'snapflow-page-actions';
 
 <script>
 const FEEDBACK_DURATION_MILLISECONDS = 2000;
+const CLIPBOARD_TEXT_TYPE = 'text/plain';
 
-async function copyMarkdown(source: string): Promise<void> {
+async function fetchMarkdown(source: string): Promise<Blob> {
 	const response = await fetch(source);
 	if (!response.ok) {
 		throw new Error(`Fetching ${source} failed with status ${response.status}`);
 	}
-	await navigator.clipboard.writeText(await response.text());
+	return new Blob([await response.text()], { type: CLIPBOARD_TEXT_TYPE });
+}
+
+function copyMarkdown(source: string): Promise<void> {
+	return navigator.clipboard.write([
+		new ClipboardItem({ [CLIPBOARD_TEXT_TYPE]: fetchMarkdown(source) }),
+	]);
 }
 
 class SnapflowCopyPage extends HTMLElement {
@@ -107,10 +114,12 @@ class SnapflowCopyPage extends HTMLElement {
 		if (!button || !source || !idleLabel || !copiedLabel || !failedLabel) {
 			return;
 		}
+		let feedbackTimer = 0;
 		const showFeedback = (label: string, detail?: string) => {
 			button.textContent = label;
 			button.title = detail ?? '';
-			setTimeout(() => {
+			clearTimeout(feedbackTimer);
+			feedbackTimer = window.setTimeout(() => {
 				button.textContent = idleLabel;
 				button.title = '';
 			}, FEEDBACK_DURATION_MILLISECONDS);

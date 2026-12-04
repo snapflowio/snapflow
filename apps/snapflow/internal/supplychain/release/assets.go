@@ -34,6 +34,12 @@ const (
 	KernelVersion          = "ch-6.12.8-kernel-3.0-202605291"
 	maximumDownloadBytes   = 64 * 1024 * 1024
 	maximumRedirects       = 5
+
+	firecrackerReleases     = "https://github.com/firecracker-microvm/firecracker/releases/download"
+	cloudHypervisorReleases = "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download"
+	kernelReleases          = "https://github.com/kernel/linux/releases/download"
+	firecrackerArchiveExt   = ".tgz"
+	releaseURLSeparator     = "/"
 )
 
 type upstreamAsset struct {
@@ -59,37 +65,45 @@ func supportedPlatforms() map[string]platformAssets {
 	return map[string]platformAssets{
 		"amd64": {
 			FirecrackerArchive: upstreamAsset{
-				URL:    "https://github.com/firecracker-microvm/firecracker/releases/download/v1.16.2/firecracker-v1.16.2-x86_64.tgz",
+				URL:    releaseURL(firecrackerReleases, FirecrackerVersion, firecrackerName("x86_64")+firecrackerArchiveExt),
 				SHA256: "32e3cdcd4081f91fe2b024a266f57dcb3b4e5fec5033e0cb22467ad7f7820bda",
 			},
-			FirecrackerName:   "firecracker-v1.16.2-x86_64",
+			FirecrackerName:   firecrackerName("x86_64"),
 			FirecrackerSHA256: "8227875ceda44177a4d501052dae4a2f9d7837362f5399f02cf0748e68418377",
 			CloudHypervisor: upstreamAsset{
-				URL:    "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v54.1/cloud-hypervisor-static",
+				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static"),
 				SHA256: "f9ffb9646783233d1f0fb09e77db1fca66499d1041e63bc011b90683c0d49933",
 			},
 			Kernel: upstreamAsset{
-				URL:    "https://github.com/kernel/linux/releases/download/ch-6.12.8-kernel-3.0-202605291/vmlinux-x86_64",
+				URL:    releaseURL(kernelReleases, KernelVersion, "vmlinux-x86_64"),
 				SHA256: "95589ae328b6e52fffd6a6e2bf98ed6702d6327bcb2f59bfa7bd87bb9dab825e",
 			},
 		},
 		"arm64": {
 			FirecrackerArchive: upstreamAsset{
-				URL:    "https://github.com/firecracker-microvm/firecracker/releases/download/v1.16.2/firecracker-v1.16.2-aarch64.tgz",
+				URL:    releaseURL(firecrackerReleases, FirecrackerVersion, firecrackerName("aarch64")+firecrackerArchiveExt),
 				SHA256: "751365040ca3dde7616c5a1d97cc1304674fae469ce02993104eab22f5961950",
 			},
-			FirecrackerName:   "firecracker-v1.16.2-aarch64",
+			FirecrackerName:   firecrackerName("aarch64"),
 			FirecrackerSHA256: "f7168507c37b2b047ea2b30433cbe4faa3986c36d1209c046fd1814118ce3d48",
 			CloudHypervisor: upstreamAsset{
-				URL:    "https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v54.1/cloud-hypervisor-static-aarch64",
+				URL:    releaseURL(cloudHypervisorReleases, CloudHypervisorVersion, "cloud-hypervisor-static-aarch64"),
 				SHA256: "96ef17679a4a75be8eefa1956dd645a57f7974ec50565090ea9298f9bbb761ad",
 			},
 			Kernel: upstreamAsset{
-				URL:    "https://github.com/kernel/linux/releases/download/ch-6.12.8-kernel-3.0-202605291/Image-arm64",
+				URL:    releaseURL(kernelReleases, KernelVersion, "Image-arm64"),
 				SHA256: "12d676bf3726bcc3a2c213de0712b1ab56fd5833848e875a5edf9c0de542aed7",
 			},
 		},
 	}
+}
+
+func releaseURL(base, version, file string) string {
+	return base + releaseURLSeparator + version + releaseURLSeparator + file
+}
+
+func firecrackerName(architecture string) string {
+	return "firecracker-" + FirecrackerVersion + "-" + architecture
 }
 
 func FetchAssets(ctx context.Context, architecture, outputRoot string) (FetchedAssets, error) {

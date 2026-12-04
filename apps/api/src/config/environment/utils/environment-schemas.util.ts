@@ -53,7 +53,7 @@ function parsed<Output>(parse: (value: string) => Output) {
 	});
 }
 
-function parseUrl(value: string, protocols: ReadonlySet<string>): URL {
+function parseProtocolUrl(value: string, protocols: ReadonlySet<string>): URL {
 	let url: URL;
 	try {
 		url = new URL(value);
@@ -63,6 +63,11 @@ function parseUrl(value: string, protocols: ReadonlySet<string>): URL {
 	if (!protocols.has(url.protocol)) {
 		throw new Error(`must use ${[...protocols].join(' or ')}`);
 	}
+	return url;
+}
+
+function parseUrl(value: string, protocols: ReadonlySet<string>): URL {
+	const url = parseProtocolUrl(value, protocols);
 	if (url.username || url.password || url.search || url.hash) {
 		throw new Error('must not carry credentials, a query or a fragment');
 	}
@@ -157,16 +162,7 @@ function connectionUrlText(
 	assertUrl: (url: URL) => void = () => undefined
 ) {
 	return parsed((value) => {
-		let url: URL;
-		try {
-			url = new URL(value);
-		} catch {
-			throw new Error('must be a valid URL');
-		}
-		if (!protocols.has(url.protocol)) {
-			throw new Error(`must use ${[...protocols].join(' or ')}`);
-		}
-		assertUrl(url);
+		assertUrl(parseProtocolUrl(value, protocols));
 		return value;
 	});
 }

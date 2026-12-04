@@ -129,9 +129,8 @@ export class DockerRegistrySourceService {
 			? await this.organizationSourceRegistries(organizationId)
 			: [];
 
-		const organizationHasDockerHubCreds = sourceRegistries.some((registry) =>
-			registry.url.includes(DOCKER_HUB_URL)
-		);
+		const organizationHasDockerHubCreds =
+			sourceRegistries.some(isDockerHubRegistry);
 		if (!organizationHasDockerHubCreds) {
 			const defaultDockerHubRegistry =
 				await this.lookup.getDefaultDockerHubRegistry();

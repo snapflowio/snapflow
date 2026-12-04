@@ -17,6 +17,7 @@ package guest
 import (
 	"fmt"
 	"maps"
+	"slices"
 )
 
 type CapabilityExtension struct {
@@ -95,7 +96,7 @@ func cloneCapabilityExtensions(source []CapabilityExtension) []CapabilityExtensi
 			SandboxCapability: extension.SandboxCapability,
 			Env:               maps.Clone(extension.Env),
 			EnvSources:        maps.Clone(extension.EnvSources),
-			Services:          append([]Service(nil), extension.Services...),
+			Services:          slices.Clone(extension.Services),
 		}
 	}
 	return result

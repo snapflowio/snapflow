@@ -8,11 +8,15 @@
  */
 
 import { StreamableFile } from '@nestjs/common';
+import { JsonStreamStringify } from 'json-stream-stringify';
 import { DATA_EXPORT } from '../constants/data-export.constants';
 
-export function jsonDownload(data: unknown, filename: string): StreamableFile {
+export function jsonDownload(
+	data: Record<string, unknown>,
+	filename: string
+): StreamableFile {
 	return new StreamableFile(
-		Buffer.from(JSON.stringify(data, null, DATA_EXPORT.INDENTATION)),
+		new JsonStreamStringify(data, undefined, DATA_EXPORT.INDENTATION),
 		{
 			type: DATA_EXPORT.CONTENT_TYPE,
 			disposition: `attachment; filename="${filename}"`,

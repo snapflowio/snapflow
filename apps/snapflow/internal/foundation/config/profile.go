@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/common-go/pkg/deployment"
+	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
 
@@ -58,10 +59,10 @@ func (profile Profile) ValidateGuestRegistry(policyURL, immutableReference strin
 		registry.RawQuery != "" || registry.Fragment != "" {
 		return errors.New("guest registry policy must be an absolute origin without a path, credentials, query, or fragment")
 	}
-	if !strings.Contains(immutableReference, "@sha256:") {
-		return errors.New("guest release must be an immutable SHA-256 digest reference")
+	referenceHost, err := release.ImmutableReferenceHost(immutableReference)
+	if err != nil {
+		return fmt.Errorf("guest release must be an immutable SHA-256 digest reference: %w", err)
 	}
-	referenceHost := strings.Split(immutableReference, "/")[0]
 	if !strings.EqualFold(referenceHost, registry.Host) {
 		return errors.New("signed guest release and control policy registry origins differ")
 	}

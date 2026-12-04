@@ -57,10 +57,12 @@ export class CloudflareZoneService {
 					})
 				: null;
 		this.zone = new RefreshingValue(
+			'the Cloudflare zone',
 			() => this.lookUpZone(),
 			ZONE_CACHE_MILLISECONDS
 		);
 		this.fallbackOrigin = new RefreshingValue(
+			'the Cloudflare custom hostname fallback origin',
 			() => this.lookUpFallbackOrigin(),
 			FALLBACK_ORIGIN_CACHE_MILLISECONDS
 		);

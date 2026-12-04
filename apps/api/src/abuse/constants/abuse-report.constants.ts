@@ -161,6 +161,7 @@ export const ABUSE_EVIDENCE_CLEANUP_JOB = {
 	lockKey: 'delete-expired-abuse-evidence',
 	lockTtlSeconds: 10 * SECONDS_PER_MINUTE,
 	batchSize: 500,
+	maximumBatches: 100,
 } as const;
 
 export const DMCA_RESTORATION = {

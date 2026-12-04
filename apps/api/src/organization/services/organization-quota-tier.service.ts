@@ -65,11 +65,6 @@ import {
 
 const QUOTA_TIER_AUDIT_ACTOR_ID = 'quota-tier-evaluator';
 
-interface TierChange {
-	previousTier: number;
-	tier: number;
-}
-
 @Injectable()
 export class OrganizationQuotaTierService {
 	private readonly logger = new Logger(OrganizationQuotaTierService.name);
@@ -134,24 +129,11 @@ export class OrganizationQuotaTierService {
 
 	async evaluate(organizationId: string): Promise<void> {
 		const tiers = await this.tiers();
-		const change = await this.entityManager
+		await this.entityManager
 			.fork()
 			.transactional((manager) =>
 				this.evaluateLocked(manager, organizationId, tiers)
 			);
-		if (change) {
-			await this.audit.createCompletedLog({
-				actorType: AUDIT_ACTOR_TYPE.SYSTEM,
-				actorId: QUOTA_TIER_AUDIT_ACTOR_ID,
-				credentialType: AUDIT_CREDENTIAL_TYPE.SYSTEM,
-				organizationId,
-				action: AuditAction.UPDATE_QUOTA_TIER,
-				targetType: AuditTarget.ORGANIZATION,
-				targetId: organizationId,
-				statusCode: HttpStatus.OK,
-				metadata: { ...change },
-			});
-		}
 	}
 
 	async sweep(): Promise<void> {
@@ -259,20 +241,20 @@ export class OrganizationQuotaTierService {
 		manager: EntityManager,
 		organizationId: string,
 		tiers: readonly QuotaTier[]
-	): Promise<TierChange | null> {
+	): Promise<void> {
 		const organization = await manager.findOne(
 			Organization,
 			{ id: organizationId, deletedAt: null },
 			{ lockMode: LockMode.PESSIMISTIC_WRITE }
 		);
-		if (!organization) return null;
+		if (!organization) return;
 		const previousTier = organization.quotaTier;
 		const tier = earnedTier(
 			tiers,
 			previousTier,
 			await this.standing(organizationId, manager)
 		);
-		if (tier === previousTier) return null;
+		if (tier === previousTier) return;
 		const now = await databaseNow(manager);
 		organization.quotaTier = tier;
 		if (tier > previousTier && previousTier > NO_QUOTA_TIER) {
@@ -291,7 +273,17 @@ export class OrganizationQuotaTierService {
 				)
 			);
 		}
-		return { previousTier, tier };
+		this.audit.stageCompletedLog(manager, {
+			actorType: AUDIT_ACTOR_TYPE.SYSTEM,
+			actorId: QUOTA_TIER_AUDIT_ACTOR_ID,
+			credentialType: AUDIT_CREDENTIAL_TYPE.SYSTEM,
+			organizationId,
+			action: AuditAction.UPDATE_QUOTA_TIER,
+			targetType: AuditTarget.ORGANIZATION,
+			targetId: organizationId,
+			statusCode: HttpStatus.OK,
+			metadata: { previousTier, tier },
+		});
 	}
 
 	private async evaluateLogged(organizationId: string): Promise<void> {

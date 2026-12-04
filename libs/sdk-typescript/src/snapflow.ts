@@ -126,7 +126,11 @@ export class Snapflow {
 		const labels = prepareCreateSandboxLabels(params, timeout);
 		const resources = toResourceRequest(params.resources);
 		const idempotencyKey = resolveIdempotencyKey(options.idempotencyKey);
-		const buildInfo = await resolveBuildInfo(this.client, params);
+		const buildInfo = await resolveBuildInfo(
+			this.client,
+			params,
+			options.signal
+		);
 
 		const response = await createSandbox({
 			client: this.client,

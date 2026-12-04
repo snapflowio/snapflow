@@ -65,7 +65,7 @@ func (s *Server) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("listen on SSH address %s: %w", address, err)
 	}
-	server := s.newServer()
+	server := s.newServer() //nolint:contextcheck // registers SSH channel handlers, which take their context from the connection at serve time
 	s.logger.Info("Starting ssh server", "address", address)
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
@@ -98,7 +98,7 @@ func (s *Server) newServer() *ssh.Server {
 		Handler:         s.handleSession,
 		ChannelHandlers: map[string]ssh.ChannelHandler{
 			"session":                ssh.DefaultSessionHandler,
-			"direct-tcpip":           ssh.DirectTCPIPHandler,
+			directTCPIPChannel:       directTCPIPHandler(s.logger),
 			directStreamLocalChannel: unixForwardHandler.handleDirect,
 		},
 		RequestHandlers: map[string]ssh.RequestHandler{

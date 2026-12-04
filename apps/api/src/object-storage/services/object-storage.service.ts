@@ -12,9 +12,9 @@ import {
 	DeleteObjectsCommand,
 	GetObjectCommand,
 	HeadObjectCommand,
-	ListObjectsV2Command,
 	NotFound,
 	PutObjectCommand,
+	paginateListObjectsV2,
 	S3Client,
 	S3ServiceException,
 } from '@aws-sdk/client-s3';
@@ -45,9 +45,9 @@ import { staticCredentials } from '../utils/s3-credentials.util';
 
 const maximumDeleteBatch = 1000;
 
-export interface StoredObjectPage {
-	objects: { key: string; lastModified: Date }[];
-	continuationToken?: string;
+export interface StoredObject {
+	key: string;
+	lastModified: Date;
 }
 
 export interface BuildLogUpload {
@@ -109,43 +109,28 @@ export class ObjectStorageService implements OnApplicationShutdown {
 		}
 	}
 
-	async listObjects(continuationToken?: string): Promise<StoredObjectPage> {
-		const { bucket, client } = this.storage();
-		const page = await client.send(
-			new ListObjectsV2Command({
-				Bucket: bucket,
-				ContinuationToken: continuationToken,
-			})
-		);
-		return {
-			objects: (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
+	async *listObjectPages(prefix?: string): AsyncGenerator<StoredObject[]> {
+		for await (const page of this.objectPages(prefix)) {
+			yield (page.Contents ?? []).flatMap(({ Key, LastModified }) =>
 				Key && LastModified ? [{ key: Key, lastModified: LastModified }] : []
-			),
-			continuationToken: page.IsTruncated
-				? page.NextContinuationToken
-				: undefined,
-		};
+			);
+		}
 	}
 
 	async deletePrefix(prefix: string): Promise<void> {
+		for await (const page of this.objectPages(prefix)) {
+			await this.deleteObjects(
+				(page.Contents ?? []).flatMap(({ Key }) => (Key ? [Key] : []))
+			);
+		}
+	}
+
+	private objectPages(prefix?: string) {
 		const { bucket, client } = this.storage();
-		let continuationToken: string | undefined;
-		do {
-			const page = await client.send(
-				new ListObjectsV2Command({
-					Bucket: bucket,
-					Prefix: prefix,
-					ContinuationToken: continuationToken,
-				})
-			);
-			const keys = (page.Contents ?? []).flatMap(({ Key }) =>
-				Key ? [Key] : []
-			);
-			await this.deleteObjects(keys);
-			continuationToken = page.IsTruncated
-				? page.NextContinuationToken
-				: undefined;
-		} while (continuationToken);
+		return paginateListObjectsV2(
+			{ client },
+			{ Bucket: bucket, Prefix: prefix }
+		);
 	}
 
 	async createBuildLogUpload(

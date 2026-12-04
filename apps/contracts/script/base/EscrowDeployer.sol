@@ -19,7 +19,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
     bytes11 internal constant ROUTER_SALT_LABEL = "router.v3";
 
     string private constant REGISTRY_DIRECTORY = "deployments/";
-    string private constant REGISTRY_EXTENSION = ".json";
+    string private constant PENDING_REGISTRY_EXTENSION = ".pending.json";
 
     struct EscrowConfig {
         IERC20 token;
@@ -120,7 +120,9 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         vm.serializeAddress("registry", "createX", address(CREATEX));
         vm.serializeString("registry", "router", router);
         string memory registry = vm.serializeString("registry", "escrow", escrow);
-        vm.writeJson(registry, string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), REGISTRY_EXTENSION));
+        vm.writeJson(
+            registry, string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), PENDING_REGISTRY_EXTENSION)
+        );
     }
 
     function _assertEscrow(EscrowDeployment memory deployment, EscrowConfig memory config) private view {

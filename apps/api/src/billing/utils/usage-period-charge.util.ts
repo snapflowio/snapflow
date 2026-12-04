@@ -15,8 +15,8 @@ import type {
 import { priceUsage } from '../../marketplace/utils/pricing/pricing.util';
 import type { SandboxUsagePeriod } from '../../usage/entities/sandbox-usage-period.entity';
 import {
-	allocationUnits,
 	intendedQuantities,
+	periodAllocation,
 } from '../../usage/utils/usage-quantities.util';
 
 type AccruingUsagePeriod = Pick<
@@ -34,15 +34,6 @@ export function usagePeriodCharge(
 	);
 	return priceUsage(
 		terms,
-		intendedQuantities(
-			{
-				cpu: allocationUnits(period.cpu, 'CPU'),
-				memoryGiB: allocationUnits(period.mem, 'memory'),
-				diskGiB: allocationUnits(period.disk, 'disk'),
-				gpu: allocationUnits(period.gpu, 'GPU'),
-			},
-			period.mode,
-			elapsed
-		)
+		intendedQuantities(periodAllocation(period), period.mode, elapsed)
 	);
 }

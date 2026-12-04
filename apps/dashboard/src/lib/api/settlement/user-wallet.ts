@@ -7,7 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { RecoveryOwner } from '@snapflow/api-client';
+import {
+	type RecoveryOwner,
+	type WalletTransaction,
+	WalletTransactionStatus,
+} from '@snapflow/api-client';
 import { client } from '@snapflow/api-client/client.gen';
 import {
 	type PasskeySigner,
@@ -15,11 +19,13 @@ import {
 	type PreparedWalletCall,
 	type SafeTarget,
 	type SiweSigner,
+	SnapflowWalletError,
 	usdcTransfer,
 	WalletService,
 } from '@snapflow/sdk';
 import { mutationOptions } from '@tanstack/svelte-query';
 import type { Address } from 'viem';
+import { appMutationOptions } from '#lib/api/client/mutation-meta.ts';
 import { userWalletQueryKeys } from '#lib/api/settlement/user-wallet-queries.ts';
 import { USDC_BALANCE_QUERY_KEY } from '#lib/integrations/wallet/usdc-balance.ts';
 import {
@@ -57,6 +63,23 @@ interface PreparedRecoveryOwnerChange {
 
 const wallets = new WalletService(client);
 
+async function settledOrQueued(
+	queued: WalletTransaction
+): Promise<WalletTransaction> {
+	try {
+		return await wallets.waitForTransaction(queued.id);
+	} catch (error) {
+		if (error instanceof SnapflowWalletError) throw error;
+		return queued;
+	}
+}
+
+function usdcSentMessage(transaction: WalletTransaction): string {
+	return transaction.status === WalletTransactionStatus.Succeeded
+		? 'USDC sent'
+		: 'USDC sent; confirming';
+}
+
 export function prepareUsdcSendMutationOptions() {
 	return mutationOptions({
 		mutationFn: walletMutationFn(
@@ -70,12 +93,12 @@ export function prepareUsdcSendMutationOptions() {
 }
 
 export function sendUsdcMutationOptions() {
-	return mutationOptions({
-		mutationFn: walletMutationFn(({ prepared, signer }: PreparedSend) =>
-			wallets.executePrepared(prepared, signer)
+	return appMutationOptions({
+		mutationFn: walletMutationFn(async ({ prepared, signer }: PreparedSend) =>
+			settledOrQueued(await wallets.submitPrepared(prepared, signer))
 		),
 		meta: {
-			success: 'USDC sent',
+			success: usdcSentMessage,
 			failure: walletFailure('The transfer failed'),
 			invalidates: [...userWalletQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},

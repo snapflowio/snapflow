@@ -115,7 +115,7 @@ export class SnapshotService {
 		const timeout = options.timeout ?? NO_TIMEOUT_SECONDS;
 		assertNonNegativeTimeout(timeout);
 		const deadline = Deadline.after(timeout);
-		const request = await this.createSnapshotRequest(params);
+		const request = await this.createSnapshotRequest(params, signal);
 
 		const created = (
 			await createSnapshot({
@@ -156,7 +156,8 @@ export class SnapshotService {
 	}
 
 	private async createSnapshotRequest(
-		params: CreateSnapshotParams
+		params: CreateSnapshotParams,
+		signal: AbortSignal | undefined
 	): Promise<CreateSnapshot> {
 		const request: CreateSnapshot = {
 			name: params.name,
@@ -171,7 +172,8 @@ export class SnapshotService {
 		request.buildInfo = {
 			contextHashes: await SnapshotService.processImageContext(
 				this.client,
-				params.image
+				params.image,
+				signal
 			),
 			dockerfileContent: params.entrypoint
 				? params.image.entrypoint(params.entrypoint).dockerfile
@@ -238,13 +240,14 @@ export class SnapshotService {
 
 	static async processImageContext(
 		client: Client,
-		image: Image
+		image: Image,
+		signal?: AbortSignal
 	): Promise<string[]> {
 		if (!image.contextList?.length) {
 			return [];
 		}
 
 		const { uploadBuildContexts } = await import('./object-storage.js');
-		return uploadBuildContexts(client, image.contextList);
+		return uploadBuildContexts(client, image.contextList, signal);
 	}
 }

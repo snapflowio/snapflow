@@ -46,35 +46,38 @@ type Manager struct {
 	resolverMu sync.Mutex
 	firewallMu sync.Mutex
 
-	mu            sync.Mutex
-	bindings      map[string]PolicyBinding
-	unenforced    map[string]struct{}
-	transits      map[netip.Addr]string
-	resolved      map[string]*resolvedState
-	denied        []netip.Prefix
-	public        []netip.Addr
-	traffic       TrafficPolicy
-	resolver      *resolverGuard
-	pool          []netip.Addr
-	resolvers     []netip.Addr
-	poolCheckedAt time.Time
-	inspectors    map[string]*stratumInspector
-	firewallReady bool
+	mu                     sync.Mutex
+	bindings               map[string]PolicyBinding
+	unenforced             map[string]struct{}
+	transits               map[netip.Addr]string
+	resolved               map[string]*resolvedState
+	denied                 []netip.Prefix
+	public                 []netip.Addr
+	traffic                TrafficPolicy
+	resolver               *resolverGuard
+	pool                   []netip.Addr
+	resolvers              []netip.Addr
+	poolCheckedAt          time.Time
+	unresolvedBlockedHosts []string
+	blockedHostAddresses   map[string][]netip.Addr
+	inspectors             map[string]*stratumInspector
+	firewallReady          bool
 }
 
 func NewManager(config Config) *Manager {
 	transit := netip.MustParsePrefix(defaultTransit).Masked()
 	return &Manager{
-		config:     config,
-		transit:    transit,
-		slots:      newSlotRegistry(slotCapacity(transit)),
-		firewall:   firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
-		bindings:   make(map[string]PolicyBinding),
-		unenforced: make(map[string]struct{}),
-		transits:   make(map[netip.Addr]string),
-		resolved:   make(map[string]*resolvedState),
-		inspectors: make(map[string]*stratumInspector),
-		resolvers:  publicResolverAddresses(),
+		config:               config,
+		transit:              transit,
+		slots:                newSlotRegistry(slotCapacity(transit)),
+		firewall:             firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
+		bindings:             make(map[string]PolicyBinding),
+		unenforced:           make(map[string]struct{}),
+		transits:             make(map[netip.Addr]string),
+		resolved:             make(map[string]*resolvedState),
+		inspectors:           make(map[string]*stratumInspector),
+		resolvers:            publicResolverAddresses(),
+		blockedHostAddresses: make(map[string][]netip.Addr),
 	}
 }
 
@@ -359,9 +362,10 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list host addresses: %w", err)
 	}
-	denied := netrules.ProtectedDestinations()
+	protected := netrules.ProtectedDestinations()
+	candidates := make([]netip.Prefix, 0, len(public)+len(addresses))
 	for _, address := range public {
-		denied = append(denied, netip.PrefixFrom(address, address.BitLen()))
+		candidates = append(candidates, netip.PrefixFrom(address, address.BitLen()))
 	}
 	for _, address := range addresses {
 		parsed, ok := netip.AddrFromSlice(address.IP.To4())
@@ -369,10 +373,22 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 			continue
 		}
 		ones, _ := address.Mask.Size()
-		denied = append(denied, netip.PrefixFrom(parsed, parsed.BitLen()), netip.PrefixFrom(parsed, ones).Masked())
+		candidates = append(candidates, netip.PrefixFrom(parsed, parsed.BitLen()), netip.PrefixFrom(parsed, ones).Masked())
+	}
+	denied := slices.Clone(protected)
+	for _, candidate := range candidates {
+		if !coveredByAny(protected, candidate) {
+			denied = append(denied, candidate)
+		}
 	}
 	slices.SortFunc(denied, func(left, right netip.Prefix) int { return strings.Compare(left.String(), right.String()) })
 	return slices.Compact(denied), nil
+}
+
+func coveredByAny(prefixes []netip.Prefix, candidate netip.Prefix) bool {
+	return slices.ContainsFunc(prefixes, func(prefix netip.Prefix) bool {
+		return prefix.Bits() <= candidate.Bits() && prefix.Contains(candidate.Addr())
+	})
 }
 
 func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterReading, error) {

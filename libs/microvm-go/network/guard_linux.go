@@ -20,6 +20,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/netip"
 	"os"
 	"slices"
@@ -110,28 +112,50 @@ func (m *Manager) identify(source netip.Addr) (string, bool) {
 func (m *Manager) refreshPool(ctx context.Context) bool {
 	m.mu.Lock()
 	resolver := m.resolver
-	due := resolver != nil && time.Since(m.poolCheckedAt) >= poolRefreshInterval
+	hosts := slices.Clone(m.unresolvedBlockedHosts)
+	fullRefresh := time.Since(m.poolCheckedAt) >= poolRefreshInterval
 	m.mu.Unlock()
-	if !due {
+	if fullRefresh {
+		hosts = slices.Concat(miningPoolHosts(), encryptedDNSHosts())
+	}
+	if resolver == nil || len(hosts) == 0 {
 		return false
 	}
 	resolveContext, cancel := context.WithTimeout(ctx, poolResolveTimeout)
 	defer cancel()
-	pool := resolver.resolveHosts(resolveContext, miningPoolHosts())
-	resolvers := mergeAddresses(publicResolverAddresses(), resolver.resolveHosts(resolveContext, encryptedDNSHosts()))
+	startedAt := time.Now()
+	resolved, failures := resolver.resolveHosts(resolveContext, hosts)
+	if len(failures) > 0 {
+		slog.WarnContext(ctx, "blocked hosts did not resolve; keeping their last addresses and retrying", "hosts", len(failures), "error", joinHostErrors(failures))
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.poolCheckedAt = time.Now()
-	changed := false
-	if len(pool) > 0 && !slices.Equal(pool, m.pool) {
-		m.pool = pool
-		changed = true
+	if fullRefresh {
+		m.poolCheckedAt = startedAt
 	}
-	if !slices.Equal(resolvers, m.resolvers) {
-		m.resolvers = resolvers
-		changed = true
-	}
+	m.unresolvedBlockedHosts = slices.Sorted(maps.Keys(failures))
+	maps.Copy(m.blockedHostAddresses, resolved)
+	pool := m.blockedAddresses(miningPoolHosts())
+	resolvers := mergeAddresses(publicResolverAddresses(), m.blockedAddresses(encryptedDNSHosts()))
+	changed := !slices.Equal(pool, m.pool) || !slices.Equal(resolvers, m.resolvers)
+	m.pool, m.resolvers = pool, resolvers
 	return changed
+}
+
+func (m *Manager) blockedAddresses(hosts []string) []netip.Addr {
+	groups := make([][]netip.Addr, 0, len(hosts))
+	for _, host := range hosts {
+		groups = append(groups, m.blockedHostAddresses[host])
+	}
+	return mergeAddresses(groups...)
+}
+
+func joinHostErrors(failures map[string]error) error {
+	errs := make([]error, 0, len(failures))
+	for _, host := range slices.Sorted(maps.Keys(failures)) {
+		errs = append(errs, fmt.Errorf("%s: %w", host, failures[host]))
+	}
+	return errors.Join(errs...)
 }
 
 func mergeAddresses(groups ...[]netip.Addr) []netip.Addr {

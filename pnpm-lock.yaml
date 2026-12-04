@@ -273,6 +273,9 @@ catalogs:
     '@types/pg':
       specifier: ^8.23.1
       version: 8.23.1
+    '@types/picomatch':
+      specifier: ^4.0.3
+      version: 4.0.3
     '@types/proxy-addr':
       specifier: ^2.0.3
       version: 2.0.3
@@ -363,9 +366,6 @@ catalogs:
     husky:
       specifier: ^9.1.7
       version: 9.1.7
-    ignore:
-      specifier: ^7.0.17
-      version: 7.0.17
     import-in-the-middle:
       specifier: ^3.3.3
       version: 3.3.3
@@ -378,6 +378,9 @@ catalogs:
     jose:
       specifier: 6.2.17
       version: 6.2.17
+    json-stream-stringify:
+      specifier: 3.1.7
+      version: 3.1.7
     kysely:
       specifier: 0.29.8
       version: 0.29.8
@@ -408,6 +411,9 @@ catalogs:
     pg:
       specifier: ^8.23.1
       version: 8.23.1
+    picomatch:
+      specifier: ^4.0.7
+      version: 4.0.7
     pino:
       specifier: ^10.4.0
       version: 10.4.0
@@ -790,6 +796,9 @@ importers:
       jose:
         specifier: 'catalog:'
         version: 6.2.17
+      json-stream-stringify:
+        specifier: 'catalog:'
+        version: 3.1.7
       kysely:
         specifier: 'catalog:'
         version: 0.29.8
@@ -1080,6 +1089,9 @@ importers:
       '@snapflow/consent':
         specifier: workspace:*
         version: link:../../libs/consent
+      '@snapflow/theme':
+        specifier: workspace:*
+        version: link:../../libs/theme
       astro:
         specifier: 'catalog:'
         version: 7.4.11(@types/node@26.6.6)(esbuild@0.28.2)(idb-keyval@6.3.0)(jiti@2.7.0)(yaml@2.9.1)
@@ -1275,15 +1287,15 @@ importers:
       fast-glob:
         specifier: 'catalog:'
         version: 3.3.3
-      ignore:
-        specifier: 'catalog:'
-        version: 7.0.17
       isomorphic-ws:
         specifier: 'catalog:'
         version: 5.0.0(ws@8.23.1)
       pathe:
         specifier: 'catalog:'
         version: 2.0.3
+      picomatch:
+        specifier: 'catalog:'
+        version: 4.0.7
       shell-quote:
         specifier: 'catalog:'
         version: 1.12.0
@@ -1306,6 +1318,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      '@types/picomatch':
+        specifier: 'catalog:'
+        version: 4.0.3
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.2
@@ -4965,6 +4980,9 @@ packages:
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
+  '@types/picomatch@4.0.3':
+    resolution: {integrity: sha512-iG0T6+nYJ9FAPmx9SsUlnwcq1ZVRuCXcVEvWnntoPlrOpwtSTKNDC9uVAxTsC3PUvJ+99n4RpAcNgBbHX3JSnQ==}
+
   '@types/proxy-addr@2.0.3':
     resolution: {integrity: sha512-TgAHHO4tNG3HgLTUhB+hM4iwW6JUNeQHCLnF1DjaDA9c69PN+IasoFu2MYDhubFc+ZIw5c5t9DMtjvrD6R3Egg==}
 
@@ -6659,10 +6677,6 @@ packages:
   ieee754@1.2.1:
     resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
 
-  ignore@7.0.17:
-    resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
-    engines: {node: '>= 4'}
-
   immediate@3.0.6:
     resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
 
@@ -6860,6 +6874,10 @@ packages:
 
   json-schema-typed@8.0.2:
     resolution: {integrity: sha512-fQhoXdcvc3V28x7C7BMs4P5+kNlgUURe2jmUT1T//oBRMDrqy1QPelJimwZGo7Hg9VPV3EQV5Bnq4hbFy2vetA==}
+
+  json-stream-stringify@3.1.7:
+    resolution: {integrity: sha512-F4MWetLtY42YMaAKw5cV4e47zMD5aOT+tjjQWjX18ACtdkQ5Y/vrcfbcQ107Rh+MXjOCIx4KhW0wPmOvG8iQ5w==}
+    engines: {node: '>=7.10.1'}
 
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
@@ -13744,6 +13762,8 @@ snapshots:
       pg-protocol: 1.16.0
       pg-types: 2.2.0
 
+  '@types/picomatch@4.0.3': {}
+
   '@types/proxy-addr@2.0.3':
     dependencies:
       '@types/node': 26.6.6
@@ -16032,8 +16052,6 @@ snapshots:
 
   ieee754@1.2.1: {}
 
-  ignore@7.0.17: {}
-
   immediate@3.0.6: {}
 
   import-fresh@3.3.1:
@@ -16201,6 +16219,8 @@ snapshots:
   json-schema-traverse@1.0.0: {}
 
   json-schema-typed@8.0.2: {}
+
+  json-stream-stringify@3.1.7: {}
 
   json5@2.2.3: {}
 

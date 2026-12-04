@@ -24,6 +24,7 @@ import {
 	apiError,
 	commonApiError,
 } from '../../common/utils/error/api-error.util';
+import { machineRetired } from '../../machine/utils/machine-lock.util';
 import { JobType } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../machine-job/services/job.service';
@@ -126,6 +127,14 @@ export class VolumeOperationService {
 				if (!volume.homeMachineId) {
 					volume.sizeGiB = targetSizeGiB;
 					return volume;
+				}
+				if (await machineRetired(manager, volume.homeMachineId)) {
+					throw new ConflictException(
+						apiError(
+							VolumeErrorCode.NOT_READY,
+							`The machine that holds volume ${volume.id} was retired. Restore the volume, then resize it.`
+						)
+					);
 				}
 				await this.jobService.createJob(
 					manager,

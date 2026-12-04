@@ -17,6 +17,7 @@ package dispatch
 import (
 	"context"
 	"errors"
+	"hash/maphash"
 	"sync"
 	"sync/atomic"
 
@@ -46,6 +47,7 @@ type DatagramDispatcher struct {
 	handler        Handler
 	onError        ErrorHandler
 	queues         []chan Datagram
+	seed           maphash.Seed
 	queuedBytes    atomic.Int64
 	maxQueuedBytes int64
 	done           sync.WaitGroup
@@ -71,6 +73,7 @@ func NewDatagramDispatcher(
 		handler:        handler,
 		onError:        onError,
 		queues:         make([]chan Datagram, config.Stripes),
+		seed:           maphash.MakeSeed(),
 		maxQueuedBytes: config.MaxQueuedBytes,
 	}
 	for index := range dispatcher.queues {
@@ -94,11 +97,7 @@ func (dispatcher *DatagramDispatcher) Dispatch(datagram Datagram) bool {
 		FlowID:               datagram.FlowID,
 		Payload:              append([]byte(nil), datagram.Payload...),
 	}
-	queue := dispatcher.queues[datagramStripe(
-		datagram.BackendID,
-		datagram.FlowID,
-		len(dispatcher.queues),
-	)]
+	queue := dispatcher.queues[dispatcher.stripe(datagram)]
 	select {
 	case <-dispatcher.stopped:
 		dispatcher.releaseBytes(len(copied.Payload))
@@ -154,19 +153,12 @@ func (dispatcher *DatagramDispatcher) releaseBytes(size int) {
 	dispatcher.queuedBytes.Add(-int64(size))
 }
 
-func datagramStripe(backendID uuid.UUID, flowID uint64, stripes int) int {
-	const (
-		offset64 = 14_695_981_039_346_656_037
-		prime64  = 1_099_511_628_211
-	)
-	hash := uint64(offset64)
-	for _, value := range backendID {
-		hash ^= uint64(value)
-		hash *= prime64
-	}
-	for shift := 0; shift < 64; shift += 8 {
-		hash ^= uint64(byte(flowID >> shift))
-		hash *= prime64
-	}
-	return int(hash % uint64(stripes))
+type stripeKey struct {
+	backendID uuid.UUID
+	flowID    uint64
+}
+
+func (dispatcher *DatagramDispatcher) stripe(datagram Datagram) uint64 {
+	key := stripeKey{backendID: datagram.BackendID, flowID: datagram.FlowID}
+	return maphash.Comparable(dispatcher.seed, key) % uint64(len(dispatcher.queues))
 }

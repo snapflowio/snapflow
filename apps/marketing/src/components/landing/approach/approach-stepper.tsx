@@ -17,8 +17,6 @@ import {
 	SCENE_CELL,
 } from '@/lib/marketing-styles';
 
-const STEP_DURATION_MS = 6000;
-
 const approaches = [
 	{
 		title: 'Connect',
@@ -51,28 +49,33 @@ const approaches = [
 
 export function ApproachStepper({ children }: { children: ReactNode }) {
 	const [active, setActive] = useState(0);
-	const [paused, setPaused] = useState(false);
+	const [hovered, setHovered] = useState(false);
+	const [focused, setFocused] = useState(false);
 	const containerRef = useRef<HTMLDivElement>(null);
+	const paused = hovered || focused;
 	useEffect(() => {
 		const container = containerRef.current;
 		if (!container) return;
-		const pause = () => setPaused(true);
-		const resume = () => setPaused(false);
-		container.addEventListener('mouseenter', pause);
-		container.addEventListener('mouseleave', resume);
+		const enter = () => setHovered(true);
+		const leave = () => setHovered(false);
+		const focusIn = () => setFocused(true);
+		const focusOut = (event: FocusEvent) => {
+			const next = event.relatedTarget;
+			if (!(next instanceof Node && container.contains(next))) {
+				setFocused(false);
+			}
+		};
+		container.addEventListener('mouseenter', enter);
+		container.addEventListener('mouseleave', leave);
+		container.addEventListener('focusin', focusIn);
+		container.addEventListener('focusout', focusOut);
 		return () => {
-			container.removeEventListener('mouseenter', pause);
-			container.removeEventListener('mouseleave', resume);
+			container.removeEventListener('mouseenter', enter);
+			container.removeEventListener('mouseleave', leave);
+			container.removeEventListener('focusin', focusIn);
+			container.removeEventListener('focusout', focusOut);
 		};
 	}, []);
-	useEffect(() => {
-		if (paused) return;
-		const timer = window.setInterval(
-			() => setActive((value) => (value + 1) % approaches.length),
-			STEP_DURATION_MS
-		);
-		return () => clearInterval(timer);
-	}, [paused]);
 	return (
 		<div
 			data-night-shift-scene
@@ -94,6 +97,9 @@ export function ApproachStepper({ children }: { children: ReactNode }) {
 									key={`${item.title}-${active === index ? 'active' : 'idle'}`}
 									className={`block w-full bg-accent ${active === index ? 'animate-[snapflow-progress_6s_linear_forwards] motion-reduce:h-full motion-reduce:animate-none' : 'h-0'}`}
 									style={{ animationPlayState: paused ? 'paused' : 'running' }}
+									onAnimationEnd={() =>
+										setActive((index + 1) % approaches.length)
+									}
 								/>
 							</span>
 							<div className="flex flex-col gap-2">

@@ -7,9 +7,11 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { lockRowsForNoKeyUpdate } from '../../infra/database/utils/row-lock.util';
 import { Machine } from '../entities/machine.entity';
+import { MachineState } from '../enums/machine-state.enum';
 
 export function lockMachinesForUpdate(
 	manager: EntityManager,
@@ -24,4 +26,16 @@ export async function lockMachineForUpdate(
 ): Promise<Machine | null> {
 	const [machine] = await lockMachinesForUpdate(manager, [machineId]);
 	return machine ?? null;
+}
+
+export async function machineRetired(
+	manager: EntityManager,
+	machineId: string
+): Promise<boolean> {
+	const machine = await manager.findOne(
+		Machine,
+		{ id: machineId },
+		{ lockMode: LockMode.PESSIMISTIC_READ, refresh: true }
+	);
+	return !machine || machine.state === MachineState.DECOMMISSIONED;
 }

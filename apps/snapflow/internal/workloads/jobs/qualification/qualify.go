@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -139,11 +138,6 @@ func sign(cfg Config, request Request, checks []checkResult, metrics map[string]
 		return Evidence{}, fmt.Errorf("sign machine qualification evidence: %w", err)
 	}
 	return Evidence{Payload: payload, Signature: signature}, nil
-}
-
-func validSHA256Digest(value string) bool {
-	parsed, err := digest.Parse(value)
-	return err == nil && parsed.Algorithm() == digest.SHA256
 }
 
 func checkReason(err error) string {

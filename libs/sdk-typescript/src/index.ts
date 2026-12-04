@@ -312,6 +312,7 @@ export type { ExecuteResponse } from './types/execute-response.js';
 export * from './types/pty.js';
 export type { AbortOptions } from './utils/async.js';
 export type { IdempotentOperationOptions } from './utils/idempotency.js';
+export { createRetryingFetch } from './utils/retrying-fetch.js';
 export { DEFAULT_SANDBOX_TIMEOUT_SECONDS } from './utils/timeout.js';
 export type { Volume, VolumePage } from './volume.js';
 export { VolumeService } from './volume.js';
@@ -363,7 +364,6 @@ export type {
 } from './wallet/wallet-service.js';
 export {
 	DEFAULT_WALLET_POLL_INTERVAL_MILLISECONDS,
-	DEFAULT_WALLET_TRANSACTION_TIMEOUT_SECONDS,
 	WalletService,
 } from './wallet/wallet-service.js';
 export type { WebhookEndpoint } from './webhook.js';
