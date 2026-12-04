@@ -62,6 +62,7 @@ import { VolumeBackupCredentialModule } from './volume-backup-credential.module'
 		VolumeBackupService,
 		VolumeManager,
 		VolumeProvisioningService,
+		VolumeRetirementBackupManager,
 		VolumeService,
 	],
 })
