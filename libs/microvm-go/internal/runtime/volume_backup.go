@@ -52,8 +52,33 @@ type volumeBackupWork struct {
 	rawPath              string
 }
 
-func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request types.CreateInstanceVolumeBackup) (results []types.InstanceVolumeBackupResult, returnErr error) {
-	work, err := b.prepareVolumeBackupWork(ctx, request.Items)
+func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+	return b.createVolumeBackups(ctx, "volume-backup:"+instanceID, request.Items, func(work []volumeBackupWork) error {
+		return b.snapshotInstanceVolumeSet(ctx, instanceID, work)
+	})
+}
+
+func (b *Backend) CreateDetachedVolumeBackup(ctx context.Context, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+	if len(request.Items) == 0 {
+		return nil, errors.New("a detached volume backup needs at least one volume")
+	}
+	return b.createVolumeBackups(ctx, "volume-backup:"+request.Items[0].VolumeID, request.Items, func(work []volumeBackupWork) error {
+		for _, item := range work {
+			if err := b.volumes.SnapshotDetached(ctx, item.volumeID, item.rawPath); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (b *Backend) createVolumeBackups(
+	ctx context.Context,
+	reservationOwner string,
+	items []types.CreateInstanceVolumeBackupItem,
+	snapshot func([]volumeBackupWork) error,
+) (results []types.InstanceVolumeBackupResult, returnErr error) {
+	work, err := b.prepareVolumeBackupWork(ctx, items)
 	if err != nil {
 		return nil, err
 	}
@@ -62,14 +87,14 @@ func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID str
 	}()
 	reservation, err := b.reserveResources(
 		ctx,
-		"volume-backup:"+instanceID,
+		reservationOwner,
 		requestedResources(0, 0, b.backupScratchGiB(work), 0),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("reserve volume backup scratch space: %w", err)
 	}
 	defer reservation.Finish()
-	if err := b.snapshotInstanceVolumeSet(ctx, instanceID, work); err != nil {
+	if err := snapshot(work); err != nil {
 		return nil, err
 	}
 

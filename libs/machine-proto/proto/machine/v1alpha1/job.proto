@@ -100,6 +100,10 @@ message BackupVolumesPayload {
   uint32                       assignment_generation = 2 [(buf.validate.field).uint32.gte = 1];
 }
 
+message BackupDetachedVolumePayload {
+  VolumeBackupRequest volume_backup = 1 [(buf.validate.field).required = true];
+}
+
 message CreateBackupPayload {
   Registry                     registry              = 1 [(buf.validate.field).required = true];
   string                       snapshot              = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];

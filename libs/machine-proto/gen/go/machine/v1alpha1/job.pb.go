@@ -822,6 +822,50 @@ func (x *BackupVolumesPayload) GetAssignmentGeneration() uint32 {
 	return 0
 }
 
+type BackupDetachedVolumePayload struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VolumeBackup  *VolumeBackupRequest   `protobuf:"bytes,1,opt,name=volume_backup,json=volumeBackup,proto3" json:"volume_backup,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupDetachedVolumePayload) Reset() {
+	*x = BackupDetachedVolumePayload{}
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupDetachedVolumePayload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupDetachedVolumePayload) ProtoMessage() {}
+
+func (x *BackupDetachedVolumePayload) ProtoReflect() protoreflect.Message {
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupDetachedVolumePayload.ProtoReflect.Descriptor instead.
+func (*BackupDetachedVolumePayload) Descriptor() ([]byte, []int) {
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BackupDetachedVolumePayload) GetVolumeBackup() *VolumeBackupRequest {
+	if x != nil {
+		return x.VolumeBackup
+	}
+	return nil
+}
+
 type CreateBackupPayload struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	Registry             *Registry              `protobuf:"bytes,1,opt,name=registry,proto3" json:"registry,omitempty"`
@@ -834,7 +878,7 @@ type CreateBackupPayload struct {
 
 func (x *CreateBackupPayload) Reset() {
 	*x = CreateBackupPayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[8]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -846,7 +890,7 @@ func (x *CreateBackupPayload) String() string {
 func (*CreateBackupPayload) ProtoMessage() {}
 
 func (x *CreateBackupPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[8]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -859,7 +903,7 @@ func (x *CreateBackupPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupPayload.ProtoReflect.Descriptor instead.
 func (*CreateBackupPayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{8}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateBackupPayload) GetRegistry() *Registry {
@@ -902,7 +946,7 @@ type TemplatePreparation struct {
 
 func (x *TemplatePreparation) Reset() {
 	*x = TemplatePreparation{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[9]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -914,7 +958,7 @@ func (x *TemplatePreparation) String() string {
 func (*TemplatePreparation) ProtoMessage() {}
 
 func (x *TemplatePreparation) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[9]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -927,7 +971,7 @@ func (x *TemplatePreparation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplatePreparation.ProtoReflect.Descriptor instead.
 func (*TemplatePreparation) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{9}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TemplatePreparation) GetCpuQuota() int32 {
@@ -968,7 +1012,7 @@ type BuildContext struct {
 
 func (x *BuildContext) Reset() {
 	*x = BuildContext{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[10]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -980,7 +1024,7 @@ func (x *BuildContext) String() string {
 func (*BuildContext) ProtoMessage() {}
 
 func (x *BuildContext) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[10]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -993,7 +1037,7 @@ func (x *BuildContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildContext.ProtoReflect.Descriptor instead.
 func (*BuildContext) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{10}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BuildContext) GetHash() string {
@@ -1027,7 +1071,7 @@ type BuildSnapshotPayload struct {
 
 func (x *BuildSnapshotPayload) Reset() {
 	*x = BuildSnapshotPayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[11]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1039,7 +1083,7 @@ func (x *BuildSnapshotPayload) String() string {
 func (*BuildSnapshotPayload) ProtoMessage() {}
 
 func (x *BuildSnapshotPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[11]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1052,7 +1096,7 @@ func (x *BuildSnapshotPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildSnapshotPayload.ProtoReflect.Descriptor instead.
 func (*BuildSnapshotPayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{11}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BuildSnapshotPayload) GetContexts() []*BuildContext {
@@ -1130,7 +1174,7 @@ type PublishSnapshotPayload struct {
 
 func (x *PublishSnapshotPayload) Reset() {
 	*x = PublishSnapshotPayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[12]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1186,7 @@ func (x *PublishSnapshotPayload) String() string {
 func (*PublishSnapshotPayload) ProtoMessage() {}
 
 func (x *PublishSnapshotPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[12]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1199,7 @@ func (x *PublishSnapshotPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishSnapshotPayload.ProtoReflect.Descriptor instead.
 func (*PublishSnapshotPayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{12}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PublishSnapshotPayload) GetSourceRef() string {
@@ -1196,7 +1240,7 @@ type InspectSnapshotPayload struct {
 
 func (x *InspectSnapshotPayload) Reset() {
 	*x = InspectSnapshotPayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[13]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1208,7 +1252,7 @@ func (x *InspectSnapshotPayload) String() string {
 func (*InspectSnapshotPayload) ProtoMessage() {}
 
 func (x *InspectSnapshotPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[13]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1221,7 +1265,7 @@ func (x *InspectSnapshotPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectSnapshotPayload.ProtoReflect.Descriptor instead.
 func (*InspectSnapshotPayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{13}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *InspectSnapshotPayload) GetRegistry() *Registry {
@@ -1247,7 +1291,7 @@ type ResizeVolumePayload struct {
 
 func (x *ResizeVolumePayload) Reset() {
 	*x = ResizeVolumePayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[14]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1259,7 +1303,7 @@ func (x *ResizeVolumePayload) String() string {
 func (*ResizeVolumePayload) ProtoMessage() {}
 
 func (x *ResizeVolumePayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[14]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1272,7 +1316,7 @@ func (x *ResizeVolumePayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResizeVolumePayload.ProtoReflect.Descriptor instead.
 func (*ResizeVolumePayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{14}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ResizeVolumePayload) GetTargetSizeGiB() uint32 {
@@ -1295,7 +1339,7 @@ type RestoreVolumePayload struct {
 
 func (x *RestoreVolumePayload) Reset() {
 	*x = RestoreVolumePayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[15]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1351,7 @@ func (x *RestoreVolumePayload) String() string {
 func (*RestoreVolumePayload) ProtoMessage() {}
 
 func (x *RestoreVolumePayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[15]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1364,7 @@ func (x *RestoreVolumePayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreVolumePayload.ProtoReflect.Descriptor instead.
 func (*RestoreVolumePayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{15}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RestoreVolumePayload) GetName() string {
@@ -1371,7 +1415,7 @@ type PreparedTemplate struct {
 
 func (x *PreparedTemplate) Reset() {
 	*x = PreparedTemplate{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[16]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1383,7 +1427,7 @@ func (x *PreparedTemplate) String() string {
 func (*PreparedTemplate) ProtoMessage() {}
 
 func (x *PreparedTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[16]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1396,7 +1440,7 @@ func (x *PreparedTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreparedTemplate.ProtoReflect.Descriptor instead.
 func (*PreparedTemplate) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{16}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *PreparedTemplate) GetKey() string {
@@ -1447,7 +1491,7 @@ type SnapshotInfoResult struct {
 
 func (x *SnapshotInfoResult) Reset() {
 	*x = SnapshotInfoResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[17]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1459,7 +1503,7 @@ func (x *SnapshotInfoResult) String() string {
 func (*SnapshotInfoResult) ProtoMessage() {}
 
 func (x *SnapshotInfoResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[17]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1472,7 +1516,7 @@ func (x *SnapshotInfoResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotInfoResult.ProtoReflect.Descriptor instead.
 func (*SnapshotInfoResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{17}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SnapshotInfoResult) GetName() string {
@@ -1520,7 +1564,7 @@ type SnapshotDigestResult struct {
 
 func (x *SnapshotDigestResult) Reset() {
 	*x = SnapshotDigestResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[18]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1532,7 +1576,7 @@ func (x *SnapshotDigestResult) String() string {
 func (*SnapshotDigestResult) ProtoMessage() {}
 
 func (x *SnapshotDigestResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[18]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1545,7 +1589,7 @@ func (x *SnapshotDigestResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotDigestResult.ProtoReflect.Descriptor instead.
 func (*SnapshotDigestResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{18}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SnapshotDigestResult) GetHash() string {
@@ -1575,7 +1619,7 @@ type SnapshotSandboxResult struct {
 
 func (x *SnapshotSandboxResult) Reset() {
 	*x = SnapshotSandboxResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[19]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1587,7 +1631,7 @@ func (x *SnapshotSandboxResult) String() string {
 func (*SnapshotSandboxResult) ProtoMessage() {}
 
 func (x *SnapshotSandboxResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[19]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1600,7 +1644,7 @@ func (x *SnapshotSandboxResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnapshotSandboxResult.ProtoReflect.Descriptor instead.
 func (*SnapshotSandboxResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{19}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SnapshotSandboxResult) GetRef() string {
@@ -1653,7 +1697,7 @@ type VolumeBackupResult struct {
 
 func (x *VolumeBackupResult) Reset() {
 	*x = VolumeBackupResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[20]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1665,7 +1709,7 @@ func (x *VolumeBackupResult) String() string {
 func (*VolumeBackupResult) ProtoMessage() {}
 
 func (x *VolumeBackupResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[20]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1678,7 +1722,7 @@ func (x *VolumeBackupResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolumeBackupResult.ProtoReflect.Descriptor instead.
 func (*VolumeBackupResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{20}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *VolumeBackupResult) GetVolumeId() string {
@@ -1740,7 +1784,7 @@ type CreateBackupResult struct {
 
 func (x *CreateBackupResult) Reset() {
 	*x = CreateBackupResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[21]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1752,7 +1796,7 @@ func (x *CreateBackupResult) String() string {
 func (*CreateBackupResult) ProtoMessage() {}
 
 func (x *CreateBackupResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[21]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1765,7 +1809,7 @@ func (x *CreateBackupResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupResult.ProtoReflect.Descriptor instead.
 func (*CreateBackupResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{21}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateBackupResult) GetVolumeBackups() []*VolumeBackupResult {
@@ -1791,7 +1835,7 @@ type BackupVolumesResult struct {
 
 func (x *BackupVolumesResult) Reset() {
 	*x = BackupVolumesResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[22]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1803,7 +1847,7 @@ func (x *BackupVolumesResult) String() string {
 func (*BackupVolumesResult) ProtoMessage() {}
 
 func (x *BackupVolumesResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[22]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1816,7 +1860,7 @@ func (x *BackupVolumesResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackupVolumesResult.ProtoReflect.Descriptor instead.
 func (*BackupVolumesResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{22}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *BackupVolumesResult) GetVolumeBackups() []*VolumeBackupResult {
@@ -1838,7 +1882,7 @@ type BenchmarkShape struct {
 
 func (x *BenchmarkShape) Reset() {
 	*x = BenchmarkShape{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[23]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1850,7 +1894,7 @@ func (x *BenchmarkShape) String() string {
 func (*BenchmarkShape) ProtoMessage() {}
 
 func (x *BenchmarkShape) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[23]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1863,7 +1907,7 @@ func (x *BenchmarkShape) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BenchmarkShape.ProtoReflect.Descriptor instead.
 func (*BenchmarkShape) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{23}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *BenchmarkShape) GetCpu() uint32 {
@@ -1911,7 +1955,7 @@ type BenchmarkMachinePayload struct {
 
 func (x *BenchmarkMachinePayload) Reset() {
 	*x = BenchmarkMachinePayload{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[24]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1923,7 +1967,7 @@ func (x *BenchmarkMachinePayload) String() string {
 func (*BenchmarkMachinePayload) ProtoMessage() {}
 
 func (x *BenchmarkMachinePayload) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[24]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1936,7 +1980,7 @@ func (x *BenchmarkMachinePayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BenchmarkMachinePayload.ProtoReflect.Descriptor instead.
 func (*BenchmarkMachinePayload) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{24}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *BenchmarkMachinePayload) GetBenchmarkId() string {
@@ -2012,7 +2056,7 @@ type FingerprintComponent struct {
 
 func (x *FingerprintComponent) Reset() {
 	*x = FingerprintComponent{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[25]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2024,7 +2068,7 @@ func (x *FingerprintComponent) String() string {
 func (*FingerprintComponent) ProtoMessage() {}
 
 func (x *FingerprintComponent) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[25]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2037,7 +2081,7 @@ func (x *FingerprintComponent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FingerprintComponent.ProtoReflect.Descriptor instead.
 func (*FingerprintComponent) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{25}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *FingerprintComponent) GetKind() FingerprintKind {
@@ -2065,7 +2109,7 @@ type HostInventory struct {
 
 func (x *HostInventory) Reset() {
 	*x = HostInventory{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[26]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2077,7 +2121,7 @@ func (x *HostInventory) String() string {
 func (*HostInventory) ProtoMessage() {}
 
 func (x *HostInventory) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[26]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2090,7 +2134,7 @@ func (x *HostInventory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostInventory.ProtoReflect.Descriptor instead.
 func (*HostInventory) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{26}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *HostInventory) GetComponents() []*FingerprintComponent {
@@ -2125,7 +2169,7 @@ type MerkleSample struct {
 
 func (x *MerkleSample) Reset() {
 	*x = MerkleSample{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[27]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2181,7 @@ func (x *MerkleSample) String() string {
 func (*MerkleSample) ProtoMessage() {}
 
 func (x *MerkleSample) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[27]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2194,7 @@ func (x *MerkleSample) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MerkleSample.ProtoReflect.Descriptor instead.
 func (*MerkleSample) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{27}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *MerkleSample) GetIndex() uint64 {
@@ -2189,7 +2233,7 @@ type CpuMeasurement struct {
 
 func (x *CpuMeasurement) Reset() {
 	*x = CpuMeasurement{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[28]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2245,7 @@ func (x *CpuMeasurement) String() string {
 func (*CpuMeasurement) ProtoMessage() {}
 
 func (x *CpuMeasurement) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[28]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2258,7 @@ func (x *CpuMeasurement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CpuMeasurement.ProtoReflect.Descriptor instead.
 func (*CpuMeasurement) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{28}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CpuMeasurement) GetThreads() uint32 {
@@ -2278,7 +2322,7 @@ type MemoryMeasurement struct {
 
 func (x *MemoryMeasurement) Reset() {
 	*x = MemoryMeasurement{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[29]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2290,7 +2334,7 @@ func (x *MemoryMeasurement) String() string {
 func (*MemoryMeasurement) ProtoMessage() {}
 
 func (x *MemoryMeasurement) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[29]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2303,7 +2347,7 @@ func (x *MemoryMeasurement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemoryMeasurement.ProtoReflect.Descriptor instead.
 func (*MemoryMeasurement) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{29}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *MemoryMeasurement) GetBytes() uint64 {
@@ -2347,7 +2391,7 @@ type DiskMeasurement struct {
 
 func (x *DiskMeasurement) Reset() {
 	*x = DiskMeasurement{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[30]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2359,7 +2403,7 @@ func (x *DiskMeasurement) String() string {
 func (*DiskMeasurement) ProtoMessage() {}
 
 func (x *DiskMeasurement) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[30]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2372,7 +2416,7 @@ func (x *DiskMeasurement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiskMeasurement.ProtoReflect.Descriptor instead.
 func (*DiskMeasurement) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{30}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DiskMeasurement) GetRandomReadIops() uint32 {
@@ -2431,7 +2475,7 @@ type SpeedtestReceipt struct {
 
 func (x *SpeedtestReceipt) Reset() {
 	*x = SpeedtestReceipt{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[31]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2443,7 +2487,7 @@ func (x *SpeedtestReceipt) String() string {
 func (*SpeedtestReceipt) ProtoMessage() {}
 
 func (x *SpeedtestReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[31]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2456,7 +2500,7 @@ func (x *SpeedtestReceipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpeedtestReceipt.ProtoReflect.Descriptor instead.
 func (*SpeedtestReceipt) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{31}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SpeedtestReceipt) GetDirection() SpeedtestDirection {
@@ -2571,7 +2615,7 @@ type GpuMeasurement struct {
 
 func (x *GpuMeasurement) Reset() {
 	*x = GpuMeasurement{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[32]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2583,7 +2627,7 @@ func (x *GpuMeasurement) String() string {
 func (*GpuMeasurement) ProtoMessage() {}
 
 func (x *GpuMeasurement) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[32]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2596,7 +2640,7 @@ func (x *GpuMeasurement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GpuMeasurement.ProtoReflect.Descriptor instead.
 func (*GpuMeasurement) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{32}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GpuMeasurement) GetPciDeviceId() string {
@@ -2703,7 +2747,7 @@ type BenchmarkMeasurements struct {
 
 func (x *BenchmarkMeasurements) Reset() {
 	*x = BenchmarkMeasurements{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[33]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2715,7 +2759,7 @@ func (x *BenchmarkMeasurements) String() string {
 func (*BenchmarkMeasurements) ProtoMessage() {}
 
 func (x *BenchmarkMeasurements) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[33]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2728,7 +2772,7 @@ func (x *BenchmarkMeasurements) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BenchmarkMeasurements.ProtoReflect.Descriptor instead.
 func (*BenchmarkMeasurements) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{33}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *BenchmarkMeasurements) GetCpu() *CpuMeasurement {
@@ -2781,7 +2825,7 @@ type BenchmarkMachineResult struct {
 
 func (x *BenchmarkMachineResult) Reset() {
 	*x = BenchmarkMachineResult{}
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[34]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2793,7 +2837,7 @@ func (x *BenchmarkMachineResult) String() string {
 func (*BenchmarkMachineResult) ProtoMessage() {}
 
 func (x *BenchmarkMachineResult) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_v1alpha1_job_proto_msgTypes[34]
+	mi := &file_machine_v1alpha1_job_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2806,7 +2850,7 @@ func (x *BenchmarkMachineResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BenchmarkMachineResult.ProtoReflect.Descriptor instead.
 func (*BenchmarkMachineResult) Descriptor() ([]byte, []int) {
-	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{34}
+	return file_machine_v1alpha1_job_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *BenchmarkMachineResult) GetBenchmarkId() string {
@@ -2934,7 +2978,9 @@ const file_machine_v1alpha1_job_proto_rawDesc = "" +
 	"\x05_baseJ\x04\b\x03\x10\x04R\x0fpack_upload_url\"\xac\x01\n" +
 	"\x14BackupVolumesPayload\x12V\n" +
 	"\x0evolume_backups\x18\x01 \x03(\v2%.machine.v1alpha1.VolumeBackupRequestB\b\xbaH\x05\x92\x01\x02\b\x01R\rvolumeBackups\x12<\n" +
-	"\x15assignment_generation\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\"\x88\x02\n" +
+	"\x15assignment_generation\x18\x02 \x01(\rB\a\xbaH\x04*\x02(\x01R\x14assignmentGeneration\"q\n" +
+	"\x1bBackupDetachedVolumePayload\x12R\n" +
+	"\rvolume_backup\x18\x01 \x01(\v2%.machine.v1alpha1.VolumeBackupRequestB\x06\xbaH\x03\xc8\x01\x01R\fvolumeBackup\"\x88\x02\n" +
 	"\x13CreateBackupPayload\x12>\n" +
 	"\bregistry\x18\x01 \x01(\v2\x1a.machine.v1alpha1.RegistryB\x06\xbaH\x03\xc8\x01\x01R\bregistry\x12%\n" +
 	"\bsnapshot\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\bsnapshot\x12L\n" +
@@ -3151,94 +3197,96 @@ func file_machine_v1alpha1_job_proto_rawDescGZIP() []byte {
 }
 
 var file_machine_v1alpha1_job_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_machine_v1alpha1_job_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_machine_v1alpha1_job_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_machine_v1alpha1_job_proto_goTypes = []any{
-	(FingerprintKind)(0),            // 0: machine.v1alpha1.FingerprintKind
-	(SpeedtestDirection)(0),         // 1: machine.v1alpha1.SpeedtestDirection
-	(BenchmarkProfile)(0),           // 2: machine.v1alpha1.BenchmarkProfile
-	(*Registry)(nil),                // 3: machine.v1alpha1.Registry
-	(*VolumeBackupObject)(nil),      // 4: machine.v1alpha1.VolumeBackupObject
-	(*RestoreVolumeBackup)(nil),     // 5: machine.v1alpha1.RestoreVolumeBackup
-	(*VolumeAttachment)(nil),        // 6: machine.v1alpha1.VolumeAttachment
-	(*SnapshotSandboxPayload)(nil),  // 7: machine.v1alpha1.SnapshotSandboxPayload
-	(*ObjectStorageUpload)(nil),     // 8: machine.v1alpha1.ObjectStorageUpload
-	(*VolumeBackupRequest)(nil),     // 9: machine.v1alpha1.VolumeBackupRequest
-	(*BackupVolumesPayload)(nil),    // 10: machine.v1alpha1.BackupVolumesPayload
-	(*CreateBackupPayload)(nil),     // 11: machine.v1alpha1.CreateBackupPayload
-	(*TemplatePreparation)(nil),     // 12: machine.v1alpha1.TemplatePreparation
-	(*BuildContext)(nil),            // 13: machine.v1alpha1.BuildContext
-	(*BuildSnapshotPayload)(nil),    // 14: machine.v1alpha1.BuildSnapshotPayload
-	(*PublishSnapshotPayload)(nil),  // 15: machine.v1alpha1.PublishSnapshotPayload
-	(*InspectSnapshotPayload)(nil),  // 16: machine.v1alpha1.InspectSnapshotPayload
-	(*ResizeVolumePayload)(nil),     // 17: machine.v1alpha1.ResizeVolumePayload
-	(*RestoreVolumePayload)(nil),    // 18: machine.v1alpha1.RestoreVolumePayload
-	(*PreparedTemplate)(nil),        // 19: machine.v1alpha1.PreparedTemplate
-	(*SnapshotInfoResult)(nil),      // 20: machine.v1alpha1.SnapshotInfoResult
-	(*SnapshotDigestResult)(nil),    // 21: machine.v1alpha1.SnapshotDigestResult
-	(*SnapshotSandboxResult)(nil),   // 22: machine.v1alpha1.SnapshotSandboxResult
-	(*VolumeBackupResult)(nil),      // 23: machine.v1alpha1.VolumeBackupResult
-	(*CreateBackupResult)(nil),      // 24: machine.v1alpha1.CreateBackupResult
-	(*BackupVolumesResult)(nil),     // 25: machine.v1alpha1.BackupVolumesResult
-	(*BenchmarkShape)(nil),          // 26: machine.v1alpha1.BenchmarkShape
-	(*BenchmarkMachinePayload)(nil), // 27: machine.v1alpha1.BenchmarkMachinePayload
-	(*FingerprintComponent)(nil),    // 28: machine.v1alpha1.FingerprintComponent
-	(*HostInventory)(nil),           // 29: machine.v1alpha1.HostInventory
-	(*MerkleSample)(nil),            // 30: machine.v1alpha1.MerkleSample
-	(*CpuMeasurement)(nil),          // 31: machine.v1alpha1.CpuMeasurement
-	(*MemoryMeasurement)(nil),       // 32: machine.v1alpha1.MemoryMeasurement
-	(*DiskMeasurement)(nil),         // 33: machine.v1alpha1.DiskMeasurement
-	(*SpeedtestReceipt)(nil),        // 34: machine.v1alpha1.SpeedtestReceipt
-	(*GpuMeasurement)(nil),          // 35: machine.v1alpha1.GpuMeasurement
-	(*BenchmarkMeasurements)(nil),   // 36: machine.v1alpha1.BenchmarkMeasurements
-	(*BenchmarkMachineResult)(nil),  // 37: machine.v1alpha1.BenchmarkMachineResult
-	(*timestamppb.Timestamp)(nil),   // 38: google.protobuf.Timestamp
+	(FingerprintKind)(0),                // 0: machine.v1alpha1.FingerprintKind
+	(SpeedtestDirection)(0),             // 1: machine.v1alpha1.SpeedtestDirection
+	(BenchmarkProfile)(0),               // 2: machine.v1alpha1.BenchmarkProfile
+	(*Registry)(nil),                    // 3: machine.v1alpha1.Registry
+	(*VolumeBackupObject)(nil),          // 4: machine.v1alpha1.VolumeBackupObject
+	(*RestoreVolumeBackup)(nil),         // 5: machine.v1alpha1.RestoreVolumeBackup
+	(*VolumeAttachment)(nil),            // 6: machine.v1alpha1.VolumeAttachment
+	(*SnapshotSandboxPayload)(nil),      // 7: machine.v1alpha1.SnapshotSandboxPayload
+	(*ObjectStorageUpload)(nil),         // 8: machine.v1alpha1.ObjectStorageUpload
+	(*VolumeBackupRequest)(nil),         // 9: machine.v1alpha1.VolumeBackupRequest
+	(*BackupVolumesPayload)(nil),        // 10: machine.v1alpha1.BackupVolumesPayload
+	(*BackupDetachedVolumePayload)(nil), // 11: machine.v1alpha1.BackupDetachedVolumePayload
+	(*CreateBackupPayload)(nil),         // 12: machine.v1alpha1.CreateBackupPayload
+	(*TemplatePreparation)(nil),         // 13: machine.v1alpha1.TemplatePreparation
+	(*BuildContext)(nil),                // 14: machine.v1alpha1.BuildContext
+	(*BuildSnapshotPayload)(nil),        // 15: machine.v1alpha1.BuildSnapshotPayload
+	(*PublishSnapshotPayload)(nil),      // 16: machine.v1alpha1.PublishSnapshotPayload
+	(*InspectSnapshotPayload)(nil),      // 17: machine.v1alpha1.InspectSnapshotPayload
+	(*ResizeVolumePayload)(nil),         // 18: machine.v1alpha1.ResizeVolumePayload
+	(*RestoreVolumePayload)(nil),        // 19: machine.v1alpha1.RestoreVolumePayload
+	(*PreparedTemplate)(nil),            // 20: machine.v1alpha1.PreparedTemplate
+	(*SnapshotInfoResult)(nil),          // 21: machine.v1alpha1.SnapshotInfoResult
+	(*SnapshotDigestResult)(nil),        // 22: machine.v1alpha1.SnapshotDigestResult
+	(*SnapshotSandboxResult)(nil),       // 23: machine.v1alpha1.SnapshotSandboxResult
+	(*VolumeBackupResult)(nil),          // 24: machine.v1alpha1.VolumeBackupResult
+	(*CreateBackupResult)(nil),          // 25: machine.v1alpha1.CreateBackupResult
+	(*BackupVolumesResult)(nil),         // 26: machine.v1alpha1.BackupVolumesResult
+	(*BenchmarkShape)(nil),              // 27: machine.v1alpha1.BenchmarkShape
+	(*BenchmarkMachinePayload)(nil),     // 28: machine.v1alpha1.BenchmarkMachinePayload
+	(*FingerprintComponent)(nil),        // 29: machine.v1alpha1.FingerprintComponent
+	(*HostInventory)(nil),               // 30: machine.v1alpha1.HostInventory
+	(*MerkleSample)(nil),                // 31: machine.v1alpha1.MerkleSample
+	(*CpuMeasurement)(nil),              // 32: machine.v1alpha1.CpuMeasurement
+	(*MemoryMeasurement)(nil),           // 33: machine.v1alpha1.MemoryMeasurement
+	(*DiskMeasurement)(nil),             // 34: machine.v1alpha1.DiskMeasurement
+	(*SpeedtestReceipt)(nil),            // 35: machine.v1alpha1.SpeedtestReceipt
+	(*GpuMeasurement)(nil),              // 36: machine.v1alpha1.GpuMeasurement
+	(*BenchmarkMeasurements)(nil),       // 37: machine.v1alpha1.BenchmarkMeasurements
+	(*BenchmarkMachineResult)(nil),      // 38: machine.v1alpha1.BenchmarkMachineResult
+	(*timestamppb.Timestamp)(nil),       // 39: google.protobuf.Timestamp
 }
 var file_machine_v1alpha1_job_proto_depIdxs = []int32{
 	4,  // 0: machine.v1alpha1.RestoreVolumeBackup.manifest:type_name -> machine.v1alpha1.VolumeBackupObject
 	4,  // 1: machine.v1alpha1.RestoreVolumeBackup.packs:type_name -> machine.v1alpha1.VolumeBackupObject
 	5,  // 2: machine.v1alpha1.VolumeAttachment.restore:type_name -> machine.v1alpha1.RestoreVolumeBackup
 	3,  // 3: machine.v1alpha1.SnapshotSandboxPayload.registry:type_name -> machine.v1alpha1.Registry
-	38, // 4: machine.v1alpha1.ObjectStorageUpload.expires_at:type_name -> google.protobuf.Timestamp
+	39, // 4: machine.v1alpha1.ObjectStorageUpload.expires_at:type_name -> google.protobuf.Timestamp
 	8,  // 5: machine.v1alpha1.VolumeBackupRequest.pack_upload:type_name -> machine.v1alpha1.ObjectStorageUpload
 	4,  // 6: machine.v1alpha1.VolumeBackupRequest.base:type_name -> machine.v1alpha1.VolumeBackupObject
 	9,  // 7: machine.v1alpha1.BackupVolumesPayload.volume_backups:type_name -> machine.v1alpha1.VolumeBackupRequest
-	3,  // 8: machine.v1alpha1.CreateBackupPayload.registry:type_name -> machine.v1alpha1.Registry
-	9,  // 9: machine.v1alpha1.CreateBackupPayload.volume_backups:type_name -> machine.v1alpha1.VolumeBackupRequest
-	13, // 10: machine.v1alpha1.BuildSnapshotPayload.contexts:type_name -> machine.v1alpha1.BuildContext
-	3,  // 11: machine.v1alpha1.BuildSnapshotPayload.registry:type_name -> machine.v1alpha1.Registry
-	3,  // 12: machine.v1alpha1.BuildSnapshotPayload.source_registries:type_name -> machine.v1alpha1.Registry
-	3,  // 13: machine.v1alpha1.BuildSnapshotPayload.cache_registry:type_name -> machine.v1alpha1.Registry
-	3,  // 14: machine.v1alpha1.PublishSnapshotPayload.source_registry:type_name -> machine.v1alpha1.Registry
-	3,  // 15: machine.v1alpha1.PublishSnapshotPayload.destination_registry:type_name -> machine.v1alpha1.Registry
-	3,  // 16: machine.v1alpha1.InspectSnapshotPayload.registry:type_name -> machine.v1alpha1.Registry
-	5,  // 17: machine.v1alpha1.RestoreVolumePayload.backup:type_name -> machine.v1alpha1.RestoreVolumeBackup
-	23, // 18: machine.v1alpha1.CreateBackupResult.volume_backups:type_name -> machine.v1alpha1.VolumeBackupResult
-	23, // 19: machine.v1alpha1.BackupVolumesResult.volume_backups:type_name -> machine.v1alpha1.VolumeBackupResult
-	2,  // 20: machine.v1alpha1.BenchmarkMachinePayload.profile:type_name -> machine.v1alpha1.BenchmarkProfile
-	26, // 21: machine.v1alpha1.BenchmarkMachinePayload.shape:type_name -> machine.v1alpha1.BenchmarkShape
-	38, // 22: machine.v1alpha1.BenchmarkMachinePayload.issued_at:type_name -> google.protobuf.Timestamp
-	38, // 23: machine.v1alpha1.BenchmarkMachinePayload.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 24: machine.v1alpha1.FingerprintComponent.kind:type_name -> machine.v1alpha1.FingerprintKind
-	28, // 25: machine.v1alpha1.HostInventory.components:type_name -> machine.v1alpha1.FingerprintComponent
-	30, // 26: machine.v1alpha1.CpuMeasurement.samples:type_name -> machine.v1alpha1.MerkleSample
-	1,  // 27: machine.v1alpha1.SpeedtestReceipt.direction:type_name -> machine.v1alpha1.SpeedtestDirection
-	38, // 28: machine.v1alpha1.SpeedtestReceipt.started_at:type_name -> google.protobuf.Timestamp
-	38, // 29: machine.v1alpha1.SpeedtestReceipt.finished_at:type_name -> google.protobuf.Timestamp
-	38, // 30: machine.v1alpha1.SpeedtestReceipt.measured_started_at:type_name -> google.protobuf.Timestamp
-	30, // 31: machine.v1alpha1.GpuMeasurement.gemm_samples:type_name -> machine.v1alpha1.MerkleSample
-	31, // 32: machine.v1alpha1.BenchmarkMeasurements.cpu:type_name -> machine.v1alpha1.CpuMeasurement
-	32, // 33: machine.v1alpha1.BenchmarkMeasurements.memory:type_name -> machine.v1alpha1.MemoryMeasurement
-	33, // 34: machine.v1alpha1.BenchmarkMeasurements.disk:type_name -> machine.v1alpha1.DiskMeasurement
-	34, // 35: machine.v1alpha1.BenchmarkMeasurements.speedtests:type_name -> machine.v1alpha1.SpeedtestReceipt
-	35, // 36: machine.v1alpha1.BenchmarkMeasurements.gpus:type_name -> machine.v1alpha1.GpuMeasurement
-	36, // 37: machine.v1alpha1.BenchmarkMachineResult.measurements:type_name -> machine.v1alpha1.BenchmarkMeasurements
-	29, // 38: machine.v1alpha1.BenchmarkMachineResult.host_inventory:type_name -> machine.v1alpha1.HostInventory
-	38, // 39: machine.v1alpha1.BenchmarkMachineResult.signed_at:type_name -> google.protobuf.Timestamp
-	40, // [40:40] is the sub-list for method output_type
-	40, // [40:40] is the sub-list for method input_type
-	40, // [40:40] is the sub-list for extension type_name
-	40, // [40:40] is the sub-list for extension extendee
-	0,  // [0:40] is the sub-list for field type_name
+	9,  // 8: machine.v1alpha1.BackupDetachedVolumePayload.volume_backup:type_name -> machine.v1alpha1.VolumeBackupRequest
+	3,  // 9: machine.v1alpha1.CreateBackupPayload.registry:type_name -> machine.v1alpha1.Registry
+	9,  // 10: machine.v1alpha1.CreateBackupPayload.volume_backups:type_name -> machine.v1alpha1.VolumeBackupRequest
+	14, // 11: machine.v1alpha1.BuildSnapshotPayload.contexts:type_name -> machine.v1alpha1.BuildContext
+	3,  // 12: machine.v1alpha1.BuildSnapshotPayload.registry:type_name -> machine.v1alpha1.Registry
+	3,  // 13: machine.v1alpha1.BuildSnapshotPayload.source_registries:type_name -> machine.v1alpha1.Registry
+	3,  // 14: machine.v1alpha1.BuildSnapshotPayload.cache_registry:type_name -> machine.v1alpha1.Registry
+	3,  // 15: machine.v1alpha1.PublishSnapshotPayload.source_registry:type_name -> machine.v1alpha1.Registry
+	3,  // 16: machine.v1alpha1.PublishSnapshotPayload.destination_registry:type_name -> machine.v1alpha1.Registry
+	3,  // 17: machine.v1alpha1.InspectSnapshotPayload.registry:type_name -> machine.v1alpha1.Registry
+	5,  // 18: machine.v1alpha1.RestoreVolumePayload.backup:type_name -> machine.v1alpha1.RestoreVolumeBackup
+	24, // 19: machine.v1alpha1.CreateBackupResult.volume_backups:type_name -> machine.v1alpha1.VolumeBackupResult
+	24, // 20: machine.v1alpha1.BackupVolumesResult.volume_backups:type_name -> machine.v1alpha1.VolumeBackupResult
+	2,  // 21: machine.v1alpha1.BenchmarkMachinePayload.profile:type_name -> machine.v1alpha1.BenchmarkProfile
+	27, // 22: machine.v1alpha1.BenchmarkMachinePayload.shape:type_name -> machine.v1alpha1.BenchmarkShape
+	39, // 23: machine.v1alpha1.BenchmarkMachinePayload.issued_at:type_name -> google.protobuf.Timestamp
+	39, // 24: machine.v1alpha1.BenchmarkMachinePayload.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 25: machine.v1alpha1.FingerprintComponent.kind:type_name -> machine.v1alpha1.FingerprintKind
+	29, // 26: machine.v1alpha1.HostInventory.components:type_name -> machine.v1alpha1.FingerprintComponent
+	31, // 27: machine.v1alpha1.CpuMeasurement.samples:type_name -> machine.v1alpha1.MerkleSample
+	1,  // 28: machine.v1alpha1.SpeedtestReceipt.direction:type_name -> machine.v1alpha1.SpeedtestDirection
+	39, // 29: machine.v1alpha1.SpeedtestReceipt.started_at:type_name -> google.protobuf.Timestamp
+	39, // 30: machine.v1alpha1.SpeedtestReceipt.finished_at:type_name -> google.protobuf.Timestamp
+	39, // 31: machine.v1alpha1.SpeedtestReceipt.measured_started_at:type_name -> google.protobuf.Timestamp
+	31, // 32: machine.v1alpha1.GpuMeasurement.gemm_samples:type_name -> machine.v1alpha1.MerkleSample
+	32, // 33: machine.v1alpha1.BenchmarkMeasurements.cpu:type_name -> machine.v1alpha1.CpuMeasurement
+	33, // 34: machine.v1alpha1.BenchmarkMeasurements.memory:type_name -> machine.v1alpha1.MemoryMeasurement
+	34, // 35: machine.v1alpha1.BenchmarkMeasurements.disk:type_name -> machine.v1alpha1.DiskMeasurement
+	35, // 36: machine.v1alpha1.BenchmarkMeasurements.speedtests:type_name -> machine.v1alpha1.SpeedtestReceipt
+	36, // 37: machine.v1alpha1.BenchmarkMeasurements.gpus:type_name -> machine.v1alpha1.GpuMeasurement
+	37, // 38: machine.v1alpha1.BenchmarkMachineResult.measurements:type_name -> machine.v1alpha1.BenchmarkMeasurements
+	30, // 39: machine.v1alpha1.BenchmarkMachineResult.host_inventory:type_name -> machine.v1alpha1.HostInventory
+	39, // 40: machine.v1alpha1.BenchmarkMachineResult.signed_at:type_name -> google.protobuf.Timestamp
+	41, // [41:41] is the sub-list for method output_type
+	41, // [41:41] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_machine_v1alpha1_job_proto_init() }
@@ -3250,16 +3298,16 @@ func file_machine_v1alpha1_job_proto_init() {
 	file_machine_v1alpha1_job_proto_msgTypes[0].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[3].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[6].OneofWrappers = []any{}
-	file_machine_v1alpha1_job_proto_msgTypes[11].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[12].OneofWrappers = []any{}
 	file_machine_v1alpha1_job_proto_msgTypes[13].OneofWrappers = []any{}
+	file_machine_v1alpha1_job_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_machine_v1alpha1_job_proto_rawDesc), len(file_machine_v1alpha1_job_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -16,6 +16,7 @@ import {
 } from '@bufbuild/protobuf';
 import { Injectable, Logger } from '@nestjs/common';
 import {
+	BackupDetachedVolumePayloadSchema,
 	BackupVolumesPayloadSchema,
 	BenchmarkMachinePayloadSchema,
 	BuildContextSchema,
@@ -86,6 +87,10 @@ export class JobCredentialService {
 	>([
 		[JobType.CREATE_BACKUP, (...args) => this.createBackup(...args)],
 		[JobType.BACKUP_VOLUMES, (_job, payload) => this.backupVolumes(payload)],
+		[
+			JobType.BACKUP_DETACHED_VOLUME,
+			(_job, payload) => this.backupDetachedVolume(payload),
+		],
 		[JobType.BUILD_SNAPSHOT, (...args) => this.buildSnapshot(...args)],
 		[JobType.PUBLISH_SNAPSHOT, (...args) => this.publishSnapshot(...args)],
 		[
@@ -196,6 +201,17 @@ export class JobCredentialService {
 			payload.volumeBackups
 		);
 		return encodeMachineMessage(BackupVolumesPayloadSchema, payload);
+	}
+
+	private async backupDetachedVolume(raw: string): Promise<string> {
+		const payload = fromJsonString(BackupDetachedVolumePayloadSchema, raw);
+		if (!payload.volumeBackup) {
+			throw new Error('The detached volume backup job has no backup request');
+		}
+		[payload.volumeBackup] = await this.volumeBackups.backupRequests([
+			payload.volumeBackup,
+		]);
+		return encodeMachineMessage(BackupDetachedVolumePayloadSchema, payload);
 	}
 
 	private async buildSnapshot(

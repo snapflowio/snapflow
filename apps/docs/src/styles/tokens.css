@@ -16,13 +16,10 @@
 
 	--radius-frame: var(--frame-radius);
 
-	--color-surface-2: var(--surface-2);
-	--color-surface-4: var(--surface-4);
 	--color-brand: var(--brand-accent);
-	--color-brand-hover: var(--brand-accent-hover);
-	--color-brand-secondary: var(--brand-secondary);
+	--color-brand-hover: var(--accent);
 
-	--color-accent-200: var(--brand-secondary);
+	--color-accent-200: var(--accent-soft);
 	--color-accent-600: var(--brand-accent);
 	--color-accent-950: var(--surface-active);
 	--color-gray-200: var(--text-primary);
@@ -32,26 +29,14 @@
 	--color-gray-700: var(--surface-6);
 	--color-gray-800: var(--surface-5);
 	--color-gray-900: var(--bg);
-
-	--shadow-medium: var(--shadow-medium-value);
 }
 
 :root {
-	--surface-2: #0f0f0f;
-	--surface-4: #161616;
-
 	--border-width: 1px;
 	--frame-radius: 0px;
 
-	--text-on-brand: #0a0a0a;
-
-	--brand-accent-hover: #b385ef;
-	--brand-secondary: #e2c8ff;
-
 	--badge-brand-bg: rgb(155 93 229 / 16%);
-	--badge-brand-text: #e2c8ff;
 
-	--shadow-medium-value: 0 4px 12px rgb(0 0 0 / 32%);
 	--backdrop-overlay: rgb(0 0 0 / 60%);
 	--hover-duration: 150ms;
 
@@ -102,38 +87,38 @@
 	--sl-color-gray-5: var(--border);
 	--sl-details-border-color: var(--border);
 	--sl-details-border-color--hover: var(--border);
-	--sl-color-gray-6: var(--surface-2);
+	--sl-color-gray-6: var(--surface-3);
 	--sl-color-black: var(--bg);
 	--sl-color-accent-low: var(--badge-brand-bg);
 	--sl-color-accent: var(--brand-accent);
-	--sl-color-accent-high: var(--badge-brand-text);
+	--sl-color-accent-high: var(--accent-soft);
 	--sl-color-text: var(--text-body);
-	--sl-color-text-accent: var(--brand-accent-hover);
-	--sl-color-text-invert: var(--text-on-brand);
+	--sl-color-text-accent: var(--accent);
+	--sl-color-text-invert: var(--text-inverse);
 	--sl-color-bg: var(--bg);
 	--sl-color-bg-nav: var(--bg);
 	--sl-color-bg-sidebar: var(--bg);
-	--sl-color-bg-inline-code: var(--surface-4);
+	--sl-color-bg-inline-code: var(--surface-3);
 	--sl-color-bg-accent: var(--brand-accent);
 	--sl-color-hairline: var(--border);
 	--sl-color-hairline-light: var(--border);
 	--sl-color-hairline-shade: var(--border);
 	--sl-color-backdrop-overlay: var(--backdrop-overlay);
-	--sl-shadow-md: var(--shadow-medium-value);
-	--sl-shadow-lg: var(--shadow-medium-value);
+	--sl-shadow-md: var(--shadow-medium);
+	--sl-shadow-lg: var(--shadow-overlay);
 
 	--sl-color-green-low: var(--surface-1);
 	--sl-color-green: var(--brand-accent);
-	--sl-color-green-high: var(--brand-secondary);
+	--sl-color-green-high: var(--accent-soft);
 	--sl-color-orange-low: var(--surface-1);
 	--sl-color-orange: var(--destructive);
 	--sl-color-orange-high: var(--text-error);
 	--sl-color-blue-low: var(--surface-1);
 	--sl-color-blue: var(--brand-accent);
-	--sl-color-blue-high: var(--brand-secondary);
+	--sl-color-blue-high: var(--accent-soft);
 	--sl-color-purple-low: var(--surface-1);
 	--sl-color-purple: var(--brand-accent);
-	--sl-color-purple-high: var(--brand-secondary);
+	--sl-color-purple-high: var(--accent-soft);
 	--sl-color-red-low: var(--surface-1);
 	--sl-color-red: var(--destructive);
 	--sl-color-red-high: var(--text-error);

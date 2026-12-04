@@ -546,6 +546,9 @@ linters:
           list-mode: lax
           files:
             - "**/libs/microvm-go/**"
+          allow:
+            - "github.com/snapflowio/tunnel-go/reconnect$"
+            - "github.com/snapflowio/tunnel-go/streamio$"
           deny:
             - pkg: "github.com/snapflowio/common-go"
               desc: "the microVM engine is a standalone library"

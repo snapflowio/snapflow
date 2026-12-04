@@ -37,6 +37,8 @@ import { Organization } from '../../organization/entities/organization.entity';
 import type { LimitsNoticeEvent } from '../../organization/events/limits-notice.event';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import { Volume } from '../../volume/entities/volume.entity';
+import { VolumeState } from '../../volume/enums/volume-state.enum';
 import {
 	AbuseNoticeEvents,
 	HOST_NOTICE_RECIPIENT_ROLES,
@@ -47,6 +49,7 @@ import {
 	NOTICE_KEY_LIST_SEPARATOR,
 	NOTICE_RECIPIENT_ROLES,
 	SandboxNoticeEvents,
+	VolumeNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import type { AbuseNoticeEvent } from '../events/abuse-notice.event';
@@ -54,6 +57,7 @@ import { HostNoticeEvent } from '../events/host-notice.event';
 import type { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import type { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
 import type { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
+import type { VolumeMachineRetiredNoticeEvent } from '../events/volume-machine-retired-notice.event';
 import type { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import { NotificationEmitter } from '../gateways/notification-emitter.abstract';
 import {
@@ -72,8 +76,10 @@ import {
 	cooldownNoticeKey,
 	enqueueHostNotice,
 	machineUnavailableNoticeKey,
+	volumeMachineRetiredNoticeKey,
 } from '../utils/notice-outbox.util';
 import { machineUnavailableNoticeCopy } from '../utils/sandbox-notice-copy.util';
+import { volumeMachineRetiredNoticeCopy } from '../utils/volume-notice-copy.util';
 import { webhookEndpointDisabledNoticeCopy } from '../utils/webhook-notice-copy.util';
 
 @Injectable()
@@ -118,6 +124,45 @@ export class NoticeEmailService {
 				machineUnavailableNoticeCopy({
 					unavailableSince: event.unavailableSince,
 					sandboxes: [first, ...rest],
+				})
+		);
+	}
+
+	@OnAsyncEvent({ event: VolumeNoticeEvents.MACHINE_RETIRED })
+	@IsolatedEntityManagerContext()
+	async handleVolumeMachineRetired(event: VolumeMachineRetiredNoticeEvent) {
+		const [first, ...rest] = await this.entityManager.find(
+			Volume,
+			{
+				organizationId: event.organizationId,
+				homeMachineId: event.machineId,
+				state: { $ne: VolumeState.DELETED },
+			},
+			{
+				fields: ['name', 'backupArtifactId', 'lastBackupAt'],
+				orderBy: { name: QueryOrder.ASC },
+			}
+		);
+		if (!first) return;
+		const machine = await this.entityManager.findOne(
+			Machine,
+			{ id: event.machineId },
+			{ fields: ['withdrawnAt'] }
+		);
+		await this.emailNotice(
+			{
+				organizationId: event.organizationId,
+				noticeId: volumeMachineRetiredNoticeKey(
+					event.organizationId,
+					event.machineId
+				),
+			},
+			EMAIL_CATEGORY.SANDBOX_NOTICE,
+			{ roles: NOTICE_RECIPIENT_ROLES.SANDBOX },
+			() =>
+				volumeMachineRetiredNoticeCopy({
+					withdrawnAt: machine?.withdrawnAt ?? null,
+					volumes: [first, ...rest],
 				})
 		);
 	}

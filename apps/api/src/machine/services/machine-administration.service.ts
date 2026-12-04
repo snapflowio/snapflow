@@ -26,8 +26,12 @@ import { JobProjectionStatus } from '../../machine-job/enums/job-projection-stat
 import { JobStatus } from '../../machine-job/enums/job-status.enum';
 import { MachineListing } from '../../marketplace/entities/machine-listing.entity';
 import { ListingState } from '../../marketplace/enums/listing-state.enum';
+import { enqueueVolumeMachineRetiredNotice } from '../../notification/utils/notice-outbox.util';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
+import { Volume } from '../../volume/entities/volume.entity';
+import { VolumeState } from '../../volume/enums/volume-state.enum';
+import { retiredVolumeOrganizationIds } from '../../volume/queries/volume-retirement.query';
 import {
 	JOB_MACHINE_API_VERSION,
 	MACHINE_DECOMMISSIONED_JOB_FAILURE,
@@ -205,6 +209,18 @@ export class MachineAdministrationService {
 						)
 					);
 				}
+				const volumes = await manager.count(Volume, {
+					homeMachineId: id,
+					state: { $ne: VolumeState.DELETED },
+				});
+				if (volumes > 0) {
+					throw new ConflictException(
+						apiError(
+							MachineApiErrorCode.DELETE_BLOCKED,
+							`Volumes are still stored on this machine (${volumes}). Decommission it instead; Snapflow takes a final backup of each volume before it retires the machine.`
+						)
+					);
+				}
 				await manager.nativeDelete(Machine, { id });
 			});
 		} catch (error) {
@@ -295,6 +311,12 @@ export class MachineAdministrationService {
 					updatedAt: now,
 				}
 			);
+			for (const organizationId of await retiredVolumeOrganizationIds(
+				manager,
+				id
+			)) {
+				await enqueueVolumeMachineRetiredNotice(manager, organizationId, id);
+			}
 		});
 	}
 }

@@ -39,6 +39,7 @@ import {
 	AbuseNoticeEvents,
 	HostNoticeEvents,
 	SandboxNoticeEvents,
+	VolumeNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import {
@@ -52,6 +53,7 @@ import { HostNoticeEvent } from '../events/host-notice.event';
 import { MachineNoticeCheckEvent } from '../events/machine-notice-check.event';
 import { SandboxMachineUnavailableCheckEvent } from '../events/sandbox-machine-unavailable-check.event';
 import { SandboxPriceIncreaseNoticeEvent } from '../events/sandbox-price-increase-notice.event';
+import { VolumeMachineRetiredNoticeEvent } from '../events/volume-machine-retired-notice.event';
 import { WebhookEndpointDisabledNoticeEvent } from '../events/webhook-endpoint-disabled-notice.event';
 import type { RealtimeOutboxPayload } from '../types/realtime-outbox.types';
 
@@ -317,6 +319,15 @@ export class RealtimeOutboxDispatcherService {
 						payload.organizationId,
 						payload.machineId,
 						new Date(payload.unavailableSince)
+					)
+				);
+				return;
+			case VolumeNoticeEvents.MACHINE_RETIRED:
+				await this.eventEmitter.emitAsync(
+					payload.topic,
+					new VolumeMachineRetiredNoticeEvent(
+						payload.organizationId,
+						payload.machineId
 					)
 				);
 				return;

@@ -130,6 +130,7 @@ type Checkpoints interface {
 type Backups interface {
 	CreateBackup(context.Context, Assignment, *machinev1alpha1.CreateBackupPayload) (*machinev1alpha1.CreateBackupResult, error)
 	BackupVolumes(context.Context, Assignment, *machinev1alpha1.BackupVolumesPayload) (*machinev1alpha1.BackupVolumesResult, error)
+	BackupDetachedVolume(context.Context, string, *machinev1alpha1.BackupDetachedVolumePayload) (*machinev1alpha1.BackupVolumesResult, error)
 }
 
 type Volumes interface {

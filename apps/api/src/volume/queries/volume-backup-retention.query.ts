@@ -8,7 +8,7 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { BACKUP_JOB_TYPES } from '../../machine-job/enums/job-type.enum';
+import { VOLUME_BACKUP_JOB_TYPES } from '../../machine-job/enums/job-type.enum';
 import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import {
 	LIVE_JOB_SQL,
@@ -24,7 +24,8 @@ type ArtifactRow = Pick<VolumeBackup, 'artifactId'>;
 
 const ORPHANED_PENDING = `backup.state = ? AND NOT EXISTS (
 		SELECT 1 FROM job
-		WHERE job."resourceType" = ? AND job."resourceId" = backup."sandboxId"::text
+		WHERE job."resourceType" = ANY(ARRAY[?]::job_resourcetype_enum[])
+		  AND job."resourceId" = backup."sandboxId"::text
 		  AND job."machineId" = backup."machineId"
 		  AND job.type = ANY(ARRAY[?]::varchar[])
 		  AND ${LIVE_JOB_SQL}
@@ -33,8 +34,8 @@ const ORPHANED_PENDING = `backup.state = ? AND NOT EXISTS (
 function orphanedPendingParameters(): unknown[] {
 	return [
 		VolumeBackupState.PENDING,
-		ResourceType.SANDBOX,
-		BACKUP_JOB_TYPES,
+		[ResourceType.SANDBOX, ResourceType.VOLUME],
+		VOLUME_BACKUP_JOB_TYPES,
 		UNSETTLED_JOB_PROJECTIONS,
 	];
 }

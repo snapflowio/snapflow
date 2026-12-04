@@ -3173,7 +3173,7 @@ export const getMachineByIdOptions = (options: Options<GetMachineByIdData>) => q
 /**
  * Withdraw the machine or return it to service
  *
- * Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+ * Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
  */
 export const updateMachineDrainingMutation = (options?: Partial<Options<UpdateMachineDrainingData>>): MutationOptions<UpdateMachineDrainingResponse, DefaultError, Options<UpdateMachineDrainingData>> => {
     const mutationOptions: MutationOptions<UpdateMachineDrainingResponse, DefaultError, Options<UpdateMachineDrainingData>> = {

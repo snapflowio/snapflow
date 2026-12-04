@@ -3840,6 +3840,7 @@ export type JobStatus = typeof JobStatus[keyof typeof JobStatus];
 export const JobType = {
     CreateBackup: 'create_backup',
     BackupVolumes: 'backup_volumes',
+    BackupDetachedVolume: 'backup_detached_volume',
     BuildSnapshot: 'build_snapshot',
     PublishSnapshot: 'publish_snapshot',
     InspectSnapshotInRegistry: 'inspect_snapshot_in_registry',
@@ -4643,6 +4644,10 @@ export type MachineFull = {
      * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
      */
     enrollmentPhase: MachineEnrollmentPhase;
+    /**
+     * Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+     */
+    retiringVolumes: number;
 };
 
 export type MachineFullPage = {
@@ -4957,6 +4962,10 @@ export type MachineIdentityStatus = {
      * Where the machine is on its way to the marketplace: connecting, connected, benchmarking, awaiting_approval, ready_to_list and listed in order; benchmark_deferred while a deferred benchmark waits for its automatic retry; or a failure such as benchmark_failed or benchmark_expired
      */
     enrollmentPhase: MachineEnrollmentPhase;
+    /**
+     * Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+     */
+    retiringVolumes: number;
     /**
      * Whether the organization that owns the machine has a payout wallet that can receive its earnings
      */
@@ -12246,6 +12255,13 @@ export type DeleteMachineData = {
     };
     query?: never;
     url: '/machines/{id}';
+};
+
+export type DeleteMachineErrors = {
+    /**
+     * Volumes are still stored on the machine; decommission it
+     */
+    409: unknown;
 };
 
 export type DeleteMachineResponses = {

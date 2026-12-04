@@ -33,14 +33,24 @@ export class MachineFullDto extends MachineDto {
 	})
 	enrollmentPhase: MachineEnrollmentPhase;
 
+	@ApiProperty({
+		description:
+			'Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online',
+		type: 'integer',
+		minimum: 0,
+	})
+	retiringVolumes: number;
+
 	static fromMachineStatus(
 		machine: Machine,
-		marketplace: MachineMarketplaceStatusDto | null
+		marketplace: MachineMarketplaceStatusDto | null,
+		retiringVolumes: number
 	): MachineFullDto {
 		return {
 			...MachineDto.from(machine),
 			marketplace,
 			enrollmentPhase: machineEnrollmentPhase(machine, marketplace),
+			retiringVolumes,
 		};
 	}
 }

@@ -869,6 +869,7 @@ func (e JobStatus) Valid() bool {
 
 // Defines values for JobType.
 const (
+	JobTypeBackupDetachedVolume      JobType = "backup_detached_volume"
 	JobTypeBackupVolumes             JobType = "backup_volumes"
 	JobTypeBenchmarkMachine          JobType = "benchmark_machine"
 	JobTypeBuildSnapshot             JobType = "build_snapshot"
@@ -885,6 +886,8 @@ const (
 // Valid indicates whether the value is a known member of the JobType enum.
 func (e JobType) Valid() bool {
 	switch e {
+	case JobTypeBackupDetachedVolume:
+		return true
 	case JobTypeBackupVolumes:
 		return true
 	case JobTypeBenchmarkMachine:
@@ -3033,6 +3036,9 @@ type MachineFull struct {
 	// ReadinessReason Host-safe explanation for a failed readiness transition
 	ReadinessReason *string `json:"readinessReason,omitempty"`
 
+	// RetiringVolumes Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+	RetiringVolumes int `json:"retiringVolumes"`
+
 	// RuntimeCapabilities MicroVM machine, artifact, and runtime feature capabilities
 	RuntimeCapabilities *MachineRuntimeCapabilities `json:"runtimeCapabilities,omitempty"`
 
@@ -3371,6 +3377,9 @@ type MachineIdentityStatus struct {
 
 	// ReadinessReason Host-safe explanation for a failed readiness transition
 	ReadinessReason *string `json:"readinessReason,omitempty"`
+
+	// RetiringVolumes Volumes stored on this withdrawn machine that still wait for their final backup; decommissioning waits for them while the machine stays online
+	RetiringVolumes int `json:"retiringVolumes"`
 
 	// RuntimeCapabilities MicroVM machine, artifact, and runtime feature capabilities
 	RuntimeCapabilities *MachineRuntimeCapabilities `json:"runtimeCapabilities,omitempty"`
@@ -5217,7 +5226,7 @@ type ClientInterface interface {
 
 	// UpdateMachineDrainingWithBody Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5226,7 +5235,7 @@ type ClientInterface interface {
 
 	// UpdateMachineDraining Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -6542,7 +6551,7 @@ func (c *Client) GetMachineById(ctx context.Context, id string, reqEditors ...Re
 
 // UpdateMachineDrainingWithBody Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6561,7 +6570,7 @@ func (c *Client) UpdateMachineDrainingWithBody(ctx context.Context, id string, c
 
 // UpdateMachineDraining Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -10291,7 +10300,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMachineDrainingWithBodyWithResponse Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -10300,7 +10309,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMachineDrainingWithResponse Withdraw the machine or return it to service
 	//
-	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+	// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -14044,7 +14053,7 @@ func (c *ClientWithResponses) GetMachineByIdWithResponse(ctx context.Context, id
 
 // UpdateMachineDrainingWithBodyWithResponse Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -14059,7 +14068,7 @@ func (c *ClientWithResponses) UpdateMachineDrainingWithBodyWithResponse(ctx cont
 
 // UpdateMachineDrainingWithResponse Withdraw the machine or return it to service
 //
-// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and it is decommissioned once empty. Returning it to service clears the withdrawal; the host relists it.
+// Draining withdraws the machine: it is unlisted and takes no new sandboxes, its sandboxes are stopped and archived so they restore on other machines, and Snapflow takes a final backup of every volume stored on it. It is decommissioned once it is empty and, while it stays online, once every volume has a final backup; retiringVolumes counts the volumes still waiting. Returning it to service clears the withdrawal; the host relists it.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

@@ -21,6 +21,8 @@ tasks:
       - "/libs/microvm-go/guest/**/*"
       - "/libs/microvm-go/go.mod"
       - "/libs/microvm-go/go.sum"
+      - "/libs/tunnel-go/go.mod"
+      - "/libs/tunnel-go/go.sum"
     options:
       runFromWorkspaceRoot: true
       cache: false
