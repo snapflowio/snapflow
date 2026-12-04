@@ -14,6 +14,7 @@ import {
 	EmailLayout,
 	emailStyles,
 } from './_components/email-layout';
+import { EmailPoints } from './_components/email-points';
 import { EMAIL_PREVIEW_BRAND } from './_components/email-preview.constants';
 
 export interface PriceIncreaseEmailProps {
@@ -36,13 +37,18 @@ export function PriceIncreaseEmail({
 			brand={brand}
 			preview={`The machine running ${sandboxName} raised its price.`}
 			heading={`A price change for ${sandboxName}`}
+			qualifier="Its machine raised the hourly price."
 			footerNote="You received this email because your organization runs a sandbox on this machine."
 		>
+			<EmailPoints
+				points={[
+					{ label: 'Current price', value: `$${currentHourlyUsd}/h` },
+					{ label: 'New price', value: `$${newHourlyUsd}/h` },
+				]}
+			/>
 			<Text className={EMAIL_CLASS.body} style={emailStyles.paragraph}>
-				The machine running {sandboxName} raised its price from $
-				{currentHourlyUsd} to ${newHourlyUsd} an hour. The sandbox keeps its
-				current price until {effectiveAt} or its next start, whichever comes
-				first.
+				{sandboxName} keeps its current price until {effectiveAt} or its next
+				start, whichever comes first.
 			</Text>
 			<Text className={EMAIL_CLASS.muted} style={emailStyles.note}>
 				A sandbox whose maximum price is below the new price stops then and
@@ -57,7 +63,7 @@ PriceIncreaseEmail.PreviewProps = {
 	sandboxName: 'build-runner',
 	currentHourlyUsd: '0.045',
 	newHourlyUsd: '0.054',
-	effectiveAt: 'December 12, 2026',
+	effectiveAt: 'December 12, 2026 at 9:00 AM UTC',
 } satisfies PriceIncreaseEmailProps;
 
 export default PriceIncreaseEmail;

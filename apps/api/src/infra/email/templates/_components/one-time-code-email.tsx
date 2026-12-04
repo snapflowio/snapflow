@@ -23,14 +23,18 @@ export interface OneTimeCodeEmailProps {
 	expiresInMinutes: number;
 }
 
+const CODE_LETTER_SPACING = '0.28em';
+
 const codeStyle = {
 	margin: 0,
+	paddingLeft: CODE_LETTER_SPACING,
 	color: EMAIL_COLORS.heading,
 	fontFamily: EMAIL_MONO_FONT_STACK,
 	fontSize: '32px',
-	fontWeight: 600,
+	fontWeight: 500,
 	lineHeight: '40px',
-	letterSpacing: '0.24em',
+	letterSpacing: CODE_LETTER_SPACING,
+	fontVariantNumeric: 'tabular-nums',
 } as const;
 
 export function OneTimeCodeEmail({
@@ -45,19 +49,24 @@ export function OneTimeCodeEmail({
 			brand={brand}
 			preview={copy.preview}
 			heading={copy.heading}
+			qualifier={copy.qualifier}
 			footerNote={copy.ignoreNote}
 		>
-			<Text className={EMAIL_CLASS.body} style={emailStyles.paragraph}>
-				{copy.instruction}
-			</Text>
-			<Section className={EMAIL_CLASS.surface} style={emailStyles.surface}>
-				<Text className={EMAIL_CLASS.heading} style={codeStyle}>
+			<Section
+				className={EMAIL_CLASS.surface}
+				bgcolor={EMAIL_COLORS.codeSurface}
+				style={emailStyles.surface}
+			>
+				<Text
+					className={`${EMAIL_CLASS.code} ${EMAIL_CLASS.heading}`}
+					style={codeStyle}
+				>
 					{code}
 				</Text>
 			</Section>
 			<Text className={EMAIL_CLASS.muted} style={emailStyles.note}>
-				This code expires in {expiresInMinutes} minutes. Never share it with
-				anyone; Snapflow will never ask you for it.
+				The code works once and expires in {expiresInMinutes} minutes. Never
+				share it; Snapflow will never ask you for it.
 			</Text>
 		</EmailLayout>
 	);

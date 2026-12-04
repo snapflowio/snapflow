@@ -7,9 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Button, Link, Section, Text } from 'react-email';
+import { Text } from 'react-email';
 import { ORGANIZATION_NOTICE_FOOTER } from '../constants/email.constants';
 import type { EmailBrand, EmailNoticeAction } from '../types/email.types';
+import { EmailButton, EmailFallbackLink } from './_components/email-action';
 import {
 	EMAIL_CLASS,
 	EmailLayout,
@@ -25,11 +26,6 @@ export interface NoticeEmailProps {
 	action: EmailNoticeAction | null;
 	footerNote?: string;
 }
-
-const fallbackLinkStyle = {
-	...emailStyles.note,
-	wordBreak: 'break-all' as const,
-};
 
 export function NoticeEmail({
 	brand,
@@ -55,32 +51,11 @@ export function NoticeEmail({
 					{paragraph}
 				</Text>
 			))}
-			{action && (
-				<Section style={emailStyles.buttonRow}>
-					<Button href={action.url} style={emailStyles.button}>
-						{action.label}
-					</Button>
-				</Section>
-			)}
+			{action && <EmailButton href={action.url} label={action.label} />}
 			<Text className={EMAIL_CLASS.muted} style={emailStyles.note}>
 				{note}
 			</Text>
-			{action && (
-				<Text
-					className={EMAIL_CLASS.muted}
-					style={fallbackLinkStyle}
-					data-skip-in-text
-				>
-					If the button does not work, paste this link into your browser:{' '}
-					<Link
-						href={action.url}
-						className={EMAIL_CLASS.muted}
-						style={emailStyles.footerLink}
-					>
-						{action.url}
-					</Link>
-				</Text>
-			)}
+			{action && <EmailFallbackLink href={action.url} />}
 		</EmailLayout>
 	);
 }
