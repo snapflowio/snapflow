@@ -25,3 +25,18 @@ export function ditherCell(multiple = 1) {
 		) * multiple;
 	return { devicePixels, cssPixels: devicePixels / pixelRatio };
 }
+
+export function watchPixelRatio(onChange: () => void) {
+	let query: MediaQueryList | null = null;
+	function change() {
+		listen();
+		onChange();
+	}
+	function listen() {
+		query?.removeEventListener('change', change);
+		query = window.matchMedia(`(resolution: ${devicePixelRatio()}dppx)`);
+		query.addEventListener('change', change);
+	}
+	listen();
+	return () => query?.removeEventListener('change', change);
+}

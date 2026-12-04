@@ -7,13 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createScenePlayer } from '@/components/landing/visuals/webgl/scene-player';
+import { playScenePart } from '@/components/landing/visuals/webgl/scene-player';
 import { createHostScene } from './host-scene';
 import { HOST_FRAME_RATE, HOST_PART, STILL_SECONDS } from './security-config';
 
 export function createSecurityPlayer(root: HTMLElement) {
-	return createScenePlayer(root, createHostScene, {
-		part: HOST_PART.field,
+	return playScenePart(root, HOST_PART.field, createHostScene, {
 		frameRate: HOST_FRAME_RATE,
 		stillSeconds: STILL_SECONDS,
 	});

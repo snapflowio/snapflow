@@ -15,10 +15,7 @@ import {
 	DITHER_TONE_TOKENS,
 } from '@/components/landing/visuals/dither-style';
 import { ditherCell } from '@/components/landing/visuals/webgl/dither-cell';
-import {
-	observeCanvasSize,
-	readCssColor,
-} from '@/components/landing/visuals/webgl/fullscreen-program';
+import { readCssColor } from '@/components/landing/visuals/webgl/fullscreen-program';
 import { STAGE } from './stage-config';
 
 const STRUCTURE_TONE_TOKENS = [
@@ -117,7 +114,6 @@ export type LightFieldOptions = {
 export function createLightField(
 	canvas: HTMLCanvasElement,
 	root: HTMLElement,
-	onResize: () => void,
 	{
 		unitWidth = () => STAGE.width,
 		structureTones = STRUCTURE_TONE_TOKENS,
@@ -150,7 +146,7 @@ export function createLightField(
 
 	const center = (index: number) => (index + CENTER) * cell;
 
-	const size = observeCanvasSize(canvas, ({ width, height }) => {
+	function resize(width: number, height: number) {
 		columns = width;
 		rows = height;
 		cell = (ditherCell().cssPixels * unitWidth()) / root.clientWidth;
@@ -169,8 +165,7 @@ export function createLightField(
 		rowDiagonalCos = Float32Array.from({ length: rows }, (_, row) =>
 			Math.cos(center(row) * AMBIENT.diagonalFrequency)
 		);
-		onResize();
-	});
+	}
 
 	function span(
 		left: number,
@@ -192,6 +187,7 @@ export function createLightField(
 	}
 
 	return {
+		resize,
 		grid: () => ({ columns, rows, cell }),
 		values: (layer: FieldLayer) => layers[layer],
 		clear() {
@@ -371,7 +367,6 @@ export function createLightField(
 			}
 			context.putImageData(image, 0, 0);
 		},
-		dispose: size.dispose,
 	};
 }
 

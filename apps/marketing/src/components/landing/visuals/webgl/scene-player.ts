@@ -11,56 +11,102 @@ import { createTimer } from 'animejs';
 import { observeCanvasSize } from '@/components/landing/visuals/webgl/fullscreen-program';
 
 const MS_PER_SECOND = 1000;
+const CONTEXT_RESTORED_EVENTS = [
+	'webglcontextrestored',
+	'contextrestored',
+] as const;
 
 export type CellScene = {
 	resize(columns: number, rows: number): void;
 	render(seconds: number): void;
+	play?(): void;
+	pause?(): void;
+	still?(): void;
+	dispose?(): void;
 };
 
 export type ScenePlayerOptions = {
-	part: string;
-	frameRate: number;
 	stillSeconds: number;
+	startSeconds?: number;
+	frameRate?: number;
+	onFirstRender?: () => void;
 };
 
+export function scenePart(root: HTMLElement, part: string) {
+	return root.querySelector<HTMLCanvasElement>(`[data-part="${part}"]`);
+}
+
 export function createScenePlayer(
-	root: HTMLElement,
-	createScene: (canvas: HTMLCanvasElement) => CellScene | null,
-	options: ScenePlayerOptions
+	canvas: HTMLCanvasElement,
+	scene: CellScene,
+	{
+		stillSeconds,
+		startSeconds = stillSeconds,
+		frameRate,
+		onFirstRender,
+	}: ScenePlayerOptions
 ) {
-	const canvas = root.querySelector<HTMLCanvasElement>(
-		`[data-part="${options.part}"]`
-	);
-	if (!canvas) return null;
-	const scene = createScene(canvas);
-	if (!scene) return null;
-	let seconds = options.stillSeconds;
-	observeCanvasSize(canvas, ({ width, height }) => {
-		scene.resize(width, height);
+	let seconds = startSeconds;
+	let rendered = false;
+	const draw = () => {
 		scene.render(seconds);
+		if (rendered) return;
+		rendered = true;
+		onFirstRender?.();
+	};
+	const size = observeCanvasSize(canvas, ({ width, height }) => {
+		scene.resize(width, height);
+		draw();
 	});
+	const redraw = () => {
+		if (size.current()) draw();
+	};
 	const timer = createTimer({
-		frameRate: options.frameRate,
+		frameRate,
 		autoplay: false,
 		onUpdate: (self) => {
-			seconds = options.stillSeconds + self.currentTime / MS_PER_SECOND;
-			scene.render(seconds);
+			seconds = startSeconds + self.currentTime / MS_PER_SECOND;
+			redraw();
 		},
 	});
+	for (const type of CONTEXT_RESTORED_EVENTS) {
+		canvas.addEventListener(type, redraw);
+	}
 
 	return {
 		play() {
+			scene.play?.();
 			timer.play();
 		},
 		pause() {
+			scene.pause?.();
 			timer.pause();
 		},
 		still() {
 			timer.pause();
-			seconds = options.stillSeconds;
-			scene.render(seconds);
+			if (scene.still) scene.still();
+			else scene.pause?.();
+			seconds = stillSeconds;
+			redraw();
+		},
+		dispose() {
+			timer.cancel();
+			size.dispose();
+			for (const type of CONTEXT_RESTORED_EVENTS) {
+				canvas.removeEventListener(type, redraw);
+			}
+			scene.dispose?.();
 		},
 	};
 }
 
-export type ScenePlayer = NonNullable<ReturnType<typeof createScenePlayer>>;
+export function playScenePart(
+	root: HTMLElement,
+	part: string,
+	createScene: (canvas: HTMLCanvasElement) => CellScene | null,
+	options: ScenePlayerOptions
+) {
+	const canvas = scenePart(root, part);
+	const scene = canvas ? createScene(canvas) : null;
+	return canvas && scene ? createScenePlayer(canvas, scene, options) : null;
+}

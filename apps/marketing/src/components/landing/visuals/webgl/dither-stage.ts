@@ -123,6 +123,21 @@ export type DitherStageOptions = {
 	structureTones: readonly string[];
 };
 
+function reportShaderError(
+	gl: WebGLRenderingContext,
+	program: WebGLProgram,
+	vertexShader: WebGLShader,
+	fragmentShader: WebGLShader
+) {
+	if (gl.isContextLost()) return;
+	const logs = [
+		gl.getProgramInfoLog(program),
+		gl.getShaderInfoLog(vertexShader),
+		gl.getShaderInfoLog(fragmentShader),
+	].filter(Boolean);
+	reportError(new Error(`WebGL program link failed: ${logs.join('\n')}`));
+}
+
 function readTones(tokens: readonly string[]) {
 	return tokens.map(
 		(token) => new Vector3(...(readCssColor(token) ?? MISSING_TONE))
@@ -146,6 +161,7 @@ export function createDitherStage(
 	}
 	renderer.setPixelRatio(1);
 	renderer.autoClear = false;
+	renderer.debug.onShaderError = reportShaderError;
 
 	const sceneTarget = new WebGLRenderTarget(1, 1, {
 		type: HalfFloatType,

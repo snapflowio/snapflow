@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ditherCell } from './dither-cell';
+import { ditherCell, watchPixelRatio } from './dither-cell';
 import { FULLSCREEN_VERTEX_SHADER } from './glsl-chunks';
 
 const FULLSCREEN_QUAD = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
@@ -36,6 +36,15 @@ export type CanvasSize = {
 	height: number;
 };
 
+function reportGlFailure(
+	gl: WebGLRenderingContext,
+	stage: string,
+	log: string | null
+) {
+	if (gl.isContextLost()) return;
+	reportError(new Error(`WebGL ${stage} failed: ${log ?? ''}`));
+}
+
 function compileShader(
 	gl: WebGLRenderingContext,
 	type: number,
@@ -46,6 +55,7 @@ function compileShader(
 	gl.shaderSource(shader, source);
 	gl.compileShader(shader);
 	if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+	reportGlFailure(gl, 'shader compile', gl.getShaderInfoLog(shader));
 	gl.deleteShader(shader);
 	return null;
 }
@@ -70,9 +80,12 @@ export function createFullscreenProgram<Name extends string>(
 	gl.attachShader(program, vertex);
 	gl.attachShader(program, fragment);
 	gl.linkProgram(program);
-	const buffer = gl.getProgramParameter(program, gl.LINK_STATUS)
-		? gl.createBuffer()
-		: null;
+	if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+		reportGlFailure(gl, 'program link', gl.getProgramInfoLog(program));
+		release();
+		return null;
+	}
+	const buffer = gl.createBuffer();
 	if (!buffer) {
 		release();
 		return null;
@@ -127,10 +140,14 @@ export function observeCanvasSize(
 	};
 	const observer = new ResizeObserver(measure);
 	observer.observe(container);
+	const stopWatchingPixelRatio = watchPixelRatio(measure);
 	measure();
 	return {
 		current: () => size,
-		dispose: () => observer.disconnect(),
+		dispose: () => {
+			observer.disconnect();
+			stopWatchingPixelRatio();
+		},
 	};
 }
 

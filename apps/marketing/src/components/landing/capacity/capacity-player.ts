@@ -7,62 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createTimer } from 'animejs';
 import { createLightField } from '@/components/landing/features/light-field';
+import {
+	createScenePlayer,
+	scenePart,
+} from '@/components/landing/visuals/webgl/scene-player';
 import {
 	MAP_FRAME_RATE,
 	MAP_PART,
 	MAP_TONES,
 	STILL_SECONDS,
 } from './capacity-config';
-import { type CapacityScene, createCapacityScene } from './capacity-scene';
-
-const MS_PER_SECOND = 1000;
+import { createCapacityScene } from './capacity-scene';
 
 export function createCapacityPlayer(root: HTMLElement) {
-	const canvas = root.querySelector<HTMLCanvasElement>(
-		`[data-part="${MAP_PART.field}"]`
-	);
+	const canvas = scenePart(root, MAP_PART.field);
 	if (!canvas) return null;
-	let seconds = STILL_SECONDS;
-	let scene: CapacityScene | null = null;
-	const field = createLightField(
-		canvas,
-		root,
-		() => {
-			scene?.resize();
-			scene?.render(seconds);
-		},
-		{ unitWidth: () => root.clientWidth, structureTones: MAP_TONES }
-	);
-	const ready = createCapacityScene(field);
-	scene = ready;
-	ready.resize();
-	ready.render(seconds);
-	const timer = createTimer({
-		frameRate: MAP_FRAME_RATE,
-		autoplay: false,
-		onUpdate: (self) => {
-			seconds = STILL_SECONDS + self.currentTime / MS_PER_SECOND;
-			ready.render(seconds);
-		},
+	const field = createLightField(canvas, root, {
+		unitWidth: () => root.clientWidth,
+		structureTones: MAP_TONES,
 	});
-
-	return {
-		play() {
-			timer.play();
+	const scene = createCapacityScene(field);
+	return createScenePlayer(
+		canvas,
+		{
+			resize: (columns, rows) => {
+				field.resize(columns, rows);
+				scene.resize();
+			},
+			render: scene.render,
 		},
-		pause() {
-			timer.pause();
-		},
-		still() {
-			timer.pause();
-			seconds = STILL_SECONDS;
-			ready.render(seconds);
-		},
-	};
+		{ frameRate: MAP_FRAME_RATE, stillSeconds: STILL_SECONDS }
+	);
 }
-
-export type CapacityPlayer = NonNullable<
-	ReturnType<typeof createCapacityPlayer>
->;

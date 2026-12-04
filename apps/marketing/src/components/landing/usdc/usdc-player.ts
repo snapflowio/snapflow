@@ -7,13 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createScenePlayer } from '@/components/landing/visuals/webgl/scene-player';
+import { playScenePart } from '@/components/landing/visuals/webgl/scene-player';
 import { createCoinStream } from './coin-stream-scene';
 import { STILL_SECONDS, STREAM_FRAME_RATE, STREAM_PART } from './usdc-config';
 
 export function createUsdcPlayer(root: HTMLElement) {
-	return createScenePlayer(root, createCoinStream, {
-		part: STREAM_PART.field,
+	return playScenePart(root, STREAM_PART.field, createCoinStream, {
 		frameRate: STREAM_FRAME_RATE,
 		stillSeconds: STILL_SECONDS,
 	});

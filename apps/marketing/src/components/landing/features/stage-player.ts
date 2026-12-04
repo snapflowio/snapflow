@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createTimer } from 'animejs';
+import {
+	createScenePlayer,
+	scenePart,
+} from '@/components/landing/visuals/webgl/scene-player';
 import { createHostsScene } from './hosts-scene';
 import { createLightField, type LightField } from './light-field';
 import { createMarketplaceScene } from './marketplace-scene';
@@ -21,6 +24,8 @@ import {
 	StageScene,
 } from './stage-config';
 
+const START_SECONDS = 0;
+
 const SCENES = {
 	[StageScene.Marketplace]: createMarketplaceScene,
 	[StageScene.Sandboxes]: createSandboxesScene,
@@ -32,41 +37,30 @@ const SCENES = {
 >;
 
 export function createStagePlayer(root: HTMLElement, scene: StageScene) {
-	const canvas = root.querySelector<HTMLCanvasElement>(
-		`[data-part="${STAGE_PART.field}"]`
-	);
+	const canvas = scenePart(root, STAGE_PART.field);
 	if (!canvas) return null;
-	let seconds = 0;
-	let redraw: (() => void) | null = null;
-	const field = createLightField(canvas, root, () => redraw?.());
+	const field = createLightField(canvas, root);
 	const run = SCENES[scene](field, root);
-	const timer = createTimer({
-		frameRate: STAGE.frameRate,
-		autoplay: false,
-		onUpdate: (self) => {
-			seconds = self.currentTime / MS_PER_SECOND;
-			run.render(seconds);
+	return createScenePlayer(
+		canvas,
+		{
+			resize: field.resize,
+			render: run.render,
+			play: () => {
+				run.timeline.play();
+			},
+			pause: () => {
+				run.timeline.pause();
+			},
+			still: () => {
+				run.timeline.pause();
+				run.timeline.seek(run.stillMs);
+			},
 		},
-	});
-	redraw = () => run.render(seconds);
-
-	return {
-		play() {
-			run.timeline.play();
-			timer.play();
-		},
-		pause() {
-			run.timeline.pause();
-			timer.pause();
-		},
-		still() {
-			run.timeline.pause();
-			timer.pause();
-			run.timeline.seek(run.stillMs);
-			seconds = run.stillMs / MS_PER_SECOND;
-			run.render(seconds);
-		},
-	};
+		{
+			frameRate: STAGE.frameRate,
+			startSeconds: START_SECONDS,
+			stillSeconds: run.stillMs / MS_PER_SECOND,
+		}
+	);
 }
-
-export type StagePlayer = NonNullable<ReturnType<typeof createStagePlayer>>;
