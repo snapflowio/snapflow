@@ -35,11 +35,11 @@ const currentPath = Astro.url.pathname.replace(/\/+$/, '') || Path.HOME;
 const toggleBar =
 	'h-0.5 w-6 rounded-full bg-current transition-[transform,opacity,background-color] duration-(--motion-standard) motion-reduce:transition-none group-aria-expanded:bg-(--text-primary)';
 const navLink =
-	'rounded-sm text-(--text-inverse) text-meta transition-colors duration-(--motion-quick) hover-hover:text-(--text-inverse)/70 group-data-solid/header:text-(--text-muted) group-data-solid/header:hover-hover:text-(--text-primary) group-data-solid/header:aria-[current=page]:text-(--text-primary) group-data-solid/header:data-active:text-(--text-primary) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:font-medium max-md:text-(--text-primary)! max-md:text-3xl';
+	'rounded-sm text-(--text-inverse) text-meta transition-colors duration-(--motion-quick) group-data-morphing/header:duration-(--motion-header) group-data-morphing/header:ease-(--ease-header) hover-hover:text-(--text-inverse)/70 group-data-solid/header:text-(--text-muted) group-data-solid/header:hover-hover:text-(--text-primary) group-data-solid/header:aria-[current=page]:text-(--text-primary) group-data-solid/header:data-active:text-(--text-primary) max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-4 max-md:font-medium max-md:text-(--text-primary)! max-md:text-3xl';
 const openAppClass = buttonClass(
 	'inverse',
 	'default',
-	'group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
+	'group-data-morphing/header:duration-(--motion-header) group-data-morphing/header:ease-(--ease-header) group-data-solid/header:bg-accent-fill group-data-solid/header:text-(--text-on-accent) group-data-solid/header:hover-hover:bg-(--accent-fill-hover) max-md:h-12 max-md:bg-accent-fill! max-md:px-6 max-md:text-(--text-on-accent)! max-md:text-base'
 );
 ---
 
@@ -110,6 +110,10 @@ const DESKTOP_MEDIA_QUERY = '(min-width: 48rem)';
 const ESCAPE_KEY = 'Escape';
 const SECTION_LINK_SELECTOR = '[data-section-link]';
 const SOLID_ATTRIBUTE = 'data-solid';
+const MORPHING_ATTRIBUTE = 'data-morphing';
+const MORPH_DURATION_VARIABLE = '--motion-header';
+const SOLID_ENTER_PX = 8;
+const SOLID_RELEASE_PX = 0;
 const ACTIVE_ATTRIBUTE = 'data-active';
 const SPY_MARGIN = '-45% 0px -54% 0px';
 
@@ -172,12 +176,33 @@ function setupSiteNav(toggle: HTMLButtonElement, menu: HTMLElement) {
 	});
 }
 
+function morphDuration(header: HTMLElement) {
+	const value = getComputedStyle(header).getPropertyValue(
+		MORPH_DURATION_VARIABLE
+	);
+	return Number.parseFloat(value) || 0;
+}
+
 function trackSlab(header: HTMLElement) {
+	let solid = false;
+	let settleTimer = 0;
 	const render = () => {
-		header.toggleAttribute(SOLID_ATTRIBUTE, window.scrollY > 0);
+		const next = solid
+			? window.scrollY > SOLID_RELEASE_PX
+			: window.scrollY > SOLID_ENTER_PX;
+		if (next === solid) return;
+		solid = next;
+		header.setAttribute(MORPHING_ATTRIBUTE, '');
+		header.toggleAttribute(SOLID_ATTRIBUTE, solid);
+		window.clearTimeout(settleTimer);
+		settleTimer = window.setTimeout(
+			() => header.removeAttribute(MORPHING_ATTRIBUTE),
+			morphDuration(header)
+		);
 	};
 	window.addEventListener('scroll', render, { passive: true });
-	render();
+	solid = window.scrollY > SOLID_ENTER_PX;
+	header.toggleAttribute(SOLID_ATTRIBUTE, solid);
 }
 
 function spySections(header: HTMLElement) {
@@ -212,7 +237,7 @@ function spySections(header: HTMLElement) {
 
 const header = document.querySelector<HTMLElement>('[data-site-header]');
 if (header) {
-	trackSlab(header);
+	if (!header.hasAttribute(SOLID_ATTRIBUTE)) trackSlab(header);
 	spySections(header);
 }
 
