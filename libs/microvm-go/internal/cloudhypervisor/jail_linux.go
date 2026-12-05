@@ -25,7 +25,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go/internal/jail"
 )
 
 const (

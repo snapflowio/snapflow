@@ -28,8 +28,8 @@ import (
 )
 
 const (
-	machineTableName     = "snapflow_host"
-	machineIPv6TableName = "snapflow_host6"
+	machineTableName     = "snapflow_machine"
+	machineIPv6TableName = "snapflow_machine6"
 )
 
 var ErrInvalidMachine = errors.New("invalid machine network rules")

@@ -33,7 +33,7 @@ import (
 
 const dhcpLeaseTimeout = 15 * time.Second
 
-func configureNetwork(cfg *Config) error {
+func configureNetwork(cfg *configdrive.Config) error {
 	loopback, err := netlink.LinkByName("lo")
 	if err != nil {
 		return fmt.Errorf("find guest loopback: %w", err)
@@ -66,7 +66,7 @@ func configureNetwork(cfg *Config) error {
 	}
 }
 
-func configureStaticNetwork(link netlink.Link, cfg *Config) error {
+func configureStaticNetwork(link netlink.Link, cfg *configdrive.Config) error {
 	if cfg.GuestIP == "" || cfg.GuestGW == "" || cfg.GuestCIDR <= 0 {
 		return fmt.Errorf("static network configuration is incomplete")
 	}

@@ -30,9 +30,9 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/jail"
-	"github.com/snapflowio/microvm-go/network"
 )
 
 type reconcileReport struct {
@@ -130,10 +130,10 @@ func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
 	if err := ctx.Err(); err != nil {
 		return report, err
 	}
-	return report, b.reconcileHostResources(ctx, recovered)
+	return report, b.reconcileMachineResources(ctx, recovered)
 }
 
-func (b *Backend) reconcileHostResources(ctx context.Context, recovered *reconciledInstances) error {
+func (b *Backend) reconcileMachineResources(ctx context.Context, recovered *reconciledInstances) error {
 	return errors.Join(
 		annotate("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
 		annotate("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),

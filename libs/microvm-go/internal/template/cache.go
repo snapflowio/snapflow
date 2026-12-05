@@ -79,12 +79,12 @@ type Cache struct {
 	digests          sync.Map
 	cloneAvailable   bool
 	cloneUnavailable atomic.Bool
-	fingerprint      HostFingerprint
+	fingerprint      MachineFingerprint
 	fingerprintErr   error
 }
 
 func New(cfg Config, seeds Seeds) *Cache {
-	fingerprint, fingerprintErr := readHostFingerprint()
+	fingerprint, fingerprintErr := readMachineFingerprint()
 	return &Cache{
 		paths:          cfg.Paths,
 		seeds:          seeds,
@@ -120,7 +120,7 @@ func (c *Cache) MarkCloneUnavailable() {
 	c.cloneUnavailable.Store(true)
 }
 
-func (c *Cache) HostFingerprint() (HostFingerprint, error) {
+func (c *Cache) MachineFingerprint() (MachineFingerprint, error) {
 	return c.fingerprint, c.fingerprintErr
 }
 

@@ -23,7 +23,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
@@ -47,7 +47,7 @@ func (builder erofsBuilder) ContentCapacity() int64 {
 	return max(0, (diskBytes-erofsDiskSlack)*(1<<erofsDiskSlackBits)/(1<<erofsDiskSlackBits+1))
 }
 
-func (builder erofsBuilder) BuildErofs(ctx context.Context, build imagecache.ErofsBuild) (int64, error) {
+func (builder erofsBuilder) Build(ctx context.Context, build erofs.BuildRequest) (int64, error) {
 	diskBytes := ext4.AlignToBlock(build.ContentLimit + build.ContentLimit>>erofsDiskSlackBits + erofsDiskSlack)
 	if err := createSparseDisk(build.DiskPath, diskBytes); err != nil {
 		return 0, err

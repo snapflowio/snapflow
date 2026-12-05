@@ -21,8 +21,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/snapflowio/common-go/pkg/guestspec"
+	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 )
 
 type publishPlatform struct {
@@ -69,7 +69,7 @@ type publisher struct {
 	nameOptions []name.Option
 	options     []remote.Option
 	platforms   []publishPlatform
-	formatter   *imagecache.ErofsFormatter
+	formatter   *erofs.Formatter
 }
 
 func publishAuth(insecure bool) remote.Option {
@@ -99,7 +99,7 @@ func Publish(ctx context.Context, cfg PublishConfig) (PublishResult, error) {
 	if err != nil {
 		return PublishResult{}, err
 	}
-	formatter, err := imagecache.NewErofsFormatter(ctx, imagecache.ErofsFormatterConfig{Path: cfg.MkfsErofs})
+	formatter, err := erofs.NewFormatter(ctx, erofs.Config{Path: cfg.MkfsErofs})
 	if err != nil {
 		return PublishResult{}, fmt.Errorf("configure guest disk formatter: %w", err)
 	}

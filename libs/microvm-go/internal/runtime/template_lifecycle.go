@@ -23,9 +23,9 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 )
@@ -214,7 +214,7 @@ func (b *Backend) PreparedTemplateKeys(ctx context.Context) ([]string, error) {
 	return b.templates.PreparedKeys(ctx)
 }
 
-func templateSeedRequest(keyID string, imageRecord imagecache.ImageRecord, request microvm.CreateRequest) microvm.CreateRequest {
+func templateSeedRequest(keyID string, imageRecord images.Record, request microvm.CreateRequest) microvm.CreateRequest {
 	seedID := template.SeedID(keyID)
 	seedRequest := request
 	seedRequest.ID = seedID

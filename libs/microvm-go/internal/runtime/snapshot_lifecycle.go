@@ -25,9 +25,9 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/jail"
 )
 
 const snapshotDiskMargin = 256 << 20

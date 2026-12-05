@@ -19,9 +19,9 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/gpu"
 )
 
 const (
@@ -70,7 +70,7 @@ func capped(admittable, offered int64) int64 {
 	return min(admittable, offered)
 }
 
-func listableGPUs(passthrough int64, quarantine *devices.GPUQuarantine) func() (int64, error) {
+func listableGPUs(passthrough int64, quarantine *gpu.Quarantine) func() (int64, error) {
 	return func() (int64, error) {
 		quarantined, err := quarantine.List()
 		if err != nil {

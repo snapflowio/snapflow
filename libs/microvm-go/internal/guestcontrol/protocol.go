@@ -100,7 +100,7 @@ type SessionRequest struct {
 	MinimumProtocolVersion int      `json:"minimumProtocolVersion"`
 	MaximumProtocolVersion int      `json:"maximumProtocolVersion"`
 	Features               []string `json:"features"`
-	MachineSessionID       string   `json:"hostSessionId"`
+	MachineSessionID       string   `json:"machineSessionId"`
 }
 
 type SessionIdentity struct {
@@ -110,7 +110,7 @@ type SessionIdentity struct {
 	BootID           string   `json:"bootId"`
 	InstanceID       string   `json:"instanceId"`
 	GenerationID     string   `json:"generationId"`
-	MachineSessionID string   `json:"hostSessionId"`
+	MachineSessionID string   `json:"machineSessionId"`
 	GuestSessionID   string   `json:"guestSessionId"`
 	GuestPublicKey   string   `json:"guestPublicKey"`
 	GuestKeyID       string   `json:"guestKeyId"`
@@ -152,7 +152,7 @@ type RestoredIdentity struct {
 	AuthToken          string            `json:"controlAuthToken"`
 	Hostname           string            `json:"hostname"`
 	MachineID          string            `json:"machineId"`
-	MachineUnixNano    int64             `json:"hostUnixNano"`
+	MachineUnixNano    int64             `json:"machineUnixNano"`
 	RandomSeed         []byte            `json:"randomSeed"`
 }
 

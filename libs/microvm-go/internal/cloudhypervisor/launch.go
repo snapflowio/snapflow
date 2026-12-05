@@ -23,7 +23,6 @@ const (
 	SnapshotMemoryFile = "memory-ranges"
 	SnapshotConfigFile = "config.json"
 	SnapshotStateFile  = "state.json"
-	APISocketName      = "ch.sock"
 	SerialConsole      = "ttyS0"
 	apiSocketFlag      = "--api-socket"
 	seccompFlag        = "--seccomp"

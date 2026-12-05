@@ -21,9 +21,11 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 )
 
-func buildWorkloadEnv(cfg *Config, secretEnv map[string]string) []string {
+func buildWorkloadEnv(cfg *configdrive.Config, secretEnv map[string]string) []string {
 	env := map[string]string{
 		"HOME":                 "/root",
 		"PATH":                 "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
@@ -69,7 +71,7 @@ func environmentEntries(env map[string]string) []string {
 	return entries
 }
 
-func commandArgs(cfg *Config) []string {
+func commandArgs(cfg *configdrive.Config) []string {
 	args := append([]string(nil), cfg.Entrypoint...)
 	args = append(args, cfg.Cmd...)
 	for i := range args {

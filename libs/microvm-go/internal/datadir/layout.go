@@ -206,8 +206,8 @@ func (p Layout) InstanceJailRoot(id string) string {
 	return filepath.Join(p.InstanceDir(id), "jail")
 }
 
-func (p Layout) InstanceSocket(id, socketName string) string {
-	return filepath.Join(p.InstanceVMMDir(id), socketName)
+func (p Layout) InstanceAPISocket(id string) string {
+	return filepath.Join(p.InstanceVMMDir(id), "ch.sock")
 }
 
 func (p Layout) InstanceVsock(id string) string {

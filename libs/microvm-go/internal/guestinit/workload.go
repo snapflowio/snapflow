@@ -26,10 +26,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
 )
 
-func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper, bootStarted, phaseStarted time.Time) (int, bool, error) {
+func runConfiguredWorkload(ctx context.Context, cfg *configdrive.Config, workloadEnv []string, children *childReaper, bootStarted, phaseStarted time.Time) (int, bool, error) {
 	workload, output, err := startConfiguredWorkload(ctx, cfg, workloadEnv, children)
 	if err != nil {
 		logBootMilestone(bootStarted, phaseStarted, bootPhaseWorkload, err)
@@ -43,7 +44,7 @@ func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []strin
 	return finishConfiguredWorkload(ctx, children, workload, output)
 }
 
-func startConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper) (*exec.Cmd, *workloadLog, error) {
+func startConfiguredWorkload(ctx context.Context, cfg *configdrive.Config, workloadEnv []string, children *childReaper) (*exec.Cmd, *workloadLog, error) {
 	args := commandArgs(cfg)
 	if len(args) == 0 {
 		return nil, nil, nil

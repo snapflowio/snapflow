@@ -26,8 +26,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
@@ -354,25 +354,25 @@ func (b *Backend) reserveCreate(ctx context.Context, request microvm.CreateReque
 func (b *Backend) resolveCreateImage(
 	ctx context.Context,
 	request microvm.CreateRequest,
-) (imagecache.ImageRecord, imagecache.Platform, error) {
+) (images.Record, images.Platform, error) {
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
-		if errors.Is(err, imagecache.ErrInvalidImageRef) || errors.Is(err, imagecache.ErrInvalidPlatform) {
-			return imagecache.ImageRecord{}, imagecache.Platform{}, microvm.WithCause(
+		if errors.Is(err, images.ErrInvalidReference) || errors.Is(err, images.ErrInvalidPlatform) {
+			return images.Record{}, images.Platform{}, microvm.WithCause(
 				microvm.CodeImageIncompatible,
 				operationCreate,
 				"the workload image is incompatible with its requested platform",
 				err,
 			)
 		}
-		return imagecache.ImageRecord{}, imagecache.Platform{}, err
+		return images.Record{}, images.Platform{}, err
 	}
-	platform, err := imagecache.ParsePlatform(record.Platform)
+	platform, err := images.ParsePlatform(record.Platform)
 	if err != nil {
-		return imagecache.ImageRecord{}, imagecache.Platform{}, err
+		return images.Record{}, images.Platform{}, err
 	}
 	if err := requireNativePlatform(platform); err != nil {
-		return imagecache.ImageRecord{}, imagecache.Platform{}, err
+		return images.Record{}, images.Platform{}, err
 	}
 	return record, platform, nil
 }

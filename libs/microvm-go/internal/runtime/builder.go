@@ -23,18 +23,18 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/builds"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/builds"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/network"
 )
 
 const (
@@ -174,10 +174,10 @@ func builderDiskQuotas(spec builds.BuilderSpec) (overlayGiB, stateGiB int64) {
 func (b *Backend) prepareBuilder(
 	ctx context.Context,
 	spec builds.BuilderSpec,
-	record imagecache.ImageRecord,
+	record images.Record,
 	transaction *lifecycle.Transaction,
 ) (state.InstanceMetadata, error) {
-	platform, err := imagecache.ParsePlatform(record.Platform)
+	platform, err := images.ParsePlatform(record.Platform)
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
@@ -345,8 +345,8 @@ func (b *Backend) writeBuilderConfigDrive(metadata state.InstanceMetadata, image
 func (b *Backend) prepareBuilderInstance(
 	ctx context.Context,
 	request microvm.CreateRequest,
-	record imagecache.ImageRecord,
-	platform imagecache.Platform,
+	record images.Record,
+	platform images.Platform,
 ) (state.InstanceMetadata, error) {
 	metadata := state.NewInstanceMetadata(request, platform)
 	if err := initializeInstanceIdentity(&metadata); err != nil {

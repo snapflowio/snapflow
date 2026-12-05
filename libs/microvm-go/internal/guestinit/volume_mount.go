@@ -25,7 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 )
 
-func mountConfiguredVolumes(cfg *Config) error {
+func mountConfiguredVolumes(cfg *configdrive.Config) error {
 	for _, volume := range cfg.VolumeMounts {
 		if err := mountConfiguredVolume(volume); err != nil {
 			return err

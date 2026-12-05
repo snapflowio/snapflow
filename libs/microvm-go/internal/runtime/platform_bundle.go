@@ -23,8 +23,8 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -40,7 +40,7 @@ func (b *Backend) PreparePlatformBundles(
 		return nil, classifyPlatformBundleSelectionError(err)
 	}
 	prepared := make([]microvm.PreparedBundle, 0, len(bundles))
-	records := make([]imagecache.ImageRecord, 0, len(bundles))
+	records := make([]images.Record, 0, len(bundles))
 	for _, bundle := range bundles {
 		record, err := b.resolvePlatformBundle(ctx, platformBundlePrefetchOperationID, bundle, platform)
 		if err != nil {
@@ -193,8 +193,8 @@ func verifyPlatformBundleAttachment(metadata state.InstanceMetadata, index int, 
 	return nil
 }
 
-func (b *Backend) preparePinnedImages(ctx context.Context, platform string) ([]imagecache.ImageRecord, error) {
-	records := make([]imagecache.ImageRecord, 0, len(b.pinnedImages))
+func (b *Backend) preparePinnedImages(ctx context.Context, platform string) ([]images.Record, error) {
+	records := make([]images.Record, 0, len(b.pinnedImages))
 	for _, image := range b.pinnedImages {
 		record, err := b.images.Ensure(ctx, image, b.platformBundleRegistry(), platform, microvm.PullIfNotPresent)
 		if err != nil {
@@ -210,10 +210,10 @@ func (b *Backend) resolvePlatformBundle(
 	instanceID string,
 	bundle guest.Bundle,
 	platform string,
-) (imagecache.ImageRecord, error) {
+) (images.Record, error) {
 	record, err := b.images.EnsureDiskArtifact(ctx, bundle.Image, b.platformBundleRegistry(), platform)
 	if err != nil {
-		return imagecache.ImageRecord{}, microvm.WithCause(
+		return images.Record{}, microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
 			operationPlatformBundle,
 			fmt.Sprintf("platform bundle %q could not be resolved", bundle.Name),
@@ -258,8 +258,8 @@ func classifyPlatformBundleSelectionError(err error) error {
 	}
 }
 
-func validatePlatformBundleRecord(bundle guest.Bundle, requestedPlatform string, record imagecache.ImageRecord, diskPath string) error {
-	reference, err := imagecache.ParseImageRef(bundle.Image)
+func validatePlatformBundleRecord(bundle guest.Bundle, requestedPlatform string, record images.Record, diskPath string) error {
+	reference, err := images.ParseReference(bundle.Image)
 	if err != nil {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
@@ -276,7 +276,7 @@ func validatePlatformBundleRecord(bundle guest.Bundle, requestedPlatform string,
 			fmt.Errorf("requested digest %s, resolved digest %s", reference.Digest(), record.Digest),
 		)
 	}
-	requested, err := imagecache.ParsePlatform(requestedPlatform)
+	requested, err := images.ParsePlatform(requestedPlatform)
 	if err != nil {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleUnavailable,
@@ -285,7 +285,7 @@ func validatePlatformBundleRecord(bundle guest.Bundle, requestedPlatform string,
 			err,
 		)
 	}
-	resolved, err := imagecache.ParsePlatform(record.Platform)
+	resolved, err := images.ParsePlatform(record.Platform)
 	if err != nil || !requested.Matches(resolved) {
 		if err == nil {
 			err = fmt.Errorf("requested platform %s, resolved platform %s", requested, resolved)
@@ -297,7 +297,7 @@ func validatePlatformBundleRecord(bundle guest.Bundle, requestedPlatform string,
 			err,
 		)
 	}
-	if record.Status != imagecache.ImageStatusReady {
+	if record.Status != images.StatusReady {
 		return microvm.WithCause(
 			microvm.CodePlatformBundleFetchFailed,
 			operationPlatformBundle,

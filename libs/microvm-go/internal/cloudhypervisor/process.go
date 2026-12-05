@@ -29,12 +29,12 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go/internal/jail"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"golang.org/x/sys/unix"
 )
 
 const (
-	unixSocketPathMax  = 107
 	vmmLogDirMode      = 0o700
 	vmmLogFileMode     = 0o600
 	vmmLogTailBytes    = 4096
@@ -52,13 +52,6 @@ type launchSpec struct {
 	ReadOnly   []string
 	Sysfs      bool
 	Initialize func() error
-}
-
-func ValidateUnixSocketPath(path string) error {
-	if length := len(path); length > unixSocketPathMax {
-		return fmt.Errorf("unix socket path is %d bytes; at most %d are supported: %s (use a shorter microVM data directory)", length, unixSocketPathMax, path)
-	}
-	return nil
 }
 
 func launch(ctx context.Context, cfg Config, spec launchSpec) (Process, error) {
@@ -124,7 +117,7 @@ func prepareVMMLaunch(ctx context.Context, cfg Config, spec launchSpec) error {
 	if cfg.Binary == "" {
 		return fmt.Errorf("%s binary path is required", spec.Name)
 	}
-	if err := ValidateUnixSocketPath(cfg.SocketPath); err != nil {
+	if err := vmsocket.ValidateUnixPath(cfg.SocketPath); err != nil {
 		return fmt.Errorf("validate %s API socket: %w", spec.Name, err)
 	}
 	if IsSocketInUse(ctx, cfg.SocketPath) {

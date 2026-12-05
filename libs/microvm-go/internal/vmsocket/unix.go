@@ -24,6 +24,7 @@ import (
 
 const (
 	unixNetwork           = "unix"
+	unixSocketPathMax     = 107
 	expectContinueTimeout = time.Second
 )
 
@@ -37,6 +38,13 @@ func endpoint(description string, dial func(context.Context) (net.Conn, error)) 
 		}
 		return connection, nil
 	}
+}
+
+func ValidateUnixPath(path string) error {
+	if length := len(path); length > unixSocketPathMax {
+		return fmt.Errorf("unix socket path is %d bytes; at most %d are supported: %s (use a shorter microVM data directory)", length, unixSocketPathMax, path)
+	}
+	return nil
 }
 
 func DialUnix(socketPath string) DialFunc {

@@ -25,12 +25,13 @@ import (
 	"strings"
 	"time"
 
+	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
-	"github.com/snapflowio/microvm-go/internal/snapshot"
+	"github.com/snapflowio/microvm-go/internal/snapshots"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -41,7 +42,7 @@ const (
 
 type exportCapture struct {
 	metadata state.InstanceMetadata
-	record   imagecache.ImageRecord
+	record   images.Record
 	release  func() error
 }
 
@@ -78,7 +79,7 @@ func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, re
 		}
 	}()
 
-	image, err := snapshot.ExportStoppedImage(ctx, capture.metadata, capture.record, workDir, func(
+	image, err := snapshots.ExportStoppedImage(ctx, capture.metadata, capture.record, workDir, func(
 		ctx context.Context,
 		source state.InstanceMetadata,
 		destination io.Writer,
@@ -129,11 +130,11 @@ func (b *Backend) createImageExportWorkspace(instanceID string) (string, error) 
 	return workDir, nil
 }
 
-func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image, reference imagecache.ImageRef, registry *microvm.Registry) (microvm.ImageInfo, error) {
+func (b *Backend) pushExportedImage(ctx context.Context, image v1.Image, reference images.Reference, registry *microvm.Registry) (microvm.ImageInfo, error) {
 	if err := b.images.Push(ctx, image, reference.String(), registry); err != nil {
 		return microvm.ImageInfo{}, err
 	}
-	imageMetadata, err := imagecache.MetadataFromImage(reference.String(), reference.Repository(), image)
+	imageMetadata, err := images.MetadataFromImage(reference.String(), reference.Repository(), image)
 	if err != nil {
 		return microvm.ImageInfo{}, err
 	}
@@ -148,17 +149,17 @@ func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image,
 	}, nil
 }
 
-func exportImageReference(request microvm.ExportImageRequest) (imagecache.ImageRef, error) {
+func exportImageReference(request microvm.ExportImageRequest) (images.Reference, error) {
 	reference := strings.TrimSpace(request.Reference)
 	if reference == "" {
-		return imagecache.ImageRef{}, errors.New("export reference is required")
+		return images.Reference{}, errors.New("export reference is required")
 	}
-	parsed, err := imagecache.ParseImageRef(reference)
+	parsed, err := images.ParseReference(reference)
 	if err != nil {
-		return imagecache.ImageRef{}, fmt.Errorf("validate export reference: %w", err)
+		return images.Reference{}, fmt.Errorf("validate export reference: %w", err)
 	}
 	if parsed.IsDigest() {
-		return imagecache.ImageRef{}, errors.New("export reference must use a tag")
+		return images.Reference{}, errors.New("export reference must use a tag")
 	}
 	return parsed, nil
 }
@@ -264,7 +265,7 @@ func (b *Backend) temporaryExportMetadata(
 
 func (b *Backend) deleteTemporaryExportSnapshot(snapshotID string) error {
 	err := b.snapshots.Delete(snapshotID)
-	if err == nil || errors.Is(err, snapshot.ErrNotFound) {
+	if err == nil || errors.Is(err, microvm.ErrNotFound) {
 		return nil
 	}
 	return fmt.Errorf("delete temporary export snapshot %s: %w", snapshotID, err)
@@ -306,7 +307,7 @@ func (b *Backend) RemoveImage(ctx context.Context, imageName string) error {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+	if errors.Is(err, images.ErrCorruptMetadata) {
 		return b.quarantineCorruptImage(ctx, imageName, err)
 	}
 	if err != nil {
@@ -334,7 +335,7 @@ func (b *Backend) releaseOrphanedImages(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("find images held by runtimes: %w", err)
 	}
-	released, err := b.images.ReleaseOrphans(ctx, protected, func(record imagecache.ImageRecord) bool {
+	released, err := b.images.ReleaseOrphans(ctx, protected, func(record images.Record) bool {
 		return b.pinned(record.Reference, record)
 	})
 	if released > 0 {
@@ -343,7 +344,7 @@ func (b *Backend) releaseOrphanedImages(ctx context.Context) error {
 	return err
 }
 
-func (b *Backend) pinned(imageName string, record imagecache.ImageRecord) bool {
+func (b *Backend) pinned(imageName string, record images.Record) bool {
 	for _, image := range b.pinnedImages {
 		if image == imageName || strings.HasSuffix(image, imageDigestSeparator+record.Digest) {
 			return true
@@ -357,7 +358,7 @@ func (b *Backend) ImageInfo(ctx context.Context, imageName string) (microvm.Imag
 		return microvm.ImageInfo{}, err
 	}
 	record, err := b.images.ReadReference(imageName)
-	if errors.Is(err, imagecache.ErrCorruptMetadata) {
+	if errors.Is(err, images.ErrCorruptMetadata) {
 		if quarantineErr := b.quarantineCorruptImage(ctx, imageName, err); quarantineErr != nil {
 			return microvm.ImageInfo{}, errors.Join(err, quarantineErr)
 		}
@@ -389,7 +390,7 @@ func (b *Backend) InspectImage(ctx context.Context, imageName string, registry *
 	return imageInfoFromRecord(record), nil
 }
 
-func imageInfoFromRecord(record imagecache.ImageRecord) microvm.ImageInfo {
+func imageInfoFromRecord(record images.Record) microvm.ImageInfo {
 	return microvm.ImageInfo{
 		Reference:  record.Reference,
 		Repository: record.Repository,

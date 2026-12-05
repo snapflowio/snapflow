@@ -17,7 +17,7 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/erofs"
 )
 
 const (
@@ -47,7 +47,7 @@ func (release publisher) publishDisk(ctx context.Context, component string, plat
 			resultErr = errors.Join(resultErr, fmt.Errorf("remove disk build directory: %w", err))
 		}
 	}()
-	artifact, err := release.formatter.BuildDiskArtifact(ctx, imagecache.DiskArtifactRequest{Source: image, WorkDir: workDir})
+	artifact, err := release.formatter.BuildDiskArtifact(ctx, erofs.DiskArtifactRequest{Source: image, WorkDir: workDir})
 	if err != nil {
 		return v1.Descriptor{}, err
 	}
@@ -67,7 +67,7 @@ func (release publisher) publishDisk(ctx context.Context, component string, plat
 		return v1.Descriptor{}, fmt.Errorf("read disk artifact size: %w", err)
 	}
 	return v1.Descriptor{
-		MediaType: registrytypes.OCIManifestSchema1, ArtifactType: imagecache.DiskArtifactType,
+		MediaType: registrytypes.OCIManifestSchema1, ArtifactType: erofs.DiskArtifactType,
 		Size: size, Digest: digest, Platform: &platform.platform,
 	}, nil
 }

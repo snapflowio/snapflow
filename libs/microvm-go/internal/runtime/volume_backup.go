@@ -25,7 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/transfer"
-	"github.com/snapflowio/microvm-go/internal/volumeartifact"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const bytesPerGiB = int64(1024 * 1024 * 1024)
@@ -96,7 +96,7 @@ func (b *Backend) createVolumeBackups(
 		return nil, err
 	}
 
-	remote := volumeartifact.NewRemote(b.transfers)
+	remote := volumes.NewBackupRemote(b.transfers)
 	results = make([]microvm.VolumeBackupResult, 0, len(work))
 	for _, item := range work {
 		published, err := remote.PublishBackup(ctx, item.publishRequest())
@@ -118,8 +118,8 @@ func (b *Backend) createVolumeBackups(
 	return results, nil
 }
 
-func (item volumeBackupWork) publishRequest() volumeartifact.PublishRequest {
-	request := volumeartifact.PublishRequest{
+func (item volumeBackupWork) publishRequest() volumes.PublishRequest {
+	request := volumes.PublishRequest{
 		VolumeID: item.volumeID, ArtifactID: item.artifactID, DataKey: item.dataKey,
 		PackUpload: objectUploadTarget(item.packUpload), ManifestUploadURL: item.manifestUploadURL,
 		SourcePath: item.rawPath, PackPath: filepath.Join(item.workDir, volumePackFileName),
@@ -131,8 +131,8 @@ func (item volumeBackupWork) publishRequest() volumeartifact.PublishRequest {
 	return request
 }
 
-func backupObject(object microvm.VolumeBackupObject) volumeartifact.Object {
-	return volumeartifact.Object{ArtifactID: object.ArtifactID, URL: object.DownloadURL, DataKey: object.DataKey}
+func backupObject(object microvm.VolumeBackupObject) volumes.Object {
+	return volumes.Object{ArtifactID: object.ArtifactID, URL: object.DownloadURL, DataKey: object.DataKey}
 }
 
 func objectUploadTarget(upload microvm.ObjectUpload) transfer.UploadTarget {
@@ -147,7 +147,7 @@ func (b *Backend) backupScratchGiB(work []volumeBackupWork) int64 {
 	copiesRawImages := !b.cloneAvailable
 	var scratchBytes int64
 	for _, item := range work {
-		scratchBytes += volumeartifact.PackSizeLimit(item.volumeSizeBytes) + volumeartifact.ManifestSizeLimit(item.volumeSizeBytes)
+		scratchBytes += volumes.PackSizeLimit(item.volumeSizeBytes) + volumes.ManifestSizeLimit(item.volumeSizeBytes)
 		if copiesRawImages {
 			scratchBytes += item.volumeSizeBytes
 		}

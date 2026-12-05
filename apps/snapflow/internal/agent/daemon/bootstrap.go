@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
@@ -25,7 +25,7 @@ import (
 
 type foundation struct {
 	release   release.VerifiedRelease
-	preflight host.PreflightReport
+	preflight preflight.Report
 	database  *state.Database
 	store     *state.Store
 	identity  *state.Identity
@@ -83,13 +83,13 @@ func (daemon *Daemon) acquireLease() error {
 	return nil
 }
 
-func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (host.PreflightReport, error) {
-	report, err := host.Preflight(ctx, host.PreflightConfig{DataDir: daemon.cfg.Runtime.DataDirectory})
+func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (preflight.Report, error) {
+	report, err := preflight.Run(ctx, preflight.Config{DataDir: daemon.cfg.Runtime.DataDirectory})
 	if err != nil {
-		return host.PreflightReport{}, err
+		return preflight.Report{}, err
 	}
 	if err := requireMicroVMSupport(report); err != nil {
-		return host.PreflightReport{}, err
+		return preflight.Report{}, err
 	}
 	if !report.TemplateAvailable {
 		daemon.logger.Warn(

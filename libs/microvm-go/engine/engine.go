@@ -24,16 +24,16 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/builds"
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/builds"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transfer"
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go/preflight"
 )
 
 type Assets struct {
@@ -112,12 +112,12 @@ func runtimeConfiguration(cfg Config) (runtime.Config, error) {
 	if err != nil {
 		return runtime.Config{}, err
 	}
-	gpus := host.IncludeLeasedGPUs(cfg.GPUs, leased)
-	passthroughGPUs, err := host.PassthroughGPUCount(gpus)
+	gpus := preflight.IncludeLeasedGPUs(cfg.GPUs, leased)
+	passthroughGPUs, err := preflight.PassthroughGPUCount(gpus)
 	if err != nil {
 		return runtime.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
 	}
-	quarantine := devices.NewGPUQuarantine(paths.SystemGPUQuarantineDir())
+	quarantine := gpu.NewQuarantine(paths.SystemGPUQuarantineDir())
 	detect := func() (admission.Resources, error) { return admission.DetectCapacity(dataDir) }
 	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), cfg.Offer)
 	return runtime.Config{

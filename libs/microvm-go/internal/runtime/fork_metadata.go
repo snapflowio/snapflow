@@ -19,10 +19,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/network"
 )
 
 func newForkMetadata(source state.InstanceMetadata, request microvm.ForkRequest) (state.InstanceMetadata, error) {
@@ -84,14 +84,14 @@ func forkSnapshotWriter(source state.InstanceMetadata) string {
 	return source.SnapshotVMMVersion
 }
 
-func (b *Backend) instanceImageRecord(source state.InstanceMetadata) (imagecache.ImageRecord, error) {
+func (b *Backend) instanceImageRecord(source state.InstanceMetadata) (images.Record, error) {
 	reference := source.ResolvedImage
 	if reference == "" {
 		reference = source.Image
 	}
 	record, err := b.images.ReadReference(reference)
 	if err != nil {
-		return imagecache.ImageRecord{}, fmt.Errorf("read instance image metadata: %w", err)
+		return images.Record{}, fmt.Errorf("read instance image metadata: %w", err)
 	}
 	return record, nil
 }

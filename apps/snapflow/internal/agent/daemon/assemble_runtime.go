@@ -28,7 +28,7 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 	if err != nil {
 		return fmt.Errorf("initialize build log storage: %w", err)
 	}
-	gpus, hostInventory := probeHost(ctx)
+	gpus, hostInventory := probeMachine(ctx)
 	prepared.hostInventory = hostInventory
 	sandboxRuntime, err := sandboxruntime.Open(ctx, sandboxruntime.Config{
 		DataDir: runtimeConfig.DataDirectory, Release: ready.release,

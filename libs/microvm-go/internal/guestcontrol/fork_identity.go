@@ -147,7 +147,7 @@ func (r RestoredIdentity) Validate() error {
 		return fmt.Errorf("machineId must be 32 lowercase hexadecimal characters")
 	}
 	if r.MachineUnixNano <= 0 {
-		return fmt.Errorf("hostUnixNano must be positive")
+		return fmt.Errorf("machineUnixNano must be positive")
 	}
 	if len(r.RandomSeed) != RandomSeedBytes {
 		return fmt.Errorf("randomSeed must contain %d bytes", RandomSeedBytes)

@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/network"
 )
 
 func (b *Backend) UpdateNetworkSettings(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
@@ -97,8 +97,8 @@ func instancePolicyBinding(metadata state.InstanceMetadata, policy network.Egres
 	binding := network.PolicyBinding{InstanceID: metadata.ID, Policy: policy}
 	if allocation := metadata.Network; allocation != nil {
 		binding.Namespace = allocation.Namespace
-		binding.TransitSandbox = allocation.TransitSandbox
-		binding.TransitHost = allocation.TransitHost
+		binding.TransitInstance = allocation.TransitInstance
+		binding.TransitMachine = allocation.TransitMachine
 	}
 	if metadata.LinkedPeer != nil && metadata.LinkedPeer.TransitAddress != "" {
 		binding.PeerTransits = []string{metadata.LinkedPeer.TransitAddress}
@@ -139,8 +139,8 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (mi
 		Sequence:             metadata.UsageSequence,
 		InternetEgressBytes:  metadata.NetworkMeter.Totals.InternetEgressBytes,
 		InternetIngressBytes: metadata.NetworkMeter.Totals.InternetIngressBytes,
-		MachineEgressBytes:   metadata.NetworkMeter.Totals.HostEgressBytes,
-		MachineIngressBytes:  metadata.NetworkMeter.Totals.HostIngressBytes,
+		MachineEgressBytes:   metadata.NetworkMeter.Totals.MachineEgressBytes,
+		MachineIngressBytes:  metadata.NetworkMeter.Totals.MachineIngressBytes,
 		TapEgressBytes:       metadata.NetworkMeter.Totals.TapEgressBytes,
 		TapIngressBytes:      metadata.NetworkMeter.Totals.TapIngressBytes,
 		SampledAt:            sampledAt,
@@ -192,8 +192,8 @@ func (b *Backend) observeNetworkMeter(ctx context.Context, metadata *state.Insta
 	if err := metadata.NetworkMeter.Observe(state.NetworkCounters{
 		InternetEgressBytes:  reading.InternetEgressBytes,
 		InternetIngressBytes: reading.InternetIngressBytes,
-		HostEgressBytes:      reading.HostEgressBytes,
-		HostIngressBytes:     reading.HostIngressBytes,
+		MachineEgressBytes:   reading.MachineEgressBytes,
+		MachineIngressBytes:  reading.MachineIngressBytes,
 		TapEgressBytes:       reading.TapEgressBytes,
 		TapIngressBytes:      reading.TapIngressBytes,
 	}); err != nil {

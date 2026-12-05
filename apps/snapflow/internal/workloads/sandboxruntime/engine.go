@@ -23,7 +23,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
@@ -48,7 +48,7 @@ type Config struct {
 	TrustedTransferOrigins []string
 	TrustedRegistryHosts   []string
 	BuildLogPath           func(string) (string, error)
-	Preflight              host.PreflightReport
+	Preflight              preflight.Report
 	GPUs                   microvm.GPUInventory
 }
 

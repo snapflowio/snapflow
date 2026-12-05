@@ -11,21 +11,21 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 )
 
 const preflightWarningSeparator = "; "
 
-func requireMicroVMSupport(report host.PreflightReport) error {
+func requireMicroVMSupport(report preflight.Report) error {
 	requirements := []struct {
 		met         bool
 		description string
 	}{
 		{met: report.KVMAvailable, description: "KVM is unavailable"},
-		{met: report.HostKernelSupported, description: "the machine kernel is older than Cloud Hypervisor supports"},
+		{met: report.KernelSupported, description: "the machine kernel is older than Cloud Hypervisor supports"},
 		{met: report.NetworkPolicyAvailable, description: "nftables network policy support is unavailable on this machine"},
 		{met: report.IPv4ForwardingEnabled, description: "IPv4 forwarding is disabled"},
-		{met: report.HostToolsAvailable, description: "the required filesystem tool mkfs.ext4 (e2fsprogs) is unavailable"},
+		{met: report.Ext4ToolsAvailable, description: "the required filesystem tool mkfs.ext4 (e2fsprogs) is unavailable"},
 		{met: report.JailCgroupAvailable, description: "cgroup v2 with the cpu, memory and pids controllers is unavailable for VM limits"},
 		{met: report.SystemdAvailable, description: "systemd is unreachable, so VMs cannot run in resource-limited scopes"},
 	}

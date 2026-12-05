@@ -25,8 +25,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -41,7 +41,7 @@ var nonDNSLabelCharacters = regexp.MustCompile(`[^a-z0-9-]+`)
 func (b *Backend) establishLinkedPeer(
 	ctx context.Context,
 	child *state.InstanceMetadata,
-	record imagecache.ImageRecord,
+	record images.Record,
 ) (func(context.Context) error, error) {
 	peerID := child.RawRequest.LinkedPeerID
 	if peerID == "" {
@@ -55,12 +55,12 @@ func (b *Backend) establishLinkedPeer(
 	previousParent := parent
 	child.LinkedPeer = &state.LinkedPeerMetadata{
 		InstanceID:     parent.ID,
-		TransitAddress: parent.Network.TransitSandbox,
+		TransitAddress: parent.Network.TransitInstance,
 		Aliases:        networkAliases(parent.RawRequest.NetworkName, parent.ID),
 	}
 	parent.LinkedPeer = &state.LinkedPeerMetadata{
 		InstanceID:     child.ID,
-		TransitAddress: child.Network.TransitSandbox,
+		TransitAddress: child.Network.TransitInstance,
 		Aliases:        networkAliases(child.RawRequest.NetworkName, child.ID),
 	}
 
@@ -91,16 +91,16 @@ func (b *Backend) readLinkablePeer(ctx context.Context, peerID string, child sta
 	if !instanceHasNetwork(child) {
 		return state.InstanceMetadata{}, errors.New("linked instance requires an active network")
 	}
-	if _, err := netip.ParseAddr(parent.Network.TransitSandbox); err != nil {
+	if _, err := netip.ParseAddr(parent.Network.TransitInstance); err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("validate linked peer transit address: %w", err)
 	}
-	if _, err := netip.ParseAddr(child.Network.TransitSandbox); err != nil {
+	if _, err := netip.ParseAddr(child.Network.TransitInstance); err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("validate linked instance transit address: %w", err)
 	}
 	return parent, nil
 }
 
-func (b *Backend) allowLinkFromChild(ctx context.Context, child state.InstanceMetadata, record imagecache.ImageRecord) error {
+func (b *Backend) allowLinkFromChild(ctx context.Context, child state.InstanceMetadata, record images.Record) error {
 	if err := b.writeInstanceConfigDrive(child, record); err != nil {
 		return fmt.Errorf("write linked instance config drive: %w", err)
 	}
@@ -203,10 +203,10 @@ func (b *Backend) refreshLinkedPeerTransit(ctx context.Context, metadata state.I
 	if peer.LinkedPeer == nil || peer.LinkedPeer.InstanceID != metadata.ID {
 		return errors.New("linked peer metadata is not reciprocal")
 	}
-	if peer.LinkedPeer.TransitAddress == metadata.Network.TransitSandbox {
+	if peer.LinkedPeer.TransitAddress == metadata.Network.TransitInstance {
 		return nil
 	}
-	peer.LinkedPeer.TransitAddress = metadata.Network.TransitSandbox
+	peer.LinkedPeer.TransitAddress = metadata.Network.TransitInstance
 	if instanceHasNetwork(peer) {
 		policy, err := instanceEgressPolicy(peer)
 		if err != nil {

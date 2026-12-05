@@ -42,8 +42,8 @@ const (
 
 	CounterInternetEgress  = "internet_egress"
 	CounterInternetIngress = "internet_ingress"
-	CounterMachineEgress   = "host_egress"
-	CounterMachineIngress  = "host_ingress"
+	CounterMachineEgress   = "machine_egress"
+	CounterMachineIngress  = "machine_ingress"
 )
 
 func Counters() []string {
@@ -71,7 +71,7 @@ type Instance struct {
 	Policy         Policy
 	ServicePorts   []uint16
 	Gateway        netip.Addr
-	MachineTransit netip.Addr
+	TransitMachine netip.Addr
 	Limits         Limits
 	PoolAddresses  []netip.Addr
 	ResolverPort   uint16
@@ -85,7 +85,7 @@ func (instance Instance) validate() error {
 		return fmt.Errorf("%w: TAP and uplink interfaces are required", ErrInvalidInstance)
 	case len(instance.GuestMAC) != etherAddressBytes:
 		return fmt.Errorf("%w: guest MAC %q", ErrInvalidInstance, instance.GuestMAC)
-	case (len(instance.ServicePorts) > 0 || instance.ResolverPort != 0) && (!instance.Gateway.Is4() || !instance.MachineTransit.Is4()):
+	case (len(instance.ServicePorts) > 0 || instance.ResolverPort != 0) && (!instance.Gateway.Is4() || !instance.TransitMachine.Is4()):
 		return fmt.Errorf("%w: machine services need the gateway and machine transit addresses", ErrInvalidInstance)
 	case !instance.GuestIP.Is4() || !instance.TransitIP.Is4():
 		return fmt.Errorf("%w: guest and transit addresses must be IPv4", ErrInvalidInstance)
@@ -207,7 +207,7 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 	}
 	for _, port := range instance.ServicePorts {
 		batch.addRule(rule(table, chain,
-			addressMatch(ipv4DestinationOffset, hostPrefix(instance.MachineTransit), expr.CmpOpEq),
+			addressMatch(ipv4DestinationOffset, hostPrefix(instance.TransitMachine), expr.CmpOpEq),
 			portMatch(unix.IPPROTO_TCP, singlePort(port)), egress))
 	}
 	addResolverRules(batch, table, chain, prerouting, instance)
@@ -237,7 +237,7 @@ func addForwardRules(batch *rulesetBatch, table *nftables.Table, chain, prerouti
 
 func addPeerTranslation(batch *rulesetBatch, table *nftables.Table, chain *nftables.Chain, instance Instance) {
 	guestIP := instance.GuestIP.As4()
-	machineTransit := instance.MachineTransit.As4()
+	machineTransit := instance.TransitMachine.As4()
 	for _, port := range instance.reachableServicePorts() {
 		batch.addRule(rule(table, chain,
 			interfaceMatch(expr.MetaKeyIIFNAME, instance.TAP, expr.CmpOpEq),

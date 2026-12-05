@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go/internal/jail"
 )
 
 func socketOwnerPID(ctx context.Context, socketPath, instanceID string) (int, error) {

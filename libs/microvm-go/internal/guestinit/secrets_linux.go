@@ -23,13 +23,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const secretEnvironmentWaitTimeout = 30 * time.Second
 
-func waitForSecretEnvironment(ctx context.Context, cfg *Config) (map[string]string, error) {
+func waitForSecretEnvironment(ctx context.Context, cfg *configdrive.Config) (map[string]string, error) {
 	if !cfg.RequireSecretEnv {
 		return nil, nil
 	}

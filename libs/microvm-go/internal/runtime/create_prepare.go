@@ -21,7 +21,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -44,8 +44,8 @@ const (
 
 type createSpec struct {
 	request           microvm.CreateRequest
-	record            imagecache.ImageRecord
-	platform          imagecache.Platform
+	record            images.Record
+	platform          images.Platform
 	requiresSecretEnv bool
 	options           createOptions
 }

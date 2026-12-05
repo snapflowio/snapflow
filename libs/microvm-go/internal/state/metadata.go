@@ -25,14 +25,14 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/volumes"
+	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/images"
+	"github.com/snapflowio/microvm-go/internal/network"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const metadataFileMode = 0o600
@@ -52,7 +52,7 @@ type InstanceMetadata struct {
 	CPUQuota                 int64                    `json:"cpuQuota"`
 	GPUQuota                 int64                    `json:"gpuQuota"`
 	PCIDevices               []string                 `json:"pciDevices,omitempty"`
-	GPUAssignments           []devices.GPUDevice      `json:"gpuAssignments,omitempty"`
+	GPUAssignments           []gpu.Assignment         `json:"gpuAssignments,omitempty"`
 	MemoryQuota              int64                    `json:"memoryQuota"`
 	StorageQuota             int64                    `json:"storageQuota"`
 	AdditionalDiskQuota      int64                    `json:"additionalDiskQuota,omitempty"`
@@ -130,7 +130,7 @@ type PlatformBundleMetadata struct {
 	Components    []guest.Manifest          `json:"components"`
 }
 
-func NewInstanceMetadata(request microvm.CreateRequest, platform imagecache.Platform) InstanceMetadata {
+func NewInstanceMetadata(request microvm.CreateRequest, platform images.Platform) InstanceMetadata {
 	persistentRequest := request.Persistent()
 	now := time.Now().UTC()
 	return InstanceMetadata{

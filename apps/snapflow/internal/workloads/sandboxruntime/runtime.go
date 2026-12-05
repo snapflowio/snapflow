@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 )
 
@@ -39,7 +39,7 @@ const (
 
 type runtimeConfig struct {
 	Engine                  *engine.Engine
-	Preflight               host.PreflightReport
+	Preflight               preflight.Report
 	GuestReleaseDigest      string
 	PlatformArtifacts       []guestrelease.Artifact
 	SupportedCapabilities   []guest.SandboxCapability
@@ -59,7 +59,7 @@ type runtimeConfig struct {
 
 type Runtime struct {
 	engine                  *engine.Engine
-	preflight               host.PreflightReport
+	preflight               preflight.Report
 	guestReleaseDigest      string
 	platformArtifacts       []guestrelease.Artifact
 	supportedCapabilities   []guest.SandboxCapability

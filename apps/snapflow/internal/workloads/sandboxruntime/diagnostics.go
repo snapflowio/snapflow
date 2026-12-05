@@ -20,7 +20,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -141,7 +141,7 @@ func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) 
 	}, nil
 }
 
-func runtimeFeatures(preflight host.PreflightReport) []string {
+func runtimeFeatures(report preflight.Report) []string {
 	features := []string{
 		string(apiclient.MachineRuntimeFeatureCheckpoint),
 		string(apiclient.MachineRuntimeFeatureGuestService),
@@ -150,7 +150,7 @@ func runtimeFeatures(preflight host.PreflightReport) []string {
 		string(apiclient.MachineRuntimeFeatureRuntimePort),
 		string(apiclient.MachineRuntimeFeatureVolume),
 	}
-	if preflight.TemplateAvailable {
+	if report.TemplateAvailable {
 		features = append(features, string(apiclient.MachineRuntimeFeaturePreparedTemplate))
 	}
 	return features

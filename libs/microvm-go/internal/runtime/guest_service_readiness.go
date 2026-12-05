@@ -25,7 +25,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/stallwatch"
+	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 const (

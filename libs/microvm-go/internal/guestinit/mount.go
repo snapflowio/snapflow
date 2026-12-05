@@ -32,7 +32,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
-func mountPlatformBundles(cfg *Config) error {
+func mountPlatformBundles(cfg *configdrive.Config) error {
 	for index := range cfg.PlatformBundles {
 		if err := mountPlatformBundle(&cfg.PlatformBundles[index]); err != nil {
 			return err

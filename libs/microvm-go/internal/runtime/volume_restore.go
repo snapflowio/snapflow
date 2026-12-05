@@ -23,8 +23,7 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/volumeartifact"
-	"github.com/snapflowio/microvm-go/volumes"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const restoreScratchCopies = 2
@@ -66,12 +65,12 @@ func restoreScratchGiB(request microvm.RestoreVolumeRequest) int64 {
 }
 
 func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir string, request microvm.RestoreVolumeRequest) (string, error) {
-	packs := make([]volumeartifact.Object, 0, len(request.Packs))
+	packs := make([]volumes.Object, 0, len(request.Packs))
 	for _, pack := range request.Packs {
 		packs = append(packs, backupObject(pack))
 	}
 	rawPath := filepath.Join(workDir, volumeImageFileName)
-	if err := volumeartifact.NewRemote(b.transfers).RestoreBackup(ctx, volumeartifact.RestoreObjects{
+	if err := volumes.NewBackupRemote(b.transfers).RestoreBackup(ctx, volumes.RestoreObjects{
 		VolumeID:                volumeID,
 		Manifest:                backupObject(request.Manifest),
 		Packs:                   packs,

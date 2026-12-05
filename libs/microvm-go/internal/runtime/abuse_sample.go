@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/jail"
 )
 
 func (b *Backend) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
@@ -66,7 +66,7 @@ func (b *Backend) AbuseSample(ctx context.Context, instanceID string) (microvm.A
 	}
 	sample.InternetEgressBytes = meter.InternetEgressBytes
 	sample.InternetIngressBytes = meter.InternetIngressBytes
-	sample.MachineIngressBytes = meter.HostIngressBytes
+	sample.MachineIngressBytes = meter.MachineIngressBytes
 	if metadata.State != microvm.StateStarted || metadata.PID <= 0 || !b.processRunning(ctx, metadata) {
 		return sample, nil
 	}

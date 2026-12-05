@@ -24,7 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/volumes"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
 
 const maxVolumesPerInstance = 16

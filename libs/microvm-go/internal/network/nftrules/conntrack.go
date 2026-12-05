@@ -73,7 +73,7 @@ func (admission flowAdmission) MatchConntrackFlow(flow *netlink.ConntrackFlow) b
 
 func (admission flowAdmission) admitsEgress(destination netip.Addr, protocol uint8, port uint16) bool {
 	instance := admission.instance
-	toMachine := destination == instance.MachineTransit
+	toMachine := destination == instance.TransitMachine
 	switch {
 	case instance.Policy.BlockAll:
 		return false

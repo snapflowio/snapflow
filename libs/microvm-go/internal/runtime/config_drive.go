@@ -18,12 +18,12 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-func (b *Backend) writeInstanceConfigDrive(metadata state.InstanceMetadata, record imagecache.ImageRecord) error {
+func (b *Backend) writeInstanceConfigDrive(metadata state.InstanceMetadata, record images.Record) error {
 	if err := validateInstanceIdentity(metadata); err != nil {
 		return fmt.Errorf("validate instance identity before writing config drive: %w", err)
 	}

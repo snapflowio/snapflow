@@ -29,7 +29,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/guestlog"
-	"github.com/snapflowio/microvm-go/stallwatch"
+	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
 var ErrOperationFailed = errors.New("filesystem maintenance failed in the utility VM")

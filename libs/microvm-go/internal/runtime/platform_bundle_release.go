@@ -19,10 +19,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
 )
 
-func (b *Backend) releaseStalePlatformBundles(ctx context.Context, current []imagecache.ImageRecord) error {
+func (b *Backend) releaseStalePlatformBundles(ctx context.Context, current []images.Record) error {
 	keep := make(map[string]map[string]bool)
 	for _, record := range current {
 		if keep[record.Repository] == nil {

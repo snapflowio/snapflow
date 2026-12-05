@@ -24,10 +24,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -82,7 +82,7 @@ func (b *Backend) runUtilityVM(ctx context.Context, spec utilityVMSpec) (returnE
 }
 
 func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request microvm.CreateRequest) (state.InstanceMetadata, error) {
-	platform, err := imagecache.ResolvePlatform(request.Platform)
+	platform, err := images.ResolvePlatform(request.Platform)
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}

@@ -23,16 +23,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/gpu"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 type GPULeaseJournal struct {
-	Path        string              `json:"-"`
-	InstanceID  string              `json:"instanceId"`
-	Assignments []devices.GPUDevice `json:"assignments"`
+	Path        string           `json:"-"`
+	InstanceID  string           `json:"instanceId"`
+	Assignments []gpu.Assignment `json:"assignments"`
 }
 
 func ReadGPULeaseJournals(paths datadir.Layout) (journals []GPULeaseJournal, unreadable []error, err error) {
@@ -71,7 +71,7 @@ func readGPULeaseJournal(path string) (GPULeaseJournal, error) {
 	return journal, nil
 }
 
-func (b *Backend) writeGPULeaseJournal(instanceID string, assignments []devices.GPUDevice) error {
+func (b *Backend) writeGPULeaseJournal(instanceID string, assignments []gpu.Assignment) error {
 	if err := state.ValidateInstanceID(instanceID); err != nil {
 		return err
 	}
@@ -161,13 +161,13 @@ func (b *Backend) reconcileGPULeaseJournal(ctx context.Context, journal GPULease
 		return nil
 	}
 	restorable := restorableGPUAssignments(journal.Assignments, active.devices)
-	if err := b.gpuDevices.Release(ctx, restorable); err != nil {
+	if err := b.gpuManager.Release(ctx, restorable); err != nil {
 		return fmt.Errorf("restore orphaned GPU lease %s: %w", journal.InstanceID, err)
 	}
 	return removeFileDurably(journal.Path)
 }
 
-func markGPUAssignmentActive(active map[string]struct{}, assignment devices.GPUDevice) {
+func markGPUAssignmentActive(active map[string]struct{}, assignment gpu.Assignment) {
 	if address := normalizeGPUAddress(assignment.PCIAddress); address != "" {
 		active[address] = struct{}{}
 	}
@@ -178,8 +178,8 @@ func markGPUAssignmentActive(active map[string]struct{}, assignment devices.GPUD
 	}
 }
 
-func restorableGPUAssignments(assignments []devices.GPUDevice, active map[string]struct{}) []devices.GPUDevice {
-	result := make([]devices.GPUDevice, 0, len(assignments))
+func restorableGPUAssignments(assignments []gpu.Assignment, active map[string]struct{}) []gpu.Assignment {
+	result := make([]gpu.Assignment, 0, len(assignments))
 	for _, assignment := range assignments {
 		if gpuAssignmentIsActive(assignment, active) {
 			continue
@@ -189,7 +189,7 @@ func restorableGPUAssignments(assignments []devices.GPUDevice, active map[string
 	return result
 }
 
-func gpuAssignmentIsActive(assignment devices.GPUDevice, active map[string]struct{}) bool {
+func gpuAssignmentIsActive(assignment gpu.Assignment, active map[string]struct{}) bool {
 	if _, exists := active[normalizeGPUAddress(assignment.PCIAddress)]; exists {
 		return true
 	}

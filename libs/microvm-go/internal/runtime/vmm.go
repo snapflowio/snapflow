@@ -40,7 +40,7 @@ func (b *Backend) hypervisorBinary(ctx context.Context) (string, error) {
 }
 
 func (b *Backend) runtimeSocketPaths(instanceID string) (string, string) {
-	return b.paths.InstanceSocket(instanceID, cloudhypervisor.APISocketName), b.paths.InstanceVsock(instanceID)
+	return b.paths.InstanceAPISocket(instanceID), b.paths.InstanceVsock(instanceID)
 }
 
 func vmmSlot(metadata state.InstanceMetadata) string {
@@ -50,14 +50,14 @@ func vmmSlot(metadata state.InstanceMetadata) string {
 	return metadata.ID
 }
 
-func (b *Backend) vmmViewPath(metadata state.InstanceMetadata, hostPath string) string {
+func (b *Backend) vmmViewPath(metadata state.InstanceMetadata, machinePath string) string {
 	slot := vmmSlot(metadata)
 	if slot == metadata.ID {
-		return hostPath
+		return machinePath
 	}
-	relative, inside := strings.CutPrefix(hostPath, b.paths.InstanceDir(metadata.ID)+string(filepath.Separator))
+	relative, inside := strings.CutPrefix(machinePath, b.paths.InstanceDir(metadata.ID)+string(filepath.Separator))
 	if !inside {
-		return hostPath
+		return machinePath
 	}
 	return filepath.Join(b.paths.InstanceDir(slot), relative)
 }

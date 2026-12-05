@@ -24,8 +24,8 @@ var ErrNetworkMeterOverflow = errors.New("instance network meter overflow")
 type NetworkCounters struct {
 	InternetEgressBytes  uint64 `json:"internetEgressBytes"`
 	InternetIngressBytes uint64 `json:"internetIngressBytes"`
-	HostEgressBytes      uint64 `json:"hostEgressBytes"`
-	HostIngressBytes     uint64 `json:"hostIngressBytes"`
+	MachineEgressBytes   uint64 `json:"machineEgressBytes"`
+	MachineIngressBytes  uint64 `json:"machineIngressBytes"`
 	TapEgressBytes       uint64 `json:"tapEgressBytes"`
 	TapIngressBytes      uint64 `json:"tapIngressBytes"`
 }
@@ -44,8 +44,8 @@ func (meter *NetworkMeter) Observe(device NetworkCounters) error {
 	}{
 		{&next.InternetEgressBytes, meter.Device.InternetEgressBytes, device.InternetEgressBytes},
 		{&next.InternetIngressBytes, meter.Device.InternetIngressBytes, device.InternetIngressBytes},
-		{&next.HostEgressBytes, meter.Device.HostEgressBytes, device.HostEgressBytes},
-		{&next.HostIngressBytes, meter.Device.HostIngressBytes, device.HostIngressBytes},
+		{&next.MachineEgressBytes, meter.Device.MachineEgressBytes, device.MachineEgressBytes},
+		{&next.MachineIngressBytes, meter.Device.MachineIngressBytes, device.MachineIngressBytes},
 		{&next.TapEgressBytes, meter.Device.TapEgressBytes, device.TapEgressBytes},
 		{&next.TapIngressBytes, meter.Device.TapIngressBytes, device.TapIngressBytes},
 	}

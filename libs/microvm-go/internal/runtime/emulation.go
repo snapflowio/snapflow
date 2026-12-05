@@ -18,15 +18,15 @@ import (
 	"runtime"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
 )
 
-func requireNativePlatform(platform imagecache.Platform) error {
-	return requirePlatformOnHost(platform, runtime.GOARCH)
+func requireNativePlatform(platform images.Platform) error {
+	return requirePlatformOnMachine(platform, runtime.GOARCH)
 }
 
-func requirePlatformOnHost(platform imagecache.Platform, hostArch string) error {
-	if platform.Normalize().Architecture == hostArch {
+func requirePlatformOnMachine(platform images.Platform, machineArch string) error {
+	if platform.Normalize().Architecture == machineArch {
 		return nil
 	}
 	return microvm.Errorf(
@@ -34,6 +34,6 @@ func requirePlatformOnHost(platform imagecache.Platform, hostArch string) error 
 		operationCheckPlatform,
 		"instance platform %s cannot run on a linux/%s machine",
 		platform.Normalize().String(),
-		hostArch,
+		machineArch,
 	)
 }

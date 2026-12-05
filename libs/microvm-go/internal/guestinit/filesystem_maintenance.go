@@ -62,7 +62,7 @@ func runFilesystemMaintenance(bootStarted time.Time) error {
 	}); err != nil {
 		Log("filesystem maintenance: %v", err)
 	}
-	awaitHostTeardown()
+	awaitMachineTeardown()
 	return nil
 }
 

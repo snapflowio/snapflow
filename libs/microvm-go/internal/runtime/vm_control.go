@@ -24,8 +24,8 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/jail"
 )
 
 func (b *Backend) pauseVM(ctx context.Context, metadata state.InstanceMetadata) error {

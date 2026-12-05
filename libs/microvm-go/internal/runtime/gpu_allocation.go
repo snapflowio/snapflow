@@ -16,15 +16,17 @@ package runtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/devices"
+	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/pci"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceMetadata) ([]devices.GPUDevice, error) {
+func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceMetadata) ([]gpu.Assignment, error) {
 	if metadata.GPUQuota <= 0 {
 		return nil, nil
 	}
@@ -39,9 +41,9 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 			err,
 		)
 	}
-	gpuDevices, err := b.gpuDevices.Assign(ctx, devices.GPURequest{
+	gpuDevices, err := b.gpuManager.Assign(ctx, gpu.Request{
 		Count: metadata.GPUQuota,
-		Commit: func(assignments []devices.GPUDevice) error {
+		Commit: func(assignments []gpu.Assignment) error {
 			return b.writeGPULeaseJournal(metadata.ID, assignments)
 		},
 		Clear: func() error {
@@ -49,12 +51,11 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 		},
 	}, activeAssignments)
 	if err != nil {
-		return nil, microvm.Errorf(
-			microvm.CodeGPUAssignmentFailed,
-			operationAssignGPUs,
-			"assign passthrough GPU devices: %v",
-			err,
-		)
+		code := microvm.CodeGPUAssignmentFailed
+		if errors.Is(err, gpu.ErrInsufficientDevices) {
+			code = microvm.CodeInsufficientGPU
+		}
+		return nil, microvm.Errorf(code, operationAssignGPUs, "assign passthrough GPU devices: %w", err)
 	}
 	paths := make([]string, 0, len(gpuDevices))
 	for _, device := range gpuDevices {
@@ -64,7 +65,7 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 	return gpuDevices, nil
 }
 
-func gpuPCIPaths(assignments []devices.GPUDevice) []string {
+func gpuPCIPaths(assignments []gpu.Assignment) []string {
 	paths := make([]string, 0, len(assignments))
 	for _, assignment := range assignments {
 		paths = append(paths, assignment.SysfsPath)
@@ -76,7 +77,7 @@ func (b *Backend) releaseGPUDevices(ctx context.Context, metadata *state.Instanc
 	if metadata == nil || len(metadata.GPUAssignments) == 0 {
 		return nil
 	}
-	if err := b.gpuDevices.Release(ctx, metadata.GPUAssignments); err != nil {
+	if err := b.gpuManager.Release(ctx, metadata.GPUAssignments); err != nil {
 		return err
 	}
 	if err := b.removeGPULeaseJournal(metadata.ID); err != nil {
@@ -122,10 +123,10 @@ func addInstanceGPUExclusions(assignments map[string]struct{}, metadata state.In
 	}
 }
 
-func appendGPUExclusions(paths []string, device devices.GPUDevice) []string {
+func appendGPUExclusions(paths []string, device gpu.Assignment) []string {
 	paths = append(paths, device.PCIAddress, device.SysfsPath)
 	for _, binding := range device.Bindings {
-		paths = append(paths, binding.PCIAddress, filepath.Join("/sys/bus/pci/devices", binding.PCIAddress))
+		paths = append(paths, binding.PCIAddress, filepath.Join(pci.DevicesPath, binding.PCIAddress))
 	}
 	return paths
 }
@@ -137,7 +138,7 @@ func addGPUExclusion(excluded map[string]struct{}, device string) {
 	excluded[device] = struct{}{}
 	if base := filepath.Base(device); base != "." && base != string(filepath.Separator) {
 		excluded[base] = struct{}{}
-		excluded[filepath.Join("/sys/bus/pci/devices", base)] = struct{}{}
+		excluded[filepath.Join(pci.DevicesPath, base)] = struct{}{}
 	}
 }
 

@@ -16,7 +16,7 @@ import (
 	"slices"
 	"strings"
 
-	microvmhost "github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"golang.org/x/sys/unix"
 )
@@ -25,7 +25,7 @@ const (
 	CheckKVM            = "kvm"
 	CheckNetworkPolicy  = "nftables"
 	CheckIPv4Forwarding = "ipv4-forwarding"
-	CheckExt4Tools      = "host-tools"
+	CheckExt4Tools      = "ext4-tools"
 	CheckVMLimits       = "vm-limits"
 	CheckSystemd        = "systemd"
 	CheckStorage        = "storage"
@@ -48,11 +48,11 @@ const (
 	networkPolicyRemediation = "load nftables support with `sudo modprobe nf_tables` and run Snapflow as root"
 	ipv4Remediation          = "run `sudo sysctl --system` to apply /etc/sysctl.d/60-snapflow.conf, " +
 		"or set net.ipv4.ip_forward=1"
-	hostToolsRemediation = "install the ext4 tools: `sudo apt install e2fsprogs` (Debian/Ubuntu) " +
+	ext4ToolsRemediation = "install the ext4 tools: `sudo apt install e2fsprogs` (Debian/Ubuntu) " +
 		"or `sudo dnf install e2fsprogs` (Fedora/RHEL)"
 	cgroupRemediation = "boot with the unified cgroup v2 hierarchy (systemd.unified_cgroup_hierarchy=1) so the cpu, " +
-		"memory and pids controllers are available; development containers must join the host cgroup namespace"
-	systemdRemediation = "run Snapflow on a systemd host with D-Bus; every microVM runs in a transient systemd scope"
+		"memory and pids controllers are available; development containers must run with --cgroupns=host"
+	systemdRemediation = "run Snapflow on a systemd machine with D-Bus; every microVM runs in a transient systemd scope"
 	storageRemediation = "free at least 10 GiB on the filesystem that holds the runtime data directory"
 	clockRemediation   = "turn on time synchronization with `sudo timedatectl set-ntp true` (or run chrony or ntpd) " +
 		"and wait for it to sync; payment vouchers from a clock more than 2 minutes off are rejected and earnings are lost"
@@ -62,7 +62,7 @@ const (
 	kvmDetail           = "/dev/kvm is readable and writable"
 	networkPolicyDetail = "nftables is available for sandbox network isolation"
 	ipv4Detail          = "net.ipv4.ip_forward=1 lets sandbox traffic reach the uplink"
-	hostToolsDetail     = "mkfs.ext4 is installed"
+	ext4ToolsDetail     = "mkfs.ext4 is installed"
 	cgroupDetail        = "cgroup v2 can limit every microVM's CPU, memory and processes"
 	systemdDetail       = "systemd places every microVM in its own resource-limited scope"
 	reflinkDetail       = "copy-on-write clones are available for prepared sandbox templates"
@@ -80,16 +80,16 @@ func CheckMachine(ctx context.Context, cfg DiagnoseConfig) Diagnosis {
 func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
 	dataDirectory := cfg.Runtime.DataDirectory
 	report.add(CheckKVM, true, kvmAccess(), kvmDetail, kvmRemediation)
-	report.add(CheckNetworkPolicy, true, microvmhost.CheckNftablesAccess(), networkPolicyDetail, networkPolicyRemediation)
-	report.add(CheckIPv4Forwarding, true, microvmhost.CheckIPv4Forwarding(), ipv4Detail, ipv4Remediation)
-	report.add(CheckExt4Tools, true, microvmhost.CheckExt4Tools(), hostToolsDetail, hostToolsRemediation)
-	report.add(CheckVMLimits, true, microvmhost.ValidateJailCgroup(), cgroupDetail, cgroupRemediation)
-	report.add(CheckSystemd, true, microvmhost.CheckSystemd(ctx), systemdDetail, systemdRemediation)
+	report.add(CheckNetworkPolicy, true, preflight.CheckNftables(), networkPolicyDetail, networkPolicyRemediation)
+	report.add(CheckIPv4Forwarding, true, preflight.CheckIPv4Forwarding(), ipv4Detail, ipv4Remediation)
+	report.add(CheckExt4Tools, true, preflight.CheckExt4Tools(), ext4ToolsDetail, ext4ToolsRemediation)
+	report.add(CheckVMLimits, true, preflight.CheckJailCgroup(), cgroupDetail, cgroupRemediation)
+	report.add(CheckSystemd, true, preflight.CheckSystemd(ctx), systemdDetail, systemdRemediation)
 	report.add(CheckClock, true, clockSynchronized(ctx), clockDetail, clockRemediation)
 	storageDetail, storageErr := storage(dataDirectory)
 	report.add(CheckStorage, true, storageErr, storageDetail, storageRemediation)
 	report.add(CheckReflink, false, reflink(dataDirectory), reflinkDetail, reflinkRemediation)
-	report.checkHostIsolation(ctx, liveHost())
+	report.checkMachineIsolation(ctx)
 }
 
 func kvmAccess() error {
@@ -137,7 +137,7 @@ func reflink(dataDirectory string) error {
 		}
 		return fmt.Errorf("inspect runtime data directory: %w", err)
 	}
-	return microvmhost.TemplateCloneCompatibility(dataDirectory)
+	return preflight.CheckTemplateClones(dataDirectory)
 }
 
 func storage(path string) (string, error) {

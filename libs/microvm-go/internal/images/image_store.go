@@ -1,0 +1,146 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package images
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+
+	v1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/erofs"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/transfer"
+	"golang.org/x/sync/singleflight"
+)
+
+const imagePreparationConcurrency = 2
+
+type StoreConfig struct {
+	Paths     datadir.Layout
+	Formatter *erofs.Formatter
+	Guard     *RegistryGuard
+	Transfers transfer.Policy
+}
+
+type Store struct {
+	paths     datadir.Layout
+	formatter *erofs.Formatter
+	guard     *RegistryGuard
+	uploader  transfer.Uploader
+	layout    *OCILayoutCache
+	slots     chan struct{}
+	flights   singleflight.Group
+	releases  sync.RWMutex
+
+	preparingMu sync.Mutex
+	preparing   map[string]int
+
+	entitlementsMu    sync.Mutex
+	entitlementKeyMu  sync.Mutex
+	entitlementSecret []byte
+}
+
+func NewStore(cfg StoreConfig) (*Store, error) {
+	if strings.TrimSpace(cfg.Paths.DataDir()) == "" {
+		return nil, errors.New("image store data directory is required")
+	}
+	if cfg.Formatter == nil {
+		return nil, errors.New("image store EROFS formatter is required")
+	}
+	if cfg.Guard == nil {
+		return nil, errors.New("image store registry guard is required")
+	}
+	layoutCache, err := NewOCILayoutCache(cfg.Paths.SystemOCICache())
+	if err != nil {
+		return nil, err
+	}
+	store := &Store{
+		paths:     cfg.Paths,
+		formatter: cfg.Formatter,
+		guard:     cfg.Guard,
+		uploader:  transfer.NewUploader(cfg.Transfers),
+		layout:    layoutCache,
+		slots:     make(chan struct{}, imagePreparationConcurrency),
+		preparing: make(map[string]int),
+	}
+	if err := store.reclaimStaleCache(); err != nil {
+		return nil, fmt.Errorf("reclaim stale image cache: %w", err)
+	}
+	return store, nil
+}
+
+func (s *Store) Ensure(ctx context.Context, imageRef string, registry *microvm.Registry, platform string, policy microvm.PullPolicy) (Record, error) {
+	if err := validatePullPolicy(policy); err != nil {
+		return Record{}, err
+	}
+	record, cacheErr := s.cachedReady(imageRef, platform)
+	if cacheErr == nil {
+		if policy == microvm.PullNever {
+			return record, nil
+		}
+		authorized, err := s.authorizeCached(ctx, imageRef, registry, platform, record)
+		if err != nil || authorized {
+			return record, err
+		}
+	} else if policy == microvm.PullNever {
+		return Record{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
+	}
+	return s.Materialize(ctx, imageRef, registry, platform)
+}
+
+func (s *Store) Materialize(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
+	metadata, image, err := Fetch(ctx, s.guard, imageRef, registry, platform)
+	if err != nil {
+		return Record{}, err
+	}
+	record, err := s.materializeResolved(ctx, metadata, image)
+	if err != nil {
+		return Record{}, err
+	}
+	return record, s.entitle(registry, record.Repository, record.Digest)
+}
+
+func (s *Store) Resolve(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (Record, error) {
+	metadata, err := Inspect(ctx, s.guard, imageRef, registry, platform)
+	if err != nil {
+		return Record{}, err
+	}
+	record := recordFromMetadata(metadata, StatusResolved, metadata.SizeBytes)
+	s.releases.RLock()
+	defer s.releases.RUnlock()
+	if err := s.Write(record); err != nil {
+		return Record{}, err
+	}
+	if err := s.linkReference(metadata.Reference, record); err != nil {
+		return Record{}, err
+	}
+	return record, nil
+}
+
+func (s *Store) ImportImage(ctx context.Context, imageRef string, image v1.Image) (Record, error) {
+	ref, err := ParseReference(imageRef)
+	if err != nil {
+		return Record{}, err
+	}
+	metadata, err := MetadataFromImage(ref.String(), ref.Repository(), image)
+	if err != nil {
+		return Record{}, err
+	}
+	return s.materializeResolved(ctx, metadata, image)
+}

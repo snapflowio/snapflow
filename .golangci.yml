@@ -253,6 +253,32 @@ linters:
           deny:
             - pkg: "github.com/snapflowio/microvm-go/engine$"
               desc: "the microVM engine is opened only by internal/workloads/sandboxruntime"
+        snapflow-microvm-preflight:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/internal/agent/doctor/**"
+            - "!**/apps/snapflow/internal/agent/daemon/**"
+            - "!**/apps/snapflow/internal/workloads/sandboxruntime/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/preflight$"
+              desc: "machine preflight runs only in the doctor, the daemon bootstrap and the sandbox runtime"
+        snapflow-microvm-erofs:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/internal/supplychain/guestrelease/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/erofs$"
+              desc: "guest disk artifacts are built only by the guest release publisher"
+        snapflow-microvm-reexec:
+          list-mode: lax
+          files:
+            - "**/apps/snapflow/**"
+            - "!**/apps/snapflow/cmd/snapflow/**"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/reexec$"
+              desc: "only the snapflow command dispatches the microVM re-exec entry points"
         snapflow-microvm:
           list-mode: lax
           files:
@@ -553,6 +579,7 @@ linters:
             - "**/libs/microvm-go/**"
           allow:
             - "github.com/snapflowio/tunnel-go/reconnect$"
+            - "github.com/snapflowio/tunnel-go/stallwatch$"
             - "github.com/snapflowio/tunnel-go/streamio$"
           deny:
             - pkg: "github.com/snapflowio/common-go"
@@ -591,15 +618,17 @@ linters:
             - "**/libs/microvm-go/internal/filecopy/**"
             - "**/libs/microvm-go/internal/fileio/**"
             - "**/libs/microvm-go/internal/fsmaintenance/**"
+            - "**/libs/microvm-go/internal/gpu/**"
             - "**/libs/microvm-go/internal/guestconfig/**"
             - "**/libs/microvm-go/internal/guestcontrol/**"
             - "**/libs/microvm-go/internal/guestlog/**"
+            - "**/libs/microvm-go/internal/jail/**"
             - "**/libs/microvm-go/internal/machinetool/**"
             - "**/libs/microvm-go/internal/network/nftrules/**"
+            - "**/libs/microvm-go/internal/pci/**"
             - "**/libs/microvm-go/internal/rootfsexport/**"
             - "**/libs/microvm-go/internal/transfer/**"
             - "**/libs/microvm-go/internal/vmsocket/**"
-            - "**/libs/microvm-go/jail/**"
             - "**/libs/microvm-go/guest/**"
           deny:
             - &microvm-engine
@@ -608,27 +637,33 @@ linters:
             - &microvm-runtime
               pkg: "github.com/snapflowio/microvm-go/internal/runtime$"
               desc: "only the engine composes the runtime backend"
-            -
+            - &microvm-cloudhypervisor
               pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor"
               desc: "the Cloud Hypervisor VMM is wired by the runtime"
             - &microvm-network
-              pkg: "github.com/snapflowio/microvm-go/network"
-              desc: "host networking is wired by the runtime"
+              pkg: "github.com/snapflowio/microvm-go/internal/network$"
+              desc: "machine networking is wired by the runtime"
             -
-              pkg: "github.com/snapflowio/microvm-go/host"
-              desc: "host preflight is wired by the runtime"
-            - &microvm-imagecache
-              pkg: "github.com/snapflowio/microvm-go/imagecache"
-              desc: "the image cache is wired by the runtime"
+              pkg: "github.com/snapflowio/microvm-go/preflight"
+              desc: "machine preflight is wired by the runtime"
+            - &microvm-images
+              pkg: "github.com/snapflowio/microvm-go/internal/images"
+              desc: "the image store is wired by the runtime"
+            - &microvm-erofs
+              pkg: "github.com/snapflowio/microvm-go/erofs"
+              desc: "EROFS conversion is wired by the runtime"
             - &microvm-builds
-              pkg: "github.com/snapflowio/microvm-go/builds"
+              pkg: "github.com/snapflowio/microvm-go/internal/builds"
               desc: "image builds are wired by the runtime"
             - &microvm-volumes
-              pkg: "github.com/snapflowio/microvm-go/volumes"
+              pkg: "github.com/snapflowio/microvm-go/internal/volumes"
               desc: "volumes are wired by the runtime"
             -
-              pkg: "github.com/snapflowio/microvm-go/devices"
-              desc: "devices are wired by the runtime"
+              pkg: "github.com/snapflowio/microvm-go/internal/gpu"
+              desc: "GPU passthrough is wired by the runtime"
+            -
+              pkg: "github.com/snapflowio/microvm-go/reexec"
+              desc: "only commands dispatch the re-exec entry points"
         microvm-go-vocabulary:
           list-mode: lax
           files:
@@ -646,17 +681,18 @@ linters:
           deny:
             - pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
               desc: "only internal/cloudhypervisor talks to the generated Cloud Hypervisor API client"
-        microvm-go-host:
+        microvm-go-preflight:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/host/**"
+            - "**/libs/microvm-go/preflight/**"
           deny:
             - *microvm-engine
             - *microvm-runtime
-            - *microvm-imagecache
+            - *microvm-cloudhypervisor
+            - *microvm-images
+            - *microvm-erofs
             - *microvm-builds
             - *microvm-volumes
-            - *microvm-network
         microvm-go-runtime-owner:
           list-mode: lax
           files:

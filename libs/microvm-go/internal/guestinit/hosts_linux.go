@@ -20,10 +20,11 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
-func configureManagedHosts(cfg *Config) error {
+func configureManagedHosts(cfg *configdrive.Config) error {
 	entries := make([]guestcontrol.HostsEntry, len(cfg.Hosts))
 	for index, entry := range cfg.Hosts {
 		entries[index] = guestcontrol.HostsEntry{Address: entry.Address, Aliases: append([]string(nil), entry.Aliases...)}

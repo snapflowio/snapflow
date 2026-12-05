@@ -28,9 +28,9 @@ import (
 )
 
 const (
-	imageExportRoot          = "/export"
-	imageExportOverlayFlags  = syscall.MS_RDONLY | syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
-	hostTeardownPollInterval = time.Hour
+	imageExportRoot             = "/export"
+	imageExportOverlayFlags     = syscall.MS_RDONLY | syscall.MS_NOSUID | syscall.MS_NODEV | syscall.MS_NOEXEC
+	machineTeardownPollInterval = time.Hour
 )
 
 func runImageExport(bootStarted time.Time) error {
@@ -46,13 +46,13 @@ func runImageExport(bootStarted time.Time) error {
 	}); err != nil {
 		Log("export root filesystem: %v", err)
 	}
-	awaitHostTeardown()
+	awaitMachineTeardown()
 	return nil
 }
 
-func awaitHostTeardown() {
+func awaitMachineTeardown() {
 	for {
-		time.Sleep(hostTeardownPollInterval)
+		time.Sleep(machineTeardownPollInterval)
 	}
 }
 

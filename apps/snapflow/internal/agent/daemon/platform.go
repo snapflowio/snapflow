@@ -12,13 +12,13 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/agent/inventory"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-const hostRootDirectory = "/"
+const machineRootDirectory = "/"
 
 type HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 
@@ -26,11 +26,11 @@ func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error)
 	return release.LoadActive(installationRoot, true)
 }
 
-func probeHost(ctx context.Context) (microvm.GPUInventory, HostInventory) {
-	gpus := host.DetectHostGPUs(ctx)
+func probeMachine(ctx context.Context) (microvm.GPUInventory, HostInventory) {
+	gpus := preflight.DetectGPUs(ctx)
 	uuids := make([]string, 0, len(gpus.Devices))
 	for _, device := range gpus.Devices {
 		uuids = append(uuids, device.UUID)
 	}
-	return gpus, inventory.NewCollector(inventory.Sources{System: os.DirFS(hostRootDirectory), GPUUUIDs: uuids})
+	return gpus, inventory.NewCollector(inventory.Sources{System: os.DirFS(machineRootDirectory), GPUUUIDs: uuids})
 }

@@ -18,9 +18,11 @@ type GPU struct {
 	Index             int
 	UUID              string
 	PCIAddress        string
-	PCIDeviceID       string
+	IOMMUGroup        int
+	Driver            string
 	PCISubsystemID    string
 	Name              string
+	VendorID          string
 	Vendor            string
 	Model             string
 	VramGiB           float64

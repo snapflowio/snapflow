@@ -273,8 +273,8 @@ func addResolverRules(batch *rulesetBatch, table *nftables.Table, forward, prero
 	if instance.ResolverPort == 0 {
 		return
 	}
-	machineTransit := instance.MachineTransit.As4()
-	toResolver := addressMatch(ipv4DestinationOffset, hostPrefix(instance.MachineTransit), expr.CmpOpEq)
+	machineTransit := instance.TransitMachine.As4()
+	toResolver := addressMatch(ipv4DestinationOffset, hostPrefix(instance.TransitMachine), expr.CmpOpEq)
 	batch.addRule(rule(table, forward, newConnectionMatch(), toResolver,
 		portMatch(unix.IPPROTO_TCP, singlePort(instance.ResolverPort)),
 		verdict(&expr.Connlimit{Count: resolverTCPConnections, Flags: expr.NFT_CONNLIMIT_F_INV}), verdict(drop())))

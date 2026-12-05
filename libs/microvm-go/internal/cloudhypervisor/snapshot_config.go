@@ -34,13 +34,13 @@ const (
 	snapshotModeKey        = "mode"
 )
 
-func FinalizeStagedSnapshot(snapshotPath, vmmDataDir, hostDataDir string) error {
+func FinalizeStagedSnapshot(snapshotPath, vmmDataDir, machineDataDir string) error {
 	config, err := readSnapshotConfig(snapshotPath)
 	if err != nil {
 		return err
 	}
-	if vmmDataDir != hostDataDir {
-		config = rewriteForkConfig(config, vmmDataDir, hostDataDir)
+	if vmmDataDir != machineDataDir {
+		config = rewriteForkConfig(config, vmmDataDir, machineDataDir)
 	}
 	forgetHostMACs(config)
 	if err := disableCopyOnWriteHugePages(config); err != nil {

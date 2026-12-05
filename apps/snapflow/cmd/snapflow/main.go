@@ -13,9 +13,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/engine"
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go/reexec"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/console"
 	"github.com/spf13/cobra"
@@ -24,8 +23,7 @@ import (
 var version = "v0.0.0-dev"
 
 func main() {
-	jail.Init()
-	devices.Init()
+	reexec.Init()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	application := console.New(
 		console.Config{

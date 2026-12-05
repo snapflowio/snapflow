@@ -27,8 +27,9 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const vmmTerminationGracePeriod = 2 * time.Second
@@ -55,7 +56,7 @@ func validateVMSocketPaths(vm cloudhypervisor.Config) error {
 		if strings.TrimSpace(socket.path) == "" {
 			continue
 		}
-		if err := cloudhypervisor.ValidateUnixSocketPath(socket.path); err != nil {
+		if err := vmsocket.ValidateUnixPath(socket.path); err != nil {
 			return fmt.Errorf("validate microVM %s socket: %w", socket.label, err)
 		}
 	}

@@ -33,8 +33,6 @@ const (
 	configDeviceWaitTimeout = 2 * time.Second
 )
 
-type Config = configdrive.Config
-
 func configDevicePath() (string, error) {
 	commandLine, err := os.ReadFile(kernelCommandLinePath)
 	if err != nil {
@@ -54,7 +52,7 @@ func configDevicePath() (string, error) {
 	return "", fmt.Errorf("the kernel command line does not name the config disk with %s", configdrive.KernelParameter)
 }
 
-func readConfig() (*Config, []byte, error) {
+func readConfig() (*configdrive.Config, []byte, error) {
 	configDevice, err := configDevicePath()
 	if err != nil {
 		return nil, nil, err
@@ -80,7 +78,7 @@ func readConfig() (*Config, []byte, error) {
 	return &cfg, injectedFile, nil
 }
 
-func normalizeGuestInitConfig(cfg *Config) {
+func normalizeGuestInitConfig(cfg *configdrive.Config) {
 	defaults := guestconfig.Defaults()
 	if cfg.GuestInit.ProjectDir == "" {
 		cfg.GuestInit.ProjectDir = cfg.Workdir

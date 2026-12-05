@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
@@ -76,7 +77,7 @@ func acknowledgeWorkloadInitialization(digest [sha256.Size]byte) error {
 	return nil
 }
 
-func acknowledgeWorkloadStarted(cfg *Config) error {
+func acknowledgeWorkloadStarted(cfg *configdrive.Config) error {
 	if cfg == nil {
 		return fmt.Errorf("workload configuration is required")
 	}

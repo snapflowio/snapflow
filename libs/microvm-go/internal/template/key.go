@@ -27,7 +27,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/preflight"
 )
 
 const (
@@ -51,14 +51,14 @@ type Key struct {
 	GuestConfigDigest     string   `json:"guestConfigDigest"`
 	NetworkDigest         string   `json:"networkDigest"`
 	CPUSignature          string   `json:"cpuSignature"`
-	HostKernelRelease     string   `json:"hostKernelRelease"`
+	MachineKernelRelease  string   `json:"machineKernelRelease"`
 	Platform              string   `json:"platform"`
 	CPUVCPUs              int64    `json:"cpuVcpus"`
 	MemoryGiB             int64    `json:"memoryGiB"`
 	StorageGiB            int64    `json:"storageGiB"`
 }
 
-type HostFingerprint struct {
+type MachineFingerprint struct {
 	CPUSignature  string
 	KernelRelease string
 }
@@ -76,19 +76,19 @@ func SeedID(keyID string) string {
 	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(keyID)).String()
 }
 
-func readHostFingerprint() (HostFingerprint, error) {
-	cpuSignature, err := hostCPUSignature()
+func readMachineFingerprint() (MachineFingerprint, error) {
+	cpuSignature, err := machineCPUSignature()
 	if err != nil {
-		return HostFingerprint{}, fmt.Errorf("identify template host CPU: %w", err)
+		return MachineFingerprint{}, fmt.Errorf("identify template machine CPU: %w", err)
 	}
-	kernelRelease, err := host.HostKernelRelease()
+	kernelRelease, err := preflight.KernelRelease()
 	if err != nil {
-		return HostFingerprint{}, fmt.Errorf("identify template host kernel: %w", err)
+		return MachineFingerprint{}, fmt.Errorf("identify template machine kernel: %w", err)
 	}
-	return HostFingerprint{CPUSignature: cpuSignature, KernelRelease: kernelRelease}, nil
+	return MachineFingerprint{CPUSignature: cpuSignature, KernelRelease: kernelRelease}, nil
 }
 
-func hostCPUSignature() (string, error) {
+func machineCPUSignature() (string, error) {
 	data, err := os.ReadFile(cpuInfoPath)
 	if err != nil {
 		return "", err
@@ -107,7 +107,7 @@ func hostCPUSignature() (string, error) {
 		}
 	}
 	if len(selected) == 0 {
-		return "", errors.New("host CPU identity fields are unavailable")
+		return "", errors.New("machine CPU identity fields are unavailable")
 	}
 	values := make([]string, 0, len(selected))
 	for value := range selected {

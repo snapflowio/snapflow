@@ -24,9 +24,9 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/template"
 )
 
@@ -45,7 +45,7 @@ type templateBootDigests struct {
 type templateEnvironment struct {
 	boot          templateBootDigests
 	networkDigest string
-	fingerprint   template.HostFingerprint
+	fingerprint   template.MachineFingerprint
 }
 
 func (environment templateEnvironment) apply(key *template.Key, guestConfigDigest string) {
@@ -58,7 +58,7 @@ func (environment templateEnvironment) apply(key *template.Key, guestConfigDiges
 	key.GuestConfigDigest = guestConfigDigest
 	key.NetworkDigest = environment.networkDigest
 	key.CPUSignature = environment.fingerprint.CPUSignature
-	key.HostKernelRelease = environment.fingerprint.KernelRelease
+	key.MachineKernelRelease = environment.fingerprint.KernelRelease
 }
 
 func (b *Backend) templateEligible(request microvm.CreateRequest) bool {
@@ -70,29 +70,29 @@ func (b *Backend) templateEligible(request microvm.CreateRequest) bool {
 		len(request.Volumes) == 0
 }
 
-func (b *Backend) resolveTemplateKey(ctx context.Context, request microvm.CreateRequest) (template.Key, imagecache.ImageRecord, error) {
+func (b *Backend) resolveTemplateKey(ctx context.Context, request microvm.CreateRequest) (template.Key, images.Record, error) {
 	if b.snapshotSupport != nil {
-		return template.Key{}, imagecache.ImageRecord{}, b.snapshotSupport
+		return template.Key{}, images.Record{}, b.snapshotSupport
 	}
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, fmt.Errorf("resolve template image: %w", err)
+		return template.Key{}, images.Record{}, fmt.Errorf("resolve template image: %w", err)
 	}
-	platform, err := imagecache.ParsePlatform(record.Platform)
+	platform, err := images.ParsePlatform(record.Platform)
 	if err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, fmt.Errorf("parse template platform: %w", err)
+		return template.Key{}, images.Record{}, fmt.Errorf("parse template platform: %w", err)
 	}
 	environment, err := b.templateEnvironment(ctx)
 	if err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, err
+		return template.Key{}, images.Record{}, err
 	}
 	bundles, guestConfigDigest, err := b.templateGuestConfiguration(request.Capabilities)
 	if err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, err
+		return template.Key{}, images.Record{}, err
 	}
 	platformBundleDigests, err := b.resolveTemplatePlatformBundles(ctx, request.ID, platform.String(), bundles)
 	if err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, err
+		return template.Key{}, images.Record{}, err
 	}
 	key := template.Key{
 		ImageDigest:           record.Digest,
@@ -130,7 +130,7 @@ func (b *Backend) templateEnvironment(ctx context.Context) (templateEnvironment,
 	if err != nil {
 		return templateEnvironment{}, fmt.Errorf("encode template network configuration: %w", err)
 	}
-	fingerprint, err := b.templates.HostFingerprint()
+	fingerprint, err := b.templates.MachineFingerprint()
 	if err != nil {
 		return templateEnvironment{}, err
 	}

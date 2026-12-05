@@ -19,14 +19,14 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/images"
 )
 
 func (backend *Backend) PrepareBootAssets(ctx context.Context, platform string) (microvm.Prepared, error) {
 	if err := ctx.Err(); err != nil {
 		return microvm.Prepared{}, err
 	}
-	resolved, err := imagecache.ResolvePlatform(platform)
+	resolved, err := images.ResolvePlatform(platform)
 	if err != nil {
 		return microvm.Prepared{}, err
 	}
