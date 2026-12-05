@@ -26,7 +26,14 @@ func (b *Backend) AllocatedResources(ctx context.Context) (types.AllocatedResour
 	if err := ctx.Err(); err != nil {
 		return types.AllocatedResources{}, err
 	}
-	allocated := reportedResources(b.admission.Committed())
+	pooled := make(map[string]struct{})
+	for _, memberID := range b.templatePool.memberIDs() {
+		pooled[memberID] = struct{}{}
+	}
+	allocated := reportedResources(b.admission.CommittedExcept(func(id string) bool {
+		_, member := pooled[id]
+		return member
+	}))
 	allocated.DiskGiB -= b.admission.Allocation(templateCacheAllocationID).DiskGiB
 	return allocated, nil
 }

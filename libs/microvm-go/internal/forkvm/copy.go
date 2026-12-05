@@ -166,19 +166,15 @@ func CopyFile(ctx context.Context, srcPath, dstPath string) error {
 	return copyRegularFile(ctx, srcPath, dstPath, info.Mode().Perm(), &reflinkDead)
 }
 
-func ReflinkFile(srcPath, dstPath string, perms fs.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
-		return fmt.Errorf("create destination parent: %w", err)
-	}
-	return copyRegularFileReflink(srcPath, dstPath, perms)
-}
-
 func copyRegularFile(ctx context.Context, srcPath, dstPath string, perms fs.FileMode, reflinkDead *bool) error {
 	if err := context.Cause(ctx); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
 		return fmt.Errorf("create destination parent: %w", err)
+	}
+	if err := resourcecleanup.Remove(dstPath, "existing copy destination"); err != nil {
+		return err
 	}
 	if reflinkDead == nil || !*reflinkDead {
 		err := copyRegularFileReflink(srcPath, dstPath, perms)

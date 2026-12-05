@@ -15,38 +15,34 @@
 package runtime
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
-	"strings"
-	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/firecracker"
-	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 type restoreFailureKind string
 
 const (
-	restoreFailureMemoryBackendUnavailable restoreFailureKind = "memory_backend_unavailable"
 	restoreFailureSnapshotIncompatible     restoreFailureKind = "snapshot_incompatible"
-	restoreFailureSnapshotCorrupt          restoreFailureKind = "snapshot_corrupt"
 	restoreFailureExternalResourceBusy     restoreFailureKind = "external_resource_busy"
 	restoreFailureProcessCleanupIncomplete restoreFailureKind = "process_cleanup_incomplete"
+	restoreFailureLaunch                   restoreFailureKind = "launch"
+	restoreFailureVMMExited                restoreFailureKind = "vmm_exited"
 	restoreFailureGuestReadiness           restoreFailureKind = "guest_readiness"
-	restoreFailureUnknown                  restoreFailureKind = "unknown"
 )
 
 func restoreFailureCodes() map[restoreFailureKind]string {
 	return map[restoreFailureKind]string{
-		restoreFailureMemoryBackendUnavailable: "MICROVM_RESTORE_MEMORY_BACKEND_UNAVAILABLE",
 		restoreFailureSnapshotIncompatible:     "MICROVM_RESTORE_SNAPSHOT_INCOMPATIBLE",
-		restoreFailureSnapshotCorrupt:          "MICROVM_RESTORE_SNAPSHOT_CORRUPT",
 		restoreFailureExternalResourceBusy:     "MICROVM_RESTORE_EXTERNAL_RESOURCE_BUSY",
 		restoreFailureProcessCleanupIncomplete: "MICROVM_RESTORE_PROCESS_CLEANUP_INCOMPLETE",
+		restoreFailureLaunch:                   "MICROVM_RESTORE_FAILED",
+		restoreFailureVMMExited:                "MICROVM_RESTORE_VMM_EXITED",
 		restoreFailureGuestReadiness:           "MICROVM_RESTORE_GUEST_NOT_READY",
-		restoreFailureUnknown:                  "MICROVM_RESTORE_FAILED",
 	}
 }
 
@@ -65,12 +61,10 @@ func (e *restoreFailure) ErrorCode() string { return restoreFailureCodes()[e.kin
 
 func (e *restoreFailure) HTTPStatusCode() int {
 	switch e.kind {
-	case restoreFailureMemoryBackendUnavailable, restoreFailureGuestReadiness:
+	case restoreFailureGuestReadiness:
 		return http.StatusFailedDependency
-	case restoreFailureSnapshotIncompatible, restoreFailureSnapshotCorrupt, restoreFailureExternalResourceBusy:
+	case restoreFailureSnapshotIncompatible, restoreFailureExternalResourceBusy:
 		return http.StatusConflict
-	case restoreFailureProcessCleanupIncomplete, restoreFailureUnknown:
-		return http.StatusInternalServerError
 	default:
 		return http.StatusInternalServerError
 	}
@@ -87,77 +81,15 @@ func newRestoreFailure(kind restoreFailureKind, cause error) error {
 	return &restoreFailure{kind: kind, cause: cause}
 }
 
-func classifyRestoreLaunchFailure(err error) restoreFailureKind {
-	if err == nil {
-		return restoreFailureUnknown
-	}
-	var apiErr *firecracker.APIError
-	if !errors.As(err, &apiErr) {
-		return restoreFailureUnknown
-	}
-	message := strings.ToLower(apiErr.FaultMessage)
-	switch {
-	case strings.Contains(message, "vsockunixbackend"),
-		strings.Contains(message, "address in use"),
-		strings.Contains(message, "resource busy"):
-		return restoreFailureExternalResourceBusy
-	case containsAny(message,
-		"incompatible snapshot",
-		"snapshot version",
-		"cpu vendor",
-		"cpu model",
-		"cpu template",
-		"gic version"):
-		return restoreFailureSnapshotIncompatible
-	case containsAny(message,
-		"crc",
-		"invalidavailidx",
-		"invalid avail idx",
-		"failed to deserialize",
-		"invalid snapshot",
-		"snapshot is corrupted",
-		"snapshot is corrupt"):
-		return restoreFailureSnapshotCorrupt
-	case strings.Contains(message, "memory backend"):
-		return restoreFailureMemoryBackendUnavailable
-	default:
-		return restoreFailureUnknown
-	}
-}
-
-func containsAny(value string, candidates ...string) bool {
-	for _, candidate := range candidates {
-		if strings.Contains(value, candidate) {
-			return true
-		}
-	}
-	return false
-}
-
-func classifyPostResumeRestoreFailure(spec hypervisor.VM, process hypervisor.Process, cause error) error {
+func classifyPostResumeRestoreFailure(ctx context.Context, spec hypervisor.VM, process hypervisor.Process, cause error) error {
 	if process.Running() {
 		return newRestoreFailure(restoreFailureGuestReadiness, cause)
 	}
 	diagnostic := hypervisor.WithLogTail(cause, spec.VMMLogPath)
-	message := strings.ToLower(diagnostic.Error())
-	if containsAny(message, "invalidavailidx", "invalid avail idx") {
-		return newRestoreFailure(restoreFailureSnapshotCorrupt, diagnostic)
-	}
-	return newRestoreFailure(restoreFailureUnknown, diagnostic)
-}
-
-func invalidateSnapshotAfterRestoreFailure(metadata *state.InstanceMetadata, cause error) {
-	if metadata == nil {
-		return
-	}
-	var failure *restoreFailure
-	if !errors.As(cause, &failure) {
-		return
-	}
-	if failure.kind != restoreFailureSnapshotCorrupt && failure.kind != restoreFailureSnapshotIncompatible {
-		return
-	}
-	now := time.Now().UTC()
-	metadata.SnapshotFailureCode = failure.ErrorCode()
-	metadata.SnapshotInvalidatedAt = &now
+	slog.ErrorContext(ctx, "the VMM exited after it resumed a restored snapshot",
+		"instance_id", spec.ID,
+		"exit", process.ExitDescription(),
+		"error", diagnostic,
+	)
+	return newRestoreFailure(restoreFailureVMMExited, diagnostic)
 }

@@ -43,7 +43,7 @@ func (manager *Manager) synchronize(ctx context.Context, item work) outcome {
 	case err == nil:
 		return manager.record(ctx, converged)
 	case errors.Is(err, errSuperseded), ctx.Err() != nil:
-		manager.log.DebugContext(ctx, "Sandbox convergence did not finish", "sandbox_id", item.sandboxID, "error", err)
+		manager.log.DebugContext(ctx, "Sandbox convergence did not finish", "sandbox_id", item.sandboxID, "error", err, "cause", context.Cause(ctx))
 		return outcomeSettled
 	default:
 		manager.log.WarnContext(ctx, "Sandbox convergence will be retried", "sandbox_id", item.sandboxID, "error", err)

@@ -31,7 +31,6 @@ import {
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { QUOTA_TIERS_MAXIMUM } from '../../organization/constants/organization-quota-tier.constants';
 import { QuotaTierDto } from '../../organization/dto/quota-tier.dto';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import {
 	AbuseEnforcementMode,
 	ARCHIVE_AFTER_STOPPED_DAYS,
@@ -120,11 +119,6 @@ export class UpdateSettingsDto {
 	@IsString()
 	@IsNotEmpty()
 	defaultSnapshot?: string | null;
-
-	@ApiPropertyOptional({ enum: SandboxClass, enumName: 'SandboxClass' })
-	@IsOptional()
-	@IsEnum(SandboxClass)
-	defaultSandboxClass?: SandboxClass;
 
 	@OptionalSwitch('Limit network egress of new organizations')
 	sandboxDefaultLimitedNetworkEgress?: boolean;

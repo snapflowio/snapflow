@@ -10,6 +10,10 @@ package systemd
 import (
 	"context"
 	"fmt"
+	"math"
+	"os"
+	"strings"
+	"time"
 
 	sdbus "github.com/coreos/go-systemd/v22/dbus"
 )
@@ -24,6 +28,9 @@ const (
 	subStateProperty      = "SubState"
 	unitFileStateProperty = "UnitFileState"
 	activeUnitState       = "active"
+	serviceUnitSuffix     = ".service"
+	stopTimeoutProperty   = "TimeoutStopUSec"
+	infiniteTimeout       = math.MaxUint64
 )
 
 type UnitState struct {
@@ -98,6 +105,30 @@ func State(ctx context.Context, unit string) (UnitState, error) {
 		return err
 	})
 	return state, err
+}
+
+func StopTimeout(ctx context.Context) (time.Duration, error) {
+	var timeout time.Duration
+	err := withConnection(ctx, func(connection *sdbus.Conn) error {
+		unit, err := connection.GetUnitNameByPID(ctx, uint32(os.Getpid()))
+		if err != nil {
+			return fmt.Errorf("find the systemd unit of this process: %w", err)
+		}
+		if !strings.HasSuffix(unit, serviceUnitSuffix) {
+			return fmt.Errorf("this process runs in %s instead of a systemd service", unit)
+		}
+		property, err := connection.GetServicePropertyContext(ctx, unit, stopTimeoutProperty)
+		if err != nil {
+			return fmt.Errorf("read %s of %s: %w", stopTimeoutProperty, unit, err)
+		}
+		microseconds, ok := property.Value.Value().(uint64)
+		if !ok || microseconds == 0 || microseconds == infiniteTimeout || microseconds > uint64(math.MaxInt64/int64(time.Microsecond)) {
+			return fmt.Errorf("%s has no finite %s", unit, stopTimeoutProperty)
+		}
+		timeout = time.Duration(microseconds) * time.Microsecond
+		return nil
+	})
+	return timeout, err
 }
 
 func unitState(unit string, properties map[string]any) (UnitState, error) {

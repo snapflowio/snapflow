@@ -17,6 +17,7 @@ type Phase string
 
 const (
 	PhaseAcquireLease       Phase = "acquire Snapflow process lease"
+	PhaseReadStopTimeout    Phase = "read the service stop timeout"
 	PhaseLoadRelease        Phase = "validate active release"
 	PhaseApplySettings      Phase = "apply the host settings"
 	PhaseHostPreflight      Phase = "microVM host preflight"

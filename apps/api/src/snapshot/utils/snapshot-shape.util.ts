@@ -22,12 +22,12 @@ interface RequestedResources {
 
 export type SnapshotSandboxShape = Pick<
 	Sandbox,
-	'sandboxClass' | 'cpu' | 'mem' | 'disk' | 'gpu' | 'gpuType'
+	'cpu' | 'mem' | 'disk' | 'gpu' | 'gpuType'
 >;
 
 type SandboxSnapshot = Pick<
 	Snapshot,
-	'name' | 'sandboxClass' | 'cpu' | 'mem' | 'disk' | 'size' | 'gpu' | 'gpuType'
+	'name' | 'cpu' | 'mem' | 'disk' | 'size' | 'gpu' | 'gpuType'
 >;
 
 function minimumDiskGiB(snapshot: Pick<Snapshot, 'disk' | 'size'>): number {
@@ -56,7 +56,6 @@ export function snapshotSandboxShape(
 	assertDiskFitsSnapshot(disk, snapshot);
 	const gpu = requested.gpu ?? snapshot.gpu;
 	return {
-		sandboxClass: snapshot.sandboxClass,
 		cpu: requested.cpu || snapshot.cpu,
 		mem: requested.memory || snapshot.mem,
 		disk,

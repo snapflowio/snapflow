@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -36,15 +35,10 @@ func toMicroVMCreateRequest(request sandboxruntime.MaterializeRequest) (types.Cr
 		return types.CreateRequest{}, errors.New("assignment generation must be positive")
 	}
 	spec := request.Spec
-	mode := workload.SandboxMode(spec.GetMode())
-	hypervisorName, profile, restartPolicy, err := modeRuntimePolicy(mode)
-	if err != nil {
+	if err := validateSandboxMode(workload.SandboxMode(spec.GetMode())); err != nil {
 		return types.CreateRequest{}, err
 	}
 	resources := spec.GetResources()
-	if mode == workload.SandboxModeEphemeral && resources.GetGpuQuota() > 0 {
-		return types.CreateRequest{}, errors.New("ephemeral sandboxes cannot request GPUs")
-	}
 	guestValues, directIO := splitDirectIO(spec.GetCapabilities())
 	capabilities, err := toMicroVMCapabilities(guestValues)
 	if err != nil {
@@ -56,12 +50,11 @@ func toMicroVMCreateRequest(request sandboxruntime.MaterializeRequest) (types.Cr
 	}
 	network := createNetworkPolicy(spec.GetNetwork())
 	createRequest := types.CreateRequest{
-		ID: request.Assignment.SandboxID, UserID: spec.GetUserId(), Image: image,
-		Hypervisor: string(hypervisorName), OSUser: spec.GetOsUser(),
+		ID: request.Assignment.SandboxID, UserID: spec.GetUserId(), Image: image, OSUser: spec.GetOsUser(),
 		CPUQuota: int64(resources.GetCpuQuota()), GPUQuota: int64(resources.GetGpuQuota()),
 		MemoryQuota: int64(resources.GetMemoryQuota()), StorageQuota: int64(resources.GetStorageQuota()),
 		Env: maps.Clone(spec.GetEnv()), SecretEnv: maps.Clone(request.Secrets.GetEnv()),
-		Labels:          runtimeLabels(spec, profile),
+		Labels:          runtimeLabels(spec),
 		NetworkBlockAll: network.BlockAll, NetworkAllowList: network.AllowList,
 		DomainAllowList:         network.DomainAllowList,
 		EgressBandwidthBPS:      network.EgressBandwidthBps,
@@ -71,7 +64,7 @@ func toMicroVMCreateRequest(request sandboxruntime.MaterializeRequest) (types.Cr
 		NetworkName:             spec.GetName(), Entrypoint: entrypoint,
 		ImagePullPolicy: types.ImagePullNever,
 		ManagedWorkload: true,
-		RestartPolicy:   restartPolicy, Capabilities: capabilities, DirectIO: directIO,
+		RestartPolicy:   sandboxRestartPolicy(), Capabilities: capabilities, DirectIO: directIO,
 		InitialState: initialMicroVMState(request.Start), Volumes: toMicroVMVolumes(spec.GetVolumes()),
 		LinkedPeerID: spec.GetLinkedSandboxId(),
 	}
@@ -99,12 +92,11 @@ func sourceImage(spec *machinev1alpha1.SandboxSpec) (string, []string, error) {
 	}
 }
 
-func runtimeLabels(spec *machinev1alpha1.SandboxSpec, profile hypervisor.InstanceProfile) map[string]string {
+func runtimeLabels(spec *machinev1alpha1.SandboxSpec) map[string]string {
 	labels := maps.Clone(spec.GetLabels())
 	if labels == nil {
 		labels = make(map[string]string)
 	}
-	labels[profileLabel] = string(profile)
 	if spec.GetName() != "" {
 		labels[sandboxNameLabel] = spec.GetName()
 	}
@@ -138,14 +130,12 @@ func initialMicroVMState(start bool) types.InitialState {
 	return types.InitialStateStopped
 }
 
-func modeRuntimePolicy(mode workload.SandboxMode) (hypervisor.Hypervisor, hypervisor.InstanceProfile, *restartpolicy.Policy, error) {
+func validateSandboxMode(mode workload.SandboxMode) error {
 	switch mode {
-	case workload.SandboxModeEphemeral:
-		return hypervisor.HypervisorFirecracker, hypervisor.InstanceProfileEphemeral, sandboxRestartPolicy(), nil
-	case workload.SandboxModeStandard:
-		return hypervisor.HypervisorCloudHypervisor, hypervisor.InstanceProfileService, sandboxRestartPolicy(), nil
+	case workload.SandboxModeEphemeral, workload.SandboxModeStandard:
+		return nil
 	default:
-		return "", "", nil, fmt.Errorf("unsupported sandbox mode %q", mode)
+		return fmt.Errorf("unsupported sandbox mode %q", mode)
 	}
 }
 

@@ -20,10 +20,6 @@ type apiEnum interface {
 }
 
 func toAPICapabilities(value sandboxruntime.Capabilities) (apiclient.MachineRuntimeCapabilities, error) {
-	hypervisors, err := toAPIEnums[apiclient.MachineHypervisor](value.Hypervisors, "machine hypervisor")
-	if err != nil {
-		return apiclient.MachineRuntimeCapabilities{}, err
-	}
 	features, err := toAPIEnums[apiclient.MachineRuntimeFeature](value.Features, "Snapflow runtime feature")
 	if err != nil {
 		return apiclient.MachineRuntimeCapabilities{}, err
@@ -33,28 +29,23 @@ func toAPICapabilities(value sandboxruntime.Capabilities) (apiclient.MachineRunt
 		return apiclient.MachineRuntimeCapabilities{}, err
 	}
 	return apiclient.MachineRuntimeCapabilities{
-		KvmAvailable:                 value.KVMAvailable,
-		CgroupV2Available:            value.CgroupV2Available,
-		FirecrackerSnapshotAvailable: value.FirecrackerSnapshotAvailable,
-		FirecrackerTemplateAvailable: value.FirecrackerTemplateAvailable,
-		Hypervisors:                  hypervisors,
-		MachineReleaseVersion:        value.MachineReleaseVersion,
-		MachineReleaseDigest:         value.MachineReleaseDigest,
-		ControlProtocolVersion:       int32(value.ControlProtocolVersion),
-		MachineIdentity:              value.MachineIdentity,
-		FirecrackerIdentity:          value.FirecrackerIdentity,
-		CloudHypervisorIdentity:      value.CloudHypervisorIdentity,
-		GuestPlatforms:               cloneRequiredSlice(value.GuestPlatforms),
-		PreparedImageDigests:         cloneRequiredSlice(value.PreparedImageDigests),
-		PreparedTemplateKeys:         cloneRequiredSlice(value.PreparedTemplateKeys),
-		PlatformArtifacts:            platformArtifacts,
-		Features:                     features,
-		BuilderImage:                 value.BuilderImage,
-		GuestReleaseDigest:           optional(value.GuestReleaseDigest),
-		FirecrackerVersion:           optional(value.FirecrackerVersion),
-		CloudHypervisorVersion:       optional(value.CloudHypervisorVersion),
-		KernelIdentity:               optional(value.KernelIdentity),
-		InitrdIdentity:               optional(value.InitrdIdentity),
+		KvmAvailable:            value.KVMAvailable,
+		CgroupV2Available:       value.CgroupV2Available,
+		MachineReleaseVersion:   value.MachineReleaseVersion,
+		MachineReleaseDigest:    value.MachineReleaseDigest,
+		ControlProtocolVersion:  int32(value.ControlProtocolVersion),
+		MachineIdentity:         value.MachineIdentity,
+		CloudHypervisorIdentity: value.CloudHypervisorIdentity,
+		GuestPlatforms:          cloneRequiredSlice(value.GuestPlatforms),
+		PreparedImageDigests:    cloneRequiredSlice(value.PreparedImageDigests),
+		PreparedTemplateKeys:    cloneRequiredSlice(value.PreparedTemplateKeys),
+		PlatformArtifacts:       platformArtifacts,
+		Features:                features,
+		BuilderImage:            value.BuilderImage,
+		GuestReleaseDigest:      optional(value.GuestReleaseDigest),
+		CloudHypervisorVersion:  optional(value.CloudHypervisorVersion),
+		KernelIdentity:          optional(value.KernelIdentity),
+		InitrdIdentity:          optional(value.InitrdIdentity),
 	}, nil
 }
 

@@ -56,12 +56,10 @@ func releaseCapabilities(verified release.VerifiedRelease) sandboxruntime.Capabi
 	manifest := verified.Manifest
 	return sandboxruntime.Capabilities{
 		KVMAvailable:            true,
-		Hypervisors:             []string{string(apiclient.MachineHypervisorFirecracker), string(apiclient.MachineHypervisorCloudHypervisor)},
 		MachineReleaseVersion:   verified.Manifest.Version,
 		MachineReleaseDigest:    verified.BundleDigest,
 		ControlProtocolVersion:  verified.Manifest.Guest.ControlProtocolVersion,
 		MachineIdentity:         manifest.FileIdentity(release.RoleSnapflow),
-		FirecrackerIdentity:     manifest.FileIdentity(release.RoleFirecracker),
 		CloudHypervisorIdentity: manifest.FileIdentity(release.RoleCloudHypervisor),
 		KernelIdentity:          manifest.FileIdentity(release.RoleKernel),
 		InitrdIdentity:          manifest.FileIdentity(release.RoleInitrd),

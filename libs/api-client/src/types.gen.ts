@@ -417,7 +417,6 @@ export type AdminOrganizationType = typeof AdminOrganizationType[keyof typeof Ad
 export type AdminQuotaIncreaseRequest = {
     id: string;
     organizationId: string;
-    sandboxClass: SandboxClass;
     /**
      * vCPUs requested in total
      */
@@ -586,7 +585,6 @@ export const ApiErrorCode = {
     SandboxNotPlaced: 'sandbox_not_placed',
     SandboxQuotaExceeded: 'sandbox_quota_exceeded',
     SandboxResourceLimitExceeded: 'sandbox_resource_limit_exceeded',
-    SandboxClassNotAllowed: 'sandbox_class_not_allowed',
     PersistentSandboxNotAllowed: 'persistent_sandbox_not_allowed',
     SandboxStateChangeInProgress: 'sandbox_state_change_in_progress',
     NoAvailableMachine: 'no_available_machine',
@@ -1969,7 +1967,6 @@ export type CreateMachineSessionDto = {
 };
 
 export type CreateOrganizationQuota = {
-    sandboxClass: SandboxClass;
     /**
      * vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit
      */
@@ -2018,7 +2015,6 @@ export type CreateProtectedAccessGrantDto = {
 };
 
 export type CreateQuotaIncreaseRequest = {
-    sandboxClass: SandboxClass;
     /**
      * vCPUs the organization needs in total
      */
@@ -2047,7 +2043,7 @@ export type CreateSandbox = {
      */
     name?: string;
     /**
-     * Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.
+     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
      */
     mode: SandboxMode;
     /**
@@ -2222,10 +2218,6 @@ export type CreateSnapshot = {
      * Build information for the snapshot
      */
     buildInfo?: CreateBuildInfo;
-    /**
-     * Target sandbox class. Determines which machines can run sandboxes created from this snapshot.
-     */
-    sandboxClass?: SandboxClass;
 };
 
 export type CreateUserWallet = {
@@ -3797,7 +3789,9 @@ export const JobErrorCode = {
     Cancelled: 'cancelled',
     DeadlineExceeded: 'deadline_exceeded',
     Unknown: 'unknown',
-    MachineBusy: 'machine_busy'
+    MachineBusy: 'machine_busy',
+    SnapshotIncompatible: 'snapshot_incompatible',
+    RestoreFailed: 'restore_failed'
 } as const;
 
 export type JobErrorCode = typeof JobErrorCode[keyof typeof JobErrorCode];
@@ -3964,10 +3958,6 @@ export type Machine = {
      * The disk capacity of the machine in GiB
      */
     disk: number;
-    /**
-     * The sandbox class supported by this machine
-     */
-    sandboxClass?: SandboxClass;
     /**
      * Current CPU usage percentage
      */
@@ -4525,10 +4515,6 @@ export type MachineFull = {
      */
     disk: number;
     /**
-     * The sandbox class supported by this machine
-     */
-    sandboxClass?: SandboxClass;
-    /**
      * Current CPU usage percentage
      */
     currentCpuUsagePercentage?: number;
@@ -4805,10 +4791,6 @@ export type MachineHostSettingsDocument = {
     digest: string;
 };
 
-export const MachineHypervisor = { Firecracker: 'firecracker', CloudHypervisor: 'cloud_hypervisor' } as const;
-
-export type MachineHypervisor = typeof MachineHypervisor[keyof typeof MachineHypervisor];
-
 export type MachineIdentityStatus = {
     /**
      * The ID of the machine
@@ -4842,10 +4824,6 @@ export type MachineIdentityStatus = {
      * The disk capacity of the machine in GiB
      */
     disk: number;
-    /**
-     * The sandbox class supported by this machine
-     */
-    sandboxClass?: SandboxClass;
     /**
      * Current CPU usage percentage
      */
@@ -5365,13 +5343,6 @@ export type MachineRestrictionReason = typeof MachineRestrictionReason[keyof typ
 export type MachineRuntimeCapabilities = {
     kvmAvailable: boolean;
     cgroupV2Available: boolean;
-    firecrackerSnapshotAvailable: boolean;
-    /**
-     * The machine filesystem supports bounded-latency copy-on-write Firecracker template cloning
-     */
-    firecrackerTemplateAvailable: boolean;
-    hypervisors: Array<MachineHypervisor>;
-    firecrackerVersion?: string;
     cloudHypervisorVersion?: string;
     machineReleaseVersion: string;
     /**
@@ -5383,10 +5354,6 @@ export type MachineRuntimeCapabilities = {
      * Verified SHA-256 identity of the snapflow binary
      */
     machineIdentity: string;
-    /**
-     * Verified SHA-256 identity of Firecracker
-     */
-    firecrackerIdentity: string;
     /**
      * Verified SHA-256 identity of Cloud Hypervisor
      */
@@ -5414,6 +5381,7 @@ export const MachineRuntimeFeature = {
     GuestService: 'guest_service',
     NetworkPolicy: 'network_policy',
     Pause: 'pause',
+    PreparedTemplate: 'prepared_template',
     RuntimePort: 'runtime_port',
     Volume: 'volume'
 } as const;
@@ -6155,7 +6123,6 @@ export type OrganizationLimits = {
 
 export type OrganizationQuota = {
     organizationId: string;
-    sandboxClass: SandboxClass;
     /**
      * vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit
      */
@@ -6229,7 +6196,7 @@ export type OrganizationSuspension = {
 };
 
 export type OrganizationUsageOverview = {
-    quotaUsage: Array<QuotaUsageOverview>;
+    quotaUsage: QuotaUsageOverview;
     currentSnapshotUsage: number;
     currentVolumeUsage: number;
     /**
@@ -6734,7 +6701,6 @@ export type PublicSettlementConfig = {
 export type QuotaIncreaseRequest = {
     id: string;
     organizationId: string;
-    sandboxClass: SandboxClass;
     /**
      * vCPUs requested in total
      */
@@ -6785,25 +6751,24 @@ export type QuotaTier = {
      * Confirmed USDC deposits, cents, the organization made in the trailing window; 0 needs none
      */
     trailingDepositCents: number;
-    classLimits: Array<QuotaTierClassLimits>;
+    limits: QuotaTierLimits;
 };
 
-export type QuotaTierClassLimits = {
-    sandboxClass: SandboxClass;
+export type QuotaTierLimits = {
     /**
-     * vCPUs the sandboxes of this class may use in total
+     * vCPUs the sandboxes of the organization may use in total
      */
     totalCpu: number;
     /**
-     * GiB of memory the sandboxes of this class may use in total
+     * GiB of memory the sandboxes of the organization may use in total
      */
     totalMemory: number;
     /**
-     * GiB of disk the sandboxes of this class may use in total
+     * GiB of disk the sandboxes of the organization may use in total
      */
     totalDisk: number;
     /**
-     * GPUs the sandboxes of this class may use in total
+     * GPUs the sandboxes of the organization may use in total
      */
     totalGpu: number;
     /**
@@ -6821,7 +6786,6 @@ export type QuotaTierClassLimits = {
 };
 
 export type QuotaUsageOverview = {
-    sandboxClass: SandboxClass;
     /**
      * vCPUs the organization may run at once: the larger of its quota tier and its custom limit
      */
@@ -7064,7 +7028,7 @@ export type Sandbox = {
      */
     name: string;
     /**
-     * Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.
+     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
      */
     mode: SandboxMode;
     /**
@@ -7224,10 +7188,6 @@ export type Sandbox = {
      */
     lastActivityAt?: string;
     /**
-     * The class of the sandbox
-     */
-    sandboxClass?: SandboxClass;
-    /**
      * The version of the daemon running in the sandbox
      */
     daemonVersion?: string;
@@ -7258,10 +7218,6 @@ export const SandboxCapability = { DeveloperTools: 'developer_tools', Desktop: '
  * Guest capabilities supplied by the bundle
  */
 export type SandboxCapability = typeof SandboxCapability[keyof typeof SandboxCapability];
-
-export const SandboxClass = { LinuxVm: 'linux_vm' } as const;
-
-export type SandboxClass = typeof SandboxClass[keyof typeof SandboxClass];
 
 /**
  * The desired state of the sandbox
@@ -7302,7 +7258,7 @@ export type SandboxListItem = {
      */
     name: string;
     /**
-     * Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.
+     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
      */
     mode: SandboxMode;
     /**
@@ -7313,10 +7269,6 @@ export type SandboxListItem = {
      * The machine ID of the sandbox
      */
     machineId?: string;
-    /**
-     * The class of the sandbox
-     */
-    sandboxClass?: SandboxClass;
     /**
      * The state of the sandbox
      */
@@ -7429,12 +7381,12 @@ export const SandboxListSortField = {
 export type SandboxListSortField = typeof SandboxListSortField[keyof typeof SandboxListSortField];
 
 /**
- * Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.
+ * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
  */
 export const SandboxMode = { Ephemeral: 'ephemeral', Standard: 'standard' } as const;
 
 /**
- * Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.
+ * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
  */
 export type SandboxMode = typeof SandboxMode[keyof typeof SandboxMode];
 
@@ -7742,7 +7694,6 @@ export type Settings = {
      * Image every installation imports as its default snapshot
      */
     defaultSnapshot: string | null;
-    defaultSandboxClass: SandboxClass;
     /**
      * Limit network egress of new organizations
      */
@@ -8091,10 +8042,6 @@ export type SnapshotDto = {
      * The snapshot reference
      */
     ref?: string;
-    /**
-     * The sandbox class of the snapshot
-     */
-    sandboxClass?: SandboxClass;
 };
 
 export type SnapshotPage = {
@@ -8571,7 +8518,6 @@ export type UpdateOrganizationLimits = {
 };
 
 export type UpdateOrganizationQuota = {
-    sandboxClass?: SandboxClass;
     /**
      * vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit
      */
@@ -8634,7 +8580,6 @@ export type UpdateSettings = {
      * Image imported as the default snapshot
      */
     defaultSnapshot?: string | null;
-    defaultSandboxClass?: SandboxClass;
     /**
      * Limit network egress of new organizations
      */
@@ -10090,6 +10035,24 @@ export type AdminUpdateOrganizationLimitsResponses = {
 
 export type AdminUpdateOrganizationLimitsResponse = AdminUpdateOrganizationLimitsResponses[keyof AdminUpdateOrganizationLimitsResponses];
 
+export type AdminDeleteOrganizationQuotaData = {
+    body?: never;
+    path: {
+        /**
+         * Organization ID
+         */
+        organizationId: string;
+    };
+    query?: never;
+    url: '/admin/organizations/{organizationId}/quota';
+};
+
+export type AdminDeleteOrganizationQuotaResponses = {
+    204: void;
+};
+
+export type AdminDeleteOrganizationQuotaResponse = AdminDeleteOrganizationQuotaResponses[keyof AdminDeleteOrganizationQuotaResponses];
+
 export type AdminListOrganizationQuotasData = {
     body?: never;
     path: {
@@ -10143,25 +10106,6 @@ export type AdminCreateOrganizationQuotaResponses = {
 };
 
 export type AdminCreateOrganizationQuotaResponse = AdminCreateOrganizationQuotaResponses[keyof AdminCreateOrganizationQuotaResponses];
-
-export type AdminDeleteOrganizationQuotaData = {
-    body?: never;
-    path: {
-        /**
-         * Organization ID
-         */
-        organizationId: string;
-        sandboxClass: SandboxClass;
-    };
-    query?: never;
-    url: '/admin/organizations/{organizationId}/quota/{sandboxClass}';
-};
-
-export type AdminDeleteOrganizationQuotaResponses = {
-    204: void;
-};
-
-export type AdminDeleteOrganizationQuotaResponse = AdminDeleteOrganizationQuotaResponses[keyof AdminDeleteOrganizationQuotaResponses];
 
 export type AdminSuspendOrganizationData = {
     body: OrganizationSuspension;
@@ -12651,10 +12595,6 @@ export type ListSandboxesData = {
          * Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to filter by
          */
         locations?: Array<string>;
-        /**
-         * List of sandbox classes to filter by
-         */
-        sandboxClasses?: Array<SandboxClass>;
         /**
          * Minimum CPU
          */

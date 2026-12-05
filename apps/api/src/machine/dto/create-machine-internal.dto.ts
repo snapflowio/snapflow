@@ -7,11 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
-
 export type CreateMachineInternalDto = {
 	organizationId: string;
 	name: string;
 	appVersion?: string;
-	sandboxClass?: SandboxClass;
 };

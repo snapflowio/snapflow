@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	gcr "github.com/google/go-containerregistry/pkg/v1"
@@ -34,7 +33,6 @@ import (
 const (
 	layoutReferenceAnnotation = "org.opencontainers.image.ref.name"
 	ingestDirectory           = "ingest"
-	legacyTemporaryBlobPrefix = "."
 )
 
 type OCILayoutCache struct {
@@ -167,22 +165,15 @@ func (c *OCILayoutCache) removeUnreferencedBlobs(referenced map[gcr.Hash]struct{
 		return fmt.Errorf("list OCI layout blobs: %w", err)
 	}
 	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
+		if !entry.Type().IsRegular() || !digestDirectoryPattern.MatchString(entry.Name()) {
 			continue
 		}
 		blob := gcr.Hash{Algorithm: sha256Algorithm, Hex: entry.Name()}
 		if _, kept := referenced[blob]; kept {
 			continue
 		}
-		switch {
-		case digestDirectoryPattern.MatchString(entry.Name()):
-			if err := c.removeUnlessPending(blob); err != nil {
-				return err
-			}
-		case strings.HasPrefix(entry.Name(), legacyTemporaryBlobPrefix):
-			if err := resourcecleanup.Remove(c.blobPath(blob), "interrupted OCI blob write "+entry.Name()); err != nil {
-				return err
-			}
+		if err := c.removeUnlessPending(blob); err != nil {
+			return err
 		}
 	}
 	return nil

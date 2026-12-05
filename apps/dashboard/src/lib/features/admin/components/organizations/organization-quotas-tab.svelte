@@ -9,10 +9,7 @@
 
 <script lang="ts">
 import { createQuery } from '@tanstack/svelte-query';
-import {
-	adminOrganizationQuotasQueryOptions,
-	QUOTA_SANDBOX_CLASS,
-} from '#lib/api/admin/organizations.ts';
+import { adminOrganizationQuotasQueryOptions } from '#lib/api/admin/organizations.ts';
 import QueryFeedbackState from '#lib/components/query-feedback-state.svelte';
 import ResourceDetailShell from '#lib/components/resource/resource-detail-shell.svelte';
 import { adminLoadErrorMessage } from '#lib/features/admin/lib/admin-load-error.ts';
@@ -29,10 +26,7 @@ let { chrome, organizationId }: OrganizationQuotasTabProps = $props();
 const quotasQuery = createQuery(() =>
 	adminOrganizationQuotasQueryOptions(organizationId)
 );
-const quotas = $derived(quotasQuery.data ?? []);
-const selectedQuota = $derived(
-	quotas.find((quota) => quota.sandboxClass === QUOTA_SANDBOX_CLASS) ?? null
-);
+const selectedQuota = $derived(quotasQuery.data?.at(0) ?? null);
 </script>
 
 {#if quotasQuery.isSuccess}

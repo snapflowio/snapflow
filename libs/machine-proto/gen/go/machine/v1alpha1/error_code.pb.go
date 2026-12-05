@@ -60,6 +60,8 @@ const (
 	MachineErrorCode_MACHINE_ERROR_CODE_DEADLINE_EXCEEDED                 MachineErrorCode = 19
 	MachineErrorCode_MACHINE_ERROR_CODE_UNKNOWN                           MachineErrorCode = 20
 	MachineErrorCode_MACHINE_ERROR_CODE_MACHINE_BUSY                      MachineErrorCode = 21
+	MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE             MachineErrorCode = 22
+	MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED                    MachineErrorCode = 23
 )
 
 // Enum value maps for MachineErrorCode.
@@ -87,6 +89,8 @@ var (
 		19: "MACHINE_ERROR_CODE_DEADLINE_EXCEEDED",
 		20: "MACHINE_ERROR_CODE_UNKNOWN",
 		21: "MACHINE_ERROR_CODE_MACHINE_BUSY",
+		22: "MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE",
+		23: "MACHINE_ERROR_CODE_RESTORE_FAILED",
 	}
 	MachineErrorCode_value = map[string]int32{
 		"MACHINE_ERROR_CODE_UNSPECIFIED":                       0,
@@ -111,6 +115,8 @@ var (
 		"MACHINE_ERROR_CODE_DEADLINE_EXCEEDED":                 19,
 		"MACHINE_ERROR_CODE_UNKNOWN":                           20,
 		"MACHINE_ERROR_CODE_MACHINE_BUSY":                      21,
+		"MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE":             22,
+		"MACHINE_ERROR_CODE_RESTORE_FAILED":                    23,
 	}
 )
 
@@ -145,7 +151,7 @@ var File_machine_v1alpha1_error_code_proto protoreflect.FileDescriptor
 
 const file_machine_v1alpha1_error_code_proto_rawDesc = "" +
 	"\n" +
-	"!machine/v1alpha1/error_code.proto\x12\x10machine.v1alpha1*\xae\a\n" +
+	"!machine/v1alpha1/error_code.proto\x12\x10machine.v1alpha1*\x83\b\n" +
 	"\x10MachineErrorCode\x12\"\n" +
 	"\x1eMACHINE_ERROR_CODE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17MACHINE_ERROR_CODE_NONE\x10\x01\x12&\n" +
@@ -169,7 +175,9 @@ const file_machine_v1alpha1_error_code_proto_rawDesc = "" +
 	"\x1cMACHINE_ERROR_CODE_CANCELLED\x10\x12\x12(\n" +
 	"$MACHINE_ERROR_CODE_DEADLINE_EXCEEDED\x10\x13\x12\x1e\n" +
 	"\x1aMACHINE_ERROR_CODE_UNKNOWN\x10\x14\x12#\n" +
-	"\x1fMACHINE_ERROR_CODE_MACHINE_BUSY\x10\x15B[ZYgithub.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1;machinev1alpha1b\x06proto3"
+	"\x1fMACHINE_ERROR_CODE_MACHINE_BUSY\x10\x15\x12,\n" +
+	"(MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE\x10\x16\x12%\n" +
+	"!MACHINE_ERROR_CODE_RESTORE_FAILED\x10\x17B[ZYgithub.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1;machinev1alpha1b\x06proto3"
 
 var (
 	file_machine_v1alpha1_error_code_proto_rawDescOnce sync.Once

@@ -32,7 +32,6 @@ import type { Continent } from '../../location/enums/continent.enum';
 import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
 import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
 import { Organization } from '../../organization/entities/organization.entity';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { MachineBenchmark } from '../../verification/entities/machine-benchmark.entity';
 import {
 	JOB_MACHINE_API_VERSION,
@@ -234,14 +233,6 @@ export class Machine {
 
 	@Property({ ...MACHINE_COUNTER_COLUMN, fieldName: 'passthroughGpuCount' })
 	passthroughGpuCount = 0;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-		default: SandboxClass.LINUX_VM,
-	})
-	sandboxClass: SandboxClass = SandboxClass.LINUX_VM;
 
 	@Property({
 		...MACHINE_MEASUREMENT_COLUMN,
@@ -675,7 +666,6 @@ export class Machine {
 		cpu?: number;
 		diskGiB?: number;
 		appVersion?: string | null;
-		sandboxClass?: SandboxClass;
 	}) {
 		if (!params) return;
 		this.id = randomUUID();
@@ -683,7 +673,6 @@ export class Machine {
 		this.name = params.name;
 		this.cpu = params.cpu ?? 0;
 		this.diskGiB = params.diskGiB ?? 0;
-		this.sandboxClass = params.sandboxClass ?? SandboxClass.LINUX_VM;
 		this.apiVersion = params.apiVersion;
 		this.appVersion = params.appVersion ?? null;
 	}

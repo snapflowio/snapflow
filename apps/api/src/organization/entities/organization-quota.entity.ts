@@ -8,14 +8,8 @@
  */
 
 import { PrimaryKeyProp } from '@mikro-orm/core';
-import {
-	Entity,
-	ManyToOne,
-	PrimaryKey,
-	Property,
-} from '@mikro-orm/decorators/legacy';
+import { Entity, ManyToOne, Property } from '@mikro-orm/decorators/legacy';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { Organization } from './organization.entity';
 
 const DEFAULT_MAX_CPU_PER_GPU_SANDBOX = 16;
@@ -31,16 +25,10 @@ export class OrganizationQuota {
 		joinColumn: 'organizationId',
 		columnType: 'uuid',
 		deleteRule: 'cascade',
+		updateRule: 'no action',
 		foreignKeyName: 'organization_quota_organizationId_fk',
 	})
 	organizationId: string;
-
-	@PrimaryKey({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-	})
-	sandboxClass: SandboxClass;
 
 	@Property({
 		type: 'integer',
@@ -158,11 +146,10 @@ export class OrganizationQuota {
 	})
 	updatedAt: Date;
 
-	[PrimaryKeyProp]?: ['organizationId', 'sandboxClass'];
+	[PrimaryKeyProp]?: 'organizationId';
 
 	constructor(params?: {
 		organizationId: string;
-		sandboxClass: SandboxClass;
 		totalCpuQuota?: number | null;
 		totalMemoryQuota: number;
 		totalDiskQuota: number;
@@ -179,7 +166,6 @@ export class OrganizationQuota {
 		if (!params) return;
 
 		this.organizationId = params.organizationId;
-		this.sandboxClass = params.sandboxClass;
 		this.totalCpuQuota = params.totalCpuQuota ?? null;
 		this.totalMemoryQuota = params.totalMemoryQuota;
 		this.totalDiskQuota = params.totalDiskQuota;

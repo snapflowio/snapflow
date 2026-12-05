@@ -11,11 +11,8 @@ import {
 	type CreateSnapshot,
 	GpuType,
 	type OrganizationLimits,
-	type OrganizationUsageOverview,
-	SandboxClass,
 } from '@snapflow/api-client';
 import * as z from 'zod';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { toOptionalNumber } from '#lib/utils/format.ts';
 import { containerImageReferenceSchema } from './container-image-reference.ts';
 
@@ -23,16 +20,6 @@ const SNAPSHOT_NAME_PATTERN = /^[a-zA-Z0-9_.\-:/]+$/;
 export const DEFAULT_CPU = 2;
 export const DEFAULT_MEMORY_GIB = 4;
 export const DEFAULT_STORAGE_GIB = 10;
-export const SANDBOX_CLASS_OPTIONS = [
-	{
-		label: sandboxClassLabel(SandboxClass.LinuxVm),
-		value: SandboxClass.LinuxVm,
-	},
-];
-const SELECTABLE_SANDBOX_CLASSES = SANDBOX_CLASS_OPTIONS.map(
-	(option) => option.value
-);
-type SelectableSandboxClass = (typeof SELECTABLE_SANDBOX_CLASSES)[number];
 
 export const CREATE_SNAPSHOT_STEPS = [
 	{ key: 'source', title: 'Source' },
@@ -75,7 +62,6 @@ export const createSnapshotSchema = (
 					(value) => SNAPSHOT_NAME_PATTERN.test(value),
 					'Use letters, digits, dots, colons, slashes, and dashes'
 				),
-			sandboxClass: z.literal(SandboxClass.LinuxVm),
 		})
 		.superRefine((value, context) => {
 			if (value.gpu && !value.gpuType) {
@@ -91,25 +77,6 @@ export type CreateSnapshotValues = z.infer<
 	ReturnType<typeof createSnapshotSchema>
 >;
 
-export function getAvailableSandboxClasses(
-	usage: OrganizationUsageOverview | undefined
-): SelectableSandboxClass[] {
-	const configured = usage?.quotaUsage
-		.map((quotaUsage) => quotaUsage.sandboxClass)
-		.filter(isSelectableSandboxClass);
-	return configured?.length
-		? [...new Set(configured)]
-		: [...SELECTABLE_SANDBOX_CLASSES];
-}
-
-function isSelectableSandboxClass(
-	sandboxClass: SandboxClass
-): sandboxClass is SelectableSandboxClass {
-	return SELECTABLE_SANDBOX_CLASSES.some(
-		(selectableClass) => selectableClass === sandboxClass
-	);
-}
-
 export function createDefaultValues(): CreateSnapshotValues {
 	return {
 		cpu: '',
@@ -120,7 +87,6 @@ export function createDefaultValues(): CreateSnapshotValues {
 		imageName: '',
 		memory: '',
 		name: '',
-		sandboxClass: SandboxClass.LinuxVm,
 	};
 }
 
@@ -135,6 +101,5 @@ export function toCreateSnapshot(value: CreateSnapshotValues): CreateSnapshot {
 		disk: toOptionalNumber(value.disk),
 		gpu: value.gpu ? 1 : undefined,
 		gpuType: value.gpu && value.gpuType ? [value.gpuType] : undefined,
-		sandboxClass: value.sandboxClass,
 	};
 }

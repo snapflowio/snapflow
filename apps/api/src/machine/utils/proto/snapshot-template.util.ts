@@ -12,7 +12,6 @@ import {
 	type TemplatePreparation,
 	TemplatePreparationSchema,
 } from '@snapflow/machine-proto';
-import type { Sandbox } from '../../../sandbox/entities/sandbox.entity';
 import type { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 
 export type SnapshotTemplatePreparation = Pick<
@@ -28,17 +27,6 @@ export function snapshotTemplatePreparation(
 		memoryQuota: snapshot.mem,
 		storageQuota: snapshot.disk,
 		capabilities: [],
-	};
-}
-
-export function sandboxTemplatePreparation(
-	sandbox: Pick<Sandbox, 'cpu' | 'mem' | 'disk' | 'capabilities'>
-): SnapshotTemplatePreparation {
-	return {
-		cpuQuota: sandbox.cpu,
-		memoryQuota: sandbox.mem,
-		storageQuota: sandbox.disk,
-		capabilities: [...sandbox.capabilities],
 	};
 }
 

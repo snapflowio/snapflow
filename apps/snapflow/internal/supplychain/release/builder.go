@@ -28,7 +28,6 @@ const (
 func releasePaths() map[FileRole]string {
 	return map[FileRole]string{
 		RoleSnapflow:        CommandPath,
-		RoleFirecracker:     "bin/firecracker",
 		RoleCloudHypervisor: "bin/cloud-hypervisor",
 		RoleKernel:          "boot/kernel",
 		RoleInitrd:          "boot/initrd",
@@ -38,7 +37,6 @@ func releasePaths() map[FileRole]string {
 
 type BundleInputs struct {
 	Snapflow        string
-	Firecracker     string
 	CloudHypervisor string
 	Kernel          string
 	Initrd          string
@@ -76,7 +74,6 @@ type buildInput struct {
 func (inputs BundleInputs) buildInputs(releaseVersion string) []buildInput {
 	pinned := []buildInput{
 		{role: RoleSnapflow, source: inputs.Snapflow, version: releaseVersion},
-		{role: RoleFirecracker, source: inputs.Firecracker, version: FirecrackerVersion},
 		{role: RoleCloudHypervisor, source: inputs.CloudHypervisor, version: CloudHypervisorVersion},
 		{role: RoleKernel, source: inputs.Kernel, version: KernelVersion},
 		{role: RoleInitrd, source: inputs.Initrd, version: strconv.Itoa(guest.ControlProtocolVersion)},

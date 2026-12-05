@@ -37,10 +37,14 @@ import (
 )
 
 type Manager struct {
-	config   Config
-	transit  netip.Prefix
-	slots    *slotRegistry
-	firewall firewallIntegration
+	config     Config
+	namespaces string
+	transit    netip.Prefix
+	slots      *slotRegistry
+	firewall   firewallIntegration
+	refill     chan struct{}
+	teardowns  sync.WaitGroup
+	teardownMu sync.Mutex
 
 	applyMu    sync.Mutex
 	resolverMu sync.Mutex
@@ -62,15 +66,27 @@ type Manager struct {
 	blockedHostAddresses   map[string][]netip.Addr
 	inspectors             map[string]*stratumInspector
 	firewallReady          bool
+	appliedHost            netrules.Host
+	hostApplied            bool
+	appliedTraffic         TrafficPolicy
+	trafficApplied         bool
+	failedTeardowns        map[int]Allocation
 }
 
 func NewManager(config Config) *Manager {
+	return newManager(config, namespacePrefix)
+}
+
+func newManager(config Config, namespaces string) *Manager {
 	transit := netip.MustParsePrefix(defaultTransit).Masked()
 	return &Manager{
 		config:               config,
+		namespaces:           namespaces,
 		transit:              transit,
 		slots:                newSlotRegistry(slotCapacity(transit)),
 		firewall:             firewallIntegration{vethPrefix: VethPrefix, transit: transit.String()},
+		refill:               make(chan struct{}, 1),
+		failedTeardowns:      make(map[int]Allocation),
 		bindings:             make(map[string]PolicyBinding),
 		unenforced:           make(map[string]struct{}),
 		transits:             make(map[netip.Addr]string),
@@ -82,34 +98,54 @@ func NewManager(config Config) *Manager {
 }
 
 func (m *Manager) Capacity() int64 {
-	return int64(slotCapacity(m.transit))
+	return int64(max(slotCapacity(m.transit)-m.config.PoolSize, 0))
+}
+
+func (m *Manager) allocation(slot int) (Allocation, error) {
+	return allocationFor(m.namespaces, slot, m.transit, defaultResolver)
 }
 
 func (m *Manager) Allocate(ctx context.Context, id string) (*Allocation, error) {
-	slot, err := m.slots.reserve(id)
-	if err != nil {
-		return nil, err
-	}
-	allocation, err := allocationFor(id, slot, m.transit, defaultResolver)
-	if err != nil {
-		m.slots.release(id)
-		return nil, err
-	}
 	if err := m.ensureHostReady(ctx); err != nil {
-		m.slots.release(id)
 		return nil, err
 	}
-	if err := m.buildNamespace(ctx, id, allocation, noNamespaceOwner); err != nil {
-		return nil, errors.Join(err, m.Release(ctx, &allocation))
+	if slot, claimed := m.slots.claimPooled(id); claimed {
+		return m.claimPooledSlot(ctx, id, slot)
+	}
+	for {
+		slot, freed, err := m.slots.reserve(id)
+		if err == nil {
+			return m.buildReservedSlot(ctx, id, slot)
+		}
+		if freed == nil {
+			return nil, err
+		}
+		select {
+		case <-freed:
+		case <-ctx.Done():
+			return nil, fmt.Errorf("wait for a sandbox network slot to drain: %w", ctx.Err())
+		}
+	}
+}
+
+func (m *Manager) buildReservedSlot(ctx context.Context, id string, slot int) (*Allocation, error) {
+	allocation, err := m.allocation(slot)
+	if err != nil {
+		m.slots.drain(slot, id)
+		m.slots.free(slot)
+		return nil, err
+	}
+	tap, err := m.tapOwner(id)
+	if err != nil {
+		return nil, errors.Join(err, m.Release(ctx, id, &allocation))
+	}
+	if err := m.buildNamespace(ctx, id, allocation, noNamespaceOwner, tap); err != nil {
+		return nil, errors.Join(err, m.Release(ctx, id, &allocation))
 	}
 	return &allocation, nil
 }
 
-func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allocation, owner int) error {
-	tap, err := m.tapOwner(id)
-	if err != nil {
-		return err
-	}
+func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allocation, owner int, tap tapOwner) error {
 	ns, err := openNamespace(allocation.Namespace, owner)
 	if err != nil {
 		return err
@@ -118,8 +154,11 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 	if err := wireNamespace(ns, tap, allocation); err != nil {
 		return err
 	}
-	if err := m.ensureInspector(ctx, id, allocation.Namespace); err != nil {
-		slog.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "instance_id", id, "error", err)
+	if err := m.capVethUpload(allocation.HostVeth); err != nil {
+		return err
+	}
+	if err := m.ensureInspector(ctx, allocation.Namespace); err != nil {
+		slog.WarnContext(ctx, "could not start stratum inspection; sandbox traffic is not inspected", "namespace", allocation.Namespace, "error", err)
 	}
 	m.applyMu.Lock()
 	defer m.applyMu.Unlock()
@@ -134,13 +173,10 @@ func (m *Manager) buildNamespace(ctx context.Context, id string, allocation Allo
 	return m.applySandboxRules(ns, binding, bound)
 }
 
-func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
+func (m *Manager) Release(ctx context.Context, id string, allocation *Allocation) error {
 	if allocation == nil || allocation.Namespace == "" {
 		return nil
 	}
-	id := strings.TrimPrefix(allocation.Namespace, namespacePrefix)
-	err := errors.Join(m.stopInspector(id), deleteNamespace(allocation.Namespace), deleteLink(allocation.HostVeth))
-	m.slots.release(id)
 	m.mu.Lock()
 	m.unbindLocked(id)
 	delete(m.resolved, id)
@@ -149,15 +185,35 @@ func (m *Manager) Release(ctx context.Context, allocation *Allocation) error {
 	if resolver != nil {
 		resolver.forget(id)
 	}
-	slog.DebugContext(ctx, "released instance network", "namespace", allocation.Namespace)
-	return errors.Join(err, m.applyHost())
+	if m.slots.drain(allocation.Slot, id) {
+		m.teardown(*allocation)
+	}
+	slog.DebugContext(ctx, "released instance network", "instance_id", id, "namespace", allocation.Namespace)
+	return m.applyHost(false)
+}
+
+func (m *Manager) Reassign(ctx context.Context, allocation Allocation, instanceID string) (Allocation, error) {
+	from, err := m.slots.reassign(allocation.Slot, instanceID)
+	if err != nil {
+		return Allocation{}, err
+	}
+	m.mu.Lock()
+	m.unbindLocked(from)
+	delete(m.resolved, from)
+	resolver := m.resolver
+	m.mu.Unlock()
+	if resolver != nil {
+		resolver.forget(from)
+	}
+	slog.DebugContext(ctx, "reassigned instance network", "from", from, "to", instanceID, "namespace", allocation.Namespace)
+	return allocation, nil
 }
 
 func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocation, owners map[string]int) error {
 	if err := m.slots.replace(allocations); err != nil {
 		return err
 	}
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHost(ctx, true); err != nil {
 		return err
 	}
 	failures := []error{m.ensureFirewall(ctx)}
@@ -169,15 +225,23 @@ func (m *Manager) Reconcile(ctx context.Context, allocations map[string]Allocati
 		}
 		expectedNamespaces[allocation.Namespace] = struct{}{}
 		expectedVeths[allocation.HostVeth] = struct{}{}
-		if err := m.buildNamespace(ctx, id, allocation, owners[id]); err != nil {
+		if err := m.restoreNamespace(ctx, id, allocation, owners[id]); err != nil {
 			failures = append(failures, fmt.Errorf("restore network of instance %s: %w", id, err))
 		}
 	}
-	failures = append(failures, removeOrphans(expectedNamespaces, expectedVeths)...)
+	failures = append(failures, removeOrphans(m.namespaces, expectedNamespaces, expectedVeths)...)
 	return errors.Join(failures...)
 }
 
-func removeOrphans(namespaces, veths map[string]struct{}) []error {
+func (m *Manager) restoreNamespace(ctx context.Context, id string, allocation Allocation, owner int) error {
+	tap, err := m.tapOwner(id)
+	if err != nil {
+		return err
+	}
+	return m.buildNamespace(ctx, id, allocation, owner, tap)
+}
+
+func removeOrphans(namespacePrefix string, namespaces, veths map[string]struct{}) []error {
 	var failures []error
 	entries, err := os.ReadDir(namespaceDirectory)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -227,10 +291,12 @@ func (m *Manager) Maintain(ctx context.Context) error {
 	deniedChanged := !slices.Equal(denied, m.denied)
 	m.denied = denied
 	m.mu.Unlock()
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHost(ctx, true); err != nil {
 		return err
 	}
 	firewallErr := m.ensureFirewall(ctx)
+	m.retryTeardowns()
+	m.signalRefill()
 	poolChanged := m.refreshPool(ctx)
 	reapplyAll := deniedChanged || poolChanged
 	m.mu.Lock()
@@ -251,7 +317,7 @@ func (m *Manager) Maintain(ctx context.Context) error {
 }
 
 func (m *Manager) ensureHostReady(ctx context.Context) error {
-	if err := m.ensureHost(ctx); err != nil {
+	if err := m.ensureHost(ctx, false); err != nil {
 		return err
 	}
 	m.mu.Lock()
@@ -276,8 +342,8 @@ func (m *Manager) ensureFirewall(ctx context.Context) error {
 	return nil
 }
 
-func (m *Manager) ensureHost(ctx context.Context) error {
-	if err := m.applyHost(); err != nil {
+func (m *Manager) ensureHost(ctx context.Context, force bool) error {
+	if err := m.applyHost(force); err != nil {
 		return err
 	}
 	if err := m.ensureResolver(ctx); err != nil {
@@ -286,7 +352,7 @@ func (m *Manager) ensureHost(ctx context.Context) error {
 	return nil
 }
 
-func (m *Manager) applyHost() error {
+func (m *Manager) applyHost(force bool) error {
 	m.applyMu.Lock()
 	defer m.applyMu.Unlock()
 	m.mu.Lock()
@@ -303,6 +369,7 @@ func (m *Manager) applyHost() error {
 	traffic := m.traffic
 	resolverPort := m.resolverPort()
 	m.mu.Unlock()
+	slices.SortFunc(peers, comparePeerLinks)
 	uplinks, err := defaultRouteInterfaces()
 	if err != nil {
 		return err
@@ -311,14 +378,53 @@ func (m *Manager) applyHost() error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(
-		netrules.ApplyHost(netrules.Host{
-			VethPrefix: VethPrefix, Transit: m.transit, Peers: peers,
-			HostServices: m.config.HostServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
-			Denied: denied,
-		}),
-		applyHouseholdCap(traffic),
-	)
+	host := netrules.Host{
+		VethPrefix: VethPrefix, Transit: m.transit, Peers: peers,
+		HostServices: m.config.HostServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
+		Denied: denied,
+	}
+	return errors.Join(m.applyHostRulesLocked(host, force), m.applyHouseholdCapLocked(traffic, force))
+}
+
+func (m *Manager) applyHostRulesLocked(host netrules.Host, force bool) error {
+	if !force && m.hostApplied && sameHostRules(m.appliedHost, host) {
+		return nil
+	}
+	m.hostApplied = false
+	if err := netrules.ApplyHost(host); err != nil {
+		return err
+	}
+	m.appliedHost, m.hostApplied = host, true
+	return nil
+}
+
+func (m *Manager) applyHouseholdCapLocked(traffic TrafficPolicy, force bool) error {
+	if !force && m.trafficApplied && m.appliedTraffic == traffic {
+		return nil
+	}
+	m.trafficApplied = false
+	if err := applyHouseholdCap(traffic); err != nil {
+		return err
+	}
+	m.appliedTraffic, m.trafficApplied = traffic, true
+	return nil
+}
+
+func sameHostRules(left, right netrules.Host) bool {
+	return left.VethPrefix == right.VethPrefix &&
+		left.Transit == right.Transit &&
+		left.ResolverPort == right.ResolverPort &&
+		slices.Equal(left.Peers, right.Peers) &&
+		slices.Equal(left.HostServices, right.HostServices) &&
+		slices.Equal(left.Uplinks, right.Uplinks) &&
+		slices.Equal(left.Denied, right.Denied)
+}
+
+func comparePeerLinks(left, right netrules.PeerLink) int {
+	if order := left.Left.Compare(right.Left); order != 0 {
+		return order
+	}
+	return left.Right.Compare(right.Right)
 }
 
 func defaultRouteInterfaces() ([]string, error) {

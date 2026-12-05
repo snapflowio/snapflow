@@ -127,6 +127,10 @@ func (b *Backend) ReserveBuildDisk(ctx context.Context, id string) error {
 	return nil
 }
 
+func (b *Backend) CapacityReleased() <-chan struct{} {
+	return b.admission.Released()
+}
+
 func (b *Backend) ReleaseBuildDisk(id string) {
 	b.buildDiskMu.Lock()
 	defer b.buildDiskMu.Unlock()
@@ -157,10 +161,17 @@ func (b *Backend) reserveBuilderResources(ctx context.Context, spec builds.Build
 	if b.networks.Capacity() > 0 {
 		resources.NetworkSlots = 1
 	}
-	if err := b.validateResourceShape(resources); err != nil {
+	shape := resources
+	overlayGiB, stateGiB := builderDiskQuotas(spec)
+	shape.DiskGiB = overlayGiB + stateGiB
+	if err := b.validateResourceShape(shape); err != nil {
 		return nil, err
 	}
 	return b.reserveResources(ctx, spec.ID, resources)
+}
+
+func builderDiskQuotas(spec builds.BuilderSpec) (overlayGiB, stateGiB int64) {
+	return spec.WorkspaceGiB, spec.WorkspaceGiB
 }
 
 func (b *Backend) prepareBuilder(
@@ -169,7 +180,6 @@ func (b *Backend) prepareBuilder(
 	record imagecache.ImageRecord,
 	transaction *lifecycle.Transaction,
 ) (state.InstanceMetadata, error) {
-	hv := hypervisor.HypervisorCloudHypervisor
 	platform, err := imagecache.ParsePlatform(record.Platform)
 	if err != nil {
 		return state.InstanceMetadata{}, err
@@ -177,15 +187,16 @@ func (b *Backend) prepareBuilder(
 	if err := requireNativePlatform(platform); err != nil {
 		return state.InstanceMetadata{}, err
 	}
+	overlayGiB, stateGiB := builderDiskQuotas(spec)
 	createRequest := types.CreateRequest{
 		ID:           spec.ID,
 		Image:        spec.BuilderImage,
 		Platform:     spec.Platform,
 		CPUQuota:     spec.CPUVCPUs,
 		MemoryQuota:  spec.MemoryGiB,
-		StorageQuota: spec.WorkspaceGiB,
+		StorageQuota: overlayGiB,
 	}
-	metadata, err := b.prepareBuilderInstance(ctx, createRequest, record, platform, hv)
+	metadata, err := b.prepareBuilderInstance(ctx, createRequest, record, platform)
 	if err != nil {
 		if instanceHasNetwork(metadata) {
 			err = errors.Join(err, resourcecleanup.Wrap("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
@@ -201,7 +212,7 @@ func (b *Backend) prepareBuilder(
 	}
 	metadata.BuildTenant = spec.Tenant
 	metadata.AdditionalDisks = []hypervisor.Disk{{Path: spec.StateDisk, Readonly: false}}
-	metadata.AdditionalDiskQuota = spec.WorkspaceGiB
+	metadata.AdditionalDiskQuota = stateGiB
 	if err := b.writeBuilderConfigDrive(metadata, record.Env, spec); err != nil {
 		return state.InstanceMetadata{}, err
 	}
@@ -217,7 +228,7 @@ func (b *Backend) launchBuilder(ctx context.Context, metadata state.InstanceMeta
 		return err
 	}
 	if err := transaction.Defer("builder VMM process", func(context.Context) error {
-		return b.terminateVMM(metadata, process)
+		return terminateVMM(process)
 	}); err != nil {
 		return err
 	}
@@ -334,9 +345,8 @@ func (b *Backend) prepareBuilderInstance(
 	request types.CreateRequest,
 	record imagecache.ImageRecord,
 	platform imagecache.Platform,
-	hv hypervisor.Hypervisor,
 ) (state.InstanceMetadata, error) {
-	metadata := state.NewInstanceMetadata(request, hv, platform)
+	metadata := state.NewInstanceMetadata(request, platform)
 	if err := initializeInstanceIdentity(&metadata); err != nil {
 		return metadata, err
 	}
@@ -344,11 +354,11 @@ func (b *Backend) prepareBuilderInstance(
 	metadata.RootfsDisk = b.paths.ImageDisk(record.Repository, record.DigestHex())
 	metadata.OverlayDisk = b.paths.InstanceOverlay(request.ID)
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
-	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID, hv)
+	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
 	metadata.VsockCID = vsock.GuestCID
 	metadata.State = types.RuntimeStateCreating
 
-	hypervisorBinary, err := b.hypervisorBinary(ctx, hv)
+	hypervisorBinary, err := b.hypervisorBinary(ctx)
 	if err != nil {
 		return metadata, err
 	}

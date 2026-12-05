@@ -9,16 +9,12 @@
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { OrganizationQuota } from '../entities/organization-quota.entity';
 
 @ApiSchema({ name: 'OrganizationQuota' })
 export class OrganizationQuotaDto {
 	@ApiProperty()
 	organizationId: string;
-
-	@ApiProperty({ enum: SandboxClass, enumName: 'SandboxClass' })
-	sandboxClass: SandboxClass;
 
 	@ApiProperty({
 		type: Number,
@@ -63,7 +59,6 @@ export class OrganizationQuotaDto {
 
 	constructor(quota: OrganizationQuota) {
 		this.organizationId = quota.organizationId;
-		this.sandboxClass = quota.sandboxClass;
 		this.totalCpuQuota = quota.totalCpuQuota;
 		this.totalMemoryQuota = quota.totalMemoryQuota;
 		this.totalDiskQuota = quota.totalDiskQuota;

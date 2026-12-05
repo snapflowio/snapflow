@@ -25,10 +25,7 @@ import { SnapshotErrorCode } from '../../../snapshot/enums/snapshot-error-code.e
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
 import { SandboxSnapshotLookupService } from '../../../snapshot/services/sandbox-snapshot-lookup.service';
 import { snapshotSandboxShape } from '../../../snapshot/utils/snapshot-shape.util';
-import {
-	BUILD_SANDBOX_CLASS,
-	BUILD_SANDBOX_DEFAULT_RESOURCES,
-} from '../../constants/sandbox-build.constants';
+import { BUILD_SANDBOX_DEFAULT_RESOURCES } from '../../constants/sandbox-build.constants';
 import type {
 	SandboxQuoteDto,
 	SandboxQuoteRequestDto,
@@ -130,7 +127,6 @@ export class SandboxQuoteService {
 		if (explicit && request.snapshot === undefined) {
 			return {
 				...base,
-				sandboxClass: BUILD_SANDBOX_CLASS,
 				cpu: request.cpu ?? BUILD_SANDBOX_DEFAULT_RESOURCES.cpu,
 				memoryGiB: request.memory ?? BUILD_SANDBOX_DEFAULT_RESOURCES.memoryGiB,
 				diskGiB: request.disk ?? BUILD_SANDBOX_DEFAULT_RESOURCES.diskGiB,
@@ -166,7 +162,6 @@ export class SandboxQuoteService {
 		const shape = snapshotSandboxShape(request, snapshot);
 		return {
 			...base,
-			sandboxClass: shape.sandboxClass,
 			snapshotRef: snapshot.ref,
 			cpu: shape.cpu,
 			memoryGiB: shape.mem,

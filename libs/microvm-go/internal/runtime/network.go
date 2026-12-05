@@ -166,9 +166,14 @@ func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.Ins
 	}
 	applyNetworkAllocation(metadata, allocation)
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(*metadata, policy)); err != nil {
-		releaseErr := b.networks.Release(context.WithoutCancel(ctx), allocation)
+		releaseErr := b.networks.Release(context.WithoutCancel(ctx), metadata.ID, allocation)
 		clearNetworkIdentity(metadata)
 		return false, errors.Join(fmt.Errorf("apply instance egress policy: %w", err), resourcecleanup.Wrap("release instance network", releaseErr))
+	}
+	if err := b.refreshLinkedPeerTransit(ctx, *metadata); err != nil {
+		releaseErr := b.networks.Release(context.WithoutCancel(ctx), metadata.ID, allocation)
+		clearNetworkIdentity(metadata)
+		return false, errors.Join(fmt.Errorf("re-address the linked peer: %w", err), resourcecleanup.Wrap("release instance network", releaseErr))
 	}
 	return true, nil
 }

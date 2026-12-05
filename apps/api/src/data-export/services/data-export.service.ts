@@ -196,7 +196,7 @@ export class DataExportService {
 				manager,
 				Sandbox,
 				where,
-				['id', 'name', 'state', 'snapshot', 'sandboxClass', 'createdAt'],
+				['id', 'name', 'state', 'snapshot', 'createdAt'],
 				CREATED_ORDER
 			),
 			snapshots: exportRowsInPages(

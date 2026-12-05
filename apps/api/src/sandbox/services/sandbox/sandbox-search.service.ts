@@ -83,15 +83,6 @@ const SANDBOX_CURSOR_SCHEMA = z.object({
 	id: z.string(),
 });
 
-const LEGACY_SANDBOX_CURSOR_SCHEMA = z.strictObject(
-	SANDBOX_CURSOR_SCHEMA.pick({ sortValue: true, id: true }).shape
-);
-
-const CURSOR_PAYLOAD_SCHEMA = z.union([
-	SANDBOX_CURSOR_SCHEMA,
-	LEGACY_SANDBOX_CURSOR_SCHEMA,
-]);
-
 type SandboxCursor = z.infer<typeof SANDBOX_CURSOR_SCHEMA>;
 type CursorSortValue = SandboxCursor['sortValue'];
 
@@ -156,9 +147,6 @@ function applyIdentityFilters(
 				{ continent: { $in: constrainedContinents(constraints) } },
 			],
 		});
-	}
-	if (query.sandboxClasses?.length) {
-		qb.andWhere({ sandboxClass: { $in: query.sandboxClasses } });
 	}
 	if (query.isRecoverable !== undefined) {
 		qb.andWhere({ recoverable: query.isRecoverable });
@@ -289,13 +277,9 @@ function decodeCursor(
 ): SandboxCursor {
 	let decoded: SandboxCursor;
 	try {
-		decoded = {
-			sort,
-			order,
-			...CURSOR_PAYLOAD_SCHEMA.parse(
-				JSON.parse(Buffer.from(cursor, CURSOR_ENCODING).toString())
-			),
-		};
+		decoded = SANDBOX_CURSOR_SCHEMA.parse(
+			JSON.parse(Buffer.from(cursor, CURSOR_ENCODING).toString())
+		);
 	} catch {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)

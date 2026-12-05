@@ -54,7 +54,6 @@ import {
 	AdminOrganizationListQueryDto,
 	AdminOrganizationPageDto,
 } from '../dto/admin-organization.dto';
-import { OrganizationQuotaParamsDto } from '../dto/organization-quota-params.dto';
 import { AdminOrganizationService } from '../services/admin-organization.service';
 
 const ORGANIZATION_ID_PARAM = {
@@ -68,7 +67,6 @@ const ORGANIZATION_TARGET = {
 } as const;
 
 const quotaAuditBody = (request: TypedRequest<UpdateOrganizationQuotaDto>) => ({
-	sandboxClass: request.body?.sandboxClass,
 	totalCpuQuota: request.body?.totalCpuQuota,
 	totalMemoryQuota: request.body?.totalMemoryQuota,
 	totalDiskQuota: request.body?.totalDiskQuota,
@@ -215,24 +213,22 @@ export class AdminOrganizationController {
 		await this.quotas.update(organizationId, updateDto);
 	}
 
-	@Delete(':organizationId/quota/:sandboxClass')
+	@Delete(':organizationId/quota')
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@ApiOperation({
-		summary: 'Delete a quota of an organization',
+		summary: 'Delete the quota of an organization',
 		operationId: 'adminDeleteOrganizationQuota',
 	})
+	@ApiParam(ORGANIZATION_ID_PARAM)
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	@Audit({
 		action: AuditAction.DELETE_ORGANIZATION_QUOTA,
 		...ORGANIZATION_TARGET,
-		requestMetadata: {
-			params: (request) => ({ sandboxClass: request.params.sandboxClass }),
-		},
 	})
 	async deleteQuota(
-		@Param() params: OrganizationQuotaParamsDto
+		@Param('organizationId') organizationId: string
 	): Promise<void> {
-		await this.quotas.delete(params.organizationId, params.sandboxClass);
+		await this.quotas.delete(organizationId);
 	}
 
 	@Post(':organizationId/suspend')

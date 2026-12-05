@@ -83,6 +83,10 @@ func Commit(paths ...string) error {
 	return errors.Join(syncErrors...)
 }
 
+func CommitReplaced(path string) error {
+	return syncPath(filepath.Dir(path))
+}
+
 func SyncTree(root string) error {
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {

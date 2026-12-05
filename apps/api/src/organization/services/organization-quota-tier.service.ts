@@ -32,7 +32,6 @@ import {
 	enqueueLimitsNotice,
 	noticeKey,
 } from '../../notification/utils/notice-outbox.util';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { SettingsService } from '../../settings/services/settings.service';
 import { configuredEscrow } from '../../settlement/utils/escrow/escrow-identity.util';
 import {
@@ -58,7 +57,7 @@ import {
 	earnedTier,
 	nextTier,
 	sortedTiers,
-	tierClassLimits,
+	tierLimits,
 	tierUnlockRequirement,
 	trailingWindowStart,
 } from '../utils/quota-tier.util';
@@ -198,7 +197,6 @@ export class OrganizationQuotaTierService {
 
 	async limitHint(
 		organizationId: string,
-		sandboxClass: SandboxClass,
 		limit: QuotaTierLimitKey
 	): Promise<string> {
 		const tiers = await this.tiers();
@@ -216,7 +214,7 @@ export class OrganizationQuotaTierService {
 			next,
 			await this.standing(organizationId)
 		);
-		const amount = tierClassLimits(tiers, next.tier, sandboxClass)?.[limit];
+		const amount = tierLimits(tiers, next.tier)?.[limit];
 		const reach =
 			amount === undefined
 				? `to reach Tier ${next.tier}`

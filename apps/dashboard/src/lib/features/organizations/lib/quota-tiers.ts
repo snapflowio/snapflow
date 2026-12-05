@@ -10,14 +10,14 @@
 import type {
 	OrganizationQuotaTier,
 	QuotaTier,
-	QuotaTierClassLimits,
+	QuotaTierLimits,
 } from '@snapflow/api-client';
 import type { KeysOfType } from '#lib/utils/type-utils.ts';
 import { centsToMicroUsd, formatUsd } from '#lib/utils/usd.ts';
 
 export const NO_QUOTA_TIER = 0;
 
-type TierLimitKey = KeysOfType<QuotaTierClassLimits, number>;
+type TierLimitKey = KeysOfType<QuotaTierLimits, number>;
 
 interface TierLimitColumn {
 	label: string;
@@ -54,7 +54,7 @@ const TIER_LIMIT_COLUMNS: readonly TierLimitColumn[] = [
 	{ label: 'GPUs', unit: '', total: 'totalGpu' },
 ];
 
-export function tierLimitCells(limits: QuotaTierClassLimits): TierLimitCell[] {
+export function tierLimitCells(limits: QuotaTierLimits): TierLimitCell[] {
 	return TIER_LIMIT_COLUMNS.map((column) => ({
 		label: column.label,
 		total: `${limits[column.total]}${column.unit}`,

@@ -11,7 +11,6 @@ import { Injectable } from '@nestjs/common';
 import type { Registry } from '@snapflow/machine-proto';
 import { RegistrySubjectKind } from '../../constants/registry-token.constants';
 import type { DockerRegistry } from '../../entities/docker-registry.entity';
-import { registryEndpoint } from '../../utils/docker-registry-url.util';
 import {
 	type RegistryCredentials,
 	registryMessage,
@@ -54,13 +53,16 @@ export class MachineRegistryCredentialService {
 		access: readonly RegistryAccess[],
 		ttlSeconds: number
 	): Promise<Registry> {
-		const sourceId =
-			registryId === undefined ? this.legacySourceId(registry) : registryId;
-		if (!sourceId) return registry;
-		const stored = await this.registries.findOne(sourceId);
+		if (registryId === undefined) {
+			throw new Error(
+				`The job has no registry source for ${registry.url}, so its credentials cannot be issued`
+			);
+		}
+		if (registryId === null) return registry;
+		const stored = await this.registries.findOne(registryId);
 		if (!stored) {
 			throw new Error(
-				`Registry ${sourceId} no longer exists, so its job credentials cannot be issued`
+				`Registry ${registryId} no longer exists, so its job credentials cannot be issued`
 			);
 		}
 		const credentials = await this.tokens.authorize(
@@ -77,11 +79,5 @@ export class MachineRegistryCredentialService {
 			username: credentials.username,
 			password: credentials.password,
 		});
-	}
-
-	private legacySourceId(registry: Registry): string | null {
-		return registryEndpoint(registry.url) === this.snapshotManager.registryUrl
-			? this.snapshotManager.internal().id
-			: null;
 	}
 }

@@ -76,7 +76,7 @@ func (recovered *reconciledInstances) retain(metadata state.InstanceMetadata) er
 	if metadata.PID <= 0 {
 		return nil
 	}
-	running, err := jail.ProcessInScope(metadata.PID, metadata.ID)
+	running, err := jail.ProcessInScope(metadata.PID, vmmSlot(metadata))
 	if err != nil {
 		return fmt.Errorf("check whether the microVM of instance %s still runs: %w", metadata.ID, err)
 	}
@@ -154,6 +154,16 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		recovered.quarantine(instanceID)
 		return fmt.Errorf("read instance metadata: %w", err)
 	}
+	if err := b.completeInterruptedPoolClaim(instanceID, metadata); err != nil {
+		recovered.quarantine(instanceID)
+		return err
+	}
+	if isPoolMember(metadata) {
+		if err := b.discardInterruptedPoolMember(ctx, metadata); err != nil {
+			return fmt.Errorf("reconcile interrupted template pool member: %w", err)
+		}
+		return nil
+	}
 	if isInternalBuilder(metadata) {
 		if err := b.reconcileInternalBuilder(ctx, metadata); err != nil {
 			return fmt.Errorf("reconcile internal builder: %w", err)
@@ -166,17 +176,14 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		}
 		return nil
 	}
-	if err := b.removeDiscardedSnapshots(instanceID); err != nil {
+	if err := b.removeDiscardedSnapshots(metadata.ID); err != nil {
 		return errors.Join(err, recovered.retain(metadata))
 	}
 	reconciled, err := b.reconcileInstanceMetadata(ctx, metadata)
 	if err != nil {
 		return errors.Join(err, recovered.retain(metadata))
 	}
-	return errors.Join(
-		resourcecleanup.Wrap("remove the interrupted diff base", b.discardRetainedMemoryBase(instanceID)),
-		recovered.retain(reconciled),
-	)
+	return recovered.retain(reconciled)
 }
 
 func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.InstanceMetadata) error {
@@ -192,7 +199,6 @@ func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.I
 }
 
 func (b *Backend) reconcileInstanceMetadata(ctx context.Context, metadata state.InstanceMetadata) (state.InstanceMetadata, error) {
-	metadata.MemoryDiffBase = metadata.MemoryDiffBase.Invalidated()
 	nextState := metadata.State
 	process := b.runningProcess(ctx, metadata)
 	if process.Running() {

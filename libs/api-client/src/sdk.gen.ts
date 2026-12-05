@@ -391,6 +391,15 @@ export const adminUpdateOrganizationLimits = <ThrowOnError extends boolean = tru
 });
 
 /**
+ * Delete the quota of an organization
+ */
+export const adminDeleteOrganizationQuota = <ThrowOnError extends boolean = true>(options: Options<AdminDeleteOrganizationQuotaData, ThrowOnError>): RequestResult<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/organizations/{organizationId}/quota',
+    ...options
+});
+
+/**
  * List the quotas of an organization
  */
 export const adminListOrganizationQuotas = <ThrowOnError extends boolean = true>(options: Options<AdminListOrganizationQuotasData, ThrowOnError>): RequestResult<AdminListOrganizationQuotasResponses, unknown, ThrowOnError> => (options.client ?? client).get<AdminListOrganizationQuotasResponses, unknown, ThrowOnError>({
@@ -423,15 +432,6 @@ export const adminCreateOrganizationQuota = <ThrowOnError extends boolean = true
         'Content-Type': 'application/json',
         ...options.headers
     }
-});
-
-/**
- * Delete a quota of an organization
- */
-export const adminDeleteOrganizationQuota = <ThrowOnError extends boolean = true>(options: Options<AdminDeleteOrganizationQuotaData, ThrowOnError>): RequestResult<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError> => (options.client ?? client).delete<AdminDeleteOrganizationQuotaResponses, unknown, ThrowOnError>({
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/admin/organizations/{organizationId}/quota/{sandboxClass}',
-    ...options
 });
 
 /**

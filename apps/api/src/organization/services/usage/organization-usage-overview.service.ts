@@ -10,7 +10,6 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { storedBytes } from '../../../billing/queries/stored-bytes.query';
-import { mapSequentially } from '../../../common/utils/concurrency/sequential-async.util';
 import { BYTES_PER_GIBIBYTE } from '../../../marketplace/constants/pricing.constants';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
@@ -39,42 +38,33 @@ export class OrganizationUsageOverviewService {
 		organizationId: string
 	): Promise<OrganizationUsageOverviewDto> {
 		const limits = await this.organizationLimits.get(organizationId);
-		const quotas = await this.quotas.list(organizationId);
-
-		const quotaUsage: QuotaUsageOverviewDto[] = await mapSequentially(
-			quotas,
-			async (quota) => {
-				const used = await organizationSandboxUsage(
-					this.entityManager,
-					{ organizationId, sandboxClass: quota.sandboxClass },
-					null
-				);
-
-				const usage: QuotaUsageOverviewDto = {
-					sandboxClass: quota.sandboxClass,
-					totalCpuQuota: quota.totalCpuQuota ?? 0,
-					totalMemoryQuota: quota.totalMemoryQuota,
-					totalDiskQuota: quota.totalDiskQuota,
-					totalGpuQuota: quota.totalGpuQuota,
-					currentCpuUsage: used.cpu,
-					currentMemoryUsage: used.memory,
-					currentDiskUsage: used.disk,
-					currentGpuUsage: used.gpu,
-					maxCpuPerSandbox: quota.maxCpuPerSandbox,
-					maxMemoryPerSandbox: quota.maxMemoryPerSandbox,
-					maxDiskPerSandbox: quota.maxDiskPerSandbox,
-					maxDiskPerNonEphemeralSandbox: quota.maxDiskPerNonEphemeralSandbox,
-					maxCpuPerGpuSandbox: quota.maxCpuPerGpuSandbox,
-					maxMemoryPerGpuSandbox: quota.maxMemoryPerGpuSandbox,
-					maxDiskPerGpuSandbox: quota.maxDiskPerGpuSandbox,
-				};
-				if (quota.allowedGpuTypes) {
-					usage.allowedGpuTypes = quota.allowedGpuTypes;
-				}
-
-				return usage;
-			}
+		const quota = await this.quotas.find(organizationId);
+		const used = await organizationSandboxUsage(
+			this.entityManager,
+			organizationId,
+			null
 		);
+
+		const quotaUsage: QuotaUsageOverviewDto = {
+			totalCpuQuota: quota.totalCpuQuota ?? 0,
+			totalMemoryQuota: quota.totalMemoryQuota,
+			totalDiskQuota: quota.totalDiskQuota,
+			totalGpuQuota: quota.totalGpuQuota,
+			currentCpuUsage: used.cpu,
+			currentMemoryUsage: used.memory,
+			currentDiskUsage: used.disk,
+			currentGpuUsage: used.gpu,
+			maxCpuPerSandbox: quota.maxCpuPerSandbox,
+			maxMemoryPerSandbox: quota.maxMemoryPerSandbox,
+			maxDiskPerSandbox: quota.maxDiskPerSandbox,
+			maxDiskPerNonEphemeralSandbox: quota.maxDiskPerNonEphemeralSandbox,
+			maxCpuPerGpuSandbox: quota.maxCpuPerGpuSandbox,
+			maxMemoryPerGpuSandbox: quota.maxMemoryPerGpuSandbox,
+			maxDiskPerGpuSandbox: quota.maxDiskPerGpuSandbox,
+		};
+		if (quota.allowedGpuTypes) {
+			quotaUsage.allowedGpuTypes = quota.allowedGpuTypes;
+		}
 
 		const currentSnapshotUsage = await this.entityManager.count(Snapshot, {
 			organizationId,

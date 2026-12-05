@@ -221,12 +221,12 @@ export class SnapshotPublicationService {
 	}
 
 	private async maximumDiskGiB(
-		snapshot: Pick<Snapshot, 'sandboxClass' | 'gpu'>,
+		snapshot: Pick<Snapshot, 'gpu'>,
 		organizationId: string
 	): Promise<number> {
 		const [limits, quota] = await Promise.all([
 			this.organizationLimits.get(organizationId),
-			this.quotas.find(organizationId, snapshot.sandboxClass),
+			this.quotas.find(organizationId),
 		]);
 		return getEffectivePerSandboxLimits(limits, quota, snapshot.gpu > 0)
 			.maxDiskPerSandbox;

@@ -17,10 +17,11 @@ import (
 	"strings"
 
 	microvmhost "github.com/snapflowio/microvm-go/host"
-	"golang.org/x/sys/unix"
 )
 
 const (
+	CheckHostKernel     = "host-kernel"
+	CheckHugePageDefrag = "hugepage-defrag"
 	CheckLandlock       = "landlock"
 	CheckKSM            = "ksm"
 	CheckCPUMitigations = "cpu-mitigations"
@@ -36,10 +37,11 @@ const (
 	vulnerabilitiesPath = "devices/system/cpu/vulnerabilities"
 	vulnerablePrefix    = "Vulnerable"
 
-	landlockDetail      = "Linux 6.2+ with Landlock enabled confines every Cloud Hypervisor process"
-	ksmDetail           = "KSM is off, so microVMs never share merged memory pages"
-	mitigationsDetail   = "the kernel reports every CPU vulnerability as mitigated or not affected"
-	landlockRemediation = "boot Linux 6.2 or newer with Landlock enabled (add landlock to the `lsm=` kernel parameter " +
+	landlockDetail       = "Linux 6.2+ with Landlock enabled confines every Cloud Hypervisor process"
+	ksmDetail            = "KSM is off, so microVMs never share merged memory pages"
+	mitigationsDetail    = "the kernel reports every CPU vulnerability as mitigated or not affected"
+	hugePageDefragDetail = "guest page faults never wait for synchronous memory compaction"
+	landlockRemediation  = "boot Linux 6.2 or newer with Landlock enabled (add landlock to the `lsm=` kernel parameter " +
 		"if it is built but inactive); Cloud Hypervisor refuses to start without it"
 	ksmRemediation = "stop KSM with `echo 2 | sudo tee /sys/kernel/mm/ksm/run` and disable ksmtuned or the ksm service; " +
 		"merged pages let one guest observe another's memory through timing"
@@ -66,6 +68,8 @@ func liveHost() hostInspector {
 }
 
 func (report *Diagnosis) checkHostIsolation(ctx context.Context, inspector hostInspector) {
+	report.add(CheckHostKernel, true, microvmhost.HostKernelCompatibility(), hostKernelDetail(), hostKernelRemediation())
+	report.add(CheckHugePageDefrag, false, microvmhost.TransparentHugePageDefragCompatibility(), hugePageDefragDetail, hugePageDefragRemediation())
 	report.add(CheckLandlock, true, inspector.landlock(), landlockDetail, landlockRemediation)
 	report.add(CheckKSM, true, inspector.ksmStopped(), ksmDetail, ksmRemediation)
 	report.add(CheckCPUMitigations, true, inspector.cpuMitigations(), mitigationsDetail, mitigationsRemediation)
@@ -74,16 +78,23 @@ func (report *Diagnosis) checkHostIsolation(ctx context.Context, inspector hostI
 		report.add(CheckGPUDiscovery, false, err, "", gpuDiscoveryRemediation)
 		return
 	}
-	release, releaseErr := kernelRelease()
+	release, releaseErr := microvmhost.HostKernelRelease()
 	report.checkGPUIsolation(ctx, inspector, release, releaseErr, nvidiaGPUs(gpus))
 }
 
-func kernelRelease() (string, error) {
-	var name unix.Utsname
-	if err := unix.Uname(&name); err != nil {
-		return "", fmt.Errorf("read kernel release: %w", err)
-	}
-	return unix.ByteSliceToString(name.Release[:]), nil
+func hostKernelDetail() string {
+	return fmt.Sprintf("Linux %d.%d+ runs the pinned Cloud Hypervisor release",
+		microvmhost.MinimumHostKernelMajor, microvmhost.MinimumHostKernelMinor)
+}
+
+func hostKernelRemediation() string {
+	return fmt.Sprintf("upgrade the host to Linux %d.%d or newer; Cloud Hypervisor refuses older kernels",
+		microvmhost.MinimumHostKernelMajor, microvmhost.MinimumHostKernelMinor)
+}
+
+func hugePageDefragRemediation() string {
+	return fmt.Sprintf("run `echo %s | sudo tee %s` and persist it across reboots; the default modes stall microVM page faults on memory compaction",
+		microvmhost.TransparentHugePageDefragDefer, microvmhost.TransparentHugePageDefragPath)
 }
 
 func (inspector hostInspector) landlock() error {

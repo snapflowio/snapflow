@@ -40,16 +40,13 @@ const (
 	exportResumeTimeout      = 30 * time.Second
 )
 
-func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request types.ExportImageRequest) (types.ImageInfo, error) {
-	guard, err := b.lockInstanceMutation(ctx, instanceID)
-	if err != nil {
-		return types.ImageInfo{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
-	}
-	defer guard.Release()
-	return b.exportInstanceImageLocked(ctx, instanceID, request)
+type exportCapture struct {
+	metadata state.InstanceMetadata
+	record   imagecache.ImageRecord
+	release  func() error
 }
 
-func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID string, request types.ExportImageRequest) (result types.ImageInfo, returnErr error) {
+func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request types.ExportImageRequest) (result types.ImageInfo, returnErr error) {
 	if request.Registry == nil {
 		return types.ImageInfo{}, mvmerrors.NewInvalidRequest(errors.New("export registry is required"))
 	}
@@ -57,30 +54,15 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 	if err != nil {
 		return types.ImageInfo{}, mvmerrors.NewInvalidRequest(err)
 	}
-
-	metadata, err := b.readInstance(instanceID)
-	if err != nil {
-		return types.ImageInfo{}, err
-	}
-	if err := validateRequestedTransition(lifecycle.OperationExportImage, metadata.State); err != nil {
-		return types.ImageInfo{}, err
-	}
-	exportMetadata, cleanup, err := b.exportImageMetadata(ctx, metadata, request.Source)
+	capture, err := b.captureInstanceForExport(ctx, instanceID, request.Source)
 	if err != nil {
 		return types.ImageInfo{}, err
 	}
 	defer func() {
-		if cleanupErr := cleanup(); cleanupErr != nil {
-			returnErr = errors.Join(returnErr, cleanupErr)
+		if releaseErr := capture.release(); releaseErr != nil {
+			returnErr = errors.Join(returnErr, releaseErr)
 		}
 	}()
-	if strings.TrimSpace(metadata.ResolvedImage) == "" {
-		return types.ImageInfo{}, fmt.Errorf("instance %s has no resolved source image", instanceID)
-	}
-	record, err := b.images.ReadReference(metadata.ResolvedImage)
-	if err != nil {
-		return types.ImageInfo{}, fmt.Errorf("read source image metadata: %w", err)
-	}
 	exportDisk := &imageExportDisk{}
 	defer exportDisk.Finish()
 	workDir, err := b.createImageExportWorkspace(instanceID)
@@ -93,7 +75,7 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 		}
 	}()
 
-	image, err := snapshot.ExportStoppedImage(ctx, exportMetadata, record, workDir, func(
+	image, err := snapshot.ExportStoppedImage(ctx, capture.metadata, capture.record, workDir, func(
 		ctx context.Context,
 		source state.InstanceMetadata,
 		destination io.Writer,
@@ -104,6 +86,33 @@ func (b *Backend) exportInstanceImageLocked(ctx context.Context, instanceID stri
 		return types.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
 	}
 	return b.pushExportedImage(ctx, image, reference, request.Registry)
+}
+
+func (b *Backend) captureInstanceForExport(ctx context.Context, instanceID string, source types.ExportImageSource) (exportCapture, error) {
+	guard, err := b.lockInstanceMutation(ctx, instanceID)
+	if err != nil {
+		return exportCapture{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
+	}
+	defer guard.Release()
+	metadata, err := b.readInstance(instanceID)
+	if err != nil {
+		return exportCapture{}, err
+	}
+	if err := validateRequestedTransition(lifecycle.OperationExportImage, metadata.State); err != nil {
+		return exportCapture{}, err
+	}
+	if strings.TrimSpace(metadata.ResolvedImage) == "" {
+		return exportCapture{}, fmt.Errorf("instance %s has no resolved source image", instanceID)
+	}
+	record, err := b.images.ReadReference(metadata.ResolvedImage)
+	if err != nil {
+		return exportCapture{}, fmt.Errorf("read source image metadata: %w", err)
+	}
+	exportMetadata, release, err := b.exportImageMetadata(ctx, metadata, source)
+	if err != nil {
+		return exportCapture{}, err
+	}
+	return exportCapture{metadata: exportMetadata, record: record, release: release}, nil
 }
 
 func (b *Backend) createImageExportWorkspace(instanceID string) (string, error) {
@@ -167,10 +176,10 @@ func (b *Backend) exportImageMetadata(
 				"MICROVM_EXPORT_REQUIRES_STOPPED_STATE",
 			)
 		}
-		return metadata, func() error { return nil }, nil
+		return b.captureStoppedExportMetadata(ctx, metadata)
 	case types.ExportImageSourceQuiesced:
 		if metadata.State == types.RuntimeStateStopped {
-			return metadata, func() error { return nil }, nil
+			return b.captureStoppedExportMetadata(ctx, metadata)
 		}
 		if metadata.State != types.RuntimeStateStarted || !b.processRunning(ctx, metadata) {
 			return state.InstanceMetadata{}, nil, stateConflict(
@@ -217,6 +226,24 @@ func (b *Backend) captureQuiescedExportMetadata(
 		return state.InstanceMetadata{}, nil, errors.Join(snapshotErr, resumeErr, cleanupErr)
 	}
 
+	return b.temporaryExportMetadata(metadata, snapshotID)
+}
+
+func (b *Backend) captureStoppedExportMetadata(
+	ctx context.Context,
+	metadata state.InstanceMetadata,
+) (state.InstanceMetadata, func() error, error) {
+	snapshotID := uuid.NewString()
+	if _, err := b.snapshots.CreateStoppedWithID(ctx, snapshotID, metadata, "portable-export"); err != nil {
+		return state.InstanceMetadata{}, nil, errors.Join(err, b.deleteTemporaryExportSnapshot(snapshotID))
+	}
+	return b.temporaryExportMetadata(metadata, snapshotID)
+}
+
+func (b *Backend) temporaryExportMetadata(
+	metadata state.InstanceMetadata,
+	snapshotID string,
+) (state.InstanceMetadata, func() error, error) {
 	exportMetadata := metadata
 	exportMetadata.OverlayDisk = filepath.Join(b.paths.SnapshotPayloadDir(snapshotID), "overlay.raw")
 	cleanup := func() error {

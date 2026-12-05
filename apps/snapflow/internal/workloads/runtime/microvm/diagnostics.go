@@ -19,6 +19,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
+	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
@@ -95,33 +96,28 @@ func (runtime *Runtime) Capabilities(ctx context.Context) (sandboxruntime.Capabi
 		return sandboxruntime.Capabilities{}, err
 	}
 	return sandboxruntime.Capabilities{
-		KVMAvailable:                 runtime.preflight.KVMAvailable,
-		CgroupV2Available:            runtime.preflight.CgroupV2Available,
-		FirecrackerSnapshotAvailable: runtime.preflight.FirecrackerSnapshotAvailable,
-		FirecrackerTemplateAvailable: runtime.preflight.FirecrackerTemplateAvailable,
-		Hypervisors:                  []string{string(apiclient.MachineHypervisorFirecracker), string(apiclient.MachineHypervisorCloudHypervisor)},
-		FirecrackerVersion:           runtime.firecrackerVersion,
-		CloudHypervisorVersion:       runtime.cloudHypervisorVersion,
-		MachineReleaseVersion:        runtime.machineReleaseVersion,
-		MachineReleaseDigest:         runtime.machineReleaseDigest,
-		ControlProtocolVersion:       runtime.controlProtocolVersion,
-		MachineIdentity:              runtime.machineIdentity,
-		FirecrackerIdentity:          runtime.firecrackerIdentity,
-		CloudHypervisorIdentity:      runtime.cloudHypervisorIdentity,
-		KernelIdentity:               runtime.kernelIdentity,
-		InitrdIdentity:               runtime.initrdIdentity,
-		GuestPlatforms:               slices.Clone(runtime.guestPlatforms),
-		PreparedImageDigests:         preparedImageDigests,
-		PreparedTemplateKeys:         preparedTemplateKeys,
-		GuestReleaseDigest:           runtime.guestReleaseDigest,
-		PlatformArtifacts:            clonePlatformArtifacts(runtime.platformArtifacts),
-		Features:                     runtimeFeatures(),
-		BuilderImage:                 runtime.builderImage,
+		KVMAvailable:            runtime.preflight.KVMAvailable,
+		CgroupV2Available:       runtime.preflight.CgroupV2Available,
+		CloudHypervisorVersion:  runtime.cloudHypervisorVersion,
+		MachineReleaseVersion:   runtime.machineReleaseVersion,
+		MachineReleaseDigest:    runtime.machineReleaseDigest,
+		ControlProtocolVersion:  runtime.controlProtocolVersion,
+		MachineIdentity:         runtime.machineIdentity,
+		CloudHypervisorIdentity: runtime.cloudHypervisorIdentity,
+		KernelIdentity:          runtime.kernelIdentity,
+		InitrdIdentity:          runtime.initrdIdentity,
+		GuestPlatforms:          slices.Clone(runtime.guestPlatforms),
+		PreparedImageDigests:    preparedImageDigests,
+		PreparedTemplateKeys:    preparedTemplateKeys,
+		GuestReleaseDigest:      runtime.guestReleaseDigest,
+		PlatformArtifacts:       clonePlatformArtifacts(runtime.platformArtifacts),
+		Features:                runtimeFeatures(runtime.preflight),
+		BuilderImage:            runtime.builderImage,
 	}, nil
 }
 
-func runtimeFeatures() []string {
-	return []string{
+func runtimeFeatures(preflight host.PreflightReport) []string {
+	features := []string{
 		string(apiclient.MachineRuntimeFeatureCheckpoint),
 		string(apiclient.MachineRuntimeFeatureGuestService),
 		string(apiclient.MachineRuntimeFeatureNetworkPolicy),
@@ -129,6 +125,10 @@ func runtimeFeatures() []string {
 		string(apiclient.MachineRuntimeFeatureRuntimePort),
 		string(apiclient.MachineRuntimeFeatureVolume),
 	}
+	if preflight.TemplateAvailable {
+		features = append(features, string(apiclient.MachineRuntimeFeaturePreparedTemplate))
+	}
+	return features
 }
 
 func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (string, error) {

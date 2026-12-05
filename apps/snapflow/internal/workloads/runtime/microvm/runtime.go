@@ -20,7 +20,6 @@ import (
 	microvmgo "github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/types"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 )
@@ -29,7 +28,6 @@ const (
 	initialLifecycleGeneration     = 1
 	initialSpecificationGeneration = 0
 	toolboxReadinessTimeout        = 30 * time.Second
-	profileLabel                   = hypervisor.InstanceProfileLabel
 	sandboxNameLabel               = "snapflow.io/sandbox.name"
 	snapshotDefaultProject         = "snapflow"
 	storageRecoveryIncrement       = int64(5)
@@ -47,13 +45,11 @@ type RuntimeConfig struct {
 	KernelIdentity          string
 	InitrdIdentity          string
 	GuestPlatforms          []string
-	FirecrackerVersion      string
 	CloudHypervisorVersion  string
 	MachineReleaseVersion   string
 	MachineReleaseDigest    string
 	ControlProtocolVersion  int
 	MachineIdentity         string
-	FirecrackerIdentity     string
 	CloudHypervisorIdentity string
 	BuilderImage            string
 	BenchmarkImage          string
@@ -71,13 +67,11 @@ type Runtime struct {
 	kernelIdentity          string
 	initrdIdentity          string
 	guestPlatforms          []string
-	firecrackerVersion      string
 	cloudHypervisorVersion  string
 	machineReleaseVersion   string
 	machineReleaseDigest    string
 	controlProtocolVersion  int
 	machineIdentity         string
-	firecrackerIdentity     string
 	cloudHypervisorIdentity string
 	builderImage            string
 	benchmarkImage          string
@@ -112,7 +106,6 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 	identities := []string{
 		cfg.MachineReleaseDigest,
 		cfg.MachineIdentity,
-		cfg.FirecrackerIdentity,
 		cfg.CloudHypervisorIdentity,
 		cfg.KernelIdentity,
 		cfg.InitrdIdentity,
@@ -136,13 +129,11 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 		kernelIdentity:          strings.TrimSpace(cfg.KernelIdentity),
 		initrdIdentity:          strings.TrimSpace(cfg.InitrdIdentity),
 		guestPlatforms:          slices.Clone(cfg.GuestPlatforms),
-		firecrackerVersion:      strings.TrimSpace(cfg.FirecrackerVersion),
 		cloudHypervisorVersion:  strings.TrimSpace(cfg.CloudHypervisorVersion),
 		machineReleaseVersion:   strings.TrimSpace(cfg.MachineReleaseVersion),
 		machineReleaseDigest:    strings.TrimSpace(cfg.MachineReleaseDigest),
 		controlProtocolVersion:  cfg.ControlProtocolVersion,
 		machineIdentity:         strings.TrimSpace(cfg.MachineIdentity),
-		firecrackerIdentity:     strings.TrimSpace(cfg.FirecrackerIdentity),
 		cloudHypervisorIdentity: strings.TrimSpace(cfg.CloudHypervisorIdentity),
 		builderImage:            strings.TrimSpace(cfg.BuilderImage),
 		benchmarkImage:          strings.TrimSpace(cfg.BenchmarkImage),

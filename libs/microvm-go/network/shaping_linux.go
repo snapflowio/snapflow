@@ -106,6 +106,9 @@ func shaperBurst(rateBytes, requested uint64) uint32 {
 
 func removeShaper(handle *netlink.Handle, link netlink.Link) error {
 	qdiscs, err := handle.QdiscList(link)
+	if isAlreadyGone(err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("list queues of %s: %w", link.Attrs().Name, err)
 	}
@@ -114,7 +117,7 @@ func removeShaper(handle *netlink.Handle, link netlink.Link) error {
 		if qdisc.Type() != shaperKind || attrs.Parent != netlink.HANDLE_ROOT {
 			continue
 		}
-		if err := handle.QdiscDel(qdisc); err != nil && !isNetlinkNotFound(err) {
+		if err := handle.QdiscDel(qdisc); err != nil && !isAlreadyGone(err) {
 			return fmt.Errorf("remove bandwidth shaper from %s: %w", link.Attrs().Name, err)
 		}
 	}
@@ -130,7 +133,7 @@ func ingressQdisc(link netlink.Link) *netlink.Ingress {
 }
 
 func removeIngress(handle *netlink.Handle, link netlink.Link) error {
-	if err := handle.QdiscDel(ingressQdisc(link)); err != nil && !isNetlinkNotFound(err) && !errors.Is(err, unix.EINVAL) {
+	if err := handle.QdiscDel(ingressQdisc(link)); err != nil && !isAlreadyGone(err) && !errors.Is(err, unix.EINVAL) {
 		return fmt.Errorf("remove ingress redirect from %s: %w", link.Attrs().Name, err)
 	}
 	return nil
@@ -152,7 +155,7 @@ func redirectIngress(handle *netlink.Handle, source, target netlink.Link) error 
 		if filter.Attrs().Priority != redirectFilterPriority {
 			continue
 		}
-		if err := handle.FilterDel(filter); err != nil && !isNetlinkNotFound(err) {
+		if err := handle.FilterDel(filter); err != nil && !isAlreadyGone(err) {
 			return fmt.Errorf("remove stale ingress filter from %s: %w", source.Attrs().Name, err)
 		}
 	}
@@ -215,8 +218,8 @@ func deleteLinkWith(handle *netlink.Handle, name string) error {
 	return nil
 }
 
-func isNetlinkNotFound(err error) bool {
-	return errors.Is(err, unix.ENOENT)
+func isAlreadyGone(err error) bool {
+	return isLinkNotFound(err) || errors.Is(err, unix.ENOENT)
 }
 
 func isNetlinkExists(err error) bool {

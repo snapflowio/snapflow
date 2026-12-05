@@ -93,7 +93,6 @@ export class MachineAdministrationService {
 			name: createMachineDto.name,
 			apiVersion: JOB_MACHINE_API_VERSION,
 			appVersion: createMachineDto.appVersion,
-			sandboxClass: createMachineDto.sandboxClass,
 		});
 
 		try {

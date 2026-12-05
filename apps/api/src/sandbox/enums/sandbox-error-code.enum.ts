@@ -12,7 +12,6 @@ export enum SandboxErrorCode {
 	NOT_PLACED = 'sandbox_not_placed',
 	QUOTA_EXCEEDED = 'sandbox_quota_exceeded',
 	RESOURCE_LIMIT_EXCEEDED = 'sandbox_resource_limit_exceeded',
-	CLASS_NOT_ALLOWED = 'sandbox_class_not_allowed',
 	PERSISTENT_NOT_ALLOWED = 'persistent_sandbox_not_allowed',
 	STATE_CHANGE_IN_PROGRESS = 'sandbox_state_change_in_progress',
 	NO_AVAILABLE_MACHINE = 'no_available_machine',

@@ -58,7 +58,7 @@ func (b *Backend) runUtilityVM(ctx context.Context, spec utilityVMSpec) (returnE
 		return fmt.Errorf("acquire utility VM lifecycle lock: %w", err)
 	}
 	defer guard.Release()
-	reservation, err := b.reserveResources(ctx, id, requestedResources(utilityVMVCPUs, utilityVMMemoryGiB, spec.diskGiB, 0))
+	reservation, err := b.reserveNewDisk(ctx, id, requestedResources(utilityVMVCPUs, utilityVMMemoryGiB, spec.diskGiB, 0))
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func (b *Backend) runUtilityVM(ctx context.Context, spec utilityVMSpec) (returnE
 	return spec.use(metadata)
 }
 
-func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request types.CreateRequest, hv hypervisor.Hypervisor) (state.InstanceMetadata, error) {
+func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request types.CreateRequest) (state.InstanceMetadata, error) {
 	platform, err := imagecache.ResolvePlatform(request.Platform)
 	if err != nil {
 		return state.InstanceMetadata{}, err
@@ -89,14 +89,14 @@ func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request typ
 	request.ID = id
 	request.CPUQuota = utilityVMVCPUs
 	request.MemoryQuota = utilityVMMemoryGiB
-	metadata := state.NewInstanceMetadata(request, hv, platform)
+	metadata := state.NewInstanceMetadata(request, platform)
 	if err := initializeInstanceIdentity(&metadata); err != nil {
 		return state.InstanceMetadata{}, err
 	}
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(id)
-	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(id, metadata.Hypervisor)
+	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(id)
 	metadata.VsockCID = vsock.GuestCID
-	metadata.HypervisorBin, err = b.hypervisorBinary(ctx, metadata.Hypervisor)
+	metadata.HypervisorBin, err = b.hypervisorBinary(ctx)
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
@@ -117,7 +117,7 @@ func (b *Backend) writeUtilityConfig(metadata state.InstanceMetadata, initMode s
 func (b *Backend) launchUtilityVM(ctx context.Context, metadata state.InstanceMetadata) (state.InstanceMetadata, error) {
 	process, err := b.startVMWithAssets(ctx, metadata, bootAssets{})
 	if err != nil {
-		return state.InstanceMetadata{}, fmt.Errorf("start utility VM: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+		return state.InstanceMetadata{}, b.withGuestConsole(ctx, fmt.Errorf("start utility VM: %w", err), metadata.ID)
 	}
 	metadata.PID = process.PID
 	now := time.Now().UTC()
@@ -125,7 +125,7 @@ func (b *Backend) launchUtilityVM(ctx context.Context, metadata state.InstanceMe
 	if err := hypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
 		return state.InstanceMetadata{}, errors.Join(
 			fmt.Errorf("persist utility VM VMM PID: %w", err),
-			b.terminateVMM(metadata, process),
+			terminateVMM(process),
 		)
 	}
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {
@@ -149,7 +149,7 @@ func (b *Backend) dialUtilityVM(ctx context.Context, metadata state.InstanceMeta
 		retryableGuestError,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("wait for the utility VM: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+		return nil, b.withGuestConsole(ctx, fmt.Errorf("wait for the utility VM: %w", err), metadata.ID)
 	}
 	return conn, nil
 }
@@ -172,21 +172,6 @@ func (b *Backend) discardUtilityVM(ctx context.Context, id string) error {
 		return fmt.Errorf("remove utility VM state: %w", err)
 	}
 	return nil
-}
-
-func (b *Backend) utilityHypervisor(ctx context.Context) (hypervisor.Hypervisor, error) {
-	var unavailable []error
-	for _, candidate := range hypervisor.SupportedHypervisors() {
-		if _, found := b.hypervisors[candidate]; !found {
-			continue
-		}
-		if _, err := b.hypervisorBinary(ctx, candidate); err != nil {
-			unavailable = append(unavailable, err)
-			continue
-		}
-		return candidate, nil
-	}
-	return "", fmt.Errorf("no hypervisor is available for utility VMs: %w", errors.Join(unavailable...))
 }
 
 func configDevicePath(metadata state.InstanceMetadata) string {

@@ -94,6 +94,14 @@ export class SandboxObservedStatus {
 	daemonVersion: string | null;
 
 	@Property({
+		type: 'integer',
+		columnType: 'integer',
+		fieldName: 'forkDiskGib',
+		default: 0,
+	})
+	forkDiskGib: number;
+
+	@Property({
 		type: 'datetime',
 		columnType: 'timestamptz(3)',
 		fieldName: 'observedAt',

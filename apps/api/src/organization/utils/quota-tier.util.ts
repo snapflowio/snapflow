@@ -10,7 +10,6 @@
 import { countLabel } from '../../common/utils/count-label.util';
 import { addDays } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import {
 	FIRST_QUOTA_TIER,
 	NO_QUOTA_TIER,
@@ -19,8 +18,8 @@ import {
 import { OrganizationQuota } from '../entities/organization-quota.entity';
 import type {
 	QuotaTier,
-	QuotaTierClassLimits,
 	QuotaTierLimitKey,
+	QuotaTierLimits,
 	QuotaTierStanding,
 } from '../types/quota-tier.types';
 
@@ -91,35 +90,15 @@ export function nextTier(
 	);
 }
 
-export function tierClassLimits(
+export function tierLimits(
 	tiers: readonly QuotaTier[],
-	tier: number,
-	sandboxClass: SandboxClass
-): QuotaTierClassLimits | null {
-	return (
-		findTier(tiers, tier)?.classLimits.find(
-			(limits) => limits.sandboxClass === sandboxClass
-		) ?? null
-	);
+	tier: number
+): QuotaTierLimits | null {
+	return findTier(tiers, tier)?.limits ?? null;
 }
 
-export function tieredSandboxClasses(
-	tiers: readonly QuotaTier[]
-): SandboxClass[] {
-	return [
-		...new Set(
-			tiers.flatMap((tier) =>
-				tier.classLimits.map((limits) => limits.sandboxClass)
-			)
-		),
-	];
-}
-
-export function emptyTierLimits(
-	sandboxClass: SandboxClass
-): QuotaTierClassLimits {
+export function emptyTierLimits(): QuotaTierLimits {
 	return {
-		sandboxClass,
 		totalCpu: 0,
 		totalMemory: 0,
 		totalDisk: 0,
@@ -137,10 +116,6 @@ export function quotaTierInconsistency(
 	for (const [index, tier] of ordered.entries()) {
 		if (tier.tier !== FIRST_QUOTA_TIER + index) {
 			return `quotaTiers must be numbered from ${FIRST_QUOTA_TIER} without gaps`;
-		}
-		const classes = tier.classLimits.map((limits) => limits.sandboxClass);
-		if (new Set(classes).size !== classes.length) {
-			return `quotaTiers tier ${tier.tier} lists a sandbox class twice`;
 		}
 	}
 	return null;
@@ -192,12 +167,11 @@ function raised(tierAmount: number, customAmount: number | null): number {
 
 export function effectiveQuota(
 	organizationId: string,
-	tier: QuotaTierClassLimits,
+	tier: QuotaTierLimits,
 	custom: OrganizationQuota | null
 ): OrganizationQuota {
 	return new OrganizationQuota({
 		organizationId,
-		sandboxClass: tier.sandboxClass,
 		totalCpuQuota: raised(tier.totalCpu, custom?.totalCpuQuota ?? null),
 		totalMemoryQuota: raised(
 			tier.totalMemory,

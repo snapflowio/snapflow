@@ -7,7 +7,6 @@ resource "github_repository" "snapflow" {
     "cloud",
     "cloud-computing",
     "compute-marketplace",
-    "firecracker",
     "golang",
     "gpu-cloud",
     "microvm",

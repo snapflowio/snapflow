@@ -8,7 +8,6 @@
  */
 
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
-import type { MachineHypervisor } from '../enums/machine-hypervisor.enum';
 import type { MachineRuntimeFeature } from '../enums/machine-runtime-feature.enum';
 import type { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 
@@ -23,16 +22,11 @@ export interface MachinePlatformArtifact {
 export interface MachineRuntimeCapabilities {
 	kvmAvailable: boolean;
 	cgroupV2Available: boolean;
-	firecrackerSnapshotAvailable: boolean;
-	firecrackerTemplateAvailable: boolean;
-	hypervisors: MachineHypervisor[];
-	firecrackerVersion?: string;
 	cloudHypervisorVersion?: string;
 	machineReleaseVersion: string;
 	machineReleaseDigest: string;
 	controlProtocolVersion: number;
 	machineIdentity: string;
-	firecrackerIdentity: string;
 	cloudHypervisorIdentity: string;
 	kernelIdentity?: string;
 	initrdIdentity?: string;

@@ -84,7 +84,6 @@ func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, 
 	}
 	slog.InfoContext(ctx, "microVM instance stopped", append([]any{
 		"instance_id", metadata.ID,
-		"hypervisor", metadata.Hypervisor,
 		"quiesced", quiesced,
 		"total_ms", time.Since(startedAt).Milliseconds(),
 	}, timer.attributes...)...)

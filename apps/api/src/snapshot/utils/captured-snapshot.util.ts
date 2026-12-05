@@ -20,14 +20,7 @@ import { SnapshotState } from '../enums/snapshot-state.enum';
 
 type CaptureSource = Pick<
 	Sandbox,
-	| 'organizationId'
-	| 'machineId'
-	| 'sandboxClass'
-	| 'cpu'
-	| 'gpu'
-	| 'gpuType'
-	| 'mem'
-	| 'disk'
+	'organizationId' | 'machineId' | 'cpu' | 'gpu' | 'gpuType' | 'mem' | 'disk'
 >;
 
 interface CapturedSnapshot {
@@ -58,7 +51,6 @@ export function newCapturedSnapshot(
 			name,
 			ref: reference,
 			state: SnapshotState.CAPTURING,
-			sandboxClass: source.sandboxClass,
 			cpu: source.cpu,
 			gpu: source.gpu,
 			gpuType: source.gpuType ?? null,

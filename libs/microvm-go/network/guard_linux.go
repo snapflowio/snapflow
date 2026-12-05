@@ -25,7 +25,6 @@ import (
 	"net/netip"
 	"os"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/types"
@@ -56,7 +55,7 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) er
 		bindings = append(bindings, binding)
 	}
 	m.mu.Unlock()
-	failures := []error{m.applyHost()}
+	failures := []error{m.applyHost(false)}
 	for _, binding := range bindings {
 		if err := m.applyBinding(binding.InstanceID); err != nil {
 			failures = append(failures, fmt.Errorf("instance %s: %w", binding.InstanceID, err))
@@ -70,7 +69,7 @@ func (m *Manager) ensureResolver(ctx context.Context) error {
 	if err != nil || !started {
 		return err
 	}
-	return m.applyHost()
+	return m.applyHost(false)
 }
 
 func (m *Manager) startResolver(ctx context.Context) (bool, error) {
@@ -164,9 +163,9 @@ func mergeAddresses(groups ...[]netip.Addr) []netip.Addr {
 	return slices.Compact(merged)
 }
 
-func (m *Manager) ensureInspector(ctx context.Context, id, namespace string) error {
+func (m *Manager) ensureInspector(ctx context.Context, namespace string) error {
 	m.mu.Lock()
-	_, running := m.inspectors[id]
+	_, running := m.inspectors[namespace]
 	m.mu.Unlock()
 	if running {
 		return nil
@@ -176,15 +175,15 @@ func (m *Manager) ensureInspector(ctx context.Context, id, namespace string) err
 		return err
 	}
 	m.mu.Lock()
-	m.inspectors[id] = inspector
+	m.inspectors[namespace] = inspector
 	m.mu.Unlock()
 	return nil
 }
 
-func (m *Manager) stopInspector(id string) error {
+func (m *Manager) stopInspector(namespace string) error {
 	m.mu.Lock()
-	inspector, running := m.inspectors[id]
-	delete(m.inspectors, id)
+	inspector, running := m.inspectors[namespace]
+	delete(m.inspectors, namespace)
 	m.mu.Unlock()
 	if !running {
 		return nil
@@ -192,10 +191,10 @@ func (m *Manager) stopInspector(id string) error {
 	return inspector.stop()
 }
 
-func (m *Manager) stratumQueue(id string) *uint16 {
+func (m *Manager) stratumQueue(namespace string) *uint16 {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, running := m.inspectors[id]; !running {
+	if _, running := m.inspectors[namespace]; !running {
 		return nil
 	}
 	queue := stratumQueue
@@ -247,19 +246,18 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.Gu
 	if err != nil {
 		return types.GuardReading{}, err
 	}
-	id := strings.TrimPrefix(allocation.Namespace, namespacePrefix)
 	summary := summarizeEndpoints(endpoints)
 	summary.MiningPortFlows = len(miningFlows)
 	reading := types.GuardReading{
 		Counters: guardCounters(counters), Endpoints: summary, Connections: connections, Available: true,
 	}
 	m.mu.Lock()
-	if inspector, ok := m.inspectors[id]; ok {
+	if inspector, ok := m.inspectors[allocation.Namespace]; ok {
 		reading.StratumHits = inspector.hits.Load()
 	}
 	resolver := m.resolver
 	m.mu.Unlock()
-	if resolver != nil {
+	if id, held := m.slots.holder(allocation.Slot); held && resolver != nil {
 		reading.Resolver = resolver.reading(id)
 	}
 	return reading, nil

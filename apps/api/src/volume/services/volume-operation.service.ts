@@ -30,7 +30,6 @@ import { ResourceType } from '../../machine-job/enums/resource-type.enum';
 import { JobService } from '../../machine-job/services/job.service';
 import { MachineSchedulingService } from '../../placement/services/machine-scheduling.service';
 import { platformWorkloadPlacement } from '../../placement/utils/sandbox-placement.util';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
 import { Volume } from '../entities/volume.entity';
 import { VolumeErrorCode } from '../enums/volume-error-code.enum';
@@ -213,7 +212,6 @@ export class VolumeOperationService {
 		const parameters = {
 			customerOrganizationId: volume.organizationId,
 			placement: platformWorkloadPlacement(),
-			sandboxClass: SandboxClass.LINUX_VM,
 			gpu: 0,
 			gpuType: null,
 			requiresVolumes: true,

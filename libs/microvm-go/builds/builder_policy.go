@@ -20,16 +20,15 @@ import (
 )
 
 const (
-	builderIdleTimeout           = 5 * time.Minute
-	builderReapInterval          = time.Minute
-	builderCapacityRetryInterval = 5 * time.Second
-	builderStopTimeout           = 30 * time.Second
-	builderStateRetention        = 7 * 24 * time.Hour
-	builderStateDiskLimit        = 16
-	builderDaemonReadyTimeout    = 30 * time.Second
-	builderDaemonProbeTimeout    = 2 * time.Second
-	builderDaemonPollInterval    = 50 * time.Millisecond
-	builderTenantKeyBytes        = 16
+	builderIdleTimeout        = 5 * time.Minute
+	builderReapInterval       = time.Minute
+	builderStopTimeout        = 30 * time.Second
+	builderStateRetention     = 7 * 24 * time.Hour
+	builderStateDiskLimit     = 16
+	builderDaemonReadyTimeout = 30 * time.Second
+	builderDaemonProbeTimeout = 2 * time.Second
+	builderDaemonPollInterval = 50 * time.Millisecond
+	builderTenantKeyBytes     = 16
 
 	builderDaemonPort         uint16 = 1234
 	builderDaemonListenHost          = "0.0.0.0"

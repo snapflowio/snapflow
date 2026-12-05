@@ -193,10 +193,9 @@ func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
 }
 
 func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builderLease, error) {
-	retry := time.NewTicker(builderCapacityRetryInterval)
-	defer retry.Stop()
 	var waitingSince time.Time
 	for {
+		released := m.machine.CapacityReleased()
 		lease, err := m.leaseBuilder(ctx, job)
 		if err == nil || !insufficientCapacity(err) {
 			if err == nil && !waitingSince.IsZero() {
@@ -214,7 +213,7 @@ func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer
 		select {
 		case <-ctx.Done():
 			return builderLease{}, fmt.Errorf("wait for builder capacity: %w", errors.Join(err, context.Cause(ctx)))
-		case <-retry.C:
+		case <-released:
 		}
 	}
 }

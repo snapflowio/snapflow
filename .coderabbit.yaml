@@ -113,7 +113,7 @@ reviews:
         - Avoid Nest module cycles and forwardRef.
     - path: "apps/api/src/migrations/**"
       instructions: |
-        Migrations are append-only: flag any edit, rename or deletion of an existing migration file. Each schema change is a new migration generated with `pnpm migration:create`. Flag changes that lock or break a live table: a NOT NULL column without a default, an index built without CONCURRENTLY (that migration must override isTransactional() to return false), a constraint added without NOT VALID, a column type change, or a rename or drop of something the running release still reads. Those need expand and contract across releases. Data changes must be queued with this.addSql() and batched for large tables.
+        This folder holds one initial migration regenerated from the entities with `pnpm migration:create` against an empty database, plus the matching snapflow.json snapshot. Each schema change replaces that file and the snapshot; databases are reset, not migrated forward. Flag a second migration file, a hand-edited migration, data-repair SQL, or a snapshot that does not match the regenerated migration.
     - path: "apps/api/src/{settlement,billing,usage,marketplace}/**"
       instructions: |
         Money handling for the USDC escrow. Check integer and decimal precision (6-decimal USDC base units), rounding direction, double charging, replay, idempotency keys, chain reorg handling and that every balance change is in a transaction.

@@ -5,3 +5,30 @@ tags:
 
 dependsOn:
   - "tunnel-go"
+
+tasks:
+  fetch-vmm-openapi:
+    command: "sh"
+    args:
+      - "scripts/fetch-cloud-hypervisor-openapi.sh"
+      - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
+    inputs:
+      - "scripts/fetch-cloud-hypervisor-openapi.sh"
+    outputs:
+      - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
+
+  generate-vmm-client:
+    command: "go"
+    args:
+      - "tool"
+      - "oapi-codegen"
+      - "-config"
+      - "hypervisor/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+      - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
+    deps:
+      - "fetch-vmm-openapi"
+    inputs:
+      - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
+      - "hypervisor/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+    outputs:
+      - "hypervisor/cloudhypervisor/vmmapi/vmmapi.gen.go"

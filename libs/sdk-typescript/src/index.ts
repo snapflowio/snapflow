@@ -67,7 +67,6 @@ export {
 	RecoveryOwnerKind,
 	RecoveryStatus,
 	SandboxCapability,
-	SandboxClass,
 	SandboxListSortDirection,
 	SandboxListSortField,
 	SandboxMode,

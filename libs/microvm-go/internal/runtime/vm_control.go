@@ -20,36 +20,24 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 func (b *Backend) pauseVM(ctx context.Context, metadata state.InstanceMetadata) error {
-	backend, err := b.hypervisorBackend(metadata.Hypervisor)
-	if err != nil {
-		return err
-	}
-	return backend.Pause(ctx, metadata.SocketPath)
+	return b.hypervisor.Pause(ctx, metadata.SocketPath)
 }
 
 func (b *Backend) resumeVM(ctx context.Context, metadata state.InstanceMetadata) error {
-	backend, err := b.hypervisorBackend(metadata.Hypervisor)
-	if err != nil {
-		return err
-	}
-	return backend.Resume(ctx, metadata.SocketPath)
+	return b.hypervisor.Resume(ctx, metadata.SocketPath)
 }
 
 func (b *Backend) vmIsPaused(ctx context.Context, metadata state.InstanceMetadata) (bool, error) {
-	backend, err := b.hypervisorBackend(metadata.Hypervisor)
-	if err != nil {
-		return false, err
-	}
-	info, err := backend.Info(ctx, metadata.SocketPath)
+	info, err := b.hypervisor.Info(ctx, metadata.SocketPath)
 	if err != nil {
 		return false, err
 	}
@@ -59,25 +47,12 @@ func (b *Backend) vmIsPaused(ctx context.Context, metadata state.InstanceMetadat
 	case hypervisor.VMStateRunning:
 		return false, nil
 	default:
-		return false, fmt.Errorf("unexpected %s VM state %q", metadata.Hypervisor, info.State)
+		return false, fmt.Errorf("unexpected VM state %q", info.State)
 	}
 }
 
-func (b *Backend) snapshotVM(
-	ctx context.Context,
-	metadata *state.InstanceMetadata,
-	base *state.MemoryDiffBase,
-	path string,
-	retainBase bool,
-) (returnErr error) {
-	backend, err := b.snapshotBackend(metadata.Hypervisor)
-	if err != nil {
-		return err
-	}
+func (b *Backend) snapshotVM(ctx context.Context, metadata *state.InstanceMetadata, path string) (returnErr error) {
 	startedAt := time.Now()
-	memoryPath := filepath.Join(path, backend.Capabilities().DiffSnapshotMemory)
-	plan := seedMemorySnapshot(b.planMemorySnapshot(ctx, *metadata, backend, base), memoryPath)
-	seededAt := time.Now()
 	if err := b.prepareSnapshot(metadata.ID, path); err != nil {
 		return err
 	}
@@ -86,7 +61,7 @@ func (b *Backend) snapshotVM(
 		return err
 	}
 	restoreLimits, err := hypervisor.LiftSnapshotWriteLimits(ctx, hypervisor.VM{
-		ID:    metadata.ID,
+		ID:    vmmSlot(*metadata),
 		VCPUs: int(maxInt64(1, metadata.CPUQuota)),
 		Disks: disks,
 		Jail:  hypervisor.JailPaths{Root: b.paths.InstanceJailRoot(metadata.ID)},
@@ -99,58 +74,51 @@ func (b *Backend) snapshotVM(
 			returnErr = errors.Join(returnErr, fmt.Errorf("restore VMM disk write limits after the snapshot: %w", restoreErr))
 		}
 	}()
-	if err := backend.Snapshot(ctx, hypervisor.SnapshotRequest{
-		SocketPath: metadata.SocketPath, Destination: path, Kind: plan.kind, MemoryBytes: instanceMemoryBytes(*metadata),
-	}); err != nil {
+	preparedAt := time.Now()
+	destination := b.vmmViewPath(*metadata, path)
+	if err := b.hypervisor.Snapshot(ctx, hypervisor.SnapshotRequest{SocketPath: metadata.SocketPath, Destination: destination}); err != nil {
 		return err
 	}
-	writtenAt := time.Now()
-	if retainBase {
-		if err := b.retainMemorySnapshot(metadata, plan, memoryPath); err != nil {
-			slog.WarnContext(ctx, "could not retain the snapshot memory as the next diff base; the next snapshot will be full",
-				"instance_id", metadata.ID, "error", errors.Join(err, b.discardRetainedMemoryBase(metadata.ID)))
-		}
+	if err := cloudhypervisor.FinalizeStagedSnapshot(path, b.paths.InstanceDir(vmmSlot(*metadata)), b.paths.InstanceDir(metadata.ID)); err != nil {
+		return fmt.Errorf("prepare the snapshot for copy-on-write restore: %w", err)
 	}
-	logMemorySnapshot(ctx, *metadata, plan, startedAt, seededAt, writtenAt)
+	metadata.SnapshotVMMVersion = metadata.VMMVersion
+	slog.InfoContext(ctx, "microVM snapshot written",
+		"instance_id", metadata.ID,
+		"vmm_version", metadata.VMMVersion,
+		"total_ms", time.Since(startedAt).Milliseconds(),
+		"prepare_ms", preparedAt.Sub(startedAt).Milliseconds(),
+		"write_ms", time.Since(preparedAt).Milliseconds(),
+	)
 	return nil
 }
 
-func logMemorySnapshot(ctx context.Context, metadata state.InstanceMetadata, plan memorySnapshotPlan, startedAt, seededAt, writtenAt time.Time) {
-	attributes := []any{
-		"instance_id", metadata.ID,
-		"hypervisor", metadata.Hypervisor,
-		"snapshot_type", plan.kind,
-		"diff_base", plan.diffSource(),
-		"next_diff_base", metadata.MemoryDiffBase.SourceOrNone(),
-		"total_ms", time.Since(startedAt).Milliseconds(),
-		"seed_ms", seededAt.Sub(startedAt).Milliseconds(),
-		"write_ms", writtenAt.Sub(seededAt).Milliseconds(),
-		"retain_ms", time.Since(writtenAt).Milliseconds(),
-	}
-	if plan.fallback != nil && plan.base != nil {
-		attributes = append(attributes, "full_reason", plan.fallback.Error())
-	}
-	slog.InfoContext(ctx, "microVM snapshot written", attributes...)
+func instanceMemoryBytes(metadata state.InstanceMetadata) int64 {
+	return maxInt64(1, metadata.MemoryQuota) * bytesPerGiB
 }
 
-func (b *Backend) restoreVM(ctx context.Context, spec hypervisor.VM, snapshotPath string) (hypervisor.Process, error) {
-	backend, err := b.snapshotBackend(spec.Hypervisor)
-	if err != nil {
-		return hypervisor.Process{}, err
-	}
-	release, err := b.acquireRestoreSlot(ctx, spec.Hypervisor)
-	if err != nil {
-		return hypervisor.Process{}, fmt.Errorf("wait for %s restore capacity: %w", spec.Hypervisor, err)
-	}
-	defer release()
+type restoredMemoryMode string
+
+const (
+	restoredMemoryCopyOnWrite restoredMemoryMode = "copyonwrite"
+	restoredMemoryCopy        restoredMemoryMode = "copy"
+	restoredMemoryUnknown     restoredMemoryMode = "unknown"
+)
+
+type restoredVM struct {
+	process    hypervisor.Process
+	memoryMode restoredMemoryMode
+}
+
+func (b *Backend) restoreVM(ctx context.Context, spec hypervisor.VM, snapshotPath string) (restoredVM, error) {
 	if err := b.prepareRestoreSockets(ctx, spec); err != nil {
-		return hypervisor.Process{}, err
+		return restoredVM{}, err
 	}
-	process, err := backend.Restore(ctx, spec, snapshotPath)
+	process, err := b.hypervisor.Restore(ctx, spec, snapshotPath, cloudhypervisor.RestoreOptions{SerialLogPath: spec.SerialLogPath})
 	if err != nil {
-		return hypervisor.Process{}, newRestoreFailure(classifyRestoreLaunchFailure(err), err)
+		return restoredVM{}, newRestoreFailure(restoreFailureLaunch, err)
 	}
-	return process, nil
+	return restoredVM{process: process, memoryMode: observeRestoredMemory(ctx, spec.ID, process)}, nil
 }
 
 func (b *Backend) prepareSnapshotDirectory(instanceID, path string) error {

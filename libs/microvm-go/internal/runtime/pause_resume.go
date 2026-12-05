@@ -92,7 +92,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 	case types.RuntimeStateStarted:
 		return nil
 	case types.RuntimeStateStandby:
-		return b.restoreLocked(ctx, instanceID, types.StartOptions{})
+		return b.restoreOrColdBootLocked(ctx, instanceID, types.StartOptions{})
 	case types.RuntimeStatePaused:
 	default:
 		return stateConflict("instance must be paused or in standby before it can be resumed", "MICROVM_RESUME_REQUIRES_PAUSED_STATE")

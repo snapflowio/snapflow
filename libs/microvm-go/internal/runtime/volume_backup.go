@@ -21,7 +21,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/filemode"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -85,7 +84,7 @@ func (b *Backend) createVolumeBackups(
 	defer func() {
 		returnErr = errors.Join(returnErr, cleanupVolumeBackupWork(work))
 	}()
-	reservation, err := b.reserveResources(
+	reservation, err := b.reserveNewDisk(
 		ctx,
 		reservationOwner,
 		requestedResources(0, 0, b.backupScratchGiB(work), 0),
@@ -146,7 +145,7 @@ func objectUploadTarget(upload types.ObjectUpload) objectupload.Target {
 }
 
 func (b *Backend) backupScratchGiB(work []volumeBackupWork) int64 {
-	copiesRawImages := host.FirecrackerTemplateCloneCompatibility(b.paths.DataDir()) != nil
+	copiesRawImages := !b.cloneAvailable
 	var scratchBytes int64
 	for _, item := range work {
 		scratchBytes += volumeartifact.PackSizeLimit(item.volumeSizeBytes) + volumeartifact.ManifestSizeLimit(item.volumeSizeBytes)

@@ -257,12 +257,12 @@ export function TermsPage() {
 				maintain the security and integrity of the Services and the Customer
 				Data. Sandbox environments are isolated by default using microVMs,
 				resource limits, and per-Sandbox network controls. Sandboxes run only on
-				Linux machines, using Firecracker or Cloud Hypervisor through KVM; macOS
-				machines are not supported. Sandbox runtime state is ephemeral and is
-				destroyed when the Sandbox is deleted. Volume contents persist until the
-				Volume is deleted. Encrypted backup artifacts are retained in
-				machine-independent object storage according to the configured backup
-				policy and {SITE_CONFIG.NAME}&apos;s data retention practices.
+				Linux machines, using Cloud Hypervisor through KVM; macOS machines are
+				not supported. Sandbox runtime state is ephemeral and is destroyed when
+				the Sandbox is deleted. Volume contents persist until the Volume is
+				deleted. Encrypted backup artifacts are retained in machine-independent
+				object storage according to the configured backup policy and{' '}
+				{SITE_CONFIG.NAME}&apos;s data retention practices.
 			</p>
 
 			<p>

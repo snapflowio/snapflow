@@ -36,7 +36,6 @@ const (
 	executableFileMode   = 0o555
 
 	RoleSnapflow        FileRole = "snapflow"
-	RoleFirecracker     FileRole = "firecracker"
 	RoleCloudHypervisor FileRole = "cloud-hypervisor"
 	RoleKernel          FileRole = "kernel"
 	RoleInitrd          FileRole = "initrd"
@@ -46,7 +45,6 @@ const (
 func requiredRoles() []FileRole {
 	return []FileRole{
 		RoleSnapflow,
-		RoleFirecracker,
 		RoleCloudHypervisor,
 		RoleKernel,
 		RoleInitrd,
@@ -83,7 +81,6 @@ type File struct {
 
 type AssetPaths struct {
 	Snapflow        string `json:"snapflow"`
-	Firecracker     string `json:"firecracker"`
 	CloudHypervisor string `json:"cloudHypervisor"`
 	Kernel          string `json:"kernel"`
 	Initrd          string `json:"initrd"`
@@ -186,7 +183,6 @@ func validateFiles(files []File) error {
 func (manifest Manifest) AssetPaths(root string) AssetPaths {
 	return AssetPaths{
 		Snapflow:        manifest.filePath(root, RoleSnapflow),
-		Firecracker:     manifest.filePath(root, RoleFirecracker),
 		CloudHypervisor: manifest.filePath(root, RoleCloudHypervisor),
 		Kernel:          manifest.filePath(root, RoleKernel),
 		Initrd:          manifest.filePath(root, RoleInitrd),
@@ -248,7 +244,7 @@ func knownRole(role FileRole) bool {
 }
 
 func executableRole(role FileRole) bool {
-	return role == RoleSnapflow || role == RoleFirecracker || role == RoleCloudHypervisor
+	return role == RoleSnapflow || role == RoleCloudHypervisor
 }
 
 func roleMode(role FileRole) uint32 {

@@ -42,6 +42,11 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 	ready := &foundation{}
 	steps := []startupStep{
 		{PhaseAcquireLease, daemon.acquireLease},
+		{PhaseReadStopTimeout, func() error {
+			var err error
+			daemon.stopTimeout, err = systemd.StopTimeout(ctx)
+			return err
+		}},
 		{PhaseApplySettings, daemon.applyHostSettings},
 		{PhaseLoadRelease, func() error {
 			var err error
@@ -90,9 +95,9 @@ func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRe
 	if err := sandboxruntime.RequireHost(report); err != nil {
 		return host.PreflightReport{}, err
 	}
-	if !report.FirecrackerTemplateAvailable {
+	if !report.TemplateAvailable {
 		daemon.logger.Warn(
-			"Prepared Firecracker templates are unavailable; sandboxes will use cold boot",
+			"Prepared sandbox templates are unavailable; sandboxes will use cold boot",
 			"reason", strings.Join(report.Warnings, preflightWarningJoiner),
 		)
 	}

@@ -23,7 +23,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -87,11 +87,11 @@ func validateReadableBootAsset(label, path string) error {
 	return nil
 }
 
-func (b *Backend) resolveBootAssets(ctx context.Context, hv hypervisor.Hypervisor) (bootAssets, error) {
+func (b *Backend) resolveBootAssets(ctx context.Context) (bootAssets, error) {
 	assets := bootAssets{}
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		path, err := b.hypervisorBinary(groupCtx, hv)
+		path, err := b.hypervisorBinary(groupCtx)
 		assets.hypervisorBinary = path
 		return err
 	})
@@ -117,12 +117,12 @@ func (b *Backend) kernelArgsWithPolicy(metadata state.InstanceMetadata, bootPoli
 		"rootfstype=" + string(guest.FilesystemEROFS),
 		"rootflags=ro",
 		configdrive.KernelParameter + "=" + configDevicePath(metadata),
+		"i8042.noaux",
+		"i8042.nomux",
+		"i8042.dumbkbd",
 	}
-	capabilities := b.capabilities(metadata.Hypervisor)
 	if bootPolicy.serialConsole {
-		args = append([]string{"console=" + capabilities.SerialConsole}, args...)
-	} else if capabilities.DisableLegacySerial {
-		args = append(args, "8250.nr_uarts=0")
+		args = append([]string{"console=" + cloudhypervisor.SerialConsole}, args...)
 	}
 	return guestmemory.MergeKernelArgs(
 		strings.Join(args, " "),

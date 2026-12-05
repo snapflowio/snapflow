@@ -28,9 +28,7 @@ import {
 	DEFAULT_SANDBOX_MEMORY_GIB,
 	DEFAULT_SNAPSHOT_IMAGE_NAME,
 } from '../../../sandbox/constants/sandbox.constants';
-import { SandboxClass } from '../../../sandbox/enums/sandbox-class.enum';
 import { SandboxErrorCode } from '../../../sandbox/enums/sandbox-error-code.enum';
-import { SettingsService } from '../../../settings/services/settings.service';
 import { CreateSnapshotDto } from '../../dto/create-snapshot.dto';
 import { Snapshot } from '../../entities/snapshot.entity';
 import { SnapshotErrorCode } from '../../enums/snapshot-error-code.enum';
@@ -47,7 +45,6 @@ import { SnapshotQuotaService } from '../snapshot-quota.service';
 import { SnapshotBuildRegistrationService } from './snapshot-build-registration.service';
 
 type CreationPlan = Readonly<{
-	sandboxClass: SandboxClass;
 	gpuType: GpuType | null;
 }>;
 
@@ -60,7 +57,6 @@ export class SnapshotCreationService {
 		private readonly organizations: OrganizationService,
 		private readonly machineScheduling: MachineSchedulingService,
 		private readonly registrySources: DockerRegistrySourceService,
-		private readonly settings: SettingsService,
 		private readonly snapshotQuota: SnapshotQuotaService,
 		private readonly buildRegistration: SnapshotBuildRegistrationService
 	) {}
@@ -90,7 +86,6 @@ export class SnapshotCreationService {
 					gpuType: plan.gpuType,
 					entrypoint: normalizeEntrypoint(dto.entrypoint),
 					mem: dto.memory,
-					sandboxClass: plan.sandboxClass,
 					state: SnapshotState.PENDING,
 					general,
 				};
@@ -140,7 +135,6 @@ export class SnapshotCreationService {
 						entrypointFromDockerfile(buildInfo.dockerfileContent)
 					),
 					mem: dto.memory ?? DEFAULT_SANDBOX_MEMORY_GIB,
-					sandboxClass: plan.sandboxClass,
 					state: SnapshotState.PENDING,
 					general,
 				});
@@ -163,18 +157,16 @@ export class SnapshotCreationService {
 		assertValidSnapshotName(dto.name);
 		await validateSource?.();
 
-		const sandboxClass =
-			dto.sandboxClass ?? (await this.settings.get()).defaultSandboxClass;
-		await this.assertHasSchedulableMachine(sandboxClass);
+		await this.assertHasSchedulableMachine();
 
-		const quota = await this.quotas.find(organizationId, sandboxClass);
+		const quota = await this.quotas.find(organizationId);
 		const gpuTypePreferences = resolveGpuTypePreferences(
 			dto.gpu ?? 0,
 			dto.gpuType,
-			quota?.allowedGpuTypes
+			quota.allowedGpuTypes
 		);
 
-		await this.snapshotQuota.assertAllowed(organizationId, sandboxClass, {
+		await this.snapshotQuota.assertAllowed(organizationId, {
 			cpu: dto.cpu,
 			memory: dto.memory,
 			disk: dto.disk,
@@ -183,7 +175,6 @@ export class SnapshotCreationService {
 
 		const gpuType = await this.resolveSnapshotGpuType(
 			organizationId,
-			sandboxClass,
 			dto.gpu,
 			gpuTypePreferences
 		);
@@ -194,21 +185,18 @@ export class SnapshotCreationService {
 					this.organizations,
 					organizationId
 				);
-				return persist({ sandboxClass, gpuType });
+				return persist({ gpuType });
 			})
 		);
 	}
 
-	private async assertHasSchedulableMachine(
-		sandboxClass: SandboxClass
-	): Promise<void> {
-		const hasMachine =
-			await this.machineScheduling.hasSchedulableMachine(sandboxClass);
+	private async assertHasSchedulableMachine(): Promise<void> {
+		const hasMachine = await this.machineScheduling.hasSchedulableMachine();
 		if (!hasMachine) {
 			throw new BadRequestException(
 				apiError(
 					SandboxErrorCode.NO_AVAILABLE_MACHINE,
-					`No machine can run sandbox class ${sandboxClass} yet. Choose a different sandbox class.`
+					'No machine can run sandboxes yet. Try again once a machine is online.'
 				)
 			);
 		}
@@ -216,7 +204,6 @@ export class SnapshotCreationService {
 
 	private async resolveSnapshotGpuType(
 		organizationId: string,
-		sandboxClass: SandboxClass,
 		gpu: number | undefined,
 		gpuTypePreferences: GpuType[] | undefined
 	): Promise<GpuType | null> {
@@ -225,7 +212,6 @@ export class SnapshotCreationService {
 		const machine = await this.machineScheduling.findBestAvailableMachine({
 			customerOrganizationId: organizationId,
 			placement: trustedPlatformPlacement(),
-			sandboxClass,
 			gpu,
 			gpuType: gpuTypePreferences ?? null,
 		});

@@ -73,7 +73,6 @@ export function sandboxWorkloadFingerprint(
 	if (!sandbox) return null;
 	return machineWorkloadFingerprint({
 		snapshot: sandbox.snapshot ?? null,
-		sandboxClass: sandbox.sandboxClass,
 		mode: sandbox.mode,
 		capabilities: sandbox.capabilities,
 		...ResourceShape.fromSandbox(sandbox),

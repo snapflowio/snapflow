@@ -243,7 +243,6 @@ jobs:
             --architecture "$TARGET_ARCH" \
             --guest-release "$GUEST_RELEASE" \
             --snapflow "$stage/snapflow" \
-            --firecracker "$stage/assets/firecracker" \
             --cloud-hypervisor "$stage/assets/cloud-hypervisor" \
             --kernel "$stage/assets/kernel" \
             --initrd "$stage/initrd" \

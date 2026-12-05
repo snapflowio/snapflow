@@ -31,9 +31,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/firecracker"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
@@ -72,50 +70,55 @@ type Config struct {
 	TemplateCacheBytes   int64
 	TemplateMaxUnused    time.Duration
 	TemplateBuildLimit   int
+	TemplatePoolSize     int
+	NetworkPoolSize      int
 	HostServicePorts     []uint16
 }
 
 var _ builds.BuilderMachine = (*Backend)(nil)
 
 type Backend struct {
-	paths               layout.Paths
-	images              *imagecache.ImageStore
-	hypervisors         map[hypervisor.Hypervisor]HypervisorBackend
-	hostGPU             host.HostGPUInfo
-	kernelPath          string
-	initrdPath          string
-	vmmBinaries         vmm.Manager
-	networks            *network.Manager
-	networkConfig       network.Config
-	jailIdentities      *jailidentity.Registry
-	gpuDevices          devices.GPUManager
-	snapshots           snapshot.Store
-	volumes             *volumes.Manager
-	filesystems         ext4.Maintainer
-	builds              *builds.Manager
-	transfers           transferpolicy.Policy
-	memory              guestmemory.Policy
-	lifecycle           *lifecycle.Coordinator
-	admission           *admission.Controller
-	capacity            func() (admission.Resources, error)
-	gpuAllocationMu     sync.Mutex
-	overlayTemplates    singleflight.Group
-	templates           *template.Cache
-	pendingGPU          map[string][]string
-	supervisionMu       sync.Mutex
-	supervising         map[string]struct{}
-	restoreSlots        map[hypervisor.Hypervisor]chan struct{}
-	supportDiskSamples  chan struct{}
-	prepareSnapshot     func(instanceID, path string) error
-	buildDiskMu         sync.Mutex
-	buildDiskHolds      map[string]int
-	background          sync.WaitGroup
-	guestBundleMu       sync.RWMutex
-	guestBundles        []guest.Bundle
-	guestBundleRegistry *types.Registry
-	pinnedImages        []string
-	serialConsole       bool
-	released            releasedConnections
+	paths                layout.Paths
+	images               *imagecache.ImageStore
+	hypervisor           cloudhypervisor.Backend
+	hostGPU              host.HostGPUInfo
+	kernelPath           string
+	initrdPath           string
+	vmmBinaries          vmm.Manager
+	networks             *network.Manager
+	networkConfig        network.Config
+	jailIdentities       *jailidentity.Registry
+	gpuDevices           devices.GPUManager
+	snapshots            snapshot.Store
+	volumes              *volumes.Manager
+	filesystems          ext4.Maintainer
+	builds               *builds.Manager
+	transfers            transferpolicy.Policy
+	memory               guestmemory.Policy
+	lifecycle            *lifecycle.Coordinator
+	admission            *admission.Controller
+	capacity             func() (admission.Resources, error)
+	gpuAllocationMu      sync.Mutex
+	overlayTemplates     singleflight.Group
+	templates            *template.Cache
+	templatePool         *templatePool
+	pendingGPU           map[string][]string
+	supervisionMu        sync.Mutex
+	supervising          map[string]struct{}
+	transparentHugePages bool
+	supportDiskSamples   chan struct{}
+	prepareSnapshot      func(instanceID, path string) error
+	buildDiskMu          sync.Mutex
+	buildDiskHolds       map[string]int
+	background           sync.WaitGroup
+	guestBundleMu        sync.RWMutex
+	guestBundles         []guest.Bundle
+	guestBundleRegistry  *types.Registry
+	pinnedImages         []string
+	serialConsole        bool
+	cloneAvailable       bool
+	snapshotSupport      error
+	released             releasedConnections
 }
 
 func NewBackend(ctx context.Context, config Config) (*Backend, error) {
@@ -125,13 +128,10 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	if err := os.MkdirAll(config.Paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	hypervisorBackends := map[hypervisor.Hypervisor]HypervisorBackend{
-		hypervisor.HypervisorFirecracker:     firecracker.NewBackend(),
-		hypervisor.HypervisorCloudHypervisor: cloudhypervisor.NewBackend(),
-	}
 	memoryPolicy := guestmemory.DefaultPolicy().Normalize()
 	networkConfig := network.DefaultConfig()
 	networkConfig.HostServicePorts = config.HostServicePorts
+	networkConfig.PoolSize = config.NetworkPoolSize
 	jailIdentities, err := jailidentity.OpenRegistry(config.Paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
@@ -145,31 +145,35 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable host assets: %w", err)
 	}
+	cloneAvailable := host.TemplateCloneCompatibility(config.Paths.DataDir()) == nil
 	backend := &Backend{
-		jailIdentities:      jailIdentities,
-		paths:               config.Paths,
-		hypervisors:         hypervisorBackends,
-		hostGPU:             config.HostGPU,
-		kernelPath:          strings.TrimSpace(config.KernelPath),
-		initrdPath:          strings.TrimSpace(config.InitrdPath),
-		vmmBinaries:         vmmBinaries,
-		networks:            networkManager,
-		networkConfig:       networkConfig,
-		gpuDevices:          defaultGPUManager(config.HostGPU, gpuQuarantine(config)),
-		snapshots:           snapshot.NewStore(config.Paths),
-		memory:              memoryPolicy,
-		lifecycle:           lifecycle.NewCoordinator(),
-		pendingGPU:          make(map[string][]string),
-		supervising:         make(map[string]struct{}),
-		restoreSlots:        restoreSlots(hypervisorBackends),
-		supportDiskSamples:  make(chan struct{}, 1),
-		buildDiskHolds:      make(map[string]int),
-		guestBundles:        append([]guest.Bundle(nil), config.GuestBundles...),
-		guestBundleRegistry: cloneRegistry(config.GuestBundleRegistry),
-		pinnedImages:        append([]string(nil), config.PinnedImages...),
-		serialConsole:       config.SerialConsole,
-		transfers:           config.Transfers,
-		capacity:            config.Capacity,
+		jailIdentities:       jailIdentities,
+		paths:                config.Paths,
+		hypervisor:           cloudhypervisor.NewBackend(),
+		hostGPU:              config.HostGPU,
+		kernelPath:           strings.TrimSpace(config.KernelPath),
+		initrdPath:           strings.TrimSpace(config.InitrdPath),
+		vmmBinaries:          vmmBinaries,
+		networks:             networkManager,
+		networkConfig:        networkConfig,
+		gpuDevices:           defaultGPUManager(config.HostGPU, gpuQuarantine(config)),
+		snapshots:            snapshot.NewStore(config.Paths),
+		memory:               memoryPolicy,
+		lifecycle:            lifecycle.NewCoordinator(),
+		pendingGPU:           make(map[string][]string),
+		supervising:          make(map[string]struct{}),
+		transparentHugePages: host.TransparentHugePageDefragCompatibility() == nil,
+		supportDiskSamples:   make(chan struct{}, 1),
+		buildDiskHolds:       make(map[string]int),
+		guestBundles:         append([]guest.Bundle(nil), config.GuestBundles...),
+		guestBundleRegistry:  cloneRegistry(config.GuestBundleRegistry),
+		pinnedImages:         append([]string(nil), config.PinnedImages...),
+		serialConsole:        config.SerialConsole,
+		cloneAvailable:       cloneAvailable,
+		snapshotSupport:      host.SnapshotCompatibility(config.Paths.DataDir()),
+		transfers:            config.Transfers,
+		capacity:             config.Capacity,
+		templatePool:         newTemplatePool(config.TemplatePoolSize),
 	}
 	backend.prepareSnapshot = backend.prepareSnapshotDirectory
 	backend.filesystems = filesystemMaintainer{backend: backend}
@@ -183,7 +187,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		CacheBytes:     config.TemplateCacheBytes,
 		MaxUnusedAge:   config.TemplateMaxUnused,
 		BuildLimit:     config.TemplateBuildLimit,
-		CloneAvailable: host.FirecrackerTemplateCloneCompatibility(config.Paths.DataDir()) == nil,
+		CloneAvailable: cloneAvailable,
 	}, templateSeeds{backend: backend})
 	buildConfig := config.Builds
 	buildConfig.HostGateway = network.GatewayIP
@@ -215,14 +219,11 @@ func (b *Backend) Recover(ctx context.Context) error {
 	for instanceID, instanceErr := range report.Failed {
 		slog.ErrorContext(ctx, "quarantined instance that could not be reconciled", "instance_id", instanceID, "error", instanceErr)
 	}
-	if err := b.sweepReleasedVMMResources(); err != nil {
-		slog.WarnContext(ctx, "could not release idle VMM resources", "error", err)
+	if err := b.templates.Collect(ctx); err != nil {
+		slog.WarnContext(ctx, "could not fully collect runtime templates", "error", err)
 	}
 	if err := b.resynchronizeAllocations(ctx); err != nil {
 		return fmt.Errorf("account microvm resource allocations: %w", err)
-	}
-	if err := b.templates.Collect(ctx); err != nil {
-		slog.WarnContext(ctx, "could not fully collect runtime templates", "error", err)
 	}
 	return nil
 }

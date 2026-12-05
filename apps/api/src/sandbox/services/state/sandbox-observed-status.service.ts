@@ -207,6 +207,7 @@ export class SandboxObservedStatusService {
 					),
 			status.recoverable,
 			status.daemonVersion ?? null,
+			status.forkDiskGib,
 			observedAt,
 			receivedAt,
 		]);

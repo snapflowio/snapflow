@@ -26,6 +26,25 @@ import (
 
 const householdUploadDevice = "snapflow-up"
 
+func (m *Manager) capVethUpload(veth string) error {
+	m.mu.Lock()
+	traffic := m.traffic
+	m.mu.Unlock()
+	if traffic.HostUploadBPS == 0 {
+		return nil
+	}
+	handle := &netlink.Handle{}
+	ifb, err := ensureIFB(handle, householdUploadDevice)
+	if err != nil {
+		return err
+	}
+	link, err := handle.LinkByName(veth)
+	if err != nil {
+		return fmt.Errorf("find sandbox veth %s for the household upload cap: %w", veth, err)
+	}
+	return redirectIngress(handle, link, ifb)
+}
+
 func applyHouseholdCap(policy TrafficPolicy) error {
 	handle := &netlink.Handle{}
 	links, err := handle.LinkList()
@@ -54,7 +73,9 @@ func applyHouseholdCap(policy TrafficPolicy) error {
 	}
 	failures := make([]error, 0, len(veths))
 	for _, veth := range veths {
-		failures = append(failures, redirectIngress(handle, veth, ifb))
+		if err := redirectIngress(handle, veth, ifb); err != nil && !isAlreadyGone(err) {
+			failures = append(failures, err)
+		}
 	}
 	return errors.Join(failures...)
 }

@@ -162,6 +162,10 @@ func sumMatchingFilesAllocatedBytes(root string, match func(fs.DirEntry) bool) (
 	return total, nil
 }
 
+func TreeAllocatedBytes(root string) (int64, error) {
+	return sumTreeAllocatedBytes(root)
+}
+
 func sumTreeAllocatedBytes(root string) (int64, error) {
 	return sumTreeAllocatedBytesWithSeen(root, make(map[fileIdentity]struct{}))
 }

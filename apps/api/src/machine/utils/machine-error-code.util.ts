@@ -44,6 +44,8 @@ const JOB_ERROR_CODE_BY_MACHINE_ERROR_CODE: Readonly<
 	[MachineErrorCode.DEADLINE_EXCEEDED]: JobErrorCode.DEADLINE_EXCEEDED,
 	[MachineErrorCode.UNKNOWN]: JobErrorCode.UNKNOWN,
 	[MachineErrorCode.MACHINE_BUSY]: JobErrorCode.MACHINE_BUSY,
+	[MachineErrorCode.SNAPSHOT_INCOMPATIBLE]: JobErrorCode.SNAPSHOT_INCOMPATIBLE,
+	[MachineErrorCode.RESTORE_FAILED]: JobErrorCode.RESTORE_FAILED,
 };
 
 export function jobErrorCode(code: MachineErrorCode): JobErrorCode {
@@ -77,6 +79,8 @@ const FAULT_DOMAIN_BY_CODE: Readonly<Record<JobErrorCode, MachineFaultDomain>> =
 		[JobErrorCode.DEADLINE_EXCEEDED]: MACHINE_FAULT_DOMAIN.CONTROL_PLANE,
 		[JobErrorCode.UNKNOWN]: MACHINE_FAULT_DOMAIN.UNKNOWN,
 		[JobErrorCode.MACHINE_BUSY]: MACHINE_FAULT_DOMAIN.CONTROL_PLANE,
+		[JobErrorCode.SNAPSHOT_INCOMPATIBLE]: MACHINE_FAULT_DOMAIN.MACHINE,
+		[JobErrorCode.RESTORE_FAILED]: MACHINE_FAULT_DOMAIN.MACHINE,
 	};
 
 export function claimedFaultDomain(code: JobErrorCode): MachineFaultDomain {

@@ -42,13 +42,12 @@ func (b *Backend) cleanupExitedRuntimeArtifacts(ctx context.Context, metadata st
 		),
 		resourcecleanup.Wrap(
 			"remove stale VMM API socket",
-			removeVerifiedStaleSocket(ctx, metadata.SocketPath, metadata.ID),
+			removeVerifiedStaleSocket(ctx, metadata.SocketPath, vmmSlot(metadata)),
 		),
 		resourcecleanup.Wrap(
 			"remove stale VMM vsock socket",
-			removeVerifiedStaleSocket(ctx, metadata.VsockSocket, metadata.ID),
+			removeVerifiedStaleSocket(ctx, metadata.VsockSocket, vmmSlot(metadata)),
 		),
-		resourcecleanup.Wrap("release stale VMM resources", b.releaseVMMResources(metadata)),
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {
 		return fmt.Errorf("clean exited runtime artifacts for %s: %w", metadata.ID, err)

@@ -69,7 +69,7 @@ func newProbeGuest(ctx context.Context, manager *Manager, cleanup *cleanupStack,
 	if allocation == nil {
 		return probeGuest{}, errors.New("sandbox networking is disabled; check the transit range")
 	}
-	cleanup.push(func() error { return manager.Release(context.WithoutCancel(ctx), allocation) })
+	cleanup.push(func() error { return manager.Release(context.WithoutCancel(ctx), instanceID, allocation) })
 	sandbox, err := openProbeNamespace(cleanup, allocation.Namespace)
 	if err != nil {
 		return probeGuest{}, err

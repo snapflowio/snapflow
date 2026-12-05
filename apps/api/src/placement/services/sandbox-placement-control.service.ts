@@ -169,25 +169,29 @@ export class SandboxPlacementControlService {
 
 	private async assertStartAffordable(sandbox: Sandbox): Promise<void> {
 		const hourly = await this.currentHourlyGross(sandbox.id);
-		if (hourly) this.assertWithinMaximum(sandbox, hourly);
+		if (!hourly) {
+			await this.assertPlacementAdmissible(sandbox);
+			return;
+		}
+		this.assertWithinMaximum(sandbox, hourly);
 		await this.runway.assertStartCovered(
 			this.entityManager,
 			sandbox.organizationId,
-			hourly ?? ((await this.runsOnOwnMachines(sandbox)) ? MicroUsd.ZERO : null)
+			hourly
 		);
 	}
 
-	private async runsOnOwnMachines(sandbox: Sandbox): Promise<boolean> {
-		if (sandbox.placementKind !== PlacementKind.PINNED) {
-			return sandbox.placementOwnMachinesOnly;
-		}
-		if (!sandbox.pinnedMachineId) return false;
-		const machine = await this.entityManager.findOne(
-			Machine,
-			{ id: sandbox.pinnedMachineId },
-			{ fields: ['organizationId'] }
+	private async assertPlacementAdmissible(sandbox: Sandbox): Promise<void> {
+		const ranked = await this.scheduling.rank(
+			sandboxSchedulingParameters(sandbox),
+			this.entityManager
 		);
-		return machine?.organizationId === sandbox.organizationId;
+		const { restriction } = await this.capacity.admit(
+			this.entityManager,
+			sandbox.organizationId,
+			ranked
+		);
+		if (restriction) throw restriction;
 	}
 
 	private assertWithinMaximum(sandbox: Sandbox, hourly: MicroUsd): void {

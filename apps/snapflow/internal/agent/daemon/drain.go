@@ -10,6 +10,7 @@ package daemon
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/agent/health"
 	"github.com/snapflowio/snapflow/internal/network/control"
@@ -18,11 +19,22 @@ import (
 
 const startupFailureReason = "Snapflow startup did not complete phase: "
 
-func (daemon *Daemon) drain(ctx context.Context, dataplane, intake *stage) error {
+type runtimeShutdown interface {
+	Shutdown(ctx context.Context) error
+}
+
+func (daemon *Daemon) drain(ctx context.Context, dataplane, intake *stage, runtime runtimeShutdown) error {
 	intakeFailure := intake.stop()
 	daemon.publishFinalReadiness(ctx, apiclient.MachineReadinessStateDraining, "")
 	dataplaneFailure := dataplane.stop()
-	return errors.Join(dataplaneFailure, intakeFailure)
+	return errors.Join(dataplaneFailure, intakeFailure, daemon.shutdownRuntime(ctx, runtime))
+}
+
+func (daemon *Daemon) shutdownRuntime(ctx context.Context, runtime runtimeShutdown) error {
+	if err := runtime.Shutdown(ctx); err != nil {
+		return fmt.Errorf("shut down the microVM runtime: %w", err)
+	}
+	return nil
 }
 
 func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
@@ -42,9 +54,11 @@ func (daemon *Daemon) startupFailed(ctx context.Context, err error) error {
 	return err
 }
 
-func (daemon *Daemon) abortStartup(ctx context.Context, dataplane *stage, err error) error {
+func (daemon *Daemon) abortStartup(ctx context.Context, dataplane *stage, runtime runtimeShutdown, err error) error {
 	result := daemon.startupFailed(ctx, err)
-	if failure := dataplane.stop(); failure != nil {
+	shutdown, cancelShutdown := daemon.shutdownContext(ctx)
+	defer cancelShutdown()
+	if failure := errors.Join(dataplane.stop(), daemon.shutdownRuntime(shutdown, runtime)); failure != nil {
 		daemon.logger.Warn("Snapflow service ended during startup", "error", failure)
 	}
 	return result

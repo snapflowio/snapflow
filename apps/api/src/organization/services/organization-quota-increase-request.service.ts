@@ -49,13 +49,11 @@ type Decision =
 	| { status: QuotaIncreaseRequestStatus.APPROVED; reason: string | null }
 	| { status: QuotaIncreaseRequestStatus.DENIED; reason: string };
 
-function alreadyPending(
-	sandboxClass: CreateQuotaIncreaseRequestDto['sandboxClass']
-): ConflictException {
+function alreadyPending(): ConflictException {
 	return new ConflictException(
 		apiError(
 			QuotaIncreaseRequestErrorCode.ALREADY_PENDING,
-			`This organization already has a pending request for higher ${sandboxClass} limits. Wait for the review before sending another.`
+			'This organization already has a pending request for higher limits. Wait for the review before sending another.'
 		)
 	);
 }
@@ -76,16 +74,14 @@ export class OrganizationQuotaIncreaseRequestService {
 			OrganizationQuotaIncreaseRequest,
 			{
 				organizationId,
-				sandboxClass: input.sandboxClass,
 				status: QuotaIncreaseRequestStatus.PENDING,
 			}
 		);
-		if (pending > 0) throw alreadyPending(input.sandboxClass);
+		if (pending > 0) throw alreadyPending();
 		const request = this.entityManager.create(
 			OrganizationQuotaIncreaseRequest,
 			{
 				organizationId,
-				sandboxClass: input.sandboxClass,
 				requestedCpu: input.requestedCpu,
 				requestedMemory: input.requestedMemory,
 				requestedDisk: input.requestedDisk,
@@ -97,7 +93,7 @@ export class OrganizationQuotaIncreaseRequestService {
 		try {
 			await this.entityManager.flush();
 		} catch (error) {
-			if (isUniqueViolation(error)) throw alreadyPending(input.sandboxClass);
+			if (isUniqueViolation(error)) throw alreadyPending();
 			throw error;
 		}
 		return QuotaIncreaseRequestDto.from(request);
@@ -203,17 +199,12 @@ export class OrganizationQuotaIncreaseRequestService {
 			}
 			const now = await databaseNow(manager);
 			if (decision.status === QuotaIncreaseRequestStatus.APPROVED) {
-				await this.quotas.raise(
-					manager,
-					request.organizationId,
-					request.sandboxClass,
-					{
-						cpu: request.requestedCpu,
-						memory: request.requestedMemory,
-						disk: request.requestedDisk,
-						gpu: request.requestedGpu,
-					}
-				);
+				await this.quotas.raise(manager, request.organizationId, {
+					cpu: request.requestedCpu,
+					memory: request.requestedMemory,
+					disk: request.requestedDisk,
+					gpu: request.requestedGpu,
+				});
 			}
 			request.status = decision.status;
 			request.reviewedBy = adminUserId;
@@ -241,7 +232,6 @@ export class OrganizationQuotaIncreaseRequestService {
 		const decided = {
 			requestId: request.id,
 			requesterUserId: request.requestedBy,
-			sandboxClass: request.sandboxClass,
 			cpu: request.requestedCpu,
 			memory: request.requestedMemory,
 			disk: request.requestedDisk,

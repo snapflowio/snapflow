@@ -34,7 +34,6 @@ import {
 } from '../../marketplace/utils/listings/machine-browse.util';
 import { runningHourlyPrice } from '../../marketplace/utils/pricing/pricing.util';
 import { PlacementLocality } from '../../sandbox/enums/placement-locality.enum';
-import type { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { NoAvailableMachineError } from '../exceptions/no-available-machine.exception';
 import {
@@ -165,7 +164,6 @@ export class MachineSchedulingService {
 		const rows = await observeOperation(
 			'sandbox.scheduling.candidates',
 			{
-				'sandbox.class': params.sandboxClass,
 				'sandbox.mode': params.mode ?? 'unspecified',
 				'sandbox.gpu_requested': params.gpu > 0,
 				'sandbox.placement_kind': params.placement.kind,
@@ -220,15 +218,12 @@ export class MachineSchedulingService {
 		return eligible.length > 0;
 	}
 
-	async hasSchedulableMachine(sandboxClass: SandboxClass): Promise<boolean> {
-		return schedulableMachineExists(this.entityManager, sandboxClass);
+	async hasSchedulableMachine(): Promise<boolean> {
+		return schedulableMachineExists(this.entityManager);
 	}
 
 	async placementCanEverBeMet(
-		params: Pick<
-			GetMachineParams,
-			'customerOrganizationId' | 'placement' | 'sandboxClass'
-		>
+		params: Pick<GetMachineParams, 'customerOrganizationId' | 'placement'>
 	): Promise<boolean> {
 		const query = placementScopeQuery(params);
 		const [row] = await this.entityManager.execute<{ exists: boolean }[]>(

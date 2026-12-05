@@ -102,7 +102,8 @@ export class SandboxRuntimeSpecService {
 
 	async forkIntent(
 		sandbox: Sandbox,
-		sourceSandboxId: string
+		sourceSandboxId: string,
+		snapshotDiskGib: number
 	): Promise<SandboxRuntimeIntent> {
 		return {
 			lifecycle: SandboxLifecycle.STARTED,
@@ -110,7 +111,10 @@ export class SandboxRuntimeSpecService {
 				sandbox: { ...sandbox, volumes: [] },
 				source: {
 					case: 'fork',
-					value: create(SandboxForkSourceSchema, { sourceSandboxId }),
+					value: create(SandboxForkSourceSchema, {
+						sourceSandboxId,
+						snapshotDiskGib,
+					}),
 				},
 				fencedVolumes: NO_FENCED_VOLUMES,
 				labels: {

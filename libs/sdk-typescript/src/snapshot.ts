@@ -22,7 +22,6 @@ import {
 	getSnapshot,
 	getSnapshotBuildLogsUrl,
 	removeSnapshot,
-	type SandboxClass,
 	type SnapshotDto,
 	type SnapshotPage as SnapshotPageDto,
 	SnapshotState,
@@ -59,7 +58,6 @@ export type CreateSnapshotParams = {
 	image: string | Image;
 	resources?: SnapshotBuildResources;
 	entrypoint?: string[];
-	sandboxClass?: SandboxClass;
 };
 
 export type CreateSnapshotOptions = {
@@ -161,7 +159,6 @@ export class SnapshotService {
 	): Promise<CreateSnapshot> {
 		const request: CreateSnapshot = {
 			name: params.name,
-			sandboxClass: params.sandboxClass,
 			...toResourceRequest(params.resources),
 		};
 		if (typeof params.image === 'string') {

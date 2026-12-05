@@ -27,6 +27,7 @@ const (
 	PhaseStorage        = "storage"
 	PhaseGuestReadiness = "guest_readiness"
 	PhaseGuestService   = "guest_service"
+	PhaseHypervisor     = "hypervisor"
 	PhaseWorkload       = "workload"
 	PhaseUnknown        = "unknown"
 	TimingTotal         = "total"
@@ -121,17 +122,17 @@ func codeClassifications() map[string]Classification {
 		"MICROVM_RESOURCE_SHAPE_EXCEEDS_CAPACITY": {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INSUFFICIENT_CAPACITY, Phase: PhaseAdmission,
 		},
-		"MICROVM_RESTORE_MEMORY_BACKEND_UNAVAILABLE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
-		},
 		"MICROVM_RESTORE_EXTERNAL_RESOURCE_BUSY": {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
 		},
 		"MICROVM_RESTORE_SNAPSHOT_INCOMPATIBLE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_IMAGE_INVALID, Phase: PhaseImage,
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE, Phase: PhaseHypervisor,
 		},
-		"MICROVM_RESTORE_SNAPSHOT_CORRUPT": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_CORRUPT, Phase: PhaseStorage, Retryable: true,
+		"MICROVM_RESTORE_FAILED": {
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor,
+		},
+		"MICROVM_RESTORE_VMM_EXITED": {
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor,
 		},
 		"MICROVM_RESTORE_PROCESS_CLEANUP_INCOMPLETE": {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_HOST_IO_FAILED, Phase: PhaseStorage, Retryable: true,
@@ -142,8 +143,7 @@ func codeClassifications() map[string]Classification {
 		"MICROVM_VMM_EXITED_DURING_SNAPSHOT": {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
 		},
-		"MICROVM_RESTORE_FAILED": {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_UNKNOWN, Phase: PhaseUnknown, Retryable: true},
-		ErrorCodeRuntimeMissing:  {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_MISSING, Phase: PhaseWorkload},
+		ErrorCodeRuntimeMissing: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_MISSING, Phase: PhaseWorkload},
 		ErrorCodeMachineBusy: {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_MACHINE_BUSY, Phase: PhaseAdmission, Retryable: true,
 		},

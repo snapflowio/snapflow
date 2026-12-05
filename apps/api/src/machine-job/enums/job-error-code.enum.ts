@@ -30,4 +30,6 @@ export enum JobErrorCode {
 	DEADLINE_EXCEEDED = 'deadline_exceeded',
 	UNKNOWN = 'unknown',
 	MACHINE_BUSY = 'machine_busy',
+	SNAPSHOT_INCOMPATIBLE = 'snapshot_incompatible',
+	RESTORE_FAILED = 'restore_failed',
 }

@@ -480,9 +480,6 @@ catalogs:
     socket.io-client:
       specifier: ^4.8.4
       version: 4.8.4
-    squawk-cli:
-      specifier: 2.74.0
-      version: 2.74.0
     standardwebhooks:
       specifier: 1.1.1
       version: 1.1.1
@@ -595,9 +592,6 @@ importers:
       lint-staged:
         specifier: 'catalog:'
         version: 17.6.0
-      squawk-cli:
-        specifier: 'catalog:'
-        version: 2.74.0
       t3:
         specifier: 'catalog:'
         version: 0.1.9
@@ -4651,45 +4645,6 @@ packages:
       typescript:
         optional: true
 
-  '@squawk-cli/darwin-arm64@2.74.0':
-    resolution: {integrity: sha512-VP9BkRk/0XdTx6hbXvZJVg6zCOMrVFLfEi4FI4y433KlRiAneKbHsjnnrDnmmv34yWSVokQnv7OTPhvw3KJvrg==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@squawk-cli/darwin-x64@2.74.0':
-    resolution: {integrity: sha512-Dh9+fhDVesoVb9yJ10MnhH+e26SH1Pew+yKZOQ3xOvQFOXEAZ69l3zILe2q85DzorIsmNtrjDkhPCr9zrKszhQ==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@squawk-cli/linux-arm64-musl@2.74.0':
-    resolution: {integrity: sha512-piF19bsuEghYeb2UEooy0GuYR3Giuh9rkmsFEoVdEfYhr/rnDkyCUST74yAAJOcREqbtg0ZEwtqeAQEXflQAGg==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
-
-  '@squawk-cli/linux-arm64@2.74.0':
-    resolution: {integrity: sha512-UX3PCTrSixB6DQKOFTzDCXBviZ8K3CynhMaQDzR56xpUKiundQ21sDBYiOmw5msB+eNBKOMyrv0qATlCOYk6aA==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@squawk-cli/linux-x64-musl@2.74.0':
-    resolution: {integrity: sha512-/MXeJL4H9frb4lGYSmwCpVV9yFD29c/5BTJQ+wwNMkeXCI+RvGVBHllgJZ88r20vc9re+n+9RZsyNnM9sGKVpQ==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
-  '@squawk-cli/linux-x64@2.74.0':
-    resolution: {integrity: sha512-NgK5gOkhn1pFbyXzQiH2uf35UQ8enRtkk7Qotg70ONGKyuJY/xzoVe5W5noJC7IVOBvV1pQhBaa9cZLdzj8zAA==}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@squawk-cli/win32-x64@2.74.0':
-    resolution: {integrity: sha512-Tx9sf9G7dYoyjynRxyGCMS7YTz75eJLtgdFALzFzpHoQtYFQjbxK093LVkt4ij06H7+8UZF/Xh+kDylym3m+0w==}
-    cpu: [x64]
-    os: [win32]
-
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
 
@@ -8352,10 +8307,6 @@ packages:
   split2@4.2.0:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
-
-  squawk-cli@2.74.0:
-    resolution: {integrity: sha512-jIQGg5h3q6+OEgsEOkdojWwJjntXEH+a8iC5TFJebC3j5eO7y6NNMC7IvbsrBDBSAsTI+seByT3tJlH9uJ+snQ==}
-    hasBin: true
 
   standard-as-callback@2.1.0:
     resolution: {integrity: sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A==}
@@ -13421,27 +13372,6 @@ snapshots:
       - fastestsmallesttextencoderdecoder
     optional: true
 
-  '@squawk-cli/darwin-arm64@2.74.0':
-    optional: true
-
-  '@squawk-cli/darwin-x64@2.74.0':
-    optional: true
-
-  '@squawk-cli/linux-arm64-musl@2.74.0':
-    optional: true
-
-  '@squawk-cli/linux-arm64@2.74.0':
-    optional: true
-
-  '@squawk-cli/linux-x64-musl@2.74.0':
-    optional: true
-
-  '@squawk-cli/linux-x64@2.74.0':
-    optional: true
-
-  '@squawk-cli/win32-x64@2.74.0':
-    optional: true
-
   '@stablelib/base64@1.0.1': {}
 
   '@standard-schema/spec@1.1.0': {}
@@ -18072,16 +18002,6 @@ snapshots:
   space-separated-tokens@2.0.2: {}
 
   split2@4.2.0: {}
-
-  squawk-cli@2.74.0:
-    optionalDependencies:
-      '@squawk-cli/darwin-arm64': 2.74.0
-      '@squawk-cli/darwin-x64': 2.74.0
-      '@squawk-cli/linux-arm64': 2.74.0
-      '@squawk-cli/linux-arm64-musl': 2.74.0
-      '@squawk-cli/linux-x64': 2.74.0
-      '@squawk-cli/linux-x64-musl': 2.74.0
-      '@squawk-cli/win32-x64': 2.74.0
 
   standard-as-callback@2.1.0: {}
 
