@@ -29,6 +29,7 @@ import type {
 } from '../dto/machine-health.dto';
 import { Machine } from '../entities/machine.entity';
 import { MachineHealthGap } from '../entities/machine-health-gap.entity';
+import type { MachineSession } from '../entities/machine-session.entity';
 import { MachineState } from '../enums/machine-state.enum';
 import { recoveredHealthGap } from '../utils/machine-health-gap.util';
 import {
@@ -36,6 +37,7 @@ import {
 	unhealthyServices,
 } from '../utils/machine-health-update.util';
 import { staleMachineFilter } from '../utils/machine-staleness.util';
+import { MachineSessionService } from './connection/machine-session.service';
 
 @Injectable()
 export class MachineHealthService {
@@ -46,11 +48,13 @@ export class MachineHealthService {
 		private readonly entityManager: EntityManager,
 		private readonly redisLockProvider: RedisLockProvider,
 		private readonly machines: MachineMarketplaceService,
-		private readonly settings: SettingsService
+		private readonly settings: SettingsService,
+		private readonly machineSessions: MachineSessionService
 	) {}
 
 	async updateMachineHealth(
 		machineId: string,
+		session: Pick<MachineSession, 'id'>,
 		healthcheck: MachineHealthcheckDto
 	): Promise<void> {
 		await this.entityManager.transactional(async (manager) => {
@@ -72,6 +76,12 @@ export class MachineHealthService {
 				);
 				return;
 			}
+			await this.machineSessions.assertCurrent(
+				manager,
+				machineId,
+				session.id,
+				observedAt
+			);
 			this.warnUnhealthyServices(machineId, healthcheck.serviceHealth);
 			const { minimumMachineReleaseVersion } = await this.settings.get();
 			const update = machineHealthUpdate(

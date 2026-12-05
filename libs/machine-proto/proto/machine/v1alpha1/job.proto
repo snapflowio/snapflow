@@ -100,6 +100,10 @@ message BackupVolumesPayload {
   uint32                       assignment_generation = 2 [(buf.validate.field).uint32.gte = 1];
 }
 
+message BackupDetachedVolumePayload {
+  VolumeBackupRequest volume_backup = 1 [(buf.validate.field).required = true];
+}
+
 message CreateBackupPayload {
   Registry                     registry              = 1 [(buf.validate.field).required = true];
   string                       snapshot              = 2 [(buf.validate.field).string.(machine.v1alpha1.non_blank) = true];
@@ -173,21 +177,33 @@ message PreparedTemplate {
 
 message SnapshotInfoResult {
   string          name       = 1;
-  double          size_gb    = 2 [json_name = "sizeGB"];
+  double          size_gb    = 2 [
+    json_name = "sizeGB",
+    (buf.validate.field).double = {gte: 0, finite: true}
+  ];
   repeated string entrypoint = 3;
   repeated string cmd        = 4;
-  string          hash       = 5;
+  string          hash       = 5 [(buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true];
 }
 
 message SnapshotDigestResult {
-  string hash    = 1;
-  double size_gb = 2 [json_name = "sizeGB"];
+  string hash    = 1 [(buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true];
+  double size_gb = 2 [
+    json_name = "sizeGB",
+    (buf.validate.field).double = {gte: 0, finite: true}
+  ];
 }
 
 message SnapshotSandboxResult {
   string          ref        = 1;
-  string          hash       = 2;
-  double          size_gb    = 3 [json_name = "sizeGB"];
+  string          hash       = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.(machine.v1alpha1.sha256_hex) = true
+  ];
+  double          size_gb    = 3 [
+    json_name = "sizeGB",
+    (buf.validate.field).double = {gte: 0, finite: true}
+  ];
   repeated string entrypoint = 4;
   repeated string cmd        = 5;
 }
@@ -328,7 +344,7 @@ message BenchmarkMeasurements {
   CpuMeasurement            cpu        = 1;
   MemoryMeasurement         memory     = 2;
   DiskMeasurement           disk       = 3;
-  repeated SpeedtestReceipt speedtests = 4;
+  repeated SpeedtestReceipt speedtests = 4 [(buf.validate.field).repeated.max_items = 64];
   repeated GpuMeasurement   gpus       = 5;
 }
 

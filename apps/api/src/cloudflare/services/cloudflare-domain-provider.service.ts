@@ -49,6 +49,7 @@ type CloudflareCustomHostname =
 @Injectable()
 export class CloudflareDomainProvider {
 	private readonly proxyCidrs = new RefreshingValue(
+		'the Cloudflare trusted proxy networks',
 		() => this.loadTrustedProxyCidrs(),
 		PROXY_CIDR_CACHE_MILLISECONDS
 	);
@@ -61,14 +62,9 @@ export class CloudflareDomainProvider {
 		return this.zone.isConfigured();
 	}
 
-	async trustedProxyCidrs(fallback: readonly string[]): Promise<string[]> {
+	trustedProxyCidrs(fallback: readonly string[]): string[] {
 		if (!this.zone.isConfigured()) return [...fallback];
-		try {
-			return [...(await this.proxyCidrs.get())];
-		} catch (error) {
-			if (fallback.length > 0) return [...fallback];
-			throw error;
-		}
+		return [...(this.proxyCidrs.peek() ?? fallback)];
 	}
 
 	async ensureManagedCname(

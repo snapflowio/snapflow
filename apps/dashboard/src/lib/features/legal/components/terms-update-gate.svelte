@@ -26,7 +26,7 @@ import {
 	authenticatedUserQueryOptions,
 	isTermsAcceptanceRequired,
 } from '#lib/api/account/terms.ts';
-import { SIGN_OUT_FAILED_MESSAGE, signOut } from '#lib/api/auth/session.ts';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
 import { showApiError } from '#lib/api/errors/show-api-error.ts';
 import {
 	getPublicConfig,
@@ -52,9 +52,9 @@ const { legal } = getPublicConfig();
 const { termsHref, privacyHref } = getWebsiteLinks();
 const user = createQuery(() => authenticatedUserQueryOptions());
 const accept = createMutation(() => acceptTermsMutationOptions());
+const signingOut = createMutation(() => signOutMutationOptions());
 
 let rejectedByApi = $state(false);
-let signingOut = $state(false);
 let refreshingTerms = $state(false);
 let termsVersion = $state(legal.termsVersion);
 
@@ -63,7 +63,9 @@ const outdated = $derived(
 	user.data !== undefined && user.data.acceptedTermsVersion !== termsVersion
 );
 const required = $derived(!impersonating && (outdated || rejectedByApi));
-const busy = $derived(accept.isPending || signingOut || refreshingTerms);
+const busy = $derived(
+	accept.isPending || signingOut.isPending || refreshingTerms
+);
 
 function flagTermsError(
 	event: QueryCacheNotifyEvent | MutationCacheNotifyEvent
@@ -120,17 +122,6 @@ async function agree(): Promise<void> {
 function focusHeading(heading: HTMLElement): void {
 	heading.focus();
 }
-
-async function signOutOfAccount(): Promise<void> {
-	signingOut = true;
-	try {
-		await signOut(queryClient);
-	} catch (error) {
-		showApiError(error, SIGN_OUT_FAILED_MESSAGE);
-	} finally {
-		signingOut = false;
-	}
-}
 </script>
 
 {#if required}
@@ -174,9 +165,9 @@ async function signOutOfAccount(): Promise<void> {
 					fullWidth
 					variant="secondary"
 					class={AUTH_BUTTON_CLASS}
-					loading={signingOut}
+					loading={signingOut.isPending}
 					disabled={busy}
-					onclick={() => void signOutOfAccount()}
+					onclick={() => signingOut.mutate()}
 				>
 					Sign out
 				</Chip>

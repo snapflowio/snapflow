@@ -10,12 +10,12 @@ package install
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/processlock"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
+	"github.com/snapflowio/snapflow/internal/workloads/workload"
 )
 
 const (
@@ -62,7 +62,7 @@ func RecordUpdate(profile config.Profile, phase UpdatePhase, candidate *ReleaseR
 			return err
 		}
 		current.Update = UpdateAttempt{
-			Phase: phase, Candidate: candidate, LastFailure: truncateFailure(failure), UpdatedAt: time.Now().UTC(),
+			Phase: phase, Candidate: candidate, LastFailure: workload.BoundedReason(failure, maximumFailureRunes), UpdatedAt: time.Now().UTC(),
 		}
 		return manager.save(current)
 	})
@@ -137,12 +137,4 @@ func updateInProgress(profile config.Profile) (bool, error) {
 		return false, err
 	}
 	return status.Phase == UpdatePhaseStaged || status.Phase == UpdatePhaseDraining, nil
-}
-
-func truncateFailure(failure string) string {
-	runes := []rune(strings.TrimSpace(failure))
-	if len(runes) > maximumFailureRunes {
-		runes = runes[:maximumFailureRunes]
-	}
-	return string(runes)
 }

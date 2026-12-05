@@ -18,12 +18,14 @@ import {
 	BENCHMARK_POLICY,
 	BENCHMARK_PROTOCOL,
 	type BenchmarkFailure,
+	SPEEDTEST_TOKEN,
 } from '../../constants/benchmark-policy.constants';
 import type { EdgeIdentityKey } from '../../types/benchmark.types';
 import { verifyEd25519 } from '../benchmark/benchmark-signature.util';
 
 const RECEIPT_FIELD_SEPARATOR = '\n';
 const MEDIAN_PAIR_SIZE = 2;
+const SIGNATURE_KEY_ENCODING = 'base64';
 
 const DIRECTION_NAME: Readonly<Record<SpeedtestDirection, string | null>> = {
 	[SpeedtestDirection.UNSPECIFIED]: null,
@@ -183,11 +185,24 @@ export function verifySpeedtests(
 ): SpeedtestVerification {
 	const downloads: ReceiptSpan[] = [];
 	const uploads: ReceiptSpan[] = [];
+	const signatures = new Set<string>();
+	const bytesByEdge = new Map<string, bigint>();
 	for (const receipt of receipts) {
 		const span = verifySpeedtestReceipt(receipt, window, edgeKeys);
-		if (!span) {
+		const signature = Buffer.from(receipt.signature).toString(
+			SIGNATURE_KEY_ENCODING
+		);
+		const edgeBytes =
+			(bytesByEdge.get(receipt.edgeKeyId) ?? 0n) + receipt.bytes;
+		if (
+			!span ||
+			signatures.has(signature) ||
+			edgeBytes > SPEEDTEST_TOKEN.BYTE_BUDGET
+		) {
 			return { verified: false, failure: BENCHMARK_FAILURE.SPEEDTEST_INVALID };
 		}
+		signatures.add(signature);
+		bytesByEdge.set(receipt.edgeKeyId, edgeBytes);
 		(receipt.direction === SpeedtestDirection.DOWNLOAD
 			? downloads
 			: uploads

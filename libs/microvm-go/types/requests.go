@@ -62,7 +62,6 @@ type CreateRequest struct {
 	ImagePullPolicy         ImagePullPolicy           `json:"imagePullPolicy,omitempty"`
 	InitialState            InitialState              `json:"initialState,omitempty"`
 	Platform                string                    `json:"platform,omitempty"`
-	Hypervisor              string                    `json:"hypervisor,omitempty"`
 	OSUser                  string                    `json:"osUser" validate:"required"`
 	CPUQuota                int64                     `json:"cpuQuota" validate:"min=1"`
 	GPUQuota                int64                     `json:"gpuQuota" validate:"min=0"`
@@ -149,6 +148,7 @@ type ForkRequest struct {
 	Start                bool              `json:"start,omitempty"`
 	SecretEnv            map[string]string `json:"secretEnv,omitempty"`
 	AssignmentGeneration int               `json:"assignmentGeneration" validate:"min=1"`
+	SnapshotDiskGiB      int64             `json:"snapshotDiskGiB" validate:"min=0"`
 }
 
 type NetworkSettings struct {
@@ -165,6 +165,7 @@ type RuntimeInfo struct {
 	CPUVCPUs      int64                 `json:"cpuVcpus"`
 	MemoryGiB     int64                 `json:"memoryGiB"`
 	StorageGiB    int64                 `json:"storageGiB"`
+	ForkDiskGiB   int64                 `json:"forkDiskGiB"`
 	RestartPolicy *restartpolicy.Policy `json:"restartPolicy,omitempty"`
 	RestartStatus restartpolicy.Status  `json:"restartStatus"`
 	ExitCode      *int                  `json:"exitCode,omitempty"`

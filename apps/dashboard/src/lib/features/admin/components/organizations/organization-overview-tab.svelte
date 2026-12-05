@@ -27,7 +27,6 @@ import AdminDetailList from '#lib/features/admin/components/shared/admin-detail-
 import { adminLoadErrorMessage } from '#lib/features/admin/lib/admin-load-error.ts';
 import type { OrganizationDetailChrome } from '#lib/features/admin/lib/organization-detail-tabs.ts';
 import { quotaSummary } from '#lib/features/admin/lib/quota-fields.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { formatOptionalDateTime } from '#lib/utils/format.ts';
 import { pluralize } from '#lib/utils/text.ts';
 
@@ -83,9 +82,9 @@ const quotasQuery = createQuery(() =>
 			{#if quotasQuery.isSuccess}
 				{#if quotasQuery.data.length > 0}
 					<AdminDetailList label="Quotas">
-						{#each quotasQuery.data as quota (quota.sandboxClass)}
+						{#each quotasQuery.data as quota (quota.organizationId)}
 							<KeyValueRow
-								label={sandboxClassLabel(quota.sandboxClass)}
+								label="Marketplace quota"
 								value={quotaSummary(quota)}
 								align="end"
 							/>

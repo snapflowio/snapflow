@@ -42,11 +42,7 @@ func (b *Backend) prepareForkSnapshot(ctx context.Context, source state.Instance
 		TargetDataDir: targetDir,
 		Target:        targetSpec,
 	}
-	backend, err := b.hypervisorBackend(target.Hypervisor)
-	if err != nil {
-		return false, err
-	}
-	result, err := backend.PrepareFork(ctx, request)
+	result, err := b.hypervisor.PrepareFork(ctx, request)
 	if err != nil {
 		return false, err
 	}

@@ -14,7 +14,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { MILLISECONDS_PER_SECOND, toMilliseconds } from './timeout.js';
+import {
+	assertNonNegativeTimeout,
+	MILLISECONDS_PER_SECOND,
+	toMilliseconds,
+} from './timeout.js';
 
 const IF_MATCH_HEADER = 'If-Match';
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
@@ -31,6 +35,9 @@ export function requestSignal(
 	timeoutSeconds?: number,
 	...callerSignals: (AbortSignal | undefined)[]
 ): AbortSignal | undefined {
+	if (timeoutSeconds !== undefined) {
+		assertNonNegativeTimeout(timeoutSeconds);
+	}
 	const signals = [
 		...(timeoutSeconds
 			? [AbortSignal.timeout(toMilliseconds(timeoutSeconds))]

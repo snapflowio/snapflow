@@ -8,7 +8,6 @@
 package console
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -21,6 +20,8 @@ const (
 	flagPrefix          = "--"
 	flagValueSeparator  = "="
 	shellSafeCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/:@,+-"
+	shellQuote          = "'"
+	quotedShellQuote    = `'\''`
 )
 
 func invocation(command *cobra.Command) string {
@@ -39,5 +40,5 @@ func shellWord(value string) string {
 	if value != "" && strings.Trim(value, shellSafeCharacters) == "" {
 		return value
 	}
-	return strconv.Quote(value)
+	return shellQuote + strings.ReplaceAll(value, shellQuote, quotedShellQuote) + shellQuote
 }

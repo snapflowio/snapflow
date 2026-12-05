@@ -20,6 +20,12 @@ import {
 import type { CellScene } from './scene-player';
 
 const SCENE_UNIFORMS = ['u_resolution', 'u_time'] as const;
+const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
+	antialias: false,
+	alpha: false,
+};
+const CONTEXT_LOST_EVENT = 'webglcontextlost';
+const CONTEXT_RESTORED_EVENT = 'webglcontextrestored';
 
 type SceneUniform = (typeof SCENE_UNIFORMS)[number] | DitherPaletteUniform;
 
@@ -45,7 +51,7 @@ export function createShaderScene<Name extends string>({
 		return rgb ? [[uniform, rgb] as const] : [];
 	});
 	if (colors.length !== DITHER_PALETTE.length) return null;
-	const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+	const gl = canvas.getContext('webgl', CONTEXT_ATTRIBUTES);
 	if (!gl) return null;
 
 	let program: SceneProgram<Name> | null = null;
@@ -80,8 +86,8 @@ export function createShaderScene<Name extends string>({
 	};
 
 	if (!build()) return null;
-	canvas.addEventListener('webglcontextlost', lose);
-	canvas.addEventListener('webglcontextrestored', build);
+	canvas.addEventListener(CONTEXT_LOST_EVENT, lose);
+	canvas.addEventListener(CONTEXT_RESTORED_EVENT, build);
 
 	return {
 		resize(width, height) {
@@ -95,8 +101,8 @@ export function createShaderScene<Name extends string>({
 			program.draw();
 		},
 		dispose() {
-			canvas.removeEventListener('webglcontextlost', lose);
-			canvas.removeEventListener('webglcontextrestored', build);
+			canvas.removeEventListener(CONTEXT_LOST_EVENT, lose);
+			canvas.removeEventListener(CONTEXT_RESTORED_EVENT, build);
 			program?.dispose();
 			program = null;
 		},

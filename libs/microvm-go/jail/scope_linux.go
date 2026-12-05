@@ -51,11 +51,12 @@ func ScopeName(id string) string {
 }
 
 func Place(ctx context.Context, id string, pid int, limits Limits) error {
-	connection, err := systemd.NewSystemConnectionContext(ctx)
-	if err != nil {
-		return fmt.Errorf("connect to systemd: %w", err)
-	}
-	defer connection.Close()
+	return withSystemd(ctx, func(connection *systemd.Conn) error {
+		return place(ctx, connection, id, pid, limits)
+	})
+}
+
+func place(ctx context.Context, connection *systemd.Conn, id string, pid int, limits Limits) error {
 	properties := []systemd.Property{
 		systemd.PropDescription("Snapflow microVM " + id),
 		systemd.PropSlice(Slice),
@@ -175,11 +176,12 @@ type deviceLimit struct {
 }
 
 func LimitSliceMemory(ctx context.Context, memoryMaxBytes uint64) error {
-	connection, err := systemd.NewSystemConnectionContext(ctx)
-	if err != nil {
-		return fmt.Errorf("connect to systemd: %w", err)
-	}
-	defer connection.Close()
+	return withSystemd(ctx, func(connection *systemd.Conn) error {
+		return limitSliceMemory(ctx, connection, memoryMaxBytes)
+	})
+}
+
+func limitSliceMemory(ctx context.Context, connection *systemd.Conn, memoryMaxBytes uint64) error {
 	properties := []systemd.Property{
 		property("MemoryMax", memoryMaxBytes),
 		property("MemorySwapMax", uint64(0)),
@@ -203,18 +205,15 @@ func SetDiskWriteLimits(ctx context.Context, id string, limits Limits) error {
 	if err != nil {
 		return err
 	}
-	connection, err := systemd.NewSystemConnectionContext(ctx)
-	if err != nil {
-		return fmt.Errorf("connect to systemd: %w", err)
-	}
-	defer connection.Close()
-	if err := connection.SetUnitPropertiesContext(ctx, ScopeName(id), true,
-		property("IOWriteBandwidthMax", bandwidth),
-		property("IOWriteIOPSMax", operations),
-	); err != nil {
-		return fmt.Errorf("set disk write limits of microVM %s: %w", id, err)
-	}
-	return nil
+	return withSystemd(ctx, func(connection *systemd.Conn) error {
+		if err := connection.SetUnitPropertiesContext(ctx, ScopeName(id), true,
+			property("IOWriteBandwidthMax", bandwidth),
+			property("IOWriteIOPSMax", operations),
+		); err != nil {
+			return fmt.Errorf("set disk write limits of microVM %s: %w", id, err)
+		}
+		return nil
+	})
 }
 
 func diskLimits(limits Limits) ([]systemd.Property, error) {

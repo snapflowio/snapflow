@@ -53,7 +53,7 @@ RUN pnpm --filter @snapflow/dashboard exec vite build \
 		apps/dashboard/nginx.conf \
 		/build/nginx.conf
 
-FROM cgr.dev/chainguard/nginx:latest@sha256:7f1cc53f9c57ecfd182fa7a266f6178c5ba4b0a826421b87a753021db7d3d430 AS runtime
+FROM cgr.dev/chainguard/nginx:latest@sha256:4d55e189f7a719394e102b83d5037f95461d13b90eddb46a7a9e16653d10b4dc AS runtime
 
 COPY --from=builder /build/nginx.conf /etc/nginx/nginx.conf
 COPY --from=builder /build/dist/apps/dashboard/ /srv/snapflow/

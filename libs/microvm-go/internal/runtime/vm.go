@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -27,7 +26,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/hypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
@@ -44,11 +42,7 @@ func (b *Backend) startVMWithAssets(ctx context.Context, metadata state.Instance
 	if err := validateVMSocketPaths(vm); err != nil {
 		return hypervisor.Process{}, err
 	}
-	backend, err := b.hypervisorBackend(metadata.Hypervisor)
-	if err != nil {
-		return hypervisor.Process{}, err
-	}
-	return backend.Start(ctx, vm)
+	return b.hypervisor.Start(ctx, vm)
 }
 
 func validateVMSocketPaths(vm hypervisor.VM) error {
@@ -74,7 +68,7 @@ func (b *Backend) buildSpec(ctx context.Context, metadata state.InstanceMetadata
 }
 
 func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (hypervisor.VM, error) {
-	hypervisorBinary, err := b.resolveVMMBinary(ctx, metadata, assets)
+	hypervisorBinary, err := b.hypervisorBinary(ctx)
 	if err != nil {
 		return hypervisor.VM{}, err
 	}
@@ -98,8 +92,7 @@ func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.Instan
 		serialLogPath = b.paths.InstanceAppLog(metadata.ID)
 	}
 	return hypervisor.VM{
-		ID:               metadata.ID,
-		Hypervisor:       metadata.Hypervisor,
+		ID:               vmmSlot(metadata),
 		HypervisorBin:    metadata.HypervisorBin,
 		VCPUs:            int(maxInt64(1, metadata.CPUQuota)),
 		MemoryBytes:      instanceMemoryBytes(metadata),
@@ -112,13 +105,13 @@ func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.Instan
 		KernelPath:       kernelPath,
 		InitrdPath:       initrdPath,
 		KernelArgs:       b.kernelArgsWithPolicy(metadata, bootPolicy),
-		GuestMemory:      hypervisorMemoryConfig(memoryFeatures),
+		GuestMemory:      hypervisorMemoryConfig(memoryFeatures, b.transparentHugePages),
 		SocketPath:       metadata.SocketPath,
 		VMMLogPath:       b.paths.InstanceVMMLog(metadata.ID),
+		EventLogPath:     b.paths.InstanceVMMEvents(metadata.ID),
 		NetworkNamespace: instanceNamespacePath(metadata),
 		Jail:             jailPaths,
 		Background:       metadata.TemplateSeed,
-		TrackDirtyPages:  b.tracksDirtyPages(metadata),
 	}, nil
 }
 
@@ -144,32 +137,6 @@ func instanceNamespacePath(metadata state.InstanceMetadata) string {
 		return ""
 	}
 	return network.NamespacePath(metadata.Network.Namespace)
-}
-
-func (b *Backend) resolveVMMBinary(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (string, error) {
-	hypervisorBinary := metadata.HypervisorBin
-	if assets.hypervisorBinary != "" {
-		hypervisorBinary = assets.hypervisorBinary
-	}
-	if strings.TrimSpace(hypervisorBinary) == "" {
-		resolved, err := b.hypervisorBinary(ctx, metadata.Hypervisor)
-		if err != nil {
-			return "", mvmerrors.New(
-				http.StatusFailedDependency,
-				fmt.Sprintf("hypervisor binary is not available for %s: %v", metadata.Hypervisor, err),
-				"MICROVM_HYPERVISOR_UNAVAILABLE",
-			)
-		}
-		hypervisorBinary = resolved
-	}
-	if _, err := os.Stat(hypervisorBinary); err != nil {
-		return "", mvmerrors.New(
-			http.StatusFailedDependency,
-			fmt.Sprintf("hypervisor binary is not reachable: %v", err),
-			"MICROVM_HYPERVISOR_UNAVAILABLE",
-		)
-	}
-	return hypervisorBinary, nil
 }
 
 func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
@@ -240,10 +207,8 @@ func (b *Backend) stopVMWithOptions(ctx context.Context, metadata *state.Instanc
 	}
 	process := b.runningProcess(ctx, *metadata)
 	if !options.Force {
-		if backend, err := b.hypervisorBackend(metadata.Hypervisor); err == nil {
-			if shutdownErr := backend.Shutdown(ctx, metadata.SocketPath); shutdownErr != nil {
-				slog.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", metadata.ID, "hypervisor", metadata.Hypervisor, "error", shutdownErr)
-			}
+		if shutdownErr := b.hypervisor.Shutdown(ctx, metadata.SocketPath); shutdownErr != nil {
+			slog.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", metadata.ID, "error", shutdownErr)
 		}
 	}
 	gracePeriod := options.GracePeriod
@@ -268,7 +233,7 @@ func (b *Backend) runningProcess(ctx context.Context, metadata state.InstanceMet
 	if metadata.SocketPath == "" || !hypervisor.IsSocketInUse(ctx, metadata.SocketPath) {
 		return hypervisor.Process{}
 	}
-	process, err := hypervisor.ResolveProcess(ctx, metadata.SocketPath, metadata.ID)
+	process, err := hypervisor.ResolveProcess(ctx, metadata.SocketPath, vmmSlot(metadata))
 	if err != nil {
 		return hypervisor.Process{}
 	}
@@ -296,12 +261,6 @@ func (b *Backend) removeProcessArtifacts(ctx context.Context, metadata state.Ins
 			slog.WarnContext(ctx, "could not remove stopped instance process artifact", "instance_id", metadata.ID, "artifact", description, "path", path, "error", err)
 		}
 	}
-	if err := b.releaseVMMResources(metadata); err != nil {
-		slog.WarnContext(ctx, "could not release stopped instance VMM resources", "instance_id", metadata.ID, "error", err)
-	}
-	if err := b.discardRetainedMemoryBase(metadata.ID); err != nil {
-		slog.WarnContext(ctx, "could not remove the stopped instance diff base", "instance_id", metadata.ID, "error", err)
-	}
 }
 
 func removeRuntimeSocketPath(path string) error {
@@ -317,24 +276,17 @@ func (b *Backend) releaseNetwork(ctx context.Context, metadata state.InstanceMet
 	if metadata.Network == nil {
 		return policyErr
 	}
-	releaseErr := b.networks.Release(ctx, metadata.Network)
+	releaseErr := b.networks.Release(ctx, metadata.ID, metadata.Network)
 	return errors.Join(policyErr, releaseErr)
 }
 
-func (b *Backend) hypervisorBinary(ctx context.Context, hv hypervisor.Hypervisor) (string, error) {
-	return b.vmmBinaries.Resolve(ctx, hv)
-}
-
-func (b *Backend) runtimeSocketPaths(instanceID string, hv hypervisor.Hypervisor) (string, string) {
-	return b.paths.InstanceSocket(instanceID, hypervisor.APISocketName(hv)), b.paths.InstanceVsock(instanceID)
-}
-
-func hypervisorMemoryConfig(features guestmemory.Features) hypervisor.GuestMemoryConfig {
+func hypervisorMemoryConfig(features guestmemory.Features, transparentHugePages bool) hypervisor.GuestMemoryConfig {
 	return hypervisor.GuestMemoryConfig{
-		EnableBalloon:     features.EnableBalloon,
-		FreePageReporting: features.FreePageReporting,
-		DeflateOnOOM:      features.DeflateOnOOM,
-		FreePageHinting:   features.FreePageHinting,
+		EnableBalloon:        features.EnableBalloon,
+		FreePageReporting:    features.FreePageReporting,
+		DeflateOnOOM:         features.DeflateOnOOM,
+		FreePageHinting:      features.FreePageHinting,
+		TransparentHugePages: transparentHugePages,
 	}
 }
 

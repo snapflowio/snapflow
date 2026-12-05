@@ -18,7 +18,6 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { User } from '../../user/entities/user.entity';
 import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
 import { Organization } from './organization.entity';
@@ -48,16 +47,12 @@ const userColumn = (joinColumn: string, foreignKeyName: string) =>
 })
 @Unique({
 	name: 'UQ_quota_increase_request_pending',
-	properties: ['organizationId', 'sandboxClass'],
+	properties: ['organizationId'],
 	where: `"status" = '${QuotaIncreaseRequestStatus.PENDING}'`,
 })
 @Check({
 	name: 'CHK_quota_increase_request_status',
 	expression: `"status" in (${sqlValueList(QuotaIncreaseRequestStatus)})`,
-})
-@Check({
-	name: 'CHK_quota_increase_request_sandbox_class',
-	expression: `"sandboxClass" in (${sqlValueList(SandboxClass)})`,
 })
 @Check({
 	name: 'CHK_quota_increase_request_review',
@@ -87,13 +82,6 @@ export class OrganizationQuotaIncreaseRequest {
 		foreignKeyName: 'FK_quota_increase_request_organization',
 	})
 	organizationId: string;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-	})
-	sandboxClass: SandboxClass;
 
 	@Property(integerColumn('requestedCpu'))
 	requestedCpu: number;

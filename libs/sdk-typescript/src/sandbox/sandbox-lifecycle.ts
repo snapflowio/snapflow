@@ -35,6 +35,7 @@ import {
 import { SdkErrorCode } from '../errors/error-catalog.js';
 import { SnapflowError } from '../errors/snapflow-error.js';
 import type { StartSandboxOptions } from '../sandbox.types.js';
+import type { AbortOptions } from '../utils/async.js';
 import { IDEMPOTENCY_KEY_HEADER, requestSignal } from '../utils/http.js';
 import {
 	type IdempotentOperationOptions,
@@ -107,7 +108,8 @@ export abstract class SandboxLifecycle extends SandboxBase {
 
 	public async stop(
 		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-		force = false
+		force = false,
+		signal?: AbortSignal
 	): Promise<void> {
 		assertNonNegativeTimeout(timeout);
 		const deadline = Deadline.after(timeout);
@@ -115,16 +117,16 @@ export abstract class SandboxLifecycle extends SandboxBase {
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
 			query: { force },
-			signal: requestSignal(timeout),
+			signal: requestSignal(timeout, signal),
 		});
 		this.processSandboxDto(response.data);
-		await this.waitUntilStopped(deadline.remainingTimeoutSeconds());
+		await this.waitUntilStopped(deadline.remainingTimeoutSeconds(), signal);
 	}
 
 	public async _experimental_createSnapshot(
 		name: string,
 		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
-		options: IdempotentOperationOptions = {}
+		options: IdempotentOperationOptions & AbortOptions = {}
 	): Promise<void> {
 		assertNonNegativeTimeout(timeout);
 		const deadline = Deadline.after(timeout);
@@ -136,7 +138,7 @@ export abstract class SandboxLifecycle extends SandboxBase {
 				[IDEMPOTENCY_KEY_HEADER]: resolveIdempotencyKey(options.idempotencyKey),
 			},
 			body: req,
-			signal: requestSignal(timeout),
+			signal: requestSignal(timeout, options.signal),
 		});
 		this.processSandboxDto(response.data);
 		await waitForSandboxState({
@@ -151,11 +153,12 @@ export abstract class SandboxLifecycle extends SandboxBase {
 			timeoutMessage: `Sandbox ${this.id} did not finish the snapshot within ${timeout} seconds`,
 			currentState: () => this.state,
 			timeoutSeconds: deadline.remainingTimeoutSeconds(),
+			signal: options.signal,
 		});
 		const { data: snapshot } = await getSnapshot({
 			client: this.client,
 			path: { id: name },
-			signal: requestSignal(deadline.remainingTimeoutSeconds()),
+			signal: requestSignal(deadline.remainingTimeoutSeconds(), options.signal),
 		});
 		if (snapshot.state === SnapshotState.Error) {
 			throw new SnapflowError(
@@ -167,13 +170,16 @@ export abstract class SandboxLifecycle extends SandboxBase {
 		}
 	}
 
-	public async pause(timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS): Promise<void> {
+	public async pause(
+		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+		signal?: AbortSignal
+	): Promise<void> {
 		assertNonNegativeTimeout(timeout);
 		const deadline = Deadline.after(timeout);
 		const response = await pauseSandbox({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
-			signal: requestSignal(timeout),
+			signal: requestSignal(timeout, signal),
 		});
 		this.processSandboxDto(response.data);
 		await waitForSandboxState({
@@ -187,16 +193,18 @@ export abstract class SandboxLifecycle extends SandboxBase {
 			timeoutMessage: `Sandbox ${this.id} did not pause within ${timeout} seconds`,
 			currentState: () => this.state,
 			timeoutSeconds: deadline.remainingTimeoutSeconds(),
+			signal,
 		});
 	}
 
 	public async delete(
-		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS
+		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+		signal?: AbortSignal
 	): Promise<void> {
 		const response = await deleteSandbox({
 			client: this.client,
 			path: { sandboxIdOrName: this.id },
-			signal: requestSignal(timeout),
+			signal: requestSignal(timeout, signal),
 		});
 		this.processSandboxDto(response.data);
 	}
@@ -232,7 +240,10 @@ export abstract class SandboxLifecycle extends SandboxBase {
 		});
 	}
 
-	public async waitUntilStopped(timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS) {
+	public async waitUntilStopped(
+		timeout = DEFAULT_SANDBOX_TIMEOUT_SECONDS,
+		signal?: AbortSignal
+	) {
 		assertNonNegativeTimeout(timeout);
 		await waitForSandboxState({
 			isPending: () =>
@@ -251,6 +262,7 @@ export abstract class SandboxLifecycle extends SandboxBase {
 			timeoutMessage: `Sandbox ${this.id} did not stop within ${timeout} seconds`,
 			currentState: () => this.state,
 			timeoutSeconds: timeout,
+			signal,
 		});
 	}
 

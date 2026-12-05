@@ -69,6 +69,23 @@ func (c *Coordinator) Lock(ctx context.Context, key string) (*Guard, error) {
 	return c.lockMany(ctx, writeLock, key)
 }
 
+func (c *Coordinator) TryLock(key string) (*Guard, bool, error) {
+	normalized, err := normalizeKeys([]string{key})
+	if err != nil {
+		return nil, false, err
+	}
+	key = normalized[0]
+	weight := writeLock.weight()
+	e := c.reference(key)
+	if !e.semaphore.TryAcquire(weight) {
+		c.dropReference(key, e)
+		return nil, false, nil
+	}
+	return &Guard{release: func() {
+		c.release(key, weight)
+	}}, true, nil
+}
+
 func (c *Coordinator) LockMany(ctx context.Context, keys ...string) (*Guard, error) {
 	return c.lockMany(ctx, writeLock, keys...)
 }
@@ -79,10 +96,7 @@ func (c *Coordinator) lockMany(ctx context.Context, mode lockMode, keys ...strin
 		return nil, err
 	}
 
-	weight := int64(1)
-	if mode == writeLock {
-		weight = maxReaders
-	}
+	weight := mode.weight()
 	acquired := make([]string, 0, len(normalized))
 	for _, key := range normalized {
 		if err := c.acquire(ctx, key, weight); err != nil {
@@ -99,6 +113,13 @@ func (c *Coordinator) lockMany(ctx context.Context, mode lockMode, keys ...strin
 			c.release(acquired[i], weight)
 		}
 	}}, nil
+}
+
+func (mode lockMode) weight() int64 {
+	if mode == writeLock {
+		return maxReaders
+	}
+	return 1
 }
 
 func (c *Coordinator) reference(key string) *entry {

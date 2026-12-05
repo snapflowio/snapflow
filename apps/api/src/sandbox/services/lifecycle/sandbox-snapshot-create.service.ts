@@ -152,18 +152,9 @@ export class SandboxSnapshotCreateService {
 				placement
 			);
 
-			if (shape.gpu > 0 && isEphemeral(createSandboxDto)) {
-				throw new BadRequestException(
-					apiError(
-						SandboxErrorCode.MODE_INVALID,
-						'GPU sandboxes must use standard mode. Remove the mode or set it to standard.'
-					)
-				);
-			}
-
 			const quota = placement.ownMachinesOnly
 				? null
-				: await this.quotas.find(organizationId, activeSnapshot.sandboxClass);
+				: await this.quotas.find(organizationId);
 			const gpuTypePreferences = resolveGpuTypePreferences(
 				shape.gpu,
 				shape.gpuType ? [shape.gpuType] : undefined,
@@ -187,13 +178,11 @@ export class SandboxSnapshotCreateService {
 				'sandbox.admission.quota_reservation',
 				{
 					...admissionAttributes,
-					'sandbox.class': activeSnapshot.sandboxClass,
 					'sandbox.gpu_requested': shape.gpu > 0,
 				},
 				() =>
 					this.quota.validateOrganizationQuotas(manager, {
 						organizationLimits,
-						sandboxClass: activeSnapshot.sandboxClass,
 						usage,
 						ephemeral: isEphemeral(createSandboxDto),
 						ownMachinesOnly: placement.ownMachinesOnly,
@@ -259,7 +248,6 @@ export class SandboxSnapshotCreateService {
 				'sandbox.scheduling.reservation',
 				{
 					...admissionAttributes,
-					'sandbox.class': activeSnapshot.sandboxClass,
 				},
 				async () => {
 					try {
@@ -420,7 +408,6 @@ function snapshotSchedulingParameters(
 	return {
 		customerOrganizationId: sandbox.organizationId,
 		placement: placementRequest(sandbox),
-		sandboxClass: snapshot.sandboxClass,
 		snapshotRef: ref,
 		...ResourceShape.fromSandbox(sandbox),
 		gpuType: gpuTypePreferences ?? null,
@@ -429,7 +416,6 @@ function snapshotSchedulingParameters(
 		volumeIds: (createSandboxDto.volumes ?? []).map(({ volumeId }) => volumeId),
 		workloadFingerprint: machineWorkloadFingerprint({
 			snapshot: snapshot.name,
-			sandboxClass: snapshot.sandboxClass,
 			mode: createSandboxDto.mode,
 			capabilities,
 			...ResourceShape.fromSandbox(sandbox),

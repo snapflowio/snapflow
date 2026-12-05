@@ -31,7 +31,7 @@ export const EDGE_IDENTITY = {
 	sessionTokenBytes: 32,
 	base64UrlEd25519SignatureLength: 86,
 	hashAlgorithm: 'sha256',
-	usageProofDomain: 'snapflow.edge-usage.v2',
+	usageProofDomain: 'snapflow.edge-usage.v1',
 } as const;
 
 export const EDGE_DEFAULTS = {

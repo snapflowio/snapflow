@@ -16,3 +16,7 @@ edge:
 
 standalone_edge:
   hosts: {}
+
+snapflow_machine:
+  hosts:
+    server-titan:

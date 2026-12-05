@@ -52,10 +52,7 @@ import ChipModalField from '#lib/components/ui/chip-modal/chip-modal-field.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 import ChipModalTabs from '#lib/components/ui/chip-modal/chip-modal-tabs.svelte';
-import {
-	requestClassLabel,
-	requestedLimitsSummary,
-} from '#lib/features/admin/lib/quota-requests-list.ts';
+import { requestedLimitsSummary } from '#lib/features/admin/lib/quota-requests-list.ts';
 
 let { request, pending, onDecide, onClose }: QuotaRequestDecisionModalProps =
 	$props();
@@ -106,11 +103,6 @@ function setOpen(open: boolean) {
 				<KeyValueRow
 					label="Tier"
 					value={`Tier ${request.organizationTier}`}
-					align="end"
-				/>
-				<KeyValueRow
-					label="Sandbox class"
-					value={requestClassLabel(request)}
 					align="end"
 				/>
 				<KeyValueRow

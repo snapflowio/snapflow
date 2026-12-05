@@ -14,8 +14,6 @@
 
 package network
 
-import "strings"
-
 func miningPoolDomains() []string {
 	return []string{
 		"2miners.com", "antpool.com", "bohemianpool.com", "braiins.com", "pool.btc.com", "c3pool.com", "c3pool.org",
@@ -42,11 +40,5 @@ func miningPoolHosts() []string {
 }
 
 func isMiningPoolDomain(name string) bool {
-	name = canonicalDomain(name)
-	for _, domain := range miningPoolDomains() {
-		if name == domain || strings.HasSuffix(name, "."+domain) {
-			return true
-		}
-	}
-	return false
+	return matchesDomain(name, miningPoolDomains())
 }

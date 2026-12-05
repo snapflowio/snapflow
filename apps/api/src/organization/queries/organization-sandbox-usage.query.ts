@@ -11,10 +11,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { START_ORIGIN_DESIRED_STATES } from '../../sandbox/constants/sandbox-state-machine.constants';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { CAPACITY_HOLD } from '../../sandbox/values/sandbox-hold-policy.value';
-import type {
-	SandboxResourceAmounts,
-	SandboxUsageScope,
-} from '../utils/organization-usage.util';
+import type { SandboxResourceAmounts } from '../utils/organization-usage.util';
 
 const COMPUTE_HOLD = CAPACITY_HOLD.computeSql('sandbox');
 const DISK_HOLD = CAPACITY_HOLD.diskSql('sandbox');
@@ -30,7 +27,7 @@ type SandboxUsageRow = Record<keyof SandboxResourceAmounts, string>;
 
 export async function organizationSandboxUsage(
 	manager: EntityManager,
-	{ organizationId, sandboxClass }: SandboxUsageScope,
+	organizationId: string,
 	excludeSandboxId: string | null
 ): Promise<SandboxResourceAmounts> {
 	const [row] = await manager.execute<SandboxUsageRow[]>(
@@ -44,7 +41,6 @@ export async function organizationSandboxUsage(
 		     (${DISK_HOLD.sql} OR ${START_REQUESTED.sql}) AS "diskHeld"
 		   FROM sandbox
 		   WHERE sandbox."organizationId" = ?
-		     AND sandbox."sandboxClass" = ?
 		     AND sandbox.id IS DISTINCT FROM ?
 		 ) held`,
 		[
@@ -53,7 +49,6 @@ export async function organizationSandboxUsage(
 			...DISK_HOLD.bindings,
 			...START_REQUESTED.bindings,
 			organizationId,
-			sandboxClass,
 			excludeSandboxId,
 		]
 	);

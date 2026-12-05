@@ -1,0 +1,9 @@
+package: vmmapi
+output: hypervisor/cloudhypervisor/vmmapi/vmmapi.gen.go
+generate:
+  models: true
+  client: true
+output-options:
+  skip-prune: true
+compatibility:
+  always-prefix-enum-values: true

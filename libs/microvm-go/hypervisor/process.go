@@ -24,23 +24,27 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/jail"
+	"golang.org/x/sys/unix"
 )
 
 const (
-	unixSocketPathMax       = 107
-	vmmLogDirMode           = 0o700
-	vmmLogFileMode          = 0o600
-	vmmLogTailBytes         = 4096
-	socketReadyTimeout      = 10 * time.Second
-	socketReadyPollInterval = 25 * time.Millisecond
-	socketProbeTimeout      = 100 * time.Millisecond
+	unixSocketPathMax  = 107
+	vmmLogDirMode      = 0o700
+	vmmLogFileMode     = 0o600
+	vmmLogTailBytes    = 4096
+	socketProbeTimeout = 100 * time.Millisecond
+	apiSocketArgument  = "fd="
 )
 
-var errVMMExitedBeforeSocket = errors.New("the VMM exited before its API socket was ready")
+func APISocketArgument() string {
+	return apiSocketArgument + strconv.Itoa(jail.APISocketFileDescriptor)
+}
 
 type LaunchSpec struct {
 	Name       string
@@ -66,34 +70,54 @@ func LaunchVMM(ctx context.Context, cfg VM, spec LaunchSpec) (Process, error) {
 		return Process{}, fmt.Errorf("open %s log: %w", spec.Name, err)
 	}
 	defer logFile.Close()
-
-	command, err := startJailed(ctx, cfg, spec, logFile)
+	apiSocket, err := bindAPISocket(cfg.SocketPath)
 	if err != nil {
-		return Process{}, WithLogTail(fmt.Errorf("start %s: %w", spec.Name, err), cfg.VMMLogPath)
+		return Process{}, fmt.Errorf("bind %s API socket: %w", spec.Name, err)
+	}
+	command, err := startJailed(ctx, cfg, spec, logFile, apiSocket)
+	closeErr := apiSocket.Close()
+	if err != nil {
+		return Process{}, WithLogTail(errors.Join(
+			fmt.Errorf("start %s: %w", spec.Name, err),
+			closeErr,
+			resourcecleanup.Remove(cfg.SocketPath, spec.Name+" API socket"),
+		), cfg.VMMLogPath)
 	}
 	process, err := IdentifyProcess(command.Process.Pid)
 	exited := make(chan struct{})
-	var waitErr error
+	exit := &processExit{}
 	go func() {
-		waitErr = command.Wait()
+		exit.err = command.Wait()
 		close(exited)
-		logVMMExit(spec.Name, waitErr)
+		logVMMExit(spec.Name, exit.err)
 	}()
 	if err == nil {
-		err = WaitForSocket(ctx, cfg.SocketPath, exited)
+		err = closeErr
 	}
 	if err == nil {
 		err = spec.Initialize()
 	}
 	if err != nil {
 		err = abortVMMLaunch(command.Process.Pid, spec.Name, err, exited)
-		if errors.Is(err, errVMMExitedBeforeSocket) && waitErr != nil {
-			err = fmt.Errorf("%w: %w", err, waitErr)
+		if exit.err != nil {
+			err = fmt.Errorf("%w: %w", err, exit.err)
 		}
 		return Process{}, WithLogTail(err, cfg.VMMLogPath)
 	}
 	process.exited = exited
+	process.exit = exit
 	return process, nil
+}
+
+func bindAPISocket(path string) (*os.File, error) {
+	descriptor, err := unix.Socket(unix.AF_UNIX, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+	if err != nil {
+		return nil, fmt.Errorf("create socket: %w", err)
+	}
+	if err := unix.Bind(descriptor, &unix.SockaddrUnix{Name: path}); err != nil {
+		return nil, errors.Join(fmt.Errorf("bind %s: %w", path, err), unix.Close(descriptor))
+	}
+	return os.NewFile(uintptr(descriptor), path), nil
 }
 
 func prepareVMMLaunch(ctx context.Context, cfg VM, spec LaunchSpec) error {
@@ -169,26 +193,4 @@ func socketAcceptsConnections(ctx context.Context, path string) bool {
 		return false
 	}
 	return connection.Close() == nil
-}
-
-func WaitForSocket(ctx context.Context, path string, exited <-chan struct{}) error {
-	readinessCtx, cancel := context.WithTimeout(ctx, socketReadyTimeout)
-	defer cancel()
-	ticker := time.NewTicker(socketReadyPollInterval)
-	defer ticker.Stop()
-	for {
-		probeCtx, cancelProbe := context.WithTimeout(readinessCtx, socketProbeTimeout)
-		ready := socketAcceptsConnections(probeCtx, path)
-		cancelProbe()
-		if ready {
-			return nil
-		}
-		select {
-		case <-readinessCtx.Done():
-			return fmt.Errorf("wait for VMM API socket %s: %w", path, readinessCtx.Err())
-		case <-exited:
-			return fmt.Errorf("wait for VMM API socket %s: %w", path, errVMMExitedBeforeSocket)
-		case <-ticker.C:
-		}
-	}
 }

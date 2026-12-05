@@ -20,17 +20,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net"
+	"slices"
 	"strconv"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/mdlayher/vsock"
 	"github.com/snapflowio/microvm-go/guest"
+	"github.com/snapflowio/tunnel-go/reconnect"
+	"github.com/snapflowio/tunnel-go/streamio"
 )
-
-const relayDirections = 2
 
 const serviceRelayDialTimeout = 5 * time.Second
 
@@ -46,7 +47,8 @@ type platformServiceRelay struct {
 	listener      net.Listener
 	dial          serviceRelayDialer
 	errors        chan<- error
-	closing       chan struct{}
+	ctx           context.Context
+	cancel        context.CancelFunc
 	done          chan struct{}
 	closeOnce     sync.Once
 	connectionsMu sync.Mutex
@@ -101,12 +103,14 @@ func newPlatformServiceRelay(
 	dial serviceRelayDialer,
 	errors chan<- error,
 ) *platformServiceRelay {
+	ctx, cancel := context.WithCancel(context.Background())
 	return &platformServiceRelay{
 		service:     service,
 		listener:    listener,
 		dial:        dial,
 		errors:      errors,
-		closing:     make(chan struct{}),
+		ctx:         ctx,
+		cancel:      cancel,
 		done:        make(chan struct{}),
 		connections: make(map[net.Conn]struct{}),
 	}
@@ -126,17 +130,20 @@ func (relays *platformServiceRelays) Close() error {
 
 func (relay *platformServiceRelay) serve() {
 	defer close(relay.done)
+	acceptRetry := reconnect.NewAcceptRetry()
 	for {
 		connection, err := relay.listener.Accept()
 		if err != nil {
-			select {
-			case <-relay.closing:
-				return
-			default:
-				relay.errors <- fmt.Errorf("accept platform service %q vsock connection: %w", relay.service.Name, err)
-				return
+			if acceptRetry.Wait(relay.ctx, err) {
+				Log("platform service %q relay accept failed; retrying: %v", relay.service.Name, err)
+				continue
 			}
+			if relay.ctx.Err() == nil {
+				relay.errors <- fmt.Errorf("accept platform service %q vsock connection: %w", relay.service.Name, err)
+			}
+			return
 		}
+		acceptRetry.Reset()
 		relay.track(connection)
 		go relay.forward(connection)
 	}
@@ -157,28 +164,17 @@ func (relay *platformServiceRelay) forward(source net.Conn) {
 	relay.track(target)
 	defer relay.untrack(target)
 
-	copyDone := make(chan error, relayDirections)
-	go copyRelayStream(copyDone, target, source)
-	go copyRelayStream(copyDone, source, target)
-	firstErr := <-copyDone
-	closeConnection(source, relay.service.Name, "vsock")
-	closeConnection(target, relay.service.Name, "loopback")
-	secondErr := <-copyDone
-	if err := errors.Join(normalizeRelayError(firstErr), normalizeRelayError(secondErr)); err != nil {
+	if err := streamio.ProxyBidirectional(source, target); err != nil && relayFailure(err) {
 		Log("platform service %q relay stopped with an I/O error: %v", relay.service.Name, err)
 	}
 }
 
-func copyRelayStream(done chan<- error, destination io.Writer, source io.Reader) {
-	_, err := io.Copy(destination, source)
-	done <- err
-}
-
-func normalizeRelayError(err error) error {
-	if err == nil || errors.Is(err, net.ErrClosed) {
-		return nil
+func relayFailure(err error) bool {
+	var joined interface{ Unwrap() []error }
+	if errors.As(err, &joined) {
+		return slices.ContainsFunc(joined.Unwrap(), relayFailure)
 	}
-	return err
+	return !errors.Is(err, net.ErrClosed) && !errors.Is(err, syscall.ENOTCONN)
 }
 
 func closeConnection(connection net.Conn, serviceName, endpoint string) {
@@ -190,7 +186,7 @@ func closeConnection(connection net.Conn, serviceName, endpoint string) {
 func (relay *platformServiceRelay) Close() error {
 	var closeErr error
 	relay.closeOnce.Do(func() {
-		close(relay.closing)
+		relay.cancel()
 		if err := relay.listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 			closeErr = fmt.Errorf("close platform service %q vsock listener: %w", relay.service.Name, err)
 		}

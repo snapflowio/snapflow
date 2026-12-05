@@ -23,18 +23,25 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
-	manifestSchemaVersion = 4
+	manifestSchemaVersion = 1
 	manifestFileMode      = 0o600
-	snapshotStateFile     = "state"
-	snapshotMemoryFile    = "memory"
+	snapshotConfigFile    = cloudhypervisor.SnapshotConfigFile
+	snapshotStateFile     = cloudhypervisor.SnapshotStateFile
+	snapshotMemoryFile    = cloudhypervisor.SnapshotMemoryFile
 )
+
+func sharedSnapshotFiles() []string {
+	return []string{snapshotConfigFile, snapshotStateFile, snapshotMemoryFile}
+}
 
 type manifest struct {
 	SchemaVersion int       `json:"schemaVersion"`
@@ -46,6 +53,7 @@ type manifest struct {
 }
 
 type artifacts struct {
+	SnapshotConfig  artifact   `json:"snapshotConfig"`
 	SnapshotState   artifact   `json:"snapshotState"`
 	SnapshotMemory  artifact   `json:"snapshotMemory"`
 	OverlayDisk     artifact   `json:"overlayDisk"`
@@ -59,12 +67,53 @@ type storedTemplate struct {
 	manifest manifest
 }
 
-func (m manifest) logicalBytes() int64 {
-	return m.Artifacts.SnapshotState.Size +
-		m.Artifacts.SnapshotMemory.Size +
-		m.Artifacts.OverlayDisk.Size +
-		m.Artifacts.ConfigDisk.Size +
-		m.Artifacts.RootFilesystem.Size
+type templateDiskUsage struct {
+	unshared int64
+	memory   int64
+}
+
+func (usage templateDiskUsage) total() int64 {
+	return usage.unshared + usage.memory
+}
+
+func (m manifest) recordedDiskUsage() templateDiskUsage {
+	return templateDiskUsage{
+		unshared: m.Artifacts.SnapshotConfig.Size +
+			m.Artifacts.SnapshotState.Size +
+			m.Artifacts.OverlayDisk.Size +
+			m.Artifacts.ConfigDisk.Size,
+		memory: m.Artifacts.SnapshotMemory.Size,
+	}
+}
+
+func (c *Cache) diskUsage(stored manifest) templateDiskUsage {
+	metadata, err := state.ReadInstanceMetadata(c.paths, stored.SeedID)
+	if err != nil {
+		slog.Warn("could not read runtime template seed metadata; counting its recorded artifact sizes", "seed_id", stored.SeedID, "error", err)
+		return stored.recordedDiskUsage()
+	}
+	return templateDiskUsage{
+		unshared: diskusage.FilesAllocatedBytes([]string{
+			c.seedSnapshotPath(stored.SeedID, snapshotConfigFile),
+			c.seedSnapshotPath(stored.SeedID, snapshotStateFile),
+			metadata.OverlayDisk,
+			metadata.ConfigDisk,
+		}),
+		memory: diskusage.FilesAllocatedBytes([]string{c.seedSnapshotPath(stored.SeedID, snapshotMemoryFile)}),
+	}
+}
+
+func (c *Cache) reclaimableBytes(stored manifest, usage templateDiskUsage) int64 {
+	memoryPath := c.seedSnapshotPath(stored.SeedID, snapshotMemoryFile)
+	links, err := linkCount(memoryPath)
+	if err != nil {
+		slog.Warn("could not count the links of runtime template memory; treating it as still mapped", "seed_id", stored.SeedID, "error", err)
+		return usage.unshared
+	}
+	if links > soleLink {
+		return usage.unshared
+	}
+	return usage.total()
 }
 
 func (m manifest) lastUsed() time.Time {
@@ -145,6 +194,7 @@ func (c *Cache) captureArtifacts(seedID string) (artifacts, error) {
 		path        string
 		destination *artifact
 	}{
+		{label: "snapshot config", path: c.seedSnapshotPath(seedID, snapshotConfigFile), destination: &captured.SnapshotConfig},
 		{label: "snapshot state", path: c.seedSnapshotPath(seedID, snapshotStateFile), destination: &captured.SnapshotState},
 		{label: "snapshot memory", path: c.seedSnapshotPath(seedID, snapshotMemoryFile), destination: &captured.SnapshotMemory},
 		{label: "overlay disk", path: metadata.OverlayDisk, destination: &captured.OverlayDisk},
@@ -166,7 +216,7 @@ func (c *Cache) captureArtifacts(seedID string) (artifacts, error) {
 }
 
 func (c *Cache) shareSnapshot(seedID string) error {
-	for _, name := range []string{snapshotStateFile, snapshotMemoryFile} {
+	for _, name := range sharedSnapshotFiles() {
 		if err := forkvm.ShareSnapshotFile(c.seedSnapshotPath(seedID, name)); err != nil {
 			return fmt.Errorf("share runtime template snapshot %s: %w", name, err)
 		}
@@ -206,6 +256,7 @@ func (c *Cache) seedValidations(stored manifest, key Key) ([]artifactValidation,
 		return nil, err
 	}
 	validations := []artifactValidation{
+		{label: "snapshot config", path: c.seedSnapshotPath(stored.SeedID, snapshotConfigFile), expected: stored.Artifacts.SnapshotConfig},
 		{label: "snapshot state", path: c.seedSnapshotPath(stored.SeedID, snapshotStateFile), expected: stored.Artifacts.SnapshotState},
 		{label: "snapshot memory", path: c.seedSnapshotPath(stored.SeedID, snapshotMemoryFile), expected: stored.Artifacts.SnapshotMemory},
 		{label: "overlay disk", path: metadata.OverlayDisk, expected: stored.Artifacts.OverlayDisk},
@@ -239,7 +290,7 @@ func (c *Cache) validateSeedState(metadata state.InstanceMetadata, key Key, plat
 	if !info.IsDir() {
 		return errors.New("template seed snapshot is not a directory")
 	}
-	for _, name := range []string{snapshotStateFile, snapshotMemoryFile} {
+	for _, name := range sharedSnapshotFiles() {
 		shared, err := forkvm.IsSharedSnapshotFile(c.seedSnapshotPath(metadata.ID, name))
 		if err != nil {
 			return fmt.Errorf("inspect template seed snapshot %s: %w", name, err)

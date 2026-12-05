@@ -23,8 +23,6 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
-const serialSocketSuffix = ".sock"
-
 func (Backend) PrepareFork(ctx context.Context, request hypervisor.ForkPrepareRequest) (hypervisor.ForkPrepareResult, error) {
 	if err := ctx.Err(); err != nil {
 		return hypervisor.ForkPrepareResult{}, err
@@ -32,10 +30,10 @@ func (Backend) PrepareFork(ctx context.Context, request hypervisor.ForkPrepareRe
 	if request.SnapshotPath == "" {
 		return hypervisor.ForkPrepareResult{Prepared: true}, nil
 	}
-	err := editSnapshotConfig(request.SnapshotPath, func(config map[string]any) (map[string]any, bool) {
+	err := editSnapshotConfig(request.SnapshotPath, func(config map[string]any) map[string]any {
 		rewritten := rewriteForkConfig(config, request.SourceDataDir, request.TargetDataDir)
 		applyForkTarget(rewritten, request.Target)
-		return rewritten, true
+		return rewritten
 	})
 	if err != nil {
 		return hypervisor.ForkPrepareResult{}, fmt.Errorf("prepare Cloud Hypervisor fork: %w", err)
@@ -55,11 +53,8 @@ func applyForkTarget(config map[string]any, target hypervisor.VM) {
 	if vsock, ok := config["vsock"].(map[string]any); ok && target.VsockSocket != "" {
 		vsock["socket"] = target.VsockSocket
 	}
-	if networks, ok := config["net"].([]any); ok {
+	if networks, ok := config[snapshotNetworksKey].([]any); ok {
 		applyForkNetworks(networks, target.Networks)
-	}
-	if serial, ok := config["serial"].(map[string]any); ok && target.SerialLogPath != "" {
-		applyForkSerial(serial, target.SerialLogPath)
 	}
 }
 
@@ -73,15 +68,6 @@ func applyForkNetworks(networks []any, targets []hypervisor.Network) {
 		network["ip"] = targets[index].IP
 		network["mac"] = targets[index].MAC
 		network["mask"] = targets[index].Netmask
-	}
-}
-
-func applyForkSerial(serial map[string]any, serialLogPath string) {
-	if _, exists := serial["file"]; exists {
-		serial["file"] = serialLogPath
-	}
-	if _, exists := serial["socket"]; exists {
-		serial["socket"] = serialLogPath + serialSocketSuffix
 	}
 }
 

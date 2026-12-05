@@ -19,7 +19,6 @@ import {
 	PER_SANDBOX_TIER_LIMIT,
 	TOTAL_QUOTA_TIER_LIMIT,
 } from '../../sandbox/constants/resource-limit-messages.constants';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { SandboxLimitExceededException } from '../../sandbox/exceptions/sandbox-limit-exceeded.exception';
 import { perSandboxViolation } from '../../sandbox/utils/per-sandbox-limit.util';
 
@@ -41,12 +40,11 @@ export class SnapshotQuotaService {
 
 	async assertAllowed(
 		organizationId: string,
-		sandboxClass: SandboxClass,
 		{ cpu, memory, disk, gpu }: SnapshotResourceRequest
 	): Promise<void> {
 		const organizationLimits =
 			await this.organizationLimitsService.get(organizationId);
-		const quota = await this.quotas.find(organizationId, sandboxClass);
+		const quota = await this.quotas.find(organizationId);
 
 		const violation = perSandboxViolation(
 			{ cpu, memory, disk },
@@ -59,20 +57,17 @@ export class SnapshotQuotaService {
 					violation.maximum,
 					await this.quotaTiers.limitHint(
 						organizationId,
-						sandboxClass,
 						PER_SANDBOX_TIER_LIMIT[violation.resource]
 					)
 				)
 			);
 		}
 
-		if (gpu && (!quota || quota.totalGpuQuota === 0)) {
+		if (gpu && quota.totalGpuQuota === 0) {
 			throw SandboxLimitExceededException.quota(
 				GPU_SNAPSHOT_NOT_ALLOWED_MESSAGE(
-					sandboxClass,
 					await this.quotaTiers.limitHint(
 						organizationId,
-						sandboxClass,
 						TOTAL_QUOTA_TIER_LIMIT.gpu
 					)
 				)

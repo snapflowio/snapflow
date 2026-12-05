@@ -35,18 +35,16 @@ import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import ChipModalReviewSection from '#lib/components/ui/chip-modal/chip-modal-review-section.svelte';
 
 interface CreateSnapshotReviewStepProps {
-	classLabel: string | undefined;
 	values: CreateSnapshotValues;
 }
 
-let { classLabel, values }: CreateSnapshotReviewStepProps = $props();
+let { values }: CreateSnapshotReviewStepProps = $props();
 </script>
 
 <div class="flex flex-col gap-y-8">
 	<ChipModalReviewSection title="Source">
 		<KeyValueRow label="Name" value={values.name.trim()} />
 		<KeyValueRow label="Container image" value={values.imageName.trim()} />
-		<KeyValueRow label="Environment type" value={classLabel} />
 	</ChipModalReviewSection>
 	<ChipModalReviewSection title="Runtime">
 		<KeyValueRow

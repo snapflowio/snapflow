@@ -42,3 +42,15 @@ func (e *Executor) backupVolumes(ctx context.Context, job *apiclient.Job) (any, 
 	}
 	return result, nil
 }
+
+func (e *Executor) backupDetachedVolume(ctx context.Context, job *apiclient.Job) (any, error) {
+	payload := &machinev1alpha1.BackupDetachedVolumePayload{}
+	if err := workload.Decode(jobPayload(job), payload); err != nil {
+		return nil, err
+	}
+	result, err := e.runtime.BackupDetachedVolume(ctx, job.ResourceId, payload)
+	if err != nil {
+		return nil, workload.FormatRecoverableError(err)
+	}
+	return result, nil
+}

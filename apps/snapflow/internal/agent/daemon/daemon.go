@@ -11,6 +11,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -27,6 +28,7 @@ type Daemon struct {
 	hostSettings   state.HostSettings
 	trafficTarget  hostNetworkApplier
 	reportedUpdate string
+	stopTimeout    time.Duration
 }
 
 func New(cfg *config.Config, version string) *Daemon {

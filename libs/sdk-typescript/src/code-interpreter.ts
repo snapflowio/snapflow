@@ -37,7 +37,7 @@ import type {
 	RunCodeOptions,
 } from './types/code-interpreter.js';
 import { isRecord, optionalString } from './utils/record.js';
-import { assertNonNegativeTimeout, toMilliseconds } from './utils/timeout.js';
+import { assertNonNegativeTimeout } from './utils/timeout.js';
 import {
 	closeWebSocket,
 	describeWebSocketClose,
@@ -50,7 +50,6 @@ import {
 
 const EXECUTE_PATH = '/process/interpreter/execute';
 const DEFAULT_RUN_CODE_TIMEOUT_SECONDS = 600;
-const RUN_CODE_DEADLINE_GRACE_SECONDS = 30;
 const COMPLETED_CONTROL_TEXT = 'completed';
 const INTERRUPTED_CONTROL_TEXT = 'interrupted';
 
@@ -161,13 +160,11 @@ function runExecution(
 	return new Promise<ExecutionResult>((resolve, reject) => {
 		const result: ExecutionResult = { stdout: '', stderr: '' };
 		let settled = false;
-		let deadline: ReturnType<typeof setTimeout> | undefined;
 		let processing: Promise<void> = Promise.resolve();
 
 		const finish = (): boolean => {
 			if (settled) return false;
 			settled = true;
-			clearTimeout(deadline);
 			closeWebSocket(ws);
 			return true;
 		};
@@ -177,18 +174,6 @@ function runExecution(
 		const fail = (error: unknown) => {
 			if (finish()) reject(error);
 		};
-
-		if (request.timeout !== 0) {
-			deadline = setTimeout(
-				() =>
-					fail(
-						new SnapflowTimeoutError(
-							'Execution timed out: the sandbox did not finish the execution in time'
-						)
-					),
-				toMilliseconds(request.timeout + RUN_CODE_DEADLINE_GRACE_SECONDS)
-			);
-		}
 
 		const enqueue = (step: () => Promise<void> | void) => {
 			processing = processing

@@ -8,13 +8,12 @@
 -->
 
 <script lang="ts" module>
-import { type Machine, SandboxClass } from '@snapflow/api-client';
+import type { Machine } from '@snapflow/api-client';
 import {
 	type MachineAllocation,
 	machineDiskAllocation,
 	machineMemoryAllocation,
 } from '#lib/features/machines/lib/machine-format.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import { formatCount } from '#lib/utils/format.ts';
 
 const NEVER_CHECKED = 'Never';
@@ -215,10 +214,6 @@ detail.usePageActions(() =>
 				<CopyableText value={machine.id} label="Copy machine ID" />
 			</DetailCell>
 			<DetailCell label="Location" value={locationLabel(machine.location)} />
-			<DetailCell
-				label="Class"
-				value={sandboxClassLabel(machine.sandboxClass ?? SandboxClass.LinuxVm)}
-			/>
 			<DetailCell
 				label="Version"
 				mono

@@ -22,8 +22,6 @@ import (
 const (
 	DiscardedSnapshotPrefix = "discarded-"
 	StagedSnapshotName      = "staged"
-	MemoryBaseName          = "memory-base"
-	TemporaryFileSuffix     = ".tmp"
 )
 
 type Paths struct {
@@ -106,7 +104,15 @@ func (p Paths) SystemVolumeBackup(id string) string {
 	return filepath.Join(p.SystemVolumeBackupsDir(), id)
 }
 
-const ImageCacheFormat = "v3"
+func (p Paths) SystemBootFailuresDir() string {
+	return filepath.Join(p.SystemDir(), "boot-failures")
+}
+
+func (p Paths) SystemBootFailure(id string) string {
+	return filepath.Join(p.SystemBootFailuresDir(), id)
+}
+
+const ImageCacheFormat = "v1"
 
 const ImageDiskName = "rootfs.erofs"
 
@@ -192,6 +198,10 @@ func (p Paths) InstanceVMMDir(id string) string {
 	return filepath.Join(p.InstanceDir(id), "vmm")
 }
 
+func (p Paths) InstanceVMMEvents(id string) string {
+	return filepath.Join(p.InstanceVMMDir(id), "events.json")
+}
+
 func (p Paths) InstanceJailRoot(id string) string {
 	return filepath.Join(p.InstanceDir(id), "jail")
 }
@@ -210,14 +220,6 @@ func (p Paths) InstanceSnapshotsDir(id string) string {
 
 func (p Paths) InstanceLatestSnapshot(id string) string {
 	return filepath.Join(p.InstanceSnapshotsDir(id), "latest")
-}
-
-func (p Paths) InstanceMemoryBase(id string) string {
-	return filepath.Join(p.InstanceDir(id), MemoryBaseName)
-}
-
-func (p Paths) InstanceMemoryBaseTemporary(id string) string {
-	return p.InstanceMemoryBase(id) + TemporaryFileSuffix
 }
 
 func (p Paths) InstanceStagedSnapshot(id string) string {

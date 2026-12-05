@@ -127,9 +127,7 @@ export class EdgeRouteSnapshotService {
 
 	private async trustedHttpProxyCidrs(): Promise<string[]> {
 		const { edgeTrustedHttpProxyCidrs } = await this.settings.get();
-		const cidrs = await this.cloudflare.trustedProxyCidrs(
-			edgeTrustedHttpProxyCidrs
-		);
+		const cidrs = this.cloudflare.trustedProxyCidrs(edgeTrustedHttpProxyCidrs);
 		if (cidrs.length > EDGE_CONTROL_LIMITS.maximumTrustedProxyCidrs) {
 			throw new InternalServerErrorException(
 				'Configured trusted proxy network count exceeds the Edge snapshot limit'

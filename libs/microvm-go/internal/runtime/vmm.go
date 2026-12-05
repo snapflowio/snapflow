@@ -16,95 +16,62 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
+	"strings"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-type HypervisorBackend interface {
-	Capabilities() hypervisor.Capabilities
-	Start(context.Context, hypervisor.VM) (hypervisor.Process, error)
-	Restore(context.Context, hypervisor.VM, string) (hypervisor.Process, error)
-	Pause(context.Context, string) error
-	Resume(context.Context, string) error
-	Info(context.Context, string) (hypervisor.VMInfo, error)
-	Snapshot(context.Context, hypervisor.SnapshotRequest) error
-	Shutdown(context.Context, string) error
-	PrepareFork(context.Context, hypervisor.ForkPrepareRequest) (hypervisor.ForkPrepareResult, error)
-}
+const hypervisorUnavailableCode = "MICROVM_HYPERVISOR_UNAVAILABLE"
 
-func (b *Backend) hypervisorBackend(hv hypervisor.Hypervisor) (HypervisorBackend, error) {
-	backend, found := b.hypervisors[hv]
-	if !found {
-		return nil, fmt.Errorf("%w %q", hypervisor.ErrInvalidHypervisor, hv)
+func (b *Backend) PrepareHypervisor(ctx context.Context) error {
+	if _, err := b.vmmBinaries.Resolve(ctx); err != nil {
+		return fmt.Errorf("prepare Cloud Hypervisor: %w", err)
 	}
-	return backend, nil
+	return nil
 }
 
-func (b *Backend) capabilities(hv hypervisor.Hypervisor) hypervisor.Capabilities {
-	backend, found := b.hypervisors[hv]
-	if !found {
-		return hypervisor.Capabilities{}
-	}
-	return backend.Capabilities()
-}
-
-func (b *Backend) snapshotBackend(hv hypervisor.Hypervisor) (HypervisorBackend, error) {
-	backend, err := b.hypervisorBackend(hv)
+func (b *Backend) hypervisorBinary(ctx context.Context) (string, error) {
+	path, err := b.vmmBinaries.Resolve(ctx)
 	if err != nil {
-		return nil, err
-	}
-	if !backend.Capabilities().Snapshots {
-		return nil, mvmerrors.New(
-			http.StatusNotImplemented,
-			fmt.Sprintf("%s snapshots are not available on this host", hv),
-			"MICROVM_SNAPSHOT_UNAVAILABLE",
+		return "", mvmerrors.NewWithCause(
+			http.StatusFailedDependency,
+			fmt.Sprintf("Cloud Hypervisor is not available: %v", err),
+			hypervisorUnavailableCode,
+			err,
 		)
 	}
-	return backend, nil
+	return path, nil
 }
 
-func restoreSlots(backends map[hypervisor.Hypervisor]HypervisorBackend) map[hypervisor.Hypervisor]chan struct{} {
-	slots := make(map[hypervisor.Hypervisor]chan struct{}, len(backends))
-	for hv, backend := range backends {
-		slots[hv] = make(chan struct{}, max(1, backend.Capabilities().RestoreConcurrency))
+func (b *Backend) runtimeSocketPaths(instanceID string) (string, string) {
+	return b.paths.InstanceSocket(instanceID, cloudhypervisor.APISocketName), b.paths.InstanceVsock(instanceID)
+}
+
+func vmmSlot(metadata state.InstanceMetadata) string {
+	if metadata.VMMSlot != "" {
+		return metadata.VMMSlot
 	}
-	return slots
+	return metadata.ID
 }
 
-type instanceResourceReleaser interface {
-	ReleaseInstance(instanceID string) error
-}
-
-type releasedInstanceSweeper interface {
-	SweepReleasedInstances() error
-}
-
-func (b *Backend) releaseVMMResources(metadata state.InstanceMetadata) error {
-	releaser, releases := b.hypervisors[metadata.Hypervisor].(instanceResourceReleaser)
-	if !releases {
-		return nil
+func (b *Backend) vmmViewPath(metadata state.InstanceMetadata, hostPath string) string {
+	slot := vmmSlot(metadata)
+	if slot == metadata.ID {
+		return hostPath
 	}
-	return releaser.ReleaseInstance(metadata.ID)
+	relative, inside := strings.CutPrefix(hostPath, b.paths.InstanceDir(metadata.ID)+string(filepath.Separator))
+	if !inside {
+		return hostPath
+	}
+	return filepath.Join(b.paths.InstanceDir(slot), relative)
 }
 
-func (b *Backend) terminateVMM(metadata state.InstanceMetadata, process hypervisor.Process) error {
-	if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
-		return err
-	}
-	return b.releaseVMMResources(metadata)
-}
-
-func (b *Backend) sweepReleasedVMMResources() error {
-	var sweepErrors []error
-	for _, backend := range b.hypervisors {
-		if sweeper, sweeps := backend.(releasedInstanceSweeper); sweeps {
-			sweepErrors = append(sweepErrors, sweeper.SweepReleasedInstances())
-		}
-	}
-	return errors.Join(sweepErrors...)
+func terminateVMM(process hypervisor.Process) error {
+	return hypervisor.Terminate(process, vmmTerminationGracePeriod)
 }

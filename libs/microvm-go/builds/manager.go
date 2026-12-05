@@ -36,7 +36,6 @@ import (
 const (
 	bytesPerGiB      = 1024 * 1024 * 1024
 	contextDirectory = "context"
-	outputArchive    = "output.tar"
 	ociDirectory     = "oci"
 
 	builderWaitNotice = "[snapflow] waiting for builder capacity: %v\n"
@@ -81,7 +80,6 @@ func (m *Manager) Run(ctx context.Context) {
 type buildWorkspace struct {
 	dir     string
 	context string
-	output  string
 	oci     string
 }
 
@@ -89,7 +87,6 @@ func newBuildWorkspace(dir string) buildWorkspace {
 	return buildWorkspace{
 		dir:     dir,
 		context: filepath.Join(dir, contextDirectory),
-		output:  filepath.Join(dir, outputArchive),
 		oci:     filepath.Join(dir, ociDirectory),
 	}
 }
@@ -183,7 +180,10 @@ func (m *Manager) runBuild(ctx, buildCtx context.Context, job buildJob, phases *
 		return m.writeFailedBuildLogs(ctx, job, result, solveErr)
 	}
 	warnCacheExportFailure(ctx, job.request.Image, progress)
-	return m.writeBuildLogs(ctx, job.workspace.dir, logReference(job.request), job.request.BuildLogUploadURL, result)
+	if err := m.writeBuildLogs(ctx, logReference(job.request), job.request.BuildLogUploadURL, result); err != nil {
+		slog.WarnContext(ctx, "could not deliver the build log of a successful build", "image", job.request.Image, "error", err)
+	}
+	return nil
 }
 
 func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
@@ -193,10 +193,9 @@ func closeLiveBuildLog(ctx context.Context, job buildJob, live *liveBuildLog) {
 }
 
 func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer) (builderLease, error) {
-	retry := time.NewTicker(builderCapacityRetryInterval)
-	defer retry.Stop()
 	var waitingSince time.Time
 	for {
+		released := m.machine.CapacityReleased()
 		lease, err := m.leaseBuilder(ctx, job)
 		if err == nil || !insufficientCapacity(err) {
 			if err == nil && !waitingSince.IsZero() {
@@ -214,7 +213,7 @@ func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer
 		select {
 		case <-ctx.Done():
 			return builderLease{}, fmt.Errorf("wait for builder capacity: %w", errors.Join(err, context.Cause(ctx)))
-		case <-retry.C:
+		case <-released:
 		}
 	}
 }
@@ -241,7 +240,7 @@ func (m *Manager) writeFailedBuildLogs(ctx context.Context, job buildJob, result
 		result.progress += "\n"
 	}
 	result.progress += "[snapflow] isolated build failed: " + buildErr.Error() + "\n"
-	logErr := m.writeBuildLogs(ctx, job.workspace.dir, logReference(job.request), job.request.BuildLogUploadURL, result)
+	logErr := m.writeBuildLogs(ctx, logReference(job.request), job.request.BuildLogUploadURL, result)
 	return errors.Join(fmt.Errorf("isolated build failed: %w", buildErr), logErr)
 }
 
@@ -254,7 +253,7 @@ func logReference(request types.BuildRequest) string {
 
 func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, request types.BuildRequest, phases *buildPhases) (imagecache.ImageRecord, error) {
 	startedAt := time.Now()
-	image, err := imageFromOCITar(workspace.output, workspace.oci)
+	image, err := imageFromOCILayout(workspace.oci)
 	if err != nil {
 		return imagecache.ImageRecord{}, fmt.Errorf("load BuildKit OCI output image: %w", err)
 	}

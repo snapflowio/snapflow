@@ -9,9 +9,13 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
-import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
+import {
+	MILLISECONDS_PER_DAY,
+	SECONDS_PER_MINUTE,
+} from '../../common/constants/time.constants';
 import { addMilliseconds } from '../../common/utils/time.util';
 import { pruneInBatches } from '../../infra/database/utils/batched-prune.util';
+import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
 import {
 	BUILD_CONTEXT_OBJECT_KEY_PATTERN,
 	BUILD_LOG_OBJECT_KEY_PATTERN,
@@ -25,10 +29,14 @@ import {
 	referencedBuildObjects,
 } from '../queries/build-data.query';
 
+const BUILD_DATA_LOCK_TTL_MINUTES = 5;
+
 const BUILD_DATA_RETENTION = {
 	UNUSED_BUILD_INFO_DAYS: 30,
 	BATCH_SIZE: 500,
 	MAXIMUM_BATCHES: 20,
+	LOCK_KEY: 'prune-build-data-lock',
+	LOCK_TTL_SECONDS: BUILD_DATA_LOCK_TTL_MINUTES * SECONDS_PER_MINUTE,
 } as const;
 
 const UNUSED_BUILD_INFO_SQL = `target."lastUsedAt" < transaction_timestamp() - (? * interval '1 day')
@@ -62,10 +70,19 @@ export class BuildDataRetentionManager {
 
 	constructor(
 		private readonly entityManager: EntityManager,
-		private readonly objectStorage: ObjectStorageService
+		private readonly objectStorage: ObjectStorageService,
+		private readonly redisLockProvider: RedisLockProvider
 	) {}
 
 	async prune(): Promise<void> {
+		await this.redisLockProvider.runExclusive(
+			BUILD_DATA_RETENTION.LOCK_KEY,
+			BUILD_DATA_RETENTION.LOCK_TTL_SECONDS,
+			() => this.pruneExclusively()
+		);
+	}
+
+	private async pruneExclusively(): Promise<void> {
 		const objects = await this.pruneObjects();
 		const buildInfos = await pruneInBatches(this.entityManager.fork(), {
 			entity: BuildInfo,
@@ -87,10 +104,8 @@ export class BuildDataRetentionManager {
 			-UNREFERENCED_BUILD_OBJECT_RETENTION_DAYS * MILLISECONDS_PER_DAY
 		);
 		let deleted = 0;
-		let continuationToken: string | undefined;
-		do {
-			const page = await this.objectStorage.listObjects(continuationToken);
-			const candidates = page.objects.flatMap(({ key, lastModified }) => {
+		for await (const objects of this.objectStorage.listObjectPages()) {
+			const candidates = objects.flatMap(({ key, lastModified }) => {
 				const object = lastModified < cutoff ? buildObject(key) : null;
 				return object ? [object] : [];
 			});
@@ -103,8 +118,7 @@ export class BuildDataRetentionManager {
 				.map(({ key }) => key);
 			await this.objectStorage.deleteObjects(unreferenced);
 			deleted += unreferenced.length;
-			continuationToken = page.continuationToken;
-		} while (continuationToken);
+		}
 		return deleted;
 	}
 }

@@ -24,8 +24,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
-	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/layout"
@@ -39,9 +37,9 @@ type templateGuestConfiguration struct {
 }
 
 type templateBootDigests struct {
-	firecracker string
-	kernel      string
-	initrd      string
+	vmm    string
+	kernel string
+	initrd string
 }
 
 type templateEnvironment struct {
@@ -54,31 +52,27 @@ func (environment templateEnvironment) apply(key *template.Key, guestConfigDiges
 	key.SchemaVersion = template.KeySchemaVersion
 	key.SnapshotFormat = template.SnapshotFormat
 	key.ImageCacheFormat = layout.ImageCacheFormat
-	key.FirecrackerDigest = environment.boot.firecracker
+	key.VMMDigest = environment.boot.vmm
 	key.KernelDigest = environment.boot.kernel
 	key.InitrdDigest = environment.boot.initrd
 	key.GuestConfigDigest = guestConfigDigest
 	key.NetworkDigest = environment.networkDigest
 	key.CPUSignature = environment.fingerprint.CPUSignature
-	key.CPUTemplate = template.FirecrackerCPUTemplate
 	key.HostKernelRelease = environment.fingerprint.KernelRelease
 }
 
-func (b *Backend) templateEligible(request types.CreateRequest, selectedHypervisor hypervisor.Hypervisor) bool {
-	profile := hypervisor.InstanceProfileForLabels(request.Labels)
-	return selectedHypervisor == hypervisor.HypervisorFirecracker &&
-		request.InitialState != types.InitialStateStopped &&
+func (b *Backend) templateEligible(request types.CreateRequest) bool {
+	return request.InitialState != types.InitialStateStopped &&
 		b.templates.Eligible() &&
 		request.GPUQuota == 0 &&
 		!request.DirectIO &&
 		request.LinkedPeerID == "" &&
-		len(request.Volumes) == 0 &&
-		(profile == hypervisor.InstanceProfileEphemeral || profile == hypervisor.InstanceProfileService)
+		len(request.Volumes) == 0
 }
 
 func (b *Backend) resolveTemplateKey(ctx context.Context, request types.CreateRequest) (template.Key, imagecache.ImageRecord, error) {
-	if err := host.FirecrackerSnapshotCompatibility(b.paths.DataDir()); err != nil {
-		return template.Key{}, imagecache.ImageRecord{}, err
+	if b.snapshotSupport != nil {
+		return template.Key{}, imagecache.ImageRecord{}, b.snapshotSupport
 	}
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
@@ -144,13 +138,13 @@ func (b *Backend) templateEnvironment(ctx context.Context) (templateEnvironment,
 }
 
 func (b *Backend) templateBootDigests(ctx context.Context) (templateBootDigests, error) {
-	assets, err := b.resolveBootAssets(ctx, hypervisor.HypervisorFirecracker)
+	assets, err := b.resolveBootAssets(ctx)
 	if err != nil {
 		return templateBootDigests{}, fmt.Errorf("resolve template boot assets: %w", err)
 	}
-	firecrackerDigest, err := b.templates.Digest(assets.hypervisorBinary)
+	vmmDigest, err := b.templates.Digest(assets.hypervisorBinary)
 	if err != nil {
-		return templateBootDigests{}, fmt.Errorf("digest Firecracker binary: %w", err)
+		return templateBootDigests{}, fmt.Errorf("digest Cloud Hypervisor binary: %w", err)
 	}
 	kernelDigest, err := b.templates.Digest(assets.kernelPath)
 	if err != nil {
@@ -160,7 +154,7 @@ func (b *Backend) templateBootDigests(ctx context.Context) (templateBootDigests,
 	if err != nil {
 		return templateBootDigests{}, fmt.Errorf("digest guest init initrd: %w", err)
 	}
-	return templateBootDigests{firecracker: firecrackerDigest, kernel: kernelDigest, initrd: initrdDigest}, nil
+	return templateBootDigests{vmm: vmmDigest, kernel: kernelDigest, initrd: initrdDigest}, nil
 }
 
 func (b *Backend) templateGuestConfiguration(capabilities []guest.SandboxCapability) ([]guest.Bundle, string, error) {

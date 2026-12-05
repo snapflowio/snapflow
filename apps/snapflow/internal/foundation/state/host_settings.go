@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	hostSettingsSchema   = "snapflow.machine-host-settings.v2"
+	hostSettingsSchema   = "snapflow.machine-host-settings.v1"
 	hostSettingsFilename = "host-settings.json"
 	hostSettingsFileMode = 0o600
 	maximumSettingsBytes = 4 * 1024

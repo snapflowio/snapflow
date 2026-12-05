@@ -13,6 +13,7 @@ import { SettingsService } from '../../../settings/services/settings.service';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxRepository } from '../../repositories/sandbox.repository';
+import { autoDeleteIntervalMatchesMode } from '../../utils/runtime/ephemeral.util';
 import {
 	resolveAutoArchiveInterval,
 	resolveAutoStopInterval,
@@ -64,11 +65,11 @@ export class SandboxSettingsService {
 		organizationId: string
 	): Promise<Sandbox> {
 		return this.update(sandboxIdOrName, organizationId, (sandbox) => {
-			if (sandbox.gpu > 0) {
+			if (!autoDeleteIntervalMatchesMode(sandbox.mode, interval)) {
 				throw new BadRequestException(
 					apiError(
-						SandboxErrorCode.MODE_INVALID,
-						'GPU sandboxes must stay ephemeral. Keep the current mode.'
+						SandboxErrorCode.INTERVAL_INVALID,
+						'This interval would change whether the sandbox is deleted when it stops. Keep the current mode.'
 					)
 				);
 			}

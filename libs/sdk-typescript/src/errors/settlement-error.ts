@@ -63,6 +63,7 @@ export class SnapflowEscrowError extends SnapflowError {
 	public readonly transactionHash?: Hash;
 	public readonly transactionOutcome?: EscrowTransactionOutcome;
 	public readonly functionName?: string;
+	public readonly walletTransactionId?: string;
 
 	constructor(
 		message: string,
@@ -72,6 +73,7 @@ export class SnapflowEscrowError extends SnapflowError {
 			| 'transactionHash'
 			| 'transactionOutcome'
 			| 'functionName'
+			| 'walletTransactionId'
 		>,
 		cause?: unknown
 	) {
@@ -80,6 +82,7 @@ export class SnapflowEscrowError extends SnapflowError {
 		this.transactionHash = details.transactionHash;
 		this.transactionOutcome = details.transactionOutcome;
 		this.functionName = details.functionName;
+		this.walletTransactionId = details.walletTransactionId;
 	}
 }
 

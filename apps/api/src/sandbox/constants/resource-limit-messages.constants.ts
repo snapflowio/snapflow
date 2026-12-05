@@ -66,11 +66,5 @@ export const PERSISTENT_DISK_LIMIT_EXCEEDED_MESSAGE = (
 export const PERSISTENT_SANDBOX_NOT_ALLOWED_MESSAGE =
 	'This organization may only run ephemeral sandboxes. Create the sandbox in ephemeral mode.';
 
-export const SANDBOX_CLASS_NOT_ALLOWED_MESSAGE = (sandboxClass: string) =>
-	`This organization cannot run ${sandboxClass} sandboxes. Choose another sandbox class, or request higher limits for it on the Limits page.`;
-
-export const GPU_SNAPSHOT_NOT_ALLOWED_MESSAGE = (
-	sandboxClass: string,
-	tierHint: string
-) =>
-	`This organization has no GPU quota for ${sandboxClass} sandboxes, so it cannot build a GPU snapshot. Build a snapshot without GPUs. ${tierHint}`;
+export const GPU_SNAPSHOT_NOT_ALLOWED_MESSAGE = (tierHint: string) =>
+	`This organization has no GPU quota, so it cannot build a GPU snapshot. Build a snapshot without GPUs. ${tierHint}`;

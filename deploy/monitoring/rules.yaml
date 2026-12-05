@@ -31,22 +31,22 @@ spec:
           expr: |
             kube_deployment_status_replicas_available{namespace="snapflow"}
               < kube_deployment_spec_replicas{namespace="snapflow"}
-          for: 5m
+          for: 15m
           labels:
             severity: critical
           annotations:
             summary: "{{ $labels.deployment }} has fewer ready replicas than requested"
-            description: "{{ $labels.deployment }} in snapflow has had unavailable replicas for 5 minutes. API, dashboard and edge outages surface here; check its pods and readiness probe."
+            description: "{{ $labels.deployment }} in snapflow has had unavailable replicas for 15 minutes. API, dashboard and edge outages surface here; check its pods and readiness probe."
         - alert: SnapflowStatefulSetUnavailable
           expr: |
             kube_statefulset_status_replicas_ready{namespace="snapflow"}
               < kube_statefulset_replicas{namespace="snapflow"}
-          for: 5m
+          for: 15m
           labels:
             severity: critical
           annotations:
             summary: "{{ $labels.statefulset }} has fewer ready replicas than requested"
-            description: "{{ $labels.statefulset }} in snapflow (Redis) has had unready replicas for 5 minutes."
+            description: "{{ $labels.statefulset }} in snapflow (Redis) has had unready replicas for 15 minutes."
         - alert: SnapflowBackupStale
           expr: |
             time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cronjob=~".*backup.*"}) > 26 * 3600
@@ -126,12 +126,12 @@ spec:
         - alert: PostgresDown
           expr: |
             absent(cnpg_collector_up{namespace="snapflow"} == 1)
-          for: 5m
+          for: 10m
           labels:
             severity: critical
           annotations:
             summary: "The Snapflow Postgres instance is not reporting"
-            description: "No healthy CloudNativePG instance metrics for 5 minutes. The API cannot serve requests without its database."
+            description: "No healthy CloudNativePG instance metrics for 10 minutes. The API cannot serve requests without its database."
         - alert: PostgresWalArchivingFailing
           expr: |
             (cnpg_pg_stat_archiver_last_failed_time{namespace="snapflow"} - cnpg_pg_stat_archiver_last_archived_time{namespace="snapflow"}) > 1
@@ -166,12 +166,12 @@ spec:
         - alert: OpenBaoDown
           expr: |
             absent(up{namespace="openbao"} == 1)
-          for: 5m
+          for: 10m
           labels:
             severity: critical
           annotations:
             summary: "OpenBao is not answering metrics scrapes"
-            description: "OpenBao has been unreachable for 5 minutes. Secret sync and API sessions that read secrets will fail."
+            description: "OpenBao has been unreachable for 10 minutes. Secret sync and API sessions that read secrets will fail."
         - alert: OpenBaoSealed
           expr: |
             vault_core_unsealed{namespace="openbao"} == 0
@@ -186,9 +186,20 @@ spec:
         - alert: ImagePolicyWebhookDown
           expr: |
             absent(up{namespace="policy-controller"} == 1)
-          for: 5m
+          for: 10m
           labels:
             severity: critical
           annotations:
             summary: "The image signature webhook is not answering metrics scrapes"
-            description: "policy-controller has been unreachable for 5 minutes. Its webhook fails closed, so no pod in the snapflow namespace can be created or replaced until it is back; check the policy-controller pod."
+            description: "policy-controller has been unreachable for 10 minutes. Its webhook fails closed, so no pod in the snapflow namespace can be created or replaced until it is back; check the policy-controller pod."
+    - name: snapflow.flux
+      rules:
+        - alert: FluxReconciliationFailing
+          expr: |
+            flux_resource_info{ready="False", suspended!~"(?i)true"} == 1
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 30 minutes"
+            description: "Flux reports {{ $labels.reason }}. That outlasts a whole stage timeout and retry, so the deploy is stuck or failed. Run flux get all -A and flux events for the object."

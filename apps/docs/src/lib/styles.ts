@@ -16,7 +16,7 @@ const BUTTON_GEOMETRY =
 const SECONDARY_SURFACE =
 	'chamfer-outline text-(--text-body) hover:text-(--text-primary) focus-visible:outline-brand';
 
-export const PRIMARY_BUTTON = `${BUTTON_GEOMETRY} chamfer bg-brand px-4 text-(--text-on-brand) hover:bg-brand-hover focus-visible:outline-(--text-on-brand)`;
+export const PRIMARY_BUTTON = `${BUTTON_GEOMETRY} chamfer bg-brand px-4 text-(--text-inverse) hover:bg-brand-hover focus-visible:outline-(--text-inverse)`;
 
 export const SECONDARY_BUTTON = `${BUTTON_GEOMETRY} ${SECONDARY_SURFACE} px-4`;
 

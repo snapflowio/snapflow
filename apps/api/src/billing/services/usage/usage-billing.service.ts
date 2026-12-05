@@ -29,8 +29,8 @@ import type { UsagePeriodFinalizer } from '../../../usage/services/usage-period-
 import { billableWindow } from '../../../usage/utils/billable-window.util';
 import {
 	allocationColumns,
-	allocationUnits,
 	intendedQuantities,
+	periodAllocation,
 	quantityColumns,
 } from '../../../usage/utils/usage-quantities.util';
 import {
@@ -103,12 +103,7 @@ export class UsageBillingService implements UsagePeriodFinalizer {
 			gaps
 		);
 		if (durationMillis <= 0n) return null;
-		const allocation = {
-			cpu: allocationUnits(period.cpu, 'CPU'),
-			memoryGiB: allocationUnits(period.mem, 'memory'),
-			diskGiB: allocationUnits(period.disk, 'disk'),
-			gpu: allocationUnits(period.gpu, 'GPU'),
-		};
+		const allocation = periodAllocation(period);
 		const quantities = intendedQuantities(
 			allocation,
 			period.mode,

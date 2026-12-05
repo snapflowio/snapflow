@@ -18,6 +18,8 @@ const (
 	CheckSystemd             = "systemd scopes"
 	CheckStorage             = "Disk space"
 	CheckReflink             = "Copy-on-write clones"
+	CheckHostKernel          = "Host kernel"
+	CheckHugePageDefrag      = "Huge page defrag"
 	CheckLandlock            = "Landlock sandboxing"
 	CheckKSM                 = "Kernel same-page merging"
 	CheckCPUMitigations      = "CPU mitigations"

@@ -105,6 +105,21 @@ export class HostSettlementChainService {
 		});
 	}
 
+	hostEarningsMany(hosts: readonly Address[]): Promise<HostEarnings[]> {
+		return this.client.multicall({
+			allowFailure: false,
+			deployless: this.client.chain?.contracts?.multicall3 === undefined,
+			contracts: hosts.map(
+				(host) =>
+					({
+						...this.contract,
+						functionName: 'hostEarningsOf',
+						args: [host],
+					}) as const
+			),
+		});
+	}
+
 	async simulateClaimBatch(
 		items: readonly EscrowClaimItem[]
 	): Promise<ClaimBatchSimulation> {

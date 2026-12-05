@@ -252,7 +252,6 @@ export class SandboxLifecycleService {
 			if (admit) await admit(manager);
 			await this.quota.validateOrganizationQuotas(manager, {
 				organizationLimits,
-				sandboxClass: sandbox.sandboxClass,
 				usage: sandboxQuotaUsage(sandbox),
 				ephemeral: isEphemeral(sandbox),
 				ownMachinesOnly,

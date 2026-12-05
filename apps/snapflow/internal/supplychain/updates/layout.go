@@ -10,8 +10,6 @@ package updates
 import (
 	"encoding/hex"
 	"slices"
-
-	"github.com/opencontainers/go-digest"
 )
 
 const (
@@ -29,9 +27,4 @@ func supportedArchitecture(architecture string) bool {
 
 func sha256Digest(sum []byte) string {
 	return sha256DigestPrefix + hex.EncodeToString(sum)
-}
-
-func validSHA256(value string) bool {
-	parsed, err := digest.Parse(value)
-	return err == nil && parsed.Algorithm() == digest.SHA256
 }

@@ -62,28 +62,23 @@ type PlatformArtifact struct {
 }
 
 type Capabilities struct {
-	KVMAvailable                 bool
-	CgroupV2Available            bool
-	FirecrackerSnapshotAvailable bool
-	FirecrackerTemplateAvailable bool
-	Hypervisors                  []string
-	FirecrackerVersion           string
-	CloudHypervisorVersion       string
-	MachineReleaseVersion        string
-	MachineReleaseDigest         string
-	ControlProtocolVersion       int
-	MachineIdentity              string
-	FirecrackerIdentity          string
-	CloudHypervisorIdentity      string
-	KernelIdentity               string
-	InitrdIdentity               string
-	GuestPlatforms               []string
-	PreparedImageDigests         []string
-	PreparedTemplateKeys         []string
-	GuestReleaseDigest           string
-	PlatformArtifacts            []PlatformArtifact
-	Features                     []string
-	BuilderImage                 string
+	KVMAvailable            bool
+	CgroupV2Available       bool
+	CloudHypervisorVersion  string
+	MachineReleaseVersion   string
+	MachineReleaseDigest    string
+	ControlProtocolVersion  int
+	MachineIdentity         string
+	CloudHypervisorIdentity string
+	KernelIdentity          string
+	InitrdIdentity          string
+	GuestPlatforms          []string
+	PreparedImageDigests    []string
+	PreparedTemplateKeys    []string
+	GuestReleaseDigest      string
+	PlatformArtifacts       []PlatformArtifact
+	Features                []string
+	BuilderImage            string
 }
 
 type Inventory interface {
@@ -130,6 +125,7 @@ type Checkpoints interface {
 type Backups interface {
 	CreateBackup(context.Context, Assignment, *machinev1alpha1.CreateBackupPayload) (*machinev1alpha1.CreateBackupResult, error)
 	BackupVolumes(context.Context, Assignment, *machinev1alpha1.BackupVolumesPayload) (*machinev1alpha1.BackupVolumesResult, error)
+	BackupDetachedVolume(context.Context, string, *machinev1alpha1.BackupDetachedVolumePayload) (*machinev1alpha1.BackupVolumesResult, error)
 }
 
 type Volumes interface {

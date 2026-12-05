@@ -19,7 +19,6 @@ import (
 
 const (
 	showCursorParameter       = "showCursor"
-	legacyShowCursorParameter = "show_cursor"
 	formatParameter           = "format"
 	qualityParameter          = "quality"
 	scaleParameter            = "scale"
@@ -71,16 +70,15 @@ func parseRequiredPositiveIntQuery(c *echo.Context, key string) (int, error) {
 }
 
 func parseShowCursorQuery(c *echo.Context) (bool, error) {
-	for _, key := range []string{legacyShowCursorParameter, showCursorParameter} {
-		if value, ok := queryValue(c, key); ok {
-			parsed, err := strconv.ParseBool(value)
-			if err != nil {
-				return false, fmt.Errorf("invalid query parameter %s: must be a boolean", key)
-			}
-			return parsed, nil
-		}
+	value, ok := queryValue(c, showCursorParameter)
+	if !ok {
+		return false, nil
 	}
-	return false, nil
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("invalid query parameter %s: must be a boolean", showCursorParameter)
+	}
+	return parsed, nil
 }
 
 func parseCompressionQuery(c *echo.Context) (compression, error) {

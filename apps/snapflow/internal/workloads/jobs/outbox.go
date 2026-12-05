@@ -51,12 +51,20 @@ func NewOutbox(client *control.Client, store ResultStore) *Outbox {
 }
 
 func (outbox *Outbox) Submit(ctx context.Context, result state.JobResult) error {
-	if err := outbox.store.SaveJobResult(ctx, result); err != nil {
-		return err
+	if saveErr := outbox.store.SaveJobResult(ctx, result); saveErr != nil {
+		return outbox.deliverUnsaved(ctx, result, saveErr)
 	}
 	if !outbox.deliver(ctx, result) {
 		outbox.wake()
 	}
+	return nil
+}
+
+func (outbox *Outbox) deliverUnsaved(ctx context.Context, result state.JobResult, saveErr error) error {
+	if err := outbox.report(ctx, result); err != nil && !control.IsRefusal(err) {
+		return errors.Join(saveErr, err)
+	}
+	outbox.log.WarnContext(ctx, "Job result could not be recorded locally; it was sent directly", "job_id", result.JobID, "error", saveErr)
 	return nil
 }
 

@@ -10,6 +10,8 @@ package cli
 import (
 	"io"
 	"os"
+
+	"golang.org/x/term"
 )
 
 type ConsoleConfig struct {
@@ -37,6 +39,5 @@ func isTerminal(stream any) bool {
 	if !isFile {
 		return false
 	}
-	info, err := file.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return term.IsTerminal(int(file.Fd()))
 }

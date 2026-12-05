@@ -20,10 +20,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/netip"
 	"os"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/snapflowio/microvm-go/types"
@@ -54,7 +55,7 @@ func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) er
 		bindings = append(bindings, binding)
 	}
 	m.mu.Unlock()
-	failures := []error{m.applyHost()}
+	failures := []error{m.applyHost(false)}
 	for _, binding := range bindings {
 		if err := m.applyBinding(binding.InstanceID); err != nil {
 			failures = append(failures, fmt.Errorf("instance %s: %w", binding.InstanceID, err))
@@ -68,7 +69,7 @@ func (m *Manager) ensureResolver(ctx context.Context) error {
 	if err != nil || !started {
 		return err
 	}
-	return m.applyHost()
+	return m.applyHost(false)
 }
 
 func (m *Manager) startResolver(ctx context.Context) (bool, error) {
@@ -110,28 +111,50 @@ func (m *Manager) identify(source netip.Addr) (string, bool) {
 func (m *Manager) refreshPool(ctx context.Context) bool {
 	m.mu.Lock()
 	resolver := m.resolver
-	due := resolver != nil && time.Since(m.poolCheckedAt) >= poolRefreshInterval
+	hosts := slices.Clone(m.unresolvedBlockedHosts)
+	fullRefresh := time.Since(m.poolCheckedAt) >= poolRefreshInterval
 	m.mu.Unlock()
-	if !due {
+	if fullRefresh {
+		hosts = slices.Concat(miningPoolHosts(), encryptedDNSHosts())
+	}
+	if resolver == nil || len(hosts) == 0 {
 		return false
 	}
 	resolveContext, cancel := context.WithTimeout(ctx, poolResolveTimeout)
 	defer cancel()
-	pool := resolver.resolveHosts(resolveContext, miningPoolHosts())
-	resolvers := mergeAddresses(publicResolverAddresses(), resolver.resolveHosts(resolveContext, encryptedDNSHosts()))
+	startedAt := time.Now()
+	resolved, failures := resolver.resolveHosts(resolveContext, hosts)
+	if len(failures) > 0 {
+		slog.WarnContext(ctx, "blocked hosts did not resolve; keeping their last addresses and retrying", "hosts", len(failures), "error", joinHostErrors(failures))
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.poolCheckedAt = time.Now()
-	changed := false
-	if len(pool) > 0 && !slices.Equal(pool, m.pool) {
-		m.pool = pool
-		changed = true
+	if fullRefresh {
+		m.poolCheckedAt = startedAt
 	}
-	if !slices.Equal(resolvers, m.resolvers) {
-		m.resolvers = resolvers
-		changed = true
-	}
+	m.unresolvedBlockedHosts = slices.Sorted(maps.Keys(failures))
+	maps.Copy(m.blockedHostAddresses, resolved)
+	pool := m.blockedAddresses(miningPoolHosts())
+	resolvers := mergeAddresses(publicResolverAddresses(), m.blockedAddresses(encryptedDNSHosts()))
+	changed := !slices.Equal(pool, m.pool) || !slices.Equal(resolvers, m.resolvers)
+	m.pool, m.resolvers = pool, resolvers
 	return changed
+}
+
+func (m *Manager) blockedAddresses(hosts []string) []netip.Addr {
+	groups := make([][]netip.Addr, 0, len(hosts))
+	for _, host := range hosts {
+		groups = append(groups, m.blockedHostAddresses[host])
+	}
+	return mergeAddresses(groups...)
+}
+
+func joinHostErrors(failures map[string]error) error {
+	errs := make([]error, 0, len(failures))
+	for _, host := range slices.Sorted(maps.Keys(failures)) {
+		errs = append(errs, fmt.Errorf("%s: %w", host, failures[host]))
+	}
+	return errors.Join(errs...)
 }
 
 func mergeAddresses(groups ...[]netip.Addr) []netip.Addr {
@@ -140,9 +163,9 @@ func mergeAddresses(groups ...[]netip.Addr) []netip.Addr {
 	return slices.Compact(merged)
 }
 
-func (m *Manager) ensureInspector(ctx context.Context, id, namespace string) error {
+func (m *Manager) ensureInspector(ctx context.Context, namespace string) error {
 	m.mu.Lock()
-	_, running := m.inspectors[id]
+	_, running := m.inspectors[namespace]
 	m.mu.Unlock()
 	if running {
 		return nil
@@ -152,15 +175,15 @@ func (m *Manager) ensureInspector(ctx context.Context, id, namespace string) err
 		return err
 	}
 	m.mu.Lock()
-	m.inspectors[id] = inspector
+	m.inspectors[namespace] = inspector
 	m.mu.Unlock()
 	return nil
 }
 
-func (m *Manager) stopInspector(id string) error {
+func (m *Manager) stopInspector(namespace string) error {
 	m.mu.Lock()
-	inspector, running := m.inspectors[id]
-	delete(m.inspectors, id)
+	inspector, running := m.inspectors[namespace]
+	delete(m.inspectors, namespace)
 	m.mu.Unlock()
 	if !running {
 		return nil
@@ -168,10 +191,10 @@ func (m *Manager) stopInspector(id string) error {
 	return inspector.stop()
 }
 
-func (m *Manager) stratumQueue(id string) *uint16 {
+func (m *Manager) stratumQueue(namespace string) *uint16 {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, running := m.inspectors[id]; !running {
+	if _, running := m.inspectors[namespace]; !running {
 		return nil
 	}
 	queue := stratumQueue
@@ -223,19 +246,18 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.Gu
 	if err != nil {
 		return types.GuardReading{}, err
 	}
-	id := strings.TrimPrefix(allocation.Namespace, namespacePrefix)
 	summary := summarizeEndpoints(endpoints)
 	summary.MiningPortFlows = len(miningFlows)
 	reading := types.GuardReading{
 		Counters: guardCounters(counters), Endpoints: summary, Connections: connections, Available: true,
 	}
 	m.mu.Lock()
-	if inspector, ok := m.inspectors[id]; ok {
+	if inspector, ok := m.inspectors[allocation.Namespace]; ok {
 		reading.StratumHits = inspector.hits.Load()
 	}
 	resolver := m.resolver
 	m.mu.Unlock()
-	if resolver != nil {
+	if id, held := m.slots.holder(allocation.Slot); held && resolver != nil {
 		reading.Resolver = resolver.reading(id)
 	}
 	return reading, nil

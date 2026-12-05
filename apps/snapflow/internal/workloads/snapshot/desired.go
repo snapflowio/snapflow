@@ -69,9 +69,16 @@ func (store *Store) prepareTemplateLocked(ctx context.Context, ref string, curre
 }
 
 func (store *Store) retainTemplatesLocked() {
-	keys := make([]string, 0, len(store.entries))
-	for _, current := range store.entries {
-		if key := current.record.Template.GetKey(); current.present() && key != "" {
+	if !store.applied {
+		return
+	}
+	keys := make([]string, 0, len(store.desired))
+	for ref, desired := range store.desired {
+		current := store.entries[ref]
+		if !current.present() || desired.GetTemplate() == nil || !templateMatches(current.record.Template, desired.GetTemplate()) {
+			continue
+		}
+		if key := current.record.Template.GetKey(); key != "" {
 			keys = append(keys, key)
 		}
 	}

@@ -59,10 +59,36 @@ func (runtime *Runtime) BackupVolumes(
 	return &machinev1alpha1.BackupVolumesResult{VolumeBackups: backups}, nil
 }
 
+func (runtime *Runtime) BackupDetachedVolume(
+	ctx context.Context,
+	volumeID string,
+	request *machinev1alpha1.BackupDetachedVolumePayload,
+) (*machinev1alpha1.BackupVolumesResult, error) {
+	volume := request.GetVolumeBackup()
+	if volume.GetVolumeId() != volumeID {
+		return nil, fmt.Errorf("the backup request names volume %s, not %s", volume.GetVolumeId(), volumeID)
+	}
+	backups, err := runtime.backupVolumes(ctx, []*machinev1alpha1.VolumeBackupRequest{volume}, runtime.engine.CreateDetachedVolumeBackup)
+	if err != nil {
+		return nil, err
+	}
+	return &machinev1alpha1.BackupVolumesResult{VolumeBackups: backups}, nil
+}
+
 func (runtime *Runtime) backupInstanceVolumes(
 	ctx context.Context,
 	instanceID string,
 	requests []*machinev1alpha1.VolumeBackupRequest,
+) ([]*machinev1alpha1.VolumeBackupResult, error) {
+	return runtime.backupVolumes(ctx, requests, func(ctx context.Context, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+		return runtime.engine.CreateInstanceVolumeBackup(ctx, instanceID, request)
+	})
+}
+
+func (runtime *Runtime) backupVolumes(
+	ctx context.Context,
+	requests []*machinev1alpha1.VolumeBackupRequest,
+	create func(context.Context, types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error),
 ) ([]*machinev1alpha1.VolumeBackupResult, error) {
 	if len(requests) == 0 {
 		return nil, nil
@@ -79,7 +105,7 @@ func (runtime *Runtime) backupInstanceVolumes(
 			Base:                 toMicroVMBackupObject(volume.GetBase()),
 		}
 	}
-	backups, err := runtime.engine.CreateInstanceVolumeBackup(ctx, instanceID, types.CreateInstanceVolumeBackup{Items: items})
+	backups, err := create(ctx, types.CreateInstanceVolumeBackup{Items: items})
 	if err != nil {
 		return nil, err
 	}

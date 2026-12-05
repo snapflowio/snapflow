@@ -29,12 +29,16 @@ const (
 	offeredDiskFlag    = "offered-disk-gib"
 	maxUnclaimedFlag   = "max-unclaimed-float"
 	templateUnusedFlag = "template-max-unused-age"
+	templatePoolFlag   = "template-pool-size"
+	builderDiskFlag    = "builder-workspace-gib"
+	networkPoolFlag    = "network-pool-size"
 )
 
 func newDaemonCommand() *cobra.Command {
 	selection := cli.ProfileFlags{}
-	var offeredVCPUs, offeredMemoryGiB, offeredDiskGiB, maxUnclaimedFloat int64
+	var offeredVCPUs, offeredMemoryGiB, offeredDiskGiB, maxUnclaimedFloat, builderWorkspaceGiB int64
 	var templateMaxUnusedAge time.Duration
+	var templatePoolSize, networkPoolSize int
 	command := &cobra.Command{
 		Use:    text.Daemon,
 		Short:  daemonShort,
@@ -53,6 +57,9 @@ func newDaemonCommand() *cobra.Command {
 		configuration.Runtime.OfferedMemoryGiB = offeredMemoryGiB
 		configuration.Runtime.OfferedDiskGiB = offeredDiskGiB
 		configuration.Runtime.TemplateMaxUnusedAge = templateMaxUnusedAge
+		configuration.Runtime.TemplatePoolSize = templatePoolSize
+		configuration.Runtime.BuilderWorkspaceGiB = builderWorkspaceGiB
+		configuration.Runtime.NetworkPoolSize = networkPoolSize
 		if err := configuration.Validate(); err != nil {
 			return cli.Fail(cli.ExitConfigurationError, err, "")
 		}
@@ -69,6 +76,9 @@ func newDaemonCommand() *cobra.Command {
 	command.Flags().Int64Var(&offeredDiskGiB, offeredDiskFlag, microvm.AllAdmittable, text.FlagOfferedDisk)
 	command.Flags().Int64Var(&maxUnclaimedFloat, maxUnclaimedFlag, config.DefaultMaxUnclaimedFloat, text.FlagMaxUnclaimed)
 	command.Flags().DurationVar(&templateMaxUnusedAge, templateUnusedFlag, config.DefaultTemplateMaxUnusedAge, text.FlagTemplateUnused)
+	command.Flags().IntVar(&templatePoolSize, templatePoolFlag, config.DefaultTemplatePoolSize, text.FlagTemplatePool)
+	command.Flags().Int64Var(&builderWorkspaceGiB, builderDiskFlag, config.DefaultBuilderWorkspaceGiB, text.FlagBuilderDisk)
+	command.Flags().IntVar(&networkPoolSize, networkPoolFlag, config.DefaultNetworkPoolSize, text.FlagNetworkPool)
 	return command
 }
 

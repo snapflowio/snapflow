@@ -19,7 +19,7 @@
 }
 
 .sl-markdown-content a:not(:where(.not-content *)) {
-	color: var(--brand-accent-hover);
+	color: var(--accent);
 	text-decoration: none;
 }
 

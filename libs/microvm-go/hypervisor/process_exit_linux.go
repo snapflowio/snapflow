@@ -1,0 +1,63 @@
+// Copyright (c) 2026 Snapflow. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+// SPDX-License-Identifier: Apache-2.0
+
+//go:build linux
+
+package hypervisor
+
+import (
+	"errors"
+	"log/slog"
+	"os"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+func awaitProcessExit(process Process, timeout time.Duration) bool {
+	descriptor, err := unix.PidfdOpen(process.PID, 0)
+	if err != nil {
+		return !process.Running()
+	}
+	pidfd := os.NewFile(uintptr(descriptor), "pidfd")
+	defer func() {
+		if err := pidfd.Close(); err != nil {
+			slog.Warn("could not close the VMM process descriptor", "pid", process.PID, "error", err)
+		}
+	}()
+	if !process.Running() {
+		return true
+	}
+	deadline := time.Now().Add(timeout)
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return !process.Running()
+		}
+		ready, err := unix.Poll([]unix.PollFd{{Fd: int32(descriptor), Events: unix.POLLIN}}, pollMilliseconds(remaining))
+		switch {
+		case errors.Is(err, unix.EINTR):
+			continue
+		case err != nil:
+			slog.Warn("could not wait for the VMM process to exit", "pid", process.PID, "error", err)
+			return !process.Running()
+		case ready > 0:
+			return true
+		}
+	}
+}
+
+func pollMilliseconds(remaining time.Duration) int {
+	return int((remaining + time.Millisecond - 1) / time.Millisecond)
+}

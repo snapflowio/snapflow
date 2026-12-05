@@ -32,8 +32,11 @@ import { Snapshot } from '../../snapshot/entities/snapshot.entity';
 import { User } from '../../user/entities/user.entity';
 import { Volume } from '../../volume/entities/volume.entity';
 import { WebhookEndpoint } from '../../webhook/entities/webhook-endpoint.entity';
-import { DATA_EXPORT } from '../constants/data-export.constants';
-import { exportRows, exportRowsInPages } from '../utils/export-rows.util';
+import {
+	exportRow,
+	exportRows,
+	exportRowsInPages,
+} from '../utils/export-rows.util';
 
 const AUDIT_LOG_FIELDS = [
 	'id',
@@ -49,7 +52,8 @@ const AUDIT_LOG_FIELDS = [
 	'createdAt',
 ] as const;
 
-const AUDIT_LOG_ORDER = { createdAt: 'asc', id: 'asc' } as const;
+const CREATED_ORDER = { createdAt: 'asc', id: 'asc' } as const;
+const ISSUED_ORDER = { issuedAt: 'asc', id: 'asc' } as const;
 
 function exportAuditLogs(manager: EntityManager, where: FilterQuery<AuditLog>) {
 	return exportRowsInPages(
@@ -57,8 +61,7 @@ function exportAuditLogs(manager: EntityManager, where: FilterQuery<AuditLog>) {
 		AuditLog,
 		where,
 		AUDIT_LOG_FIELDS,
-		AUDIT_LOG_ORDER,
-		DATA_EXPORT.AUDIT_LOG_PAGE_SIZE
+		CREATED_ORDER
 	);
 }
 
@@ -68,125 +71,112 @@ export class DataExportService {
 
 	async account(userId: string) {
 		const manager = this.entityManager.fork();
-		const [user, logins, sessions, passkeys, memberships, wallet, activity] =
-			await Promise.all([
-				exportRows(manager, User, { id: userId }, [
-					'id',
-					'name',
-					'email',
-					'emailVerified',
-					'image',
-					'twoFactorEnabled',
-					'acceptedTermsVersion',
-					'termsAcceptedAt',
-					'createdAt',
-					'updatedAt',
-				]),
-				exportRows(manager, Account, { user: userId }, [
-					'providerId',
-					'accountId',
-					'createdAt',
-				]),
-				exportRows(manager, Session, { user: userId }, [
-					'ipAddress',
-					'userAgent',
-					'createdAt',
-					'expiresAt',
-				]),
-				exportRows(manager, Passkey, { user: userId }, [
-					'name',
-					'deviceType',
-					'backedUp',
-					'createdAt',
-				]),
-				exportRows(manager, Member, { userId }, [
-					'organizationId',
-					'role',
-					'createdAt',
-				]),
-				exportRows(manager, UserWallet, { userId }, [
-					'chainId',
-					'safeAddress',
-					'recoveryOwnerKind',
-					'recoveryOwnerAddress',
-					'createdAt',
-				]),
-				exportAuditLogs(manager, { userId }),
-			]);
+		const user = await exportRow(manager, User, { id: userId }, [
+			'id',
+			'name',
+			'email',
+			'emailVerified',
+			'image',
+			'twoFactorEnabled',
+			'acceptedTermsVersion',
+			'termsAcceptedAt',
+			'createdAt',
+			'updatedAt',
+		]);
+		const wallet = await exportRow(manager, UserWallet, { userId }, [
+			'chainId',
+			'safeAddress',
+			'recoveryOwnerKind',
+			'recoveryOwnerAddress',
+			'createdAt',
+		]);
 		return {
-			user: user[0] ?? null,
-			logins,
-			sessions,
-			passkeys,
-			memberships,
-			wallet: wallet[0] ?? null,
-			activity,
+			user,
+			logins: exportRows(manager, Account, { user: userId }, [
+				'providerId',
+				'accountId',
+				'createdAt',
+			]),
+			sessions: exportRows(manager, Session, { user: userId }, [
+				'ipAddress',
+				'userAgent',
+				'createdAt',
+				'expiresAt',
+			]),
+			passkeys: exportRows(manager, Passkey, { user: userId }, [
+				'name',
+				'deviceType',
+				'backedUp',
+				'createdAt',
+			]),
+			memberships: exportRows(manager, Member, { userId }, [
+				'organizationId',
+				'role',
+				'createdAt',
+			]),
+			wallet,
+			activity: exportAuditLogs(manager, { userId }),
 		};
 	}
 
 	async organization(organizationId: string) {
 		const manager = this.entityManager.fork();
 		const where = { organizationId };
-		const [
+		const organization = await exportRow(
+			manager,
+			Organization,
+			{ id: organizationId },
+			['id', 'name', 'slug', 'personal', 'createdAt']
+		);
+		const billingProfile = await exportRow(manager, BillingProfile, where, [
+			'legalName',
+			'addressLine1',
+			'addressLine2',
+			'city',
+			'region',
+			'postalCode',
+			'country',
+			'taxId',
+			'updatedAt',
+		]);
+		const hostProfile = await exportRow(manager, HostProfile, where, [
+			'displayName',
+			'description',
+			'hostTermsVersion',
+			'hostTermsAcceptedAt',
+			'hostTermsAcceptedBy',
+			'createdAt',
+			'updatedAt',
+		]);
+		return {
 			organization,
-			members,
-			invitations,
-			billingProfile,
-			receipts,
-			paymentWallets,
-			apiKeys,
-			machines,
-			sandboxes,
-			snapshots,
-			volumes,
-			secrets,
-			webhooks,
-			registries,
-			customDomains,
-			hostProfile,
-			activity,
-		] = await Promise.all([
-			exportRows(manager, Organization, { id: organizationId }, [
-				'id',
-				'name',
-				'slug',
-				'personal',
+			members: exportRows(manager, Member, where, [
+				'userId',
+				'role',
 				'createdAt',
 			]),
-			exportRows(manager, Member, where, ['userId', 'role', 'createdAt']),
-			exportRows(manager, Invitation, where, [
+			invitations: exportRows(manager, Invitation, where, [
 				'email',
 				'role',
 				'status',
 				'expiresAt',
 				'createdAt',
 			]),
-			exportRows(manager, BillingProfile, where, [
-				'legalName',
-				'addressLine1',
-				'addressLine2',
-				'city',
-				'region',
-				'postalCode',
-				'country',
-				'taxId',
-				'updatedAt',
-			]),
-			exportRows(manager, BillingReceipt, where, [
-				'id',
-				'month',
-				'sequence',
-				'issuedAt',
-				'billTo',
-				'content',
-			]),
-			exportRows(manager, PaymentWallet, where, [
+			billingProfile,
+			receipts: exportRowsInPages(
+				manager,
+				BillingReceipt,
+				where,
+				['id', 'month', 'sequence', 'issuedAt', 'billTo', 'content'],
+				ISSUED_ORDER
+			),
+			paymentWallets: exportRows(manager, PaymentWallet, where, [
 				'purpose',
 				'address',
 				'verifiedAt',
 				'createdAt',
 			]),
-			exportRows(manager, ApiKey, { referenceId: organizationId }, [
+			apiKeys: exportRows(manager, ApiKey, { referenceId: organizationId }, [
 				'name',
 				'start',
 				'enabled',
@@ -195,51 +185,48 @@ export class DataExportService {
 				'lastRequest',
 				'createdAt',
 			]),
-			exportRows(manager, Machine, where, [
-				'id',
-				'name',
-				'state',
-				'country',
-				'city',
-				'tier',
-				'createdAt',
-			]),
-			exportRows(manager, Sandbox, where, [
-				'id',
-				'name',
-				'state',
-				'snapshot',
-				'sandboxClass',
-				'createdAt',
-			]),
-			exportRows(manager, Snapshot, where, [
-				'id',
-				'name',
-				'imageName',
-				'state',
-				'createdAt',
-			]),
-			exportRows(manager, Volume, where, [
-				'id',
-				'name',
-				'sizeGiB',
-				'state',
-				'createdAt',
-			]),
-			exportRows(manager, Secret, where, [
+			machines: exportRowsInPages(
+				manager,
+				Machine,
+				where,
+				['id', 'name', 'state', 'country', 'city', 'tier', 'createdAt'],
+				CREATED_ORDER
+			),
+			sandboxes: exportRowsInPages(
+				manager,
+				Sandbox,
+				where,
+				['id', 'name', 'state', 'snapshot', 'createdAt'],
+				CREATED_ORDER
+			),
+			snapshots: exportRowsInPages(
+				manager,
+				Snapshot,
+				where,
+				['id', 'name', 'imageName', 'state', 'createdAt'],
+				CREATED_ORDER
+			),
+			volumes: exportRowsInPages(
+				manager,
+				Volume,
+				where,
+				['id', 'name', 'sizeGiB', 'state', 'createdAt'],
+				CREATED_ORDER
+			),
+			secrets: exportRows(manager, Secret, where, [
 				'name',
 				'description',
 				'createdAt',
 				'updatedAt',
 			]),
-			exportRows(manager, WebhookEndpoint, where, [
+			webhooks: exportRows(manager, WebhookEndpoint, where, [
 				'url',
 				'description',
 				'eventTypes',
 				'enabled',
 				'createdAt',
 			]),
-			exportRows(manager, DockerRegistry, where, [
+			registries: exportRows(manager, DockerRegistry, where, [
 				'id',
 				'name',
 				'url',
@@ -249,7 +236,7 @@ export class DataExportService {
 				'createdAt',
 				'updatedAt',
 			]),
-			exportRows(manager, CustomDomain, where, [
+			customDomains: exportRows(manager, CustomDomain, where, [
 				'id',
 				'sandboxId',
 				'exposureId',
@@ -259,35 +246,8 @@ export class DataExportService {
 				'createdAt',
 				'updatedAt',
 			]),
-			exportRows(manager, HostProfile, where, [
-				'displayName',
-				'description',
-				'hostTermsVersion',
-				'hostTermsAcceptedAt',
-				'hostTermsAcceptedBy',
-				'createdAt',
-				'updatedAt',
-			]),
-			exportAuditLogs(manager, where),
-		]);
-		return {
-			organization: organization[0] ?? null,
-			members,
-			invitations,
-			billingProfile: billingProfile[0] ?? null,
-			receipts,
-			paymentWallets,
-			apiKeys,
-			machines,
-			sandboxes,
-			snapshots,
-			volumes,
-			secrets,
-			webhooks,
-			registries,
-			customDomains,
-			hostProfile: hostProfile[0] ?? null,
-			activity,
+			hostProfile,
+			activity: exportAuditLogs(manager, where),
 		};
 	}
 }

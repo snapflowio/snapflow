@@ -97,5 +97,5 @@ func validReleaseDirectory(value string) bool {
 	if len(value) != 2*sha256.Size {
 		return false
 	}
-	return validSHA256(digestPrefix + value)
+	return ValidSHA256(digestPrefix + value)
 }

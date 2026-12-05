@@ -23,7 +23,6 @@ import { DEFAULT_PAGE_LIMIT } from '../../common/constants/query.constants';
 import { PageLimit } from '../../common/decorators/page-limit.decorator';
 import { ToArray } from '../../common/decorators/to-array.decorator';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
-import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
 
 export enum SandboxListSortField {
@@ -146,20 +145,6 @@ export class ListSandboxesQueryDto {
 	@IsArray()
 	@IsLocationCode({ each: true })
 	locations?: string[];
-
-	@ApiProperty({
-		name: 'sandboxClasses',
-		description: 'List of sandbox classes to filter by',
-		required: false,
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		isArray: true,
-	})
-	@IsOptional()
-	@ToArray()
-	@IsArray()
-	@IsEnum(SandboxClass, { each: true })
-	sandboxClasses?: SandboxClass[];
 
 	@ApiProperty({
 		name: 'minCpu',

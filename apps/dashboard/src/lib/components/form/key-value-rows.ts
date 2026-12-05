@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { parseEnvFile } from './env-file.ts';
+
 export interface KeyValueRow {
 	id: string;
 	key: string;
@@ -19,8 +21,6 @@ type CreateRowId = () => string;
 
 const LINE_BREAK = /\r?\n/;
 const SEPARATOR = '=';
-const ENV_ASSIGNMENT = /^([^=:#]+?)[=:](.*)/;
-const ENV_QUOTES = /['"]+/g;
 
 export function emptyRow(createId: CreateRowId): KeyValueRow {
 	return { id: createId(), key: '', value: '' };
@@ -53,13 +53,7 @@ export function parseEnvRows(
 	text: string,
 	createId: CreateRowId
 ): KeyValueRow[] {
-	const variables = new Map<string, string>();
-	for (const line of text.split(LINE_BREAK)) {
-		const [, key, value] = ENV_ASSIGNMENT.exec(line) ?? [];
-		if (key === undefined || value === undefined) continue;
-		variables.set(key.trim(), value.trim().replace(ENV_QUOTES, ''));
-	}
-	return Array.from(variables, ([key, value]) => ({
+	return Array.from(parseEnvFile(text), ([key, value]) => ({
 		id: createId(),
 		key,
 		value,

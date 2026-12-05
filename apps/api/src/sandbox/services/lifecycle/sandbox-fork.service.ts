@@ -37,7 +37,7 @@ import { SecretService } from '../../../secrets/services/secret.service';
 import { ForkSandboxDto } from '../../dto/fork-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxFork } from '../../entities/sandbox-fork.entity';
-import { SandboxClass } from '../../enums/sandbox-class.enum';
+import { SandboxObservedStatus } from '../../entities/sandbox-observed-status.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../enums/sandbox-placement-error-code.enum';
 import { SandboxState } from '../../enums/sandbox-state.enum';
@@ -132,15 +132,6 @@ export class SandboxForkService {
 			throw new AccessDeniedException();
 		}
 
-		if (sourceSandbox.sandboxClass !== SandboxClass.LINUX_VM) {
-			throw new UnprocessableEntityException(
-				apiError(
-					SandboxErrorCode.FORK_NOT_SUPPORTED,
-					'This sandbox class cannot be forked. Create a new sandbox from a snapshot instead.'
-				)
-			);
-		}
-
 		try {
 			const machineId = forkSourceMachineId(sourceSandbox, hasManagedSecrets);
 			const machine = await this.machineService.findOneOrFail(machineId);
@@ -159,11 +150,19 @@ export class SandboxForkService {
 			const organizationLimits =
 				await this.organizationLimitsService.get(organizationId);
 
+			const forkDiskGib = await this.observedForkDiskGib(
+				sourceSandbox.id,
+				machineId
+			);
 			Object.assign(
 				forkedSandbox,
 				runtimeIntentUpdate(
 					forkedSandbox,
-					await this.runtimeSpecs.forkIntent(forkedSandbox, sourceSandbox.id)
+					await this.runtimeSpecs.forkIntent(
+						forkedSandbox,
+						sourceSandbox.id,
+						forkDiskGib
+					)
 				)
 			);
 
@@ -171,7 +170,6 @@ export class SandboxForkService {
 				async (manager) => {
 					await this.quota.validateOrganizationQuotas(manager, {
 						organizationLimits,
-						sandboxClass: forkedSandbox.sandboxClass,
 						usage: sandboxQuotaUsage(forkedSandbox),
 						ephemeral: isEphemeral(forkedSandbox),
 						ownMachinesOnly,
@@ -180,6 +178,7 @@ export class SandboxForkService {
 						sourceSandbox,
 						forkedSandbox,
 						machine.id,
+						forkDiskGib,
 						principal
 					);
 				}
@@ -202,10 +201,26 @@ export class SandboxForkService {
 		}
 	}
 
+	private async observedForkDiskGib(
+		sourceSandboxId: string,
+		machineId: string
+	): Promise<number> {
+		const observed = await this.entityManager.findOne(
+			SandboxObservedStatus,
+			{ sandboxId: sourceSandboxId, machineId },
+			{ fields: ['forkDiskGib'] }
+		);
+		if (!observed) {
+			throw new StateChangeInProgressException();
+		}
+		return observed.forkDiskGib;
+	}
+
 	private insertFork(
 		sourceSandbox: Sandbox,
 		forkedSandbox: Sandbox,
 		machineId: string,
+		forkDiskGib: number,
 		principal: HumanPrincipal
 	): Promise<Sandbox> {
 		return this.entityManager.transactional(
@@ -224,7 +239,12 @@ export class SandboxForkService {
 					forkedSandbox,
 					{
 						reserveMachine: (manager) =>
-							this.reserveForkMachine(manager, forkedSandbox, machineId),
+							this.reserveForkMachine(
+								manager,
+								forkedSandbox,
+								machineId,
+								forkDiskGib
+							),
 						parentId: sourceSandbox.id,
 						persistRelated: (manager) =>
 							this.secretService.copySandboxBindings(
@@ -244,7 +264,8 @@ export class SandboxForkService {
 	private async reserveForkMachine(
 		manager: EntityManager,
 		forkedSandbox: Sandbox,
-		machineId: string
+		machineId: string,
+		forkDiskGib: number
 	): Promise<ReservedMachine> {
 		const reservedMachine = await this.machineReservations.reserveSpecific(
 			manager,
@@ -252,8 +273,8 @@ export class SandboxForkService {
 			{
 				customerOrganizationId: forkedSandbox.organizationId,
 				placement: placementRequest(forkedSandbox),
-				sandboxClass: forkedSandbox.sandboxClass,
 				...ResourceShape.fromSandbox(forkedSandbox),
+				transientDiskGiB: forkDiskGib,
 				gpuType: forkedSandbox.gpuType ?? null,
 				mode: forkedSandbox.mode,
 				capabilities: forkedSandbox.capabilities,

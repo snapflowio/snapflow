@@ -8,9 +8,7 @@
 -->
 
 <script lang="ts" module>
-import { SandboxClass } from '@snapflow/api-client';
 import * as z from 'zod';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const USE_CASE_MINIMUM_LENGTH = 20;
 const USE_CASE_MAXIMUM_LENGTH = 2000;
@@ -24,7 +22,6 @@ const quantity = z
 	.regex(WHOLE_NUMBER_PATTERN, NOT_A_WHOLE_NUMBER);
 
 const requestSchema = z.object({
-	sandboxClass: z.enum(SandboxClass),
 	requestedCpu: quantity,
 	requestedMemory: quantity,
 	requestedDisk: quantity,
@@ -56,13 +53,7 @@ const QUANTITY_FIELDS = [
 	placeholder: string;
 }[];
 
-const CLASS_OPTIONS = Object.values(SandboxClass).map((sandboxClass) => ({
-	label: sandboxClassLabel(sandboxClass),
-	value: sandboxClass,
-}));
-
 const EMPTY_REQUEST: RequestValues = {
-	sandboxClass: SandboxClass.LinuxVm,
 	requestedCpu: '',
 	requestedMemory: '',
 	requestedDisk: '',
@@ -103,7 +94,6 @@ const form = createAppForm(() => ({
 	onSubmit: async ({ value }) => {
 		await submitMutation(() =>
 			create.mutateAsync({
-				sandboxClass: value.sandboxClass,
 				requestedCpu: Number(value.requestedCpu),
 				requestedMemory: Number(value.requestedMemory),
 				requestedDisk: Number(value.requestedDisk),
@@ -132,11 +122,6 @@ function close(): void {
 			<p class="text-(--text-muted) text-sm">
 				Snapflow reviews the request and emails you the outcome.
 			</p>
-			<form.AppField name="sandboxClass">
-				{#snippet children(field)}
-					<field.SelectField label="Sandbox class" options={CLASS_OPTIONS} />
-				{/snippet}
-			</form.AppField>
 			<div class="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2">
 				{#each QUANTITY_FIELDS as quantityField (quantityField.name)}
 					<form.AppField name={quantityField.name}>

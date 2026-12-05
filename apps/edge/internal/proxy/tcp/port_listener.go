@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/edge/internal/proxy"
 	"github.com/snapflowio/edge/internal/routes"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const tcpNetwork = "tcp"
@@ -80,7 +81,7 @@ func (public *portListener) Close() {
 }
 
 func (public *portListener) serve(ctx context.Context) {
-	retry := proxy.NewAcceptRetry()
+	retry := reconnect.NewAcceptRetry()
 	for {
 		connection, err := public.socket.Accept()
 		if err != nil {

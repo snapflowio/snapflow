@@ -23,7 +23,6 @@ export function buildForkedSandbox(
 	const forked = new Sandbox({ name });
 	forked.locateOn(sourceSandbox);
 	forked.organizationId = organizationId;
-	forked.sandboxClass = sourceSandbox.sandboxClass;
 	forked.mode = sourceSandbox.mode;
 	forked.capabilities = [...sourceSandbox.capabilities];
 	forked.snapshot = sourceSandbox.snapshot;

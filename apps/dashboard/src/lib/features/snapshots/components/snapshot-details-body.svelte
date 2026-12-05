@@ -10,7 +10,6 @@
 <script lang="ts" module>
 import { type SnapshotDto, SnapshotState } from '@snapflow/api-client';
 import { gpuTypeLabel } from '#lib/features/machines/lib/gpu-options.ts';
-import { sandboxClassLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const LINE_BREAK = /\r?\n/;
 const BUILDING_STATES: ReadonlySet<SnapshotState> = new Set([
@@ -110,10 +109,6 @@ const outputLines = $derived(
 			value={snapshot.size === null
 				? 'Pending'
 				: formatSnapshotSize(snapshot.size)}
-		/>
-		<KeyValueRow
-			label="Class"
-			value={snapshot.sandboxClass && sandboxClassLabel(snapshot.sandboxClass)}
 		/>
 		{#if snapshot.general}
 			<KeyValueRow label="Type">

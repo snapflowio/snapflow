@@ -36,6 +36,7 @@ import {
 	dockerignoreMatcher,
 } from './image/dockerignore.js';
 import type { Context } from './image.types.js';
+import { raceAbort } from './utils/async.js';
 
 const BUILD_CONTEXT_ARCHIVE_NAME = 'context.tar';
 const BUILD_CONTEXT_TEMPORARY_PREFIX = 'snapflow-context-';
@@ -51,12 +52,14 @@ interface BuildContextArchive {
 
 export async function uploadBuildContexts(
 	client: Client,
-	contexts: readonly Context[]
+	contexts: readonly Context[],
+	signal?: AbortSignal
 ): Promise<string[]> {
 	const archives: BuildContextArchive[] = [];
 	const matchers = new Map<string, DockerignoreMatcher>();
 	try {
 		for (const { sourcePath, archivePath, contextRoot } of contexts) {
+			signal?.throwIfAborted();
 			let isIgnored: DockerignoreMatcher | undefined;
 			if (contextRoot) {
 				isIgnored =
@@ -69,8 +72,9 @@ export async function uploadBuildContexts(
 		const { data } = await createBuildContextUploads({
 			client,
 			body: { hashes },
+			signal,
 		});
-		await uploadMissingArchives(data, archives);
+		await uploadMissingArchives(data, archives, signal);
 		return archives.map(({ sha256 }) => sha256);
 	} finally {
 		await Promise.all(archives.map((archive) => archive.remove()));
@@ -79,7 +83,8 @@ export async function uploadBuildContexts(
 
 async function uploadMissingArchives(
 	target: BuildContextUploadsDto,
-	archives: readonly BuildContextArchive[]
+	archives: readonly BuildContextArchive[],
+	signal: AbortSignal | undefined
 ): Promise<void> {
 	const missing = target.uploads.filter((upload) => !upload.exists);
 	if (missing.length === 0) return;
@@ -109,14 +114,21 @@ async function uploadMissingArchives(
 				`No local build context archive matches hash ${upload.hash}`
 			);
 		}
-		await new Upload({
-			client: storage,
-			params: {
-				Bucket: target.bucket,
-				Key: upload.key,
-				Body: fs.createReadStream(archivePath),
-			},
-		}).done();
+		signal?.throwIfAborted();
+		const abortController = new AbortController();
+		await raceAbort(
+			new Upload({
+				client: storage,
+				abortController,
+				params: {
+					Bucket: target.bucket,
+					Key: upload.key,
+					Body: fs.createReadStream(archivePath),
+				},
+			}).done(),
+			signal,
+			() => abortController.abort(signal?.reason)
+		);
 	}
 }
 

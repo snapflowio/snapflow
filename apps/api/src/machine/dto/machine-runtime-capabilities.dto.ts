@@ -21,7 +21,6 @@ import {
 	ValidateNested,
 } from 'class-validator';
 import { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
-import { MachineHypervisor } from '../enums/machine-hypervisor.enum';
 import { MachineRuntimeFeature } from '../enums/machine-runtime-feature.enum';
 import type {
 	MachinePlatformArtifact,
@@ -76,31 +75,6 @@ export class MachineRuntimeCapabilitiesDto
 	@IsBoolean()
 	cgroupV2Available: boolean;
 
-	@ApiProperty()
-	@IsBoolean()
-	firecrackerSnapshotAvailable: boolean;
-
-	@ApiProperty({
-		description:
-			'The machine filesystem supports bounded-latency copy-on-write Firecracker template cloning',
-	})
-	@IsBoolean()
-	firecrackerTemplateAvailable: boolean;
-
-	@ApiProperty({
-		enum: MachineHypervisor,
-		enumName: 'MachineHypervisor',
-		isArray: true,
-	})
-	@IsArray()
-	@IsEnum(MachineHypervisor, { each: true })
-	hypervisors: MachineHypervisor[];
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	firecrackerVersion?: string;
-
 	@ApiPropertyOptional()
 	@IsOptional()
 	@IsString()
@@ -126,10 +100,6 @@ export class MachineRuntimeCapabilitiesDto
 	})
 	@IsString()
 	machineIdentity: string;
-
-	@ApiProperty({ description: 'Verified SHA-256 identity of Firecracker' })
-	@IsString()
-	firecrackerIdentity: string;
 
 	@ApiProperty({ description: 'Verified SHA-256 identity of Cloud Hypervisor' })
 	@IsString()

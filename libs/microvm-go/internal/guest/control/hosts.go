@@ -16,7 +16,6 @@ package control
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -44,9 +43,7 @@ var hostAliasPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?
 
 func (s *Server) applyHosts(c *echo.Context) error {
 	request := ApplyHostsRequest{}
-	decoder := json.NewDecoder(http.MaxBytesReader(c.Response(), c.Request().Body, maxHostsRequestBytes))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&request); err != nil {
+	if err := decodeBoundedJSON(c, &request, maxHostsRequestBytes); err != nil {
 		return writeProblem(c, http.StatusBadRequest, "HOSTS_INVALID", "Managed hosts request is invalid", false, nil)
 	}
 	if err := ValidateHostEntries(request.Entries); err != nil {

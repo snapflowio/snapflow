@@ -9,17 +9,12 @@ permissions: {}
 
 concurrency:
   group: snapflow-uptime
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
-  PUSHOVER_MESSAGES_URL: https://api.pushover.net/1/messages.json
-  PUSHOVER_EMERGENCY_PRIORITY: "2"
-  PUSHOVER_NORMAL_PRIORITY: "0"
-  PUSHOVER_RETRY_SECONDS: "60"
-  PUSHOVER_EXPIRE_SECONDS: "3600"
-  PROBE_STEP_NAME: Probe
   PROBE_FAILED: failure
-  RECENT_RUN_LIMIT: "20"
+  UPTIME_LABEL: uptime
+  UPTIME_LABEL_COLOR: B60205
 
 jobs:
   probe:
@@ -28,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      actions: read
+      issues: write
     strategy:
       fail-fast: false
       matrix:
@@ -40,25 +35,9 @@ jobs:
             url: https://registry.snapflow.io/v2/
             accept: "200 401"
     steps:
-      - name: Read the previous probe result
-        id: previous
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          WORKFLOW_NAME: ${{ github.workflow }}
-          JOB_NAME: Probe ${{ matrix.name }}
-        run: |
-          if run_id="$(gh run list --repo "$REPOSITORY" --workflow "$WORKFLOW_NAME" --status completed \
-            --limit "$RECENT_RUN_LIMIT" --json databaseId,conclusion \
-            --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].databaseId // empty')" &&
-            conclusion="$(gh run view "$run_id" --repo "$REPOSITORY" --json jobs \
-              --jq '.jobs[] | select(.name == env.JOB_NAME) | .steps[] | select(.name == env.PROBE_STEP_NAME) | .conclusion')"; then
-            echo "conclusion=$conclusion" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Could not read the previous probe result; alerting on any failure."
-          fi
-      - name: ${{ env.PROBE_STEP_NAME }}
+      - name: Probe
         id: probe
+        continue-on-error: true
         env:
           PROBE_URL: ${{ matrix.url }}
           ACCEPTED_STATUSES: ${{ matrix.accept }}
@@ -74,25 +53,31 @@ jobs:
           done
           echo "::error::$PROBE_URL answered ${status:-nothing}"
           exit 1
-      - name: Send a Pushover alert when the result changes
-        if: ${{ !cancelled() && (steps.probe.outcome == env.PROBE_FAILED) != (steps.previous.outputs.conclusion == env.PROBE_FAILED) }}
+      - name: Open or close the outage issue
+        if: ${{ !cancelled() }}
         env:
-          PUSHOVER_TOKEN: ${{ secrets.SNAPFLOW_PUSHOVER_TOKEN }}
-          PUSHOVER_USER_KEY: ${{ secrets.SNAPFLOW_PUSHOVER_USER_KEY }}
-          PUSHOVER_PRIORITY: ${{ steps.probe.outcome == env.PROBE_FAILED && env.PUSHOVER_EMERGENCY_PRIORITY || env.PUSHOVER_NORMAL_PRIORITY }}
-          PROBE_STATE: ${{ steps.probe.outcome == env.PROBE_FAILED && 'is down' || 'recovered' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROBE_OUTCOME: ${{ steps.probe.outcome }}
           PROBE_NAME: ${{ matrix.name }}
           PROBE_URL: ${{ matrix.url }}
+          PROBE_LABEL: ${{ env.UPTIME_LABEL }}:${{ matrix.name }}
+          ASSIGNEE: ${{ vars.UPTIME_ISSUE_ASSIGNEE }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          curl --silent --show-error --fail --output /dev/null \
-            --connect-timeout 10 --max-time 20 --retry 3 --retry-all-errors \
-            --form-string "token=$PUSHOVER_TOKEN" \
-            --form-string "user=$PUSHOVER_USER_KEY" \
-            --form-string "priority=$PUSHOVER_PRIORITY" \
-            --form-string "retry=$PUSHOVER_RETRY_SECONDS" \
-            --form-string "expire=$PUSHOVER_EXPIRE_SECONDS" \
-            --form-string "title=Snapflow $PROBE_NAME $PROBE_STATE" \
-            --form-string "message=$PROBE_URL $PROBE_STATE according to the external uptime probe." \
-            --form-string "url=$RUN_URL" \
-            "$PUSHOVER_MESSAGES_URL"
+          open_issue="$(gh issue list --state open --label "$PROBE_LABEL" --limit 1 --json number --jq '.[0].number // empty')"
+          if [ "$PROBE_OUTCOME" = "$PROBE_FAILED" ]; then
+            if [ -n "$open_issue" ]; then
+              echo "Issue #$open_issue already tracks this outage"
+              exit 0
+            fi
+            gh label create "$UPTIME_LABEL" --color "$UPTIME_LABEL_COLOR" --description "Outages seen by the external uptime probe" --force
+            gh label create "$PROBE_LABEL" --color "$UPTIME_LABEL_COLOR" --description "Outages of $PROBE_NAME seen by the external uptime probe" --force
+            gh issue create \
+              --title "Snapflow $PROBE_NAME is down" \
+              --label "$UPTIME_LABEL" --label "$PROBE_LABEL" \
+              ${ASSIGNEE:+--assignee "$ASSIGNEE"} \
+              --body "$PROBE_URL failed the external uptime probe at $(date --utc '+%Y-%m-%d %H:%M UTC'). This issue closes itself when the probe passes again. Run: $RUN_URL"
+          elif [ -n "$open_issue" ]; then
+            gh issue close "$open_issue" --comment "$PROBE_URL recovered at $(date --utc '+%Y-%m-%d %H:%M UTC'). Run: $RUN_URL"
+          fi

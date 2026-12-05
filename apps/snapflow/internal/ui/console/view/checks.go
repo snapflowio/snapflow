@@ -36,6 +36,8 @@ func checkTitles() map[string]string {
 		doctor.CheckSystemd:             text.CheckSystemd,
 		doctor.CheckStorage:             text.CheckStorage,
 		doctor.CheckReflink:             text.CheckReflink,
+		doctor.CheckHostKernel:          text.CheckHostKernel,
+		doctor.CheckHugePageDefrag:      text.CheckHugePageDefrag,
 		doctor.CheckLandlock:            text.CheckLandlock,
 		doctor.CheckKSM:                 text.CheckKSM,
 		doctor.CheckCPUMitigations:      text.CheckCPUMitigations,

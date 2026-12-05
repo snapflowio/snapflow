@@ -17,7 +17,6 @@ import (
 
 	distributionreference "github.com/distribution/reference"
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/types"
 	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
@@ -99,7 +98,7 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 	if template == nil {
 		return "", errors.New("template preparation specification is required")
 	}
-	if !runtime.preflight.FirecrackerTemplateAvailable {
+	if !runtime.preflight.TemplateAvailable {
 		return "", nil
 	}
 	capabilities, err := toMicroVMCapabilities(template.GetCapabilities())
@@ -111,15 +110,11 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 		Image:           image,
 		ImagePullPolicy: types.ImagePullNever,
 		InitialState:    types.InitialStateRunning,
-		Hypervisor:      string(hypervisor.HypervisorFirecracker),
 		CPUQuota:        int64(template.GetCpuQuota()),
 		MemoryQuota:     int64(template.GetMemoryQuota()),
 		StorageQuota:    int64(template.GetStorageQuota()),
 		ManagedWorkload: true,
-		Labels: map[string]string{
-			profileLabel: string(hypervisor.InstanceProfileEphemeral),
-		},
-		Capabilities: capabilities,
+		Capabilities:    capabilities,
 	})
 }
 

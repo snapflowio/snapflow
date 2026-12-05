@@ -105,7 +105,6 @@ export class SnapshotController {
 				gpu: req.body?.gpu,
 				gpuType: req.body?.gpuType,
 				buildInfo: req.body?.buildInfo,
-				sandboxClass: req.body?.sandboxClass,
 			}),
 		},
 	})

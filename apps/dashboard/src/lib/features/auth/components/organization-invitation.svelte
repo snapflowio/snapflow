@@ -48,12 +48,9 @@ interface OrganizationInvitationProps {
 
 <script lang="ts">
 import { parseOrganizationRoles } from '@snapflow/organization-access';
-import {
-	createMutation,
-	createQuery,
-	useQueryClient,
-} from '@tanstack/svelte-query';
-import { signOut } from '#lib/api/auth/session.ts';
+import { createMutation, createQuery } from '@tanstack/svelte-query';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
 import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import {
 	INVITATION_RESPONSE,
@@ -77,9 +74,11 @@ import { page } from '$app/state';
 let { invitationId }: OrganizationInvitationProps = $props();
 
 const auth = getAuth();
-const queryClient = useQueryClient();
 const invitation = createQuery(() => invitationQueryOptions(invitationId));
 const respond = createMutation(() => invitationResponseMutationOptions());
+const switchingAccount = createMutation(() =>
+	inlineFailureMutation(signOutMutationOptions())
+);
 const details = $derived(invitation.data);
 const answered = $derived(respond.data);
 const errorKind = $derived(
@@ -90,8 +89,9 @@ const goToDashboard: AuthStatusAction = {
 	href: resolve(Path.DASHBOARD),
 };
 
-let switchingAccount = $state(false);
-let switchError = $state<string | null>(null);
+const switchError = $derived(
+	switchingAccount.isError ? userErrorMessage(switchingAccount.error) : null
+);
 
 function answer(response: InvitationResponse): void {
 	respond.mutate(
@@ -105,18 +105,9 @@ function answer(response: InvitationResponse): void {
 	);
 }
 
-async function signInWithDifferentAccount(): Promise<void> {
+function signInWithDifferentAccount(): void {
 	const returnTo = loginHref(page.url);
-	switchError = null;
-	switchingAccount = true;
-	try {
-		await signOut(queryClient);
-		await goto(returnTo);
-	} catch (signOutError) {
-		switchError = userErrorMessage(signOutError);
-	} finally {
-		switchingAccount = false;
-	}
+	switchingAccount.mutate(undefined, { onSuccess: () => void goto(returnTo) });
 }
 </script>
 
@@ -142,8 +133,9 @@ async function signInWithDifferentAccount(): Promise<void> {
 		actions={[
 			{
 				label: 'Sign in with a different account',
-				loading: switchingAccount,
-				onSelect: () => void signInWithDifferentAccount(),
+				loading: switchingAccount.isPending,
+				disabled: switchingAccount.isPending,
+				onSelect: signInWithDifferentAccount,
 			},
 			goToDashboard,
 		]}

@@ -83,7 +83,7 @@ func (s *ImageStore) removeReference(ref ImageRef) error {
 
 func (s *ImageStore) removeDigest(repository, digestHexValue string, protected map[string]bool) (bool, error) {
 	digestDir := s.paths.ImageDigestDir(repository, digestHexValue)
-	if protected[digestDir] {
+	if s.retained(digestDir, digestHexValue, protected) {
 		return false, nil
 	}
 	if err := os.RemoveAll(digestDir); err != nil {

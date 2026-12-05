@@ -26,6 +26,7 @@ type trackedSession struct {
 	requests  map[uint64]context.CancelFunc
 	expiresAt time.Time
 	used      bool
+	confirmed bool
 	lastUsed  time.Time
 	timer     *time.Timer
 }
@@ -97,10 +98,13 @@ func (sessions *Sessions) Confirm(sessionID uuid.UUID, expiresAt time.Time) {
 	}
 	session := sessions.sessions[sessionID]
 	if session == nil {
-		sessions.trackLocked(sessionID, expiresAt)
+		if session = sessions.trackLocked(sessionID, expiresAt); session != nil {
+			session.confirmed = true
+		}
 		return
 	}
 	session.expiresAt = expiresAt
+	session.confirmed = true
 	sessions.armLocked(sessionID, session)
 }
 
@@ -110,7 +114,9 @@ func (sessions *Sessions) Report() []uuid.UUID {
 	result := make([]uuid.UUID, 0, len(sessions.sessions))
 	for sessionID, session := range sessions.sessions {
 		if len(session.requests) == 0 && !session.used {
-			sessions.forgetLocked(sessionID, session)
+			if !session.confirmed {
+				sessions.forgetLocked(sessionID, session)
+			}
 			continue
 		}
 		session.used = false

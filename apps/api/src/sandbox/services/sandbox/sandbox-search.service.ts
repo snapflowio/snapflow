@@ -66,12 +66,25 @@ function sandboxQuery(manager: EntityManager) {
 }
 
 type SandboxQuery = ReturnType<typeof sandboxQuery>;
-type CursorSortValue = string | number;
 
-interface SandboxCursor {
-	sortValue: CursorSortValue;
-	id: string;
-}
+const SORT_VALUE_SCHEMAS = {
+	[SandboxListSortField.NAME]: z.string(),
+	[SandboxListSortField.CPU]: z.number(),
+	[SandboxListSortField.MEMORY]: z.number(),
+	[SandboxListSortField.DISK]: z.number(),
+	[SandboxListSortField.LAST_ACTIVITY_AT]: z.iso.datetime(),
+	[SandboxListSortField.CREATED_AT]: z.iso.datetime(),
+} as const satisfies Record<SandboxListSortField, z.ZodType>;
+
+const SANDBOX_CURSOR_SCHEMA = z.object({
+	sort: z.enum(SandboxListSortField),
+	order: z.enum(SandboxListSortDirection),
+	sortValue: z.union([z.string(), z.number()]),
+	id: z.string(),
+});
+
+type SandboxCursor = z.infer<typeof SANDBOX_CURSOR_SCHEMA>;
+type CursorSortValue = SandboxCursor['sortValue'];
 
 @Injectable()
 export class SandboxSearchService {
@@ -89,7 +102,7 @@ export class SandboxSearchService {
 		applyTimeFilters(qb, query);
 		applyStateFilter(qb, query);
 		if (query.cursor) {
-			const { sortValue, id } = decodeCursor(query.cursor);
+			const { sortValue, id } = decodeCursor(query.cursor, query);
 			const comparison = sortOrder === QueryOrder.ASC ? '$gt' : '$lt';
 			qb.andWhere({
 				$or: [
@@ -110,9 +123,7 @@ export class SandboxSearchService {
 		return {
 			items: items.map(SandboxListItemDto.from),
 			nextCursor:
-				rows.length > query.limit && last
-					? encodeCursor(last, query.sort)
-					: null,
+				rows.length > query.limit && last ? encodeCursor(last, query) : null,
 		};
 	}
 }
@@ -136,9 +147,6 @@ function applyIdentityFilters(
 				{ continent: { $in: constrainedContinents(constraints) } },
 			],
 		});
-	}
-	if (query.sandboxClasses?.length) {
-		qb.andWhere({ sandboxClass: { $in: query.sandboxClasses } });
 	}
 	if (query.isRecoverable !== undefined) {
 		qb.andWhere({ recoverable: query.isRecoverable });
@@ -250,33 +258,38 @@ function joinedLastActivityAt(sandbox: Sandbox): Date {
 	return sandbox.lastActivityAt.lastActivityAt;
 }
 
-function encodeCursor(sandbox: Sandbox, field: SandboxListSortField): string {
+function encodeCursor(
+	sandbox: Sandbox,
+	{ sort, order }: Pick<ListSandboxesQueryDto, 'sort' | 'order'>
+): string {
 	const cursor: SandboxCursor = {
-		sortValue: sortValueOf(sandbox, field),
+		sort,
+		order,
+		sortValue: sortValueOf(sandbox, sort),
 		id: sandbox.id,
 	};
 	return Buffer.from(JSON.stringify(cursor)).toString(CURSOR_ENCODING);
 }
 
-function isSandboxCursor(value: unknown): value is SandboxCursor {
-	if (typeof value !== 'object' || value === null) return false;
-	const { sortValue, id } = value as Record<string, unknown>;
-	return (
-		typeof id === 'string' &&
-		(typeof sortValue === 'string' || typeof sortValue === 'number')
-	);
-}
-
-function decodeCursor(cursor: string): SandboxCursor {
-	let decoded: unknown;
+function decodeCursor(
+	cursor: string,
+	{ sort, order }: Pick<ListSandboxesQueryDto, 'sort' | 'order'>
+): SandboxCursor {
+	let decoded: SandboxCursor;
 	try {
-		decoded = JSON.parse(Buffer.from(cursor, CURSOR_ENCODING).toString());
+		decoded = SANDBOX_CURSOR_SCHEMA.parse(
+			JSON.parse(Buffer.from(cursor, CURSOR_ENCODING).toString())
+		);
 	} catch {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)
 		);
 	}
-	if (!isSandboxCursor(decoded)) {
+	if (
+		decoded.sort !== sort ||
+		decoded.order !== order ||
+		!SORT_VALUE_SCHEMAS[sort].safeParse(decoded.sortValue).success
+	) {
 		throw new BadRequestException(
 			commonApiError(CommonErrorCode.CURSOR_INVALID)
 		);

@@ -20,7 +20,11 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	goruntime "runtime"
+	"sync"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
@@ -41,6 +45,7 @@ type reconciledInstances struct {
 	policies        []network.PolicyBinding
 	instances       map[string]state.InstanceMetadata
 	quarantined     map[string]struct{}
+	mu              sync.Mutex
 }
 
 func newReconciledInstances() *reconciledInstances {
@@ -56,6 +61,8 @@ func (recovered *reconciledInstances) retain(metadata state.InstanceMetadata) er
 	if metadata.State == types.RuntimeStateDestroyed {
 		return nil
 	}
+	recovered.mu.Lock()
+	defer recovered.mu.Unlock()
 	recovered.instances[metadata.ID] = metadata
 	if !instanceHasNetwork(metadata) {
 		return nil
@@ -69,7 +76,7 @@ func (recovered *reconciledInstances) retain(metadata state.InstanceMetadata) er
 	if metadata.PID <= 0 {
 		return nil
 	}
-	running, err := jail.ProcessInScope(metadata.PID, metadata.ID)
+	running, err := jail.ProcessInScope(metadata.PID, vmmSlot(metadata))
 	if err != nil {
 		return fmt.Errorf("check whether the microVM of instance %s still runs: %w", metadata.ID, err)
 	}
@@ -77,6 +84,12 @@ func (recovered *reconciledInstances) retain(metadata state.InstanceMetadata) er
 		recovered.namespaceOwners[metadata.ID] = metadata.PID
 	}
 	return nil
+}
+
+func (recovered *reconciledInstances) quarantine(instanceID string) {
+	recovered.mu.Lock()
+	defer recovered.mu.Unlock()
+	recovered.quarantined[instanceID] = struct{}{}
 }
 
 func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
@@ -89,16 +102,33 @@ func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
 		return report, fmt.Errorf("list instance state for reconciliation: %w", err)
 	}
 	recovered := newReconciledInstances()
+	var failedMu sync.Mutex
+	var group errgroup.Group
+	group.SetLimit(goruntime.GOMAXPROCS(0))
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
 		if err := ctx.Err(); err != nil {
-			return report, err
+			return report, errors.Join(err, group.Wait())
 		}
-		if instanceErr := b.reconcileEntry(ctx, entry.Name(), recovered); instanceErr != nil {
-			report.Failed[entry.Name()] = instanceErr
-		}
+		instanceID := entry.Name()
+		group.Go(func() error {
+			instanceErr := b.reconcileEntry(ctx, instanceID, recovered)
+			if instanceErr == nil {
+				return nil
+			}
+			failedMu.Lock()
+			defer failedMu.Unlock()
+			report.Failed[instanceID] = instanceErr
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return report, err
+	}
+	if err := ctx.Err(); err != nil {
+		return report, err
 	}
 	return report, b.reconcileHostResources(ctx, recovered)
 }
@@ -121,8 +151,18 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		return b.removeOrphanInstanceState(instanceID)
 	}
 	if err != nil {
-		recovered.quarantined[instanceID] = struct{}{}
+		recovered.quarantine(instanceID)
 		return fmt.Errorf("read instance metadata: %w", err)
+	}
+	if err := b.completeInterruptedPoolClaim(instanceID, metadata); err != nil {
+		recovered.quarantine(instanceID)
+		return err
+	}
+	if isPoolMember(metadata) {
+		if err := b.discardInterruptedPoolMember(ctx, metadata); err != nil {
+			return fmt.Errorf("reconcile interrupted template pool member: %w", err)
+		}
+		return nil
 	}
 	if isInternalBuilder(metadata) {
 		if err := b.reconcileInternalBuilder(ctx, metadata); err != nil {
@@ -136,17 +176,14 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 		}
 		return nil
 	}
-	if err := b.removeDiscardedSnapshots(instanceID); err != nil {
+	if err := b.removeDiscardedSnapshots(metadata.ID); err != nil {
 		return errors.Join(err, recovered.retain(metadata))
 	}
 	reconciled, err := b.reconcileInstanceMetadata(ctx, metadata)
 	if err != nil {
 		return errors.Join(err, recovered.retain(metadata))
 	}
-	return errors.Join(
-		resourcecleanup.Wrap("remove the interrupted diff base", b.discardRetainedMemoryBase(instanceID)),
-		recovered.retain(reconciled),
-	)
+	return recovered.retain(reconciled)
 }
 
 func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.InstanceMetadata) error {
@@ -162,7 +199,6 @@ func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.I
 }
 
 func (b *Backend) reconcileInstanceMetadata(ctx context.Context, metadata state.InstanceMetadata) (state.InstanceMetadata, error) {
-	metadata.MemoryDiffBase = metadata.MemoryDiffBase.Invalidated()
 	nextState := metadata.State
 	process := b.runningProcess(ctx, metadata)
 	if process.Running() {

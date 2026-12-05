@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
@@ -37,6 +38,7 @@ type forkSource struct {
 
 type forkOptions struct {
 	shareSnapshotMemory bool
+	availableCapacity   bool
 }
 
 type forkSourceRestorer struct {
@@ -52,8 +54,13 @@ func (restorer *forkSourceRestorer) run() error {
 	return restore()
 }
 
-func templateSnapshotMemoryRelativePath() string {
-	return filepath.Join("snapshots", "latest", "memory")
+func (b *Backend) snapshotMemoryRelativePath(instanceID string) (string, error) {
+	memoryPath := filepath.Join(b.paths.InstanceLatestSnapshot(instanceID), cloudhypervisor.SnapshotMemoryFile)
+	relative, err := filepath.Rel(b.paths.InstanceDir(instanceID), memoryPath)
+	if err != nil {
+		return "", fmt.Errorf("locate the template snapshot memory: %w", err)
+	}
+	return relative, nil
 }
 
 func (b *Backend) Fork(ctx context.Context, instanceID string, request types.ForkRequest) (string, error) {
@@ -88,7 +95,7 @@ func (b *Backend) forkLocked(ctx context.Context, instanceID string, request typ
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("check fork target instance: %w", err)
 	}
-	reservation, err := b.reserveFork(ctx, sourceData.metadata, request.ID, options)
+	reservation, err := b.reserveFork(ctx, sourceData.metadata, request, options)
 	if err != nil {
 		return "", err
 	}
@@ -109,14 +116,14 @@ func (b *Backend) forkLocked(ctx context.Context, instanceID string, request typ
 	if err := b.materializeForkTarget(ctx, transaction, sourceData, request.ID, options); err != nil {
 		return "", err
 	}
+	if err := restorer.run(); err != nil {
+		return "", err
+	}
 	forked, err := b.composeFork(ctx, transaction, sourceData.metadata, request, fastFork)
 	if err != nil {
 		return "", err
 	}
 	if err := state.WriteInstanceMetadata(b.paths, forked); err != nil {
-		return "", err
-	}
-	if err := restorer.run(); err != nil {
 		return "", err
 	}
 	transaction.Commit()
@@ -144,7 +151,7 @@ func validateForkRequest(instanceID string, sourceData forkSource) error {
 func (b *Backend) reserveFork(
 	ctx context.Context,
 	source state.InstanceMetadata,
-	forkID string,
+	request types.ForkRequest,
 	options forkOptions,
 ) (*resourceReservation, error) {
 	if err := b.validateResourceShape(activeInstanceResources(source)); err != nil {
@@ -152,9 +159,15 @@ func (b *Backend) reserveFork(
 	}
 	forkReservation := storedInstanceResources(source)
 	if !options.shareSnapshotMemory {
-		forkReservation.DiskGiB += source.MemoryQuota
+		forkReservation.DiskGiB += request.SnapshotDiskGiB
 	}
-	return b.reserveResources(ctx, forkID, forkReservation)
+	if options.availableCapacity {
+		return b.reserveAvailableResources(ctx, request.ID, forkReservation)
+	}
+	if !options.shareSnapshotMemory {
+		b.reclaimTemplateDisk(ctx, forkReservation.DiskGiB)
+	}
+	return b.reserveResources(ctx, request.ID, forkReservation)
 }
 
 func (b *Backend) prepareForkSnapshotSource(ctx context.Context, sourceData forkSource) (bool, *forkSourceRestorer, error) {
@@ -193,7 +206,7 @@ func (b *Backend) composeFork(
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
-	if fastFork && b.capabilities(forked.Hypervisor).ForkEmbedsNetwork {
+	if fastFork {
 		if err := b.attachForkNetwork(ctx, transaction, &forked); err != nil {
 			return state.InstanceMetadata{}, err
 		}

@@ -12,7 +12,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"path"
 	"slices"
 	"strings"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 	"golang.org/x/mod/semver"
 )
 
@@ -36,7 +36,6 @@ const (
 	executableFileMode   = 0o555
 
 	RoleSnapflow        FileRole = "snapflow"
-	RoleFirecracker     FileRole = "firecracker"
 	RoleCloudHypervisor FileRole = "cloud-hypervisor"
 	RoleKernel          FileRole = "kernel"
 	RoleInitrd          FileRole = "initrd"
@@ -46,7 +45,6 @@ const (
 func requiredRoles() []FileRole {
 	return []FileRole{
 		RoleSnapflow,
-		RoleFirecracker,
 		RoleCloudHypervisor,
 		RoleKernel,
 		RoleInitrd,
@@ -83,7 +81,6 @@ type File struct {
 
 type AssetPaths struct {
 	Snapflow        string `json:"snapflow"`
-	Firecracker     string `json:"firecracker"`
 	CloudHypervisor string `json:"cloudHypervisor"`
 	Kernel          string `json:"kernel"`
 	Initrd          string `json:"initrd"`
@@ -104,18 +101,9 @@ func Decode(encoded []byte) (Manifest, error) {
 	if len(encoded) > maximumManifestBytes {
 		return Manifest{}, fmt.Errorf("the Snapflow release manifest exceeds %d-byte limit", maximumManifestBytes)
 	}
-	decoder := json.NewDecoder(bytes.NewReader(encoded))
-	decoder.DisallowUnknownFields()
 	var manifest Manifest
-	if err := decoder.Decode(&manifest); err != nil {
+	if err := canonicaljson.DecodeStrict(encoded, &manifest); err != nil {
 		return Manifest{}, fmt.Errorf("decode Snapflow release manifest: %w", err)
-	}
-	var trailing json.RawMessage
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		if err == nil {
-			return Manifest{}, errors.New("decode Snapflow release manifest: trailing JSON value")
-		}
-		return Manifest{}, fmt.Errorf("decode trailing Snapflow release manifest data: %w", err)
 	}
 	if err := manifest.Validate(); err != nil {
 		return Manifest{}, err
@@ -134,7 +122,7 @@ func (manifest Manifest) Validate() error {
 	if err := manifest.validateIdentity(); err != nil {
 		return err
 	}
-	if err := validateImmutableReference(manifest.Guest.Reference); err != nil {
+	if _, err := ImmutableReferenceHost(manifest.Guest.Reference); err != nil {
 		return fmt.Errorf("the Snapflow release guest reference: %w", err)
 	}
 	if err := validateFiles(manifest.Files); err != nil {
@@ -195,7 +183,6 @@ func validateFiles(files []File) error {
 func (manifest Manifest) AssetPaths(root string) AssetPaths {
 	return AssetPaths{
 		Snapflow:        manifest.filePath(root, RoleSnapflow),
-		Firecracker:     manifest.filePath(root, RoleFirecracker),
 		CloudHypervisor: manifest.filePath(root, RoleCloudHypervisor),
 		Kernel:          manifest.filePath(root, RoleKernel),
 		Initrd:          manifest.filePath(root, RoleInitrd),
@@ -242,7 +229,7 @@ func (file File) validate() error {
 	if file.Size <= 0 {
 		return fmt.Errorf("the Snapflow release file %q must have a positive size", file.Role)
 	}
-	if !validSHA256(file.SHA256) {
+	if !ValidSHA256(file.SHA256) {
 		return fmt.Errorf("the Snapflow release file %q has an invalid SHA-256 digest", file.Role)
 	}
 	expectedMode := roleMode(file.Role)
@@ -257,7 +244,7 @@ func knownRole(role FileRole) bool {
 }
 
 func executableRole(role FileRole) bool {
-	return role == RoleSnapflow || role == RoleFirecracker || role == RoleCloudHypervisor
+	return role == RoleSnapflow || role == RoleCloudHypervisor
 }
 
 func roleMode(role FileRole) uint32 {
@@ -275,26 +262,21 @@ func validRelativePath(value string) bool {
 	return cleaned == value && cleaned != "." && cleaned != ".." && !strings.HasPrefix(cleaned, "../")
 }
 
-func validSHA256(value string) bool {
-	parsed, err := digest.Parse(value)
-	return err == nil && parsed.Algorithm() == digest.SHA256
-}
-
-func validateImmutableReference(value string) error {
+func ImmutableReferenceHost(value string) (string, error) {
 	named, err := reference.ParseNormalizedNamed(strings.TrimSpace(value))
 	if err != nil {
-		return err
+		return "", err
 	}
 	digested, ok := named.(reference.Digested)
 	if !ok {
-		return errors.New("reference must be digest-pinned")
+		return "", errors.New("reference must be digest-pinned")
 	}
 	parsed := digest.Digest(digested.Digest().String())
 	if err := parsed.Validate(); err != nil {
-		return err
+		return "", err
 	}
 	if parsed.Algorithm() != digest.SHA256 {
-		return fmt.Errorf("reference digest algorithm must be %s", digest.SHA256)
+		return "", fmt.Errorf("reference digest algorithm must be %s", digest.SHA256)
 	}
-	return nil
+	return reference.Domain(named), nil
 }

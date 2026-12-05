@@ -36,10 +36,7 @@ import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,
 } from '../../../snapshot/entities/build-info.entity';
-import {
-	BUILD_SANDBOX_CLASS,
-	BUILD_SANDBOX_DEFAULT_RESOURCES,
-} from '../../constants/sandbox-build.constants';
+import { BUILD_SANDBOX_DEFAULT_RESOURCES } from '../../constants/sandbox-build.constants';
 import { CreateSandboxDto } from '../../dto/create-sandbox.dto';
 import { Sandbox } from '../../entities/sandbox.entity';
 import { SandboxErrorCode } from '../../enums/sandbox-error-code.enum';
@@ -111,18 +108,9 @@ export class SandboxBuildCreateService {
 					: createSandboxDto.gpu || BUILD_SANDBOX_DEFAULT_RESOURCES.gpu,
 			};
 
-			if (usage.gpu > 0 && isEphemeral(createSandboxDto)) {
-				throw new BadRequestException(
-					apiError(
-						SandboxErrorCode.MODE_INVALID,
-						'GPU sandboxes must use standard mode. Remove the mode or set it to standard.'
-					)
-				);
-			}
-
 			const quota = placement.ownMachinesOnly
 				? null
-				: await this.quotas.find(organizationId, BUILD_SANDBOX_CLASS);
+				: await this.quotas.find(organizationId);
 			const gpuTypePreferences = resolveGpuTypePreferences(
 				usage.gpu,
 				createSandboxDto.gpuType,
@@ -131,7 +119,6 @@ export class SandboxBuildCreateService {
 
 			await this.quota.validateOrganizationQuotas(manager, {
 				organizationLimits,
-				sandboxClass: BUILD_SANDBOX_CLASS,
 				usage,
 				ephemeral: isEphemeral(createSandboxDto),
 				ownMachinesOnly: placement.ownMachinesOnly,
@@ -148,7 +135,6 @@ export class SandboxBuildCreateService {
 				organizationLimits,
 				placement,
 				{
-					sandboxClass: BUILD_SANDBOX_CLASS,
 					cpu: usage.cpu,
 					mem: usage.memory,
 					disk: usage.disk,
@@ -292,7 +278,6 @@ function buildSchedulingParameters(
 	return {
 		customerOrganizationId: sandbox.organizationId,
 		placement: placementRequest(sandbox),
-		sandboxClass: sandbox.sandboxClass,
 		snapshotRef: buildInfoSnapshotRef,
 		snapshotRequired: true,
 		...ResourceShape.fromSandbox(sandbox),
@@ -302,7 +287,6 @@ function buildSchedulingParameters(
 		volumeIds: (sandbox.volumes ?? []).map(({ volumeId }) => volumeId),
 		workloadFingerprint: machineWorkloadFingerprint({
 			snapshot: null,
-			sandboxClass: sandbox.sandboxClass,
 			mode: sandbox.mode,
 			capabilities: sandbox.capabilities,
 			...ResourceShape.fromSandbox(sandbox),

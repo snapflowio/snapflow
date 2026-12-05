@@ -46,9 +46,11 @@ func (b *Backend) Run(ctx context.Context) error {
 	defer inFlight.Wait()
 	inFlight.Go(func() { b.superviseDiskUsage(ctx) })
 	inFlight.Go(func() { b.maintainNetworks(ctx) })
+	inFlight.Go(func() { b.networks.Run(ctx) })
 	inFlight.Go(func() { b.superviseConsoleLogs(ctx) })
 	inFlight.Go(func() { b.templates.VerifyStored(ctx) })
 	inFlight.Go(func() { b.scheduleTemplateSeeds(ctx) })
+	inFlight.Go(func() { b.fillTemplatePools(ctx) })
 	inFlight.Go(func() { b.collectTemplates(ctx) })
 	inFlight.Go(func() { b.builds.Run(ctx) })
 	ticker := time.NewTicker(supervisionInterval)
@@ -61,6 +63,15 @@ func (b *Backend) Run(ctx context.Context) error {
 		case <-ticker.C:
 		}
 	}
+}
+
+func (b *Backend) Shutdown(ctx context.Context) error {
+	poolErr := b.drainTemplatePool(ctx)
+	b.networks.WaitReleased()
+	if poolErr != nil {
+		return fmt.Errorf("drain the runtime template pool: %w", poolErr)
+	}
+	return nil
 }
 
 func (b *Backend) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
@@ -83,7 +94,7 @@ func (b *Backend) superviseAll(ctx context.Context, inFlight *sync.WaitGroup) {
 }
 
 func supervisionEligible(metadata state.InstanceMetadata) bool {
-	if isInternalVM(metadata) {
+	if isInternalVM(metadata) || isPoolMember(metadata) {
 		return false
 	}
 	if metadata.State == types.RuntimeStateStarted || metadata.State == types.RuntimeStatePaused {

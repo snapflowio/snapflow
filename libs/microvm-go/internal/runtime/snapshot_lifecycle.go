@@ -73,17 +73,14 @@ func (b *Backend) standbyLocked(ctx context.Context, instanceID string) error {
 		return err
 	}
 	defer reservation.Finish()
-	base, err := b.pauseForStandby(ctx, &metadata)
-	if err != nil {
+	if err := b.pauseForStandby(ctx, &metadata); err != nil {
 		return err
 	}
-	if err := b.snapshotAndStopForStandby(ctx, instanceID, &metadata, base); err != nil {
+	if err := b.snapshotAndStopForStandby(ctx, instanceID, &metadata); err != nil {
 		return err
 	}
 	b.releaseStandbyNetwork(ctx, &metadata)
 	now := time.Now().UTC()
-	metadata.SnapshotFailureCode = ""
-	metadata.SnapshotInvalidatedAt = nil
 	metadata.PID = 0
 	metadata.StoppedAt = &now
 	return b.persistRuntimeState(&metadata, types.RuntimeStateStandby)
@@ -102,29 +99,28 @@ func (b *Backend) validateStandbySource(ctx context.Context, metadata state.Inst
 	return nil
 }
 
-func (b *Backend) pauseForStandby(ctx context.Context, metadata *state.InstanceMetadata) (*state.MemoryDiffBase, error) {
+func (b *Backend) pauseForStandby(ctx context.Context, metadata *state.InstanceMetadata) error {
 	if err := b.quiesceGuestForSnapshot(ctx, metadata); err != nil {
-		return nil, err
+		return err
 	}
 	if err := b.pauseVM(ctx, *metadata); err != nil {
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-		return nil, errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeGuestErr))
+		return errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeGuestErr))
 	}
-	base, err := b.persistMemorySnapshotPause(metadata)
-	if err != nil {
+	if err := b.persistSnapshotPause(metadata); err != nil {
 		resumeVMErr := b.resumeVM(context.WithoutCancel(ctx), *metadata)
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-		return nil, errors.Join(
+		return errors.Join(
 			err,
 			resourcecleanup.Wrap("resume VM after standby pause persistence failure", resumeVMErr),
 			resourcecleanup.Wrap("resume guest after standby pause persistence failure", resumeGuestErr),
 		)
 	}
-	return base, nil
+	return nil
 }
 
-func (b *Backend) snapshotAndStopForStandby(ctx context.Context, instanceID string, metadata *state.InstanceMetadata, base *state.MemoryDiffBase) error {
-	stagedDir, err := b.stageSnapshot(ctx, metadata, base, false)
+func (b *Backend) snapshotAndStopForStandby(ctx context.Context, instanceID string, metadata *state.InstanceMetadata) error {
+	stagedDir, err := b.stageSnapshot(ctx, metadata)
 	if err != nil {
 		return err
 	}
@@ -172,14 +168,14 @@ func (b *Backend) claimStandbySnapshot(metadata *state.InstanceMetadata, stagedD
 	return nil
 }
 
-func (b *Backend) stageSnapshot(ctx context.Context, metadata *state.InstanceMetadata, base *state.MemoryDiffBase, retainBase bool) (string, error) {
+func (b *Backend) stageSnapshot(ctx context.Context, metadata *state.InstanceMetadata) (string, error) {
 	stagedDir := b.paths.InstanceStagedSnapshot(metadata.ID)
 	if err := os.RemoveAll(stagedDir); err != nil {
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return "", errors.Join(fmt.Errorf("clear the staged snapshot: %w", err), resourcecleanup.Wrap("resume instance after snapshot cleanup failure", resumeErr))
 	}
 	oomWatch := b.watchVMMOOM(ctx, *metadata)
-	if err := b.snapshotVM(ctx, metadata, base, stagedDir, retainBase); err != nil {
+	if err := b.snapshotVM(ctx, metadata, stagedDir); err != nil {
 		if !b.processRunning(ctx, *metadata) {
 			return "", b.recoverLostSnapshotSource(ctx, metadata, stagedDir, oomWatch, err)
 		}

@@ -21,7 +21,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 
+	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/layout"
 )
 
@@ -32,6 +34,9 @@ var (
 
 func (s *ImageStore) reclaimStaleCache() error {
 	if err := removeOtherCacheFormats(s.paths); err != nil {
+		return err
+	}
+	if err := s.removeInterruptedDisks(); err != nil {
 		return err
 	}
 	held, err := s.heldDigests()
@@ -60,6 +65,25 @@ func removeOtherCacheFormats(paths layout.Paths) error {
 		if err := os.RemoveAll(filepath.Join(root, entry.Name())); err != nil {
 			return fmt.Errorf("remove stale image cache format %s: %w", entry.Name(), err)
 		}
+	}
+	return nil
+}
+
+func (s *ImageStore) removeInterruptedDisks() error {
+	err := filepath.WalkDir(s.paths.ImagesDir(), func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), temporaryDiskPrefix) || !digestDirectoryPattern.MatchString(filepath.Base(filepath.Dir(path))) {
+			return nil
+		}
+		return resourcecleanup.Remove(path, "interrupted rootfs disk "+path)
+	})
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("remove interrupted rootfs disks: %w", err)
 	}
 	return nil
 }
@@ -118,7 +142,7 @@ func (s *ImageStore) ReleaseUnkept(ctx context.Context, repository string, keep,
 func (s *ImageStore) releaseUnkeptDigest(repository, digestHex string, keep, protected map[string]bool) (bool, error) {
 	digestDir := s.paths.ImageDigestDir(repository, digestHex)
 	releasable, err := s.releasable(repository, digestHex, keep)
-	if err != nil || !releasable || protected[digestDir] {
+	if err != nil || !releasable || s.retained(digestDir, digestHex, protected) {
 		return false, err
 	}
 	if err := os.RemoveAll(digestDir); err != nil {

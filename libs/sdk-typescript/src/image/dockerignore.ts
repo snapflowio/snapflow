@@ -14,8 +14,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import ignore from 'ignore';
 import * as pathe from 'pathe';
+import picomatch from 'picomatch/posix.js';
 import { nodeBuiltin } from '../utils/import.js';
 import { isWithinDirectory } from './local-path.js';
 
@@ -23,11 +23,22 @@ const DOCKERIGNORE_FILE = '.dockerignore';
 const LINE_SEPARATOR = /\r?\n/;
 const COMMENT_MARKER = '#';
 const NEGATION_MARKER = '!';
+const CURRENT_DIRECTORY = '.';
 const LEADING_RELATIVE_SEGMENTS = /^(?:\.?\/)+/;
 const TRAILING_SEPARATORS = /\/+$/;
 const IMPORT_ERROR_PREFIX = 'Reading .dockerignore is not supported: ';
+const PATTERN_OPTIONS: picomatch.PicomatchOptions = {
+	dot: true,
+	nobrace: true,
+	noextglob: true,
+};
 
 export type DockerignoreMatcher = (path: string) => boolean;
+
+interface DockerignoreRule {
+	negated: boolean;
+	matches: picomatch.Matcher;
+}
 
 export function dockerignoreMatcher(contextRoot: string): DockerignoreMatcher {
 	const fs = nodeBuiltin('node:fs', IMPORT_ERROR_PREFIX);
@@ -36,29 +47,61 @@ export function dockerignoreMatcher(contextRoot: string): DockerignoreMatcher {
 	if (!fs.existsSync(file)) {
 		return () => false;
 	}
-	const matcher = ignore({ ignoreCase: false }).add(
-		fs
-			.readFileSync(file, 'utf-8')
-			.split(LINE_SEPARATOR)
-			.map((line) => line.trim())
-			.filter((line) => line && !line.startsWith(COMMENT_MARKER))
-			.flatMap(anchorPattern)
-	);
+	const rules = fs
+		.readFileSync(file, 'utf-8')
+		.split(LINE_SEPARATOR)
+		.map((line) => line.trim())
+		.filter((line) => line && !line.startsWith(COMMENT_MARKER))
+		.flatMap(parseRule);
+	const hasExceptions = rules.some(({ negated }) => negated);
 	return (path) => {
-		const relative = pathe.relative(root, pathe.resolve(root, path));
-		return (
-			relative !== '' &&
-			isWithinDirectory(root, relative) &&
-			matcher.ignores(relative)
+		const absolute = pathe.resolve(root, path);
+		const relative = pathe.relative(root, absolute);
+		if (
+			relative === '' ||
+			!isWithinDirectory(root, relative) ||
+			!isExcluded(rules, relative)
+		) {
+			return false;
+		}
+		return !(
+			hasExceptions &&
+			fs.lstatSync(absolute, { throwIfNoEntry: false })?.isDirectory()
 		);
 	};
 }
 
-function anchorPattern(line: string): string[] {
+function parseRule(line: string): DockerignoreRule[] {
 	const negated = line.startsWith(NEGATION_MARKER);
 	const pattern = (negated ? line.slice(NEGATION_MARKER.length) : line)
 		.trim()
 		.replace(LEADING_RELATIVE_SEGMENTS, '')
 		.replace(TRAILING_SEPARATORS, '');
-	return pattern ? [`${negated ? NEGATION_MARKER : ''}/${pattern}`] : [];
+	return pattern
+		? [{ negated, matches: picomatch(pattern, PATTERN_OPTIONS) }]
+		: [];
+}
+
+function isExcluded(
+	rules: readonly DockerignoreRule[],
+	relative: string
+): boolean {
+	const paths = selfAndParents(relative);
+	return rules.reduce(
+		(excluded, rule) =>
+			paths.some((path) => rule.matches(path)) ? !rule.negated : excluded,
+		false
+	);
+}
+
+function selfAndParents(relative: string): string[] {
+	const paths: string[] = [];
+	for (
+		let path = relative;
+		path !== CURRENT_DIRECTORY;
+		path = pathe.dirname(path)
+	) {
+		paths.push(path);
+	}
+	return paths;
 }

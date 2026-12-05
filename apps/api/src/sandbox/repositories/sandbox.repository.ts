@@ -179,7 +179,6 @@ export class SandboxRepository {
 		await observeOperation(
 			'sandbox.persistence.insert',
 			{
-				'sandbox.class': sandbox.sandboxClass,
 				'sandbox.mode': sandbox.mode,
 			},
 			async () => {

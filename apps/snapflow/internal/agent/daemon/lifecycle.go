@@ -39,14 +39,20 @@ func (daemon *Daemon) run(ctx context.Context) error {
 	}
 	dataplane := startStage(dataplaneContext, prepared.dataplane)
 	if err := prepared.health.ReportReady(preparationContext); err != nil {
-		return daemon.abortStartup(ctx, dataplane, phaseError(PhasePublishReady, err))
+		return daemon.abortStartup(ctx, dataplane, prepared.engine, phaseError(PhasePublishReady, err))
 	}
 	cancelPreparation()
 	daemon.notify(systemd.Status(servingStatus))
 	intake := startStage(dataplaneContext, prepared.intake)
 	daemon.supervise(ctx, dataplane, intake, prepared.runtime)
+	shutdown, cancelShutdown := daemon.shutdownContext(ctx)
+	defer cancelShutdown()
 	daemon.notifyStopping()
-	return daemon.drained(ctx, daemon.drain(ctx, dataplane, intake))
+	return daemon.drained(ctx, daemon.drain(shutdown, dataplane, intake, prepared.engine))
+}
+
+func (daemon *Daemon) shutdownContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), daemon.stopTimeout)
 }
 
 func (daemon *Daemon) drained(ctx context.Context, failure error) error {

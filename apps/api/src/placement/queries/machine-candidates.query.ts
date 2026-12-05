@@ -18,7 +18,6 @@ import {
 	constrainedContinents,
 	constrainedCountries,
 } from '../../location/utils/location-constraint.util';
-import { MachineHypervisor } from '../../machine/enums/machine-hypervisor.enum';
 import { MachineRuntimeFeature } from '../../machine/enums/machine-runtime-feature.enum';
 import { machineTrustPlacementCondition } from '../../machine/queries/machine-placement-trust.query';
 import type {
@@ -48,7 +47,6 @@ import {
 	type OfferCardRow,
 } from '../../marketplace/queries/offer-card-columns.query';
 import type { SandboxCapability } from '../../sandbox/enums/sandbox-capability.enum';
-import { SandboxMode } from '../../sandbox/enums/sandbox-mode.enum';
 import { SnapshotMachineState } from '../../snapshot/enums/snapshot-machine-state.enum';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import { isInterruptiblePlacement } from '../utils/sandbox-placement.util';
@@ -74,6 +72,11 @@ const TRAFFIC_CAP_GATE: SqlFragment = {
 
 const INTERRUPTIBLE_GATE: SqlFragment = {
 	sql: 'listing."interruptibleEnabled"',
+	bindings: [],
+};
+
+const KVM_GATE: SqlFragment = {
+	sql: `machine."runtimeCapabilities"->>'kvmAvailable' = 'true'`,
 	bindings: [],
 };
 
@@ -122,10 +125,7 @@ function placementHostGate(
 	params: GetMachineParams,
 	machineIds: readonly string[] | undefined
 ): SqlFragment {
-	const parts: SqlFragment[] = [
-		hostGateSql(),
-		{ sql: 'machine."sandboxClass" = ?', bindings: [params.sandboxClass] },
-	];
+	const parts: SqlFragment[] = [hostGateSql()];
 	const excluded = (params.excludedMachineIds ?? []).filter(Boolean);
 	if (excluded.length > 0) {
 		parts.push({
@@ -146,15 +146,7 @@ function placementHostGate(
 function runtimeGate(params: WorkloadRequirements): SqlFragment {
 	const parts: SqlFragment[] = [];
 	if (params.mode !== undefined) {
-		parts.push({
-			sql: `machine."runtimeCapabilities"->>'kvmAvailable' = 'true'
-				AND jsonb_exists(machine."runtimeCapabilities"->'hypervisors', ?)`,
-			bindings: [
-				params.mode === SandboxMode.EPHEMERAL
-					? MachineHypervisor.FIRECRACKER
-					: MachineHypervisor.CLOUD_HYPERVISOR,
-			],
-		});
+		parts.push(KVM_GATE);
 	}
 	const volumeIds = params.volumeIds ?? [];
 	if (params.requiresVolumes || volumeIds.length > 0) {
@@ -307,6 +299,15 @@ interface LocalityPart {
 	gate: SqlFragment;
 }
 
+function preparedTemplateEligible(params: GetMachineParams): boolean {
+	return (
+		params.mode !== undefined &&
+		params.gpu === 0 &&
+		!params.requiresVolumes &&
+		(params.volumeIds ?? []).length === 0
+	);
+}
+
 function locality(params: GetMachineParams): LocalityPart {
 	const part: LocalityPart = {
 		join: { sql: '', bindings: [] },
@@ -325,7 +326,7 @@ function locality(params: GetMachineParams): LocalityPart {
 	if (params.snapshotRequired) {
 		part.gate = { sql: 'snapshot_machine.id IS NOT NULL', bindings: [] };
 	}
-	if (params.mode === SandboxMode.EPHEMERAL) {
+	if (preparedTemplateEligible(params)) {
 		const capabilities = JSON.stringify(
 			canonicalCapabilities(params.capabilities)
 		);
@@ -359,16 +360,22 @@ export function requestedShape(params: GetMachineParams): ResourceShape {
 	});
 }
 
+export function admittedShape(params: GetMachineParams): ResourceShape {
+	return ResourceShape.of({
+		cpu: params.cpu ?? 0,
+		memoryGiB: params.memoryGiB ?? 0,
+		diskGiB: (params.diskGiB ?? 0) + (params.transientDiskGiB ?? 0),
+		gpu: params.gpu,
+	});
+}
+
 export function placementScopeQuery(
-	params: Pick<
-		GetMachineParams,
-		'customerOrganizationId' | 'placement' | 'sandboxClass'
-	>
+	params: Pick<GetMachineParams, 'customerOrganizationId' | 'placement'>
 ): SqlFragment {
 	const where = conjunction([
 		{
-			sql: 'machine."sandboxClass" = ? AND machine.unschedulable = false AND machine.draining = false',
-			bindings: [params.sandboxClass],
+			sql: 'machine.unschedulable = false AND machine.draining = false',
+			bindings: [],
 		},
 		marketplaceGate(params.customerOrganizationId, params.placement),
 	]);
@@ -388,7 +395,7 @@ export function machineCandidatesQuery(
 ): SqlFragment {
 	const local = locality(params);
 	const gpu = gpuGate(params);
-	const shape = requestedShape(params);
+	const shape = admittedShape(params);
 	const interruptible = isInterruptiblePlacement(params.placement);
 	const compute = countedCompute(interruptible);
 	const where = conjunction([

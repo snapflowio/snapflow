@@ -32,6 +32,7 @@ type enrollOptions struct {
 	tokenFile string
 	token     string
 	json      bool
+	discard   bool
 	version   string
 }
 
@@ -55,6 +56,7 @@ func newEnrollCommand(application *App) *cobra.Command {
 	flags.StringVar(&options.name, nameFlag, "", text.FlagName)
 	flags.StringVar(&options.apiURL, apiURLFlag, "", text.FlagAPIURL)
 	flags.StringVar(&options.channel, channelFlag, "", text.FlagChannel)
+	flags.BoolVar(&options.discard, discardFlag, false, text.FlagDiscardEnroll)
 	flags.BoolVar(&options.json, jsonFlag, false, text.FlagJSON)
 	return command
 }
@@ -70,7 +72,7 @@ func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions)
 	}
 	cfg := local.EnrollConfig{
 		Profile: profile, Channel: channel, APIURL: options.apiURL, Name: options.name,
-		Token: options.token, Version: options.version, Log: console.Err,
+		Token: options.token, Version: options.version, Log: console.Err, DiscardUnclaimed: options.discard,
 	}
 	if profile != config.Development {
 		if cfg.Service, err = local.NewServiceManager(profile); err != nil {
@@ -131,6 +133,7 @@ func enrollFailure(err error) error {
 		{cause: control.ErrEnrollmentRejected, code: cli.ExitRuntimeError, hint: text.ProofRejectedHint},
 		{cause: local.ErrIdentityUnreadable, code: cli.ExitRuntimeError, hint: text.ReenrollHint},
 		{cause: local.ErrMachineRevoked, code: cli.ExitRuntimeError, hint: text.ReenrollHint},
+		{cause: local.ErrUnclaimedVouchers, code: cli.ExitConfigurationError, hint: text.EnrollUnclaimedVouchersHint},
 	} {
 		if errors.Is(err, known.cause) {
 			return cli.Fail(known.code, fmt.Errorf("%s: %w", text.EnrollStopped, err), known.hint)

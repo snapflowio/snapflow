@@ -19,6 +19,10 @@ import { BasisPoints } from '../../../common/values/basis-points.value';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import type { ResourceShapeFields } from '../../../common/values/resource-shape.value';
 import { USAGE_RESOURCE_SCALE } from '../../../usage/constants/usage-accounting.constants';
+import {
+	quantitiesFor,
+	shapeUnits,
+} from '../../../usage/utils/usage-quantities.util';
 import { HOURS_PER_BILLING_MONTH } from '../../constants/pricing.constants';
 import type {
 	LinePrice,
@@ -26,11 +30,7 @@ import type {
 	PriceTerms,
 	UsageQuantities,
 } from '../../types/pricing.types';
-import {
-	scaledResource,
-	sliceHourMicroUsd,
-	wholeMachineShape,
-} from './slice-pricing.util';
+import { sliceHourMicroUsd, wholeMachineShape } from './slice-pricing.util';
 
 const RESOURCE_FACTOR = decimalScale(USAGE_RESOURCE_SCALE);
 const ONE_HOUR_MILLIS = BigInt(MILLISECONDS_PER_HOUR);
@@ -90,18 +90,7 @@ export function usageQuantities(
 	runningMillis: bigint,
 	stoppedMillis: bigint
 ): UsageQuantities {
-	if (runningMillis < 0n || stoppedMillis < 0n) {
-		throw new Error('Usage durations must be nonnegative');
-	}
-	const disk = scaledResource(shape.diskGiB, 'disk');
-	return {
-		runningMillis: RESOURCE_FACTOR * runningMillis,
-		vcpuMillis: scaledResource(shape.cpu, 'CPU') * runningMillis,
-		memoryGibMillis: scaledResource(shape.memoryGiB, 'memory') * runningMillis,
-		gpuMillis: scaledResource(shape.gpu, 'GPU') * runningMillis,
-		runningDiskGibMillis: disk * runningMillis,
-		stoppedDiskGibMillis: disk * stoppedMillis,
-	};
+	return quantitiesFor(shapeUnits(shape), runningMillis, stoppedMillis);
 }
 
 export function minimumQuantities(

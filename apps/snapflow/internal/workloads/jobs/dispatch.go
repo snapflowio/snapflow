@@ -20,6 +20,7 @@ func jobHandlers() map[apiclient.JobType]jobHandler {
 	return map[apiclient.JobType]jobHandler{
 		apiclient.JobTypeCreateBackup:              (*Executor).createBackup,
 		apiclient.JobTypeBackupVolumes:             (*Executor).backupVolumes,
+		apiclient.JobTypeBackupDetachedVolume:      (*Executor).backupDetachedVolume,
 		apiclient.JobTypeBuildSnapshot:             (*Executor).buildSnapshot,
 		apiclient.JobTypePublishSnapshot:           (*Executor).publishSnapshot,
 		apiclient.JobTypeInspectSnapshotInRegistry: (*Executor).inspectSnapshotInRegistry,

@@ -27,6 +27,7 @@ import type {
 	HostNoticeEvents,
 	NoticedMachineState,
 	SandboxNoticeEvents,
+	VolumeNoticeEvents,
 	WebhookNoticeEvents,
 } from '../constants/notice.constants';
 import type { AbuseNotice } from '../events/abuse-notice.event';
@@ -80,6 +81,12 @@ interface SandboxMachineUnavailableCheckOutboxPayload {
 	organizationId: string;
 	machineId: string;
 	unavailableSince: string;
+}
+
+interface VolumeMachineRetiredOutboxPayload {
+	topic: typeof VolumeNoticeEvents.MACHINE_RETIRED;
+	organizationId: string;
+	machineId: string;
 }
 
 export type CounterNoticeForwardOutboxPayload = {
@@ -148,6 +155,7 @@ export type RealtimeOutboxPayload =
 	| MachineNoticeCheckOutboxPayload
 	| SandboxMachineUnavailableCheckOutboxPayload
 	| SandboxPriceIncreaseNoticeOutboxPayload
+	| VolumeMachineRetiredOutboxPayload
 	| LimitsNoticeOutboxPayload
 	| QuotaTierEvaluationOutboxPayload
 	| ApiKeyBudgetExhaustedOutboxPayload

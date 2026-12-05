@@ -57,7 +57,6 @@ import {
 	SYNCHRONIZATION_TERMINAL_STATES,
 } from '../constants/sandbox-state-machine.constants';
 import { SandboxCapability } from '../enums/sandbox-capability.enum';
-import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
@@ -389,14 +388,6 @@ export class Sandbox {
 		nullable: true,
 	})
 	startWaitUntil: Date | null = null;
-
-	@Property({
-		type: 'string',
-		columnType: 'varchar',
-		fieldName: 'sandboxClass',
-		default: SandboxClass.LINUX_VM,
-	})
-	sandboxClass: SandboxClass = SandboxClass.LINUX_VM;
 
 	@Enum({
 		items: () => SandboxMode,

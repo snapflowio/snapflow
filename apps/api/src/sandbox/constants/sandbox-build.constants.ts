@@ -7,15 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { SandboxClass } from '../enums/sandbox-class.enum';
 import {
 	DEFAULT_SANDBOX_CPU,
 	DEFAULT_SANDBOX_DISK_GIB,
 	DEFAULT_SANDBOX_GPU,
 	DEFAULT_SANDBOX_MEMORY_GIB,
 } from './sandbox.constants';
-
-export const BUILD_SANDBOX_CLASS = SandboxClass.LINUX_VM;
 
 export const BUILD_SANDBOX_DEFAULT_RESOURCES = {
 	cpu: DEFAULT_SANDBOX_CPU,

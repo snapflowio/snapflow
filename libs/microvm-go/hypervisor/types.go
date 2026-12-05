@@ -14,11 +14,6 @@
 
 package hypervisor
 
-import (
-	"fmt"
-	"strings"
-)
-
 const (
 	VMMMemoryOverheadBytes    = 256 << 20
 	VMMPageCacheHeadroomBytes = 512 << 20
@@ -35,21 +30,12 @@ type VMInfo struct {
 	State VMState
 }
 
-func ParseVMState(value string) (VMState, error) {
-	state := VMState(strings.ToLower(strings.TrimSpace(value)))
-	switch state {
-	case VMStateRunning, VMStatePaused:
-		return state, nil
-	default:
-		return "", fmt.Errorf("unsupported VM state %q", value)
-	}
-}
-
 type GuestMemoryConfig struct {
-	EnableBalloon     bool
-	FreePageReporting bool
-	DeflateOnOOM      bool
-	FreePageHinting   bool
+	EnableBalloon        bool
+	FreePageReporting    bool
+	DeflateOnOOM         bool
+	FreePageHinting      bool
+	TransparentHugePages bool
 }
 
 type Disk struct {
@@ -73,7 +59,6 @@ type Network struct {
 
 type VM struct {
 	ID               string
-	Hypervisor       Hypervisor
 	HypervisorBin    string
 	VCPUs            int
 	MemoryBytes      int64
@@ -89,10 +74,10 @@ type VM struct {
 	GuestMemory      GuestMemoryConfig
 	SocketPath       string
 	VMMLogPath       string
+	EventLogPath     string
 	NetworkNamespace string
 	Jail             JailPaths
 	Background       bool
-	TrackDirtyPages  bool
 }
 
 type JailPaths struct {
@@ -103,18 +88,9 @@ type JailPaths struct {
 	ReadOnly []string
 }
 
-type SnapshotKind string
-
-const (
-	SnapshotFull SnapshotKind = "full"
-	SnapshotDiff SnapshotKind = "diff"
-)
-
 type SnapshotRequest struct {
 	SocketPath  string
 	Destination string
-	Kind        SnapshotKind
-	MemoryBytes int64
 }
 
 type ForkPrepareRequest struct {
@@ -126,13 +102,4 @@ type ForkPrepareRequest struct {
 
 type ForkPrepareResult struct {
 	Prepared bool
-}
-
-type Capabilities struct {
-	Snapshots           bool
-	DiffSnapshotMemory  string
-	ForkEmbedsNetwork   bool
-	SerialConsole       string
-	DisableLegacySerial bool
-	RestoreConcurrency  int
 }

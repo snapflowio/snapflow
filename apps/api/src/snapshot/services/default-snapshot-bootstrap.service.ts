@@ -79,10 +79,7 @@ export class DefaultSnapshotBootstrapService
 
 	@OnEvent(SettingsEvents.CHANGED)
 	onSettingsChanged(event: SettingsChangedEvent): void {
-		if (
-			this.#started &&
-			event.changed('defaultSnapshot', 'defaultSandboxClass')
-		) {
+		if (this.#started && event.changed('defaultSnapshot')) {
 			this.#retryDelayMilliseconds = RECHECK_INITIAL_DELAY_MILLISECONDS;
 			this.trigger();
 		}
@@ -174,11 +171,9 @@ export class DefaultSnapshotBootstrapService
 	private async waitForCapacity(): Promise<void> {
 		let attempt = 0;
 		while (!this.abort.signal.aborted) {
-			const settings = await this.settings.get();
 			const machine = await this.machineScheduling.findBestMachine({
 				customerOrganizationId: null,
 				placement: trustedPlatformPlacement(),
-				sandboxClass: settings.defaultSandboxClass,
 				gpu: 0,
 				gpuType: null,
 			});

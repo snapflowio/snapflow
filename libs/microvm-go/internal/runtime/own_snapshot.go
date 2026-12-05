@@ -45,5 +45,6 @@ func (b *Backend) forgetInstanceSnapshot(metadata *state.InstanceMetadata) error
 	metadata.RestoreIdentityPending = false
 	metadata.SnapshotControlAuthToken = ""
 	metadata.RestoreControlAuthToken = ""
+	metadata.SnapshotVMMVersion = ""
 	return b.discardLatestSnapshot(metadata.ID)
 }

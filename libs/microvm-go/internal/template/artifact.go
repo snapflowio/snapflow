@@ -32,7 +32,8 @@ const (
 )
 
 const (
-	artifactSnapshotState = iota
+	artifactSnapshotConfig = iota
+	artifactSnapshotState
 	artifactSnapshotMemory
 	artifactOverlayDisk
 	artifactConfigDisk
@@ -207,6 +208,7 @@ func verifiedArtifacts(validations []artifactValidation) artifacts {
 		bundles = append(bundles, bundle.current)
 	}
 	return artifacts{
+		SnapshotConfig:  validations[artifactSnapshotConfig].current,
 		SnapshotState:   validations[artifactSnapshotState].current,
 		SnapshotMemory:  validations[artifactSnapshotMemory].current,
 		OverlayDisk:     validations[artifactOverlayDisk].current,
@@ -217,7 +219,8 @@ func verifiedArtifacts(validations []artifactValidation) artifacts {
 }
 
 func sameArtifacts(left, right artifacts) bool {
-	return left.SnapshotState == right.SnapshotState &&
+	return left.SnapshotConfig == right.SnapshotConfig &&
+		left.SnapshotState == right.SnapshotState &&
 		left.SnapshotMemory == right.SnapshotMemory &&
 		left.OverlayDisk == right.OverlayDisk &&
 		left.ConfigDisk == right.ConfigDisk &&

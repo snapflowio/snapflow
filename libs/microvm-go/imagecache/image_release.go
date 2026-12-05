@@ -31,7 +31,7 @@ func (s *ImageStore) Release(ctx context.Context, record ImageRecord, protected 
 
 	digestHexValue := record.DigestHex()
 	digestDir := s.paths.ImageDigestDir(record.Repository, digestHexValue)
-	if protected[digestDir] {
+	if s.retained(digestDir, digestHexValue, protected) {
 		return nil
 	}
 	tagged, err := s.repositoryTagsDigest(record.Repository, digestHexValue)
@@ -73,6 +73,9 @@ func (s *ImageStore) repositoryTagsDigest(repository, digestHexValue string) (bo
 }
 
 func (s *ImageStore) digestHeld(digestHexValue string) (bool, error) {
+	if s.isPreparing(digestHexValue) {
+		return true, nil
+	}
 	held, err := s.heldDigests()
 	if err != nil {
 		return false, err

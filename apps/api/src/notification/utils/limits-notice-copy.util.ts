@@ -21,7 +21,7 @@ const VIEW_LIMITS: NoticeAction = {
 function requestedAmounts(
 	notice: Extract<LimitsNotice, { requestId: string }>
 ): string {
-	return `${countLabel(notice.cpu, 'vCPU')}, ${notice.memory} GiB of memory, ${notice.disk} GiB of disk and ${countLabel(notice.gpu, 'GPU')} for ${notice.sandboxClass} sandboxes`;
+	return `${countLabel(notice.cpu, 'vCPU')}, ${notice.memory} GiB of memory, ${notice.disk} GiB of disk and ${countLabel(notice.gpu, 'GPU')}`;
 }
 
 export function limitsNoticeCopy(

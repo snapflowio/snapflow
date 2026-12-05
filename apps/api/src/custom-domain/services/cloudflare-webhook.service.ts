@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FilterQuery } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { CloudflareErrorCode } from '../../cloudflare/enums/cloudflare-error-code.enum';
 import { CloudflareZoneService } from '../../cloudflare/services/cloudflare-zone.service';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { secretsEqual } from '../../common/utils/secret-comparison.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import type { CloudflareCustomHostnameWebhookDto } from '../dto/cloudflare-webhook.dto';
@@ -34,7 +34,11 @@ export class CloudflareWebhookService {
 		providedSecret: string | undefined,
 		payload: CloudflareCustomHostnameWebhookDto
 	): Promise<void> {
-		if (!this.secret || !this.matchesSecret(providedSecret)) {
+		if (
+			!this.secret ||
+			!providedSecret ||
+			!secretsEqual(this.secret, providedSecret)
+		) {
 			throw new UnauthorizedException(
 				apiError(
 					CloudflareErrorCode.WEBHOOK_UNAUTHORIZED,
@@ -69,12 +73,5 @@ export class CloudflareWebhookService {
 			{ $or: matches },
 			{ lastSynchronizedAt: null }
 		);
-	}
-
-	private matchesSecret(provided: string | undefined): boolean {
-		if (!provided || !this.secret) return false;
-		const expectedDigest = createHash('sha256').update(this.secret).digest();
-		const providedDigest = createHash('sha256').update(provided).digest();
-		return timingSafeEqual(expectedDigest, providedDigest);
 	}
 }

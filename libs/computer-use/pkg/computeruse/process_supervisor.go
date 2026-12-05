@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -140,8 +141,10 @@ func endGeneration(process *Process, generation uint64, done chan struct{}) {
 
 func runProcessOnce(ctx context.Context, process *Process, generation uint64, outputMode int) {
 	slog.Info("Starting computer-use process", "process", process.Name)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	command := exec.CommandContext(ctx, process.Command, process.Args...)
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	command.Env = processEnvironment(process.Env)
 	command.Cancel = func() error { return signalProcessGroup(command, syscall.SIGTERM) }
 	outputs := attachProcessOutput(command, process, outputMode)

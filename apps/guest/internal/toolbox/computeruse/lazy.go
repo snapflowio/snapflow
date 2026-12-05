@@ -13,15 +13,21 @@ import (
 	"sync"
 
 	"github.com/snapflowio/computer-use/plugin"
+	"github.com/snapflowio/guest/internal/toolbox/computeruse/manager"
 )
+
+type Loader func() (*manager.Plugin, error)
 
 type LazyComputerUse struct {
 	mu             sync.RWMutex
-	impl           plugin.ComputerUse
+	loaded         *manager.Plugin
+	load           Loader
 	availability   Availability
 	unavailableErr error
 	settled        chan struct{}
 	settleOnce     sync.Once
+	reloads        sync.WaitGroup
+	stopped        bool
 }
 
 func NewLazyComputerUse() *LazyComputerUse {
@@ -32,31 +38,87 @@ func NewLazyComputerUse() *LazyComputerUse {
 	}
 }
 
-func (l *LazyComputerUse) Set(impl plugin.ComputerUse) {
-	l.setAvailability(impl, AvailabilityReady, nil)
+func (l *LazyComputerUse) Load(load Loader) {
+	l.mu.Lock()
+	l.load = load
+	l.mu.Unlock()
+	l.install(load())
 }
 
 func (l *LazyComputerUse) MarkUnavailable() {
-	l.setAvailability(nil, AvailabilityUnavailable, ErrUnavailable)
-}
-
-func (l *LazyComputerUse) MarkFailed(cause error) {
-	l.setAvailability(nil, AvailabilityFailed, fmt.Errorf("%w: %w", errLoadFailed, cause))
-}
-
-func (l *LazyComputerUse) state() (Availability, error) {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
-	return l.availability, l.unavailableErr
-}
-
-func (l *LazyComputerUse) setAvailability(impl plugin.ComputerUse, availability Availability, unavailableErr error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.impl = impl
+	l.setLocked(nil, AvailabilityUnavailable, ErrUnavailable)
+}
+
+func (l *LazyComputerUse) Shutdown() *manager.Plugin {
+	l.mu.Lock()
+	l.stopped = true
+	loaded := l.loaded
+	l.setLocked(nil, AvailabilityLoading, errStopping)
+	l.mu.Unlock()
+	l.reloads.Wait()
+	return loaded
+}
+
+func (l *LazyComputerUse) install(loaded *manager.Plugin, loadErr error) {
+	l.mu.Lock()
+	if l.stopped {
+		l.mu.Unlock()
+		if loaded != nil {
+			loaded.Close()
+		}
+		return
+	}
+	defer l.mu.Unlock()
+	if loadErr != nil {
+		l.setLocked(nil, AvailabilityFailed, fmt.Errorf("%w: %w", errLoadFailed, loadErr))
+		return
+	}
+	l.setLocked(loaded, AvailabilityReady, nil)
+}
+
+func (l *LazyComputerUse) setLocked(loaded *manager.Plugin, availability Availability, unavailableErr error) {
+	l.loaded = loaded
 	l.availability = availability
 	l.unavailableErr = unavailableErr
 	l.settleOnce.Do(func() { close(l.settled) })
+}
+
+type snapshot struct {
+	loaded         *manager.Plugin
+	availability   Availability
+	unavailableErr error
+}
+
+func (l *LazyComputerUse) current() snapshot {
+	l.mu.RLock()
+	current := snapshot{loaded: l.loaded, availability: l.availability, unavailableErr: l.unavailableErr}
+	l.mu.RUnlock()
+	if current.loaded == nil || !current.loaded.Exited() {
+		return current
+	}
+	l.reload(current.loaded)
+	return snapshot{availability: AvailabilityLoading, unavailableErr: errPluginExited}
+}
+
+func (l *LazyComputerUse) reload(exited *manager.Plugin) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.stopped || l.loaded != exited {
+		return
+	}
+	l.setLocked(nil, AvailabilityLoading, errPluginExited)
+	load := l.load
+	l.reloads.Go(func() {
+		exited.Close()
+		l.install(load())
+	})
+}
+
+func (l *LazyComputerUse) state() (Availability, error) {
+	current := l.current()
+	return current.availability, current.unavailableErr
 }
 
 func (l *LazyComputerUse) waitSettled(ctx context.Context) {
@@ -67,22 +129,19 @@ func (l *LazyComputerUse) waitSettled(ctx context.Context) {
 }
 
 func (l *LazyComputerUse) Current() (plugin.ComputerUse, error) {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
-	if l.impl == nil {
-		return nil, l.unavailableErr
+	current := l.current()
+	if current.loaded == nil {
+		return nil, current.unavailableErr
 	}
-	return l.impl, nil
+	return current.loaded.ComputerUse, nil
 }
 
 func (l *LazyComputerUse) GetStatus() (*plugin.ComputerUseStatusResponse, error) {
-	l.mu.RLock()
-	impl, availability := l.impl, l.availability
-	l.mu.RUnlock()
-	if impl == nil {
-		return &plugin.ComputerUseStatusResponse{Status: string(availability)}, nil
+	current := l.current()
+	if current.loaded == nil {
+		return &plugin.ComputerUseStatusResponse{Status: string(current.availability)}, nil
 	}
-	return impl.GetStatus()
+	return current.loaded.ComputerUse.GetStatus()
 }
 
 func Call[Response any](l *LazyComputerUse, operation func(plugin.ComputerUse) (*Response, error)) func() (*Response, error) {

@@ -21,8 +21,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
+	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
@@ -31,6 +34,12 @@ const (
 	buildLogContentType       = "text/plain; charset=utf-8"
 	contentTypeHeader         = "Content-Type"
 	maximumUploadResponseSize = 64 << 10
+
+	buildLogUploadAttempts     = 6
+	buildLogUploadRetryInitial = time.Second
+	buildLogUploadRetryMaximum = 30 * time.Second
+	buildLogUploadRetryFactor  = 2
+	buildLogUploadRetryJitter  = 0.5
 )
 
 func uploadBuildLog(ctx context.Context, transfers transferpolicy.Policy, value string, content []byte) error {
@@ -49,36 +58,41 @@ func uploadBuildLog(ctx context.Context, transfers transferpolicy.Policy, value 
 			return errors.New("build log upload redirects are not allowed")
 		},
 	}
-	request, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPut,
-		target.String(),
-		bytes.NewReader(content),
-	)
+	schedule := retry.Exponential(buildLogUploadRetryInitial, buildLogUploadRetryMaximum, buildLogUploadRetryFactor, buildLogUploadRetryJitter)
+	_, err = retry.Do(ctx, buildLogUploadAttempts, schedule, func() (struct{}, error) {
+		return struct{}{}, putBuildLog(ctx, client, target, content)
+	})
+	return err
+}
+
+func putBuildLog(ctx context.Context, client *http.Client, target *url.URL, content []byte) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodPut, target.String(), bytes.NewReader(content))
 	if err != nil {
-		return fmt.Errorf("create build log upload request: %w", err)
+		return retry.Permanent(fmt.Errorf("create build log upload request: %w", err))
 	}
 	request.Header.Set(contentTypeHeader, buildLogContentType)
 	response, err := client.Do(request)
 	if err != nil {
 		return fmt.Errorf("upload build log: %w", err)
 	}
-	_, readErr := io.Copy(
-		io.Discard,
-		io.LimitReader(response.Body, maximumUploadResponseSize),
-	)
+	_, readErr := io.Copy(io.Discard, io.LimitReader(response.Body, maximumUploadResponseSize))
 	closeErr := response.Body.Close()
 	if readErr != nil {
-		return errors.Join(
-			fmt.Errorf("read build log upload response: %w", readErr),
-			closeErr,
-		)
+		return errors.Join(fmt.Errorf("read build log upload response: %w", readErr), closeErr)
 	}
 	if closeErr != nil {
 		return fmt.Errorf("close build log upload response: %w", closeErr)
 	}
-	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("build log upload returned %s", response.Status)
+	if response.StatusCode >= http.StatusOK && response.StatusCode < http.StatusMultipleChoices {
+		return nil
 	}
-	return nil
+	failure := fmt.Errorf("build log upload returned %s", response.Status)
+	if retryableUploadStatus(response.StatusCode) {
+		return failure
+	}
+	return retry.Permanent(failure)
+}
+
+func retryableUploadStatus(status int) bool {
+	return status >= http.StatusInternalServerError || status == http.StatusRequestTimeout || status == http.StatusTooManyRequests
 }

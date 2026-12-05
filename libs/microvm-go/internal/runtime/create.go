@@ -26,7 +26,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
@@ -46,12 +45,12 @@ func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (stri
 	if existingID, exists, err := b.existingCreate(ctx, request); exists || err != nil {
 		return existingID, err
 	}
-	b.reclaimTemplateDisk(ctx, b.createResources(request).DiskGiB)
-	selectedHypervisor, selectionErr := hypervisor.ParseHypervisor(request.Hypervisor)
-	if selectionErr != nil || !b.templateEligible(request, selectedHypervisor) {
+	diskGiB := b.createResources(request).DiskGiB
+	if !b.templateEligible(request) {
+		b.reclaimTemplateDisk(ctx, diskGiB)
 		return b.createCold(ctx, request)
 	}
-	instanceID, templateErr := b.createFromTemplate(ctx, request)
+	instanceID, templateErr := b.createFromTemplate(ctx, request, diskGiB)
 	if templateErr == nil {
 		return instanceID, nil
 	}
@@ -59,6 +58,7 @@ func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (stri
 		return "", err
 	}
 	logTemplateFallback(ctx, request.ID, templateErr)
+	b.reclaimTemplateDisk(ctx, diskGiB)
 	instanceID, err := b.createCold(ctx, request)
 	if err != nil {
 		return "", err
@@ -104,6 +104,11 @@ func templateFallbackAllowed(ctx context.Context, err error) error {
 }
 
 func logTemplateFallback(ctx context.Context, instanceID string, err error) {
+	var notPrepared *templateNotPreparedError
+	if errors.As(err, &notPrepared) {
+		slog.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID, "template_key", notPrepared.keyID)
+		return
+	}
 	if errors.Is(err, template.ErrNotPrepared) {
 		slog.InfoContext(ctx, "microVM template is not prepared yet; using cold boot", "instance_id", instanceID)
 		return
@@ -162,16 +167,12 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 		return "", err
 	}
 
-	hv, err := selectCreateHypervisor(request)
-	if err != nil {
-		return "", err
-	}
 	if err := b.validateBootPrerequisites(); err != nil {
 		return "", err
 	}
 
 	imageStartedAt := time.Now()
-	record, platform, err := b.resolveCreateImage(ctx, request, hv)
+	record, platform, err := b.resolveCreateImage(ctx, request)
 	if err != nil {
 		return "", err
 	}
@@ -180,7 +181,7 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 	preparationStartedAt := time.Now()
 	preparation := &phaseTimer{}
 	metadata, assets, err := b.prepareCreateInstance(ctx, transaction, createSpec{
-		request: request, record: record, platform: platform, hypervisor: hv,
+		request: request, record: record, platform: platform,
 		requiresSecretEnv: len(secretEnv) > 0, options: options,
 	}, preparation)
 	if err != nil {
@@ -200,7 +201,7 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 	}
 	attributes := []any{
 		"instance_id", metadata.ID,
-		"hypervisor", metadata.Hypervisor,
+		"vmm_version", metadata.VMMVersion,
 		"total_ms", time.Since(startupStartedAt).Milliseconds(),
 		"image_ms", imageDuration.Milliseconds(),
 		"prepare_ms", preparationDuration.Milliseconds(),
@@ -310,14 +311,6 @@ func (b *Backend) existingCreate(ctx context.Context, request types.CreateReques
 	return metadata.ID, true, nil
 }
 
-func selectCreateHypervisor(request types.CreateRequest) (hypervisor.Hypervisor, error) {
-	hv, err := hypervisor.ParseHypervisor(request.Hypervisor)
-	if err != nil {
-		return "", mvmerrors.NewInvalidRequest(fmt.Errorf("select hypervisor: %w", err))
-	}
-	return hv, nil
-}
-
 func (b *Backend) existingCreateTarget(ctx context.Context, request types.CreateRequest) (string, bool, error) {
 	_, err := os.Stat(b.paths.InstanceDir(request.ID))
 	if errors.Is(err, os.ErrNotExist) {
@@ -362,7 +355,6 @@ func (b *Backend) reserveCreate(ctx context.Context, request types.CreateRequest
 func (b *Backend) resolveCreateImage(
 	ctx context.Context,
 	request types.CreateRequest,
-	hv hypervisor.Hypervisor,
 ) (imagecache.ImageRecord, imagecache.Platform, error) {
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {

@@ -8,9 +8,7 @@
 package terminal
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -26,6 +24,7 @@ import (
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
+	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
 const (
@@ -159,9 +158,7 @@ func parseResize(messageType int, payload []byte) (common.TTYSize, bool) {
 		return common.TTYSize{}, false
 	}
 	var size windowSize
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&size); err != nil || decoder.More() || size.Rows == 0 || size.Cols == 0 {
+	if err := canonicaljson.DecodeStrict(payload, &size); err != nil || size.Rows == 0 || size.Cols == 0 {
 		return common.TTYSize{}, false
 	}
 	return common.TTYSize{Height: size.Rows, Width: size.Cols}, true

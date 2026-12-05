@@ -21,10 +21,9 @@ import (
 )
 
 const (
-	fetchDesiredStateOperation      = "fetch machine desired state"
-	minimumDesiredStateReadInterval = 250 * time.Millisecond
-	entityTagQuote                  = `"`
-	desiredStateComponent           = "desired_state"
+	fetchDesiredStateOperation = "fetch machine desired state"
+	entityTagQuote             = `"`
+	desiredStateComponent      = "desired_state"
 )
 
 type DesiredState struct {
@@ -58,22 +57,19 @@ func (desired *DesiredState) Removed() <-chan struct{} {
 func (desired *DesiredState) Run(ctx context.Context) error {
 	failures := reconnect.DefaultBackoff()
 	for {
-		startedAt := time.Now()
 		err := desired.Refresh(ctx)
 		if ctx.Err() != nil {
 			return nil
 		}
-		delay := minimumDesiredStateReadInterval - time.Since(startedAt)
 		switch {
 		case err == nil:
 			failures.Reset()
+			continue
 		case IsRefusal(err):
 			return err
-		default:
-			desired.log.WarnContext(ctx, "Machine desired state refresh failed", "error", err)
-			delay = failures.Next()
 		}
-		if !reconnect.Wait(ctx, delay) {
+		desired.log.WarnContext(ctx, "Machine desired state refresh failed", "error", err)
+		if !reconnect.Wait(ctx, failures.Next()) {
 			return nil
 		}
 	}

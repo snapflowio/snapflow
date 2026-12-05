@@ -8,10 +8,11 @@
 -->
 
 <script lang="ts">
-import { useQueryClient } from '@tanstack/svelte-query';
+import { createMutation } from '@tanstack/svelte-query';
 import { reauthentication } from '#lib/api/auth/reauthentication.svelte.ts';
-import { signOut } from '#lib/api/auth/session.ts';
-import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
+import { signOutMutationOptions } from '#lib/api/auth/session.ts';
+import { inlineFailureMutation } from '#lib/api/client/mutation-meta.ts';
+import { userErrorMessage } from '#lib/api/errors/api-error-details.ts';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipModal from '#lib/components/ui/chip-modal/chip-modal.svelte';
 import ChipModalBody from '#lib/components/ui/chip-modal/chip-modal-body.svelte';
@@ -19,21 +20,16 @@ import ChipModalError from '#lib/components/ui/chip-modal/chip-modal-error.svelt
 import ChipModalFooter from '#lib/components/ui/chip-modal/chip-modal-footer.svelte';
 import ChipModalHeader from '#lib/components/ui/chip-modal/chip-modal-header.svelte';
 
-const queryClient = useQueryClient();
-let errorMessage = $state<string | null>(null);
-let pending = $state(false);
+const signingOut = createMutation(() =>
+	inlineFailureMutation(signOutMutationOptions())
+);
+const pending = $derived(signingOut.isPending);
+const errorMessage = $derived(
+	signingOut.isError ? userErrorMessage(signingOut.error) : null
+);
 
-async function signInAgain() {
-	errorMessage = null;
-	pending = true;
-	try {
-		await signOut(queryClient);
-		reauthentication.dismiss();
-	} catch (signOutError) {
-		errorMessage = SnapflowError.fromUnknown(signOutError).message;
-	} finally {
-		pending = false;
-	}
+function signInAgain(): void {
+	signingOut.mutate(undefined, { onSuccess: reauthentication.dismiss });
 }
 </script>
 
@@ -58,7 +54,7 @@ async function signInAgain() {
 			<Chip
 				variant="primary"
 				loading={pending}
-				onclick={() => void signInAgain()}
+				onclick={signInAgain}
 				{@attach initialFocus}
 			>
 				Sign in again

@@ -31,6 +31,7 @@ import (
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/vmm"
 )
@@ -42,10 +43,10 @@ type (
 )
 
 type HostAssets struct {
-	FirecrackerPath     string
-	CloudHypervisorPath string
-	KernelPath          string
-	InitrdPath          string
+	CloudHypervisorPath    string
+	CloudHypervisorVersion string
+	KernelPath             string
+	InitrdPath             string
 }
 
 type Config struct {
@@ -57,12 +58,15 @@ type Config struct {
 	TemplateCacheBytes     int64
 	TemplateMaxUnusedAge   time.Duration
 	TemplateBuildLimit     int
+	TemplatePoolSize       int
+	NetworkPoolSize        int
 	TrustedTransferOrigins []string
 	GuestBundles           []guest.Bundle
 	GuestBundleRegistryURL string
 	TrustedRegistryHosts   []string
 	PinnedImages           []string
 	BuilderImage           string
+	BuilderWorkspaceGiB    int64
 	HostGPU                host.HostGPUInfo
 	Offered                Offer
 }
@@ -83,6 +87,12 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	dataDir := strings.TrimSpace(config.DataDir)
 	if dataDir == "" || !filepath.IsAbs(dataDir) {
 		return microvmruntime.Config{}, errors.New("microvm data directory must be an absolute path")
+	}
+	if config.NetworkPoolSize < 0 || config.NetworkPoolSize >= network.SlotCapacity() {
+		return microvmruntime.Config{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", network.SlotCapacity()-1)
+	}
+	if config.BuilderWorkspaceGiB <= 0 {
+		return microvmruntime.Config{}, errors.New("the builder workspace size must be positive")
 	}
 	if err := validateHostAssets(config.HostAssets); err != nil {
 		return microvmruntime.Config{}, err
@@ -118,10 +128,10 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 		KernelPath:    filepath.Clean(config.HostAssets.KernelPath),
 		InitrdPath:    filepath.Clean(config.HostAssets.InitrdPath),
 		VMMAssets: vmm.HostAssets{
-			Firecracker:     filepath.Clean(config.HostAssets.FirecrackerPath),
-			CloudHypervisor: filepath.Clean(config.HostAssets.CloudHypervisorPath),
+			CloudHypervisor:        config.HostAssets.CloudHypervisorPath,
+			CloudHypervisorVersion: config.HostAssets.CloudHypervisorVersion,
 		},
-		Builds:               builds.Config{LogPath: dependencies.BuildLogPath, BuilderImage: config.BuilderImage},
+		Builds:               builds.Config{LogPath: dependencies.BuildLogPath, BuilderImage: config.BuilderImage, WorkspaceGiB: config.BuilderWorkspaceGiB},
 		Transfers:            transfers,
 		Capacity:             capacity,
 		GuestBundles:         append([]guest.Bundle(nil), config.GuestBundles...),
@@ -134,6 +144,8 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 		TemplateCacheBytes:   config.TemplateCacheBytes,
 		TemplateMaxUnused:    config.TemplateMaxUnusedAge,
 		TemplateBuildLimit:   config.TemplateBuildLimit,
+		TemplatePoolSize:     config.TemplatePoolSize,
+		NetworkPoolSize:      config.NetworkPoolSize,
 	}, nil
 }
 
@@ -142,8 +154,6 @@ func validateHostAssets(assets HostAssets) error {
 		name  string
 		value string
 	}{
-		{name: "Firecracker", value: assets.FirecrackerPath},
-		{name: "Cloud Hypervisor", value: assets.CloudHypervisorPath},
 		{name: "kernel", value: assets.KernelPath},
 		{name: "initrd", value: assets.InitrdPath},
 	} {

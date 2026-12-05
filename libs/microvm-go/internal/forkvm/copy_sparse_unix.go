@@ -37,7 +37,7 @@ func copyRegularFileSparse(ctx context.Context, srcPath, dstPath string, perms f
 	if err != nil {
 		return fmt.Errorf("stat source file: %w", err)
 	}
-	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perms)
+	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perms)
 	if err != nil {
 		return err
 	}

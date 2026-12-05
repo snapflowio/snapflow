@@ -18,6 +18,7 @@ require (
 	github.com/snapflowio/common-go v0.0.0-00010101000000-000000000000
 	github.com/snapflowio/computer-use v0.0.0-00010101000000-000000000000
 	github.com/snapflowio/microvm-go v0.0.0-00010101000000-000000000000
+	github.com/snapflowio/tunnel-go v0.0.0-00010101000000-000000000000
 	github.com/sourcegraph/jsonrpc2 v0.2.3
 	github.com/swaggo/http-swagger/v2 v2.0.2
 	github.com/swaggo/swag v1.16.6
@@ -106,3 +107,5 @@ replace github.com/snapflowio/computer-use => ../../libs/computer-use
 tool github.com/swaggo/swag/cmd/swag
 
 replace github.com/snapflowio/microvm-go => ../../libs/microvm-go
+
+replace github.com/snapflowio/tunnel-go => ../../libs/tunnel-go

@@ -187,11 +187,10 @@ export class SandboxRuntimeOperationService {
 		const ownMachinesOnly = await this.placements.runsOnOwnMachines(sandbox);
 		const quota = ownMachinesOnly
 			? null
-			: await this.quotas.find(sandbox.organizationId, sandbox.sandboxClass);
+			: await this.quotas.find(sandbox.organizationId);
 
 		await this.quota.assertPerSandboxLimits({
 			organizationId: sandbox.organizationId,
-			sandboxClass: sandbox.sandboxClass,
 			requested: {
 				cpu: resources.cpu,
 				memory: resources.mem,
@@ -211,7 +210,6 @@ export class SandboxRuntimeOperationService {
 		}
 		return {
 			organizationLimits,
-			sandboxClass: sandbox.sandboxClass,
 			usage: { ...STOPPED_RESIZE_QUOTA_DELTA, disk: diskDelta },
 			ephemeral: isEphemeral(sandbox),
 			ownMachinesOnly,

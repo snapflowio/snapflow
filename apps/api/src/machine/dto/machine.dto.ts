@@ -12,7 +12,6 @@ import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import { LocationDto } from '../../location/dto/location.dto';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
-import { SandboxClass } from '../../sandbox/enums/sandbox-class.enum';
 import { Machine } from '../entities/machine.entity';
 import { MachineState } from '../enums/machine-state.enum';
 import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
@@ -80,15 +79,6 @@ export class MachineDto {
 		example: 100,
 	})
 	disk: number;
-
-	@ApiPropertyOptional({
-		description: 'The sandbox class supported by this machine',
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		example: SandboxClass.LINUX_VM,
-	})
-	@IsEnum(SandboxClass)
-	sandboxClass?: SandboxClass;
 
 	@ApiPropertyOptional({
 		description: 'Current CPU usage percentage',
@@ -284,7 +274,6 @@ export class MachineDto {
 			vmMemoryOverheadMiB: machine.vmMemoryOverheadMiB,
 			vcpuGranularity: machine.vcpuGranularity,
 			disk: machine.diskGiB,
-			sandboxClass: machine.sandboxClass,
 			currentCpuUsagePercentage: machine.currentCpuUsagePercentage,
 			currentMemoryUsagePercentage: machine.currentMemoryUsagePercentage,
 			currentDiskUsagePercentage: machine.currentDiskUsagePercentage,

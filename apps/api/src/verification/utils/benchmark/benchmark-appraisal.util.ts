@@ -16,6 +16,7 @@ import {
 	type HostInventory,
 } from '@snapflow/machine-proto';
 import { millisecondsBetween } from '../../../common/utils/time.util';
+import { assertValidMachineMessage } from '../../../machine/utils/proto/machine-message.util';
 import type {
 	MachineInventory,
 	MachineMeasurements,
@@ -90,7 +91,9 @@ function rejected(...failures: BenchmarkFailure[]): BenchmarkAppraisal {
 
 function parseResult(resultJson: JsonObject): BenchmarkMachineResult | null {
 	try {
-		return fromJson(BenchmarkMachineResultSchema, resultJson);
+		const result = fromJson(BenchmarkMachineResultSchema, resultJson);
+		assertValidMachineMessage(BenchmarkMachineResultSchema, result);
+		return result;
 	} catch {
 		return null;
 	}

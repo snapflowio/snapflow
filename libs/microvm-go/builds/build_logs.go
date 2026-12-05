@@ -59,18 +59,12 @@ func (log buildLog) content() string {
 
 func (m *Manager) writeBuildLogs(
 	ctx context.Context,
-	buildDir string,
 	imageRef string,
 	uploadURL string,
 	result buildLog,
 ) error {
 	var writeErrors []error
 	content := result.content()
-	if err := os.MkdirAll(buildDir, logDirPermission); err != nil {
-		writeErrors = append(writeErrors, fmt.Errorf("create internal build log directory: %w", err))
-	} else if err := os.WriteFile(filepath.Join(buildDir, "build.log"), []byte(content), logFilePermission); err != nil {
-		writeErrors = append(writeErrors, fmt.Errorf("write internal build log: %w", err))
-	}
 	if m.config.LogPath != nil {
 		path, err := m.publicBuildLogPath(imageRef)
 		if err != nil {

@@ -12,12 +12,14 @@ COPY apps/guest ./apps/guest
 COPY libs/common-go ./libs/common-go
 COPY libs/computer-use ./libs/computer-use
 COPY libs/microvm-go ./libs/microvm-go
+COPY libs/tunnel-go ./libs/tunnel-go
 
 RUN go work init \
     ./apps/guest \
     ./libs/common-go \
     ./libs/computer-use \
-    ./libs/microvm-go
+    ./libs/microvm-go \
+    ./libs/tunnel-go
 
 ARG VERSION=0.0.0-dev
 ARG TARGETARCH

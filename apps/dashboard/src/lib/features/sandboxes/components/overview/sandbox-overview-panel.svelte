@@ -58,7 +58,6 @@ import {
 	formatExpectedStart,
 	resizeBlockedReason,
 	SANDBOX_ACTION_PENDING_REASON,
-	sandboxClassLabel,
 	sandboxDesiredStateLabel,
 } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 import type { SandboxDetail } from '#lib/features/sandboxes/state/sandbox-detail.svelte.ts';
@@ -153,10 +152,6 @@ const desiredStateDiffers = $derived(
 					{ASSIGNING_LABEL}
 				{/if}
 			</KeyValueRow>
-			<KeyValueRow
-				label="Class"
-				value={sandboxClassLabel(sandbox.sandboxClass)}
-			/>
 			<KeyValueRow
 				label="Snapshot"
 				value={sandbox.snapshot}

@@ -59,15 +59,6 @@ const BUILDING_ORGANIZATIONS_SQL = `
 		OR job."completedAt" + make_interval(secs => ?) >= ?
 	  )`;
 
-const EXPIRE_SQL = `
-	DELETE FROM sandbox_connection_record
-	WHERE id IN (
-		SELECT id FROM sandbox_connection_record
-		WHERE "bucketStart" < now() - make_interval(secs => ?)
-		LIMIT ?
-	)
-	RETURNING id`;
-
 export type ConnectionRow = MachineConnectionFlowDto & {
 	workloadId: string;
 	workloadKind: ConnectionWorkloadKind;
@@ -171,16 +162,4 @@ export async function attributedWorkloads(
 		query.until,
 		query.from,
 	]);
-}
-
-export async function expireConnectionRecords(
-	manager: EntityManager,
-	retentionSeconds: number,
-	batchSize: number
-): Promise<number> {
-	const deleted = await manager.execute<{ id: string }[]>(EXPIRE_SQL, [
-		retentionSeconds,
-		batchSize,
-	]);
-	return deleted.length;
 }

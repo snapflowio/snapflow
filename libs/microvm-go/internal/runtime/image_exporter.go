@@ -74,7 +74,7 @@ func (b *Backend) archiveRootfsInVM(
 				return b.reserveImageExportDisk(ctx, metadata.ID, contentBytes, disk)
 			})
 			if err := errors.Join(receiveErr, conn.Close()); err != nil {
-				return fmt.Errorf("receive root filesystem from the image exporter: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+				return b.withGuestConsole(ctx, fmt.Errorf("receive root filesystem from the image exporter: %w", err), metadata.ID)
 			}
 			archive = received
 			return nil
@@ -85,7 +85,7 @@ func (b *Backend) archiveRootfsInVM(
 
 func (b *Backend) reserveImageExportDisk(ctx context.Context, exporterID string, contentBytes int64, disk *imageExportDisk) (int64, error) {
 	limit := contentBytes + contentBytes>>imageExportCompressionSlackBits + imageExportArchiveSlack
-	reservation, err := b.reserveResources(ctx, imageExportDiskPrefix+exporterID, requestedResources(0, 0, bytesToGiBCeil(limit), 0))
+	reservation, err := b.reserveNewDisk(ctx, imageExportDiskPrefix+exporterID, requestedResources(0, 0, bytesToGiBCeil(limit), 0))
 	if err != nil {
 		return 0, fmt.Errorf("reserve disk for the %d-byte root filesystem export: %w", contentBytes, err)
 	}
@@ -94,7 +94,7 @@ func (b *Backend) reserveImageExportDisk(ctx context.Context, exporterID string,
 }
 
 func (b *Backend) prepareImageExporter(ctx context.Context, id string, source state.InstanceMetadata, overlayGiB int64) (state.InstanceMetadata, error) {
-	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{Image: source.Image, Platform: source.Platform}, source.Hypervisor)
+	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{Image: source.Image, Platform: source.Platform})
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}

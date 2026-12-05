@@ -23,7 +23,6 @@ import {
 } from '../constants/sandbox.constants';
 import { Sandbox } from '../entities/sandbox.entity';
 import { SandboxCapability } from '../enums/sandbox-capability.enum';
-import { SandboxClass } from '../enums/sandbox-class.enum';
 import { SandboxDesiredState } from '../enums/sandbox-desired-state.enum';
 import { SandboxMode } from '../enums/sandbox-mode.enum';
 import { SandboxState } from '../enums/sandbox-state.enum';
@@ -76,7 +75,7 @@ export class SandboxDto {
 
 	@ApiProperty({
 		description:
-			'Immutable workload mode. Ephemeral workloads use Firecracker; standard workloads use Cloud Hypervisor.',
+			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
 		enum: SandboxMode,
 		enumName: 'SandboxMode',
 		example: SandboxMode.EPHEMERAL,
@@ -351,15 +350,6 @@ export class SandboxDto {
 	lastActivityAt?: string;
 
 	@ApiPropertyOptional({
-		description: 'The class of the sandbox',
-		enum: SandboxClass,
-		enumName: 'SandboxClass',
-		example: SandboxClass.LINUX_VM,
-		required: false,
-	})
-	sandboxClass?: SandboxClass;
-
-	@ApiPropertyOptional({
 		description: 'The version of the daemon running in the sandbox',
 		example: '1.0.0',
 		required: false,
@@ -422,7 +412,6 @@ export class SandboxDto {
 			autoArchiveInterval: sandbox.autoArchiveInterval,
 			autoDeleteInterval: sandbox.autoDeleteInterval,
 			expectedStartSeconds: expectedStartSeconds(sandbox.state, sandbox.disk),
-			sandboxClass: sandbox.sandboxClass,
 			createdAt: isoTimestamp(sandbox.createdAt),
 			updatedAt: isoTimestamp(sandbox.updatedAt),
 			lastActivityAt: isoTimestamp(sandbox.lastActivityAt?.lastActivityAt),

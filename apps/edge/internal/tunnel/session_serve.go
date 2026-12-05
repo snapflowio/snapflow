@@ -133,21 +133,12 @@ func (registry *Registry) runSessionWorkers(
 	controlStream transport.Stream,
 	closeSession func(string),
 ) error {
-	reassembler, err := protocol.NewReassembler(protocol.DefaultReassemblerConfig())
-	if err != nil {
-		return fmt.Errorf("initialize edge UDP reassembler: %w", err)
-	}
-	dispatcher, err := registry.newDatagramDispatcher(sessionContext, active)
-	if err != nil {
-		return fmt.Errorf("initialize edge UDP dispatcher: %w", err)
-	}
-	defer dispatcher.Close()
 	errs := make(chan error, sessionWorkerCount)
 	go func() {
 		errs <- registry.readHeartbeats(sessionContext, active, controlStream)
 	}()
 	go func() {
-		errs <- registry.readDatagrams(sessionContext, active, reassembler, dispatcher)
+		errs <- registry.readDatagrams(sessionContext, active)
 	}()
 	var selectedErr error
 	remainingWorkers := sessionWorkerCount

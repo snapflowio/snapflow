@@ -462,6 +462,7 @@ func (x *SandboxBackupSource) GetRef() string {
 type SandboxForkSource struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	SourceSandboxId string                 `protobuf:"bytes,1,opt,name=source_sandbox_id,json=sourceSandboxId,proto3" json:"source_sandbox_id,omitempty"`
+	SnapshotDiskGib uint32                 `protobuf:"varint,2,opt,name=snapshot_disk_gib,json=snapshotDiskGib,proto3" json:"snapshot_disk_gib,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -501,6 +502,13 @@ func (x *SandboxForkSource) GetSourceSandboxId() string {
 		return x.SourceSandboxId
 	}
 	return ""
+}
+
+func (x *SandboxForkSource) GetSnapshotDiskGib() uint32 {
+	if x != nil {
+		return x.SnapshotDiskGib
+	}
+	return 0
 }
 
 type SandboxSpec struct {
@@ -1099,6 +1107,7 @@ type SandboxObservedStatus struct {
 	PaymentHeld            bool                   `protobuf:"varint,10,opt,name=payment_held,json=paymentHeld,proto3" json:"payment_held,omitempty"`
 	StopReason             *string                `protobuf:"bytes,11,opt,name=stop_reason,json=stopReason,proto3,oneof" json:"stop_reason,omitempty"`
 	Restarting             bool                   `protobuf:"varint,12,opt,name=restarting,proto3" json:"restarting,omitempty"`
+	ForkDiskGib            uint32                 `protobuf:"varint,13,opt,name=fork_disk_gib,json=forkDiskGib,proto3" json:"fork_disk_gib,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1215,6 +1224,13 @@ func (x *SandboxObservedStatus) GetRestarting() bool {
 		return x.Restarting
 	}
 	return false
+}
+
+func (x *SandboxObservedStatus) GetForkDiskGib() uint32 {
+	if x != nil {
+		return x.ForkDiskGib
+	}
+	return 0
 }
 
 type SandboxObservedStatusReport struct {
@@ -1472,9 +1488,10 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"entrypoint\x18\x02 \x03(\tR\n" +
 	"entrypoint\"2\n" +
 	"\x13SandboxBackupSource\x12\x1b\n" +
-	"\x03ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03ref\"J\n" +
+	"\x03ref\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x88\xb5\x18\x01R\x03ref\"v\n" +
 	"\x11SandboxForkSource\x125\n" +
-	"\x11source_sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\x0fsourceSandboxId\"\xc6\a\n" +
+	"\x11source_sandbox_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x90\xb5\x18\x01R\x0fsourceSandboxId\x12*\n" +
+	"\x11snapshot_disk_gib\x18\x02 \x01(\rR\x0fsnapshotDiskGib\"\xc6\a\n" +
 	"\vSandboxSpec\x12.\n" +
 	"\x04mode\x18\x01 \x01(\tB\x1a\xbaH\x17r\x15R\tephemeralR\bstandardR\x04mode\x12S\n" +
 	"\fcapabilities\x18\x02 \x03(\tB/\xbaH,\x92\x01)\"'r%R\x0fdeveloper_toolsR\adesktopR\tdirect_ioR\fcapabilities\x12\x17\n" +
@@ -1557,7 +1574,7 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"\rEvidenceEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\r\n" +
-	"\v_diagnostic\"\xff\x04\n" +
+	"\v_diagnostic\"\xa3\x05\n" +
 	"\x15SandboxObservedStatus\x12\x1d\n" +
 	"\n" +
 	"sandbox_id\x18\x01 \x01(\tR\tsandboxId\x123\n" +
@@ -1576,7 +1593,8 @@ const file_machine_v1alpha1_desired_state_proto_rawDesc = "" +
 	"stopReason\x88\x01\x01\x12\x1e\n" +
 	"\n" +
 	"restarting\x18\f \x01(\bR\n" +
-	"restartingB\x0f\n" +
+	"restarting\x12\"\n" +
+	"\rfork_disk_gib\x18\r \x01(\rR\vforkDiskGibB\x0f\n" +
 	"\r_error_reasonB\x11\n" +
 	"\x0f_daemon_versionB\t\n" +
 	"\a_resultB\x0e\n" +

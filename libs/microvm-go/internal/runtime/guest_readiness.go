@@ -50,7 +50,7 @@ func (b *Backend) waitForGuestReadyWithClient(
 		func() error { return client.Ready(readinessCtx) },
 		retryableGuestError,
 	); err != nil {
-		return fmt.Errorf("wait for instance guest readiness: %w%s", err, b.guestConsoleExcerpt(metadata.ID))
+		return b.withGuestConsole(ctx, fmt.Errorf("wait for instance guest readiness: %w", err), metadata.ID)
 	}
 	session, err := client.Session(readinessCtx)
 	if err != nil {
