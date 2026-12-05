@@ -8,21 +8,16 @@
  */
 
 import {
-	Body,
-	ConflictException,
 	Controller,
 	Get,
-	Headers,
 	HttpStatus,
 	Param,
 	ParseUUIDPipe,
-	Put,
 	Query,
 	Res,
 } from '@nestjs/common';
 import {
 	ApiBearerAuth,
-	ApiHeader,
 	ApiOperation,
 	ApiProduces,
 	ApiResponse,
@@ -30,14 +25,6 @@ import {
 } from '@nestjs/swagger';
 import { csvDocument } from '@snapflow/contracts';
 import type { Response } from 'express';
-import { Audit } from '../../audit/decorators/audit.decorator';
-import { AuditAction } from '../../audit/enums/audit-action.enum';
-import { AuditTarget } from '../../audit/enums/audit-target.enum';
-import {
-	AllowAuthMethods,
-	AuthMethod,
-} from '../../auth/decorators/allow-auth-methods.decorator';
-import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
 import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
@@ -50,13 +37,6 @@ import {
 	BILLING_EXPORT_SCHEMA_VERSION,
 	BillingExportFormat,
 } from '../constants/billing.constants';
-import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
-import {
-	type BillingBudgetDto,
-	billingBudgetSchema,
-	type UpdateBillingBudgetDto,
-	updateBillingBudgetSchema,
-} from '../dto/billing-budget.dto';
 import {
 	type BillingConfigDto,
 	billingConfigSchema,
@@ -85,7 +65,6 @@ import {
 	type SandboxBillingSummaryDto,
 	sandboxBillingSummarySchema,
 } from '../dto/billing-sandbox-usage.dto';
-import { BillingBudgetService } from '../services/billing-budget.service';
 import { BillingConfigService } from '../services/billing-config.service';
 import { BillingOverviewService } from '../services/billing-overview.service';
 import { BillingLineQueryService } from '../services/line-item/billing-line-query.service';
@@ -98,7 +77,6 @@ export class BillingController {
 	constructor(
 		private readonly overviews: BillingOverviewService,
 		private readonly lineQueries: BillingLineQueryService,
-		private readonly budgets: BillingBudgetService,
 		private readonly config: BillingConfigService
 	) {}
 
@@ -247,55 +225,4 @@ export class BillingController {
 	): Promise<BillingLineItemDto> {
 		return this.lineQueries.line(authContext.organizationId, lineItemId);
 	}
-
-	@Get('budget')
-	@ApiOperation({
-		summary: 'Get the billing budget of the active organization',
-		operationId: 'getBillingBudget',
-	})
-	@ApiContractResponse({ status: HttpStatus.OK, schema: billingBudgetSchema })
-	@RequiredOrganizationPermissions({ billing: ['read'] })
-	budget(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
-	): Promise<BillingBudgetDto> {
-		return this.budgets.find(authContext.organizationId);
-	}
-
-	@Put('budget')
-	@ApiOperation({
-		summary: 'Create or replace the billing budget of the active organization',
-		operationId: 'updateBillingBudget',
-	})
-	@ApiHeader({
-		...CustomHeaders.IF_MATCH,
-		description:
-			'The budget resourceVersion the change is based on; send "0" to create the first budget',
-		required: true,
-	})
-	@ApiContractResponse({ status: HttpStatus.OK, schema: billingBudgetSchema })
-	@RequiredOrganizationPermissions({ billing: ['manage'] })
-	@Audit({ action: AuditAction.UPDATE, targetType: AuditTarget.BILLING })
-	@AllowAuthMethods([AuthMethod.SESSION])
-	updateBudget(
-		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Body({ schema: updateBillingBudgetSchema }) input: UpdateBillingBudgetDto
-	): Promise<BillingBudgetDto> {
-		return this.budgets.update(
-			authContext,
-			parseResourceVersion(ifMatch),
-			input
-		);
-	}
-}
-
-function parseResourceVersion(value: string | undefined): number {
-	const match = /^"?(\d+)"?$/.exec(value ?? '');
-	if (!match)
-		throw new ConflictException({
-			code: BillingBudgetErrorCode.IF_MATCH_REQUIRED,
-			message:
-				'Send the budget resourceVersion as the If-Match header; fetch the budget first, or send "0" to create it',
-		});
-	return Number.parseInt(match[1], 10);
 }

@@ -14,6 +14,7 @@ import { SettlementChainModule } from '../settlement/settlement-chain.module';
 import { SettlementSignerModule } from '../settlement/settlement-signer.module';
 import { ApiKeyBudgetController } from './controllers/api-key-budget.controller';
 import { BillingController } from './controllers/billing.controller';
+import { BillingBudgetController } from './controllers/billing-budget.controller';
 import { BillingProfileController } from './controllers/billing-profile.controller';
 import { BillingReceiptController } from './controllers/billing-receipt.controller';
 import { BillingStatementController } from './controllers/billing-statement.controller';
@@ -81,6 +82,7 @@ import { StorageBillingService } from './services/storage-billing.service';
 	controllers: [
 		ApiKeyBudgetController,
 		BillingController,
+		BillingBudgetController,
 		BillingProfileController,
 		BillingReceiptController,
 		BillingStatementController,

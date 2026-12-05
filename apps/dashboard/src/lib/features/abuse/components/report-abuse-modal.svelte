@@ -74,13 +74,13 @@ const ready = $derived(
 );
 
 function submit() {
-	if (pending || !ready || !goodFaith) return;
+	if (pending || !ready) return;
 	submission.mutate(
 		{
 			category,
 			url: url.trim(),
 			description: description.trim(),
-			goodFaith,
+			goodFaith: true,
 		},
 		{ onSuccess: close }
 	);

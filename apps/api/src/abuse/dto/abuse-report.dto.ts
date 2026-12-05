@@ -30,14 +30,12 @@ import {
 	counterNoticeForwardDueAt,
 	counterNoticeForwardedLate,
 } from '../utils/dmca-restoration.util';
-import { abuseCaseSchema } from './abuse-case.dto';
+import { abuseCaseSchema, nullableTimestamp } from './abuse-case.dto';
 import {
 	dmcaCounterNoticeSchema,
 	dmcaNoticeSchema,
 	ispComplaintDetailsSchema,
 } from './abuse-report-intake.dto';
-
-const nullableTimestamp = z.iso.datetime().nullable();
 
 const abuseReportFields = z.object({
 	id: z.uuid(),
