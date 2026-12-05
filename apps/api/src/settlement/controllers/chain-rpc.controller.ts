@@ -12,7 +12,10 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
-import { ChainRpcRequestDto } from '../dto/chain-rpc.dto';
+import {
+	type ChainRpcRequestDto,
+	chainRpcRequestSchema,
+} from '../dto/chain-rpc.dto';
 import { ChainRpcProxyService } from '../services/chain/chain-rpc-proxy.service';
 
 @Controller('settlement/rpc')
@@ -28,7 +31,9 @@ export class ChainRpcController {
 
 	@Post()
 	@HttpCode(HttpStatus.OK)
-	forward(@Body() request: ChainRpcRequestDto): Promise<unknown> {
+	forward(
+		@Body({ schema: chainRpcRequestSchema }) request: ChainRpcRequestDto
+	): Promise<unknown> {
 		return this.proxy.forward(request);
 	}
 }

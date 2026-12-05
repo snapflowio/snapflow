@@ -7,20 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
-import { SETTLEMENT_PARTIES } from '../constants/settlement.constants';
-import { SettlementParty } from '../enums/settlement-party.enum';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { settlementPartySchema } from '../enums/settlement-party.enum';
 
-export abstract class SettlementPartyPageQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		enum: SettlementParty,
-		enumName: 'SettlementParty',
+export const settlementPartyPageQueryShape = {
+	...cursorPageQueryShape,
+	role: settlementPartySchema.optional().meta({
 		description:
 			'Only where the organization took this part: customer needs billing:read and host payouts:read; omitted, every part the caller may read',
-	})
-	@IsOptional()
-	@IsIn(SETTLEMENT_PARTIES)
-	role?: SettlementParty;
-}
+	}),
+};

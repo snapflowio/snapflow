@@ -31,6 +31,8 @@ export const SETTLEMENT_WAKE_TOPIC = 'settlement-channels';
 
 export const MACHINE_SETTLEMENT_DOCUMENT_VERSION = 1;
 
+export const FIRST_VOUCHER_SEQUENCE = 1;
+
 export const PAYMENT_CHANNEL_QUERY = {
 	defaultLimit: 25,
 	maximumLimit: 100,

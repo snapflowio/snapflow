@@ -28,6 +28,7 @@ import {
 import { RequireFreshSession } from '../../auth/decorators/require-fresh-session.decorator';
 import { OrganizationAccessService } from '../../auth/services/organization-access.service';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { AccessDeniedException } from '../../common/exceptions/access-denied.exception';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
@@ -35,11 +36,17 @@ import { RefuseSanctionedRegions } from '../../location/decorators/refuse-sancti
 import { RequiredAnyOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { PAYMENT_WALLET_MANAGE_PERMISSION } from '../constants/payment-wallet.constants';
 import {
-	LinkPaymentWalletDto,
-	PaymentWalletDto,
-	PaymentWalletPurposeParamsDto,
-	SiweNonceDto,
-	WalletPurposeRequestDto,
+	type LinkPaymentWalletDto,
+	linkPaymentWalletSchema,
+	type PaymentWalletDto,
+	type PaymentWalletPurposeParamsDto,
+	paymentWalletPurposeParamsSchema,
+	paymentWalletSchema,
+	type SiweNonceDto,
+	siweNonceSchema,
+	toPaymentWalletDto,
+	type WalletPurposeRequestDto,
+	walletPurposeRequestSchema,
 } from '../dto/payment-wallet.dto';
 import type { PaymentWalletPurpose } from '../enums/payment-wallet-purpose.enum';
 import { PaymentWalletService } from '../services/wallets/payment-wallet.service';
@@ -62,9 +69,9 @@ export class PaymentWalletController {
 		summary: 'List the payment wallets of the active organization',
 		operationId: 'listPaymentWallets',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: PaymentWalletDto,
+		schema: paymentWalletSchema,
 		isArray: true,
 	})
 	@RequiredAnyOrganizationPermissions({
@@ -75,7 +82,7 @@ export class PaymentWalletController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
 	): Promise<PaymentWalletDto[]> {
 		const wallets = await this.wallets.list(authContext.organizationId);
-		return wallets.map(PaymentWalletDto.from);
+		return wallets.map(toPaymentWalletDto);
 	}
 
 	@Post('siwe-nonce')
@@ -85,14 +92,17 @@ export class PaymentWalletController {
 			'Issue a nonce and the fields of the Sign-In With Ethereum message that links a wallet',
 		operationId: 'createWalletSiweNonce',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SiweNonceDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: siweNonceSchema,
+	})
 	@RequiredAnyOrganizationPermissions({
 		billing: ['manage'],
 		payouts: ['manage'],
 	})
 	async createSiweNonce(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: WalletPurposeRequestDto
+		@Body({ schema: walletPurposeRequestSchema }) input: WalletPurposeRequestDto
 	): Promise<SiweNonceDto> {
 		await this.assertCanManage(authContext, input.purpose);
 		return this.siwe.issueNonce(authContext.organizationId, input.purpose);
@@ -104,7 +114,10 @@ export class PaymentWalletController {
 		summary: 'Link the wallet that signed a Sign-In With Ethereum message',
 		operationId: 'linkPaymentWallet',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: PaymentWalletDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: paymentWalletSchema,
+	})
 	@RequireFreshSession()
 	@RequiredAnyOrganizationPermissions({
 		billing: ['manage'],
@@ -122,10 +135,10 @@ export class PaymentWalletController {
 	})
 	async link(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: LinkPaymentWalletDto
+		@Body({ schema: linkPaymentWalletSchema }) input: LinkPaymentWalletDto
 	): Promise<PaymentWalletDto> {
 		await this.assertCanManage(authContext, input.purpose);
-		return PaymentWalletDto.from(
+		return toPaymentWalletDto(
 			await this.wallets.link(
 				authContext.organizationId,
 				authContext.userId,
@@ -140,7 +153,10 @@ export class PaymentWalletController {
 		summary: "Link the signed-in user's passkey Safe for a purpose",
 		operationId: 'linkOwnPaymentWallet',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: PaymentWalletDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: paymentWalletSchema,
+	})
 	@RequireFreshSession()
 	@RequiredAnyOrganizationPermissions({
 		billing: ['manage'],
@@ -158,11 +174,11 @@ export class PaymentWalletController {
 	})
 	async linkOwn(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: WalletPurposeRequestDto
+		@Body({ schema: walletPurposeRequestSchema }) input: WalletPurposeRequestDto
 	): Promise<PaymentWalletDto> {
 		await this.assertCanManage(authContext, input.purpose);
 		const wallet = await this.userWallets.findOrFail(authContext.userId);
-		return PaymentWalletDto.from(
+		return toPaymentWalletDto(
 			await this.wallets.linkAddress(
 				authContext.organizationId,
 				authContext.userId,
@@ -191,7 +207,8 @@ export class PaymentWalletController {
 	})
 	async unlink(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param() { purpose }: PaymentWalletPurposeParamsDto
+		@Param({ schema: paymentWalletPurposeParamsSchema })
+		{ purpose }: PaymentWalletPurposeParamsDto
 	): Promise<void> {
 		await this.assertCanManage(authContext, purpose);
 		await this.wallets.unlink(authContext.organizationId, purpose);

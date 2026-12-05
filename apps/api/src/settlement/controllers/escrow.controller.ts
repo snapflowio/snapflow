@@ -8,12 +8,7 @@
  */
 
 import { Body, Controller, Get, HttpStatus, Put, Query } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	Audit,
 	type TypedRequest,
@@ -25,6 +20,7 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
@@ -32,17 +28,33 @@ import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
-import { AutoTopUpDto, UpdateAutoTopUpDto } from '../dto/auto-top-up.dto';
 import {
-	EscrowAccountDto,
-	EscrowEventPageDto,
-	ListEscrowEventsQueryDto,
+	type AutoTopUpDto,
+	autoTopUpSchema,
+	type UpdateAutoTopUpDto,
+	updateAutoTopUpSchema,
+} from '../dto/auto-top-up.dto';
+import {
+	type EscrowAccountDto,
+	type EscrowEventPageDto,
+	escrowAccountSchema,
+	escrowEventPageSchema,
+	type ListEscrowEventsQueryDto,
+	listEscrowEventsQuerySchema,
 } from '../dto/escrow.dto';
-import { EscrowPendingChangesDto } from '../dto/escrow-pending.dto';
-import { HostEscrowBalanceDto } from '../dto/host-earnings.dto';
 import {
-	HostPayoutPageDto,
-	ListHostPayoutsQueryDto,
+	type EscrowPendingChangesDto,
+	escrowPendingChangesSchema,
+} from '../dto/escrow-pending.dto';
+import {
+	type HostEscrowBalanceDto,
+	hostEscrowBalanceSchema,
+} from '../dto/host-earnings.dto';
+import {
+	type HostPayoutPageDto,
+	hostPayoutPageSchema,
+	type ListHostPayoutsQueryDto,
+	listHostPayoutsQuerySchema,
 } from '../dto/host-payout.dto';
 import { AutoTopUpService } from '../services/auto-top-up/auto-top-up.service';
 import { EscrowAccountService } from '../services/escrow/escrow-account.service';
@@ -70,7 +82,7 @@ export class EscrowController {
 			"Get the active organization's auto top-up: the limits its funding wallet set on the active deposit router, their status and the last attempt",
 		operationId: 'getAutoTopUp',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AutoTopUpDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: autoTopUpSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	autoTopUp(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -87,13 +99,13 @@ export class EscrowController {
 			"Pause or resume the active organization's auto top-up. The terms live only on chain: the funding wallet sets them with setAutoTopUp(amount, threshold, maxRelayFee, minInterval) on the deposit router and removes them with disableAutoTopUp",
 		operationId: 'updateAutoTopUp',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: AutoTopUpDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: autoTopUpSchema })
 	@RequiredOrganizationPermissions({ billing: ['manage'] })
 	@Audit({ action: AuditAction.UPDATE, targetType: AuditTarget.BILLING })
 	@AllowAuthMethods([AuthMethod.SESSION])
 	updateAutoTopUp(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: UpdateAutoTopUpDto
+		@Body({ schema: updateAutoTopUpSchema }) input: UpdateAutoTopUpDto
 	): Promise<AutoTopUpDto> {
 		return this.autoTopUps.update(authContext.organizationId, input);
 	}
@@ -104,7 +116,7 @@ export class EscrowController {
 			"Get the escrow account of the active organization's funding wallet",
 		operationId: 'getEscrowAccount',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EscrowAccountDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: escrowAccountSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	account(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -118,7 +130,10 @@ export class EscrowController {
 			"List the deposits and withdrawal changes of the active organization's funding wallet that are on chain and not in its balance yet",
 		operationId: 'getEscrowPendingChanges',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EscrowPendingChangesDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: escrowPendingChangesSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	pending(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -132,11 +147,12 @@ export class EscrowController {
 			"List the payouts of the active organization's machines, newest first, each with the claims it paid out",
 		operationId: 'listHostPayouts',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostPayoutPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostPayoutPageSchema })
 	@RequiredOrganizationPermissions({ payouts: ['read'] })
 	hostPayouts(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListHostPayoutsQueryDto
+		@Query({ schema: listHostPayoutsQuerySchema })
+		query: ListHostPayoutsQueryDto
 	): Promise<HostPayoutPageDto> {
 		return this.payoutHistory.list(authContext.organizationId, query);
 	}
@@ -147,7 +163,10 @@ export class EscrowController {
 			"Get the active organization's escrow earnings, summed over its machines' host keys and listed per key",
 		operationId: 'getHostEscrowBalance',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostEscrowBalanceDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: hostEscrowBalanceSchema,
+	})
 	@RequiredOrganizationPermissions({ payouts: ['read'] })
 	hostBalance(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -161,14 +180,15 @@ export class EscrowController {
 			'List the escrow events the active organization took part in, newest first',
 		operationId: 'listEscrowEvents',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EscrowEventPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: escrowEventPageSchema })
 	@RequiredAnyOrganizationPermissions({
 		billing: ['read'],
 		payouts: ['read'],
 	})
 	async events(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListEscrowEventsQueryDto
+		@Query({ schema: listEscrowEventsQuerySchema })
+		query: ListEscrowEventsQueryDto
 	): Promise<EscrowEventPageDto> {
 		return this.accounts.events(
 			authContext.organizationId,

@@ -7,33 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	ArrayMaxSize,
-	Equals,
-	IsArray,
-	IsDefined,
-	IsIn,
-	IsOptional,
-} from 'class-validator';
+import * as z from 'zod';
 import {
 	CHAIN_RPC_MAXIMUM_PARAMS,
 	CHAIN_RPC_READ_METHODS,
 	CHAIN_RPC_VERSION,
-	type ChainRpcReadMethod,
 } from '../constants/chain-rpc.constants';
 
-export class ChainRpcRequestDto {
-	@Equals(CHAIN_RPC_VERSION)
-	jsonrpc: typeof CHAIN_RPC_VERSION;
+export const chainRpcRequestSchema = z.strictObject({
+	jsonrpc: z.literal(CHAIN_RPC_VERSION),
+	id: z.union([z.number(), z.string()]),
+	method: z.enum(CHAIN_RPC_READ_METHODS),
+	params: z.array(z.unknown()).max(CHAIN_RPC_MAXIMUM_PARAMS).optional(),
+});
 
-	@IsDefined()
-	id: number | string;
-
-	@IsIn(CHAIN_RPC_READ_METHODS)
-	method: ChainRpcReadMethod;
-
-	@IsOptional()
-	@IsArray()
-	@ArrayMaxSize(CHAIN_RPC_MAXIMUM_PARAMS)
-	params?: unknown[];
-}
+export type ChainRpcRequestDto = z.output<typeof chainRpcRequestSchema>;

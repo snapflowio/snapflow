@@ -26,6 +26,7 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { TermsAcceptanceExempt } from '../../legal/decorators/terms-acceptance-exempt.decorator';
@@ -34,14 +35,20 @@ import {
 	RequiredOrganizationPermissions,
 } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	ListPaymentChannelsQueryDto,
-	PaymentChannelDto,
-	PaymentChannelPageDto,
-	PendingVouchersDto,
+	type ListPaymentChannelsQueryDto,
+	listPaymentChannelsQuerySchema,
+	type PaymentChannelDto,
+	type PaymentChannelPageDto,
+	type PendingVouchersDto,
+	paymentChannelPageSchema,
+	paymentChannelSchema,
+	pendingVouchersSchema,
 } from '../dto/payment-channel.dto';
 import {
-	PaymentVoucherDto,
-	SubmitVoucherSignatureDto,
+	type PaymentVoucherDto,
+	paymentVoucherSchema,
+	type SubmitVoucherSignatureDto,
+	submitVoucherSignatureSchema,
 } from '../dto/payment-voucher.dto';
 import { PaymentChannelReadService } from '../services/channels/payment-channel-read.service';
 import { SettlementPartyAccessService } from '../services/settlement-party-access.service';
@@ -63,14 +70,18 @@ export class PaymentChannelController {
 			'List the payment channels the active organization pays or is paid through, newest first, with their latest voucher',
 		operationId: 'listPaymentChannels',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PaymentChannelPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: paymentChannelPageSchema,
+	})
 	@RequiredAnyOrganizationPermissions({
 		billing: ['read'],
 		payouts: ['read'],
 	})
 	async listChannels(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListPaymentChannelsQueryDto
+		@Query({ schema: listPaymentChannelsQuerySchema })
+		query: ListPaymentChannelsQueryDto
 	): Promise<PaymentChannelPageDto> {
 		return this.channels.list(
 			authContext.organizationId,
@@ -85,7 +96,10 @@ export class PaymentChannelController {
 		operationId: 'getPaymentChannel',
 	})
 	@ApiParam({ name: 'paymentChannelId', format: 'uuid' })
-	@ApiResponse({ status: HttpStatus.OK, type: PaymentChannelDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: paymentChannelSchema,
+	})
 	@RequiredAnyOrganizationPermissions({
 		billing: ['read'],
 		payouts: ['read'],
@@ -107,7 +121,10 @@ export class PaymentChannelController {
 			'List the vouchers waiting for a signature from the funding wallet or one of its signer keys',
 		operationId: 'listPendingVouchers',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PendingVouchersDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: pendingVouchersSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	pendingVouchers(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext
@@ -122,7 +139,10 @@ export class PaymentChannelController {
 		summary: 'Submit the signature of a pending voucher',
 		operationId: 'submitVoucherSignature',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PaymentVoucherDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: paymentVoucherSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.UNPROCESSABLE_ENTITY,
 		description:
@@ -131,7 +151,8 @@ export class PaymentChannelController {
 	@RequiredOrganizationPermissions({ billing: ['manage'] })
 	submitVoucher(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: SubmitVoucherSignatureDto
+		@Body({ schema: submitVoucherSignatureSchema })
+		input: SubmitVoucherSignatureDto
 	): Promise<PaymentVoucherDto> {
 		return this.submissions.submit(authContext.organizationId, input);
 	}

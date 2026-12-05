@@ -9,14 +9,14 @@
 
 import { applyDecorators, HttpStatus } from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, getSchemaPath } from '@nestjs/swagger';
-import { AutomaticPaymentsRequiredErrorDto } from '../../settlement/dto/automatic-payments.dto';
+import { AutomaticPaymentsRequiredErrorBridgeDto } from '../../settlement/dto/automatic-payments.bridge';
 import { BillingRestrictedErrorDto } from '../dto/sandbox-placement-error.dto';
 
 export function ApiPaymentRequiredResponse(): MethodDecorator & ClassDecorator {
 	return applyDecorators(
 		ApiExtraModels(
 			BillingRestrictedErrorDto,
-			AutomaticPaymentsRequiredErrorDto
+			AutomaticPaymentsRequiredErrorBridgeDto
 		),
 		ApiResponse({
 			status: HttpStatus.PAYMENT_REQUIRED,
@@ -25,7 +25,7 @@ export function ApiPaymentRequiredResponse(): MethodDecorator & ClassDecorator {
 			schema: {
 				oneOf: [
 					{ $ref: getSchemaPath(BillingRestrictedErrorDto) },
-					{ $ref: getSchemaPath(AutomaticPaymentsRequiredErrorDto) },
+					{ $ref: getSchemaPath(AutomaticPaymentsRequiredErrorBridgeDto) },
 				],
 			},
 		})

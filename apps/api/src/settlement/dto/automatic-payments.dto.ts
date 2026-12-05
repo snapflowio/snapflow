@@ -7,73 +7,65 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
-import { UINT_STRING_API_PROPERTY } from '../constants/settlement.constants';
-import { VoucherLimit } from '../enums/voucher-limit.enum';
-import type {
-	AdmissionVoucherLimit,
-	AutomaticPaymentsGap,
-} from '../types/automatic-payments.types';
+import { voucherLimitSchema } from '../enums/voucher-limit.enum';
+import type { AutomaticPaymentsGap } from '../types/automatic-payments.types';
 
-@ApiSchema({ name: 'AutomaticPaymentsGap' })
-export class AutomaticPaymentsGapDto {
-	@ApiProperty({
-		enum: VoucherLimit,
-		enumName: 'VoucherLimit',
+const automaticPaymentsGapFields = z.object({
+	reason: voucherLimitSchema.meta({
 		description:
 			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent',
-	})
-	reason: AdmissionVoucherLimit;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		nullable: true,
+	}),
+	hourlyCapMicroUsd: decimalString.nullable().meta({
 		description:
 			'The hourly spending limit of the delegated signer, micro-USD; set when it is too low',
-	})
-	hourlyCapMicroUsd: string | null;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		nullable: true,
+	}),
+	spendCapMicroUsd: decimalString.nullable().meta({
 		description:
 			'The total spending limit of the delegated signer, micro-USD; null without a signer',
-	})
-	spendCapMicroUsd: string | null;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
+	}),
+	hourlySpendMicroUsd: decimalString.meta({
 		description: 'What the running sandboxes cost per hour now, micro-USD',
-	})
-	hourlySpendMicroUsd: string;
-
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		nullable: true,
+	}),
+	expiresAt: z.iso.datetime().nullable().meta({
 		description: 'When the delegated signer expired; set when it expired',
-	})
-	expiresAt: Date | null;
+	}),
+});
 
-	static from(gap: AutomaticPaymentsGap): AutomaticPaymentsGapDto {
-		return {
-			reason: gap.limit,
-			hourlyCapMicroUsd: gap.hourlyCapMicroUsd?.toString() ?? null,
-			spendCapMicroUsd: gap.spendCapMicroUsd?.toString() ?? null,
-			hourlySpendMicroUsd: gap.hourlySpendMicroUsd.toString(),
-			expiresAt: gap.expiresAt,
-		};
-	}
+export const automaticPaymentsGapSchema = contract(
+	'AutomaticPaymentsGap',
+	automaticPaymentsGapFields
+);
+
+export type AutomaticPaymentsGapDto = z.input<
+	typeof automaticPaymentsGapSchema
+>;
+
+export function toAutomaticPaymentsGapDto(
+	gap: AutomaticPaymentsGap
+): AutomaticPaymentsGapDto {
+	return {
+		reason: gap.limit,
+		hourlyCapMicroUsd: gap.hourlyCapMicroUsd?.toString() ?? null,
+		spendCapMicroUsd: gap.spendCapMicroUsd?.toString() ?? null,
+		hourlySpendMicroUsd: gap.hourlySpendMicroUsd.toString(),
+		expiresAt: gap.expiresAt?.toISOString() ?? null,
+	};
 }
 
-@ApiSchema({ name: 'AutomaticPaymentsRequiredError' })
-export class AutomaticPaymentsRequiredErrorDto extends AutomaticPaymentsGapDto {
-	@ApiProperty({
-		enum: [SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED],
-		example: SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED,
+export const automaticPaymentsRequiredErrorSchema = contract(
+	'AutomaticPaymentsRequiredError',
+	automaticPaymentsGapFields.extend({
+		code: z
+			.literal(SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED)
+			.meta({ example: SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED }),
+		message: z.string(),
 	})
-	code: typeof SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED;
+);
 
-	@ApiProperty() message: string;
-}
+export type AutomaticPaymentsRequiredErrorDto = z.input<
+	typeof automaticPaymentsRequiredErrorSchema
+>;

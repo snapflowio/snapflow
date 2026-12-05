@@ -27,7 +27,8 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
-import { AutomaticPaymentsGapDto } from '../../settlement/dto/automatic-payments.dto';
+import { AutomaticPaymentsGapBridgeDto } from '../../settlement/dto/automatic-payments.bridge';
+import type { AutomaticPaymentsGapDto } from '../../settlement/dto/automatic-payments.dto';
 import {
 	AccountFundingState,
 	BILLING_USAGE_QUERY,
@@ -127,7 +128,7 @@ export class BillingOverviewDto {
 	@ApiProperty({ enum: BillingAdmissionBlocker, isArray: true })
 	admissionBlockers: BillingAdmissionBlocker[];
 	@ApiProperty({
-		type: AutomaticPaymentsGapDto,
+		type: AutomaticPaymentsGapBridgeDto,
 		nullable: true,
 		description:
 			'Why Snapflow cannot pay hosts automatically for new sandboxes; null while automatic payments cover them or no funding wallet is linked',

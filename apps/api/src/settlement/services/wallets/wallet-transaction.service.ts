@@ -52,7 +52,10 @@ import {
 	UserWalletErrorCode,
 	WALLET_TRANSACTION_LIMITS,
 } from '../../constants/user-wallet.constants';
-import { PreparedWalletTransactionDto } from '../../dto/wallet-transaction.dto';
+import {
+	type PreparedWalletTransactionDto,
+	toPreparedWalletTransactionDto,
+} from '../../dto/wallet-transaction.dto';
 import { UserWallet } from '../../entities/user-wallet.entity';
 import { WalletTransaction } from '../../entities/wallet-transaction.entity';
 import { RecoveryStatus } from '../../enums/recovery-status.enum';
@@ -290,7 +293,7 @@ export class WalletTransactionService {
 			);
 			if (unpaid) throw new UnprocessableEntityException(unpaid);
 			const transaction = relayedSafeTransaction(quote.call, nonce);
-			return PreparedWalletTransactionDto.from(
+			return toPreparedWalletTransactionDto(
 				wallet.chainId,
 				wallet.safeAddress,
 				transaction,

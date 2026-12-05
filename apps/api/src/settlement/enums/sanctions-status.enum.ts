@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const SanctionsStatus = {
 	CLEAR: 'clear',
 	BLOCKED: 'blocked',
@@ -15,3 +18,8 @@ export const SanctionsStatus = {
 
 export type SanctionsStatus =
 	(typeof SanctionsStatus)[keyof typeof SanctionsStatus];
+
+export const sanctionsStatusSchema = contract(
+	'SanctionsStatus',
+	z.enum(SanctionsStatus)
+);

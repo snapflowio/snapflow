@@ -8,287 +8,188 @@
  */
 
 import {
-	ApiProperty,
-	ApiPropertyOptional,
-	ApiSchema,
-	IntersectionType,
-} from '@nestjs/swagger';
-import {
 	SAFE_OPERATIONS,
-	type SafeOperation,
 	type SafeTransaction,
 	type WalletFeePayee,
 } from '@snapflow/contracts';
 import {
-	IsEthereumAddress,
-	IsIn,
-	IsOptional,
-	IsUUID,
-	Matches,
-	MaxLength,
-} from 'class-validator';
-import type { Address, Hash, Hex } from 'viem';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
+	decimalString,
+	hexString,
+} from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import type { Address, Hash } from 'viem';
+import * as z from 'zod';
 import {
 	HEX_DATA_PATTERN,
 	WALLET_TRANSACTION_LIMITS,
 } from '../constants/user-wallet.constants';
 import type { WalletTransaction } from '../entities/wallet-transaction.entity';
-import { RecoveryOwnerKind } from '../enums/recovery-owner-kind.enum';
-import { WalletTransactionStatus } from '../enums/wallet-transaction-status.enum';
+import { recoveryOwnerKindSchema } from '../enums/recovery-owner-kind.enum';
+import { walletTransactionStatusSchema } from '../enums/wallet-transaction-status.enum';
+import { evmAddress } from './fields/evm.field';
 
-const UINT_PATTERN = new RegExp(UINT_STRING_API_PROPERTY.pattern);
-
-const OPERATION_PROPERTY = {
-	type: 'integer',
-	enum: SAFE_OPERATIONS,
+const safeOperation = z.literal(SAFE_OPERATIONS).meta({
 	description:
 		'0: call; 1: delegate call, accepted only into MultiSendCallOnly v1.4.1',
-} as const;
+});
 
-const DATA_PROPERTY = {
-	type: String,
-	pattern: HEX_DATA_PATTERN.source,
-	maxLength: WALLET_TRANSACTION_LIMITS.DATA_MAX_LENGTH,
-} as const;
+const storedSafeOperation = z.int().pipe(safeOperation);
 
-const FEE_PROPERTY = {
-	...UINT_STRING_API_PROPERTY,
-	maxLength: WALLET_TRANSACTION_LIMITS.FEE_MAX_DIGITS,
-} as const;
+const hexData = hexString(HEX_DATA_PATTERN).max(
+	WALLET_TRANSACTION_LIMITS.DATA_MAX_LENGTH
+);
 
-const SIGNING_PASSKEY_PROPERTY = {
-	format: 'uuid',
-	description:
-		'The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe',
-} as const;
+const walletFee = decimalString.max(WALLET_TRANSACTION_LIMITS.FEE_MAX_DIGITS);
 
-@ApiSchema({ name: 'WalletCall' })
-export class WalletCallDto {
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	@IsEthereumAddress()
-	to: Address;
+const walletCallFields = z.strictObject({
+	to: evmAddress,
+	data: hexData,
+	operation: safeOperation,
+});
 
-	@ApiProperty(DATA_PROPERTY)
-	@Matches(HEX_DATA_PATTERN)
-	@MaxLength(WALLET_TRANSACTION_LIMITS.DATA_MAX_LENGTH)
-	data: Hex;
+export const walletCallSchema = contract('WalletCall', walletCallFields);
 
-	@ApiProperty(OPERATION_PROPERTY)
-	@IsIn(SAFE_OPERATIONS)
-	operation: SafeOperation;
-}
+export type WalletCallDto = z.output<typeof walletCallSchema>;
 
-@ApiSchema({ name: 'WalletSignature' })
-export class WalletSignatureDto {
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
+export const walletSignatureFields = z.strictObject({
+	nonce: decimalString.meta({
 		description: 'The Safe nonce the transaction was prepared with',
-	})
-	@Matches(UINT_PATTERN)
-	nonce: string;
-
-	@ApiProperty({
-		type: String,
-		pattern: HEX_DATA_PATTERN.source,
-		maxLength: WALLET_TRANSACTION_LIMITS.SIGNATURE_MAX_LENGTH,
+	}),
+	signature: hexString(HEX_DATA_PATTERN)
+		.max(WALLET_TRANSACTION_LIMITS.SIGNATURE_MAX_LENGTH)
+		.meta({
+			description:
+				"The passkey's WebAuthn assertion over the safeTxHash challenge, ABI-encoded as (bytes authenticatorData, bytes clientDataFields, uint256[2] rs): what Safe's passkey signer verifies and protocol-kit's passkey signer produces",
+		}),
+	signingPasskeyId: z.uuid().optional().meta({
 		description:
-			"The passkey's WebAuthn assertion over the safeTxHash challenge, ABI-encoded as (bytes authenticatorData, bytes clientDataFields, uint256[2] rs): what Safe's passkey signer verifies and protocol-kit's passkey signer produces",
-	})
-	@Matches(HEX_DATA_PATTERN)
-	@MaxLength(WALLET_TRANSACTION_LIMITS.SIGNATURE_MAX_LENGTH)
-	signature: Hex;
+			'The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe',
+	}),
+});
 
-	@ApiPropertyOptional(SIGNING_PASSKEY_PROPERTY)
-	@IsOptional()
-	@IsUUID()
-	signingPasskeyId?: string;
-}
-
-@ApiSchema({ name: 'WalletFee' })
-export class WalletFeeDto {
-	@ApiProperty({
-		...FEE_PROPERTY,
+export const walletFeeFields = z.strictObject({
+	feeMicroUsd: walletFee.meta({
 		description:
 			"The USDC fee, in base units, the transaction was prepared and signed with; it ends the batch as a transfer to Snapflow's relayer",
+	}),
+});
+
+export const submitWalletTransactionSchema = contract(
+	'SubmitWalletTransaction',
+	walletCallFields.extend(walletSignatureFields.shape)
+);
+
+export type SubmitWalletTransactionDto = z.output<
+	typeof submitWalletTransactionSchema
+>;
+
+export const preparedWalletTransactionSchema = contract(
+	'PreparedWalletTransaction',
+	z.object({
+		chainId: z.int(),
+		safeAddress: evmAddress.meta({
+			description: 'The Safe, the EIP-712 verifying contract',
+		}),
+		to: evmAddress.meta({ description: 'MultiSendCallOnly v1.4.1' }),
+		value: decimalString,
+		data: hexData.meta({
+			description:
+				'multiSend calldata: the call, or the calls of its batch, then the fee transfer',
+		}),
+		operation: storedSafeOperation,
+		nonce: decimalString,
+		safeTxHash: z.string().meta({
+			description:
+				"Safe.getTransactionHash of the transaction with zero refund fields; its 32 bytes are the passkey's WebAuthn challenge",
+		}),
+		feeMicroUsd: decimalString.meta({
+			description:
+				'The USDC fee, in base units, the batch pays the relayer: the estimated gas of the relayed transaction at the live gas price (L1 data fee included) and ETH price, plus the margin setting. The wallet must hold it on top of the USDC the call moves',
+		}),
+		feeToken: evmAddress.meta({
+			description: 'The token the fee is paid in: USDC',
+		}),
+		feeRecipient: evmAddress.meta({
+			description: "Snapflow's relayer, which the fee transfer pays",
+		}),
 	})
-	@Matches(UINT_PATTERN)
-	@MaxLength(WALLET_TRANSACTION_LIMITS.FEE_MAX_DIGITS)
-	feeMicroUsd: string;
+);
+
+export type PreparedWalletTransactionDto = z.input<
+	typeof preparedWalletTransactionSchema
+>;
+
+export function toPreparedWalletTransactionDto(
+	chainId: number,
+	safeAddress: Address,
+	transaction: SafeTransaction,
+	safeTxHash: Hash,
+	fee: { feeMicroUsd: bigint; payee: WalletFeePayee }
+): PreparedWalletTransactionDto {
+	return {
+		chainId,
+		safeAddress,
+		to: transaction.to,
+		value: transaction.value.toString(),
+		data: transaction.data,
+		operation: transaction.operation,
+		nonce: transaction.nonce.toString(),
+		safeTxHash,
+		feeMicroUsd: fee.feeMicroUsd.toString(),
+		feeToken: fee.payee.usdc,
+		feeRecipient: fee.payee.relayer,
+	};
 }
 
-@ApiSchema({ name: 'SubmitWalletTransaction' })
-export class SubmitWalletTransactionDto extends IntersectionType(
-	WalletCallDto,
-	WalletSignatureDto
-) {}
-
-@ApiSchema({ name: 'PreparedWalletTransaction' })
-export class PreparedWalletTransactionDto {
-	@ApiProperty({ type: 'integer' })
-	chainId: number;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The Safe, the EIP-712 verifying contract',
+export const walletTransactionSchema = contract(
+	'WalletTransaction',
+	z.object({
+		id: z.uuid(),
+		safeTxHash: z.string(),
+		nonce: decimalString,
+		to: evmAddress,
+		data: hexData,
+		operation: storedSafeOperation,
+		status: walletTransactionStatusSchema,
+		transactionHash: z.string().nullable().meta({
+			description: 'The operator transaction that carried it, once sent',
+		}),
+		feeMicroUsd: decimalString.meta({
+			description:
+				'The signed USDC fee, base units, the transaction pays the relayer if it succeeds',
+		}),
+		feePaidMicroUsd: decimalString.nullable().meta({
+			description:
+				'The USDC fee, base units, the wallet paid the relayer: the signed fee once the transaction succeeded, zero when it reverted, null until then',
+		}),
+		error: z.string().nullable(),
+		recoveryOwnerKind: recoveryOwnerKindSchema.nullable().meta({
+			description: 'Set when the transaction adds the recovery owner',
+		}),
+		createdAt: z.iso.datetime(),
+		settledAt: z.iso.datetime().nullable(),
 	})
-	safeAddress: Address;
+);
 
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'MultiSendCallOnly v1.4.1',
-	})
-	to: Address;
+export type WalletTransactionDto = z.input<typeof walletTransactionSchema>;
 
-	@ApiProperty(UINT_STRING_API_PROPERTY)
-	value: string;
-
-	@ApiProperty({
-		...DATA_PROPERTY,
-		description:
-			'multiSend calldata: the call, or the calls of its batch, then the fee transfer',
-	})
-	data: Hex;
-
-	@ApiProperty(OPERATION_PROPERTY)
-	operation: SafeOperation;
-
-	@ApiProperty(UINT_STRING_API_PROPERTY)
-	nonce: string;
-
-	@ApiProperty({
-		type: String,
-		description:
-			"Safe.getTransactionHash of the transaction with zero refund fields; its 32 bytes are the passkey's WebAuthn challenge",
-	})
-	safeTxHash: Hash;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description:
-			'The USDC fee, in base units, the batch pays the relayer: the estimated gas of the relayed transaction at the live gas price (L1 data fee included) and ETH price, plus the margin setting. The wallet must hold it on top of the USDC the call moves',
-	})
-	feeMicroUsd: string;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The token the fee is paid in: USDC',
-	})
-	feeToken: Address;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: "Snapflow's relayer, which the fee transfer pays",
-	})
-	feeRecipient: Address;
-
-	static from(
-		chainId: number,
-		safeAddress: Address,
-		transaction: SafeTransaction,
-		safeTxHash: Hash,
-		fee: { feeMicroUsd: bigint; payee: WalletFeePayee }
-	): PreparedWalletTransactionDto {
-		return {
-			chainId,
-			safeAddress,
-			to: transaction.to,
-			value: transaction.value.toString(),
-			data: transaction.data,
-			operation: transaction.operation as SafeOperation,
-			nonce: transaction.nonce.toString(),
-			safeTxHash,
-			feeMicroUsd: fee.feeMicroUsd.toString(),
-			feeToken: fee.payee.usdc,
-			feeRecipient: fee.payee.relayer,
-		};
-	}
-}
-
-@ApiSchema({ name: 'WalletTransaction' })
-export class WalletTransactionDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ type: String })
-	safeTxHash: Hash;
-
-	@ApiProperty(UINT_STRING_API_PROPERTY)
-	nonce: string;
-
-	@ApiProperty(EVM_ADDRESS_API_PROPERTY)
-	to: Address;
-
-	@ApiProperty(DATA_PROPERTY)
-	data: Hex;
-
-	@ApiProperty(OPERATION_PROPERTY)
-	operation: number;
-
-	@ApiProperty({
-		enum: WalletTransactionStatus,
-		enumName: 'WalletTransactionStatus',
-	})
-	status: WalletTransactionStatus;
-
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: 'The operator transaction that carried it, once sent',
-	})
-	transactionHash: Hash | null;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		description:
-			'The signed USDC fee, base units, the transaction pays the relayer if it succeeds',
-	})
-	feeMicroUsd: string;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
-		nullable: true,
-		description:
-			'The USDC fee, base units, the wallet paid the relayer: the signed fee once the transaction succeeded, zero when it reverted, null until then',
-	})
-	feePaidMicroUsd: string | null;
-
-	@ApiProperty({ type: String, nullable: true })
-	error: string | null;
-
-	@ApiProperty({
-		enum: RecoveryOwnerKind,
-		enumName: 'RecoveryOwnerKind',
-		nullable: true,
-		description: 'Set when the transaction adds the recovery owner',
-	})
-	recoveryOwnerKind: RecoveryOwnerKind | null;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	createdAt: Date;
-
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	settledAt: Date | null;
-
-	static from(transaction: WalletTransaction): WalletTransactionDto {
-		return {
-			id: transaction.id,
-			safeTxHash: transaction.safeTxHash,
-			nonce: transaction.safeNonce,
-			to: transaction.to,
-			data: transaction.data,
-			operation: transaction.operation,
-			status: transaction.status,
-			transactionHash: transaction.transactionHash,
-			feeMicroUsd: transaction.feeMicroUsd,
-			feePaidMicroUsd: transaction.feePaidMicroUsd,
-			error: transaction.error,
-			recoveryOwnerKind: transaction.recoveryOwnerKind,
-			createdAt: transaction.createdAt,
-			settledAt: transaction.settledAt,
-		};
-	}
+export function toWalletTransactionDto(
+	transaction: WalletTransaction
+): WalletTransactionDto {
+	return {
+		id: transaction.id,
+		safeTxHash: transaction.safeTxHash,
+		nonce: transaction.safeNonce,
+		to: transaction.to,
+		data: transaction.data,
+		operation: transaction.operation,
+		status: transaction.status,
+		transactionHash: transaction.transactionHash,
+		feeMicroUsd: transaction.feeMicroUsd,
+		feePaidMicroUsd: transaction.feePaidMicroUsd,
+		error: transaction.error,
+		recoveryOwnerKind: transaction.recoveryOwnerKind,
+		createdAt: transaction.createdAt.toISOString(),
+		settledAt: transaction.settledAt?.toISOString() ?? null,
+	};
 }

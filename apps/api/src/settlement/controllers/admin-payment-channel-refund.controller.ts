@@ -21,7 +21,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -36,14 +35,18 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import {
-	PaymentChannelRefundDto,
-	RecordPaymentChannelRefundDto,
-	RefundDueDto,
+	type PaymentChannelRefundDto,
+	paymentChannelRefundSchema,
+	type RecordPaymentChannelRefundDto,
+	type RefundDueDto,
+	recordPaymentChannelRefundSchema,
+	refundDueSchema,
 } from '../dto/payment-channel-refund.dto';
 import { PaymentChannelRefundService } from '../services/channels/payment-channel-refund.service';
 
@@ -61,7 +64,11 @@ export class AdminPaymentChannelRefundController {
 			'List ended sandbox payment channels that owe their customer a refund',
 		operationId: 'adminListRefundsDue',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: [RefundDueDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: refundDueSchema,
+		isArray: true,
+	})
 	list(): Promise<RefundDueDto[]> {
 		return this.refunds.due();
 	}
@@ -74,7 +81,10 @@ export class AdminPaymentChannelRefundController {
 		operationId: 'adminRecordPaymentChannelRefund',
 	})
 	@ApiParam({ name: 'paymentChannelId', description: 'Payment channel ID' })
-	@ApiResponse({ status: HttpStatus.CREATED, type: PaymentChannelRefundDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: paymentChannelRefundSchema,
+	})
 	@Audit({
 		action: AuditAction.RECORD_REFUND,
 		targetType: AuditTarget.PAYMENT_CHANNEL,
@@ -89,7 +99,8 @@ export class AdminPaymentChannelRefundController {
 	record(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('paymentChannelId', ParseUUIDPipe) paymentChannelId: string,
-		@Body() input: RecordPaymentChannelRefundDto
+		@Body({ schema: recordPaymentChannelRefundSchema })
+		input: RecordPaymentChannelRefundDto
 	): Promise<PaymentChannelRefundDto> {
 		return this.refunds.record(paymentChannelId, context.userId, input);
 	}

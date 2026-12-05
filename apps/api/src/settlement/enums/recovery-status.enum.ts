@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const RecoveryStatus = {
 	NONE: 'none',
 	PENDING: 'pending',
@@ -15,3 +18,8 @@ export const RecoveryStatus = {
 
 export type RecoveryStatus =
 	(typeof RecoveryStatus)[keyof typeof RecoveryStatus];
+
+export const recoveryStatusSchema = contract(
+	'RecoveryStatus',
+	z.enum(RecoveryStatus)
+);

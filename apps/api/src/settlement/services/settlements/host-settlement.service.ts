@@ -49,8 +49,9 @@ import {
 } from '../../constants/host-settlement.constants';
 import { SETTLEMENT_WAKE_TOPIC } from '../../constants/payment-channel.constants';
 import {
-	HostSettlementDto,
+	type HostSettlementDto,
 	type SettleMachineChannelsDto,
+	toHostSettlementDto,
 } from '../../dto/host-settlement.dto';
 import { HostSettlement } from '../../entities/host-settlement.entity';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
@@ -172,7 +173,7 @@ export class HostSettlementService {
 			error: null,
 			settledAt: null,
 		});
-		return HostSettlementDto.from(settlement);
+		return toHostSettlementDto(settlement);
 	}
 
 	private async pinnedPayout(

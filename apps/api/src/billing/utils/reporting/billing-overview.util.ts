@@ -10,7 +10,7 @@
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
 import { millisecondsBetween } from '../../../common/utils/time.util';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
-import { AutomaticPaymentsGapDto } from '../../../settlement/dto/automatic-payments.dto';
+import { toAutomaticPaymentsGapDto } from '../../../settlement/dto/automatic-payments.dto';
 import type { AutomaticPaymentsGap } from '../../../settlement/types/automatic-payments.types';
 import {
 	AccountFundingState,
@@ -61,7 +61,7 @@ export function billingOverview(
 		}),
 		admissionBlockers: blockers,
 		automaticPayments: inputs.automaticPayments
-			? AutomaticPaymentsGapDto.from(inputs.automaticPayments)
+			? toAutomaticPaymentsGapDto(inputs.automaticPayments)
 			: null,
 		daily: inputs.daily,
 		observedAt: inputs.observedAt,

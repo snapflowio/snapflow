@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const AutoTopUpStatus = {
 	OFF: 'off',
 	ON: 'on',
@@ -16,3 +19,8 @@ export const AutoTopUpStatus = {
 
 export type AutoTopUpStatus =
 	(typeof AutoTopUpStatus)[keyof typeof AutoTopUpStatus];
+
+export const autoTopUpStatusSchema = contract(
+	'AutoTopUpStatus',
+	z.enum(AutoTopUpStatus)
+);

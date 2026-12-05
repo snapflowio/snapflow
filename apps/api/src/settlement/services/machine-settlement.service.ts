@@ -31,18 +31,19 @@ import {
 import { SettingsService } from '../../settings/services/settings.service';
 import { HOST_WITHDRAWAL_SIGNATURE_SECONDS } from '../constants/host-settlement.constants';
 import { MACHINE_SETTLEMENT_DOCUMENT_VERSION } from '../constants/payment-channel.constants';
-import { EscrowWindowsDto } from '../dto/escrow.dto';
-import { EscrowDomainDto } from '../dto/escrow-domain.dto';
-import { HostPayoutRegistrationDto } from '../dto/host-payout-registration.dto';
-import { HostSettlementDto } from '../dto/host-settlement.dto';
+import { toEscrowWindowsDto } from '../dto/escrow.dto';
+import { toEscrowDomainDto } from '../dto/escrow-domain.dto';
+import { toHostPayoutRegistrationDto } from '../dto/host-payout-registration.dto';
+import { toHostSettlementDto } from '../dto/host-settlement.dto';
 import {
-	MachineHostEarningsDto,
+	type MachineHostEarningsDto,
 	type MachineRelayFeeQuoteDto,
 	type MachineSettlementChannelDto,
 	type MachineSettlementDocumentDto,
 	type MachineVoucherSignerDto,
+	toMachineHostEarningsDto,
 } from '../dto/machine-settlement.dto';
-import { VoucherMessageDto } from '../dto/payment-voucher.dto';
+import { toVoucherMessageDto } from '../dto/payment-voucher.dto';
 import { EscrowAccount } from '../entities/escrow-account.entity';
 import { EscrowSigner } from '../entities/escrow-signer.entity';
 import { HostSettlement } from '../entities/host-settlement.entity';
@@ -130,10 +131,10 @@ export class MachineSettlementService {
 			: [];
 		const document: StableDocument = {
 			schemaVersion: MACHINE_SETTLEMENT_DOCUMENT_VERSION,
-			domain: EscrowDomainDto.from(
+			domain: toEscrowDomainDto(
 				escrowDomain(escrow.chainId, escrow.contractAddress)
 			),
-			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
+			windows: toEscrowWindowsDto(this.escrowTerms.windows),
 			voucherIntervalSeconds: settings.voucherIntervalSeconds,
 			voucherGraceIntervals: settings.voucherGraceIntervals,
 			hostAddress,
@@ -141,7 +142,7 @@ export class MachineSettlementService {
 			payout: {
 				current: account?.payoutAddress ?? null,
 				pending: account?.pendingPayoutAddress ?? null,
-				effectiveAt: account?.payoutEffectiveAt ?? null,
+				effectiveAt: account?.payoutEffectiveAt?.toISOString() ?? null,
 			},
 			payoutState: machinePayoutState({
 				account,
@@ -154,15 +155,18 @@ export class MachineSettlementService {
 				now: await this.chainClock.now(),
 			}),
 			payoutRegistration: registration
-				? HostPayoutRegistrationDto.from(registration)
+				? toHostPayoutRegistrationDto(registration)
 				: null,
-			claimDeadline: await earliestClaimDeadline(
-				manager,
-				escrow,
-				channels.flatMap(({ unclaimedVoucherId }) =>
-					unclaimedVoucherId ? [unclaimedVoucherId] : []
-				)
-			),
+			claimDeadline:
+				(
+					await earliestClaimDeadline(
+						manager,
+						escrow,
+						channels.flatMap(({ unclaimedVoucherId }) =>
+							unclaimedVoucherId ? [unclaimedVoucherId] : []
+						)
+					)
+				)?.toISOString() ?? null,
 			platformMarkupBps: this.escrowTerms.platformMarkupBps,
 			payoutMinimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
@@ -175,7 +179,7 @@ export class MachineSettlementService {
 				quote: null,
 			},
 			latestSettlement: latestSettlement
-				? HostSettlementDto.from(latestSettlement)
+				? toHostSettlementDto(latestSettlement)
 				: null,
 			channels: channels.map(({ channel }) => channel),
 		};
@@ -203,7 +207,7 @@ export class MachineSettlementService {
 		hostAddress: Address
 	): Promise<MachineHostEarningsDto | null> {
 		try {
-			return MachineHostEarningsDto.from(
+			return toMachineHostEarningsDto(
 				hostEarningsState(await this.settlementChain.hostEarnings(hostAddress))
 			);
 		} catch (error) {
@@ -332,16 +336,16 @@ export class MachineSettlementService {
 				.map((placementPrice) => ({
 					sandboxId: placementPrice.sandboxId,
 					placementPriceId: placementPrice.placementPriceId,
-					endedAt: placementPrice.endedAt,
+					endedAt: placementPrice.endedAt?.toISOString() ?? null,
 				})),
 			chargedAmount: channel.chargedMicroUsd,
 			claimedAmount: channel.claimedMicroUsd,
-			coveredAt: channel.coveredAt,
+			coveredAt: channel.coveredAt.toISOString(),
 			voucherLimit: channel.voucherError,
 			voucher:
 				voucher?.signature && voucher.signerAddress
 					? {
-							...VoucherMessageDto.from(channel, voucher),
+							...toVoucherMessageDto(channel, voucher),
 							sequence: voucher.sequence,
 							digest: voucher.digest,
 							signer: voucher.signerAddress,
@@ -352,7 +356,8 @@ export class MachineSettlementService {
 				? signerState(voucher.signerAddress, signers)
 				: null,
 			customerPendingAmount: customer?.pendingMicroUsd ?? ZERO,
-			customerWithdrawalUnlockAt: customer?.withdrawalUnlockAt ?? null,
+			customerWithdrawalUnlockAt:
+				customer?.withdrawalUnlockAt?.toISOString() ?? null,
 		};
 	}
 
@@ -370,7 +375,7 @@ export class MachineSettlementService {
 				perClaimMicroUsd: quote.perClaimMicroUsd.toString(),
 				maximumMicroUsd: quote.maximumMicroUsd.toString(),
 				hostWithdrawalNonce: nonce.toString(),
-				quotedAt,
+				quotedAt: quotedAt.toISOString(),
 			};
 		} catch (error) {
 			this.logger.warn(
@@ -404,8 +409,8 @@ function signerState(
 	const grant = signers.get(signerAddress);
 	return {
 		signerAddress,
-		expiresAt: grant?.expiresAt ?? null,
-		thawEndsAt: grant?.thawEndsAt ?? null,
-		revokedAt: grant?.revokedAt ?? null,
+		expiresAt: grant?.expiresAt?.toISOString() ?? null,
+		thawEndsAt: grant?.thawEndsAt?.toISOString() ?? null,
+		revokedAt: grant?.revokedAt?.toISOString() ?? null,
 	};
 }

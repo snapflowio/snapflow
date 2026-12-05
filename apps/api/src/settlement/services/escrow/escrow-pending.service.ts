@@ -86,7 +86,9 @@ interface PendingWithdrawalLog extends PendingLog {
 
 const NO_WALLET = '';
 
-function logKey(log: Pick<PendingLog, 'transactionHash' | 'logIndex'>): string {
+function logKey(
+	log: Pick<PendingEscrowDepositDto, 'transactionHash' | 'logIndex'>
+): string {
 	return [log.transactionHash, log.logIndex].join(
 		ESCROW_PENDING.CACHE_KEY_SEPARATOR
 	);
@@ -172,7 +174,7 @@ export class EscrowPendingService {
 					payers.get(event.transactionHash) ?? getAddress(event.args.payer),
 				amountMicroUsd: event.args.amount,
 				blockNumber: event.blockNumber,
-				blockTimestamp: event.blockTimestamp,
+				blockTimestamp: event.blockTimestamp.toISOString(),
 				confirmations: confirmationsAt(latestBlock, BigInt(event.blockNumber)),
 				requiredConfirmations: settings.largeDepositConfirmations,
 			})
@@ -182,7 +184,7 @@ export class EscrowPendingService {
 			latestBlock: Number(latestBlock),
 			safeBlock: chain.safeBlock,
 			indexedThroughBlock,
-			observedAt: new Date(),
+			observedAt: new Date().toISOString(),
 			deposits: [
 				...finalizing,
 				...confirming.filter((deposit) => !finalizingKeys.has(logKey(deposit))),
@@ -273,12 +275,12 @@ export class EscrowPendingService {
 				...logs.withdrawals.flatMap(([, entries]) => entries),
 				...logs.autoTopUps.flatMap(([, entries]) => entries),
 			]);
-			const at = (log: PendingLog): Date => {
+			const at = (log: PendingLog): string => {
 				const timestamp = timestamps.get(log.blockNumber);
 				if (timestamp === undefined) {
 					throw new Error(`Block ${log.blockNumber} has no timestamp`);
 				}
-				return timestamp;
+				return timestamp.toISOString();
 			};
 			const deposits: ChainDeposit[] = [
 				...logs.deposits.map(

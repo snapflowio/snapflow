@@ -18,8 +18,9 @@ import {
 	AUTO_TOP_UP_TIMES_PER_DAY,
 } from '../../constants/auto-top-up.constants';
 import {
-	AutoTopUpDto,
+	type AutoTopUpDto,
 	type AutoTopUpTermsDto,
+	toAutoTopUpDto,
 	type UpdateAutoTopUpDto,
 } from '../../dto/auto-top-up.dto';
 import { AutoTopUp } from '../../entities/auto-top-up.entity';
@@ -41,7 +42,7 @@ export class AutoTopUpService {
 			configuredDepositRouter(this.config),
 			organizationId
 		);
-		return AutoTopUpDto.from(state, await this.defaultTerms());
+		return toAutoTopUpDto(state, await this.defaultTerms());
 	}
 
 	async update(

@@ -9,7 +9,8 @@
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { MachineTunnelPlanDto } from '../../networking/dto/machine-tunnel-plan.dto';
-import { MachineSettlementDocumentDto } from '../../settlement/dto/machine-settlement.dto';
+import { MachineSettlementDocumentBridgeDto } from '../../settlement/dto/machine-settlement.bridge';
+import type { MachineSettlementDocumentDto } from '../../settlement/dto/machine-settlement.dto';
 import { MachineHostSettingsDocumentDto } from './machine-host-settings.dto';
 import { MachineSandboxDesiredStateDto } from './machine-sandbox-control.dto';
 
@@ -31,7 +32,7 @@ export class MachineDesiredStateDto {
 	sandboxes?: MachineSandboxDesiredStateDto;
 
 	@ApiPropertyOptional({
-		type: MachineSettlementDocumentDto,
+		type: MachineSettlementDocumentBridgeDto,
 		description: `The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote${UNCHANGED_SECTION}`,
 	})
 	settlement?: MachineSettlementDocumentDto;

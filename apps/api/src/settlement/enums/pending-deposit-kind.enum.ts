@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const PendingDepositKind = {
 	ESCROW: 'escrow',
 	WALLET: 'wallet',
@@ -14,3 +17,8 @@ export const PendingDepositKind = {
 
 export type PendingDepositKind =
 	(typeof PendingDepositKind)[keyof typeof PendingDepositKind];
+
+export const pendingDepositKindSchema = contract(
+	'PendingDepositKind',
+	z.enum(PendingDepositKind)
+);

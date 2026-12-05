@@ -25,9 +25,11 @@ import { lockAdvisoryKey } from '../../../infra/database/utils/advisory-lock.uti
 import { SettlementErrorCode } from '../../constants/payment-channel.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
-	PaymentChannelRefundDto,
+	type PaymentChannelRefundDto,
 	type RecordPaymentChannelRefundDto,
-	RefundDueDto,
+	type RefundDueDto,
+	toPaymentChannelRefundDto,
+	toRefundDueDto,
 } from '../../dto/payment-channel-refund.dto';
 import { PaymentChannel } from '../../entities/payment-channel.entity';
 import { PaymentChannelCharge } from '../../entities/payment-channel-charge.entity';
@@ -80,7 +82,7 @@ export class PaymentChannelRefundService {
 			this.entityManager.fork(),
 			configuredEscrow(this.config)
 		);
-		return due.map((refund) => RefundDueDto.from(refund));
+		return due.map((refund) => toRefundDueDto(refund));
 	}
 
 	async record(
@@ -126,7 +128,7 @@ export class PaymentChannelRefundService {
 				});
 				await manager.flush();
 				await this.ledger.post(manager, channelRefundPosting(channel, refund));
-				return PaymentChannelRefundDto.from(refund);
+				return toPaymentChannelRefundDto(refund);
 			});
 		} catch (error) {
 			if (!isUniqueViolation(error)) throw error;

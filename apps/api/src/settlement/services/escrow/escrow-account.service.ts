@@ -20,10 +20,10 @@ import { WITHDRAWAL_REQUESTED_EVENT } from '../../constants/escrow.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
 	type EscrowAccountDto,
-	EscrowEventDto,
 	type EscrowEventPageDto,
-	EscrowWindowsDto,
 	type ListEscrowEventsQueryDto,
+	toEscrowEventDto,
+	toEscrowWindowsDto,
 } from '../../dto/escrow.dto';
 import { EscrowAccount } from '../../entities/escrow-account.entity';
 import { EscrowEvent } from '../../entities/escrow-event.entity';
@@ -43,6 +43,17 @@ import { EscrowTermsService } from '../chain/escrow-terms.service';
 import { ChainClockService } from './chain-clock.service';
 
 const ZERO = '0';
+
+type BlockWindow = Pick<EscrowAccountDto, 'blockedAt' | 'blockedUntil'>;
+
+function blockWindow(account: EscrowAccount | null, now: Date): BlockWindow {
+	return {
+		blockedAt: activeBlockedAt(account, now)?.toISOString() ?? null,
+		blockedUntil: accountBlocked(account, now)
+			? (account?.blockedUntil?.toISOString() ?? null)
+			: null,
+	};
+}
 
 @Injectable()
 export class EscrowAccountService {
@@ -109,14 +120,14 @@ export class EscrowAccountService {
 			fundingWalletAddress: address ?? null,
 			freeMicroUsd: runway.funding.freeMicroUsd.toString(),
 			pendingMicroUsd: runway.funding.pendingWithdrawalMicroUsd.toString(),
-			withdrawalUnlockAt,
+			withdrawalUnlockAt: withdrawalUnlockAt?.toISOString() ?? null,
 			withdrawalUnlocksInSeconds: unlocksInSeconds,
 			withdrawalRequestedAt: withdrawalPending
-				? (latestRequest?.blockTimestamp ?? null)
+				? (latestRequest?.blockTimestamp.toISOString() ?? null)
 				: null,
 			withdrawalAvailableAt:
 				withdrawalPending && unlocksInSeconds !== null && !unlockClockPaused
-					? addSeconds(now, unlocksInSeconds)
+					? addSeconds(now, unlocksInSeconds).toISOString()
 					: null,
 			withdrawalCancellable: withdrawalPending,
 			outstandingMicroUsd: runway.funding.outstandingMicroUsd.toString(),
@@ -124,12 +135,9 @@ export class EscrowAccountService {
 			burnMicroUsdPerHour: runway.burnMicroUsdPerHour.toString(),
 			runwaySeconds: runway.runwaySeconds?.toString() ?? null,
 			frozenMicroUsd: account?.frozenMicroUsd ?? ZERO,
-			blockedAt: activeBlockedAt(account, now),
-			blockedUntil: accountBlocked(account, now)
-				? (account?.blockedUntil ?? null)
-				: null,
+			...blockWindow(account, now),
 			depositRoomMicroUsd: depositRoom.toString(),
-			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
+			windows: toEscrowWindowsDto(this.escrowTerms.windows),
 			indexedThroughBlock: cursor?.lastIndexedBlock ?? null,
 		};
 	}
@@ -150,9 +158,7 @@ export class EscrowAccountService {
 			limit: query.limit,
 		});
 		return {
-			items: page.items.map((event) =>
-				EscrowEventDto.from(event, organizationId)
-			),
+			items: page.items.map((event) => toEscrowEventDto(event, organizationId)),
 			nextCursor: page.nextCursor,
 		};
 	}

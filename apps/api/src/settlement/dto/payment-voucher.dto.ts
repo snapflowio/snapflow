@@ -6,151 +6,105 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+
 import {
-	IsEthereumAddress,
-	IsInt,
-	IsUUID,
-	Matches,
-	MaxLength,
-	Min,
-} from 'class-validator';
-import type { Address, Hex } from 'viem';
+	decimalString,
+	hexString,
+} from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { FIRST_VOUCHER_SEQUENCE } from '../constants/payment-channel.constants';
 import {
 	PAYMENT_WALLET_LIMITS,
 	SIGNATURE_PATTERN,
 } from '../constants/payment-wallet.constants';
-import {
-	EVM_ADDRESS_API_PROPERTY,
-	EVM_HASH_PATTERN,
-	UINT_STRING_API_PROPERTY,
-} from '../constants/settlement.constants';
 import type { PaymentVoucher } from '../entities/payment-voucher.entity';
 import { voucherMessage } from '../utils/vouchers/voucher-message.util';
+import { bytes32Hex, evmAddress } from './fields/evm.field';
 
-const BYTES32_PROPERTY = {
-	type: String,
-	pattern: EVM_HASH_PATTERN.source,
-} as const;
+type VoucherChannel = Parameters<typeof voucherMessage>[0];
 
-@ApiSchema({ name: 'VoucherMessage' })
-export class VoucherMessageDto {
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'Paying funding wallet',
-	})
-	customer: Address;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
+export const voucherMessageFields = z.object({
+	customer: evmAddress.meta({ description: 'Paying funding wallet' }),
+	host: evmAddress.meta({
 		description:
 			"Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges",
-	})
-	host: Address;
-
-	@ApiProperty({ ...BYTES32_PROPERTY, description: 'The channel salt' })
-	salt: Hex;
-
-	@ApiProperty({
-		...UINT_STRING_API_PROPERTY,
+	}),
+	salt: bytes32Hex.meta({ description: 'The channel salt' }),
+	cumulativeAmount: decimalString.meta({
 		description:
 			"Total the host may claim over the channel, Snapflow's fee included, in USDC base units (micro-USD); the escrow takes the fee from cumulative totals",
-	})
-	cumulativeAmount: string;
-
-	@ApiProperty({ ...UINT_STRING_API_PROPERTY, description: 'Unix seconds' })
-	timestamp: string;
-
-	@ApiProperty({
-		...BYTES32_PROPERTY,
+	}),
+	timestamp: decimalString.meta({ description: 'Unix seconds' }),
+	metadata: bytes32Hex.meta({
 		description:
 			'Commitment to the usage receipt chains of the sandboxes the channel paid for when the voucher was issued',
-	})
-	metadata: Hex;
+	}),
+});
 
-	static from(
-		channel: Parameters<typeof voucherMessage>[0],
-		voucher: PaymentVoucher
-	): VoucherMessageDto {
-		const message = voucherMessage(channel, voucher);
-		return {
-			...message,
-			cumulativeAmount: message.cumulativeAmount.toString(),
-			timestamp: message.timestamp.toString(),
-		};
-	}
+const voucherMessageSchema = contract('VoucherMessage', voucherMessageFields);
+
+export type VoucherMessageDto = z.input<typeof voucherMessageSchema>;
+
+export function toVoucherMessageDto(
+	channel: VoucherChannel,
+	voucher: PaymentVoucher
+): VoucherMessageDto {
+	const message = voucherMessage(channel, voucher);
+	return {
+		...message,
+		cumulativeAmount: message.cumulativeAmount.toString(),
+		timestamp: message.timestamp.toString(),
+	};
 }
 
-@ApiSchema({ name: 'PaymentVoucher' })
-export class PaymentVoucherDto {
-	@ApiProperty({ type: 'integer' })
-	sequence: number;
-
-	@ApiProperty({ type: VoucherMessageDto })
-	message: VoucherMessageDto;
-
-	@ApiProperty({
-		...BYTES32_PROPERTY,
-		description: 'EIP-712 digest of the voucher under the escrow domain',
+export const paymentVoucherSchema = contract(
+	'PaymentVoucher',
+	z.object({
+		sequence: z.int(),
+		message: voucherMessageSchema,
+		digest: bytes32Hex.meta({
+			description: 'EIP-712 digest of the voucher under the escrow domain',
+		}),
+		issuedAt: z.iso.datetime(),
+		signerAddress: evmAddress.nullable(),
+		signature: z.string().nullable(),
+		signedAt: z.iso.datetime().nullable(),
 	})
-	digest: Hex;
+);
 
-	@ApiProperty({ type: String, format: 'date-time' })
-	issuedAt: Date;
+export type PaymentVoucherDto = z.input<typeof paymentVoucherSchema>;
 
-	@ApiProperty({ ...EVM_ADDRESS_API_PROPERTY, nullable: true })
-	signerAddress: Address | null;
-
-	@ApiProperty({ type: String, nullable: true })
-	signature: Hex | null;
-
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	signedAt: Date | null;
-
-	static from(
-		channel: Parameters<typeof voucherMessage>[0],
-		voucher: PaymentVoucher
-	): PaymentVoucherDto {
-		return {
-			sequence: voucher.sequence,
-			message: VoucherMessageDto.from(channel, voucher),
-			digest: voucher.digest,
-			issuedAt: voucher.createdAt,
-			signerAddress: voucher.signerAddress,
-			signature: voucher.signature,
-			signedAt: voucher.signedAt,
-		};
-	}
+export function toPaymentVoucherDto(
+	channel: VoucherChannel,
+	voucher: PaymentVoucher
+): PaymentVoucherDto {
+	return {
+		sequence: voucher.sequence,
+		message: toVoucherMessageDto(channel, voucher),
+		digest: voucher.digest,
+		issuedAt: voucher.createdAt.toISOString(),
+		signerAddress: voucher.signerAddress,
+		signature: voucher.signature,
+		signedAt: voucher.signedAt?.toISOString() ?? null,
+	};
 }
 
-@ApiSchema({ name: 'SubmitVoucherSignature' })
-export class SubmitVoucherSignatureDto {
-	@ApiProperty({ format: 'uuid', description: 'The payment channel' })
-	@IsUUID()
-	paymentChannelId: string;
-
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	@Type(() => Number)
-	@IsInt()
-	@Min(1)
-	sequence: number;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description:
-			'The funding wallet itself or one of the signer keys it authorized in the escrow',
+export const submitVoucherSignatureSchema = contract(
+	'SubmitVoucherSignature',
+	z.strictObject({
+		paymentChannelId: z.uuid().meta({ description: 'The payment channel' }),
+		sequence: z.int().min(FIRST_VOUCHER_SEQUENCE),
+		signer: evmAddress.meta({
+			description:
+				'The funding wallet itself or one of the signer keys it authorized in the escrow',
+		}),
+		signature: hexString(SIGNATURE_PATTERN)
+			.max(PAYMENT_WALLET_LIMITS.SIGNATURE_MAX_LENGTH)
+			.meta({ description: 'EIP-712 signature of the voucher message' }),
 	})
-	@IsEthereumAddress()
-	signer: Address;
+);
 
-	@ApiProperty({
-		type: String,
-		description: 'EIP-712 signature of the voucher message',
-		pattern: SIGNATURE_PATTERN.source,
-		maxLength: PAYMENT_WALLET_LIMITS.SIGNATURE_MAX_LENGTH,
-	})
-	@Matches(SIGNATURE_PATTERN)
-	@MaxLength(PAYMENT_WALLET_LIMITS.SIGNATURE_MAX_LENGTH)
-	signature: Hex;
-}
+export type SubmitVoucherSignatureDto = z.output<
+	typeof submitVoucherSignatureSchema
+>;

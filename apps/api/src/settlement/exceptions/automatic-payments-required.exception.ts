@@ -10,8 +10,8 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import {
-	AutomaticPaymentsGapDto,
 	type AutomaticPaymentsRequiredErrorDto,
+	toAutomaticPaymentsGapDto,
 } from '../dto/automatic-payments.dto';
 import type { AutomaticPaymentsGap } from '../types/automatic-payments.types';
 import { automaticPaymentsMessage } from '../utils/vouchers/automatic-payments.util';
@@ -21,7 +21,7 @@ export class AutomaticPaymentsRequiredException extends HttpException {
 		const body: AutomaticPaymentsRequiredErrorDto = {
 			code: SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED,
 			message: automaticPaymentsMessage(gap),
-			...AutomaticPaymentsGapDto.from(gap),
+			...toAutomaticPaymentsGapDto(gap),
 		};
 		super(body, HttpStatus.PAYMENT_REQUIRED);
 	}

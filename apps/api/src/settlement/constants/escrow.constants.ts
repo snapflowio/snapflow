@@ -11,6 +11,8 @@ import {
 	snapflowDepositRouterAbi,
 	snapflowEscrowAbi,
 } from '@snapflow/contracts';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
 	MILLISECONDS_PER_HOUR,
 	MILLISECONDS_PER_MINUTE,
@@ -32,6 +34,11 @@ export const ESCROW_EVENT_KINDS: readonly EscrowEventKind[] = [
 		)
 	),
 ].sort();
+
+export const escrowEventKindSchema = contract(
+	'EscrowEventKind',
+	z.enum(ESCROW_EVENT_KINDS)
+);
 
 export const UNDECODED_CLAIM_FAILURE = 'Undecoded';
 
@@ -91,6 +98,11 @@ export const PENDING_WITHDRAWAL_CHANGE_KINDS = [
 export type PendingWithdrawalChangeKind =
 	(typeof PENDING_WITHDRAWAL_CHANGE_KINDS)[number];
 
+export const pendingWithdrawalChangeKindSchema = contract(
+	'PendingWithdrawalChangeKind',
+	z.enum(PENDING_WITHDRAWAL_CHANGE_KINDS)
+);
+
 export const PENDING_AUTO_TOP_UP_CHANGE_KINDS = [
 	'AutoTopUpSet',
 	'AutoTopUpDisabled',
@@ -98,6 +110,11 @@ export const PENDING_AUTO_TOP_UP_CHANGE_KINDS = [
 
 export type PendingAutoTopUpChangeKind =
 	(typeof PENDING_AUTO_TOP_UP_CHANGE_KINDS)[number];
+
+export const pendingAutoTopUpChangeKindSchema = contract(
+	'PendingAutoTopUpChangeKind',
+	z.enum(PENDING_AUTO_TOP_UP_CHANGE_KINDS)
+);
 
 export const HOST_PAYOUT_QUERY = {
 	defaultLimit: 25,

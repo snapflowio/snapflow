@@ -41,8 +41,9 @@ import {
 } from '../../constants/payout-registration.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
 import {
-	HostPayoutRegistrationDto,
+	type HostPayoutRegistrationDto,
 	type RegisterPayoutAddressDto,
+	toHostPayoutRegistrationDto,
 } from '../../dto/host-payout-registration.dto';
 import { HostPayoutRegistration } from '../../entities/host-payout-registration.entity';
 import type { SettlementTransaction } from '../../entities/settlement-transaction.entity';
@@ -121,7 +122,7 @@ export class HostPayoutRegistrationService {
 		await withSettlementChain(this.logger, () =>
 			this.assertRegistrable(fields)
 		);
-		return HostPayoutRegistrationDto.from(await this.queue(manager, fields));
+		return toHostPayoutRegistrationDto(await this.queue(manager, fields));
 	}
 
 	async simulate(

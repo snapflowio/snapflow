@@ -20,11 +20,11 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { DELEGATION_SUGGESTION } from '../../constants/delegated-signer.constants';
 import { SettlementErrorCode } from '../../constants/payment-channel.constants';
-import { EscrowWindowsDto } from '../../dto/escrow.dto';
+import { toEscrowWindowsDto } from '../../dto/escrow.dto';
 import {
 	type DelegatedSignerAuthorizationDto,
-	EscrowSignerGrantDto,
 	type SignerScopeDto,
+	toEscrowSignerGrantDto,
 	type VoucherDelegationDto,
 } from '../../dto/voucher-delegation.dto';
 import { EscrowAccount } from '../../entities/escrow-account.entity';
@@ -67,10 +67,10 @@ export class VoucherDelegationService {
 			chainId: escrow.chainId,
 			escrowAddress: escrow.contractAddress,
 			fundingWalletAddress: wallet?.address ?? null,
-			windows: EscrowWindowsDto.from(this.escrowTerms.windows),
+			windows: toEscrowWindowsDto(this.escrowTerms.windows),
 			delegatedSignerAddress: signer?.signerAddress ?? null,
 			delegatedSigner: grant
-				? EscrowSignerGrantDto.from(
+				? toEscrowSignerGrantDto(
 						grant,
 						await escrowUnfrozenSeconds(manager, escrow, chainNow),
 						chainNow
