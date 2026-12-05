@@ -1,0 +1,17 @@
+---
+import { formatUsd } from '@/data/pricing';
+import { HOURLY_UNIT } from './vignette-data';
+
+interface Props {
+	amount: number;
+	class?: string;
+}
+
+const { amount, class: className } = Astro.props;
+---
+
+<span class:list={['whitespace-nowrap tabular-nums', className]}
+	>{formatUsd(amount)}<span class="text-(--text-muted)"
+		>{HOURLY_UNIT}</span
+	></span
+>

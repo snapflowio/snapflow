@@ -36,7 +36,7 @@ export const PAGE_TOOLBAR_CLASS =
 	'relative flex min-h-14 shrink-0 items-center justify-between gap-4 border-border border-b px-4 py-3';
 
 export const PAGE_TITLE_CLASS =
-	'min-w-0 truncate whitespace-nowrap font-heading font-normal text-(--text-primary) text-2xl leading-8';
+	'min-w-0 truncate whitespace-nowrap font-heading font-title text-(--text-primary) text-2xl leading-8';
 
 export const PAGE_TOOLBAR_TITLE_CLASS =
 	'min-w-0 whitespace-nowrap text-(--text-primary) text-sm';

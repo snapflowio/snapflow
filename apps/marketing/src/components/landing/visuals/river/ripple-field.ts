@@ -17,7 +17,7 @@ import {
 
 const RIPPLE_COMPONENTS = 4;
 
-export type ScreenPoint = {
+type ScreenPoint = {
 	x: number;
 	y: number;
 };
@@ -25,6 +25,7 @@ export type ScreenPoint = {
 export type Projection = {
 	horizon: number;
 	aspect: number;
+	offset: number;
 };
 
 function randomBetween(min: number, max: number) {
@@ -56,7 +57,12 @@ export function createRippleField() {
 			const below = projection.horizon - point.y;
 			if (below <= CLIFF_BASE_BELOW_HORIZON) return;
 			const depth = SCENE.cameraHeight / below;
-			add((point.x - 0.5) * projection.aspect * depth, depth, time, strength);
+			add(
+				(point.x - 0.5 - projection.offset) * projection.aspect * depth,
+				depth,
+				time,
+				strength
+			);
 		},
 		addAmbient(time: number) {
 			const depth = randomBetween(

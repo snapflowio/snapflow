@@ -7,17 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { loadGateState } from '@/lib/load-gate';
-import { DITHER_STYLE } from '../dither-style';
-import { startShaderScene } from '../webgl/shader-scene';
+import { ShaderBackdrop } from '../webgl/shader-backdrop';
+import { createShaderScene } from '../webgl/shader-scene';
 import { createRippleField, type Projection } from './ripple-field';
 import {
 	CLIFF_BASE_BELOW_HORIZON,
 	RIPPLE,
-	RIVER_PALETTE,
+	RIVER_STAGE_ATTRIBUTE,
 	SCENE,
+	WATERFALL_FOOT_ATTRIBUTE,
 } from './river-config';
 import { riverFragmentShader, riverUniformNames } from './river-shader';
 
@@ -35,93 +33,84 @@ function measureHorizon(canvas: HTMLCanvasElement, foot: Element | null) {
 	return footHeight + CLIFF_BASE_BELOW_HORIZON;
 }
 
-type RiverBackgroundProps = {
-	waterfallFootSelector: string;
-};
+const STAGE_SELECTOR = `[${RIVER_STAGE_ATTRIBUTE}]`;
+const FOOT_SELECTOR = `[${WATERFALL_FOOT_ATTRIBUTE}]`;
 
-export function RiverBackground({
-	waterfallFootSelector,
-}: RiverBackgroundProps) {
-	const canvasRef = useRef<HTMLCanvasElement>(null);
-	const [webglUnavailable, setWebglUnavailable] = useState(false);
-	const [drawn, setDrawn] = useState(false);
-	const reducedMotion = usePrefersReducedMotion();
+function sceneOffset(width: number) {
+	return width >= SCENE.wideMinimumWidth ? SCENE.wideOffset : 0;
+}
 
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		const section = canvas.closest('section');
-		const foot = section?.querySelector(waterfallFootSelector) ?? null;
-		const ripples = createRippleField();
-		const projection: Projection = { horizon: DEFAULT_HORIZON, aspect: 1 };
-		let lastAmbientSeconds = 0;
+function createRiverScene(canvas: HTMLCanvasElement, reducedMotion: boolean) {
+	const section = canvas.closest<HTMLElement>(STAGE_SELECTOR);
+	const foot = section?.querySelector(FOOT_SELECTOR) ?? null;
+	const ripples = createRippleField();
+	const projection: Projection = {
+		horizon: DEFAULT_HORIZON,
+		aspect: 1,
+		offset: 0,
+	};
+	let lastAmbientSeconds = 0;
+	let frameSeconds = STILL_FRAME_SECONDS;
 
-		const scene = startShaderScene({
-			canvas,
-			fragmentShader: riverFragmentShader,
-			uniformNames: riverUniformNames,
-			palette: RIVER_PALETTE,
-			cellSize: DITHER_STYLE.cellSize,
-			stillFrameSeconds: reducedMotion ? STILL_FRAME_SECONDS : null,
-			onResize: (size, program) => {
-				projection.horizon = measureHorizon(canvas, foot);
-				projection.aspect = Math.max(
-					size.width / size.height,
-					SCENE.minimumAspect
-				);
-				program.uniform1f('u_horizon', projection.horizon);
-				program.uniform4fv('u_ripples', ripples.data);
-			},
-			onFirstFrame: () => setDrawn(true),
-			onFrame: (seconds, program) => {
-				if (
-					!reducedMotion &&
-					(seconds - lastAmbientSeconds) * MILLISECONDS_PER_SECOND >=
-						RIPPLE.ambientIntervalMs
-				) {
-					lastAmbientSeconds = seconds;
-					ripples.addAmbient(seconds);
-				}
-				program.uniform4fv('u_ripples', ripples.data);
-			},
-		});
-		if (!scene) {
-			setWebglUnavailable(true);
-			return;
-		}
-
-		const onPointerDown = (event: PointerEvent) => {
-			const bounds = canvas.getBoundingClientRect();
-			ripples.addAtScreen(
-				{
-					x: (event.clientX - bounds.left) / bounds.width,
-					y: 1 - (event.clientY - bounds.top) / bounds.height,
-				},
-				projection,
-				performance.now() / MILLISECONDS_PER_SECOND,
-				RIPPLE.clickStrength
+	const scene = createShaderScene({
+		canvas,
+		fragmentShader: riverFragmentShader,
+		uniformNames: riverUniformNames,
+		onResize: (size, program) => {
+			projection.horizon = measureHorizon(canvas, foot);
+			projection.aspect = Math.max(
+				size.width / size.height,
+				SCENE.minimumAspect
 			);
-		};
-		if (!reducedMotion) section?.addEventListener('pointerdown', onPointerDown);
+			projection.offset = sceneOffset(canvas.getBoundingClientRect().width);
+			program.uniform1f('u_horizon', projection.horizon);
+			program.uniform1f('u_offset', projection.offset);
+			program.uniform4fv('u_ripples', ripples.data);
+		},
+		onFrame: (seconds, program) => {
+			frameSeconds = seconds;
+			if (
+				!reducedMotion &&
+				(seconds - lastAmbientSeconds) * MILLISECONDS_PER_SECOND >=
+					RIPPLE.ambientIntervalMs
+			) {
+				lastAmbientSeconds = seconds;
+				ripples.addAmbient(seconds);
+			}
+			program.uniform4fv('u_ripples', ripples.data);
+		},
+	});
+	if (!scene) return null;
 
-		return () => {
+	const onPointerDown = (event: PointerEvent) => {
+		const bounds = canvas.getBoundingClientRect();
+		ripples.addAtScreen(
+			{
+				x: (event.clientX - bounds.left) / bounds.width,
+				y: 1 - (event.clientY - bounds.top) / bounds.height,
+			},
+			projection,
+			frameSeconds,
+			RIPPLE.clickStrength
+		);
+	};
+	if (!reducedMotion) section?.addEventListener('pointerdown', onPointerDown);
+
+	return {
+		...scene,
+		dispose() {
 			section?.removeEventListener('pointerdown', onPointerDown);
-			scene.dispose();
-		};
-	}, [reducedMotion, waterfallFootSelector]);
+			scene.dispose?.();
+		},
+	};
+}
 
+export function RiverBackground() {
 	return (
-		<div
+		<ShaderBackdrop
 			className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-bg"
-			aria-hidden="true"
-			data-load-gate={loadGateState(drawn || webglUnavailable)}
-		>
-			{webglUnavailable ? null : (
-				<canvas
-					ref={canvasRef}
-					className="absolute inset-0 size-full [image-rendering:pixelated]"
-				/>
-			)}
-		</div>
+			stillSeconds={STILL_FRAME_SECONDS}
+			createScene={createRiverScene}
+		/>
 	);
 }

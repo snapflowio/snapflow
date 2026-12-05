@@ -1,7 +1,7 @@
 ---
 import { buttonClass } from '@/components/ui/button';
 import type { BlogPost } from '@/data/blog-posts';
-import { DISPLAY_TITLE } from '@/lib/marketing-styles';
+import { HEADING, LEAD, META } from '@/lib/marketing-styles';
 
 interface Props {
 	post: BlogPost;
@@ -12,20 +12,15 @@ const { post, content } = Astro.props;
 ---
 
 <article
-	class="mx-auto max-w-180 px-6 py-16 text-(--text-primary) max-sm:px-4 min-[769px]:py-32"
+	class="mx-auto max-w-180 px-gutter py-section text-(--text-primary)"
 	itemscope
 	itemtype="https://schema.org/BlogPosting"
 >
 	<header class="mb-12 border-border border-b pb-8">
-		<h1
-			class={`${DISPLAY_TITLE} m-0 mb-3 text-[clamp(2rem,5vw,3rem)] leading-[1.15] tracking-[-.02em]`}
-			itemprop="headline"
-		>
+		<h1 class={`${HEADING} m-0 mb-4 text-(--text-primary)`} itemprop="headline">
 			{post.title}
 		</h1>
-		<div
-			class="flex items-center gap-2 font-pixel text-[.8rem] text-(--text-muted) uppercase tracking-widest"
-		>
+		<div class={`${META} flex items-center gap-2`}>
 			<address
 				class="not-italic"
 				itemprop="author"
@@ -41,9 +36,11 @@ const { post, content } = Astro.props;
 		</div>
 	</header>
 
-	<div class="blog-prose text-[1.0625rem] leading-[1.75] text-(--text-body)">
+	<div
+		class="blog-prose text-[1.0625rem] leading-[1.75] text-(--text-secondary)"
+	>
 		<p
-			class="mb-10 border-border border-b pb-8 text-[1.2rem] leading-[1.6] text-(--text-body)"
+			class={`${LEAD} mb-10 max-w-none border-border border-b pb-8`}
 			itemprop="description"
 		>
 			{post.description}
@@ -54,7 +51,7 @@ const { post, content } = Astro.props;
 	<footer class="mt-12 border-border border-t pt-6">
 		<a
 			href="/blog"
-			class="group inline-flex items-center gap-2 rounded-sm font-mono text-xs text-(--text-muted) uppercase tracking-widest no-underline transition-colors hover-hover:text-(--text-primary)"
+			class={`${META} group inline-flex items-center gap-2 rounded-sm no-underline transition-colors hover-hover:text-(--text-primary)`}
 		>
 			<svg class="size-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
 				<path
@@ -66,14 +63,14 @@ const { post, content } = Astro.props;
 	</footer>
 </article>
 
-<aside class="mx-auto mb-24 max-w-180 px-6 max-sm:px-4">
-	<h2 class={`${DISPLAY_TITLE} mb-6 text-[2rem] tracking-[-.02em]`}>
+<aside class="mx-auto mb-24 max-w-180 px-gutter">
+	<h2 class={`${HEADING} mb-6 text-(--text-primary)`}>
 		Stay Up to Date on Snapflow
 	</h2>
-	<p class="my-2 text-(--text-body)">
+	<p class="my-2 text-(--text-secondary)">
 		We're building a local-first AI coding platform.
 	</p>
-	<p class="my-2 text-(--text-body)">Get notified when we launch.</p>
+	<p class="my-2 text-(--text-secondary)">Get notified when we launch.</p>
 	<a href="/#early-access" class={buttonClass('primary', 'lg', 'mt-8')}>
 		Get Early Access
 	</a>
@@ -87,8 +84,7 @@ const { post, content } = Astro.props;
 .blog-prose h2 {
 	margin: 3rem 0 1rem;
 	color: var(--text-primary);
-	font-family: var(--font-heading);
-	font-weight: 400;
+	font-weight: 500;
 	font-size: 2rem;
 	line-height: 1.25;
 	letter-spacing: -0.01em;
@@ -97,8 +93,7 @@ const { post, content } = Astro.props;
 .blog-prose h3 {
 	margin: 2.5rem 0 0.75rem;
 	color: var(--text-primary);
-	font-family: var(--font-heading);
-	font-weight: 400;
+	font-weight: 500;
 	font-size: 1.6rem;
 	line-height: 1.3;
 }
@@ -107,7 +102,7 @@ const { post, content } = Astro.props;
 	margin: 2rem 0 0.5rem;
 	color: var(--text-primary);
 	font-size: 1.1rem;
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .blog-prose a {
@@ -123,7 +118,7 @@ const { post, content } = Astro.props;
 }
 
 .blog-prose strong {
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .blog-prose ul,
@@ -235,7 +230,6 @@ const { post, content } = Astro.props;
 
 .blog-flow-label {
 	margin-bottom: 1rem;
-	font-family: var(--font-pixel);
 	font-size: 0.67rem;
 	color: var(--accent);
 	letter-spacing: 0.15em;

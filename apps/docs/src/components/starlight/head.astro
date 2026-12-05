@@ -1,11 +1,11 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro';
 import chivoMonoFont from '@snapflow/theme/fonts/ChivoMono-latin.woff2?url';
-import chaletFont from '@snapflow/theme/fonts/chalet_londonnineteensixty.woff2?url';
+import funnelDisplayFont from '@snapflow/theme/fonts/FunnelDisplay-latin.woff2?url';
 import instrumentSansFont from '@snapflow/theme/fonts/InstrumentSans-latin.woff2?url';
 import { SITE } from '@/config/site';
 
-const PRELOADED_FONTS = [instrumentSansFont, chaletFont, chivoMonoFont];
+const PRELOADED_FONTS = [instrumentSansFont, funnelDisplayFont, chivoMonoFont];
 const socialImage = new URL(SITE.SOCIAL_IMAGE, Astro.site);
 ---
 

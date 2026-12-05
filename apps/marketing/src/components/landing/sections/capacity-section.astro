@@ -1,0 +1,47 @@
+---
+import CapacityMap from '@/components/landing/capacity/capacity-map.astro';
+import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { Path } from '@/constants/paths';
+import { CAPACITY_COPY } from '@/data/landing-copy';
+import { PAGE_CONTAINER, RULED_SECTION } from '@/lib/marketing-styles';
+
+const POINT_TEXT = 'text-feature-compact lg:text-feature';
+---
+
+<section id="capacity" class={RULED_SECTION}>
+	<div class={`${PAGE_CONTAINER} flex flex-col gap-2`}>
+		<div class="relative flex flex-col gap-2 lg:block lg:min-h-[42rem]">
+			<div
+				data-rise
+				class="relative z-10 flex flex-col items-start gap-8 lg:max-w-[26rem]"
+			>
+				<TwoToneHeading
+					size="section"
+					statement={CAPACITY_COPY.statement}
+					qualifier={CAPACITY_COPY.qualifier}
+				/>
+				<a href={Path.DASHBOARD_HOST_SIGNUP} class={buttonClass('paper', 'sm')}>
+					{CAPACITY_COPY.action}
+				</a>
+			</div>
+			<CapacityMap
+				label={CAPACITY_COPY.mapLabel}
+				class="-mx-gutter h-[15rem] sm:h-[24rem] lg:absolute lg:inset-0 lg:mx-0 lg:h-auto"
+			/>
+		</div>
+		<ul
+			data-rise
+			class="m-0 grid list-none grid-cols-1 gap-x-5 gap-y-7 p-0 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-4 lg:gap-y-8"
+		>
+			{CAPACITY_COPY.points.map(([title, body]) => (
+				<li class="flex flex-col gap-2 border-white/10 border-l pl-4 lg:pr-4">
+					<h3 class={`m-0 font-normal text-(--text-primary) ${POINT_TEXT}`}>
+						{title}
+					</h3>
+					<p class={`m-0 text-(--text-tertiary) ${POINT_TEXT}`}>{body}</p>
+				</li>
+			))}
+		</ul>
+	</div>
+</section>

@@ -22,27 +22,87 @@
 }
 
 :root {
+	--grain-opacity: 0.11;
+	--rise-distance: 8px;
+	--rise-stagger: 80ms;
 	--terminal-screen: #050505;
-	--device-shadow:
-		0 2px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
-		0 -1px rgb(0 0 0 / 50%), 0 20px 60px rgb(0 0 0 / 40%);
-	--device-screen-shadow: inset 0 2px 8px rgb(0 0 0 / 50%);
-	--cta-glow: 0 0 40px color-mix(in srgb, var(--brand-accent) 40%, transparent);
+	--vignette-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+	--cta-bar-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+	--motion-header: 560ms;
+	--ease-header: cubic-bezier(0.45, 0, 0.2, 1);
 }
 
 @theme inline {
 	--color-brand: var(--brand-accent);
-	--color-terminal-screen: var(--terminal-screen);
 }
 
 @theme {
-	--font-pixel: "Geist Pixel Square", var(--font-mono);
-}
+	--container-page: 80rem;
+	--container-measure: 34rem;
+	--container-hero-band: 103rem;
+	--container-hero-window: calc(
+		var(--container-page) -
+		2 *
+		var(--spacing-gutter)
+	);
+	--spacing-gutter: clamp(1.5rem, 5.5vw, 5rem);
+	--spacing-header: 4rem;
+	--spacing-section: clamp(4.5rem, 7.5vw, 7.5rem);
+	--spacing-closing: clamp(36rem, 82vh, 52rem);
+	--spacing-closing-bottom: clamp(10rem, 18vw, 16rem);
+	--spacing-closing-waterfall: 24rem;
+	--container-closing-copy: 44rem;
+	--spacing-hero-top: clamp(7rem, 16vh, 10rem);
+	--spacing-hero-bottom: clamp(3rem, 7vh, 4.5rem);
+	--spacing-hero-overlap: clamp(5rem, 12vw, 10rem);
+	--spacing-hero-band-inset: clamp(0.75rem, 2.8vw, 2.5rem);
+	--spacing-hero-band-x: calc(
+		var(--spacing-gutter) -
+		var(--spacing-hero-band-inset)
+	);
+	--spacing-hero-band-y: clamp(3rem, 5.5vw, 5rem);
+	--spacing-hero-slab-bottom: calc(
+		var(--spacing-hero-overlap) +
+		var(--spacing-hero-bottom)
+	);
 
-@font-face {
-	font-family: "Geist Pixel Square";
-	src: url("/fonts/GeistPixel-Square.woff2") format("woff2");
-	font-display: swap;
+	--text-hero: clamp(2.5rem, 6vw, 5.25rem);
+	--text-hero--line-height: 1.02;
+	--text-hero--letter-spacing: -0.02em;
+	--text-display: clamp(2.5rem, 7vw, 6.25rem);
+	--text-display--line-height: 0.96;
+	--text-display--letter-spacing: -0.045em;
+	--text-lead: clamp(1.125rem, 1.4vw, 1.375rem);
+	--text-lead--line-height: 1.5;
+	--text-lead--letter-spacing: -0.005em;
+	--text-heading: clamp(2rem, 3.6vw, 3rem);
+	--text-heading--line-height: 1.05;
+	--text-heading--letter-spacing: -0.03em;
+	--text-item: 1.25rem;
+	--text-item--line-height: 1.35;
+	--text-item--letter-spacing: -0.01em;
+	--text-meta: 0.9375rem;
+	--text-meta--line-height: 1.4;
+	--text-section: 2.375rem;
+	--text-section--line-height: 2.75rem;
+	--text-section--letter-spacing: -0.01em;
+	--text-section-compact: 1.9375rem;
+	--text-section-compact--line-height: 2.25rem;
+	--text-panel: 1.125rem;
+	--text-panel--line-height: 1.5rem;
+	--text-panel-compact: 1.0625rem;
+	--text-panel-compact--line-height: 1.5rem;
+	--text-feature: 0.9375rem;
+	--text-feature--line-height: 1.375rem;
+	--text-feature--letter-spacing: 0.01em;
+	--text-feature-compact: 0.9375rem;
+	--text-feature-compact--line-height: 1.25rem;
+	--text-feature-compact--letter-spacing: 0.01em;
+
+	--breakpoint-wide: 90rem;
+	--ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+	--blur-pill: 6px;
+	--radius-stage: 7px;
 }
 
 @layer base {
@@ -68,6 +128,7 @@
 		overflow-y: scroll;
 		background: var(--bg);
 		scroll-behavior: smooth;
+		scroll-padding-top: var(--spacing-header);
 		touch-action: pan-y;
 	}
 
@@ -79,16 +140,24 @@
 	body {
 		min-height: 100%;
 		margin: 0;
-		overflow-x: hidden;
+		overflow-x: clip;
 		background: var(--bg);
 		color: var(--text-body);
 		font-family: var(--font-sans);
-		font-weight: 450;
+		font-weight: 400;
 		line-height: normal;
 		letter-spacing: 0.015em;
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		touch-action: pan-y;
+	}
+
+	p,
+	li,
+	h3,
+	h4,
+	summary {
+		text-wrap: pretty;
 	}
 
 	code,
@@ -97,44 +166,6 @@
 	pre {
 		font-family: var(--font-mono);
 		letter-spacing: normal;
-	}
-}
-
-@utility focus-ring-inverse {
-	--focus-ring: var(--text-inverse);
-}
-
-@keyframes snapflow-ticker {
-	from {
-		transform: translate3d(0, 0, 0);
-	}
-	to {
-		transform: translate3d(-25%, 0, 0);
-	}
-}
-
-@keyframes snapflow-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-@keyframes snapflow-progress {
-	from {
-		height: 0%;
-	}
-	to {
-		height: 100%;
-	}
-}
-
-@keyframes snapflow-cursor {
-	0%,
-	100% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 0;
 	}
 }
 
@@ -157,17 +188,22 @@
 	}
 }
 
-@keyframes snapflow-terminal-line {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-rise-ready] [data-rise] {
+		transition:
+			opacity var(--motion-emphasis) var(--ease-out),
+			translate var(--motion-emphasis) var(--ease-out);
+		transition-delay: calc(var(--rise-order, 0) * var(--rise-stagger));
+	}
+
+	[data-rise-ready] [data-rise]:not([data-risen]) {
+		opacity: 0;
+		translate: 0 var(--rise-distance);
 	}
 }

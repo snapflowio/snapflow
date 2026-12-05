@@ -1,0 +1,39 @@
+<script>
+const RISE_SELECTOR = '[data-rise]';
+const RISEN_ATTRIBUTE = 'data-risen';
+const READY_ATTRIBUTE = 'data-rise-ready';
+const ORDER_PROPERTY = '--rise-order';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const ROOT_MARGIN = '0px 0px -48px 0px';
+
+function startRise() {
+	const root = document.documentElement;
+	if (
+		!('IntersectionObserver' in window) ||
+		window.matchMedia(REDUCED_MOTION_QUERY).matches
+	) {
+		return;
+	}
+	const observer = new IntersectionObserver(
+		(entries) => {
+			let order = 0;
+			for (const entry of entries) {
+				if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
+					continue;
+				}
+				entry.target.style.setProperty(ORDER_PROPERTY, String(order));
+				entry.target.setAttribute(RISEN_ATTRIBUTE, '');
+				observer.unobserve(entry.target);
+				order += 1;
+			}
+		},
+		{ rootMargin: ROOT_MARGIN }
+	);
+	for (const element of document.querySelectorAll(RISE_SELECTOR)) {
+		observer.observe(element);
+	}
+	root.setAttribute(READY_ATTRIBUTE, '');
+}
+
+startRise();
+</script>

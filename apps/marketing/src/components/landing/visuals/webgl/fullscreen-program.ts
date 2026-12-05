@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ditherCell, watchPixelRatio } from './dither-cell';
 import { FULLSCREEN_VERTEX_SHADER } from './glsl-chunks';
 
 const FULLSCREEN_QUAD = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
@@ -21,7 +22,7 @@ const BLUE_CHANNEL = [5, 7] as const;
 const SHADER_COMPILE_STAGE = 'shader compile';
 const PROGRAM_LINK_STAGE = 'program link';
 
-export type RgbColor = readonly [number, number, number];
+type RgbColor = readonly [number, number, number];
 
 export type FullscreenProgram<Name extends string> = {
 	uniform1f: (name: Name, value: number) => void;
@@ -116,31 +117,39 @@ export function createFullscreenProgram<Name extends string>(
 
 export function observeCanvasSize(
 	canvas: HTMLCanvasElement,
-	cellSize: number,
-	onResize?: (size: CanvasSize) => void
+	onResize?: (size: CanvasSize) => void,
+	cellMultiple = 1
 ) {
+	const container = canvas.parentElement ?? canvas;
 	let size: CanvasSize | null = null;
 	const measure = () => {
-		const bounds = canvas.getBoundingClientRect();
+		const bounds = container.getBoundingClientRect();
 		if (bounds.width <= 0 || bounds.height <= 0) {
 			size = null;
 			return;
 		}
-		const width = Math.ceil(bounds.width / cellSize);
-		const height = Math.ceil(bounds.height / cellSize);
+		const cell = ditherCell(cellMultiple);
+		const width = Math.ceil(bounds.width / cell.cssPixels);
+		const height = Math.ceil(bounds.height / cell.cssPixels);
 		if (canvas.width !== width || canvas.height !== height) {
 			canvas.width = width;
 			canvas.height = height;
 		}
+		canvas.style.width = `${width * cell.cssPixels}px`;
+		canvas.style.height = `${height * cell.cssPixels}px`;
 		size = { width, height };
 		onResize?.(size);
 	};
 	const observer = new ResizeObserver(measure);
-	observer.observe(canvas);
+	observer.observe(container);
+	const stopWatchingPixelRatio = watchPixelRatio(measure);
 	measure();
 	return {
 		current: () => size,
-		dispose: () => observer.disconnect(),
+		dispose: () => {
+			observer.disconnect();
+			stopWatchingPixelRatio();
+		},
 	};
 }
 
@@ -148,7 +157,7 @@ function readChannel(hex: string, [start, end]: readonly [number, number]) {
 	return Number.parseInt(hex.slice(start, end), HEX_RADIX) / COLOR_CHANNEL_MAX;
 }
 
-export function parseHexColor(value: string): RgbColor | null {
+function parseHexColor(value: string): RgbColor | null {
 	const hex = value.trim();
 	if (!HEX_COLOR_PATTERN.test(hex)) return null;
 	return [

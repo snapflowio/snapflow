@@ -9,7 +9,6 @@
 
 export const Path = {
 	HOME: '/',
-	HOSTS: '/#hosts',
 	BLOG: '/blog',
 	DASHBOARD: '/dashboard',
 	DASHBOARD_LOGIN: '/dashboard/login',
@@ -19,6 +18,14 @@ export const Path = {
 	PRIVACY: '/privacy',
 	TERMS: '/terms',
 	ABUSE: '/abuse',
+} as const;
+
+export const LandingSection = {
+	PRODUCT: 'product',
+	PAYMENTS: 'payments',
+	SECURITY: 'security',
+	HOSTS: 'hosts',
+	FAQ: 'faq',
 } as const;
 
 export type Path = (typeof Path)[keyof typeof Path];

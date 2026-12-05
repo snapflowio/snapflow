@@ -1,0 +1,57 @@
+---
+import MachineField from '@/components/landing/hosts/machine-field.astro';
+import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
+import { LandingSection, Path } from '@/constants/paths';
+import { HOSTS_COPY } from '@/data/landing-copy';
+import { PAGE_CONTAINER, RULED_SECTION } from '@/lib/marketing-styles';
+
+const POINT_TEXT = 'text-feature-compact lg:text-feature';
+---
+
+<section id={LandingSection.HOSTS} class={RULED_SECTION}>
+	<div class={PAGE_CONTAINER}>
+		<div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-x-12">
+			<div
+				data-rise
+				class="relative z-10 flex flex-col items-start gap-8 lg:col-span-5"
+			>
+				<TwoToneHeading
+					size="section"
+					statement={HOSTS_COPY.statement}
+					qualifier={HOSTS_COPY.qualifier}
+				/>
+				<a href={Path.DASHBOARD_HOST_SIGNUP} class={buttonClass('paper', 'sm')}>
+					{HOSTS_COPY.action}
+				</a>
+			</div>
+			<ul
+				data-rise
+				class="relative z-10 m-0 grid list-none grid-cols-1 gap-x-5 gap-y-7 p-0 sm:grid-cols-2 sm:gap-y-5 lg:col-span-7 lg:gap-y-8"
+			>
+				{HOSTS_COPY.points.map((point) => (
+					<li class="flex flex-col gap-2 border-white/10 border-l pl-4 lg:pr-4">
+						<h3 class={`m-0 font-normal text-(--text-primary) ${POINT_TEXT}`}>
+							{point.title}
+						</h3>
+						<p class={`m-0 text-(--text-tertiary) ${POINT_TEXT}`}>
+							{point.body}
+							{'link' in point && (
+								<a
+									href={point.link.href}
+									class="whitespace-nowrap text-(--text-primary) underline decoration-white/25 underline-offset-[0.2em] transition-colors hover-hover:decoration-white/60 motion-reduce:transition-none"
+								>
+									{point.link.label}
+								</a>
+							)}
+						</p>
+					</li>
+				))}
+			</ul>
+		</div>
+		<MachineField
+			label={HOSTS_COPY.fieldLabel}
+			class="-mb-section mx-[calc((100%-100vw)/2)] mt-6 h-[16rem] sm:h-[26rem] lg:-mt-8 lg:h-[32rem]"
+		/>
+	</div>
+</section>

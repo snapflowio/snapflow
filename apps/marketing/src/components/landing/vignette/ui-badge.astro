@@ -1,0 +1,12 @@
+---
+import { UI_BADGE, type UiBadgeTone } from './ui-styles';
+
+interface Props {
+	tone?: UiBadgeTone;
+	class?: string;
+}
+
+const { tone = 'neutral', class: className } = Astro.props;
+---
+
+<span class:list={[UI_BADGE[tone], className]}><slot /></span>

@@ -37,7 +37,7 @@ const { homeHref } = getWebsiteLinks();
 	</a>
 	<div class="flex flex-col gap-4">
 		<h1
-			class="text-balance font-heading font-normal text-(--text-primary) text-2xl leading-8"
+			class="text-balance font-heading font-title text-(--text-primary) text-2xl leading-8"
 		>
 			{title}
 		</h1>

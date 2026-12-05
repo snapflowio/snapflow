@@ -1,0 +1,79 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+.workload-stage {
+	--stage-code-size: max(12px, 9px / var(--stage-scale, 1));
+	--stage-code-leading: 1.6667;
+	--stage-code-left: 28px;
+	--stage-code-gap: 1lh;
+	--stage-code-fade: 500ms;
+
+	position: relative;
+	width: 100%;
+	margin: 0;
+	overflow: hidden;
+	border: 1px solid rgb(255 255 255 / 3%);
+	border-radius: var(--radius-stage);
+	background: var(--surface-1);
+}
+
+.workload-stage .stage-field {
+	position: absolute;
+	top: 0;
+	left: 0;
+	image-rendering: pixelated;
+	pointer-events: none;
+}
+
+.workload-stage .stage-inner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--stage-width);
+	height: var(--stage-height);
+	transform-origin: 0 0;
+	pointer-events: none;
+}
+
+.workload-stage .stage-code {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: var(--stage-code-left);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: var(--stage-code-gap);
+	color: var(--text-disabled);
+	font-family: var(--font-mono);
+	font-size: var(--stage-code-size);
+	line-height: var(--stage-code-leading);
+}
+
+.workload-stage .stage-code-block > div {
+	white-space: pre;
+}
+
+.workload-stage .stage-code-block {
+	transition: color var(--stage-code-fade) ease;
+}
+
+.workload-stage .stage-code-block[data-state="active"] {
+	color: var(--text-primary);
+}
+
+.workload-stage .stage-code-block[data-state="done"] {
+	color: var(--text-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.workload-stage .stage-code-block {
+		transition: none;
+	}
+}

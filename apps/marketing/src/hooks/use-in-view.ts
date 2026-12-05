@@ -17,7 +17,7 @@ export function useInView<T extends Element>() {
 	useEffect(() => {
 		const node = ref.current;
 		if (!node) return;
-		return observeVisibility(node, setVisible).dispose;
+		return observeVisibility(node, setVisible);
 	}, []);
 
 	return { ref, visible };

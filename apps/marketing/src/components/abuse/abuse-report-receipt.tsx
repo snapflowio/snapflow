@@ -8,7 +8,7 @@
  */
 
 import type { AbuseReportReceipt } from '@snapflow/api-client';
-import { MONO_FONT } from '@/lib/marketing-styles';
+import { META } from '@/lib/marketing-styles';
 
 const RESPOND_BY_FORMAT = new Intl.DateTimeFormat(undefined, {
 	dateStyle: 'long',
@@ -31,14 +31,10 @@ export function AbuseReportReceiptPanel({
 				an email address, we will write to you there when the report is
 				resolved.
 			</p>
-			<dl className={`${MONO_FONT} grid gap-2 text-sm`}>
-				<dt className="font-pixel text-(--text-muted) uppercase tracking-widest">
-					Reference
-				</dt>
-				<dd className="text-(--text-primary)">{receipt.id}</dd>
-				<dt className="mt-2 font-pixel text-(--text-muted) uppercase tracking-widest">
-					Response target
-				</dt>
+			<dl className="grid gap-2">
+				<dt className={META}>Reference</dt>
+				<dd className="font-mono text-(--text-primary)">{receipt.id}</dd>
+				<dt className={`${META} mt-2`}>Response target</dt>
 				<dd className="text-(--text-primary)">
 					<time dateTime={receipt.respondBy}>
 						{RESPOND_BY_FORMAT.format(new Date(receipt.respondBy))}

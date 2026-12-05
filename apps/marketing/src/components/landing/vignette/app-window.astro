@@ -1,0 +1,16 @@
+---
+import AppSidebar from './app-sidebar.astro';
+import MarketplaceTable from './marketplace-table.astro';
+import { UI_WINDOW } from './ui-styles';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div aria-hidden="true" class:list={[UI_WINDOW, className]}>
+	<AppSidebar />
+	<MarketplaceTable />
+</div>

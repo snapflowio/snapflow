@@ -6,12 +6,11 @@
 	"dependencies": {
 		"@astrojs/react": "catalog:",
 		"@astrojs/sitemap": "catalog:",
-		"@react-three/drei": "catalog:",
-		"@react-three/fiber": "catalog:",
 		"@snapflow/api-client": "workspace:*",
 		"@snapflow/consent": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/theme": "workspace:*",
+		"animejs": "catalog:",
 		"astro": "catalog:",
 		"cookie": "catalog:",
 		"react": "catalog:",

@@ -8,9 +8,11 @@
  */
 
 @font-face {
-	font-family: "Chalet";
-	src: url("../fonts/chalet_londonnineteensixty.woff2") format("woff2");
+	font-family: "Funnel Display";
+	src: url("../fonts/FunnelDisplay-latin.woff2") format("woff2");
 	font-display: swap;
+	font-style: normal;
+	font-weight: 300 800;
 }
 
 @font-face {
@@ -34,12 +36,13 @@
 		"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 		"Helvetica Neue", Arial, "Noto Sans", sans-serif;
 	--font-heading:
-		"Chalet", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-		sans-serif;
+		"Funnel Display", "Instrument Sans", -apple-system, BlinkMacSystemFont,
+		"Segoe UI", sans-serif;
 	--font-mono:
 		"Chivo Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
 		"Courier New", monospace;
 	--font-weight-normal: 400;
+	--font-weight-title: 560;
 	--font-weight-medium: 500;
 	--font-weight-semibold: 600;
 
@@ -170,7 +173,7 @@
 	--badge-amber-bg: rgb(255 213 97 / 12%);
 	--badge-amber-text: #ffd27a;
 
-	--dither-0: #050208;
+	--dither-0: #0a0a0a;
 	--dither-1: #160a33;
 	--dither-2: #36196b;
 	--dither-3: #9b5de5;

@@ -6,28 +6,27 @@
  *
  * SPDX-License-Identifier: AGPL-3.0
  */
-export const CONTENT_WIDTH =
-	'mx-auto w-[calc(100%-2.5rem)] max-w-300 min-[769px]:w-[90%] min-[1281px]:w-full';
-export const SECTION_SPACE = 'py-8 min-[769px]:py-12';
-export const SECTION_INSET = 'px-5 min-[769px]:px-8 lg:px-12';
-export const PANEL = `${CONTENT_WIDTH} border-border border-y`;
-export const PANEL_CELL = 'p-5 min-[769px]:p-8 lg:p-12';
-export const SCENE_CELL = 'relative overflow-hidden border-border';
-export const MONO_FONT = 'font-mono';
-export const DISPLAY_FONT = 'font-heading';
-export const DISPLAY_TITLE = `${DISPLAY_FONT} text-balance text-(--text-primary)`;
-export const SECTION_TITLE = `${DISPLAY_TITLE} text-[clamp(2.5rem,4vw,3.5rem)] leading-[.92] tracking-[-.03em]`;
-export const SECTION_LEAD =
-	'text-balance text-base leading-relaxed text-(--text-body)';
-export const CARD_TITLE = `${DISPLAY_FONT} heading-xxs leading-tight tracking-[-.02em]`;
-export const CARD_BODY = 'text-sm leading-relaxed text-(--text-muted)';
-export const MONO_LABEL = `${MONO_FONT} text-xs uppercase tracking-widest`;
-export const CARD =
-	'rounded-2xl border border-border bg-surface-1 transition-colors duration-(--motion-standard) ease-out hover-hover:border-border-strong hover-hover:bg-surface-3';
-export const TEXT_LINK =
-	'rounded-sm text-accent underline-offset-4 transition-colors duration-(--motion-quick) hover-hover:underline';
+export const PAGE_CONTAINER = 'mx-auto w-full max-w-page px-gutter';
+export const SECTION = 'relative py-section';
+export const RULED_SECTION = `${SECTION} before:absolute before:inset-x-0 before:top-0 before:mx-auto before:h-px before:w-[calc(100%-2*var(--spacing-gutter))] before:max-w-[calc(var(--container-page)-2*var(--spacing-gutter))] before:bg-border`;
+export const SPLIT_GRID = 'grid gap-16 lg:grid-cols-12 lg:gap-x-12';
+export const SCENE_FRAME =
+	'relative isolate overflow-hidden rounded-2xl border border-border bg-bg';
+export const HERO_DISPLAY = 'text-balance font-heading font-semibold text-hero';
+export const DISPLAY = 'text-balance font-medium text-display';
+export const HEADING = 'text-balance font-medium text-heading';
+export const SECTION_HEADING =
+	'text-balance font-heading font-title text-section-compact lg:text-section';
+export const LEAD = 'max-w-measure text-lead text-(--text-secondary)';
+export const ITEM_TITLE = 'font-medium text-item text-(--text-primary)';
+export const BODY = 'text-base leading-relaxed text-(--text-secondary)';
+export const META = 'text-meta text-(--text-muted)';
 export const MUTED_LINK =
 	'rounded-sm transition-colors duration-(--motion-quick) hover-hover:text-(--text-primary)';
-export const TEXT_GLOW =
-	'[text-shadow:0_0_8px_var(--bg),0_0_16px_var(--bg),0_0_32px_var(--bg),0_0_60px_var(--bg),0_0_100px_var(--bg)]';
+export const TEXT_SCRIM =
+	'pointer-events-none absolute top-1/2 left-1/2 -z-1 h-[150%] w-[140%] -translate-1/2 bg-[radial-gradient(ellipse,var(--bg)_35%,transparent_70%)] opacity-85 blur-xl';
 export const TAP_TARGET = 'min-h-11 min-w-11';
+export const HEADING_GAP = 'mt-8';
+export const ACTIONS_GAP = 'mt-10';
+
+export const ISLAND_VISIBLE = { rootMargin: '600px' } as const;

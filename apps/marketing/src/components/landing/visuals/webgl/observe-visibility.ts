@@ -10,21 +10,13 @@
 const VISIBILITY_ROOT_MARGIN = '200px 0px';
 
 export function observeVisibility(
-	target: Element | null,
-	onChange?: (visible: boolean) => void
+	target: Element,
+	onChange: (visible: boolean) => void
 ) {
-	let visible = true;
-	if (!target) return { current: () => visible, dispose: () => undefined };
 	const observer = new IntersectionObserver(
-		([entry]) => {
-			visible = entry?.isIntersecting ?? true;
-			onChange?.(visible);
-		},
+		([entry]) => onChange(entry?.isIntersecting ?? true),
 		{ threshold: 0, rootMargin: VISIBILITY_ROOT_MARGIN }
 	);
 	observer.observe(target);
-	return {
-		current: () => visible,
-		dispose: () => observer.disconnect(),
-	};
+	return () => observer.disconnect();
 }

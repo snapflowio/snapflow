@@ -1,24 +1,17 @@
 ---
 import type { ComponentProps } from 'astro/types';
+import SiteFooter from '@/components/layout/site-footer.astro';
 import SiteHeader from '@/components/layout/site-header.astro';
+import SkipLink from '@/components/layout/skip-link.astro';
 import { LEGAL_CONTENT_ID } from '@/components/legal/legal-content-layout';
-import { buttonClass } from '@/components/ui/button';
 import BaseLayout from '@/layouts/base-layout.astro';
 
 type Props = ComponentProps<typeof BaseLayout>;
 ---
 
 <BaseLayout {...Astro.props}>
-	<a
-		href={`#${LEGAL_CONTENT_ID}`}
-		class={buttonClass(
-			'primary',
-			'default',
-			'fixed! top-3 left-3 z-60 -translate-y-20 transition-transform focus:translate-y-0 motion-reduce:transition-none'
-		)}
-	>
-		Skip to content
-	</a>
+	<SkipLink target={LEGAL_CONTENT_ID} />
 	<SiteHeader variant="default" />
 	<slot />
+	<SiteFooter />
 </BaseLayout>

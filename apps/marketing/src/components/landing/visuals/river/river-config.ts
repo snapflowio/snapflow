@@ -7,12 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DITHER_RAMP_TOKENS } from '../dither-style';
-import type { PaletteEntry } from '../webgl/shader-scene';
+export const RIVER_STAGE_ATTRIBUTE = 'data-river-stage';
+export const WATERFALL_FOOT_ATTRIBUTE = 'data-river-waterfall-foot';
 
 export const SCENE = {
 	cameraHeight: 1,
 	minimumAspect: 1.1,
+	wideOffset: 0.2,
+	wideMinimumWidth: 1024,
 	nearDepth: 1,
 	cliffDepth: 8,
 	cliffHeight: 1.4,
@@ -30,11 +32,11 @@ export const RIVER = {
 	straightReach: 0.6,
 	wobbleFrequency: 2.1,
 	wobbleAmplitude: 0.12,
-	flowSpeed: 0.55,
+	flowSpeed: 0.32,
 } as const;
 
 export const WATERFALL = {
-	fallSpeed: 1.6,
+	fallSpeed: 1.05,
 	lipWidth: 0.82,
 	lipBand: 0.08,
 	poolReach: 1.6,
@@ -62,7 +64,7 @@ export const RIPPLE = {
 	widthGrowth: 1.5,
 	drift: 0.12,
 	clickStrength: 1,
-	ambientIntervalMs: 900,
+	ambientIntervalMs: 2600,
 	ambientStrength: 0.7,
 	ambientDepth: { min: 1.5, max: 6 },
 	ambientAcross: 0.7,
@@ -91,27 +93,6 @@ export const EDGE_FADE = {
 	top: 0.12,
 	bottom: 0.24,
 } as const;
-
-const PAGE_TOKEN = '--bg';
-
-const [
-	BANK_TOKEN,
-	DEEP_TOKEN,
-	MID_TOKEN,
-	CURRENT_TOKEN,
-	RIPPLE_TOKEN,
-	GLINT_TOKEN,
-] = DITHER_RAMP_TOKENS;
-
-export const RIVER_PALETTE = [
-	['u_bank', BANK_TOKEN],
-	['u_deep', DEEP_TOKEN],
-	['u_mid', MID_TOKEN],
-	['u_current', CURRENT_TOKEN],
-	['u_ripple', RIPPLE_TOKEN],
-	['u_glint', GLINT_TOKEN],
-	['u_page', PAGE_TOKEN],
-] as const satisfies readonly PaletteEntry<string>[];
 
 export const CLIFF_BASE_BELOW_HORIZON = SCENE.cameraHeight / SCENE.cliffDepth;
 

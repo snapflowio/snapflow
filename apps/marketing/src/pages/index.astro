@@ -1,41 +1,51 @@
 ---
-import {
-	ApproachSection,
-	MachineOwnersSection,
-	NetworkIntroSection,
-} from '@/components/landing/sections/approach-section';
-import { CapabilitiesSection } from '@/components/landing/sections/capabilities-section';
-import { ClosingSection } from '@/components/landing/sections/closing-section';
-import { HeroSection } from '@/components/landing/sections/hero-section';
-import { HostsSection } from '@/components/landing/sections/hosts-section';
-import { ProblemSection } from '@/components/landing/sections/problem-section';
-import { TerminalSection } from '@/components/landing/sections/terminal-section';
+import CapacitySection from '@/components/landing/sections/capacity-section.astro';
+import ClosingSection from '@/components/landing/sections/closing-section.astro';
+import FaqSection from '@/components/landing/sections/faq-section.astro';
+import FeaturesSection from '@/components/landing/sections/features-section.astro';
+import HeroSection from '@/components/landing/sections/hero-section.astro';
+import HostsSection from '@/components/landing/sections/hosts-section.astro';
+import SecuritySection from '@/components/landing/sections/security-section.astro';
+import UsdcSection from '@/components/landing/sections/usdc-section.astro';
+import { RiverBackground } from '@/components/landing/visuals/river/river-background';
+import { RIVER_STAGE_ATTRIBUTE } from '@/components/landing/visuals/river/river-config';
+import CtaBar from '@/components/layout/cta-bar.astro';
+import RiseObserver from '@/components/layout/rise-observer.astro';
+import SiteFooter from '@/components/layout/site-footer.astro';
 import SiteHeader from '@/components/layout/site-header.astro';
+import SkipLink from '@/components/layout/skip-link.astro';
 import BaseLayout from '@/layouts/base-layout.astro';
+import { ISLAND_VISIBLE } from '@/lib/marketing-styles';
 import { landingStructuredData } from '@/lib/structured-data';
+
+const MAIN_CONTENT_ID = 'main-content';
 ---
 
 <BaseLayout structuredData={landingStructuredData()} pageLoader>
-	<div class="min-h-screen overflow-x-clip bg-bg text-(--text-primary)">
-		<div class="focus-ring-inverse relative z-10000 bg-brand">
-			<SiteHeader />
+	<SkipLink target={MAIN_CONTENT_ID} />
+	<SiteHeader />
+	<div
+		class="relative min-h-screen overflow-x-clip bg-bg text-(--text-primary)"
+	>
+		<main id={MAIN_CONTENT_ID}>
 			<HeroSection />
-		</div>
-		<div
-			class="pointer-events-none fixed inset-0 z-9999 before:absolute before:inset-y-0 before:left-[calc(50%-600px)] before:w-px before:bg-border after:absolute after:inset-y-0 after:right-[calc(50%-600px)] after:w-px after:bg-border max-[1281px]:before:left-[5%] max-[1281px]:after:right-[5%] max-md:before:left-5 max-md:after:right-5"
-			aria-hidden="true"
-		></div>
-		<main
-			class="relative bg-bg bg-[radial-gradient(ellipse_70%_100%_at_50%_0%,color-mix(in_srgb,var(--brand-accent)_16%,transparent),transparent_70%)] bg-size-[100%_40rem] bg-no-repeat"
-		>
-			<ProblemSection client:load />
-			<NetworkIntroSection client:load />
-			<CapabilitiesSection client:load />
-			<ApproachSection client:load />
-			<TerminalSection client:load />
-			<MachineOwnersSection client:load />
-			<HostsSection client:load />
-			<ClosingSection client:load />
+			<FeaturesSection />
+			<CapacitySection />
+			<UsdcSection />
+			<SecuritySection />
+			<HostsSection />
+			<FaqSection />
 		</main>
+		<div
+			{...{ [RIVER_STAGE_ATTRIBUTE]: '' }}
+			data-cta-bar-hide
+			class="relative isolate overflow-clip"
+		>
+			<RiverBackground client:visible={ISLAND_VISIBLE} />
+			<ClosingSection />
+			<SiteFooter variant="stage" />
+		</div>
 	</div>
+	<CtaBar />
+	<RiseObserver />
 </BaseLayout>

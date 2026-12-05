@@ -13,18 +13,17 @@ export const DITHER_STYLE = {
 	edgeLift: 1.1,
 } as const;
 
-export const BAYER_MATRIX = [
-	[0, 8, 2, 10],
-	[12, 4, 14, 6],
-	[3, 11, 1, 9],
-	[15, 7, 13, 5],
+export const BAYER_QUADRANTS = [
+	[0, 2],
+	[3, 1],
 ] as const;
-
-export const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
+const BAYER_LEVELS = DITHER_STYLE.bayerSize * DITHER_STYLE.bayerSize;
 
 export const BAYER_CELL_OFFSET = 1 / (2 * BAYER_LEVELS);
 
-export const DITHER_RAMP_TOKENS = [
+export const BAYER_OCTAVES = Math.log2(DITHER_STYLE.bayerSize);
+
+export const DITHER_TONE_TOKENS = [
 	'--dither-0',
 	'--dither-1',
 	'--dither-2',
@@ -33,4 +32,22 @@ export const DITHER_RAMP_TOKENS = [
 	'--dither-5',
 ] as const;
 
-export const DITHER_LIGHT_TOKEN = '--accent-soft';
+export const TONE = {
+	ink: 0,
+	shadow: 1,
+	dim: 2,
+	mid: 3,
+	light: 4,
+	paper: 5,
+} as const satisfies Record<string, number>;
+
+export const DITHER_ACCENT = ['u_accent', '--accent-soft'] as const;
+
+export const DITHER_PALETTE = [
+	...DITHER_TONE_TOKENS.map(
+		(token, index) => [`u_tone${index}`, token] as const
+	),
+	DITHER_ACCENT,
+];
+
+export type DitherPaletteUniform = (typeof DITHER_PALETTE)[number][0];

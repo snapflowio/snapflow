@@ -1,0 +1,60 @@
+---
+import {
+	DISPLAY,
+	HEADING,
+	HERO_DISPLAY,
+	SECTION_HEADING,
+} from '@/lib/marketing-styles';
+
+const TONES = {
+	paper: {
+		statement: 'text-(--text-primary)',
+		qualifier: 'text-(--text-muted)',
+	},
+	ink: {
+		statement: 'text-(--text-inverse)',
+		qualifier: 'text-(--text-inverse)',
+	},
+} as const;
+
+const SIZES = {
+	hero: HERO_DISPLAY,
+	display: DISPLAY,
+	heading: HEADING,
+	section: SECTION_HEADING,
+} as const;
+const QUALIFIER_LAYOUT = {
+	stacked: 'block',
+	inline: 'inline',
+} as const;
+
+interface Props {
+	statement: string;
+	qualifier?: string;
+	as?: 'h1' | 'h2';
+	size?: keyof typeof SIZES;
+	tone?: keyof typeof TONES;
+	layout?: keyof typeof QUALIFIER_LAYOUT;
+	class?: string;
+}
+
+const {
+	statement,
+	qualifier,
+	as: Tag = 'h2',
+	size = 'heading',
+	tone = 'paper',
+	layout = 'stacked',
+	class: className,
+} = Astro.props;
+const colors = TONES[tone];
+---
+
+<Tag class:list={[SIZES[size], colors.statement, className]}>
+	{statement}
+	{qualifier && (
+		<span class={`${QUALIFIER_LAYOUT[layout]} ${colors.qualifier}`}>
+			{qualifier}
+		</span>
+	)}
+</Tag>

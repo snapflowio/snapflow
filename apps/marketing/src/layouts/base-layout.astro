@@ -1,7 +1,7 @@
 ---
 import { createHash } from 'node:crypto';
 import chivoMonoFont from '@snapflow/theme/fonts/ChivoMono-latin.woff2?url';
-import chaletFont from '@snapflow/theme/fonts/chalet_londonnineteensixty.woff2?url';
+import funnelDisplayFont from '@snapflow/theme/fonts/FunnelDisplay-latin.woff2?url';
 import instrumentSansFont from '@snapflow/theme/fonts/InstrumentSans-latin.woff2?url';
 import PageLoader from '@/components/layout/page-loader.astro';
 import { SITE_CONFIG, SOCIAL_IMAGE } from '@/config/site';
@@ -31,13 +31,7 @@ const normalizedCanonicalPath = canonicalPath.endsWith('/')
 	: `${canonicalPath}/`;
 const canonical = new URL(normalizedCanonicalPath, Astro.site);
 const socialImage = new URL(SOCIAL_IMAGE.PATH, Astro.site);
-const PIXEL_FONT = '/fonts/GeistPixel-Square.woff2';
-const PRELOADED_FONTS = [
-	chaletFont,
-	PIXEL_FONT,
-	instrumentSansFont,
-	chivoMonoFont,
-];
+const PRELOADED_FONTS = [instrumentSansFont, funnelDisplayFont, chivoMonoFont];
 const PAGE_LOADING_ATTRIBUTE = 'data-page-loading';
 const PAGE_LOADING_FAIL_OPEN_MS = 25_000;
 const PAGE_LOADING_SCRIPT = `const root = document.documentElement;

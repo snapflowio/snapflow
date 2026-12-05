@@ -1,30 +1,28 @@
 ---
-import { SiteFooter } from '@/components/layout/site-footer';
+import SiteFooter from '@/components/layout/site-footer.astro';
 import SiteHeader from '@/components/layout/site-header.astro';
 import { buttonClass } from '@/components/ui/button';
+import TwoToneHeading from '@/components/ui/two-tone-heading.astro';
 import { Path } from '@/constants/paths';
 import BaseLayout from '@/layouts/base-layout.astro';
-import { DISPLAY_TITLE } from '@/lib/marketing-styles';
+import { ACTIONS_GAP, META, PAGE_CONTAINER } from '@/lib/marketing-styles';
 ---
 
 <BaseLayout title="Page not found | Snapflow" canonicalPath="/404" noIndex>
 	<div class="flex min-h-screen flex-col bg-bg text-(--text-primary)">
 		<SiteHeader variant="default" />
 		<main
-			class="flex flex-1 items-center justify-center px-6 py-16 text-center min-[769px]:py-32"
+			class={`${PAGE_CONTAINER} flex flex-1 flex-col justify-center py-section`}
 		>
-			<div>
-				<p class="font-pixel text-xs uppercase tracking-widest text-accent">
-					404 // Signal lost
-				</p>
-				<h1
-					class={`${DISPLAY_TITLE} mt-6 text-[clamp(4rem,12vw,9rem)] leading-[.85]`}
-				>
-					Page not found.
-				</h1>
-				<a href={Path.HOME} class={buttonClass('primary', 'lg', 'mt-10')}
-					>Return home</a
-				>
+			<p class={META}>404 // Signal lost</p>
+			<TwoToneHeading
+				as="h1"
+				size="display"
+				statement="Page not found."
+				class="mt-6"
+			/>
+			<div class={ACTIONS_GAP}>
+				<a href={Path.HOME} class={buttonClass('primary', 'lg')}>Return home</a>
 			</div>
 		</main>
 		<SiteFooter />
