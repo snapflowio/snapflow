@@ -2204,7 +2204,9 @@ export type CreateSnapshot = {
     /**
      * Preferred GPU type for the resulting sandbox.
      */
-    gpuType?: Array<GpuType>;
+    gpuType?: [
+        GpuType
+    ];
     /**
      * Memory allocated to the resulting sandbox in GB
      */
@@ -14140,7 +14142,7 @@ export type GetAllSnapshotsData = {
         /**
          * Direction to sort by
          */
-        order?: 'asc' | 'desc';
+        order?: SortDirection;
     };
     url: '/snapshots';
 };

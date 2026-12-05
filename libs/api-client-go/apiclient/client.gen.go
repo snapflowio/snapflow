@@ -1865,7 +1865,7 @@ type EdgeEnrollmentDto struct {
 
 // EdgeHeartbeatDto defines model for EdgeHeartbeatDto.
 type EdgeHeartbeatDto struct {
-	ActiveAccessSessionIds  *[]string                        `json:"activeAccessSessionIds,omitempty"`
+	ActiveAccessSessionIds  *[]openapi_types.UUID            `json:"activeAccessSessionIds,omitempty"`
 	BindingAcknowledgements *[]EdgeBindingAcknowledgementDto `json:"bindingAcknowledgements,omitempty"`
 	Capacity                EdgeCapacitySnapshotDto          `json:"capacity"`
 	RouteListeners          []EdgeRouteListenerStatusDto     `json:"routeListeners"`

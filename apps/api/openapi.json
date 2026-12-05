@@ -766,7 +766,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -775,10 +777,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -11190,7 +11193,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -11199,10 +11204,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -11211,6 +11217,7 @@
             "in": "query",
             "description": "Filter by partial name match",
             "schema": {
+              "description": "Filter by partial name match",
               "example": "abc123",
               "type": "string"
             }
@@ -11222,6 +11229,7 @@
             "description": "Field to sort by",
             "schema": {
               "default": "last_used_at",
+              "description": "Field to sort by",
               "type": "string",
               "enum": [
                 "name",
@@ -11238,10 +11246,11 @@
             "description": "Direction to sort by",
             "schema": {
               "default": "desc",
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
+              "description": "Direction to sort by",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
               ]
             }
           }
@@ -16639,9 +16648,9 @@
         "type": "object",
         "properties": {
           "dockerfileContent": {
-            "type": "string",
             "description": "The Dockerfile content used for the build",
-            "example": "FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD [\"npm\", \"start\"]"
+            "example": "FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD [\"npm\", \"start\"]",
+            "type": "string"
           },
           "contextHashes": {
             "description": "The context hashes used for the build",
@@ -16655,13 +16664,15 @@
             }
           },
           "createdAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The creation timestamp"
           },
           "updatedAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "The last update timestamp"
           },
           "snapshotRef": {
@@ -16674,26 +16685,31 @@
           "createdAt",
           "updatedAt",
           "snapshotRef"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CompleteEdgeEnrollmentDto": {
         "type": "object",
         "properties": {
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "nonce": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
             "description": "Unique unpadded base64url nonce"
           },
           "signature": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
             "description": "Unpadded base64url Ed25519 signature"
           },
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "enrollmentSecret": {
             "type": "string",
@@ -16701,10 +16717,13 @@
           },
           "identityPublicKey": {
             "type": "string",
+            "maxLength": 1024,
             "description": "PEM-encoded Ed25519 public identity key"
           },
           "identityKeyId": {
             "type": "string",
+            "maxLength": 128,
+            "pattern": "^ed25519:[a-f0-9]{64}$",
             "example": "ed25519:0000000000000000000000000000000000000000000000000000000000000000"
           }
         },
@@ -16716,7 +16735,8 @@
           "enrollmentSecret",
           "identityPublicKey",
           "identityKeyId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ConnectionProtocol": {
         "type": "string",
@@ -16912,6 +16932,8 @@
         "properties": {
           "dockerfileContent": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 65536,
             "description": "The Dockerfile content used for the build",
             "example": "FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD [\"npm\", \"start\"]"
           },
@@ -16921,15 +16943,18 @@
               "hash1",
               "hash2"
             ],
+            "maxItems": 16,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
             }
           }
         },
         "required": [
           "dockerfileContent"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateCustomDomainDto": {
         "type": "object",
@@ -16984,16 +17009,19 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 64,
             "example": "edge-us-east-1"
           },
           "publicHost": {
             "type": "string",
+            "maxLength": 253,
             "example": "edge-us-east.example.com"
           },
           "tunnelAddress": {
             "$ref": "#/components/schemas/EdgeTunnelAddressDto"
           },
           "publicAddresses": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EdgePublicAddressDto"
@@ -17011,6 +17039,7 @@
             ]
           },
           "supportedProtocols": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NetworkProtocol"
@@ -17024,24 +17053,22 @@
           "publicAddresses",
           "portInventory",
           "supportedProtocols"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateEdgeResponseDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EdgeStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/EdgeStatus"
           },
           "publicHost": {
             "type": "string"
@@ -17069,27 +17096,34 @@
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "sessionGeneration": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "sessionExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastHeartbeatAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "enrollmentSecret": {
             "type": "string",
@@ -17097,7 +17131,8 @@
           },
           "enrollmentSecretExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -17116,26 +17151,31 @@
           "updatedAt",
           "enrollmentSecret",
           "enrollmentSecretExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateEdgeSessionDto": {
         "type": "object",
         "properties": {
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "nonce": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
             "description": "Unique unpadded base64url nonce"
           },
           "signature": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
             "description": "Unpadded base64url Ed25519 signature"
           },
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -17143,13 +17183,16 @@
           "nonce",
           "signature",
           "edgeId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateExposureDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$",
             "example": "web"
           },
           "targetPort": {
@@ -17183,7 +17226,8 @@
           "name",
           "targetPort",
           "policy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateIspComplaint": {
         "type": "object",
@@ -17394,14 +17438,15 @@
         "type": "object",
         "properties": {
           "sessionLifetimeSeconds": {
-            "type": "integer",
-            "format": "int32",
+            "default": 3600,
             "description": "Idle lifetime of the access session. The session slides by this much while it carries requests, up to a fixed absolute lifetime.",
+            "type": "integer",
             "minimum": 60,
             "maximum": 28800,
-            "default": 3600
+            "format": "int32"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateQuotaIncreaseRequest": {
         "type": "object",
@@ -17634,7 +17679,8 @@
         },
         "required": [
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSecretDto": {
         "type": "object",
@@ -17723,9 +17769,9 @@
             "example": "ubuntu-4vcpu-8ram-100gb"
           },
           "imageName": {
-            "type": "string",
             "description": "The image name of the snapshot",
-            "example": "ubuntu:24.04"
+            "example": "ubuntu:24.04",
+            "type": "string"
           },
           "entrypoint": {
             "description": "The entrypoint command for the snapshot",
@@ -17736,34 +17782,44 @@
             }
           },
           "cpu": {
-            "type": "integer",
             "description": "CPU cores allocated to the resulting sandbox",
-            "example": 1
+            "example": 1,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "gpu": {
-            "type": "integer",
             "description": "GPU units allocated to the resulting sandbox",
-            "example": 0
+            "example": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
           },
           "gpuType": {
-            "type": "array",
             "description": "Preferred GPU type for the resulting sandbox.",
             "example": [
               "h100"
             ],
+            "minItems": 1,
+            "maxItems": 1,
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
             }
           },
           "memory": {
-            "type": "integer",
             "description": "Memory allocated to the resulting sandbox in GB",
-            "example": 1
+            "example": 1,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "disk": {
-            "type": "integer",
             "description": "Disk space allocated to the sandbox in GB",
-            "example": 3
+            "example": 3,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "buildInfo": {
             "description": "Build information for the snapshot",
@@ -17776,7 +17832,8 @@
         },
         "required": [
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateUserWallet": {
         "type": "object",
@@ -18407,41 +18464,48 @@
         "properties": {
           "sessionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "sessionId",
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeBindingAcknowledgementDto": {
         "type": "object",
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "connectionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           }
         },
         "required": [
@@ -18450,60 +18514,72 @@
           "connectionId",
           "bindingRevision",
           "bindingDigest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeCapacityProfileDto": {
         "type": "object",
         "properties": {
           "version": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "tunnels": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpRequests": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpConnections": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpStreams": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "tcpConnections": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "udpFlows": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bytesPerSecondIn": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "bytesPerSecondOut": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "packetsPerSecond": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           }
         },
         "required": [
@@ -18517,91 +18593,110 @@
           "bytesPerSecondIn",
           "bytesPerSecondOut",
           "packetsPerSecond"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeCapacitySnapshotDto": {
         "type": "object",
         "properties": {
           "version": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "tunnels": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpRequests": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpConnections": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "httpStreams": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "tcpConnections": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "udpFlows": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bytesPerSecondIn": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "bytesPerSecondOut": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "packetsPerSecond": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "placementEligible": {
             "type": "boolean"
           },
           "routeCount": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "tunnelHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "httpRequestHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "httpConnectionHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "httpStreamHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "tcpConnectionHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "udpFlowHeadroom": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "cpuUtilization": {
             "type": "number",
@@ -18615,33 +18710,42 @@
           },
           "packetDrops": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "admissionRateRejections": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "admissionCapacityRejections": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "admissionDrainRejections": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "sourceAdmissionEntries": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "sourceAdmissionEvictions": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "datagramsDelivered": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "datagramsDropped": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           },
           "datagramsFailed": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)$"
           }
         },
         "required": [
@@ -18674,24 +18778,22 @@
           "datagramsDelivered",
           "datagramsDropped",
           "datagramsFailed"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EdgeStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/EdgeStatus"
           },
           "publicHost": {
             "type": "string"
@@ -18719,27 +18821,34 @@
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "sessionGeneration": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "sessionExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastHeartbeatAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -18756,36 +18865,43 @@
           "sessionGeneration",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeEnrollmentDto": {
         "type": "object",
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "enrolledAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "edgeId",
           "enrolledAt",
           "credentialGeneration"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeEnrollmentSecretDto": {
         "type": "object",
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "enrollmentSecret": {
             "type": "string",
@@ -18793,44 +18909,54 @@
           },
           "enrollmentSecretExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "edgeId",
           "enrollmentSecret",
           "enrollmentSecretExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeHeartbeatDto": {
         "type": "object",
         "properties": {
           "startedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "version": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128
           },
           "routeTableVersion": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 128
           },
           "capacity": {
             "$ref": "#/components/schemas/EdgeCapacitySnapshotDto"
           },
           "activeAccessSessionIds": {
+            "maxItems": 10000,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           "bindingAcknowledgements": {
+            "maxItems": 20000,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EdgeBindingAcknowledgementDto"
             }
           },
           "routeListeners": {
+            "maxItems": 10000,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EdgeRouteListenerStatusDto"
@@ -18843,21 +18969,19 @@
           "routeTableVersion",
           "capacity",
           "routeListeners"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeHeartbeatResponseDto": {
         "type": "object",
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EdgeStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/EdgeStatus"
           },
           "capacityProfile": {
             "$ref": "#/components/schemas/EdgeCapacityProfileDto"
@@ -18885,51 +19009,57 @@
           "routeTableVersion",
           "accessSessions",
           "revokedAccessSessionIds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeHttpRouteDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureBackendState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureBackendState"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "ownerId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "interactive": {
             "type": "boolean"
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "sandboxId": {
             "type": "string"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureName": {
             "type": "string"
@@ -18947,7 +19077,8 @@
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "protocol": {
             "type": "string",
@@ -18990,17 +19121,14 @@
           "trafficWeight",
           "hostnames",
           "policy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeHttpRoutePolicyDto": {
         "type": "object",
         "properties": {
           "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureVisibility"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureVisibility"
           },
           "path": {
             "type": "string"
@@ -19016,30 +19144,30 @@
           },
           "maxBodyBytes": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "format": "int64"
           },
           "readTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "sendTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "retries": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "streaming": {
             "type": "boolean"
           },
           "upstreamProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HttpUpstreamProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/HttpUpstreamProtocol"
           },
           "allowedOrigins": {
             "type": "array",
@@ -19054,10 +19182,11 @@
             "type": "boolean"
           },
           "abuseCaseId": {
+            "nullable": true,
+            "description": "Abuse case that disabled this route; the edge serves a takedown page instead of the sandbox",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "Abuse case that disabled this route; the edge serves a takedown page instead of the sandbox"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -19076,35 +19205,42 @@
           "allowCredentials",
           "showBrowserWarning",
           "abuseCaseId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeMachineBindingDto": {
         "type": "object",
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineSessionGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -19114,7 +19250,8 @@
           "bindingRevision",
           "bindingDigest",
           "leaseExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgePageDto": {
         "type": "object",
@@ -19126,14 +19263,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgePortInventoryDto": {
         "type": "object",
@@ -19154,20 +19292,24 @@
         "required": [
           "tcp",
           "udp"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgePublicAddressDto": {
         "type": "object",
         "properties": {
           "host": {
             "type": "string",
+            "maxLength": 253,
             "example": "edge-us-east.example.com"
           },
           "address": {
             "type": "string",
+            "maxLength": 253,
             "example": "203.0.113.10"
           },
           "protocols": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NetworkProtocol"
@@ -19178,21 +19320,19 @@
           "host",
           "address",
           "protocols"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeRouteListenerStatusDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "protocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/NetworkProtocol"
           },
           "publicPort": {
             "type": "integer",
@@ -19203,7 +19343,8 @@
             "type": "boolean"
           },
           "failureReason": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1000
           }
         },
         "required": [
@@ -19211,18 +19352,22 @@
           "protocol",
           "publicPort",
           "listening"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeRouteSnapshotDto": {
         "type": "object",
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "edgeSessionGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "version": {
             "type": "string",
@@ -19230,16 +19375,17 @@
           },
           "digest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "generatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "trustedHttpProxyCidrs": {
             "type": "array",
@@ -19284,14 +19430,16 @@
           "httpRoutes",
           "tcpRoutes",
           "udpRoutes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeSessionDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "token": {
             "type": "string",
@@ -19299,11 +19447,14 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "generation": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -19311,7 +19462,8 @@
           "token",
           "expiresAt",
           "generation"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeStatus": {
         "type": "string",
@@ -19327,44 +19479,49 @@
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureBackendState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureBackendState"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "ownerId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "interactive": {
             "type": "boolean"
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "sandboxId": {
             "type": "string"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureName": {
             "type": "string"
@@ -19382,7 +19539,8 @@
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "protocol": {
             "type": "string",
@@ -19418,32 +19576,34 @@
           "protocol",
           "publicPort",
           "policy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeTcpRoutePolicyDto": {
         "type": "object",
         "properties": {
           "proxyProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProxyProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/ProxyProtocol"
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "connectionLimit": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "proxyProtocol",
           "idleTimeoutSeconds",
           "connectionLimit"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeTlsBundle": {
         "type": "object",
@@ -19475,17 +19635,19 @@
           "tunnelClientCa",
           "originClientCa",
           "digest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeTunnelAddressDto": {
         "type": "object",
         "properties": {
           "host": {
             "type": "string",
+            "maxLength": 253,
             "example": "edge-us-east.example.com"
           },
           "port": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 65535
           }
@@ -19493,51 +19655,57 @@
         "required": [
           "host",
           "port"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUdpRouteDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureBackendState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureBackendState"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "ownerId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "interactive": {
             "type": "boolean"
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "sandboxId": {
             "type": "string"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureName": {
             "type": "string"
@@ -19555,7 +19723,8 @@
           },
           "leaseExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "protocol": {
             "type": "string",
@@ -19591,26 +19760,35 @@
           "protocol",
           "publicPort",
           "policy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUdpRoutePolicyDto": {
         "type": "object",
         "properties": {
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "flowLimit": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "packetsPerSecond": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "maximumDatagramPayloadBytes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -19618,13 +19796,16 @@
           "flowLimit",
           "packetsPerSecond",
           "maximumDatagramPayloadBytes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUsageCheckpointAcknowledgementDto": {
         "type": "object",
         "properties": {
           "usageEpoch": {
             "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
             "format": "int32"
           },
           "sequence": {
@@ -19632,55 +19813,60 @@
           },
           "digest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           }
         },
         "required": [
           "usageEpoch",
           "sequence",
           "digest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUsageCheckpointDto": {
         "type": "object",
         "properties": {
           "usageEpoch": {
             "type": "integer",
-            "description": "Usage epoch opened by the Edge through POST /edge/usage-epochs; the sequence restarts at 1 in each epoch",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
             "format": "int32",
-            "minimum": 1,
-            "maximum": 2147483647
+            "description": "Usage epoch opened by the Edge through POST /edge/usage-epochs; the sequence restarts at 1 in each epoch"
           },
           "sequence": {
             "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
             "description": "Monotonic decimal uint64 sequence within the usage epoch"
           },
           "previousDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "digest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "edgeSessionGeneration": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1,
-            "maximum": 2147483647
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "intervalStartedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "intervalEndedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "samples": {
+            "minItems": 1,
+            "maxItems": 10000,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EdgeUsageSampleDto"
@@ -19688,6 +19874,7 @@
           },
           "signature": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{86}$",
             "description": "Unpadded base64url Ed25519 signature"
           }
         },
@@ -19700,73 +19887,78 @@
           "intervalEndedAt",
           "samples",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUsageEpochDto": {
         "type": "object",
         "properties": {
           "usageEpoch": {
             "type": "integer",
-            "description": "Newly opened usage epoch; every earlier epoch of this Edge is closed",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
             "format": "int32",
-            "minimum": 1
+            "description": "Newly opened usage epoch; every earlier epoch of this Edge is closed"
           },
           "previousDigest": {
-            "type": "string",
             "description": "Digest of the last accepted checkpoint of this Edge; the first checkpoint of the epoch chains to it",
-            "minLength": 64,
-            "maxLength": 64
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
           }
         },
         "required": [
           "usageEpoch"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EdgeUsageSampleDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "assignmentGeneration": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1,
-            "maximum": 2147483647
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "protocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/NetworkProtocol"
           },
           "bytesIn": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
           },
           "bytesOut": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
           },
           "packetsIn": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
           },
           "packetsOut": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
           },
           "tcpConnections": {
             "type": "integer",
-            "description": "Connections accepted on a TCP route, or requests proxied on an HTTP route. For HTTP it bounds the per-request header bytes tolerated when Edge and machine byte counts are reconciled.",
-            "format": "int32",
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "format": "int32",
+            "description": "Connections accepted on a TCP route, or requests proxied on an HTTP route. For HTTP it bounds the per-request header bytes tolerated when Edge and machine byte counts are reconciled."
           },
           "udpFlows": {
             "type": "integer",
-            "description": "UDP flows opened on a UDP route. Retained in the signed checkpoint evidence; it is not a billing dimension.",
-            "format": "int32",
             "minimum": 0,
-            "maximum": 2147483647
+            "maximum": 2147483647,
+            "format": "int32",
+            "description": "UDP flows opened on a UDP route. Retained in the signed checkpoint evidence; it is not a billing dimension."
           }
         },
         "required": [
@@ -19779,7 +19971,8 @@
           "packetsOut",
           "tcpConnections",
           "udpFlows"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EnrollMachine": {
         "type": "object",
@@ -20356,45 +20549,49 @@
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "predecessorBackendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "predecessorEdgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureBackendState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureBackendState"
           },
           "startedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "dnsActivatedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "verifiedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -20407,7 +20604,8 @@
           "startedAt",
           "dnsActivatedAt",
           "verifiedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExposureDesiredState": {
         "type": "string",
@@ -20423,11 +20621,13 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
@@ -20436,18 +20636,10 @@
             "type": "string"
           },
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureKind"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureKind"
           },
           "protocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/NetworkProtocol"
           },
           "visibility": {
             "allOf": [
@@ -20464,7 +20656,9 @@
             ]
           },
           "targetPort": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "policy": {
             "oneOf": [
@@ -20488,22 +20682,16 @@
             }
           },
           "desiredState": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureDesiredState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureDesiredState"
           },
           "observedState": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureObservedState"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureObservedState"
           },
           "generation": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991
           },
           "platformHostname": {
             "type": "string"
@@ -20524,15 +20712,18 @@
           },
           "systemRequestedUntil": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -20549,7 +20740,8 @@
           "generation",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExposureEndpointDto": {
         "type": "object",
@@ -20566,7 +20758,8 @@
         "required": [
           "host",
           "port"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExposureKind": {
         "type": "string",
@@ -21519,14 +21712,12 @@
             ]
           },
           "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ExposureVisibility"
-              }
-            ]
+            "$ref": "#/components/schemas/ExposureVisibility"
           },
           "path": {
             "type": "string",
+            "maxLength": 2048,
+            "pattern": "^\\/(?!\\/)(?!.*[\\\\?#%\\u0000-\\u001f\\u007f]).*$",
             "default": "/"
           },
           "stripPath": {
@@ -21539,34 +21730,36 @@
           },
           "maxBodyBytes": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 1073741824
           },
           "readTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 3600
           },
           "sendTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 3600
           },
           "retries": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 5
           },
           "streaming": {
             "type": "boolean"
           },
           "upstreamProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HttpUpstreamProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/HttpUpstreamProtocol"
           },
           "allowedOrigins": {
+            "maxItems": 32,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             }
           },
           "allowCredentials": {
@@ -21591,7 +21784,8 @@
           "allowedOrigins",
           "allowCredentials",
           "showBrowserWarning"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HttpUpstreamProtocol": {
         "type": "string",
@@ -21716,24 +21910,29 @@
         "properties": {
           "edgeId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "csr": {
             "type": "string",
+            "maxLength": 16384,
+            "pattern": "^-----BEGIN CERTIFICATE REQUEST-----\\r?\\n(?:[A-Za-z0-9+/]{1,64}={0,2}\\r?\\n)+-----END CERTIFICATE REQUEST-----\\r?\\n?$",
             "description": "PEM-encoded PKCS#10 request using an ephemeral Ed25519 key"
           }
         },
@@ -21743,7 +21942,8 @@
           "bindingRevision",
           "bindingDigest",
           "csr"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Job": {
         "type": "object",
@@ -25730,13 +25930,15 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "sandboxId",
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineState": {
         "type": "string",
@@ -26009,28 +26211,27 @@
         "properties": {
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "connectionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "carrier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TunnelCarrier"
-              }
-            ]
+            "$ref": "#/components/schemas/TunnelCarrier"
           },
           "smoothedRttMilliseconds": {
             "type": "number",
@@ -26050,29 +26251,34 @@
           "carrier",
           "smoothedRttMilliseconds",
           "lossRatio"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelBindingAcknowledgementResponseDto": {
         "type": "object",
         "properties": {
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "connectionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "acceptedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "bindingId",
           "connectionId",
           "acceptedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelBindingDto": {
         "type": "object",
@@ -26154,7 +26360,8 @@
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "spiffeId": {
             "type": "string"
@@ -26164,7 +26371,8 @@
           "certificateChain",
           "expiresAt",
           "spiffeId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelPlanDto": {
         "type": "object",
@@ -26295,27 +26503,30 @@
         "properties": {
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "bindingRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "bindingDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           },
           "targetRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "targetDigest": {
             "type": "string",
-            "minLength": 64,
-            "maxLength": 64
+            "pattern": "^[0-9a-f]{64}$"
           }
         },
         "required": [
@@ -26324,30 +26535,36 @@
           "bindingDigest",
           "targetRevision",
           "targetDigest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineTunnelTargetPlanAcknowledgementResponseDto": {
         "type": "object",
         "properties": {
           "bindingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "targetRevision": {
             "type": "integer",
-            "format": "int32",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 2147483647,
+            "format": "int32"
           },
           "acceptedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "bindingId",
           "targetRevision",
           "acceptedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineUnavailableError": {
         "type": "object",
@@ -26785,18 +27002,21 @@
         "type": "object",
         "properties": {
           "from": {
-            "type": "number",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
           },
           "to": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
             "maximum": 65535
           }
         },
         "required": [
           "from",
           "to"
-        ]
+        ],
+        "additionalProperties": false
       },
       "NetworkProtocol": {
         "type": "string",
@@ -28024,15 +28244,18 @@
           },
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "sessionExpiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "url": {
             "type": "string",
@@ -28045,27 +28268,32 @@
           "expiresAt",
           "sessionExpiresAt",
           "url"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ProtectedAccessGrantRedemptionDto": {
         "type": "object",
         "properties": {
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureName": {
             "type": "string"
           },
           "targetPort": {
             "type": "integer",
+            "minimum": -2147483648,
+            "maximum": 2147483647,
             "format": "int32"
           },
           "interactive": {
@@ -28074,16 +28302,19 @@
           "sessionId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "Session the Edge reports while it carries requests, so the control plane can renew or revoke it"
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Current idle expiry; renewed while the session is in use and authorized"
           },
           "absoluteExpiresAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Hard expiry the session can never be renewed beyond"
           }
         },
@@ -28097,7 +28328,8 @@
           "sessionId",
           "expiresAt",
           "absoluteExpiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ProxyProtocol": {
         "type": "string",
@@ -28685,17 +28917,20 @@
         "type": "object",
         "properties": {
           "token": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 96
           },
           "backendId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "token",
           "backendId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RefundDue": {
         "type": "object",
@@ -28844,12 +29079,14 @@
         "properties": {
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RenewJobLease": {
         "type": "object",
@@ -28903,12 +29140,13 @@
         "type": "object",
         "properties": {
           "durationSeconds": {
+            "default": 300,
             "type": "integer",
             "minimum": 60,
-            "maximum": 28800,
-            "default": 300
+            "maximum": 28800
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ResizeSandbox": {
         "type": "object",
@@ -28952,12 +29190,15 @@
         "type": "object",
         "properties": {
           "token": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
           "token"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ResolveVerificationReview": {
         "type": "object",
@@ -30364,7 +30605,8 @@
         },
         "required": [
           "general"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SetUserAccess": {
         "type": "object",
@@ -30978,15 +31220,11 @@
             "type": "string"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SnapshotState"
-              }
-            ]
+            "$ref": "#/components/schemas/SnapshotState"
           },
           "size": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "entrypoint": {
             "nullable": true,
@@ -30996,10 +31234,14 @@
             }
           },
           "cpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuType": {
             "description": "The GPU type assigned to the snapshot",
@@ -31011,27 +31253,34 @@
             ]
           },
           "mem": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "disk": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "errorReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastUsedAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "buildInfo": {
             "description": "Build information for the snapshot",
@@ -31042,14 +31291,14 @@
             ]
           },
           "initialMachineId": {
-            "type": "string",
             "description": "The initial machine ID of the snapshot",
-            "example": "machine123"
+            "example": "machine123",
+            "type": "string"
           },
           "ref": {
-            "type": "string",
             "description": "The snapshot reference",
-            "example": "snapflowio/sandbox:latest"
+            "example": "snapflowio/sandbox:latest",
+            "type": "string"
           }
         },
         "required": [
@@ -31067,7 +31316,8 @@
           "createdAt",
           "updatedAt",
           "lastUsedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SnapshotPage": {
         "type": "object",
@@ -31079,14 +31329,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SnapshotState": {
         "type": "string",
@@ -31413,19 +31664,19 @@
             ]
           },
           "proxyProtocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProxyProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/ProxyProtocol"
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 3600
           },
           "connectionLimit": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000
           }
         },
         "required": [
@@ -31433,7 +31684,8 @@
           "proxyProtocol",
           "idleTimeoutSeconds",
           "connectionLimit"
-        ]
+        ],
+        "additionalProperties": false
       },
       "TunnelCarrier": {
         "type": "string",
@@ -31453,19 +31705,27 @@
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 3600
           },
           "flowLimit": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000
           },
           "packetsPerSecond": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000
           },
           "maximumDatagramPayloadBytes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 32768
           }
         },
         "required": [
@@ -31474,7 +31734,8 @@
           "flowLimit",
           "packetsPerSecond",
           "maximumDatagramPayloadBytes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UnmetDemand": {
         "type": "object",
@@ -31708,16 +31969,13 @@
         "type": "object",
         "properties": {
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EdgeStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/EdgeStatus"
           }
         },
         "required": [
           "status"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateExposureDto": {
         "type": "object",
@@ -31752,7 +32010,8 @@
         "required": [
           "targetPort",
           "policy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateHostProfile": {
         "type": "object",
@@ -32462,7 +32721,8 @@
         },
         "required": [
           "url"
-        ]
+        ],
+        "additionalProperties": false
       },
       "User": {
         "type": "object",
