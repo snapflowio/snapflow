@@ -7,154 +7,199 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { machineRestrictionReasonSchema } from '../../billing/enums/machine-restriction-reason.enum';
+import { machineTrustStageSchema } from '../../billing/enums/machine-trust-stage.enum';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
-	MachineRestrictionReason,
-	MachineTrustStage,
-} from '../../billing/constants/machine-trust.constants';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import {
-	MACHINE_QUALIFICATION_STATE,
-	type MachineQualificationState,
-} from '../constants/machine-qualification.constants';
+	basisPoints,
+	nonnegativeInteger,
+} from '../../common/dto/fields/number.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { MACHINE_QUALIFICATION_STATE } from '../constants/machine-qualification.constants';
 import {
 	JOB_LIFECYCLE_PHASE,
-	type JobLifecyclePhase,
 	MACHINE_FAULT_DOMAIN,
 	MACHINE_RELIABILITY_OUTCOME,
 	MACHINE_RELIABILITY_SEVERITY,
-	MACHINE_RELIABILITY_SOURCE,
-	type MachineFaultDomain,
-	type MachineReliabilityOutcome,
-	type MachineReliabilitySeverity,
-	type MachineReliabilitySource,
 } from '../constants/machine-reliability.constants';
+import type { MachineAssessment } from '../entities/machine-assessment.entity';
+import type { MachineReliabilityEvent } from '../entities/machine-reliability-event.entity';
+import { machineReliabilitySourceSchema } from '../enums/machine-reliability-source.enum';
+import type { LatestMachineQualificationRow } from '../queries/machine-latest-qualification.query';
 
-export class MachineQualificationCheckDto {
-	@ApiProperty() checkId: string;
-	@ApiProperty() passed: boolean;
-	@ApiProperty() durationMs: number;
-	@ApiProperty() reasonCode: string;
+const optionalTimestamp = nullableTimestamp.optional();
+
+const machineQualificationCheckSchema = contract(
+	'MachineQualificationCheckDto',
+	z.object({
+		checkId: z.string(),
+		passed: z.boolean(),
+		durationMs: z.number(),
+		reasonCode: z.string(),
+	})
+);
+
+export const machineTrustSchema = contract(
+	'MachineTrustDto',
+	z.object({
+		machineId: z.string(),
+		qualified: z.boolean(),
+		trustStage: machineTrustStageSchema,
+		reliabilityBasisPoints: basisPoints(
+			'Lower confidence bound of the decayed success share, in basis points'
+		),
+		healthBasisPoints: basisPoints(
+			'Recent health the trust circuit breaker restricts below, in basis points'
+		),
+		attestationBasisPoints: basisPoints(
+			"Share of the machine's billed compute its signed receipts attested, in basis points"
+		),
+		uptimeBasisPoints: basisPoints(
+			'Decayed share of time the platform saw the machine online, in basis points'
+		),
+		platformObservedEventCount: nonnegativeInteger.meta({
+			description:
+				'Window events the platform observed itself rather than the machine reported',
+		}),
+		successfulSamples: nonnegativeInteger,
+		machineAttributableFailures: nonnegativeInteger,
+		unattributedFailureCount: nonnegativeInteger,
+		neutralEventCount: nonnegativeInteger,
+		quarantinedLineCount: nonnegativeInteger.meta({
+			description:
+				'Billing lines quarantined from billing because evidence the machine signed failed audit',
+		}),
+		reconciledWindowCount: nonnegativeInteger,
+		excludedWorkloadCount: nonnegativeInteger.meta({
+			description: 'Workloads the machine is kept off after failing them',
+		}),
+		restrictionReason: machineRestrictionReasonSchema.nullable().optional(),
+		restrictedUntil: optionalTimestamp,
+		probationEndsAt: optionalTimestamp,
+		relapseCount: nonnegativeInteger,
+		qualificationReasons: z.array(z.string()),
+		qualificationExpiresAt: optionalTimestamp,
+		observationWindowStartedAt: optionalTimestamp,
+		observationWindowEndedAt: optionalTimestamp,
+		qualificationState: z
+			.enum(MACHINE_QUALIFICATION_STATE)
+			.nullable()
+			.optional(),
+		qualificationReason: z.string().nullable().optional(),
+		qualificationChecks: z.array(machineQualificationCheckSchema),
+	})
+);
+
+export type MachineTrustDto = z.input<typeof machineTrustSchema>;
+
+export function toMachineTrustDto(
+	assessment: MachineAssessment,
+	qualification: LatestMachineQualificationRow | null,
+	excludedWorkloadCount: number
+): MachineTrustDto {
+	return {
+		machineId: assessment.machineId,
+		qualified: assessment.qualified,
+		trustStage: assessment.trustStage,
+		reliabilityBasisPoints: assessment.reliabilityBasisPoints,
+		healthBasisPoints: assessment.healthBasisPoints,
+		attestationBasisPoints: assessment.attestationBasisPoints,
+		uptimeBasisPoints: assessment.uptimeBasisPoints,
+		platformObservedEventCount: assessment.platformObservedEventCount,
+		successfulSamples: assessment.successfulSamples,
+		machineAttributableFailures: assessment.machineAttributableFailures,
+		unattributedFailureCount: assessment.unattributedFailureCount,
+		neutralEventCount: assessment.neutralEventCount,
+		quarantinedLineCount: assessment.quarantinedLineCount,
+		reconciledWindowCount: assessment.reconciledWindowCount,
+		excludedWorkloadCount,
+		restrictionReason: assessment.restrictionReason,
+		restrictedUntil: toIsoStringOrNull(assessment.restrictedUntil),
+		probationEndsAt: toIsoStringOrNull(assessment.probationEndsAt),
+		relapseCount: assessment.relapseCount,
+		qualificationReasons: assessment.qualificationReasons,
+		qualificationExpiresAt: toIsoStringOrNull(
+			assessment.qualificationExpiresAt
+		),
+		observationWindowStartedAt: toIsoStringOrNull(
+			assessment.observationWindowStartedAt
+		),
+		observationWindowEndedAt: toIsoStringOrNull(
+			assessment.observationWindowEndedAt
+		),
+		qualificationState: qualification?.state ?? null,
+		qualificationReason: qualification?.reasonCode ?? null,
+		qualificationChecks: qualification?.checkResults ?? [],
+	};
 }
 
-export class MachineTrustDto {
-	@ApiProperty() machineId: string;
-	@ApiProperty() qualified: boolean;
-	@ApiProperty({
-		enum: Object.values(MachineTrustStage),
-		enumName: 'MachineTrustStage',
+const evidenceValue = z.union([z.string(), z.number(), z.boolean()]);
+
+const machineReliabilityEventSchema = contract(
+	'MachineReliabilityEventDto',
+	z.object({
+		id: z.string(),
+		machineId: z.string(),
+		jobId: z.string().nullable().optional(),
+		jobAttempt: z.int().nullable().optional(),
+		sandboxId: z.string().nullable().optional(),
+		specGeneration: z.int().nullable().optional(),
+		faultDomain: z.enum(MACHINE_FAULT_DOMAIN),
+		phase: z.enum(JOB_LIFECYCLE_PHASE),
+		outcome: z.enum(MACHINE_RELIABILITY_OUTCOME),
+		severity: z.enum(MACHINE_RELIABILITY_SEVERITY),
+		reasonCode: z.string(),
+		evidenceDigest: z.string(),
+		evidence: z.record(z.string(), evidenceValue),
+		source: machineReliabilitySourceSchema.meta({
+			description:
+				'Who observed the event: the platform outranks what the machine reports',
+		}),
+		selfDealt: z.boolean().meta({
+			description:
+				"Whether the sandbox belongs to the machine's own host, so the event never counts",
+		}),
+		eventKind: z.string(),
+		observedAt: z.iso.datetime(),
 	})
-	trustStage: MachineTrustStage;
-	@ApiProperty({
-		description:
-			'Lower confidence bound of the decayed success share, in basis points',
-	})
-	reliabilityBasisPoints: number;
-	@ApiProperty({
-		description:
-			'Recent health the trust circuit breaker restricts below, in basis points',
-	})
-	healthBasisPoints: number;
-	@ApiProperty({
-		description:
-			"Share of the machine's billed compute its signed receipts attested, in basis points",
-	})
-	attestationBasisPoints: number;
-	@ApiProperty({
-		description:
-			'Decayed share of time the platform saw the machine online, in basis points',
-	})
-	uptimeBasisPoints: number;
-	@ApiProperty({
-		description:
-			'Window events the platform observed itself rather than the machine reported',
-	})
-	platformObservedEventCount: number;
-	@ApiProperty() successfulSamples: number;
-	@ApiProperty() machineAttributableFailures: number;
-	@ApiProperty() unattributedFailureCount: number;
-	@ApiProperty() neutralEventCount: number;
-	@ApiProperty({
-		description:
-			'Billing lines quarantined from billing because evidence the machine signed failed audit',
-	})
-	quarantinedLineCount: number;
-	@ApiProperty() reconciledWindowCount: number;
-	@ApiProperty({
-		description: 'Workloads the machine is kept off after failing them',
-	})
-	excludedWorkloadCount: number;
-	@ApiPropertyOptional({
-		nullable: true,
-		enum: Object.values(MachineRestrictionReason),
-		enumName: 'MachineRestrictionReason',
-	})
-	restrictionReason: MachineRestrictionReason | null;
-	@ApiPropertyOptional({ nullable: true, type: String })
-	restrictedUntil: string | null;
-	@ApiPropertyOptional({ nullable: true, type: String })
-	probationEndsAt: string | null;
-	@ApiProperty() relapseCount: number;
-	@ApiProperty({ type: [String] }) qualificationReasons: string[];
-	@ApiPropertyOptional({ nullable: true, type: String })
-	qualificationExpiresAt: string | null;
-	@ApiPropertyOptional({ nullable: true, type: String })
-	observationWindowStartedAt: string | null;
-	@ApiPropertyOptional({ nullable: true, type: String })
-	observationWindowEndedAt: string | null;
-	@ApiPropertyOptional({
-		nullable: true,
-		enum: Object.values(MACHINE_QUALIFICATION_STATE),
-	})
-	qualificationState: MachineQualificationState | null;
-	@ApiPropertyOptional({ nullable: true, type: String })
-	qualificationReason: string | null;
-	@ApiProperty({ type: [MachineQualificationCheckDto] })
-	qualificationChecks: MachineQualificationCheckDto[];
+);
+
+export type MachineReliabilityEventDto = z.input<
+	typeof machineReliabilityEventSchema
+>;
+
+export function toMachineReliabilityEventDto(
+	event: MachineReliabilityEvent
+): MachineReliabilityEventDto {
+	return {
+		id: event.id,
+		machineId: event.machineId,
+		jobId: event.jobId,
+		jobAttempt: event.jobAttempt,
+		sandboxId: event.sandboxId,
+		specGeneration: event.specGeneration,
+		faultDomain: event.faultDomain,
+		phase: event.phase,
+		outcome: event.outcome,
+		severity: event.severity,
+		reasonCode: event.reasonCode,
+		evidenceDigest: event.evidenceDigest,
+		evidence: event.evidence,
+		source: event.source,
+		selfDealt: event.selfDealt,
+		eventKind: event.eventKind,
+		observedAt: event.observedAt.toISOString(),
+	};
 }
 
-export class MachineReliabilityEventDto {
-	@ApiProperty() id: string;
-	@ApiProperty() machineId: string;
-	@ApiPropertyOptional({ type: String, nullable: true }) jobId: string | null;
-	@ApiPropertyOptional({ type: Number, nullable: true }) jobAttempt:
-		| number
-		| null;
-	@ApiPropertyOptional({ type: String, nullable: true }) sandboxId:
-		| string
-		| null;
-	@ApiPropertyOptional({ type: Number, nullable: true }) specGeneration:
-		| number
-		| null;
-	@ApiProperty({ enum: Object.values(MACHINE_FAULT_DOMAIN) })
-	faultDomain: MachineFaultDomain;
-	@ApiProperty({ enum: Object.values(JOB_LIFECYCLE_PHASE) })
-	phase: JobLifecyclePhase;
-	@ApiProperty({ enum: Object.values(MACHINE_RELIABILITY_OUTCOME) })
-	outcome: MachineReliabilityOutcome;
-	@ApiProperty({ enum: Object.values(MACHINE_RELIABILITY_SEVERITY) })
-	severity: MachineReliabilitySeverity;
-	@ApiProperty() reasonCode: string;
-	@ApiProperty() evidenceDigest: string;
-	@ApiProperty({ type: 'object', additionalProperties: true })
-	evidence: Record<string, string | number | boolean>;
-	@ApiProperty({
-		enum: Object.values(MACHINE_RELIABILITY_SOURCE),
-		enumName: 'MachineReliabilitySource',
-		description:
-			'Who observed the event: the platform outranks what the machine reports',
-	})
-	source: MachineReliabilitySource;
-	@ApiProperty({
-		description:
-			"Whether the sandbox belongs to the machine's own host, so the event never counts",
-	})
-	selfDealt: boolean;
-	@ApiProperty() eventKind: string;
-	@ApiProperty() observedAt: string;
-}
+export const machineReliabilityEventPageSchema = cursorPage(
+	'MachineReliabilityEventPageDto',
+	machineReliabilityEventSchema
+);
 
-export class MachineReliabilityEventPageDto extends CursorPageDto<MachineReliabilityEventDto> {
-	@ApiProperty({ type: [MachineReliabilityEventDto] })
-	declare items: MachineReliabilityEventDto[];
-}
+export type MachineReliabilityEventPageDto = z.input<
+	typeof machineReliabilityEventPageSchema
+>;

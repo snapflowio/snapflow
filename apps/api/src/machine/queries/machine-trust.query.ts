@@ -19,10 +19,10 @@ import {
 	MACHINE_ATTRIBUTION_SUBJECT,
 	MACHINE_FAULT_DOMAIN,
 	MACHINE_RELIABILITY_OUTCOME,
-	MACHINE_RELIABILITY_SOURCE,
 	MACHINE_WORKLOAD_OUTCOME_CLASS,
 } from '../constants/machine-reliability.constants';
 import { MACHINE_USAGE_RECONCILIATION_DEADLINE_MILLISECONDS } from '../constants/machine-usage.constants';
+import { MACHINE_RELIABILITY_SOURCE } from '../enums/machine-reliability-source.enum';
 import type {
 	MachineAttestationMass,
 	MachineOutcomeMass,

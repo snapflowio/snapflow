@@ -7,193 +7,115 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
-	IsEnum,
-	IsInt,
-	IsISO8601,
-	IsNumberString,
-	IsString,
-	IsUUID,
-	Matches,
-	Min,
-} from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
+	nonnegativeInteger,
+	positiveInteger,
+} from '../../common/dto/fields/number.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import {
-	type MachineUsageReceiptEnvelope,
-	SHA256_HEX_PATTERN,
+	sha256Hex,
+	unsignedIntegerString,
 } from '../../usage/schemas/machine-usage-envelope.schema';
-import { MachineUsageRuntimeState } from '../constants/machine-usage.constants';
+import { machineUsageRuntimeStateSchema } from '../enums/machine-usage-runtime-state.enum';
 
-export class MachineReportablePlacementDto {
-	@ApiProperty({ format: 'uuid' })
-	placementId: string;
+const machineReportablePlacementSchema = contract(
+	'MachineReportablePlacementDto',
+	z.object({
+		placementId: z.uuid(),
+		sandboxId: z.string(),
+		assignmentGeneration: z.int(),
+		fencingToken: z.uuid(),
+		placedAt: z.iso.datetime(),
+		releasedAt: nullableTimestamp.optional(),
+	})
+);
 
-	@ApiProperty()
-	sandboxId: string;
+export type MachineReportablePlacementDto = z.input<
+	typeof machineReportablePlacementSchema
+>;
 
-	@ApiProperty({ type: 'integer' })
-	assignmentGeneration: number;
+export const machineReportablePlacementPageSchema = cursorPage(
+	'MachineReportablePlacementPageDto',
+	machineReportablePlacementSchema
+);
 
-	@ApiProperty({ format: 'uuid' })
-	fencingToken: string;
+export type MachineReportablePlacementPageDto = z.input<
+	typeof machineReportablePlacementPageSchema
+>;
 
-	@ApiProperty({ format: 'date-time' })
-	placedAt: string;
-
-	@ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
-	releasedAt: string | null;
+function counter(description: string) {
+	return unsignedIntegerString.meta({ description });
 }
 
-export class MachineReportablePlacementPageDto extends CursorPageDto<MachineReportablePlacementDto> {
-	@ApiProperty({ type: [MachineReportablePlacementDto] })
-	declare items: MachineReportablePlacementDto[];
-}
-
-export class MachineUsageReceiptDto implements MachineUsageReceiptEnvelope {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	placementId: string;
-
-	@ApiProperty()
-	@IsString()
-	sandboxId: string;
-
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	assignmentGeneration: number;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	fencingToken: string;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	generationId: string;
-
-	@ApiProperty({
-		description: 'Monotonic unsigned sequence in the runtime generation',
+export const machineUsageReceiptSchema = contract(
+	'MachineUsageReceiptDto',
+	z.strictObject({
+		placementId: z.uuid(),
+		sandboxId: z.string().nonempty(),
+		assignmentGeneration: positiveInteger,
+		fencingToken: z.uuid(),
+		generationId: z.uuid(),
+		sequence: counter('Monotonic unsigned sequence in the runtime generation'),
+		previousDigest: sha256Hex.meta({
+			description:
+				'Payload digest of the previous reading in the placement runtime generation, or 64 zeros for its first reading',
+		}),
+		sampledAt: z.iso.datetime({ offset: true }),
+		state: machineUsageRuntimeStateSchema,
+		runningMillis: counter(
+			'Cumulative milliseconds the runtime spent started in its generation'
+		),
+		internetEgressBytes: counter(
+			'Cumulative bytes the guest sent to the internet in the runtime generation (billable egress candidate)'
+		),
+		internetIngressBytes: counter(
+			'Cumulative bytes the guest received on connections it opened to the internet in the runtime generation'
+		),
+		hostEgressBytes: counter(
+			'Cumulative bytes the guest sent to the host, which relays Edge exposure responses'
+		),
+		hostIngressBytes: counter(
+			'Cumulative bytes the host sent to the guest, which relays Edge exposure requests'
+		),
+		tapEgressBytes: counter(
+			'Cumulative frame bytes the guest transmitted on its TAP device'
+		),
+		tapIngressBytes: counter(
+			'Cumulative frame bytes the guest received on its TAP device'
+		),
+		cpu: nonnegativeInteger,
+		memoryGiB: nonnegativeInteger,
+		diskGiB: nonnegativeInteger,
+		gpu: nonnegativeInteger,
+		signature: z.string().nonempty().meta({
+			description: 'Ed25519 signature encoded as unpadded base64url',
+		}),
 	})
-	@IsNumberString({ no_symbols: true })
-	sequence: string;
+);
 
-	@ApiProperty({
-		description:
-			'Payload digest of the previous reading in the placement runtime generation, or 64 zeros for its first reading',
-		pattern: SHA256_HEX_PATTERN.source,
+export type MachineUsageReceiptDto = z.output<typeof machineUsageReceiptSchema>;
+
+export const acceptedMachineUsageReceiptSchema = contract(
+	'AcceptedMachineUsageReceiptDto',
+	z.object({
+		id: z.uuid(),
+		payloadDigest: z.string(),
+		acceptedComputeDeltaMillis: z.string(),
+		acceptedStorageDeltaMillis: z.string(),
+		acceptedInternetEgressDeltaBytes: z.string().meta({
+			description:
+				'Internet egress bytes accepted for billing after the physical link clamp',
+		}),
+		acceptedInternetIngressDeltaBytes: z.string().meta({
+			description:
+				'Internet ingress bytes accepted after the physical link clamp; ingress is never charged',
+		}),
 	})
-	@Matches(SHA256_HEX_PATTERN)
-	previousDigest: string;
+);
 
-	@ApiProperty({ format: 'date-time' })
-	@IsISO8601({ strict: true })
-	sampledAt: string;
-
-	@ApiProperty({
-		enum: MachineUsageRuntimeState,
-		enumName: 'MachineUsageRuntimeState',
-	})
-	@IsEnum(MachineUsageRuntimeState)
-	state: MachineUsageRuntimeState;
-
-	@ApiProperty({
-		description:
-			'Cumulative milliseconds the runtime spent started in its generation',
-	})
-	@IsNumberString({ no_symbols: true })
-	runningMillis: string;
-
-	@ApiProperty({
-		description:
-			'Cumulative bytes the guest sent to the internet in the runtime generation (billable egress candidate)',
-	})
-	@IsNumberString({ no_symbols: true })
-	internetEgressBytes: string;
-
-	@ApiProperty({
-		description:
-			'Cumulative bytes the guest received on connections it opened to the internet in the runtime generation',
-	})
-	@IsNumberString({ no_symbols: true })
-	internetIngressBytes: string;
-
-	@ApiProperty({
-		description:
-			'Cumulative bytes the guest sent to the host, which relays Edge exposure responses',
-	})
-	@IsNumberString({ no_symbols: true })
-	hostEgressBytes: string;
-
-	@ApiProperty({
-		description:
-			'Cumulative bytes the host sent to the guest, which relays Edge exposure requests',
-	})
-	@IsNumberString({ no_symbols: true })
-	hostIngressBytes: string;
-
-	@ApiProperty({
-		description:
-			'Cumulative frame bytes the guest transmitted on its TAP device',
-	})
-	@IsNumberString({ no_symbols: true })
-	tapEgressBytes: string;
-
-	@ApiProperty({
-		description: 'Cumulative frame bytes the guest received on its TAP device',
-	})
-	@IsNumberString({ no_symbols: true })
-	tapIngressBytes: string;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	cpu: number;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	memoryGiB: number;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	diskGiB: number;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	gpu: number;
-
-	@ApiProperty({
-		description: 'Ed25519 signature encoded as unpadded base64url',
-	})
-	@IsString()
-	signature: string;
-}
-
-export class AcceptedMachineUsageReceiptDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty()
-	payloadDigest: string;
-
-	@ApiProperty()
-	acceptedComputeDeltaMillis: string;
-
-	@ApiProperty()
-	acceptedStorageDeltaMillis: string;
-
-	@ApiProperty({
-		description:
-			'Internet egress bytes accepted for billing after the physical link clamp',
-	})
-	acceptedInternetEgressDeltaBytes: string;
-
-	@ApiProperty({
-		description:
-			'Internet ingress bytes accepted after the physical link clamp; ingress is never charged',
-	})
-	acceptedInternetIngressDeltaBytes: string;
-}
+export type AcceptedMachineUsageReceiptDto = z.input<
+	typeof acceptedMachineUsageReceiptSchema
+>;

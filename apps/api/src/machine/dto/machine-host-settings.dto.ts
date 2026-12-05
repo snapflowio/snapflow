@@ -7,18 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema, OmitType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import {
-	IsDefined,
-	IsInt,
-	IsString,
-	Matches,
-	Max,
-	Min,
-	ValidateIf,
-	ValidateNested,
-} from 'class-validator';
+	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
+	MACHINE_MAINTENANCE_WINDOW,
+	MACHINE_OFFER_LIMITS,
+} from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
+import * as z from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
@@ -26,222 +22,157 @@ import {
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
 } from '../../settings/constants/settings.constants';
-import { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
-import {
-	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
-	MACHINE_MAINTENANCE_WINDOW,
-	MACHINE_OFFER_LIMITS,
-	MACHINE_UNCLAIMED_FLOAT_PATTERN,
-} from '../constants/machine-host-settings.constants';
+import { abuseEnforcementModeSchema } from '../../settings/enums/abuse-enforcement-mode.enum';
+import { MACHINE_UNCLAIMED_FLOAT_PATTERN } from '../constants/machine-host-settings.constants';
 
 const LAST_MINUTE_OF_DAY = MACHINE_MAINTENANCE_WINDOW.MINUTES_PER_DAY - 1;
-const isSet = (_input: object, value: unknown) => value !== null;
+const DEFAULT_UNCLAIMED_FLOAT_EXAMPLE = '25000000';
 
-function offerProperty(maximum: number, description: string) {
-	return {
-		type: 'integer',
-		nullable: true,
-		minimum: 1,
-		maximum,
-		description: `${description}; null offers all the machine admits`,
-	} as const;
+export const machineMaintenanceWindowSchema = contract(
+	'MachineMaintenanceWindow',
+	z.strictObject({
+		startMinuteUtc: z.int().nonnegative().max(LAST_MINUTE_OF_DAY).meta({
+			description:
+				'Minute of the UTC day the window opens at; 240 is 04:00 UTC',
+			example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
+		}),
+		durationMinutes: z
+			.int()
+			.min(MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES)
+			.max(MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES)
+			.meta({
+				description: 'How long the window stays open; it may run past midnight',
+				example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_DURATION_MINUTES,
+			}),
+	})
+);
+
+export type MachineMaintenanceWindowDto = z.output<
+	typeof machineMaintenanceWindowSchema
+>;
+
+function offer(maximum: number, description: string) {
+	return z
+		.int()
+		.min(MACHINE_OFFER_LIMITS.MINIMUM)
+		.max(maximum)
+		.nullable()
+		.meta({
+			description: `${description}; null offers all the machine admits`,
+		});
 }
 
-@ApiSchema({ name: 'MachineMaintenanceWindow' })
-export class MachineMaintenanceWindowDto {
-	@ApiProperty({
-		type: 'integer',
-		description: 'Minute of the UTC day the window opens at; 240 is 04:00 UTC',
-		minimum: 0,
-		maximum: LAST_MINUTE_OF_DAY,
-		example: 240,
-	})
-	@IsInt()
-	@Min(0)
-	@Max(LAST_MINUTE_OF_DAY)
-	startMinuteUtc: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'How long the window stays open; it may run past midnight',
-		minimum: MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES,
-		maximum: MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES,
-		example: 120,
-	})
-	@IsInt()
-	@Min(MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES)
-	@Max(MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES)
-	durationMinutes: number;
-}
-
-@ApiSchema({ name: 'MachineOffer' })
-class MachineOfferDto {
-	@ApiProperty(
-		offerProperty(MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS, 'Most vCPUs offered')
-	)
-	@ValidateIf(isSet)
-	@IsInt()
-	@Min(1)
-	@Max(MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS)
-	vcpus: number | null;
-
-	@ApiProperty(
-		offerProperty(
+const machineOfferSchema = contract(
+	'MachineOffer',
+	z.strictObject({
+		vcpus: offer(MACHINE_OFFER_LIMITS.MAXIMUM_VCPUS, 'Most vCPUs offered'),
+		memoryGiB: offer(
 			MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB,
 			'Most memory offered, in GiB'
-		)
-	)
-	@ValidateIf(isSet)
-	@IsInt()
-	@Min(1)
-	@Max(MACHINE_OFFER_LIMITS.MAXIMUM_MEMORY_GIB)
-	memoryGiB: number | null;
-
-	@ApiProperty(
-		offerProperty(
+		),
+		diskGiB: offer(
 			MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB,
 			'Most disk offered, in GiB'
-		)
-	)
-	@ValidateIf(isSet)
-	@IsInt()
-	@Min(1)
-	@Max(MACHINE_OFFER_LIMITS.MAXIMUM_DISK_GIB)
-	diskGiB: number | null;
-}
+		),
+	})
+);
 
-@ApiSchema({ name: 'MachineHostSettings' })
-export class MachineHostSettingsDto {
-	@ApiProperty({
-		type: MachineMaintenanceWindowDto,
-		nullable: true,
+const machineHostSettingsFields = z.strictObject({
+	maintenanceWindow: machineMaintenanceWindowSchema.nullable().meta({
 		description:
 			'The daily UTC window the platform lets the machine start release updates in; null keeps the default, 04:00 to 06:00 UTC',
-	})
-	@IsDefined()
-	@ValidateIf(isSet)
-	@ValidateNested()
-	@Type(() => MachineMaintenanceWindowDto)
-	maintenanceWindow: MachineMaintenanceWindowDto | null;
-
-	@ApiProperty({
-		type: MachineOfferDto,
+	}),
+	offer: machineOfferSchema.meta({
 		description: 'The capacity the machine offers to sandboxes',
-	})
-	@ValidateNested()
-	@Type(() => MachineOfferDto)
-	offer: MachineOfferDto;
+	}),
+	maxUnclaimedFloat: z
+		.string()
+		.regex(MACHINE_UNCLAIMED_FLOAT_PATTERN)
+		.nullable()
+		.meta({
+			description: `Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of ${MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC} USDC`,
+			example: DEFAULT_UNCLAIMED_FLOAT_EXAMPLE,
+		}),
+});
 
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		pattern: MACHINE_UNCLAIMED_FLOAT_PATTERN.source,
-		description: `Most signed but unclaimed value, in USDC base units, a payment channel may carry before the machine holds its sandbox; null keeps the default of ${MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC} USDC`,
-		example: '25000000',
-	})
-	@IsDefined()
-	@ValidateIf(isSet)
-	@IsString()
-	@Matches(MACHINE_UNCLAIMED_FLOAT_PATTERN)
-	maxUnclaimedFloat: string | null;
-}
+export const machineHostSettingsSchema = contract(
+	'MachineHostSettings',
+	machineHostSettingsFields
+);
 
-@ApiSchema({ name: 'MachineTrafficPolicy' })
-export class MachineTrafficPolicyDto {
-	@ApiProperty({
-		type: 'integer',
-		description: 'Upload limit of every sandbox on this machine, Mbps',
-		minimum: SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM,
-		maximum: SANDBOX_BANDWIDTH_LIMIT_MBPS.MAXIMUM,
-	})
-	uploadBandwidthLimitMbps: number;
+export type MachineHostSettingsDto = z.output<typeof machineHostSettingsSchema>;
 
-	@ApiProperty({
-		type: 'integer',
-		description: 'Download limit of every sandbox on this machine, Mbps',
-		minimum: SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM,
-		maximum: SANDBOX_BANDWIDTH_LIMIT_MBPS.MAXIMUM,
-	})
-	downloadBandwidthLimitMbps: number;
-
-	@ApiProperty({
-		type: 'integer',
-		nullable: true,
-		minimum: SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM,
-		description:
-			'Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured',
-	})
-	machineUploadLimitMbps: number | null;
-
-	@ApiProperty({
-		type: 'integer',
-		description:
-			'Traffic a sandbox may send or receive at full speed before its limits apply, MiB',
-		minimum: SANDBOX_BURST_MIB.MINIMUM,
-		maximum: SANDBOX_BURST_MIB.MAXIMUM,
-	})
-	burstMib: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Packets per second a sandbox may send',
-		minimum: SANDBOX_PACKETS_PER_SECOND.MINIMUM,
-		maximum: SANDBOX_PACKETS_PER_SECOND.MAXIMUM,
-	})
-	packetsPerSecond: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'New outbound connections per second a sandbox may open',
-		minimum: SANDBOX_NEW_CONNECTIONS_PER_SECOND.MINIMUM,
-		maximum: SANDBOX_NEW_CONNECTIONS_PER_SECOND.MAXIMUM,
-	})
-	newConnectionsPerSecond: number;
-
-	@ApiProperty({
-		type: 'integer',
-		description: 'Open connections a sandbox may hold',
-		minimum: SANDBOX_MAX_CONNECTIONS.MINIMUM,
-		maximum: SANDBOX_MAX_CONNECTIONS.MAXIMUM,
-	})
-	maxConnections: number;
-
-	@ApiProperty({
-		enum: AbuseEnforcementMode,
-		enumName: 'AbuseEnforcementMode',
-		description: 'Observe counts over-limit traffic; enforce drops it',
-	})
-	enforcement: AbuseEnforcementMode;
-
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description:
-			"The host's monthly traffic cap, GB; the machine reports reaching it",
-	})
-	monthlyTrafficCapGb: number | null;
-}
-
-@ApiSchema({ name: 'MachineHostSettingsDocument' })
-export class MachineHostSettingsDocumentDto extends OmitType(
-	MachineHostSettingsDto,
-	['maintenanceWindow'] as const
+function trafficLimit(
+	{ MINIMUM, MAXIMUM }: { readonly MINIMUM: number; readonly MAXIMUM: number },
+	description: string
 ) {
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	schemaVersion: number;
-
-	@ApiProperty({ type: MachineTrafficPolicyDto })
-	traffic: MachineTrafficPolicyDto;
-
-	@ApiProperty({
-		type: [String],
-		description:
-			"Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards",
-	})
-	publicAddresses: string[];
-
-	@ApiProperty({
-		description: 'Lowercase hexadecimal SHA-256 of the document',
-	})
-	digest: string;
+	return z.int().min(MINIMUM).max(MAXIMUM).meta({ description });
 }
+
+const machineTrafficPolicySchema = contract(
+	'MachineTrafficPolicy',
+	z.object({
+		uploadBandwidthLimitMbps: trafficLimit(
+			SANDBOX_BANDWIDTH_LIMIT_MBPS,
+			'Upload limit of every sandbox on this machine, Mbps'
+		),
+		downloadBandwidthLimitMbps: trafficLimit(
+			SANDBOX_BANDWIDTH_LIMIT_MBPS,
+			'Download limit of every sandbox on this machine, Mbps'
+		),
+		machineUploadLimitMbps: z
+			.int()
+			.min(SANDBOX_BANDWIDTH_LIMIT_MBPS.MINIMUM)
+			.nullable()
+			.meta({
+				description:
+					'Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured',
+			}),
+		burstMib: trafficLimit(
+			SANDBOX_BURST_MIB,
+			'Traffic a sandbox may send or receive at full speed before its limits apply, MiB'
+		),
+		packetsPerSecond: trafficLimit(
+			SANDBOX_PACKETS_PER_SECOND,
+			'Packets per second a sandbox may send'
+		),
+		newConnectionsPerSecond: trafficLimit(
+			SANDBOX_NEW_CONNECTIONS_PER_SECOND,
+			'New outbound connections per second a sandbox may open'
+		),
+		maxConnections: trafficLimit(
+			SANDBOX_MAX_CONNECTIONS,
+			'Open connections a sandbox may hold'
+		),
+		enforcement: abuseEnforcementModeSchema.meta({
+			description: 'Observe counts over-limit traffic; enforce drops it',
+		}),
+		monthlyTrafficCapGb: z.number().nullable().meta({
+			description:
+				"The host's monthly traffic cap, GB; the machine reports reaching it",
+		}),
+	})
+);
+
+export type MachineTrafficPolicyDto = z.input<
+	typeof machineTrafficPolicySchema
+>;
+
+export const machineHostSettingsDocumentSchema = contract(
+	'MachineHostSettingsDocument',
+	machineHostSettingsFields.omit({ maintenanceWindow: true }).extend({
+		schemaVersion: positiveInteger,
+		traffic: machineTrafficPolicySchema,
+		publicAddresses: z.array(z.string()).meta({
+			description:
+				"Public IPv4 addresses the platform sees this machine connect from; sandboxes must not reach them, since they lead back to the host's router and its port forwards",
+		}),
+		digest: z.string().meta({
+			description: 'Lowercase hexadecimal SHA-256 of the document',
+		}),
+	})
+);
+
+export type MachineHostSettingsDocumentDto = z.input<
+	typeof machineHostSettingsDocumentSchema
+>;

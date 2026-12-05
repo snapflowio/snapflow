@@ -12,12 +12,12 @@ import {
 	hexString,
 } from '@snapflow/schemas/common/fields/string.field';
 import {
-	EVM_ADDRESS_API_PROPERTY,
+	EVM_ADDRESS_DESCRIPTION,
 	EVM_HASH_PATTERN,
 } from '../../constants/settlement.constants';
 
 export const evmAddress = ethereumAddress.meta({
-	description: EVM_ADDRESS_API_PROPERTY.description,
+	description: EVM_ADDRESS_DESCRIPTION,
 });
 
 export const bytes32Hex = hexString(EVM_HASH_PATTERN);

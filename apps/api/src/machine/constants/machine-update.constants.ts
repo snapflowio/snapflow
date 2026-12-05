@@ -21,3 +21,5 @@ export const MACHINE_UPDATE_ROLLOUT = {
 		MachineUpdatePhase.FAILED,
 	],
 } as const;
+
+export const MACHINE_UPDATE_TEXT_MAX_LENGTH = 2_048;

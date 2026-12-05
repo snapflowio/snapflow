@@ -17,7 +17,7 @@ const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const result = z.object({
 	checkId: z.string().min(1).max(MACHINE_QUALIFICATION_LIMITS.CHECK_ID_LENGTH),
 	passed: z.boolean(),
-	durationMs: z.number().nonnegative().finite(),
+	durationMs: z.number().nonnegative(),
 	reasonCode: z
 		.string()
 		.min(1)
@@ -32,10 +32,10 @@ const machineQualificationEvidencePayloadSchema = z
 			.string()
 			.min(1)
 			.max(MACHINE_QUALIFICATION_LIMITS.AUDIENCE_LENGTH),
-		challengeId: z.string().uuid(),
+		challengeId: z.uuid(),
 		requestDigest: z.string().regex(/^[a-f0-9]{64}$/),
-		machineId: z.string().uuid(),
-		sessionId: z.string().uuid(),
+		machineId: z.uuid(),
+		sessionId: z.uuid(),
 		sessionGeneration: z.number().int().positive(),
 		machineKeyId: z
 			.string()
@@ -46,8 +46,8 @@ const machineQualificationEvidencePayloadSchema = z
 			.min(MACHINE_QUALIFICATION_LIMITS.NONCE_MIN_LENGTH)
 			.max(MACHINE_QUALIFICATION_LIMITS.NONCE_MAX_LENGTH),
 		inputFingerprint: digest,
-		issuedAt: z.string().datetime(),
-		completedAt: z.string().datetime(),
+		issuedAt: z.iso.datetime(),
+		completedAt: z.iso.datetime(),
 		releaseDigest: digest,
 		environmentFingerprint: digest,
 		checkResults: z
@@ -57,7 +57,7 @@ const machineQualificationEvidencePayloadSchema = z
 		metrics: z
 			.record(
 				z.string().max(MACHINE_QUALIFICATION_LIMITS.METRIC_NAME_LENGTH),
-				z.number().finite()
+				z.number()
 			)
 			.default({}),
 	})

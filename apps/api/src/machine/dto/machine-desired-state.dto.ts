@@ -7,46 +7,36 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { MachineTunnelPlanBridgeDto } from '../../networking/dto/machine-tunnel-plan.bridge';
-import type { MachineTunnelPlanDto } from '../../networking/dto/machine-tunnel-plan.dto';
-import { MachineSettlementDocumentBridgeDto } from '../../settlement/dto/machine-settlement.bridge';
-import type { MachineSettlementDocumentDto } from '../../settlement/dto/machine-settlement.dto';
-import { MachineHostSettingsDocumentDto } from './machine-host-settings.dto';
-import { MachineSandboxDesiredStateDto } from './machine-sandbox-control.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { machineTunnelPlanSchema } from '../../networking/dto/machine-tunnel-plan.dto';
+import { machineSettlementDocumentSchema } from '../../settlement/dto/machine-settlement.dto';
+import { machineHostSettingsDocumentSchema } from './machine-host-settings.dto';
+import { machineSandboxDesiredStateSchema } from './machine-sandbox-control.dto';
 
 const UNCHANGED_SECTION =
 	'; omitted when unchanged since the revision sent in If-None-Match';
 
-@ApiSchema({ name: 'MachineDesiredState' })
-export class MachineDesiredStateDto {
-	@ApiProperty({
-		description:
-			'Revision of the whole desired state, also sent as the ETag; send it back in If-None-Match to wait for the next change',
+export const machineDesiredStateSchema = contract(
+	'MachineDesiredState',
+	z.object({
+		revision: z.string().meta({
+			description:
+				'Revision of the whole desired state, also sent as the ETag; send it back in If-None-Match to wait for the next change',
+		}),
+		sandboxes: machineSandboxDesiredStateSchema.optional().meta({
+			description: `The sandboxes and snapshots the machine runs${UNCHANGED_SECTION}`,
+		}),
+		settlement: machineSettlementDocumentSchema.optional().meta({
+			description: `The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote${UNCHANGED_SECTION}`,
+		}),
+		tunnelPlan: machineTunnelPlanSchema.optional().meta({
+			description: `The immutable machine tunnel plan${UNCHANGED_SECTION}`,
+		}),
+		hostSettings: machineHostSettingsDocumentSchema.optional().meta({
+			description: `The settings the host set for the machine in the dashboard${UNCHANGED_SECTION}`,
+		}),
 	})
-	revision: string;
+);
 
-	@ApiPropertyOptional({
-		type: MachineSandboxDesiredStateDto,
-		description: `The sandboxes and snapshots the machine runs${UNCHANGED_SECTION}`,
-	})
-	sandboxes?: MachineSandboxDesiredStateDto;
-
-	@ApiPropertyOptional({
-		type: MachineSettlementDocumentBridgeDto,
-		description: `The payment channels paying the machine's host key, their latest vouchers and the relayer's fee quote${UNCHANGED_SECTION}`,
-	})
-	settlement?: MachineSettlementDocumentDto;
-
-	@ApiPropertyOptional({
-		type: MachineTunnelPlanBridgeDto,
-		description: `The immutable machine tunnel plan${UNCHANGED_SECTION}`,
-	})
-	tunnelPlan?: MachineTunnelPlanDto;
-
-	@ApiPropertyOptional({
-		type: MachineHostSettingsDocumentDto,
-		description: `The settings the host set for the machine in the dashboard${UNCHANGED_SECTION}`,
-	})
-	hostSettings?: MachineHostSettingsDocumentDto;
-}
+export type MachineDesiredStateDto = z.input<typeof machineDesiredStateSchema>;

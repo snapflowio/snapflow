@@ -20,15 +20,20 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import {
-	MachineObservedStatusReportDto,
-	MachineObservedStatusResultDto,
-	MachineSandboxSecretsDto,
-	MachineSandboxSecretsQueryDto,
+	type MachineObservedStatusReportDto,
+	type MachineObservedStatusResultDto,
+	type MachineSandboxSecretsDto,
+	type MachineSandboxSecretsQueryDto,
+	machineObservedStatusReportSchema,
+	machineObservedStatusResultSchema,
+	machineSandboxSecretsQuerySchema,
+	machineSandboxSecretsSchema,
 } from '../../machine/dto/machine-sandbox-control.dto';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
@@ -51,11 +56,15 @@ export class MachineSandboxControlController {
 		summary: 'Report the observed status of the sandboxes on the machine',
 		operationId: 'reportMachineObservedStatus',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineObservedStatusResultDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineObservedStatusResultSchema,
+	})
 	reportObservedStatus(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: MachineObservedStatusReportDto
+		@Body({ schema: machineObservedStatusReportSchema })
+		input: MachineObservedStatusReportDto
 	): Promise<MachineObservedStatusResultDto> {
 		return this.observedStatus.report(
 			machineContext.machineId,
@@ -70,7 +79,10 @@ export class MachineSandboxControlController {
 		operationId: 'getMachineSandboxSecrets',
 	})
 	@ApiParam({ name: 'sandboxId', description: 'ID of the sandbox' })
-	@ApiResponse({ status: HttpStatus.OK, type: MachineSandboxSecretsDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineSandboxSecretsSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description: 'The assignment or spec generation is not current',
@@ -79,7 +91,8 @@ export class MachineSandboxControlController {
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
 		@Param('sandboxId') sandboxId: string,
-		@Query() query: MachineSandboxSecretsQueryDto
+		@Query({ schema: machineSandboxSecretsQuerySchema })
+		query: MachineSandboxSecretsQueryDto
 	): Promise<MachineSandboxSecretsDto> {
 		return this.secrets.deliver(
 			machineContext.machineId,

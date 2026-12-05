@@ -15,7 +15,7 @@ import {
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { REALTIME_TOPIC } from '@snapflow/contracts';
-import { MachineDto } from '../../machine/dto/machine.dto';
+import { toMachineDto } from '../../machine/dto/machine.dto';
 import { Machine } from '../../machine/entities/machine.entity';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import { toVolumeDto } from '../../volume/dto/volume.dto';
@@ -69,14 +69,14 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 	outboxSource(Machine, {
 		created: (machine) => ({
 			topic: REALTIME_TOPIC.MACHINE_CREATED,
-			machine: MachineDto.from(machine),
+			machine: toMachineDto(machine),
 		}),
 		updated: {
 			state: (machine, previous) =>
 				isMachineState(previous)
 					? {
 							topic: REALTIME_TOPIC.MACHINE_STATE_UPDATED,
-							machine: MachineDto.from(machine),
+							machine: toMachineDto(machine),
 							oldState: previous,
 							newState: machine.state,
 						}
@@ -85,7 +85,7 @@ const OUTBOX_SOURCES: readonly OutboxSource[] = [
 				typeof previous === 'boolean'
 					? {
 							topic: REALTIME_TOPIC.MACHINE_UNSCHEDULABLE_UPDATED,
-							machine: MachineDto.from(machine),
+							machine: toMachineDto(machine),
 							oldUnschedulable: previous,
 							newUnschedulable: machine.unschedulable,
 						}

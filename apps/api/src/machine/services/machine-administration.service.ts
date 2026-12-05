@@ -42,7 +42,6 @@ import {
 	MACHINE_NAME_MIN_LENGTH,
 	MACHINE_NAME_REGEX,
 } from '../constants/machine-name-regex.constants';
-import { CreateMachineInternalDto } from '../dto/create-machine-internal.dto';
 import type { MachineUpdateStatusDto } from '../dto/machine-update-status.dto';
 import { Machine } from '../entities/machine.entity';
 import { MachineSession } from '../entities/machine-session.entity';
@@ -50,6 +49,7 @@ import { MachineApiErrorCode } from '../enums/machine-api-error-code.enum';
 import { MachineState } from '../enums/machine-state.enum';
 import { MachineUpdatePhase } from '../enums/machine-update-phase.enum';
 import { MachineNotFoundException } from '../exceptions/machine-not-found.exception';
+import type { CreateMachineInput } from '../types/machine.types';
 import { lockMachineForUpdate } from '../utils/machine-lock.util';
 import { releasesUpdateSlot } from '../utils/updates/machine-update-slot.util';
 import { MachineEdgeFenceService } from './connection/machine-edge-fence.service';
@@ -84,7 +84,7 @@ export class MachineAdministrationService {
 	) {}
 
 	async create(
-		createMachineDto: CreateMachineInternalDto,
+		createMachineDto: CreateMachineInput,
 		manager?: EntityManager
 	): Promise<Machine> {
 		assertValidMachineName(createMachineDto.name);

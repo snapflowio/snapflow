@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
 import { base, baseSepolia, foundry } from 'viem/chains';
 import {
@@ -62,15 +61,7 @@ export const EVM_ADDRESS_LENGTH = 42;
 export const EVM_HASH_LENGTH = 66;
 export const EVM_HASH_PATTERN = /^0x[0-9a-fA-F]{64}$/;
 
-export const EVM_ADDRESS_API_PROPERTY = {
-	type: String,
-	description: 'EIP-55 checksummed address',
-} as const;
-
-export const UINT_STRING_API_PROPERTY = {
-	type: String,
-	pattern: DECIMAL_STRING_PATTERN.source,
-} as const;
+export const EVM_ADDRESS_DESCRIPTION = 'EIP-55 checksummed address';
 
 export const SETTLEMENT_PARTY_READ_PERMISSION: Readonly<
 	Record<SettlementParty, PermissionPair>

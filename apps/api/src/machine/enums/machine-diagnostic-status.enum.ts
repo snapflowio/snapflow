@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachineDiagnosticStatus {
 	PASSED = 'ok',
 	PENDING = 'pending',
 	FAILED = 'failed',
 }
+
+export const machineDiagnosticStatusSchema = contract(
+	'MachineDiagnosticStatus',
+	z.enum(MachineDiagnosticStatus)
+);

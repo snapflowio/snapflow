@@ -15,10 +15,14 @@ import { IsMachineAuthContext } from '../../common/decorators/auth-context.decor
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import {
-	MachineDiagnosticsDto,
-	MachineLocalBenchmarkDto,
-	MachinePaymentHoldsDto,
-	MachineTrafficReportDto,
+	type MachineDiagnosticsDto,
+	type MachineLocalBenchmarkDto,
+	type MachinePaymentHoldsDto,
+	type MachineTrafficReportDto,
+	machineDiagnosticsSchema,
+	machineLocalBenchmarkSchema,
+	machinePaymentHoldsSchema,
+	machineTrafficReportSchema,
 } from '../dto/machine-report.dto';
 import { MachineSessionGuard } from '../guards/machine-session.guard';
 import { MachineReportService } from '../services/reports/machine-report.service';
@@ -49,7 +53,8 @@ export class MachineReportController {
 	})
 	reportTraffic(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() report: MachineTrafficReportDto
+		@Body({ schema: machineTrafficReportSchema })
+		report: MachineTrafficReportDto
 	): Promise<void> {
 		return this.traffic.record(machineContext.machineId, report);
 	}
@@ -69,7 +74,8 @@ export class MachineReportController {
 	})
 	reportDiagnostics(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() diagnostics: MachineDiagnosticsDto
+		@Body({ schema: machineDiagnosticsSchema })
+		diagnostics: MachineDiagnosticsDto
 	): Promise<void> {
 		return this.reports.recordDiagnostics(
 			machineContext.machineId,
@@ -87,7 +93,7 @@ export class MachineReportController {
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	reportPaymentHolds(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() holds: MachinePaymentHoldsDto
+		@Body({ schema: machinePaymentHoldsSchema }) holds: MachinePaymentHoldsDto
 	): Promise<void> {
 		return this.reports.recordPaymentHolds(machineContext.machineId, holds);
 	}
@@ -101,7 +107,8 @@ export class MachineReportController {
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	reportLocalBenchmark(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() benchmark: MachineLocalBenchmarkDto
+		@Body({ schema: machineLocalBenchmarkSchema })
+		benchmark: MachineLocalBenchmarkDto
 	): Promise<void> {
 		return this.reports.recordLocalBenchmark(
 			machineContext.machineId,

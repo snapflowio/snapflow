@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum MachinePaymentHoldReason {
 	PAYMENT_WINDOW_LAPSED = 'payment_window_lapsed',
 	FUNDS_UNREADABLE = 'funds_unreadable',
 	FLOAT_EXCEEDED = 'float_exceeded',
 }
+
+export const machinePaymentHoldReasonSchema = contract(
+	'MachinePaymentHoldReason',
+	z.enum(MachinePaymentHoldReason)
+);

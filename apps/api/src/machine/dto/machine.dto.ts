@@ -7,325 +7,219 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsUUID } from 'class-validator';
-import { componentRef } from '../../common/dto/api-property.bridge';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
-import {
-	type LocationDto,
-	locationSchema,
-	toLocationDto,
-} from '../../location/dto/location.dto';
-import { IsLocationCode } from '../../location/validators/is-location-code.validator';
-import { Machine } from '../entities/machine.entity';
-import { MachineState } from '../enums/machine-state.enum';
+import { locationCode } from '../../location/dto/fields/location-code.field';
+import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
+import type { Machine } from '../entities/machine.entity';
+import { MachineState, machineStateSchema } from '../enums/machine-state.enum';
 import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
-import { MachineServiceHealthDto } from './machine-health.dto';
-import { MachineHostSettingsDto } from './machine-host-settings.dto';
 import {
-	MachineDiagnosticsDto,
-	MachineLocalBenchmarkDto,
-	MachinePaymentHoldsDto,
+	MACHINE_DESCRIPTIONS,
+	machineServiceHealthSchema,
+} from './machine-health.dto';
+import { machineHostSettingsSchema } from './machine-host-settings.dto';
+import {
+	machineDiagnosticsSchema,
+	machineLocalBenchmarkSchema,
+	machinePaymentHoldsSchema,
 } from './machine-report.dto';
-import { MachineRuntimeCapabilitiesDto } from './machine-runtime-capabilities.dto';
-import { MachineUpdateStatusDto } from './machine-update-status.dto';
+import { machineRuntimeCapabilitiesSchema } from './machine-runtime-capabilities.dto';
+import { machineUpdateStatusSchema } from './machine-update-status.dto';
 
-@ApiSchema({ name: 'Machine' })
-export class MachineDto {
-	@ApiProperty({
-		description: 'The ID of the machine',
-		example: 'machine123',
-	})
-	id: string;
+const MACHINE_TIMESTAMP_EXAMPLE = '2023-10-01T12:00:00Z';
 
-	@ApiPropertyOptional({
-		description: 'Organization that owns this machine',
-		format: 'uuid',
-	})
-	organizationId?: string;
-
-	@ApiPropertyOptional({
-		description: 'Registered Ed25519 machine identity key ID',
-	})
-	identityKeyId?: string;
-
-	@ApiProperty({
-		description: 'The CPU capacity of the machine',
-		example: 8,
-	})
-	cpu: number;
-
-	@ApiProperty({
-		description:
-			'Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer',
+export const machineFields = z.object({
+	id: z
+		.string()
+		.meta({ description: 'The ID of the machine', example: 'machine123' }),
+	organizationId: z
+		.uuid()
+		.optional()
+		.meta({ description: 'Organization that owns this machine' }),
+	identityKeyId: z
+		.string()
+		.optional()
+		.meta({ description: 'Registered Ed25519 machine identity key ID' }),
+	cpu: z
+		.number()
+		.meta({ description: 'The CPU capacity of the machine', example: 8 }),
+	allocatableMemoryMiB: z.int().meta({
+		description: MACHINE_DESCRIPTIONS.allocatableMemoryMiB,
 		example: 15360,
-		type: 'integer',
-	})
-	allocatableMemoryMiB: number;
-
-	@ApiProperty({
-		description:
-			'Memory in MiB each sandbox VM consumes beyond its guest memory',
+	}),
+	vmMemoryOverheadMiB: z.int().meta({
+		description: MACHINE_DESCRIPTIONS.vmMemoryOverheadMiB,
 		example: 256,
-		type: 'integer',
-	})
-	vmMemoryOverheadMiB: number;
-
-	@ApiProperty({
-		description:
-			'vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this',
+	}),
+	vcpuGranularity: z.int().meta({
+		description: MACHINE_DESCRIPTIONS.vcpuGranularity,
 		example: 2,
-		type: 'integer',
-	})
-	vcpuGranularity: number;
-
-	@ApiProperty({
+	}),
+	disk: z.number().meta({
 		description: 'The disk capacity of the machine in GiB',
 		example: 100,
-	})
-	disk: number;
-
-	@ApiPropertyOptional({
-		description: 'Current CPU usage percentage',
-		example: 45.6,
-	})
-	currentCpuUsagePercentage: number;
-
-	@ApiPropertyOptional({
-		description: 'Current RAM usage percentage',
-		example: 68.2,
-	})
-	currentMemoryUsagePercentage: number;
-
-	@ApiPropertyOptional({
-		description: 'Current disk usage percentage',
-		example: 33.8,
-	})
-	currentDiskUsagePercentage: number;
-
-	@ApiPropertyOptional({
-		description: 'Current allocated CPU',
-		example: 4000,
-	})
-	currentAllocatedCpu: number;
-
-	@ApiPropertyOptional({
-		description:
-			'Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead',
+	}),
+	currentCpuUsagePercentage: z
+		.number()
+		.optional()
+		.meta({ description: 'Current CPU usage percentage', example: 45.6 }),
+	currentMemoryUsagePercentage: z
+		.number()
+		.optional()
+		.meta({ description: 'Current RAM usage percentage', example: 68.2 }),
+	currentDiskUsagePercentage: z
+		.number()
+		.optional()
+		.meta({ description: 'Current disk usage percentage', example: 33.8 }),
+	currentAllocatedCpu: z
+		.number()
+		.optional()
+		.meta({ description: 'Current allocated CPU', example: 4000 }),
+	currentAllocatedMemoryMiB: z.int().optional().meta({
+		description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
 		example: 5376,
-		type: 'integer',
-	})
-	currentAllocatedMemoryMiB: number;
-
-	@ApiPropertyOptional({
-		description: 'Current allocated disk in GiB',
-		example: 50000,
-	})
-	currentAllocatedDiskGiB: number;
-
-	@ApiPropertyOptional({
-		description: 'Current snapshot count',
-		example: 12,
-	})
-	currentSnapshotCount: number;
-
-	@ApiPropertyOptional({
-		description: 'Current number of started sandboxes',
-		example: 5,
-	})
-	currentStartedSandboxes: number;
-
-	@ApiProperty({
+	}),
+	currentAllocatedDiskGiB: z
+		.number()
+		.optional()
+		.meta({ description: 'Current allocated disk in GiB', example: 50000 }),
+	currentSnapshotCount: z
+		.int()
+		.optional()
+		.meta({ description: 'Current snapshot count', example: 12 }),
+	currentStartedSandboxes: z
+		.int()
+		.optional()
+		.meta({ description: 'Current number of started sandboxes', example: 5 }),
+	location: locationSchema.nullable().meta({
 		description:
 			'Where the machine is, from IP geolocation of its connections; null until it is known',
-		...componentRef(locationSchema),
-		nullable: true,
-	})
-	location: LocationDto | null;
-
-	@ApiProperty({
-		description: 'The name of the machine',
-		example: 'machine1',
-	})
-	name: string;
-
-	@ApiProperty({
+	}),
+	name: z
+		.string()
+		.meta({ description: 'The name of the machine', example: 'machine1' }),
+	state: machineStateSchema.meta({
 		description: 'The state of the machine',
-		enum: MachineState,
-		enumName: 'MachineState',
 		example: MachineState.INITIALIZING,
-	})
-	@IsEnum(MachineState)
-	state: MachineState;
-
-	@ApiPropertyOptional({
+	}),
+	readinessReason: z.string().optional().meta({
 		description: 'Host-safe explanation for a failed readiness transition',
-	})
-	readinessReason?: string;
-
-	@ApiPropertyOptional({
+	}),
+	lastChecked: z.iso.datetime().optional().meta({
 		description: 'The last time the machine was checked',
 		example: '2024-10-01T12:00:00Z',
-		required: false,
-	})
-	@IsOptional()
-	lastChecked?: string;
-
-	@ApiProperty({
+	}),
+	unschedulable: z.boolean().meta({
 		description: 'Whether the machine is unschedulable',
 		example: false,
-	})
-	unschedulable: boolean;
-
-	@ApiProperty({
+	}),
+	draining: z.boolean().meta({
 		description: 'Whether the machine is draining existing workloads',
 		example: false,
-	})
-	draining: boolean;
-
-	@ApiPropertyOptional({
+	}),
+	serviceHealth: z.array(machineServiceHealthSchema).optional().meta({
 		description: 'Health reported by services required by the machine',
-		type: [MachineServiceHealthDto],
-	})
-	@IsOptional()
-	serviceHealth?: MachineServiceHealthDto[];
-
-	@ApiPropertyOptional({
-		description: 'MicroVM machine, artifact, and runtime feature capabilities',
-		type: MachineRuntimeCapabilitiesDto,
-	})
-	@IsOptional()
-	runtimeCapabilities?: MachineRuntimeCapabilitiesDto;
-
-	@ApiPropertyOptional({
+	}),
+	runtimeCapabilities: machineRuntimeCapabilitiesSchema
+		.optional()
+		.meta({ description: MACHINE_DESCRIPTIONS.runtimeCapabilities }),
+	updateStatus: machineUpdateStatusSchema.optional().meta({
 		description: 'Last update transaction state reported by this machine',
-		type: MachineUpdateStatusDto,
-	})
-	@IsOptional()
-	updateStatus?: MachineUpdateStatusDto;
-
-	@ApiProperty({
+	}),
+	diagnostics: machineDiagnosticsSchema.nullable().meta({
 		description:
 			'The latest `snapflow doctor` checks the machine ran; null until it reports them',
-		type: MachineDiagnosticsDto,
-		nullable: true,
-	})
-	diagnostics: MachineDiagnosticsDto | null;
-
-	@ApiProperty({
+	}),
+	paymentHolds: machinePaymentHoldsSchema.nullable().meta({
 		description:
 			'Sandboxes the machine paused until their customers pay, as it last reported them; null until it reports them',
-		type: MachinePaymentHoldsDto,
-		nullable: true,
-	})
-	paymentHolds: MachinePaymentHoldsDto | null;
-
-	@ApiProperty({
+	}),
+	localBenchmark: machineLocalBenchmarkSchema.nullable().meta({
 		description:
 			'The latest `snapflow doctor --benchmark` report; null until one is run',
-		type: MachineLocalBenchmarkDto,
-		nullable: true,
-	})
-	localBenchmark: MachineLocalBenchmarkDto | null;
-
-	@ApiProperty({
+	}),
+	hostSettings: machineHostSettingsSchema.meta({
 		description:
 			'The settings the host manages for the machine; the machine applies them, and the platform starts its release updates inside the maintenance window',
-		type: MachineHostSettingsDto,
-	})
-	hostSettings: MachineHostSettingsDto;
-
-	@ApiProperty({
+	}),
+	enrollmentKeyId: z.uuid().nullable().meta({
 		description:
 			'The enrollment key that last enrolled the machine; it stays set after the key is revoked',
-		type: String,
-		format: 'uuid',
-		nullable: true,
-	})
-	enrollmentKeyId: string | null;
-
-	@ApiProperty({
+	}),
+	createdAt: z.iso.datetime().meta({
 		description: 'The creation timestamp of the machine',
-		example: '2023-10-01T12:00:00Z',
-	})
-	createdAt: string;
-
-	@ApiProperty({
+		example: MACHINE_TIMESTAMP_EXAMPLE,
+	}),
+	updatedAt: z.iso.datetime().meta({
 		description: 'The last update timestamp of the machine',
-		example: '2023-10-01T12:00:00Z',
-	})
-	updatedAt: string;
-
-	@ApiProperty({
+		example: MACHINE_TIMESTAMP_EXAMPLE,
+	}),
+	apiVersion: z.string().meta({
 		description: 'The machine control-plane protocol version',
 		example: '0',
-	})
-	apiVersion: string;
-
-	@ApiPropertyOptional({
+	}),
+	appVersion: z.string().optional().meta({
 		description: 'The machine release version',
-		example: 'v0.0.0-dev',
-	})
-	@IsOptional()
-	appVersion?: string;
+		example: MACHINE_DESCRIPTIONS.appVersionExample,
+	}),
+});
 
-	static from(machine: Machine): MachineDto {
-		return {
-			id: machine.id,
-			organizationId: machine.organizationId ?? undefined,
-			identityKeyId: machine.identityKeyId ?? undefined,
-			cpu: machine.cpu,
-			allocatableMemoryMiB: machine.allocatableMemoryMiB,
-			vmMemoryOverheadMiB: machine.vmMemoryOverheadMiB,
-			vcpuGranularity: machine.vcpuGranularity,
-			disk: machine.diskGiB,
-			currentCpuUsagePercentage: machine.currentCpuUsagePercentage,
-			currentMemoryUsagePercentage: machine.currentMemoryUsagePercentage,
-			currentDiskUsagePercentage: machine.currentDiskUsagePercentage,
-			currentAllocatedCpu: machine.currentAllocatedCpu,
-			currentAllocatedMemoryMiB: machine.currentAllocatedMemoryMiB,
-			currentAllocatedDiskGiB: machine.currentAllocatedDiskGiB,
-			currentSnapshotCount: machine.currentSnapshotCount,
-			currentStartedSandboxes: machine.currentStartedSandboxes,
-			location: toLocationDto(machine),
-			name: machine.name,
-			state: machine.state,
-			readinessReason: machine.readinessReason ?? undefined,
-			lastChecked: toIsoStringOrUndefined(machine.lastChecked),
-			unschedulable: machine.unschedulable,
-			draining: machine.draining,
-			serviceHealth: machine.serviceHealth ?? undefined,
-			runtimeCapabilities: machine.runtimeCapabilities ?? undefined,
-			updateStatus: machine.updateStatus ?? undefined,
-			diagnostics: machine.report.diagnostics,
-			paymentHolds: machine.report.paymentHolds,
-			localBenchmark: machine.report.localBenchmark,
-			hostSettings: machineHostSettings(machine.hostSettings),
-			enrollmentKeyId: machine.enrollmentKeyId,
-			createdAt: machine.createdAt.toISOString(),
-			updatedAt: machine.updatedAt.toISOString(),
-			apiVersion: machine.apiVersion,
-			appVersion: machine.appVersion ?? undefined,
-		};
-	}
+export const machineSchema = contract('Machine', machineFields);
+
+export type MachineDto = z.input<typeof machineSchema>;
+
+export function toMachineDto(machine: Machine): MachineDto {
+	return {
+		id: machine.id,
+		organizationId: machine.organizationId ?? undefined,
+		identityKeyId: machine.identityKeyId ?? undefined,
+		cpu: machine.cpu,
+		allocatableMemoryMiB: machine.allocatableMemoryMiB,
+		vmMemoryOverheadMiB: machine.vmMemoryOverheadMiB,
+		vcpuGranularity: machine.vcpuGranularity,
+		disk: machine.diskGiB,
+		currentCpuUsagePercentage: machine.currentCpuUsagePercentage,
+		currentMemoryUsagePercentage: machine.currentMemoryUsagePercentage,
+		currentDiskUsagePercentage: machine.currentDiskUsagePercentage,
+		currentAllocatedCpu: machine.currentAllocatedCpu,
+		currentAllocatedMemoryMiB: machine.currentAllocatedMemoryMiB,
+		currentAllocatedDiskGiB: machine.currentAllocatedDiskGiB,
+		currentSnapshotCount: machine.currentSnapshotCount,
+		currentStartedSandboxes: machine.currentStartedSandboxes,
+		location: toLocationDto(machine),
+		name: machine.name,
+		state: machine.state,
+		readinessReason: machine.readinessReason ?? undefined,
+		lastChecked: toIsoStringOrUndefined(machine.lastChecked),
+		unschedulable: machine.unschedulable,
+		draining: machine.draining,
+		serviceHealth: machine.serviceHealth ?? undefined,
+		runtimeCapabilities: machine.runtimeCapabilities ?? undefined,
+		updateStatus: machine.updateStatus ?? undefined,
+		diagnostics: machine.report.diagnostics,
+		paymentHolds: machine.report.paymentHolds,
+		localBenchmark: machine.report.localBenchmark,
+		hostSettings: machineHostSettings(machine.hostSettings),
+		enrollmentKeyId: machine.enrollmentKeyId,
+		createdAt: machine.createdAt.toISOString(),
+		updatedAt: machine.updatedAt.toISOString(),
+		apiVersion: machine.apiVersion,
+		appVersion: machine.appVersion ?? undefined,
+	};
 }
 
-@ApiSchema({ name: 'MachineListQuery' })
-export class MachineListQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
+export const machineListQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	location: locationCode.optional().meta({
 		description:
 			'Only machines in this continent (e.g. europe) or ISO 3166-1 alpha-2 country (e.g. DE)',
-	})
-	@IsOptional()
-	@IsLocationCode()
-	location?: string;
-
-	@ApiPropertyOptional({
+	}),
+	enrollmentKeyId: z.uuid().optional().meta({
 		description: 'Only machines this enrollment key last enrolled',
-		format: 'uuid',
-	})
-	@IsOptional()
-	@IsUUID()
-	enrollmentKeyId?: string;
-}
+	}),
+});
+
+export type MachineListQueryDto = z.output<typeof machineListQuerySchema>;

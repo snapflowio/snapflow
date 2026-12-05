@@ -20,13 +20,16 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import {
-	MachineSnapshotInventoryReportDto,
-	MachineSnapshotRegistryCredentialsDto,
+	type MachineSnapshotInventoryReportDto,
+	type MachineSnapshotRegistryCredentialsDto,
+	machineSnapshotInventoryReportSchema,
+	machineSnapshotRegistryCredentialsSchema,
 } from '../../machine/dto/machine-snapshot-control.dto';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
@@ -53,7 +56,8 @@ export class MachineSnapshotControlController {
 	reportInventory(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: MachineSnapshotInventoryReportDto
+		@Body({ schema: machineSnapshotInventoryReportSchema })
+		input: MachineSnapshotInventoryReportDto
 	): Promise<void> {
 		return this.inventory.report(
 			machineContext.machineId,
@@ -69,9 +73,9 @@ export class MachineSnapshotControlController {
 		operationId: 'getMachineSnapshotRegistryCredentials',
 	})
 	@ApiParam({ name: 'registryId', description: 'ID of the registry' })
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: MachineSnapshotRegistryCredentialsDto,
+		schema: machineSnapshotRegistryCredentialsSchema,
 	})
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,

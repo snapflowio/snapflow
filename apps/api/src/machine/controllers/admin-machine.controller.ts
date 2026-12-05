@@ -26,6 +26,10 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -34,16 +38,27 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
-import { MachineListQueryDto } from '../dto/machine.dto';
-import { MachineFullPageDto } from '../dto/machine-full.dto';
 import {
-	UpdateMachineDrainingDto,
-	UpdateMachineSchedulingDto,
+	type MachineListQueryDto,
+	machineListQuerySchema,
+} from '../dto/machine.dto';
+import {
+	type MachineFullPageDto,
+	machineFullPageSchema,
+} from '../dto/machine-full.dto';
+import {
+	type UpdateMachineDrainingDto,
+	type UpdateMachineSchedulingDto,
+	updateMachineDrainingSchema,
+	updateMachineSchedulingSchema,
 } from '../dto/machine-lifecycle.dto';
-import { MachineReliabilityEventPageDto } from '../dto/machine-trust.dto';
+import {
+	type MachineReliabilityEventPageDto,
+	machineReliabilityEventPageSchema,
+} from '../dto/machine-trust.dto';
 import { MachineAdministrationService } from '../services/machine-administration.service';
 import { MachineDirectoryService } from '../services/machine-directory.service';
 import { MachineTrustService } from '../services/machine-trust.service';
@@ -65,10 +80,13 @@ export class AdminMachineController {
 		summary: 'List evidence-linked machine reliability events',
 		operationId: 'adminListMachineReliabilityEvents',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineReliabilityEventPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineReliabilityEventPageSchema,
+	})
 	listReliabilityEvents(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<MachineReliabilityEventPageDto> {
 		return this.machineTrustService.listReliabilityEvents(
 			id,
@@ -83,12 +101,12 @@ export class AdminMachineController {
 		summary: 'List all machines',
 		operationId: 'adminListMachines',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: MachineFullPageDto,
+		schema: machineFullPageSchema,
 	})
 	async findAll(
-		@Query() query: MachineListQueryDto
+		@Query({ schema: machineListQuerySchema }) query: MachineListQueryDto
 	): Promise<MachineFullPageDto> {
 		return this.machineDirectory.findAllFull(
 			query.limit,
@@ -118,7 +136,8 @@ export class AdminMachineController {
 	})
 	async updateSchedulingStatus(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Body() body: UpdateMachineSchedulingDto
+		@Body({ schema: updateMachineSchedulingSchema })
+		body: UpdateMachineSchedulingDto
 	): Promise<void> {
 		await this.machineAdministration.updateSchedulingStatus(
 			id,
@@ -145,7 +164,8 @@ export class AdminMachineController {
 	})
 	async updateDrainingStatus(
 		@Param('id', ParseUUIDPipe) id: string,
-		@Body() body: UpdateMachineDrainingDto
+		@Body({ schema: updateMachineDrainingSchema })
+		body: UpdateMachineDrainingDto
 	): Promise<void> {
 		await this.machineAdministration.updateDrainingStatus(id, body.draining);
 	}

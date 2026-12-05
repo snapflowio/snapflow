@@ -41,13 +41,17 @@ import {
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { ForbidImpersonation } from '../../auth/decorators/forbid-impersonation.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	CreatedMachineEnrollmentKeyDto,
-	CreateMachineEnrollmentKeyDto,
-	MachineEnrollmentKeyListDto,
+	type CreatedMachineEnrollmentKeyDto,
+	type CreateMachineEnrollmentKeyDto,
+	createdMachineEnrollmentKeySchema,
+	createMachineEnrollmentKeySchema,
+	type MachineEnrollmentKeyListDto,
+	machineEnrollmentKeyListSchema,
 } from '../dto/machine-enrollment-key.dto';
 import { MachineEnrollmentKeyDirectoryService } from '../services/enrollment/machine-enrollment-key-directory.service';
 
@@ -66,9 +70,9 @@ export class MachineEnrollmentKeyController {
 			'Create an enrollment key for the active organization and the command that installs and enrolls a machine with it',
 		operationId: 'createMachineEnrollmentKey',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.CREATED,
-		type: CreatedMachineEnrollmentKeyDto,
+		schema: createdMachineEnrollmentKeySchema,
 	})
 	@RequiredOrganizationPermissions({
 		machines: [...MACHINE_ENROLLMENT_KEY_CREATOR_PERMISSIONS.machines],
@@ -88,7 +92,8 @@ export class MachineEnrollmentKeyController {
 	})
 	create(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: CreateMachineEnrollmentKeyDto
+		@Body({ schema: createMachineEnrollmentKeySchema })
+		input: CreateMachineEnrollmentKeyDto
 	): Promise<CreatedMachineEnrollmentKeyDto> {
 		return this.keys.create(authContext, input);
 	}
@@ -98,7 +103,10 @@ export class MachineEnrollmentKeyController {
 		summary: "List the active organization's enrollment keys, newest first",
 		operationId: 'listMachineEnrollmentKeys',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineEnrollmentKeyListDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineEnrollmentKeyListSchema,
+	})
 	@RequiredOrganizationPermissions({
 		machines: [...MACHINE_ENROLLMENT_KEY_READER_PERMISSIONS.machines],
 	})

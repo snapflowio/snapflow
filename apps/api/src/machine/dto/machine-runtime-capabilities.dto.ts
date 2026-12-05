@@ -7,159 +7,68 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	IsArray,
-	IsBoolean,
-	IsEnum,
-	IsInt,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import { schemaRef } from '../../common/dto/api-property.bridge';
-import {
-	SandboxCapability,
-	sandboxCapabilitySchema,
-} from '../../sandbox/enums/sandbox-capability.enum';
-import { MachineRuntimeFeature } from '../enums/machine-runtime-feature.enum';
-import type {
-	MachinePlatformArtifact,
-	MachineRuntimeCapabilities,
-} from '../types/machine-runtime.types';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
+import { int32, positiveInteger } from '../../common/dto/fields/number.field';
+import { sandboxCapabilitySchema } from '../../sandbox/enums/sandbox-capability.enum';
+import { machineRuntimeFeatureSchema } from '../enums/machine-runtime-feature.enum';
 
-@ApiSchema({ name: 'MachinePlatformArtifact' })
-class MachinePlatformArtifactDto implements MachinePlatformArtifact {
-	@ApiProperty({
-		description: 'Release child name, such as core or desktop-extension',
+const machinePlatformArtifactSchema = contract(
+	'MachinePlatformArtifact',
+	z.strictObject({
+		name: z.string().meta({
+			description: 'Release child name, such as core or desktop-extension',
+		}),
+		digest: z.string().meta({
+			description: 'Immutable OCI digest of the resolved release child',
+		}),
+		platform: z.string().meta({
+			description: 'Resolved guest platform, such as linux/amd64',
+		}),
+		capabilities: z.array(sandboxCapabilitySchema).meta({
+			description: 'Guest capabilities supplied by the bundle',
+		}),
+		protocolVersion: positiveInteger.meta({
+			description: 'Guest control protocol implemented by this child',
+		}),
 	})
-	@IsString()
-	name: string;
+);
 
-	@ApiProperty({
-		description: 'Immutable OCI digest of the resolved release child',
+export const machineRuntimeCapabilitiesSchema = contract(
+	'MachineRuntimeCapabilities',
+	z.strictObject({
+		kvmAvailable: z.boolean(),
+		cgroupV2Available: z.boolean(),
+		cloudHypervisorVersion: z.string().optional(),
+		machineReleaseVersion: z.string(),
+		machineReleaseDigest: z.string().meta({
+			description: 'SHA-256 identity of the signed Snapflow release',
+		}),
+		controlProtocolVersion: int32.min(MINIMUM_POSITIVE_INTEGER),
+		machineIdentity: z.string().meta({
+			description: 'Verified SHA-256 identity of the snapflow binary',
+		}),
+		cloudHypervisorIdentity: z.string().meta({
+			description: 'Verified SHA-256 identity of Cloud Hypervisor',
+		}),
+		kernelIdentity: z.string().optional(),
+		initrdIdentity: z.string().optional(),
+		guestPlatforms: z.array(z.string()),
+		preparedImageDigests: z.array(z.string()),
+		preparedTemplateKeys: z.array(z.string()),
+		guestReleaseDigest: z.string().optional().meta({
+			description: 'Pinned digest of the atomic guest-platform release index',
+		}),
+		platformArtifacts: z.array(machinePlatformArtifactSchema),
+		features: z.array(machineRuntimeFeatureSchema),
+		builderImage: z.string().nonempty().meta({
+			description:
+				'Image the machine builds snapshots with; the API pre-warms it on the machine',
+		}),
 	})
-	@IsString()
-	digest: string;
+);
 
-	@ApiProperty({ description: 'Resolved guest platform, such as linux/amd64' })
-	@IsString()
-	platform: string;
-
-	@ApiProperty({
-		description: 'Guest capabilities supplied by the bundle',
-		type: 'array',
-		items: schemaRef(sandboxCapabilitySchema),
-	})
-	@IsArray()
-	@IsEnum(SandboxCapability, { each: true })
-	capabilities: SandboxCapability[];
-
-	@ApiProperty({
-		description: 'Guest control protocol implemented by this child',
-	})
-	@IsInt()
-	@Min(1)
-	protocolVersion: number;
-}
-
-@ApiSchema({ name: 'MachineRuntimeCapabilities' })
-export class MachineRuntimeCapabilitiesDto
-	implements MachineRuntimeCapabilities
-{
-	@ApiProperty()
-	@IsBoolean()
-	kvmAvailable: boolean;
-
-	@ApiProperty()
-	@IsBoolean()
-	cgroupV2Available: boolean;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	cloudHypervisorVersion?: string;
-
-	@ApiProperty()
-	@IsString()
-	machineReleaseVersion: string;
-
-	@ApiProperty({
-		description: 'SHA-256 identity of the signed Snapflow release',
-	})
-	@IsString()
-	machineReleaseDigest: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	controlProtocolVersion: number;
-
-	@ApiProperty({
-		description: 'Verified SHA-256 identity of the snapflow binary',
-	})
-	@IsString()
-	machineIdentity: string;
-
-	@ApiProperty({ description: 'Verified SHA-256 identity of Cloud Hypervisor' })
-	@IsString()
-	cloudHypervisorIdentity: string;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	kernelIdentity?: string;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	initrdIdentity?: string;
-
-	@ApiProperty({ type: [String] })
-	@IsArray()
-	@IsString({ each: true })
-	guestPlatforms: string[];
-
-	@ApiProperty({ type: [String] })
-	@IsArray()
-	@IsString({ each: true })
-	preparedImageDigests: string[];
-
-	@ApiProperty({ type: [String] })
-	@IsArray()
-	@IsString({ each: true })
-	preparedTemplateKeys: string[];
-
-	@ApiPropertyOptional({
-		description: 'Pinned digest of the atomic guest-platform release index',
-	})
-	@IsOptional()
-	@IsString()
-	guestReleaseDigest?: string;
-
-	@ApiProperty({ type: [MachinePlatformArtifactDto] })
-	@IsArray()
-	@ValidateNested({ each: true })
-	@Type(() => MachinePlatformArtifactDto)
-	platformArtifacts: MachinePlatformArtifactDto[];
-
-	@ApiProperty({
-		enum: MachineRuntimeFeature,
-		enumName: 'MachineRuntimeFeature',
-		isArray: true,
-	})
-	@IsArray()
-	@IsEnum(MachineRuntimeFeature, { each: true })
-	features: MachineRuntimeFeature[];
-
-	@ApiProperty({
-		description:
-			'Image the machine builds snapshots with; the API pre-warms it on the machine',
-	})
-	@IsString()
-	@IsNotEmpty()
-	builderImage: string;
-}
+export type MachineRuntimeCapabilitiesDto = z.output<
+	typeof machineRuntimeCapabilitiesSchema
+>;

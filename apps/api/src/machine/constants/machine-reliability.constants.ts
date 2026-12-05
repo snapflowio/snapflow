@@ -21,13 +21,6 @@ export const MACHINE_RELIABILITY_EVENT_KIND = {
 export type MachineReliabilityEventKind =
 	(typeof MACHINE_RELIABILITY_EVENT_KIND)[keyof typeof MACHINE_RELIABILITY_EVENT_KIND];
 
-export const MACHINE_RELIABILITY_SOURCE = {
-	MACHINE: 'machine',
-	PLATFORM: 'platform',
-} as const;
-export type MachineReliabilitySource =
-	(typeof MACHINE_RELIABILITY_SOURCE)[keyof typeof MACHINE_RELIABILITY_SOURCE];
-
 export const JOB_EXECUTION_OUTCOME = {
 	SUCCEEDED: 'succeeded',
 	FAILED: 'failed',

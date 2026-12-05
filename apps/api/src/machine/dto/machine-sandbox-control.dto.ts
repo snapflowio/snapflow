@@ -7,69 +7,81 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, IsString, MaxLength, Min } from 'class-validator';
+import { queryInteger } from '@snapflow/schemas/common/fields/query.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { MACHINE_OBSERVED_STATUS_LIMITS } from '../constants/machine-desired-state.constants';
 
-const MINIMUM_ASSIGNMENT_GENERATION = 1;
-const MINIMUM_SPEC_GENERATION = 1;
-
-export class MachineSandboxDesiredStateDto {
-	@ApiProperty({
-		description: 'Lowercase hexadecimal SHA-256 of the document',
+export const machineSandboxDesiredStateSchema = contract(
+	'MachineSandboxDesiredStateDto',
+	z.object({
+		digest: z.string().meta({
+			description: 'Lowercase hexadecimal SHA-256 of the document',
+		}),
+		document: z.string().meta({
+			description: 'Proto3 JSON of machine.v1alpha1.MachineDesiredState',
+		}),
 	})
-	digest: string;
+);
 
-	@ApiProperty({
-		description: 'Proto3 JSON of machine.v1alpha1.MachineDesiredState',
-	})
-	document: string;
-}
+export type MachineSandboxDesiredStateDto = z.input<
+	typeof machineSandboxDesiredStateSchema
+>;
 
-export class MachineObservedStatusReportDto {
-	@ApiProperty({
-		description: 'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport',
-		maxLength: MACHINE_OBSERVED_STATUS_LIMITS.maximumDocumentLength,
+export const machineObservedStatusReportSchema = contract(
+	'MachineObservedStatusReportDto',
+	z.strictObject({
+		report: z
+			.string()
+			.max(MACHINE_OBSERVED_STATUS_LIMITS.maximumDocumentLength)
+			.meta({
+				description:
+					'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReport',
+			}),
 	})
-	@IsString()
-	@MaxLength(MACHINE_OBSERVED_STATUS_LIMITS.maximumDocumentLength)
-	report: string;
-}
+);
 
-export class MachineObservedStatusResultDto {
-	@ApiProperty({
-		description:
-			'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult',
-	})
-	result: string;
-}
+export type MachineObservedStatusReportDto = z.output<
+	typeof machineObservedStatusReportSchema
+>;
 
-export class MachineSandboxSecretsQueryDto {
-	@ApiProperty({
-		type: 'integer',
-		minimum: MINIMUM_ASSIGNMENT_GENERATION,
-		description: 'Assignment generation the machine converges',
+export const machineObservedStatusResultSchema = contract(
+	'MachineObservedStatusResultDto',
+	z.object({
+		result: z.string().meta({
+			description:
+				'Proto3 JSON of machine.v1alpha1.SandboxObservedStatusReportResult',
+		}),
 	})
-	@Type(() => Number)
-	@IsInt()
-	@Min(MINIMUM_ASSIGNMENT_GENERATION)
-	assignmentGeneration: number;
+);
 
-	@ApiProperty({
-		type: 'integer',
-		minimum: MINIMUM_SPEC_GENERATION,
-		description: 'Spec generation the machine converges',
-	})
-	@Type(() => Number)
-	@IsInt()
-	@Min(MINIMUM_SPEC_GENERATION)
-	specGeneration: number;
-}
+export type MachineObservedStatusResultDto = z.input<
+	typeof machineObservedStatusResultSchema
+>;
 
-export class MachineSandboxSecretsDto {
-	@ApiProperty({
-		description: 'Proto3 JSON of machine.v1alpha1.SandboxSecrets',
+export const machineSandboxSecretsQuerySchema = z.strictObject({
+	assignmentGeneration: queryInteger()
+		.min(MINIMUM_POSITIVE_INTEGER)
+		.meta({ description: 'Assignment generation the machine converges' }),
+	specGeneration: queryInteger()
+		.min(MINIMUM_POSITIVE_INTEGER)
+		.meta({ description: 'Spec generation the machine converges' }),
+});
+
+export type MachineSandboxSecretsQueryDto = z.output<
+	typeof machineSandboxSecretsQuerySchema
+>;
+
+export const machineSandboxSecretsSchema = contract(
+	'MachineSandboxSecretsDto',
+	z.object({
+		secrets: z.string().meta({
+			description: 'Proto3 JSON of machine.v1alpha1.SandboxSecrets',
+		}),
 	})
-	secrets: string;
-}
+);
+
+export type MachineSandboxSecretsDto = z.input<
+	typeof machineSandboxSecretsSchema
+>;

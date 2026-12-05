@@ -10,7 +10,7 @@
 import { REALTIME_TOPIC, type RealtimeTopic } from '@snapflow/contracts';
 import type { FundingNoticeEvent } from '../../billing/events/funding-notice.event';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { MachineDto } from '../../machine/dto/machine.dto';
+import type { MachineDto } from '../../machine/dto/machine.dto';
 import { MachineState } from '../../machine/enums/machine-state.enum';
 import type { SandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';

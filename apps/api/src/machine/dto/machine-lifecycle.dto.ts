@@ -7,21 +7,30 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { flag } from '../../common/dto/fields/boolean.field';
 
-export class UpdateMachineSchedulingDto {
-	@ApiProperty({
-		description: 'Whether the machine must be excluded from new placements',
+export const updateMachineSchedulingSchema = contract(
+	'UpdateMachineSchedulingDto',
+	z.strictObject({
+		unschedulable: flag(
+			'Whether the machine must be excluded from new placements'
+		),
 	})
-	@IsBoolean()
-	unschedulable: boolean;
-}
+);
 
-export class UpdateMachineDrainingDto {
-	@ApiProperty({
-		description: 'Whether the machine should drain its existing workloads',
+export type UpdateMachineSchedulingDto = z.output<
+	typeof updateMachineSchedulingSchema
+>;
+
+export const updateMachineDrainingSchema = contract(
+	'UpdateMachineDrainingDto',
+	z.strictObject({
+		draining: flag('Whether the machine should drain its existing workloads'),
 	})
-	@IsBoolean()
-	draining: boolean;
-}
+);
+
+export type UpdateMachineDrainingDto = z.output<
+	typeof updateMachineDrainingSchema
+>;

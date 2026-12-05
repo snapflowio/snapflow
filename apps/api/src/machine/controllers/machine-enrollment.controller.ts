@@ -20,10 +20,13 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import {
-	EnrollMachineDto,
-	MachineEnrollmentDto,
+	type EnrollMachineDto,
+	enrollMachineSchema,
+	type MachineEnrollmentDto,
+	machineEnrollmentSchema,
 } from '../dto/machine-enrollment.dto';
 import { MachineEnrollmentService } from '../services/enrollment/machine-enrollment.service';
 
@@ -42,7 +45,10 @@ export class MachineEnrollmentController {
 			"Enroll this machine into the enrollment key's organization with its identity and host keys; repeating it with the same keys returns the same machine",
 		operationId: 'enrollMachine',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineEnrollmentDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineEnrollmentSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.UNAUTHORIZED,
 		description: 'The enrollment key is invalid, expired or revoked',
@@ -53,7 +59,7 @@ export class MachineEnrollmentController {
 			'The single-use key was already spent, or the keys are registered elsewhere',
 	})
 	enroll(
-		@Body() input: EnrollMachineDto,
+		@Body({ schema: enrollMachineSchema }) input: EnrollMachineDto,
 		@Req() request: Request
 	): Promise<MachineEnrollmentDto> {
 		return this.enrollments.enroll(input, request.ip);

@@ -7,11 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	HOURS_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
+
 export const MILLISECONDS_PER_SECOND = 1_000;
 export const MICROSECONDS_PER_MILLISECOND = 1_000;
 export const SECONDS_PER_MINUTE = 60;
-export const MINUTES_PER_HOUR = 60;
-export const HOURS_PER_DAY = 24;
 export const MINUTES_PER_DAY = HOURS_PER_DAY * MINUTES_PER_HOUR;
 export const SECONDS_PER_HOUR = MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
 export const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;

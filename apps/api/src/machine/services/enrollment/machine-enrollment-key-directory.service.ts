@@ -24,13 +24,11 @@ import { MachineEnrollmentErrorCode } from '../../constants/machine-enrollment.c
 import {
 	type CreatedMachineEnrollmentKeyDto,
 	type CreateMachineEnrollmentKeyDto,
-	MachineEnrollmentKeyDto,
 	type MachineEnrollmentKeyListDto,
+	toMachineEnrollmentKeyDto,
 } from '../../dto/machine-enrollment-key.dto';
 import { enrollmentKeyMachineCounts } from '../../queries/enrollment-key-usage.query';
 import { machineInstallCommand } from '../../utils/enrollment/machine-install-command.util';
-
-const SINGLE_USE_BY_DEFAULT = true;
 
 @Injectable()
 export class MachineEnrollmentKeyDirectoryService {
@@ -51,7 +49,7 @@ export class MachineEnrollmentKeyDirectoryService {
 				message: 'WEBSITE_URL is not configured, so there is no install script',
 			});
 		}
-		const singleUse = input.singleUse ?? SINGLE_USE_BY_DEFAULT;
+		const { singleUse } = input;
 		const created = await this.enrollmentKeys.create({
 			organizationId: authContext.organizationId,
 			userId: authContext.userId,
@@ -65,10 +63,12 @@ export class MachineEnrollmentKeyDirectoryService {
 			start: created.start,
 			singleUse,
 			enabled: created.enabled !== false,
-			expiresAt: created.expiresAt ? new Date(created.expiresAt) : null,
+			expiresAt: created.expiresAt
+				? new Date(created.expiresAt).toISOString()
+				: null,
 			lastUsedAt: null,
 			createdByUserId: authContext.userId,
-			createdAt: new Date(created.createdAt),
+			createdAt: new Date(created.createdAt).toISOString(),
 			machineCount: 0,
 			key: created.key,
 			installCommand: machineInstallCommand(websiteUrl, created.key),
@@ -88,7 +88,7 @@ export class MachineEnrollmentKeyDirectoryService {
 		);
 		return {
 			items: keys.map((key) =>
-				MachineEnrollmentKeyDto.from(
+				toMachineEnrollmentKeyDto(
 					key,
 					counts.get(key.id) ?? 0,
 					authorizedCreators

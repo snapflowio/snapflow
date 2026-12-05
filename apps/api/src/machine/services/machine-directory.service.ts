@@ -16,7 +16,7 @@ import { locationWhere } from '../../location/utils/location-constraint.util';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
 import { retiringVolumeCounts } from '../../volume/queries/volume-retirement.query';
 import type { MachineListQueryDto } from '../dto/machine.dto';
-import { MachineFullDto } from '../dto/machine-full.dto';
+import { type MachineFullDto, toMachineFullDto } from '../dto/machine-full.dto';
 import { Machine } from '../entities/machine.entity';
 import { MachineService } from './machine.service';
 
@@ -81,7 +81,7 @@ export class MachineDirectoryService {
 				.map((machine) => machine.id)
 		);
 		return machines.map((machine) =>
-			MachineFullDto.fromMachineStatus(
+			toMachineFullDto(
 				machine,
 				statuses.get(machine.id) ?? null,
 				retiringVolumes.get(machine.id) ?? 0

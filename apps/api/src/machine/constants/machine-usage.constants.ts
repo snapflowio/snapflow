@@ -44,19 +44,3 @@ export const MACHINE_USAGE_COLUMN_LENGTH = {
 	PAYLOAD_DIGEST: 64,
 	SIGNATURE: 128,
 } as const;
-
-export enum MachineUsageRuntimeState {
-	CREATING = 'creating',
-	RESTORING = 'restoring',
-	DESTROYED = 'destroyed',
-	DESTROYING = 'destroying',
-	STARTED = 'started',
-	PAUSED = 'paused',
-	STOPPED = 'stopped',
-	STARTING = 'starting',
-	STOPPING = 'stopping',
-	RESIZING = 'resizing',
-	ERROR = 'error',
-	UNKNOWN = 'unknown',
-	PULLING_IMAGE = 'pulling_image',
-}

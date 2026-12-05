@@ -11,6 +11,7 @@ import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { MACHINE_UNCLAIMED_FLOAT_LIMITS } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import { recordMachinePublicAddress } from '../../../abuse/queries/machine-public-address.query';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { publicIpv4Address } from '../../../common/utils/ip-address.util';
@@ -21,7 +22,6 @@ import type { SettingsChangedEvent } from '../../../settings/events/settings-cha
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
 	MACHINE_HOST_SETTINGS_WAKE_TOPIC,
-	MACHINE_UNCLAIMED_FLOAT_LIMITS,
 	MachineHostSettingsErrorCode,
 } from '../../constants/machine-host-settings.constants';
 import type {

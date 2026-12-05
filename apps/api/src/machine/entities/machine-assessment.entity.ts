@@ -13,13 +13,15 @@ import {
 	ManyToOne,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { MACHINE_TRUST_LIMITS } from '../../billing/constants/machine-trust.constants';
 import {
-	MACHINE_TRUST_LIMITS,
 	MachineRestrictionReason,
-	MachineTrustStage,
 	type MachineRestrictionReason as RestrictionReason,
+} from '../../billing/enums/machine-restriction-reason.enum';
+import {
+	MachineTrustStage,
 	type MachineTrustStage as TrustStage,
-} from '../../billing/constants/machine-trust.constants';
+} from '../../billing/enums/machine-trust-stage.enum';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { SLOW_START_INITIAL_WINDOW } from '../constants/machine-placement.constants';
 import { Machine } from './machine.entity';

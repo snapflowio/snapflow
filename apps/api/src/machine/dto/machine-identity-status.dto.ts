@@ -7,27 +7,30 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { MachinePayoutState } from '../../settlement/enums/machine-payout-state.enum';
-import { PayoutReadiness } from '../../settlement/enums/payout-readiness.enum';
-import { MachineFullDto } from './machine-full.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { machinePayoutStateSchema } from '../../settlement/enums/machine-payout-state.enum';
+import {
+	PayoutReadiness,
+	payoutReadinessSchema,
+} from '../../settlement/enums/payout-readiness.enum';
+import { machineFullFields } from './machine-full.dto';
 
-@ApiSchema({ name: 'MachineIdentityStatus' })
-export class MachineIdentityStatusDto extends MachineFullDto {
-	@ApiProperty({
-		description:
-			'Whether the organization that owns the machine has a payout wallet that can receive its earnings',
-		enum: PayoutReadiness,
-		enumName: 'PayoutReadiness',
-		example: PayoutReadiness.READY,
+export const machineIdentityStatusSchema = contract(
+	'MachineIdentityStatus',
+	machineFullFields.extend({
+		payouts: payoutReadinessSchema.meta({
+			description:
+				'Whether the organization that owns the machine has a payout wallet that can receive its earnings',
+			example: PayoutReadiness.READY,
+		}),
+		payoutState: machinePayoutStateSchema.meta({
+			description:
+				"Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it",
+		}),
 	})
-	payouts: PayoutReadiness;
+);
 
-	@ApiProperty({
-		description:
-			"Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it",
-		enum: MachinePayoutState,
-		enumName: 'MachinePayoutState',
-	})
-	payoutState: MachinePayoutState;
-}
+export type MachineIdentityStatusDto = z.input<
+	typeof machineIdentityStatusSchema
+>;

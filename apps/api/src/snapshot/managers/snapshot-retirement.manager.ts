@@ -13,8 +13,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
 	HOURS_PER_DAY,
 	MINUTES_PER_HOUR,
-	SECONDS_PER_MINUTE,
-} from '../../common/constants/time.constants';
+} from '@snapflow/schemas/common/constants/time.constants';
+import { SECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { settleSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';

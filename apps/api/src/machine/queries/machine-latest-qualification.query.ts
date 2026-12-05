@@ -11,7 +11,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import type { MachineQualificationChallenge } from '../entities/machine-qualification-challenge.entity';
 import type { MachineQualificationEvidence } from '../entities/machine-qualification-evidence.entity';
 
-type LatestMachineQualificationRow = Pick<
+export type LatestMachineQualificationRow = Pick<
 	MachineQualificationChallenge,
 	'state' | 'reasonCode'
 > & {

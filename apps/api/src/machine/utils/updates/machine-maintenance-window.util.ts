@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MINUTES_PER_HOUR } from '../../../common/constants/time.constants';
-import { MACHINE_MAINTENANCE_WINDOW } from '../../constants/machine-host-settings.constants';
+import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import { MACHINE_MAINTENANCE_WINDOW } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import type { MachineMaintenanceWindowDto } from '../../dto/machine-host-settings.dto';
 import type { MachineHostSettings } from '../../entities/machine-host-settings.embeddable';
 import { machineHostSettings } from '../host-settings/machine-host-settings.util';

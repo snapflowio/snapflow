@@ -10,7 +10,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { registryEndpoint } from '../../../docker-registry/utils/docker-registry-url.util';
-import type { MachineRuntimeCapabilities } from '../../../machine/types/machine-runtime.types';
+import type { MachineRuntimeCapabilitiesDto } from '../../../machine/dto/machine-runtime-capabilities.dto';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { GUEST_RELEASE } from '../../constants/benchmark-policy.constants';
 import {
@@ -26,7 +26,7 @@ import {
 } from '../../utils/benchmark/benchmark-image.util';
 
 type MachineGuestRelease = Pick<
-	MachineRuntimeCapabilities,
+	MachineRuntimeCapabilitiesDto,
 	'guestReleaseDigest' | 'guestPlatforms'
 >;
 

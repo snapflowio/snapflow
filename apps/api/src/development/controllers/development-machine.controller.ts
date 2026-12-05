@@ -16,14 +16,17 @@ import {
 	Req,
 	UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import {
-	MachineEnrollmentDto,
-	MachineEnrollmentProofDto,
+	type MachineEnrollmentDto,
+	type MachineEnrollmentProofDto,
+	machineEnrollmentProofSchema,
+	machineEnrollmentSchema,
 } from '../../machine/dto/machine-enrollment.dto';
 import { DevelopmentMachineEnrollmentGuard } from '../guards/development-machine-enrollment.guard';
 import { DevelopmentMachineEnrollmentService } from '../services/development-machine-enrollment.service';
@@ -45,9 +48,13 @@ export class DevelopmentMachineController {
 			'Enroll the local development machine under the development administrator with its identity and host keys; repeating it with the same keys returns the same machine. Available only in the development deployment',
 		operationId: 'enrollDevelopmentMachine',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineEnrollmentDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineEnrollmentSchema,
+	})
 	enroll(
-		@Body() input: MachineEnrollmentProofDto,
+		@Body({ schema: machineEnrollmentProofSchema })
+		input: MachineEnrollmentProofDto,
 		@Req() request: Request
 	): Promise<MachineEnrollmentDto> {
 		return this.enrollments.enroll(input, request.ip);

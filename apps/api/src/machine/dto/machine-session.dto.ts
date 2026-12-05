@@ -7,37 +7,47 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { int32 } from '../../common/dto/fields/number.field';
 import { MACHINE_AUTHORIZATION_SCHEME } from '../constants/machine-session.constants';
 
-export class CreateMachineSessionDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	machineId: string;
-}
+const machineIdentityFields = { machineId: z.uuid() };
 
-export class MachineSessionDto {
-	@ApiProperty({ format: 'uuid' })
-	sessionId: string;
+export const createMachineSessionSchema = contract(
+	'CreateMachineSessionDto',
+	z.strictObject(machineIdentityFields)
+);
 
-	@ApiProperty({ enum: [MACHINE_AUTHORIZATION_SCHEME] })
-	tokenType: typeof MACHINE_AUTHORIZATION_SCHEME;
+export type CreateMachineSessionDto = z.output<
+	typeof createMachineSessionSchema
+>;
 
-	@ApiProperty({
-		description:
-			'Short-lived opaque token sender-constrained to the enrolled machine key',
+export const machineIdentityQuerySchema = z.strictObject(machineIdentityFields);
+
+export type MachineIdentityQueryDto = z.output<
+	typeof machineIdentityQuerySchema
+>;
+
+export const machineSessionSchema = contract(
+	'MachineSessionDto',
+	z.object({
+		sessionId: z.uuid(),
+		tokenType: z.literal(MACHINE_AUTHORIZATION_SCHEME),
+		token: z.string().meta({
+			description:
+				'Short-lived opaque token sender-constrained to the enrolled machine key',
+		}),
+		expiresAt: z.iso.datetime(),
+		generation: int32,
 	})
-	token: string;
+);
 
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
+export type MachineSessionDto = z.input<typeof machineSessionSchema>;
 
-	@ApiProperty({ type: 'integer', format: 'int32' })
-	generation: number;
-}
+export const renewMachineSessionSchema = contract(
+	'RenewMachineSessionDto',
+	z.object({ expiresAt: z.iso.datetime() })
+);
 
-export class RenewMachineSessionDto {
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-}
+export type RenewMachineSessionDto = z.input<typeof renewMachineSessionSchema>;

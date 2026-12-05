@@ -25,12 +25,14 @@ import {
 	MACHINE_RELIABILITY_LIMITS,
 	MACHINE_RELIABILITY_OUTCOME,
 	MACHINE_RELIABILITY_SEVERITY,
-	MACHINE_RELIABILITY_SOURCE,
 	type MachineFaultDomain,
 	type MachineReliabilityOutcome,
 	type MachineReliabilitySeverity,
-	type MachineReliabilitySource,
 } from '../constants/machine-reliability.constants';
+import {
+	MACHINE_RELIABILITY_SOURCE,
+	type MachineReliabilitySource,
+} from '../enums/machine-reliability-source.enum';
 import { Machine } from './machine.entity';
 import { MachineSession } from './machine-session.entity';
 

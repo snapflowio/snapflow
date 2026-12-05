@@ -7,11 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const PayoutReadiness = {
 	NOT_SET_UP: 'not_set_up',
 	BLOCKED: 'blocked',
 	READY: 'ready',
 } as const;
+
+export const payoutReadinessSchema = contract(
+	'PayoutReadiness',
+	z.enum(PayoutReadiness)
+);
 
 export type PayoutReadiness =
 	(typeof PayoutReadiness)[keyof typeof PayoutReadiness];

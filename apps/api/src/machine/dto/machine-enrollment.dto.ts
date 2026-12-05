@@ -7,19 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import {
-	IsEthereumAddress,
-	IsISO8601,
-	IsOptional,
-	IsString,
-	Matches,
-	MaxLength,
-	MinLength,
-} from 'class-validator';
-import type { Address, Hex } from 'viem';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
-import { EVM_ADDRESS_API_PROPERTY } from '../../settlement/constants/settlement.constants';
+	hexString,
+	safeDisplayString,
+} from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { evmAddress } from '../../settlement/dto/fields/evm.field';
 import { MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH } from '../constants/machine-enrollment.constants';
 import {
 	MACHINE_NAME_MAX_LENGTH,
@@ -31,87 +25,71 @@ import {
 	MACHINE_REGISTRATION_APP_VERSION_MAX_LENGTH,
 } from '../constants/machine-registration.constants';
 
-@ApiSchema({ name: 'MachineEnrollmentProof' })
-export class MachineEnrollmentProofDto {
-	@ApiProperty({ example: 'garage-4090' })
-	@IsString()
-	@IsSafeDisplayString()
-	@MinLength(MACHINE_NAME_MIN_LENGTH)
-	@MaxLength(MACHINE_NAME_MAX_LENGTH)
-	name: string;
-
-	@ApiProperty({ description: 'PEM-encoded Ed25519 public identity key' })
-	@IsString()
-	@MaxLength(MACHINE_IDENTITY_PUBLIC_KEY_MAX_LENGTH)
-	identityPublicKey: string;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
+const machineEnrollmentProofFields = z.strictObject({
+	name: safeDisplayString
+		.min(MACHINE_NAME_MIN_LENGTH)
+		.max(MACHINE_NAME_MAX_LENGTH)
+		.meta({ example: 'garage-4090' }),
+	identityPublicKey: z
+		.string()
+		.max(MACHINE_IDENTITY_PUBLIC_KEY_MAX_LENGTH)
+		.meta({ description: 'PEM-encoded Ed25519 public identity key' }),
+	hostAddress: evmAddress.meta({
 		description:
 			"Address of the machine's secp256k1 host key, the on-chain host of its payment channels",
-	})
-	@IsEthereumAddress()
-	hostAddress: Address;
-
-	@ApiProperty({
-		format: 'date-time',
+	}),
+	issuedAt: z.iso.datetime({ offset: true }).meta({
 		description: 'Time the proof was signed, within five minutes of now',
-	})
-	@IsISO8601({ strict: true })
-	issuedAt: string;
-
-	@ApiProperty({ description: 'Unpadded base64url nonce of at least 16 bytes' })
-	@IsString()
-	nonce: string;
-
-	@ApiProperty({
+	}),
+	nonce: z
+		.string()
+		.meta({ description: 'Unpadded base64url nonce of at least 16 bytes' }),
+	identitySignature: z.string().meta({
 		description:
 			'Unpadded base64url Ed25519 signature of the proof message by the identity key',
-	})
-	@IsString()
-	identitySignature: string;
-
-	@ApiProperty({
-		type: String,
+	}),
+	hostSignature: hexString(MACHINE_HOST_SIGNATURE_PATTERN).meta({
 		description:
 			'0x-prefixed 65-byte EIP-191 personal_sign signature of the proof message by the host key',
-		pattern: MACHINE_HOST_SIGNATURE_PATTERN.source,
+	}),
+	appVersion: z
+		.string()
+		.max(MACHINE_REGISTRATION_APP_VERSION_MAX_LENGTH)
+		.optional(),
+});
+
+export const machineEnrollmentProofSchema = contract(
+	'MachineEnrollmentProof',
+	machineEnrollmentProofFields
+);
+
+export type MachineEnrollmentProofDto = z.output<
+	typeof machineEnrollmentProofSchema
+>;
+
+export const enrollMachineSchema = contract(
+	'EnrollMachine',
+	machineEnrollmentProofFields.extend({
+		token: z.string().max(MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH).meta({
+			description:
+				'The enrollment key from the dashboard; a single-use key is spent by the first enrollment',
+		}),
 	})
-	@Matches(MACHINE_HOST_SIGNATURE_PATTERN)
-	hostSignature: Hex;
+);
 
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(MACHINE_REGISTRATION_APP_VERSION_MAX_LENGTH)
-	appVersion?: string;
-}
+export type EnrollMachineDto = z.output<typeof enrollMachineSchema>;
 
-@ApiSchema({ name: 'EnrollMachine' })
-export class EnrollMachineDto extends MachineEnrollmentProofDto {
-	@ApiProperty({
-		description:
-			'The enrollment key from the dashboard; a single-use key is spent by the first enrollment',
+export const machineEnrollmentSchema = contract(
+	'MachineEnrollment',
+	z.object({
+		machineId: z.uuid(),
+		organizationId: z
+			.uuid()
+			.meta({ description: 'Organization owning the machine' }),
+		hostAddress: evmAddress.meta({
+			description: 'The registered host key address',
+		}),
 	})
-	@IsString()
-	@MaxLength(MACHINE_ENROLLMENT_TOKEN_MAX_LENGTH)
-	token: string;
-}
+);
 
-@ApiSchema({ name: 'MachineEnrollment' })
-export class MachineEnrollmentDto {
-	@ApiProperty({ format: 'uuid' })
-	machineId: string;
-
-	@ApiProperty({
-		format: 'uuid',
-		description: 'Organization owning the machine',
-	})
-	organizationId: string;
-
-	@ApiProperty({
-		...EVM_ADDRESS_API_PROPERTY,
-		description: 'The registered host key address',
-	})
-	hostAddress: Address;
-}
+export type MachineEnrollmentDto = z.input<typeof machineEnrollmentSchema>;

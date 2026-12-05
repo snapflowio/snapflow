@@ -12,8 +12,8 @@ import { millisecondsBetween } from '../../../common/utils/time.util';
 import {
 	MACHINE_NETWORK_COUNTERS,
 	type MachineNetworkBytes,
-	type MachineUsageRuntimeState,
 } from '../../../machine/constants/machine-usage.constants';
+import { type MachineUsageRuntimeState } from '../../../machine/enums/machine-usage-runtime-state.enum';
 import { MachineUsageEvidenceError } from '../../../machine/exceptions/machine-usage-evidence.exception';
 import type { MachineUsageReceiptEnvelope } from '../../schemas/machine-usage-envelope.schema';
 
