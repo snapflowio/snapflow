@@ -12,13 +12,14 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
-import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import {
+	nullableTimestamp,
+	TIMESTAMP_EXAMPLE,
+} from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import type { Volume } from '../entities/volume.entity';
 import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
 import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
-
-const EXAMPLE_TIMESTAMP = '2023-01-01T00:00:00.000Z';
 
 export const volumeSchema = contract(
 	'VolumeDto',
@@ -60,14 +61,14 @@ export const volumeSchema = contract(
 		}),
 		createdAt: z.iso
 			.datetime()
-			.meta({ description: 'Creation timestamp', example: EXAMPLE_TIMESTAMP }),
+			.meta({ description: 'Creation timestamp', example: TIMESTAMP_EXAMPLE }),
 		updatedAt: z.iso.datetime().meta({
 			description: 'Last update timestamp',
-			example: EXAMPLE_TIMESTAMP,
+			example: TIMESTAMP_EXAMPLE,
 		}),
 		lastUsedAt: nullableTimestamp
 			.optional()
-			.meta({ description: 'Last used timestamp', example: EXAMPLE_TIMESTAMP }),
+			.meta({ description: 'Last used timestamp', example: TIMESTAMP_EXAMPLE }),
 		errorReason: z.string().nullable().optional().meta({
 			description: 'The error reason of the volume',
 			example: 'Error processing volume',

@@ -71,14 +71,12 @@ const machineEnrollmentKeyFields = z.object({
 	}),
 });
 
-export const machineEnrollmentKeySchema = contract(
+const machineEnrollmentKeySchema = contract(
 	'MachineEnrollmentKey',
 	machineEnrollmentKeyFields
 );
 
-export type MachineEnrollmentKeyDto = z.input<
-	typeof machineEnrollmentKeySchema
->;
+type MachineEnrollmentKeyDto = z.input<typeof machineEnrollmentKeySchema>;
 
 export function toMachineEnrollmentKeyDto(
 	key: ApiKey,

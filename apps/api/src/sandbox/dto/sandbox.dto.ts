@@ -12,6 +12,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { flag } from '../../common/dto/fields/boolean.field';
+import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
 import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
@@ -51,7 +52,6 @@ import {
 } from './sandbox-placement.dto';
 import { sandboxVolumeSchema } from './sandbox-volume.dto';
 
-const TIMESTAMP_EXAMPLE = '2024-10-01T12:00:00Z';
 const stringRecord = z.record(z.string(), z.string());
 
 function timestamp(description: string) {

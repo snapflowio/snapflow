@@ -7,7 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import { MACHINE_MAINTENANCE_WINDOW } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import type { MachineMaintenanceWindowDto } from '../../dto/machine-host-settings.dto';
 import type { MachineHostSettings } from '../../entities/machine-host-settings.embeddable';
@@ -30,7 +33,6 @@ export function maintenanceWindowContains(
 	window: MachineMaintenanceWindowDto,
 	at: Date
 ): boolean {
-	const { MINUTES_PER_DAY } = MACHINE_MAINTENANCE_WINDOW;
 	const minute = at.getUTCHours() * MINUTES_PER_HOUR + at.getUTCMinutes();
 	const sinceOpen =
 		(minute - window.startMinuteUtc + MINUTES_PER_DAY) % MINUTES_PER_DAY;

@@ -7,11 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { MINUTES_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
-import {
-	MILLISECONDS_PER_MINUTE,
-	MINUTES_PER_DAY,
-} from '../../common/constants/time.constants';
+import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 
 export const DEFAULT_SANDBOX_OS_USER = 'root';
 export const SANDBOX_OS_USER_DESCRIPTION =

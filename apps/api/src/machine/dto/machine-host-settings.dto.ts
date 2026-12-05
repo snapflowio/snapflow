@@ -14,6 +14,7 @@ import {
 	MACHINE_OFFER_LIMITS,
 } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import * as z from 'zod';
+import { MICRO_USD_PER_USD } from '../../common/constants/money.constants';
 import { positiveInteger } from '../../common/dto/fields/number.field';
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
@@ -25,17 +26,22 @@ import {
 import { abuseEnforcementModeSchema } from '../../settings/enums/abuse-enforcement-mode.enum';
 import { MACHINE_UNCLAIMED_FLOAT_PATTERN } from '../constants/machine-host-settings.constants';
 
-const LAST_MINUTE_OF_DAY = MACHINE_MAINTENANCE_WINDOW.MINUTES_PER_DAY - 1;
-const DEFAULT_UNCLAIMED_FLOAT_EXAMPLE = '25000000';
+const DEFAULT_UNCLAIMED_FLOAT_EXAMPLE = (
+	BigInt(MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC) * MICRO_USD_PER_USD
+).toString();
 
 export const machineMaintenanceWindowSchema = contract(
 	'MachineMaintenanceWindow',
 	z.strictObject({
-		startMinuteUtc: z.int().nonnegative().max(LAST_MINUTE_OF_DAY).meta({
-			description:
-				'Minute of the UTC day the window opens at; 240 is 04:00 UTC',
-			example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
-		}),
+		startMinuteUtc: z
+			.int()
+			.nonnegative()
+			.max(MACHINE_MAINTENANCE_WINDOW.MAXIMUM_START_MINUTE_UTC)
+			.meta({
+				description:
+					'Minute of the UTC day the window opens at; 240 is 04:00 UTC',
+				example: MACHINE_MAINTENANCE_WINDOW.DEFAULT_START_MINUTE_UTC,
+			}),
 		durationMinutes: z
 			.int()
 			.min(MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES)

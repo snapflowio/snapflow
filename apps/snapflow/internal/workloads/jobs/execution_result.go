@@ -63,8 +63,8 @@ func executionResult(
 	if err == nil {
 		outcome = apiclient.JobExecutionResultDtoOutcomeSucceeded
 	}
-	timings := map[string]float32{
-		workload.TimingTotal: float32(workload.DurationMilliseconds(duration)),
+	timings := map[string]float64{
+		workload.TimingTotal: workload.DurationMilliseconds(duration),
 	}
 	return apiclient.JobExecutionResultDto{
 		SchemaVersion:   apiclient.JobExecutionResultDtoSchemaVersionN1,

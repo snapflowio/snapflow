@@ -21,26 +21,20 @@ import {
 import { machineReadinessStateSchema } from '../enums/machine-readiness-state.enum';
 import { machineRuntimeCapabilitiesSchema } from './machine-runtime-capabilities.dto';
 
-const ALLOCATED_MEMORY_MIB_DESCRIPTION =
-	'Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead';
-const ALLOCATABLE_MEMORY_MIB_DESCRIPTION =
-	'Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer';
-const VM_MEMORY_OVERHEAD_MIB_DESCRIPTION =
-	'Memory in MiB each sandbox VM consumes beyond its guest memory';
-const VCPU_GRANULARITY_DESCRIPTION =
-	'vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this';
-const RUNTIME_CAPABILITIES_DESCRIPTION =
-	'MicroVM machine, artifact, and runtime feature capabilities';
-const MACHINE_APP_VERSION_EXAMPLE = 'v0.0.0-dev';
-
 export const MACHINE_DESCRIPTIONS = {
-	allocatedMemoryMiB: ALLOCATED_MEMORY_MIB_DESCRIPTION,
-	allocatableMemoryMiB: ALLOCATABLE_MEMORY_MIB_DESCRIPTION,
-	vmMemoryOverheadMiB: VM_MEMORY_OVERHEAD_MIB_DESCRIPTION,
-	vcpuGranularity: VCPU_GRANULARITY_DESCRIPTION,
-	runtimeCapabilities: RUNTIME_CAPABILITIES_DESCRIPTION,
-	appVersionExample: MACHINE_APP_VERSION_EXAMPLE,
+	allocatedMemoryMiB:
+		'Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead',
+	allocatableMemoryMiB:
+		'Memory in MiB the machine admits sandboxes against: its RAM, less the host reserve, capped by the offer',
+	vmMemoryOverheadMiB:
+		'Memory in MiB each sandbox VM consumes beyond its guest memory',
+	vcpuGranularity:
+		'vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this',
+	runtimeCapabilities:
+		'MicroVM machine, artifact, and runtime feature capabilities',
 } as const;
+
+export const MACHINE_APP_VERSION_EXAMPLE = 'v0.0.0-dev';
 
 const machineReadinessSchema = contract(
 	'MachineReadiness',
@@ -70,7 +64,7 @@ const machineHealthMetricsSchema = contract(
 			.number()
 			.meta({ description: 'Currently allocated CPU cores', example: 8 }),
 		currentAllocatedMemoryMiB: nonnegativeInteger.meta({
-			description: ALLOCATED_MEMORY_MIB_DESCRIPTION,
+			description: MACHINE_DESCRIPTIONS.allocatedMemoryMiB,
 			example: 5376,
 		}),
 		currentAllocatedDiskGiB: z
@@ -102,15 +96,15 @@ const machineHealthMetricsSchema = contract(
 			.number()
 			.meta({ description: 'Total CPU cores on the machine', example: 8 }),
 		allocatableMemoryMiB: nonnegativeInteger.meta({
-			description: ALLOCATABLE_MEMORY_MIB_DESCRIPTION,
+			description: MACHINE_DESCRIPTIONS.allocatableMemoryMiB,
 			example: 15360,
 		}),
 		vmMemoryOverheadMiB: nonnegativeInteger.meta({
-			description: VM_MEMORY_OVERHEAD_MIB_DESCRIPTION,
+			description: MACHINE_DESCRIPTIONS.vmMemoryOverheadMiB,
 			example: 256,
 		}),
 		vcpuGranularity: positiveInteger.meta({
-			description: VCPU_GRANULARITY_DESCRIPTION,
+			description: MACHINE_DESCRIPTIONS.vcpuGranularity,
 			example: 2,
 		}),
 		diskGiB: z.number().meta({
@@ -158,7 +152,7 @@ export const machineHealthcheckSchema = contract(
 		readiness: machineReadinessSchema,
 		runtimeCapabilities: machineRuntimeCapabilitiesSchema
 			.optional()
-			.meta({ description: RUNTIME_CAPABILITIES_DESCRIPTION }),
+			.meta({ description: MACHINE_DESCRIPTIONS.runtimeCapabilities }),
 		metrics: machineHealthMetricsSchema
 			.optional()
 			.meta({ description: 'Machine metrics' }),

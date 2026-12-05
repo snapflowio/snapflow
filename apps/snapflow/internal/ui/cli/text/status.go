@@ -109,7 +109,7 @@ func SandboxCount(count int) string {
 	return fmt.Sprintf("%d running", count)
 }
 
-func Usage(percent, allocated, total float32, unit string) string {
+func Usage(percent, allocated, total float64, unit string) string {
 	return fmt.Sprintf("%.0f%% used, %g of %g %s allocated", percent, allocated, total, unit)
 }
 

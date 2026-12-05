@@ -9,4 +9,6 @@
 
 import * as z from 'zod';
 
+export const TIMESTAMP_EXAMPLE = '2024-10-01T12:00:00Z';
+
 export const nullableTimestamp = z.iso.datetime().nullable();

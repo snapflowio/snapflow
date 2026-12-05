@@ -1845,7 +1845,7 @@ type EdgeCapacitySnapshotDto struct {
 	AdmissionRateRejections     string  `json:"admissionRateRejections"`
 	BytesPerSecondIn            int64   `json:"bytesPerSecondIn"`
 	BytesPerSecondOut           int64   `json:"bytesPerSecondOut"`
-	CpuUtilization              float32 `json:"cpuUtilization"`
+	CpuUtilization              float64 `json:"cpuUtilization"`
 	DatagramsDelivered          string  `json:"datagramsDelivered"`
 	DatagramsDropped            string  `json:"datagramsDropped"`
 	DatagramsFailed             string  `json:"datagramsFailed"`
@@ -1855,7 +1855,7 @@ type EdgeCapacitySnapshotDto struct {
 	HttpRequests                int32   `json:"httpRequests"`
 	HttpStreamHeadroom          int     `json:"httpStreamHeadroom"`
 	HttpStreams                 int32   `json:"httpStreams"`
-	MemoryUtilization           float32 `json:"memoryUtilization"`
+	MemoryUtilization           float64 `json:"memoryUtilization"`
 	PacketDrops                 int64   `json:"packetDrops"`
 	PacketsPerSecond            int64   `json:"packetsPerSecond"`
 	PlacementEligible           bool    `json:"placementEligible"`
@@ -2431,14 +2431,14 @@ type JobExecutionResultDto struct {
 
 	// SchemaVersion Example: 1
 	SchemaVersion JobExecutionResultDtoSchemaVersion `json:"schemaVersion"`
-	TimingsMs     *map[string]float32                `json:"timingsMs,omitempty"`
+	TimingsMs     *map[string]float64                `json:"timingsMs,omitempty"`
 }
 
 // JobExecutionResultDtoEvidence0 defines model for JobExecutionResultDto.Evidence.0.
 type JobExecutionResultDtoEvidence0 = string
 
 // JobExecutionResultDtoEvidence1 defines model for JobExecutionResultDto.Evidence.1.
-type JobExecutionResultDtoEvidence1 = float32
+type JobExecutionResultDtoEvidence1 = float64
 
 // JobExecutionResultDtoEvidence2 defines model for JobExecutionResultDto.Evidence.2.
 type JobExecutionResultDtoEvidence2 = bool
@@ -2455,7 +2455,7 @@ type JobExecutionResultDtoOutcome string
 type JobExecutionResultDtoPhase string
 
 // JobExecutionResultDtoSchemaVersion Example: 1
-type JobExecutionResultDtoSchemaVersion float32
+type JobExecutionResultDtoSchemaVersion float64
 
 // JobStatus defines model for JobStatus.
 type JobStatus string
@@ -2503,22 +2503,22 @@ type Machine struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -2528,17 +2528,17 @@ type Machine struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
@@ -2556,7 +2556,7 @@ type Machine struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -2623,7 +2623,7 @@ type Machine struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
@@ -2886,22 +2886,22 @@ type MachineFull struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -2911,17 +2911,17 @@ type MachineFull struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
@@ -2939,7 +2939,7 @@ type MachineFull struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -3015,7 +3015,7 @@ type MachineFull struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
@@ -3045,17 +3045,17 @@ type MachineHealthMetrics struct {
 	// Cpu Total CPU cores on the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CurrentAllocatedCpu Currently allocated CPU cores
 	//
 	// Example: 8
-	CurrentAllocatedCpu float32 `json:"currentAllocatedCpu"`
+	CurrentAllocatedCpu float64 `json:"currentAllocatedCpu"`
 
 	// CurrentAllocatedDiskGiB Currently allocated disk in GiB
 	//
 	// Example: 100
-	CurrentAllocatedDiskGiB float32 `json:"currentAllocatedDiskGiB"`
+	CurrentAllocatedDiskGiB float64 `json:"currentAllocatedDiskGiB"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -3065,37 +3065,37 @@ type MachineHealthMetrics struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.5
-	CurrentCpuUsagePercentage float32 `json:"currentCpuUsagePercentage"`
+	CurrentCpuUsagePercentage float64 `json:"currentCpuUsagePercentage"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 35.8
-	CurrentDiskUsagePercentage float32 `json:"currentDiskUsagePercentage"`
+	CurrentDiskUsagePercentage float64 `json:"currentDiskUsagePercentage"`
 
 	// CurrentMemoryUsagePercentage Current memory usage percentage
 	//
 	// Example: 60.2
-	CurrentMemoryUsagePercentage float32 `json:"currentMemoryUsagePercentage"`
+	CurrentMemoryUsagePercentage float64 `json:"currentMemoryUsagePercentage"`
 
 	// CurrentSnapshotCount Number of snapshots currently stored
 	//
 	// Example: 5
-	CurrentSnapshotCount float32 `json:"currentSnapshotCount"`
+	CurrentSnapshotCount float64 `json:"currentSnapshotCount"`
 
 	// CurrentStartedSandboxes Number of started sandboxes
 	//
 	// Example: 10
-	CurrentStartedSandboxes float32 `json:"currentStartedSandboxes"`
+	CurrentStartedSandboxes float64 `json:"currentStartedSandboxes"`
 
 	// CurrentSupportCpu CPU cores the machine holds outside sandboxes, such as for image builders
 	//
 	// Example: 2
-	CurrentSupportCpu float32 `json:"currentSupportCpu"`
+	CurrentSupportCpu float64 `json:"currentSupportCpu"`
 
 	// CurrentSupportDiskGiB Disk in GiB the machine holds outside sandboxes: image builders and their build disks, image caches and volumes
 	//
 	// Example: 40
-	CurrentSupportDiskGiB float32 `json:"currentSupportDiskGiB"`
+	CurrentSupportDiskGiB float64 `json:"currentSupportDiskGiB"`
 
 	// CurrentSupportMemoryMiB Memory in MiB the machine holds outside sandboxes, such as for image builders
 	//
@@ -3105,7 +3105,7 @@ type MachineHealthMetrics struct {
 	// DiskGiB Disk capacity in GiB the machine offers and admits workloads against
 	//
 	// Example: 100
-	DiskGiB float32 `json:"diskGiB"`
+	DiskGiB float64 `json:"diskGiB"`
 
 	// PassthroughGpuCount GPUs the machine can pass through to sandboxes and admits workloads against
 	//
@@ -3212,22 +3212,22 @@ type MachineIdentityStatus struct {
 	// Cpu The CPU capacity of the machine
 	//
 	// Example: 8
-	Cpu float32 `json:"cpu"`
+	Cpu float64 `json:"cpu"`
 
 	// CreatedAt The creation timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	CreatedAt time.Time `json:"createdAt"`
 
 	// CurrentAllocatedCpu Current allocated CPU
 	//
 	// Example: 4000
-	CurrentAllocatedCpu *float32 `json:"currentAllocatedCpu,omitempty"`
+	CurrentAllocatedCpu *float64 `json:"currentAllocatedCpu,omitempty"`
 
 	// CurrentAllocatedDiskGiB Current allocated disk in GiB
 	//
 	// Example: 50000
-	CurrentAllocatedDiskGiB *float32 `json:"currentAllocatedDiskGiB,omitempty"`
+	CurrentAllocatedDiskGiB *float64 `json:"currentAllocatedDiskGiB,omitempty"`
 
 	// CurrentAllocatedMemoryMiB Memory committed to sandboxes in MiB, each counted as its guest memory plus the VM memory overhead
 	//
@@ -3237,17 +3237,17 @@ type MachineIdentityStatus struct {
 	// CurrentCpuUsagePercentage Current CPU usage percentage
 	//
 	// Example: 45.6
-	CurrentCpuUsagePercentage *float32 `json:"currentCpuUsagePercentage,omitempty"`
+	CurrentCpuUsagePercentage *float64 `json:"currentCpuUsagePercentage,omitempty"`
 
 	// CurrentDiskUsagePercentage Current disk usage percentage
 	//
 	// Example: 33.8
-	CurrentDiskUsagePercentage *float32 `json:"currentDiskUsagePercentage,omitempty"`
+	CurrentDiskUsagePercentage *float64 `json:"currentDiskUsagePercentage,omitempty"`
 
 	// CurrentMemoryUsagePercentage Current RAM usage percentage
 	//
 	// Example: 68.2
-	CurrentMemoryUsagePercentage *float32 `json:"currentMemoryUsagePercentage,omitempty"`
+	CurrentMemoryUsagePercentage *float64 `json:"currentMemoryUsagePercentage,omitempty"`
 
 	// CurrentSnapshotCount Current snapshot count
 	//
@@ -3265,7 +3265,7 @@ type MachineIdentityStatus struct {
 	// Disk The disk capacity of the machine in GiB
 	//
 	// Example: 100
-	Disk float32 `json:"disk"`
+	Disk float64 `json:"disk"`
 
 	// Draining Whether the machine is draining existing workloads
 	//
@@ -3349,7 +3349,7 @@ type MachineIdentityStatus struct {
 
 	// UpdatedAt The last update timestamp of the machine
 	//
-	// Example: 2023-10-01T12:00:00Z
+	// Example: 2024-10-01T12:00:00Z
 	UpdatedAt time.Time `json:"updatedAt"`
 
 	// VcpuGranularity vCPUs the machine admits as one unit; each sandbox takes its vCPUs rounded up to a multiple of this
@@ -3528,7 +3528,7 @@ type MachinePlatformArtifact struct {
 // MachineQualificationCheckDto defines model for MachineQualificationCheckDto.
 type MachineQualificationCheckDto struct {
 	CheckId    string  `json:"checkId"`
-	DurationMs float32 `json:"durationMs"`
+	DurationMs float64 `json:"durationMs"`
 	Passed     bool    `json:"passed"`
 	ReasonCode string  `json:"reasonCode"`
 }
@@ -3854,7 +3854,7 @@ type MachineTrafficPolicy struct {
 	MaxConnections int `json:"maxConnections"`
 
 	// MonthlyTrafficCapGb The host's monthly traffic cap, GB; the machine reports reaching it
-	MonthlyTrafficCapGb *float32 `json:"monthlyTrafficCapGb"`
+	MonthlyTrafficCapGb *float64 `json:"monthlyTrafficCapGb"`
 
 	// NewConnectionsPerSecond New outbound connections per second a sandbox may open
 	NewConnectionsPerSecond int `json:"newConnectionsPerSecond"`
@@ -3936,8 +3936,8 @@ type MachineTunnelBindingAcknowledgementDto struct {
 	BindingRevision         int32              `json:"bindingRevision"`
 	Carrier                 TunnelCarrier      `json:"carrier"`
 	ConnectionId            openapi_types.UUID `json:"connectionId"`
-	LossRatio               float32            `json:"lossRatio"`
-	SmoothedRttMilliseconds float32            `json:"smoothedRttMilliseconds"`
+	LossRatio               float64            `json:"lossRatio"`
+	SmoothedRttMilliseconds float64            `json:"smoothedRttMilliseconds"`
 }
 
 // MachineTunnelBindingAcknowledgementResponseDto defines model for MachineTunnelBindingAcknowledgementResponseDto.
@@ -4303,7 +4303,7 @@ type PublicSettlementConfig struct {
 }
 
 // PublicSettlementConfigChainId EIP-155 chain id of the settlement chain
-type PublicSettlementConfigChainId float32
+type PublicSettlementConfigChainId float64
 
 // RatePercentiles defines model for RatePercentiles.
 type RatePercentiles struct {

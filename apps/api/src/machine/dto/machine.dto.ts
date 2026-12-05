@@ -10,6 +10,7 @@
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { locationCode } from '../../location/dto/fields/location-code.field';
 import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
@@ -17,6 +18,7 @@ import type { Machine } from '../entities/machine.entity';
 import { MachineState, machineStateSchema } from '../enums/machine-state.enum';
 import { machineHostSettings } from '../utils/host-settings/machine-host-settings.util';
 import {
+	MACHINE_APP_VERSION_EXAMPLE,
 	MACHINE_DESCRIPTIONS,
 	machineServiceHealthSchema,
 } from './machine-health.dto';
@@ -28,8 +30,6 @@ import {
 } from './machine-report.dto';
 import { machineRuntimeCapabilitiesSchema } from './machine-runtime-capabilities.dto';
 import { machineUpdateStatusSchema } from './machine-update-status.dto';
-
-const MACHINE_TIMESTAMP_EXAMPLE = '2023-10-01T12:00:00Z';
 
 export const machineFields = z.object({
 	id: z
@@ -110,7 +110,7 @@ export const machineFields = z.object({
 	}),
 	lastChecked: z.iso.datetime().optional().meta({
 		description: 'The last time the machine was checked',
-		example: '2024-10-01T12:00:00Z',
+		example: TIMESTAMP_EXAMPLE,
 	}),
 	unschedulable: z.boolean().meta({
 		description: 'Whether the machine is unschedulable',
@@ -151,11 +151,11 @@ export const machineFields = z.object({
 	}),
 	createdAt: z.iso.datetime().meta({
 		description: 'The creation timestamp of the machine',
-		example: MACHINE_TIMESTAMP_EXAMPLE,
+		example: TIMESTAMP_EXAMPLE,
 	}),
 	updatedAt: z.iso.datetime().meta({
 		description: 'The last update timestamp of the machine',
-		example: MACHINE_TIMESTAMP_EXAMPLE,
+		example: TIMESTAMP_EXAMPLE,
 	}),
 	apiVersion: z.string().meta({
 		description: 'The machine control-plane protocol version',
@@ -163,7 +163,7 @@ export const machineFields = z.object({
 	}),
 	appVersion: z.string().optional().meta({
 		description: 'The machine release version',
-		example: MACHINE_DESCRIPTIONS.appVersionExample,
+		example: MACHINE_APP_VERSION_EXAMPLE,
 	}),
 });
 

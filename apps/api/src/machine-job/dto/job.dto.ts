@@ -15,6 +15,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { int32 } from '../../common/dto/fields/number.field';
+import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
@@ -29,7 +30,6 @@ import { JobType, jobTypeSchema } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
 import { jobExecutionResultSchema } from './job-execution-result.dto';
 
-const JOB_TIMESTAMP_EXAMPLE = '2024-10-01T12:00:00Z';
 const JOB_ERROR_MESSAGE_EXAMPLE = 'Failed to create sandbox';
 const JSON_TEXT_ERROR = 'Must be a JSON object or array';
 
@@ -97,11 +97,11 @@ export const jobSchema = contract(
 			.meta({ description: 'Expiration time of the current job lease' }),
 		createdAt: z.iso.datetime().meta({
 			description: 'The creation timestamp of the job',
-			example: JOB_TIMESTAMP_EXAMPLE,
+			example: TIMESTAMP_EXAMPLE,
 		}),
 		updatedAt: z.iso.datetime().optional().meta({
 			description: 'The last update timestamp of the job',
-			example: JOB_TIMESTAMP_EXAMPLE,
+			example: TIMESTAMP_EXAMPLE,
 		}),
 	})
 );

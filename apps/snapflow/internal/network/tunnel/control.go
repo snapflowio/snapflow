@@ -54,9 +54,9 @@ func acknowledgeBinding(
 	tunnelSession *transport.Session,
 ) error {
 	metrics := tunnelSession.Metrics()
-	lossRatio := float32(0)
+	var lossRatio float64
 	if metrics.PacketsSent != 0 {
-		lossRatio = float32(metrics.PacketsLost) / float32(metrics.PacketsSent)
+		lossRatio = float64(metrics.PacketsLost) / float64(metrics.PacketsSent)
 	}
 	carrier, err := tunnelCarrier(tunnelSession.TransportName())
 	if err != nil {
@@ -68,7 +68,7 @@ func acknowledgeBinding(
 		BindingDigest:           binding.Identity.Digest,
 		ConnectionId:            connectionID,
 		Carrier:                 carrier,
-		SmoothedRttMilliseconds: float32(metrics.SmoothedRTT / time.Millisecond),
+		SmoothedRttMilliseconds: float64(metrics.SmoothedRTT / time.Millisecond),
 		LossRatio:               lossRatio,
 	})
 	accepted, err := apierror.Decode(

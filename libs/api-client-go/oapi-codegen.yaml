@@ -15,5 +15,9 @@ output-options:
     - Edge control
     - Development
     - Public configuration
+  type-mapping:
+    number:
+      default:
+        type: float64
 compatibility:
   always-prefix-enum-values: true

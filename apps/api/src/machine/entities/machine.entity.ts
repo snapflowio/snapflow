@@ -132,7 +132,7 @@ import { MachineReport } from './machine-report.embeddable';
 	name: 'CHK_machine_maintenance_window',
 	expression: [
 		'("maintenanceWindowStartMinute" is null and "maintenanceWindowDurationMinutes" is null)',
-		`or ("maintenanceWindowStartMinute" between 0 and ${MACHINE_MAINTENANCE_WINDOW.MINUTES_PER_DAY - 1}`,
+		`or ("maintenanceWindowStartMinute" between 0 and ${MACHINE_MAINTENANCE_WINDOW.MAXIMUM_START_MINUTE_UTC}`,
 		`and "maintenanceWindowDurationMinutes" between ${MACHINE_MAINTENANCE_WINDOW.MINIMUM_DURATION_MINUTES} and ${MACHINE_MAINTENANCE_WINDOW.MAXIMUM_DURATION_MINUTES})`,
 	].join(' '),
 })

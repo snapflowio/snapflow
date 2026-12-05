@@ -8,11 +8,13 @@
  */
 
 import { SandboxCapability, SandboxMode } from '@snapflow/api-client';
-import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import {
 	DurationStyle,
 	formatDuration,
-	MINUTES_PER_DAY,
 	SECONDS_PER_MINUTE,
 } from '#lib/utils/format.ts';
 

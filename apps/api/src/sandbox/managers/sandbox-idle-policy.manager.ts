@@ -10,8 +10,8 @@
 import { CreateRequestContext } from '@mikro-orm/decorators/legacy';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
+import { MINUTES_PER_DAY } from '@snapflow/schemas/common/constants/time.constants';
 import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
-import { MINUTES_PER_DAY } from '../../common/constants/time.constants';
 import { mapSequentially } from '../../common/utils/concurrency/sequential-async.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { CommittedEventPublisher } from '../../infra/database/services/committed-event-publisher.service';

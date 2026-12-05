@@ -13,7 +13,10 @@ import type {
 	MachineOffer,
 } from '@snapflow/api-client';
 import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
-import { MINUTES_PER_HOUR } from '@snapflow/schemas/common/constants/time.constants';
+import {
+	MINUTES_PER_DAY,
+	MINUTES_PER_HOUR,
+} from '@snapflow/schemas/common/constants/time.constants';
 import {
 	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
 	MACHINE_MAINTENANCE_WINDOW,
@@ -21,7 +24,7 @@ import {
 	MACHINE_UNCLAIMED_FLOAT_LIMITS,
 } from '@snapflow/schemas/machine/constants/machine-host-settings.constants';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
-import { formatCount, MINUTES_PER_DAY } from '#lib/utils/format.ts';
+import { formatCount } from '#lib/utils/format.ts';
 import {
 	formatMicroUsdAmount,
 	MICRO_USD_PER_USD,

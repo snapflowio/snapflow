@@ -10,10 +10,9 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { TIMESTAMP_EXAMPLE } from '../../common/dto/fields/timestamp.field';
 import type { DockerRegistry } from '../entities/docker-registry.entity';
 import { RegistryType } from '../enums/registry-type.enum';
-
-const TIMESTAMP_EXAMPLE = '2024-01-31T12:00:00Z';
 
 export const dockerRegistrySchema = contract(
 	'DockerRegistry',

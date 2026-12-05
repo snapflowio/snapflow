@@ -11,7 +11,7 @@ type HostSample struct {
 	BytesPerSecondIn  int64
 	BytesPerSecondOut int64
 	PacketsPerSecond  int64
-	CPUUtilization    float32
-	MemoryUtilization float32
+	CPUUtilization    float64
+	MemoryUtilization float64
 	PacketDrops       int64
 }

@@ -34,24 +34,24 @@ type PayloadConfig struct {
 }
 
 type HostMetrics struct {
-	CPULoadAverage        float32
-	CPUUsagePercentage    float32
-	MemoryUsagePercentage float32
-	DiskUsagePercentage   float32
-	AllocatedCPU          float32
+	CPULoadAverage        float64
+	CPUUsagePercentage    float64
+	MemoryUsagePercentage float64
+	DiskUsagePercentage   float64
+	AllocatedCPU          float64
 	AllocatedMemoryMiB    int64
-	AllocatedDiskGiB      float32
-	SupportCPU            float32
+	AllocatedDiskGiB      float64
+	SupportCPU            float64
 	SupportMemoryMiB      int64
-	SupportDiskGiB        float32
-	SnapshotCount         float32
-	CPUCapacity           float32
+	SupportDiskGiB        float64
+	SnapshotCount         float64
+	CPUCapacity           float64
 	AllocatableMemoryMiB  int64
 	VMMemoryOverheadMiB   int64
 	VCPUGranularity       int64
-	DiskCapacityGiB       float32
+	DiskCapacityGiB       float64
 	GPUCapacity           int
-	StartedSandboxCount   float32
+	StartedSandboxCount   float64
 }
 
 type Collector interface {
