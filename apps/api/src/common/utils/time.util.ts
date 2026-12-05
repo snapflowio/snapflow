@@ -32,3 +32,9 @@ export function addDays(date: Date, days: number): Date {
 export function millisecondsBetween(start: Date, end: Date): number {
 	return end.getTime() - start.getTime();
 }
+
+export function toIsoStringOrNull(
+	date: Date | null | undefined
+): string | null {
+	return date?.toISOString() ?? null;
+}

@@ -11,6 +11,7 @@ import { refillSignerBudget, signerBudgetCapacity } from '@snapflow/contracts';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { EscrowSigner } from '../entities/escrow-signer.entity';
 import { escrowSignerStatusSchema } from '../enums/escrow-signer-status.enum';
 import { escrowSignerStatus } from '../utils/delegated-signer/delegated-signer.util';
@@ -115,15 +116,15 @@ export function toEscrowSignerGrantDto(
 		available: budget.available,
 		capacity: signerBudgetCapacity(microUsd(budget.hourlyCap)).toString(),
 		pendingHourlyCap: pending ? budget.pendingHourlyCap : null,
-		pendingEffectiveAt: budget.pendingEffectiveAt?.toISOString() ?? null,
+		pendingEffectiveAt: toIsoStringOrNull(budget.pendingEffectiveAt),
 		expiresAt: grant.expiresAt.toISOString(),
 		spendCap: grant.spendCap,
 		spent: grant.spent,
 		spendRemaining: signerBudgetRemaining(grant).toString(),
 		hostAddress: grant.hostAddress,
-		thawEndsAt: grant.thawEndsAt?.toISOString() ?? null,
+		thawEndsAt: toIsoStringOrNull(grant.thawEndsAt),
 		thawEndsInSeconds: secondsUntil(grant.thawEndsAt, unfrozenNow),
-		revokedAt: grant.revokedAt?.toISOString() ?? null,
+		revokedAt: toIsoStringOrNull(grant.revokedAt),
 		status: escrowSignerStatus(grant, chainTimestamp(unfrozenNow), chainNow),
 	};
 }

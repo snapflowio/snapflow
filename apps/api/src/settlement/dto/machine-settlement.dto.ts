@@ -9,6 +9,7 @@
 
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { machinePayoutStateSchema } from '../enums/machine-payout-state.enum';
 import { voucherLimitSchema } from '../enums/voucher-limit.enum';
 import { voucherSigningModeSchema } from '../enums/voucher-signing-mode.enum';
@@ -119,7 +120,7 @@ export function toMachineHostEarningsDto(
 	return {
 		availableAmount: state.availableMicroUsd.toString(),
 		lockedAmount: state.lockedMicroUsd.toString(),
-		nextUnlockAt: state.nextUnlockAt?.toISOString() ?? null,
+		nextUnlockAt: toIsoStringOrNull(state.nextUnlockAt),
 	};
 }
 

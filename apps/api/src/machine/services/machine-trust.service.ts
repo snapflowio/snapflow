@@ -13,6 +13,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { CursorPage } from '../../common/dto/cursor-page.dto';
 import { apiError } from '../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type {
 	MachineReliabilityEventDto,
 	MachineTrustDto,
@@ -59,16 +60,19 @@ export class MachineTrustService {
 			reconciledWindowCount: assessment.reconciledWindowCount,
 			excludedWorkloadCount,
 			restrictionReason: assessment.restrictionReason,
-			restrictedUntil: assessment.restrictedUntil?.toISOString() ?? null,
-			probationEndsAt: assessment.probationEndsAt?.toISOString() ?? null,
+			restrictedUntil: toIsoStringOrNull(assessment.restrictedUntil),
+			probationEndsAt: toIsoStringOrNull(assessment.probationEndsAt),
 			relapseCount: assessment.relapseCount,
 			qualificationReasons: assessment.qualificationReasons,
-			qualificationExpiresAt:
-				assessment.qualificationExpiresAt?.toISOString() ?? null,
-			observationWindowStartedAt:
-				assessment.observationWindowStartedAt?.toISOString() ?? null,
-			observationWindowEndedAt:
-				assessment.observationWindowEndedAt?.toISOString() ?? null,
+			qualificationExpiresAt: toIsoStringOrNull(
+				assessment.qualificationExpiresAt
+			),
+			observationWindowStartedAt: toIsoStringOrNull(
+				assessment.observationWindowStartedAt
+			),
+			observationWindowEndedAt: toIsoStringOrNull(
+				assessment.observationWindowEndedAt
+			),
 			qualificationState: qualification?.state ?? null,
 			qualificationReason: qualification?.reasonCode ?? null,
 			qualificationChecks: qualification?.checkResults ?? [],

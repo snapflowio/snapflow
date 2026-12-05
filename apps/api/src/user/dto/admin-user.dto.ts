@@ -21,6 +21,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { USER_ACCESS_DECISION_MAXIMUM } from '@snapflow/schemas/user/constants/user-access.constants';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { signupModeSchema } from '../../settings/constants/settings.constants';
 import type { User } from '../entities/user.entity';
 import {
@@ -103,10 +104,10 @@ export function toAdminUserDto(
 		passkeyRegistered,
 		restrictedEvidenceAccess: user.restrictedEvidenceAccess,
 		accessStatus: user.accessStatus,
-		accessDecidedAt: user.accessDecidedAt?.toISOString() ?? null,
+		accessDecidedAt: toIsoStringOrNull(user.accessDecidedAt),
 		banned: user.banned,
 		banReason: user.banReason,
-		banExpires: user.banExpires?.toISOString() ?? null,
+		banExpires: toIsoStringOrNull(user.banExpires),
 		createdAt: user.createdAt.toISOString(),
 	};
 }

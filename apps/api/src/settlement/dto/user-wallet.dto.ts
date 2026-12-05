@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { UserWallet } from '../entities/user-wallet.entity';
 import {
 	RecoveryOwnerKind,
@@ -84,7 +85,7 @@ export function toUserWalletDto(wallet: UserWallet): UserWalletDto {
 		signerAddress: wallet.signerAddress,
 		safeAddress: wallet.safeAddress,
 		deployed: wallet.deployedAt !== null,
-		deployedAt: wallet.deployedAt?.toISOString() ?? null,
+		deployedAt: toIsoStringOrNull(wallet.deployedAt),
 		recoveryStatus: wallet.recoveryStatus,
 		recoveryOwnerAddress: wallet.recoveryOwnerAddress,
 		recoveryOwnerKind: wallet.recoveryOwnerKind,

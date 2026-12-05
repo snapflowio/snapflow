@@ -14,7 +14,7 @@ import { snapflowEscrowAbi } from '@snapflow/contracts';
 import { type PublicClient, zeroAddress } from 'viem';
 import { BillingRunwayService } from '../../../billing/services/billing-runway.service';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
-import { addSeconds } from '../../../common/utils/time.util';
+import { addSeconds, toIsoStringOrNull } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { WITHDRAWAL_REQUESTED_EVENT } from '../../constants/escrow.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
@@ -48,9 +48,9 @@ type BlockWindow = Pick<EscrowAccountDto, 'blockedAt' | 'blockedUntil'>;
 
 function blockWindow(account: EscrowAccount | null, now: Date): BlockWindow {
 	return {
-		blockedAt: activeBlockedAt(account, now)?.toISOString() ?? null,
+		blockedAt: toIsoStringOrNull(activeBlockedAt(account, now)),
 		blockedUntil: accountBlocked(account, now)
-			? (account?.blockedUntil?.toISOString() ?? null)
+			? toIsoStringOrNull(account?.blockedUntil)
 			: null,
 	};
 }
@@ -120,10 +120,10 @@ export class EscrowAccountService {
 			fundingWalletAddress: address ?? null,
 			freeMicroUsd: runway.funding.freeMicroUsd.toString(),
 			pendingMicroUsd: runway.funding.pendingWithdrawalMicroUsd.toString(),
-			withdrawalUnlockAt: withdrawalUnlockAt?.toISOString() ?? null,
+			withdrawalUnlockAt: toIsoStringOrNull(withdrawalUnlockAt),
 			withdrawalUnlocksInSeconds: unlocksInSeconds,
 			withdrawalRequestedAt: withdrawalPending
-				? (latestRequest?.blockTimestamp.toISOString() ?? null)
+				? toIsoStringOrNull(latestRequest?.blockTimestamp)
 				: null,
 			withdrawalAvailableAt:
 				withdrawalPending && unlocksInSeconds !== null && !unlockClockPaused

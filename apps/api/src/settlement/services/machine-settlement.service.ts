@@ -15,6 +15,7 @@ import { escrowDomain, MAX_BATCH_SIZE } from '@snapflow/contracts';
 import type { Address } from 'viem';
 import { canonicalJson } from '../../common/utils/canonical-json.util';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MicroUsd } from '../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
@@ -142,7 +143,7 @@ export class MachineSettlementService {
 			payout: {
 				current: account?.payoutAddress ?? null,
 				pending: account?.pendingPayoutAddress ?? null,
-				effectiveAt: account?.payoutEffectiveAt?.toISOString() ?? null,
+				effectiveAt: toIsoStringOrNull(account?.payoutEffectiveAt),
 			},
 			payoutState: machinePayoutState({
 				account,
@@ -157,16 +158,15 @@ export class MachineSettlementService {
 			payoutRegistration: registration
 				? toHostPayoutRegistrationDto(registration)
 				: null,
-			claimDeadline:
-				(
-					await earliestClaimDeadline(
-						manager,
-						escrow,
-						channels.flatMap(({ unclaimedVoucherId }) =>
-							unclaimedVoucherId ? [unclaimedVoucherId] : []
-						)
+			claimDeadline: toIsoStringOrNull(
+				await earliestClaimDeadline(
+					manager,
+					escrow,
+					channels.flatMap(({ unclaimedVoucherId }) =>
+						unclaimedVoucherId ? [unclaimedVoucherId] : []
 					)
-				)?.toISOString() ?? null,
+				)
+			),
 			platformMarkupBps: this.escrowTerms.platformMarkupBps,
 			payoutMinimumMicroUsd: MicroUsd.fromCents(
 				settings.hostPayoutMinimumCents
@@ -336,7 +336,7 @@ export class MachineSettlementService {
 				.map((placementPrice) => ({
 					sandboxId: placementPrice.sandboxId,
 					placementPriceId: placementPrice.placementPriceId,
-					endedAt: placementPrice.endedAt?.toISOString() ?? null,
+					endedAt: toIsoStringOrNull(placementPrice.endedAt),
 				})),
 			chargedAmount: channel.chargedMicroUsd,
 			claimedAmount: channel.claimedMicroUsd,
@@ -356,8 +356,9 @@ export class MachineSettlementService {
 				? signerState(voucher.signerAddress, signers)
 				: null,
 			customerPendingAmount: customer?.pendingMicroUsd ?? ZERO,
-			customerWithdrawalUnlockAt:
-				customer?.withdrawalUnlockAt?.toISOString() ?? null,
+			customerWithdrawalUnlockAt: toIsoStringOrNull(
+				customer?.withdrawalUnlockAt
+			),
 		};
 	}
 
@@ -409,8 +410,8 @@ function signerState(
 	const grant = signers.get(signerAddress);
 	return {
 		signerAddress,
-		expiresAt: grant?.expiresAt?.toISOString() ?? null,
-		thawEndsAt: grant?.thawEndsAt?.toISOString() ?? null,
-		revokedAt: grant?.revokedAt?.toISOString() ?? null,
+		expiresAt: toIsoStringOrNull(grant?.expiresAt),
+		thawEndsAt: toIsoStringOrNull(grant?.thawEndsAt),
+		revokedAt: toIsoStringOrNull(grant?.revokedAt),
 	};
 }

@@ -18,6 +18,7 @@ import {
 import { IsolatedEntityManagerContext } from '../../common/decorators/isolated-entity-manager-context.decorator';
 import { OnAsyncEvent } from '../../common/decorators/on-async-event.decorator';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { EmailService } from '../../infra/email/services/email.service';
 import { AbuseNoticeEvents } from '../../notification/constants/notice.constants';
@@ -100,8 +101,8 @@ export class AbuseAppealService {
 			actions: actions.map(AbuseAppealActionDto.from),
 			appealable: canAppeal(abuseCase, reports),
 			counterNoticeRequired: reports.some(isCopyright),
-			appealedAt: latestAppeal(reports)?.toISOString() ?? null,
-			resolvedAt: abuseCase.resolvedAt?.toISOString() ?? null,
+			appealedAt: toIsoStringOrNull(latestAppeal(reports)),
+			resolvedAt: toIsoStringOrNull(abuseCase.resolvedAt),
 		};
 	}
 

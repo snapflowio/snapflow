@@ -14,6 +14,7 @@ import {
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { EscrowAutoTopUp } from '../entities/escrow-auto-top-up.entity';
 import { autoTopUpFailureSchema } from '../enums/auto-top-up-failure.enum';
 import {
@@ -115,17 +116,15 @@ export function toAutoTopUpDto(
 		terms: limits && toAutoTopUpTermsDto(limits),
 		previousTerms: previousLimits && toAutoTopUpTermsDto(previousLimits),
 		defaultTerms,
-		lastTopUpAt: limits?.lastTopUpAt?.toISOString() ?? null,
-		nextTopUpAt: limits ? (nextTopUpAt(limits)?.toISOString() ?? null) : null,
+		lastTopUpAt: toIsoStringOrNull(limits?.lastTopUpAt),
+		nextTopUpAt: limits ? toIsoStringOrNull(nextTopUpAt(limits)) : null,
 		pausedAt:
 			status === AutoTopUpStatus.PAUSED
-				? (operation?.pausedAt?.toISOString() ?? null)
+				? toIsoStringOrNull(operation?.pausedAt)
 				: null,
-		lastAttemptAt: operation?.lastAttemptAt?.toISOString() ?? null,
+		lastAttemptAt: toIsoStringOrNull(operation?.lastAttemptAt),
 		lastTransactionHash: operation?.lastTransactionHash ?? null,
-		lastFailedAt: failing
-			? (operation?.lastFailedAt?.toISOString() ?? null)
-			: null,
+		lastFailedAt: failing ? toIsoStringOrNull(operation?.lastFailedAt) : null,
 		failure: failing ? (operation?.failure ?? null) : null,
 	};
 }

@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty } from '@nestjs/swagger';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	EXPOSURE_BACKEND_STATE,
 	type ExposureBackendState,
@@ -56,9 +57,9 @@ export class ExposureCutoverDto {
 			predecessorBackendId: predecessor.id,
 			predecessorEdgeId: predecessor.edgeId,
 			state: candidate.state,
-			startedAt: candidate.cutoverStartedAt?.toISOString() ?? null,
-			dnsActivatedAt: candidate.dnsActivatedAt?.toISOString() ?? null,
-			verifiedAt: candidate.cutoverVerifiedAt?.toISOString() ?? null,
+			startedAt: toIsoStringOrNull(candidate.cutoverStartedAt),
+			dnsActivatedAt: toIsoStringOrNull(candidate.dnsActivatedAt),
+			verifiedAt: toIsoStringOrNull(candidate.cutoverVerifiedAt),
 		};
 	}
 }

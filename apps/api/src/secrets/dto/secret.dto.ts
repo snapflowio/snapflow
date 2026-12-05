@@ -10,6 +10,7 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	SECRET_ENVIRONMENT_NAME_PATTERN,
 	SECRET_LIMITS,
@@ -124,7 +125,7 @@ export function toSecretVersionDto(entity: SecretVersion): SecretVersionDto {
 		version: entity.version,
 		resourceVersion: entity.resourceVersion,
 		createdAt: entity.createdAt.toISOString(),
-		revokedAt: entity.revokedAt?.toISOString() ?? null,
+		revokedAt: toIsoStringOrNull(entity.revokedAt),
 	};
 }
 

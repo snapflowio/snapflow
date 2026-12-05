@@ -13,6 +13,7 @@ import {
 } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { FIRST_VOUCHER_SEQUENCE } from '../constants/payment-channel.constants';
 import {
 	PAYMENT_WALLET_LIMITS,
@@ -86,7 +87,7 @@ export function toPaymentVoucherDto(
 		issuedAt: voucher.createdAt.toISOString(),
 		signerAddress: voucher.signerAddress,
 		signature: voucher.signature,
-		signedAt: voucher.signedAt?.toISOString() ?? null,
+		signedAt: toIsoStringOrNull(voucher.signedAt),
 	};
 }
 

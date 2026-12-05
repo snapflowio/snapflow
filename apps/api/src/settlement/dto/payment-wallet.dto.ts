@@ -10,6 +10,7 @@
 import { hexString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	PAYMENT_WALLET_LIMITS,
 	SIGNATURE_PATTERN,
@@ -119,7 +120,7 @@ export function toPaymentWalletDto(wallet: PaymentWallet): PaymentWalletDto {
 		address: wallet.address,
 		verifiedAt: wallet.verifiedAt.toISOString(),
 		sanctionsStatus: wallet.sanctionsStatus,
-		sanctionsCheckedAt: wallet.sanctionsCheckedAt?.toISOString() ?? null,
+		sanctionsCheckedAt: toIsoStringOrNull(wallet.sanctionsCheckedAt),
 		createdAt: wallet.createdAt.toISOString(),
 		updatedAt: wallet.updatedAt.toISOString(),
 	};

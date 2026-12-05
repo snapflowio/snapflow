@@ -19,6 +19,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
 import type { Organization } from '../../organization/entities/organization.entity';
 import {
@@ -84,12 +85,12 @@ export function toAdminOrganizationDto(
 		createdBy: organization.createdBy,
 		memberCount,
 		suspended: organization.suspended,
-		suspendedAt: organization.suspendedAt?.toISOString() ?? null,
+		suspendedAt: toIsoStringOrNull(organization.suspendedAt),
 		suspensionReason: organization.suspensionReason,
-		suspendedUntil: organization.suspendedUntil?.toISOString() ?? null,
+		suspendedUntil: toIsoStringOrNull(organization.suspendedUntil),
 		suspensionCleanupGracePeriodHours:
 			organization.suspensionCleanupGracePeriodHours,
-		deletedAt: organization.deletedAt?.toISOString() ?? null,
+		deletedAt: toIsoStringOrNull(organization.deletedAt),
 		createdAt: organization.createdAt.toISOString(),
 		creditBalanceMicroUsd: creditBalanceMicroUsd.toString(),
 	};

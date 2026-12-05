@@ -23,6 +23,7 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { QUOTA_INCREASE_REQUEST } from '../constants/organization-quota-tier.constants';
 import type { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
 import { QuotaIncreaseRequestStatus } from '../enums/quota-increase-request-status.enum';
@@ -99,7 +100,7 @@ export class QuotaIncreaseRequestDto {
 			status: request.status,
 			requestedBy: request.requestedBy,
 			reviewedBy: request.reviewedBy,
-			reviewedAt: request.reviewedAt?.toISOString() ?? null,
+			reviewedAt: toIsoStringOrNull(request.reviewedAt),
 			decisionReason: request.decisionReason,
 			createdAt: request.createdAt.toISOString(),
 		};

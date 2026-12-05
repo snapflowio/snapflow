@@ -18,6 +18,7 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	ABUSE_INTAKE_LIMITS,
 	ABUSE_REPORT_DECISIONS,
@@ -200,26 +201,28 @@ export class AbuseReportDto {
 			organizationId: report.organizationId,
 			machineId: report.machineId,
 			dueAt: report.dueAt.toISOString(),
-			acknowledgedAt: report.acknowledgedAt?.toISOString() ?? null,
-			decidedAt: report.decidedAt?.toISOString() ?? null,
+			acknowledgedAt: toIsoStringOrNull(report.acknowledgedAt),
+			decidedAt: toIsoStringOrNull(report.decidedAt),
 			decisionNote: report.decisionNote,
 			appealText: withheld ? null : report.appealText,
-			appealedAt: report.appealedAt?.toISOString() ?? null,
+			appealedAt: toIsoStringOrNull(report.appealedAt),
 			counterNotice: report.counterNotice,
-			counterNoticeReceivedAt:
-				report.counterNoticeReceivedAt?.toISOString() ?? null,
-			counterNoticeForwardedAt:
-				report.counterNoticeForwardedAt?.toISOString() ?? null,
+			counterNoticeReceivedAt: toIsoStringOrNull(
+				report.counterNoticeReceivedAt
+			),
+			counterNoticeForwardedAt: toIsoStringOrNull(
+				report.counterNoticeForwardedAt
+			),
 			counterNoticeForwardDueAt: report.counterNoticeReceivedAt
 				? counterNoticeForwardDueAt(
 						report.counterNoticeReceivedAt
 					).toISOString()
 				: null,
 			counterNoticeForwardedLate: counterNoticeForwardedLate(report),
-			restoreAfter: report.restoreAfter?.toISOString() ?? null,
-			restoreBy: report.restoreBy?.toISOString() ?? null,
-			courtActionFiledAt: report.courtActionFiledAt?.toISOString() ?? null,
-			restoredAt: report.restoredAt?.toISOString() ?? null,
+			restoreAfter: toIsoStringOrNull(report.restoreAfter),
+			restoreBy: toIsoStringOrNull(report.restoreBy),
+			courtActionFiledAt: toIsoStringOrNull(report.courtActionFiledAt),
+			restoredAt: toIsoStringOrNull(report.restoredAt),
 			createdAt: report.createdAt.toISOString(),
 		};
 	}

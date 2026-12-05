@@ -18,6 +18,7 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { AbuseCaseStatus, AbuseSignalKind } from '../constants/abuse.constants';
 import type { AbuseCase } from '../entities/abuse-case.entity';
 import { MachineAbuseFindingDto } from './machine-abuse-report.dto';
@@ -116,19 +117,20 @@ export class AbuseCaseDto {
 			}),
 			firstSeenAt: abuseCase.firstSeenAt.toISOString(),
 			lastSeenAt: abuseCase.lastSeenAt.toISOString(),
-			throttledAt: abuseCase.throttledAt?.toISOString() ?? null,
-			notifiedAt: abuseCase.notifiedAt?.toISOString() ?? null,
-			suspendedAt: abuseCase.suspendedAt?.toISOString() ?? null,
-			resolvedAt: abuseCase.resolvedAt?.toISOString() ?? null,
+			throttledAt: toIsoStringOrNull(abuseCase.throttledAt),
+			notifiedAt: toIsoStringOrNull(abuseCase.notifiedAt),
+			suspendedAt: toIsoStringOrNull(abuseCase.suspendedAt),
+			resolvedAt: toIsoStringOrNull(abuseCase.resolvedAt),
 			resolvedBy: abuseCase.resolvedBy,
 			manual: abuseCase.manual,
-			previewDisabledAt: abuseCase.previewDisabledAt?.toISOString() ?? null,
-			egressBlockedAt: abuseCase.egressBlockedAt?.toISOString() ?? null,
-			pausedAt: abuseCase.pausedAt?.toISOString() ?? null,
-			terminatedAt: abuseCase.terminatedAt?.toISOString() ?? null,
-			organizationSuspendedAt:
-				abuseCase.organizationSuspendedAt?.toISOString() ?? null,
-			referredAt: abuseCase.referredAt?.toISOString() ?? null,
+			previewDisabledAt: toIsoStringOrNull(abuseCase.previewDisabledAt),
+			egressBlockedAt: toIsoStringOrNull(abuseCase.egressBlockedAt),
+			pausedAt: toIsoStringOrNull(abuseCase.pausedAt),
+			terminatedAt: toIsoStringOrNull(abuseCase.terminatedAt),
+			organizationSuspendedAt: toIsoStringOrNull(
+				abuseCase.organizationSuspendedAt
+			),
+			referredAt: toIsoStringOrNull(abuseCase.referredAt),
 		};
 	}
 }

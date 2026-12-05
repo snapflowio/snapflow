@@ -9,6 +9,7 @@
 
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import { admissionVoucherLimitSchema } from '../enums/voucher-limit.enum';
 import type { AutomaticPaymentsGap } from '../types/automatic-payments.types';
@@ -33,7 +34,7 @@ export function toAutomaticPaymentsGapDto(
 		hourlyCapMicroUsd: gap.hourlyCapMicroUsd?.toString() ?? null,
 		spendCapMicroUsd: gap.spendCapMicroUsd?.toString() ?? null,
 		hourlySpendMicroUsd: gap.hourlySpendMicroUsd.toString(),
-		expiresAt: gap.expiresAt?.toISOString() ?? null,
+		expiresAt: toIsoStringOrNull(gap.expiresAt),
 	};
 }
 

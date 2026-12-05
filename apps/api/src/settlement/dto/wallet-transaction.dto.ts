@@ -19,6 +19,7 @@ import {
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import type { Address, Hash } from 'viem';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	HEX_DATA_PATTERN,
 	WALLET_TRANSACTION_LIMITS,
@@ -190,6 +191,6 @@ export function toWalletTransactionDto(
 		error: transaction.error,
 		recoveryOwnerKind: transaction.recoveryOwnerKind,
 		createdAt: transaction.createdAt.toISOString(),
-		settledAt: transaction.settledAt?.toISOString() ?? null,
+		settledAt: toIsoStringOrNull(transaction.settledAt),
 	};
 }

@@ -13,7 +13,7 @@ import { MAX_BATCH_SIZE } from '@snapflow/contracts';
 import type { Address } from 'viem';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { maxBigInt } from '../../../common/utils/fixed-point.util';
-import { addSeconds } from '../../../common/utils/time.util';
+import { addSeconds, toIsoStringOrNull } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { SettingsService } from '../../../settings/services/settings.service';
@@ -186,13 +186,13 @@ export class HostEarningsService {
 				...lockedSplit(chainEarnings),
 				withdrawnMicroUsd: account?.hostWithdrawnMicroUsd ?? ZERO,
 				frozenMicroUsd: account?.frozenMicroUsd ?? ZERO,
-				blockedAt: activeBlockedAt(account, now)?.toISOString() ?? null,
+				blockedAt: toIsoStringOrNull(activeBlockedAt(account, now)),
 				pendingMicroUsd: (owed + credited).toString(),
 				...payout,
 				nextPayoutAt: payout.payoutDue
 					? addSeconds(now, HOST_PAYOUT_CHECK_SECONDS).toISOString()
 					: null,
-				claimDeadlineAt: schedule.claimDeadlineAt?.toISOString() ?? null,
+				claimDeadlineAt: toIsoStringOrNull(schedule.claimDeadlineAt),
 			};
 		});
 		return {
@@ -289,7 +289,7 @@ function payoutPin(account: EscrowAccount | undefined): PayoutPin {
 	return {
 		payoutAddress: account?.payoutAddress ?? null,
 		pendingPayoutAddress: account?.pendingPayoutAddress ?? null,
-		payoutEffectiveAt: account?.payoutEffectiveAt?.toISOString() ?? null,
+		payoutEffectiveAt: toIsoStringOrNull(account?.payoutEffectiveAt),
 	};
 }
 
@@ -300,7 +300,7 @@ function lockedSplit(state: HostEarningsState | null): LockedSplit {
 	return {
 		availableMicroUsd: state.availableMicroUsd.toString(),
 		lockedMicroUsd: state.lockedMicroUsd.toString(),
-		unlocksAt: state.nextUnlockAt?.toISOString() ?? null,
+		unlocksAt: toIsoStringOrNull(state.nextUnlockAt),
 	};
 }
 

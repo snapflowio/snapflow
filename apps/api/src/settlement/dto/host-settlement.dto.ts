@@ -15,6 +15,7 @@ import {
 import { uniqueItemsBy } from '@snapflow/schemas/common/refinements/unique-items.refinement';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MACHINE_HOST_SIGNATURE_PATTERN } from '../../machine/constants/machine-registration.constants';
 import type { HostSettlement } from '../entities/host-settlement.entity';
 import { hostSettlementStatusSchema } from '../enums/host-settlement-status.enum';
@@ -72,7 +73,7 @@ export function toHostSettlementDto(
 		transactionHash: settlement.transactionHash,
 		error: settlement.error,
 		createdAt: settlement.createdAt.toISOString(),
-		settledAt: settlement.settledAt?.toISOString() ?? null,
+		settledAt: toIsoStringOrNull(settlement.settledAt),
 	};
 }
 

@@ -11,6 +11,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { WebhookDelivery } from '../entities/webhook-delivery.entity';
 import type { WebhookDeliveryAttempt } from '../entities/webhook-delivery-attempt.entity';
 import type { WebhookMessage } from '../entities/webhook-message.entity';
@@ -60,8 +61,8 @@ export function toWebhookDeliveryDto(
 		payload: message.payload,
 		status: delivery.status,
 		attempts: delivery.attempts,
-		nextAttemptAt: delivery.nextAttemptAt?.toISOString() ?? null,
-		lastAttemptAt: delivery.lastAttemptAt?.toISOString() ?? null,
+		nextAttemptAt: toIsoStringOrNull(delivery.nextAttemptAt),
+		lastAttemptAt: toIsoStringOrNull(delivery.lastAttemptAt),
 		lastResponseStatus: delivery.lastResponseStatus,
 		createdAt: delivery.createdAt.toISOString(),
 	};

@@ -24,7 +24,7 @@ import { isUniqueViolation } from '../../common/utils/error/database-error.util'
 import { errorMessage } from '../../common/utils/error/error.util';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { registrableDomain } from '../../common/utils/registrable-domain.util';
-import { addDays } from '../../common/utils/time.util';
+import { addDays, toIsoStringOrNull } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import {
@@ -301,10 +301,9 @@ export class CustomDomainService {
 				domain.ownershipVerifiedAt === null
 					? [ownershipRecord(domain), ...domain.verificationRecords]
 					: domain.verificationRecords,
-			activatedAt: domain.activatedAt?.toISOString() ?? null,
-			verificationExpiresAt:
-				domain.verificationExpiresAt?.toISOString() ?? null,
-			lastSynchronizedAt: domain.lastSynchronizedAt?.toISOString() ?? null,
+			activatedAt: toIsoStringOrNull(domain.activatedAt),
+			verificationExpiresAt: toIsoStringOrNull(domain.verificationExpiresAt),
+			lastSynchronizedAt: toIsoStringOrNull(domain.lastSynchronizedAt),
 			lastError: domain.lastError,
 			createdAt: domain.createdAt.toISOString(),
 			updatedAt: domain.updatedAt.toISOString(),

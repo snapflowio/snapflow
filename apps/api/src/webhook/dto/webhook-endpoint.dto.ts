@@ -11,6 +11,7 @@ import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.r
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { WEBHOOK_LIMITS } from '../constants/webhook.constants';
 import type { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
 import { webhookEndpointDisabledReasonSchema } from '../enums/webhook-endpoint-disabled-reason.enum';
@@ -76,11 +77,10 @@ export function toWebhookEndpointDto(
 		eventTypes: entity.eventTypes,
 		enabled: entity.enabled,
 		disabledReason: entity.disabledReason,
-		disabledAt: entity.disabledAt?.toISOString() ?? null,
-		failingSince: entity.failingSince?.toISOString() ?? null,
-		lastSucceededAt: entity.lastSucceededAt?.toISOString() ?? null,
-		previousSecretExpiresAt:
-			entity.previousSecretExpiresAt?.toISOString() ?? null,
+		disabledAt: toIsoStringOrNull(entity.disabledAt),
+		failingSince: toIsoStringOrNull(entity.failingSince),
+		lastSucceededAt: toIsoStringOrNull(entity.lastSucceededAt),
+		previousSecretExpiresAt: toIsoStringOrNull(entity.previousSecretExpiresAt),
 		createdAt: entity.createdAt.toISOString(),
 		updatedAt: entity.updatedAt.toISOString(),
 	};

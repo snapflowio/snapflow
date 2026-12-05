@@ -13,6 +13,7 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { PAYMENT_CHANNEL_QUERY } from '../constants/payment-channel.constants';
 import type { PaymentChannel } from '../entities/payment-channel.entity';
 import type { PaymentChannelCharge } from '../entities/payment-channel-charge.entity';
@@ -51,7 +52,7 @@ function toPaymentChannelChargeDto(
 		placementPriceId: charge.placementPriceId,
 		sandboxId: charge.sandboxId,
 		chargedMicroUsd: charge.chargedMicroUsd,
-		endedAt: charge.endedAt?.toISOString() ?? null,
+		endedAt: toIsoStringOrNull(charge.endedAt),
 	};
 }
 
@@ -136,7 +137,7 @@ export function toPaymentChannelDto(
 		claimedMicroUsd: channel.claimedMicroUsd,
 		coveredAt: channel.coveredAt.toISOString(),
 		voucherError: channel.voucherError,
-		lastClaimedAt: channel.lastClaimedAt?.toISOString() ?? null,
+		lastClaimedAt: toIsoStringOrNull(channel.lastClaimedAt),
 		charges: charges
 			.filter(({ settledAt }) => settledAt === null)
 			.map(toPaymentChannelChargeDto),
