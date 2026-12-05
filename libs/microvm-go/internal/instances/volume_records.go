@@ -65,35 +65,3 @@ func volumeAttachments(instances map[string]instancestore.Record) map[string][]v
 	}
 	return attachments
 }
-
-func (m *Manager) EnsureVolume(ctx context.Context, request microvm.EnsureVolumeRequest) (microvm.Volume, error) {
-	volume, err := m.volumes.Ensure(ctx, request)
-	if err != nil {
-		return microvm.Volume{}, err
-	}
-	return volume.Info(), nil
-}
-
-func (m *Manager) DeleteVolume(ctx context.Context, volumeID string) error {
-	return m.volumes.Delete(ctx, volumeID)
-}
-
-func (m *Manager) ResizeVolume(ctx context.Context, volumeID string, targetSizeGiB int64) (microvm.Volume, error) {
-	volume, err := m.volumes.Resize(ctx, volumeID, targetSizeGiB)
-	if err != nil {
-		return microvm.Volume{}, err
-	}
-	return volume.Info(), nil
-}
-
-func (m *Manager) RestoreVolumeBackup(ctx context.Context, volumeID string, request microvm.RestoreVolumeRequest) error {
-	return m.volumes.RestoreBackup(ctx, volumeID, request)
-}
-
-func (m *Manager) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
-	return m.volumes.BackUpAttached(ctx, instanceID, request)
-}
-
-func (m *Manager) CreateDetachedVolumeBackup(ctx context.Context, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
-	return m.volumes.BackUpDetached(ctx, request)
-}

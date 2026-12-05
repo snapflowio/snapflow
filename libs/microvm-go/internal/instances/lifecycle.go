@@ -297,7 +297,7 @@ func (m *Manager) persistFailedStart(ctx context.Context, transaction *rollbackT
 	)
 }
 
-func (m *Manager) AdmitAssignment(ctx context.Context, instanceID string, generation int) error {
+func (m *Manager) Admit(ctx context.Context, instanceID string, generation int) error {
 	if err := admission.RequireGeneration(generation); err != nil {
 		return err
 	}

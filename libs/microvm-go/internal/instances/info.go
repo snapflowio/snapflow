@@ -25,34 +25,34 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vm"
 )
 
-func (m *Manager) RuntimeInfo(ctx context.Context, instanceID string) (microvm.Info, error) {
+func (m *Manager) Info(ctx context.Context, instanceID string) (microvm.Info, error) {
 	guard, err := m.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return microvm.Info{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
-	return m.runtimeInfoLocked(ctx, instanceID)
+	return m.infoLocked(ctx, instanceID)
 }
 
-func (m *Manager) runtimeInfoLocked(ctx context.Context, instanceID string) (microvm.Info, error) {
-	runtimeState, err := m.deduceRuntimeStateLocked(ctx, instanceID)
+func (m *Manager) infoLocked(ctx context.Context, instanceID string) (microvm.Info, error) {
+	state, err := m.stateLocked(ctx, instanceID)
 	if err != nil {
 		return microvm.Info{}, fmt.Errorf("deduce instance state: %w", err)
 	}
 	metadata, err := instancestore.Read(m.paths, instanceID)
-	if errors.Is(err, os.ErrNotExist) && runtimeState == microvm.StateUnknown {
-		return microvm.Info{State: runtimeState, RestartStatus: microvm.RestartStatus{}}, nil
+	if errors.Is(err, os.ErrNotExist) && state == microvm.StateUnknown {
+		return microvm.Info{State: state, RestartStatus: microvm.RestartStatus{}}, nil
 	}
 	if err != nil {
-		return microvm.Info{}, fmt.Errorf("read instance runtime info: %w", err)
+		return microvm.Info{}, fmt.Errorf("read instance info: %w", err)
 	}
-	return m.runtimeInfo(ctx, metadata, runtimeState)
+	return m.recordInfo(ctx, metadata, state)
 }
 
-func (m *Manager) runtimeInfo(ctx context.Context, metadata instancestore.Record, runtimeState microvm.State) (microvm.Info, error) {
-	info := runtimeInfoFromMetadata(metadata)
-	info.State = runtimeState
-	metadata.State = runtimeState
+func (m *Manager) recordInfo(ctx context.Context, metadata instancestore.Record, state microvm.State) (microvm.Info, error) {
+	info := infoFromRecord(metadata)
+	info.State = state
+	metadata.State = state
 	forkDiskGiB, err := m.forks.DiskGiB(ctx, metadata, func() *vm.VM { return m.launcher.VM(vmSpec(metadata)) })
 	if err != nil {
 		return microvm.Info{}, fmt.Errorf("measure the fork cost of the instance: %w", err)
@@ -61,7 +61,7 @@ func (m *Manager) runtimeInfo(ctx context.Context, metadata instancestore.Record
 	return info, nil
 }
 
-func (m *Manager) deduceRuntimeStateLocked(ctx context.Context, instanceID string) (microvm.State, error) {
+func (m *Manager) stateLocked(ctx context.Context, instanceID string) (microvm.State, error) {
 	metadata, err := instancestore.Read(m.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

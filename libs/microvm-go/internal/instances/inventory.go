@@ -16,10 +16,8 @@ package instances
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"sort"
 
 	"github.com/snapflowio/microvm-go"
@@ -27,13 +25,13 @@ import (
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
-func (m *Manager) RuntimeInventory(ctx context.Context) ([]microvm.Observation, error) {
+func (m *Manager) List(ctx context.Context) ([]microvm.Observation, error) {
 	listing, err := instancestore.List(m.paths)
 	if err != nil {
-		return nil, fmt.Errorf("list runtime inventory: %w", err)
+		return nil, fmt.Errorf("list instances: %w", err)
 	}
 	for instanceID, readErr := range listing.Unreadable {
-		slog.WarnContext(ctx, "runtime inventory omits quarantined instance", "instance_id", instanceID, "error", readErr)
+		slog.WarnContext(ctx, "instance list omits quarantined instance", "instance_id", instanceID, "error", readErr)
 	}
 	metadata := listing.Instances
 	sort.Slice(metadata, func(left, right int) bool {
@@ -49,20 +47,17 @@ func (m *Manager) RuntimeInventory(ctx context.Context) ([]microvm.Observation, 
 	return observations, nil
 }
 
-func (m *Manager) RuntimeObservation(ctx context.Context, instanceID string) (microvm.Observation, bool, error) {
+func (m *Manager) Observe(ctx context.Context, instanceID string) (microvm.Observation, error) {
 	guard, err := m.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
-		return microvm.Observation{}, false, fmt.Errorf("acquire instance lifecycle lock: %w", err)
+		return microvm.Observation{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
-	metadata, err := instancestore.Read(m.paths, instanceID)
-	if errors.Is(err, os.ErrNotExist) {
-		return microvm.Observation{}, false, nil
-	}
+	metadata, err := m.readInstance(instanceID)
 	if err != nil {
-		return microvm.Observation{}, false, fmt.Errorf("read instance %s: %w", instanceID, err)
+		return microvm.Observation{}, err
 	}
-	return m.observeLocked(ctx, metadata), true, nil
+	return m.observeLocked(ctx, metadata), nil
 }
 
 func (m *Manager) observeIdle(ctx context.Context, metadata instancestore.Record) microvm.Observation {
@@ -74,7 +69,7 @@ func (m *Manager) observeIdle(ctx context.Context, metadata instancestore.Record
 		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
 	}
 	if !acquired {
-		return observation(metadata, runtimeInfoFromMetadata(metadata), false)
+		return observation(metadata, infoFromRecord(metadata), false)
 	}
 	defer guard.Release()
 	return m.observeLocked(ctx, metadata)
@@ -93,19 +88,19 @@ func (m *Manager) settled(metadata instancestore.Record) bool {
 }
 
 func (m *Manager) observeSettled(ctx context.Context, metadata instancestore.Record) microvm.Observation {
-	info, err := m.runtimeInfo(ctx, metadata, metadata.State)
+	info, err := m.recordInfo(ctx, metadata, metadata.State)
 	if err != nil {
 		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
-		return observation(metadata, runtimeInfoFromMetadata(metadata), false)
+		return observation(metadata, infoFromRecord(metadata), false)
 	}
 	return observation(metadata, info, true)
 }
 
 func (m *Manager) observeLocked(ctx context.Context, metadata instancestore.Record) microvm.Observation {
-	info, err := m.runtimeInfoLocked(ctx, metadata.ID)
+	info, err := m.infoLocked(ctx, metadata.ID)
 	if err != nil {
 		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
-		return observation(metadata, runtimeInfoFromMetadata(metadata), false)
+		return observation(metadata, infoFromRecord(metadata), false)
 	}
 	return observation(metadata, info, true)
 }
@@ -123,22 +118,11 @@ func observation(metadata instancestore.Record, info microvm.Info, complete bool
 	}
 }
 
-func (m *Manager) PreparedImageDigests(ctx context.Context) ([]string, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	digests, err := m.images.ReadyDigests()
-	if err != nil {
-		return nil, fmt.Errorf("list prepared image digests: %w", err)
-	}
-	return digests, nil
-}
-
 func controlPlaneManaged(metadata instancestore.Record) bool {
 	return !metadata.TemplateSeed && !metadata.PoolMember() && !vmKind(metadata).Internal()
 }
 
-func runtimeInfoFromMetadata(metadata instancestore.Record) microvm.Info {
+func infoFromRecord(metadata instancestore.Record) microvm.Info {
 	return microvm.Info{
 		State:         metadata.State,
 		CPUVCPUs:      metadata.CPUQuota,

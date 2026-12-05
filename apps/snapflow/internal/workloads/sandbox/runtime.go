@@ -21,7 +21,7 @@ type Inventory interface {
 
 type Runtime interface {
 	Inventory
-	Observe(context.Context, string) (microvm.Observation, bool, error)
+	Observe(context.Context, string) (microvm.Observation, error)
 	Materialize(context.Context, sandboxruntime.MaterializeRequest) (sandboxruntime.StartResult, error)
 	Adopt(context.Context, sandboxruntime.Assignment) error
 	Start(context.Context, sandboxruntime.Assignment, map[string]string) (sandboxruntime.StartResult, error)

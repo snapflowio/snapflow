@@ -27,7 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/network"
 )
 
-func (m *Manager) UpdateNetworkSettings(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
+func (m *Manager) UpdateNetwork(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
 	guard, err := m.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -106,7 +106,7 @@ func instancePolicyBinding(metadata instancestore.Record, policy network.EgressP
 	return binding
 }
 
-func (m *Manager) RuntimeUsageSample(ctx context.Context, instanceID string) (microvm.UsageSample, error) {
+func (m *Manager) Usage(ctx context.Context, instanceID string) (microvm.UsageSample, error) {
 	guard, err := m.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return microvm.UsageSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)

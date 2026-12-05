@@ -25,7 +25,7 @@ const initialGeneration = 1
 
 type Runtime interface {
 	Destroy(context.Context, string) error
-	GuestServiceTarget(context.Context, string, string) (*microvm.ProxyTarget, error)
+	GuestServiceTarget(context.Context, string, string) (microvm.ProxyTarget, error)
 }
 
 type Converger interface {

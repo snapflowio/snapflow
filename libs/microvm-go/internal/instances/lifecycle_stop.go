@@ -37,16 +37,16 @@ const (
 	operationForceStopVolumes = "force_stop"
 )
 
-func (m *Manager) StopWithOptions(ctx context.Context, instanceID string, options microvm.StopRequest) error {
+func (m *Manager) Stop(ctx context.Context, instanceID string, options microvm.StopRequest) error {
 	guard, err := m.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
-	return m.stopLockedWithOptions(ctx, instanceID, options)
+	return m.stopLocked(ctx, instanceID, options)
 }
 
-func (m *Manager) stopLockedWithOptions(ctx context.Context, instanceID string, options microvm.StopRequest) error {
+func (m *Manager) stopLocked(ctx context.Context, instanceID string, options microvm.StopRequest) error {
 	startedAt := time.Now()
 	metadata, stopping, err := m.loadStopTarget(instanceID, options)
 	if err != nil {

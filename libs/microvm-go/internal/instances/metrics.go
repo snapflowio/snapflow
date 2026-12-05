@@ -22,7 +22,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
 
-func (m *Manager) AllocatedResources(ctx context.Context) (microvm.Allocation, error) {
+func (m *Manager) Allocated(ctx context.Context) (microvm.Allocation, error) {
 	if err := ctx.Err(); err != nil {
 		return microvm.Allocation{}, err
 	}
@@ -38,7 +38,7 @@ func (m *Manager) AllocatedResources(ctx context.Context) (microvm.Allocation, e
 	return allocated, nil
 }
 
-func (m *Manager) SupportResources(ctx context.Context) (microvm.Allocation, error) {
+func (m *Manager) SupportAllocation(ctx context.Context) (microvm.Allocation, error) {
 	if err := ctx.Err(); err != nil {
 		return microvm.Allocation{}, err
 	}
@@ -110,8 +110,4 @@ func (m *Manager) admissionAllocations(ctx context.Context) ([]admission.Allocat
 		return nil, err
 	}
 	return append(allocations, support...), nil
-}
-
-func (m *Manager) ImageCount(context.Context) (int, error) {
-	return m.images.Count()
 }

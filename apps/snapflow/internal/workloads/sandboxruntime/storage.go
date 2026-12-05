@@ -17,7 +17,7 @@ import (
 )
 
 func (runtime *Runtime) DeleteVolume(ctx context.Context, id string) error {
-	err := runtime.engine.DeleteVolume(ctx, id)
+	err := runtime.engine.Volumes().Delete(ctx, id)
 	if errors.Is(err, microvm.ErrNotFound) {
 		return nil
 	}
@@ -25,19 +25,19 @@ func (runtime *Runtime) DeleteVolume(ctx context.Context, id string) error {
 }
 
 func (runtime *Runtime) ResizeVolume(ctx context.Context, id string, request *machinev1alpha1.ResizeVolumePayload) error {
-	if _, err := runtime.engine.ResizeVolume(ctx, id, int64(request.GetTargetSizeGiB())); err != nil {
+	if _, err := runtime.engine.Volumes().Resize(ctx, id, int64(request.GetTargetSizeGiB())); err != nil {
 		return err
 	}
 	return nil
 }
 
 func (runtime *Runtime) RestoreVolume(ctx context.Context, id string, request *machinev1alpha1.RestoreVolumePayload) error {
-	if _, err := runtime.engine.EnsureVolume(ctx, microvm.EnsureVolumeRequest{
+	if _, err := runtime.engine.Volumes().Ensure(ctx, microvm.EnsureVolumeRequest{
 		ID: id, Name: request.GetName(), SizeGiB: int64(request.GetSizeGiB()), Filesystem: request.GetFilesystem(),
 	}); err != nil {
 		return fmt.Errorf("ensure restore destination: %w", err)
 	}
-	return runtime.engine.RestoreVolumeBackup(ctx, id, *toMicroVMRestoreBackup(request.GetBackup()))
+	return runtime.engine.Volumes().Restore(ctx, id, *toMicroVMRestoreBackup(request.GetBackup()))
 }
 
 func toMicroVMVolumes(values []*machinev1alpha1.VolumeAttachment) []microvm.VolumeAttachment {

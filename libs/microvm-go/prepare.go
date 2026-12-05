@@ -16,11 +16,6 @@ package microvm
 
 import "github.com/snapflowio/microvm-go/guest"
 
-type PrepareRequest struct {
-	Platform     string
-	Capabilities []guest.SandboxCapability
-}
-
 type Prepared struct {
 	KernelPath string
 	InitrdPath string

@@ -39,7 +39,7 @@ const (
 )
 
 type Runtime interface {
-	GuestServiceTarget(context.Context, string, string) (*microvm.ProxyTarget, error)
+	GuestServiceTarget(context.Context, string, string) (microvm.ProxyTarget, error)
 }
 
 type Service struct {

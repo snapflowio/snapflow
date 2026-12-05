@@ -15,56 +15,13 @@
 package instances
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 )
-
-func (m *Manager) PullImage(ctx context.Context, imageName string, registryDTO *microvm.Registry, platform string) error {
-	defer m.admission.RequestSample()
-	_, err := m.images.Materialize(ctx, imageName, registryDTO, platform)
-	return err
-}
-
-func (m *Manager) BuildImage(ctx context.Context, request microvm.BuildRequest) error {
-	defer m.admission.RequestSample()
-	_, err := m.builds.Build(ctx, request)
-	return err
-}
-
-func (m *Manager) TagImage(ctx context.Context, imageName, tag string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	return m.images.Tag(imageName, tag)
-}
-
-func (m *Manager) PushImage(ctx context.Context, tag string, registryDTO *microvm.Registry) error {
-	return m.images.PushTag(ctx, tag, registryDTO)
-}
-
-func (m *Manager) RemoveImage(ctx context.Context, imageName string) error {
-	defer m.admission.RequestSample()
-	return m.images.Remove(ctx, imageName)
-}
-
-func (m *Manager) ImageInfo(ctx context.Context, imageName string) (microvm.ImageInfo, error) {
-	return m.images.Get(ctx, imageName)
-}
-
-func (m *Manager) InspectImage(ctx context.Context, imageName string, registry *microvm.Registry, platform string) (microvm.ImageInfo, error) {
-	return m.images.Inspect(ctx, imageName, registry, platform)
-}
-
-func (m *Manager) PreparePlatformBundles(ctx context.Context, platform string, capabilities []guest.SandboxCapability) ([]microvm.PreparedBundle, error) {
-	return m.images.PrepareBundles(ctx, platform, capabilities)
-}
 
 func (m *Manager) protectedImageDirs() (map[string]bool, error) {
 	instances, err := instancestore.ListRecords(m.paths)

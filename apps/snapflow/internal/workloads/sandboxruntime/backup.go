@@ -28,7 +28,7 @@ func (runtime *Runtime) CreateBackup(
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return nil, err
 	}
-	exported, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
+	exported, err := runtime.engine.Instances().ExportImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
 		Source:    microvm.ExportQuiesced,
 		Reference: reference,
 		Registry:  toMicroVMRegistry(ctx, request.GetRegistry()),
@@ -67,7 +67,7 @@ func (runtime *Runtime) BackupDetachedVolume(
 	if volume.GetVolumeId() != volumeID {
 		return nil, fmt.Errorf("the backup request names volume %s, not %s", volume.GetVolumeId(), volumeID)
 	}
-	backups, err := runtime.backupVolumes(ctx, []*machinev1alpha1.VolumeBackupRequest{volume}, runtime.engine.CreateDetachedVolumeBackup)
+	backups, err := runtime.backupVolumes(ctx, []*machinev1alpha1.VolumeBackupRequest{volume}, runtime.engine.Volumes().Backup)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (runtime *Runtime) backupInstanceVolumes(
 	requests []*machinev1alpha1.VolumeBackupRequest,
 ) ([]*machinev1alpha1.VolumeBackupResult, error) {
 	return runtime.backupVolumes(ctx, requests, func(ctx context.Context, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
-		return runtime.engine.CreateInstanceVolumeBackup(ctx, instanceID, request)
+		return runtime.engine.Instances().BackupVolumes(ctx, instanceID, request)
 	})
 }
 

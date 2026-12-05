@@ -23,7 +23,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func (e *Engine) Prepare(ctx context.Context, request microvm.PrepareRequest) (microvm.Prepared, error) {
+func (e *Engine) prepare(ctx context.Context, guestConfig GuestConfig) (microvm.Prepared, error) {
 	var prepared microvm.Prepared
 	var bundles []microvm.PreparedBundle
 	group, groupContext := errgroup.WithContext(ctx)
@@ -31,7 +31,7 @@ func (e *Engine) Prepare(ctx context.Context, request microvm.PrepareRequest) (m
 		return e.launcher.VerifyBinary(groupContext)
 	})
 	group.Go(func() error {
-		if _, err := images.ResolvePlatform(request.Platform); err != nil {
+		if _, err := images.ResolvePlatform(guestConfig.Platform); err != nil {
 			return err
 		}
 		var err error
@@ -40,11 +40,11 @@ func (e *Engine) Prepare(ctx context.Context, request microvm.PrepareRequest) (m
 	})
 	group.Go(func() error {
 		var err error
-		bundles, err = e.PreparePlatformBundles(groupContext, request.Platform, request.Capabilities)
+		bundles, err = e.images.PrepareBundles(groupContext, guestConfig.Platform, guestConfig.Capabilities)
 		return err
 	})
 	if err := group.Wait(); err != nil {
-		return microvm.Prepared{}, fmt.Errorf("prepare microVM engine: %w", err)
+		return microvm.Prepared{}, fmt.Errorf("prepare hypervisor and guest assets: %w", err)
 	}
 	prepared.Bundles = bundles
 	return prepared, nil

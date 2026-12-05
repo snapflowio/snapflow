@@ -30,21 +30,21 @@ import (
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
-func (m *Manager) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*microvm.ProxyTarget, error) {
+func (m *Manager) ServiceTarget(ctx context.Context, instanceID, serviceName string) (microvm.ProxyTarget, error) {
 	guard, err := m.lifecycle.ReadLock(ctx, instanceID)
 	if err != nil {
-		return nil, fmt.Errorf("acquire instance lifecycle read lock: %w", err)
+		return microvm.ProxyTarget{}, fmt.Errorf("acquire instance lifecycle read lock: %w", err)
 	}
 	defer guard.Release()
 	metadata, err := instancestore.Read(m.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, microvm.Errorf(microvm.CodeNotFound, operationGuestService, "instance %s not found", instanceID)
+			return microvm.ProxyTarget{}, microvm.Errorf(microvm.CodeNotFound, operationGuestService, "instance %s not found", instanceID)
 		}
-		return nil, err
+		return microvm.ProxyTarget{}, err
 	}
 	if strings.TrimSpace(metadata.VsockSocket) == "" {
-		return nil, microvm.Errorf(
+		return microvm.ProxyTarget{}, microvm.Errorf(
 			microvm.CodeUnavailable,
 			operationGuestService,
 			"guest service is unavailable until the microVM is running",
@@ -54,7 +54,7 @@ func (m *Manager) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 		return service.Name == serviceName
 	})
 	if index < 0 {
-		return nil, microvm.Errorf(
+		return microvm.ProxyTarget{}, microvm.Errorf(
 			microvm.CodeNotFound,
 			operationGuestService,
 			"guest service %q for instance %s not found",
@@ -65,11 +65,11 @@ func (m *Manager) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	service := metadata.GuestServices[index]
 	target, err := url.Parse("http://" + serviceName + ".guest.internal")
 	if err != nil {
-		return nil, fmt.Errorf("parse guest service URL: %w", err)
+		return microvm.ProxyTarget{}, fmt.Errorf("parse guest service URL: %w", err)
 	}
 	dialContext := vmsocket.VSockEndpoint(metadata.VsockSocket, int(service.Port))
 	transport := vmsocket.HTTPTransport(dialContext)
-	result := &microvm.ProxyTarget{
+	result := microvm.ProxyTarget{
 		URL:         target,
 		Transport:   transport,
 		DialContext: dialContext,
@@ -78,7 +78,7 @@ func (m *Manager) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	if service.Credential {
 		token := metadata.GuestServiceTokens[serviceName]
 		if strings.TrimSpace(token) == "" {
-			return nil, microvm.Errorf(
+			return microvm.ProxyTarget{}, microvm.Errorf(
 				microvm.CodeGuestCredentialUnavailable,
 				operationGuestService,
 				"guest service credential is unavailable",

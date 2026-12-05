@@ -27,7 +27,7 @@ const (
 
 func CallGuestService(
 	ctx context.Context,
-	target *microvm.ProxyTarget,
+	target microvm.ProxyTarget,
 	method, path string,
 	in, out any,
 ) (resultErr error) {

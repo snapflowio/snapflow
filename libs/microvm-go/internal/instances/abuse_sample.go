@@ -18,7 +18,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/netip"
 	"os"
 	"time"
 
@@ -27,15 +26,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
 )
-
-func (m *Manager) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
-	return m.networks.SetTrafficPolicy(ctx, policy)
-}
-
-func (m *Manager) SetPublicAddresses(ctx context.Context, addresses []netip.Addr) error {
-	m.images.DenyRegistryAddresses(addresses)
-	return m.networks.SetPublicAddresses(ctx, addresses)
-}
 
 func (m *Manager) AbuseSample(ctx context.Context, instanceID string) (microvm.AbuseSample, error) {
 	guard, err := m.lifecycle.ReadLock(ctx, instanceID)

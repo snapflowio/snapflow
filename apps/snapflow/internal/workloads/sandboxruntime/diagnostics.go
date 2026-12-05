@@ -52,7 +52,7 @@ type Capabilities struct {
 }
 
 func (runtime *Runtime) UsageSample(ctx context.Context, id string) (microvm.UsageSample, error) {
-	sample, err := runtime.engine.RuntimeUsageSample(ctx, id)
+	sample, err := runtime.engine.Instances().Usage(ctx, id)
 	if err != nil {
 		return microvm.UsageSample{}, err
 	}
@@ -67,7 +67,7 @@ func (runtime *Runtime) DialPort(
 	id string,
 	target microvm.PortTarget,
 ) (net.Conn, error) {
-	return runtime.engine.DialRuntimePort(ctx, id, target)
+	return runtime.engine.Instances().DialPort(ctx, id, target)
 }
 
 func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
@@ -76,23 +76,23 @@ func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
 		health.Error = errors.New("KVM is unavailable on this machine")
 		return []ServiceHealth{health}
 	}
-	if _, err := runtime.engine.AllocatedResources(ctx); err != nil {
+	if _, err := runtime.engine.Allocated(ctx); err != nil {
 		health.Healthy = false
 		health.Error = fmt.Errorf("read microVM resource allocation: %w", err)
 	}
 	return []ServiceHealth{health}
 }
 
-func (runtime *Runtime) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*microvm.ProxyTarget, error) {
-	return runtime.engine.GuestServiceTarget(ctx, instanceID, serviceName)
+func (runtime *Runtime) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (microvm.ProxyTarget, error) {
+	return runtime.engine.Instances().ServiceTarget(ctx, instanceID, serviceName)
 }
 
 func (runtime *Runtime) Allocated(ctx context.Context) (microvm.Allocation, error) {
-	return runtime.engine.AllocatedResources(ctx)
+	return runtime.engine.Allocated(ctx)
 }
 
 func (runtime *Runtime) SupportAllocation(ctx context.Context) (microvm.Allocation, error) {
-	return runtime.engine.SupportResources(ctx)
+	return runtime.engine.SupportAllocation(ctx)
 }
 
 func (runtime *Runtime) Capacity(ctx context.Context) (microvm.Capacity, error) {
@@ -100,23 +100,23 @@ func (runtime *Runtime) Capacity(ctx context.Context) (microvm.Capacity, error) 
 }
 
 func (runtime *Runtime) ImageCount(ctx context.Context) (int, error) {
-	return runtime.engine.ImageCount(ctx)
+	return runtime.engine.Images().Count(ctx)
 }
 
 func (runtime *Runtime) Inventory(ctx context.Context) ([]microvm.Observation, error) {
-	return runtime.engine.RuntimeInventory(ctx)
+	return runtime.engine.Instances().List(ctx)
 }
 
-func (runtime *Runtime) Observe(ctx context.Context, id string) (microvm.Observation, bool, error) {
-	return runtime.engine.RuntimeObservation(ctx, id)
+func (runtime *Runtime) Observe(ctx context.Context, id string) (microvm.Observation, error) {
+	return runtime.engine.Instances().Observe(ctx, id)
 }
 
 func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) {
-	preparedImageDigests, err := runtime.engine.PreparedImageDigests(ctx)
+	preparedImageDigests, err := runtime.engine.Images().Digests(ctx)
 	if err != nil {
 		return Capabilities{}, err
 	}
-	preparedTemplateKeys, err := runtime.engine.PreparedTemplateKeys(ctx)
+	preparedTemplateKeys, err := runtime.engine.Templates().Keys(ctx)
 	if err != nil {
 		return Capabilities{}, err
 	}
@@ -157,7 +157,7 @@ func runtimeFeatures(report preflight.Report) []string {
 }
 
 func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (string, error) {
-	target, err := runtime.engine.GuestServiceTarget(ctx, instanceID, guestspec.ToolboxService)
+	target, err := runtime.engine.Instances().ServiceTarget(ctx, instanceID, guestspec.ToolboxService)
 	if err != nil {
 		return "", err
 	}
@@ -184,17 +184,17 @@ func clonePlatformArtifacts(source []guestrelease.Artifact) []guestrelease.Artif
 }
 
 func (runtime *Runtime) AbuseSample(ctx context.Context, id string) (microvm.AbuseSample, error) {
-	return runtime.engine.AbuseSample(ctx, id)
+	return runtime.engine.Instances().AbuseSample(ctx, id)
 }
 
 func (runtime *Runtime) ReleasedConnections() microvm.ConnectionReleases {
-	return runtime.engine.ReleasedConnections()
+	return runtime.engine.Network().ReleasedConnections()
 }
 
 func (runtime *Runtime) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
-	return runtime.engine.SetTrafficPolicy(ctx, policy)
+	return runtime.engine.Network().SetTrafficPolicy(ctx, policy)
 }
 
 func (runtime *Runtime) SetPublicAddresses(ctx context.Context, addresses []netip.Addr) error {
-	return runtime.engine.SetPublicAddresses(ctx, addresses)
+	return runtime.engine.Network().SetPublicAddresses(ctx, addresses)
 }

@@ -62,18 +62,12 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	if cfg.DesktopEnabled && !releaseSupportsArtifact(guestRelease, guestspec.DesktopArtifactName) {
 		return nil, errors.New("microVM desktop support is enabled but the signed guest release has no desktop extension")
 	}
-	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease))
+	supported := supportedCapabilities(cfg.DesktopEnabled)
+	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, platform, supported))
 	if err != nil {
 		return nil, fmt.Errorf("open microVM engine: %w", err)
 	}
-	if err := opened.Recover(ctx); err != nil {
-		return nil, fmt.Errorf("recover microVM engine state: %w", err)
-	}
-	supported := supportedCapabilities(cfg.DesktopEnabled)
-	prepared, err := opened.Prepare(ctx, microvm.PrepareRequest{Platform: platform, Capabilities: supported})
-	if err != nil {
-		return nil, err
-	}
+	prepared := opened.Prepared()
 	kernelIdentity, err := fileIdentity(prepared.KernelPath)
 	if err != nil {
 		return nil, fmt.Errorf("identify prepared kernel: %w", err)
@@ -104,7 +98,12 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 	return sandboxRuntime, nil
 }
 
-func engineConfig(cfg Config, guestRelease *guestrelease.Release) engine.Config {
+func engineConfig(
+	cfg Config,
+	guestRelease *guestrelease.Release,
+	platform string,
+	capabilities []guest.SandboxCapability,
+) engine.Config {
 	return engine.Config{
 		DataDir: cfg.DataDir,
 		Assets: engine.Assets{
@@ -113,24 +112,34 @@ func engineConfig(cfg Config, guestRelease *guestrelease.Release) engine.Config 
 			Kernel:                 cfg.Release.Assets.Kernel,
 			Initrd:                 cfg.Release.Assets.Initrd,
 		},
-		SerialConsole:          cfg.SerialConsoleEnabled,
-		MachineServicePorts:    cfg.MachineServicePorts,
-		TemplateCacheEntries:   cfg.TemplateCacheEntries,
-		TemplateCacheBytes:     cfg.TemplateCacheBytes,
-		TemplateMaxUnusedAge:   cfg.TemplateMaxUnusedAge,
-		TemplateBuildLimit:     cfg.TemplateBuildLimit,
-		TemplatePoolSize:       cfg.TemplatePoolSize,
-		TrustedTransferOrigins: cfg.TrustedTransferOrigins,
-		TrustedRegistryHosts:   cfg.TrustedRegistryHosts,
-		GuestBundles:           guestRelease.Bundles,
-		GuestBundleRegistryURL: cfg.GuestRegistryURL,
-		PinnedImages:           []string{guestRelease.BenchmarkImage},
-		BuilderImage:           microvm.DefaultBuilderImage,
-		BuilderWorkspaceGiB:    cfg.BuilderWorkspaceGiB,
-		BuildLogPath:           cfg.BuildLogPath,
-		NetworkPoolSize:        cfg.NetworkPoolSize,
-		GPUs:                   cfg.GPUs,
-		Offer:                  cfg.Offer,
+		Guest: engine.GuestConfig{
+			Platform:            platform,
+			Capabilities:        capabilities,
+			Bundles:             guestRelease.Bundles,
+			RegistryURL:         cfg.GuestRegistryURL,
+			SerialConsole:       cfg.SerialConsoleEnabled,
+			MachineServicePorts: cfg.MachineServicePorts,
+		},
+		Templates: engine.TemplateConfig{
+			CacheEntries: cfg.TemplateCacheEntries,
+			CacheBytes:   cfg.TemplateCacheBytes,
+			MaxUnusedAge: cfg.TemplateMaxUnusedAge,
+			BuildLimit:   cfg.TemplateBuildLimit,
+			PoolSize:     cfg.TemplatePoolSize,
+		},
+		Network: engine.NetworkConfig{PoolSize: cfg.NetworkPoolSize},
+		Builds: engine.BuildConfig{
+			Image:        microvm.DefaultBuilderImage,
+			WorkspaceGiB: cfg.BuilderWorkspaceGiB,
+			LogPath:      cfg.BuildLogPath,
+		},
+		Images: engine.ImageConfig{
+			TrustedRegistryHosts: cfg.TrustedRegistryHosts,
+			PinnedImages:         []string{guestRelease.BenchmarkImage},
+		},
+		Transfers: engine.TransferConfig{TrustedOrigins: cfg.TrustedTransferOrigins},
+		GPUs:      cfg.GPUs,
+		Offer:     cfg.Offer,
 	}
 }
 

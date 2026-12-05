@@ -31,7 +31,7 @@ func (runtime *Runtime) Recover(
 			backupErrorReason,
 		)
 	}
-	info, err := runtime.engine.RuntimeInfo(ctx, assignment.SandboxID)
+	info, err := runtime.engine.Instances().Info(ctx, assignment.SandboxID)
 	if err != nil {
 		return fmt.Errorf("inspect sandbox before recovery: %w", err)
 	}
@@ -44,13 +44,13 @@ func (runtime *Runtime) Recover(
 			return fmt.Errorf("stop sandbox for storage recovery: %w", err)
 		}
 	}
-	if err := runtime.engine.Resize(ctx, assignment.SandboxID, microvm.ResizeRequest{
+	if err := runtime.engine.Instances().Resize(ctx, assignment.SandboxID, microvm.ResizeRequest{
 		Storage:              &targetStorage,
 		AssignmentGeneration: int(assignment.Generation),
 	}); err != nil {
 		return fmt.Errorf("expand sandbox storage for recovery: %w", err)
 	}
-	if err := runtime.engine.UpdateNetworkSettings(ctx, assignment.SandboxID, toMicroVMNetworkSettings(spec.GetNetwork())); err != nil {
+	if err := runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(spec.GetNetwork())); err != nil {
 		return fmt.Errorf("reapply sandbox network policy for recovery: %w", err)
 	}
 	return nil

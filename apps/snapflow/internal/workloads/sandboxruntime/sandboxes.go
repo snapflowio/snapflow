@@ -50,7 +50,7 @@ func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) 
 	if !capabilitiesAreSupported(createRequest.Capabilities, runtime.supportedCapabilities) {
 		return StartResult{}, fmt.Errorf("sandbox capabilities %v are unavailable on this machine", createRequest.Capabilities)
 	}
-	instanceID, err := runtime.engine.Create(ctx, createRequest)
+	instanceID, err := runtime.engine.Instances().Create(ctx, createRequest)
 	if err != nil {
 		return StartResult{}, err
 	}
@@ -68,7 +68,7 @@ func (runtime *Runtime) fork(
 	targetID := request.Assignment.SandboxID
 	secretEnv := maps.Clone(request.Secrets.GetEnv())
 	defer workload.ClearSecrets(secretEnv)
-	instanceID, err := runtime.engine.Fork(ctx, source.GetSourceSandboxId(), microvm.ForkRequest{
+	instanceID, err := runtime.engine.Instances().Fork(ctx, source.GetSourceSandboxId(), microvm.ForkRequest{
 		ID:                   targetID,
 		Start:                request.Start,
 		SecretEnv:            secretEnv,
@@ -88,7 +88,7 @@ func (runtime *Runtime) fork(
 }
 
 func (runtime *Runtime) Adopt(ctx context.Context, assignment Assignment) error {
-	return runtime.engine.AdmitAssignment(ctx, assignment.SandboxID, int(assignment.Generation))
+	return runtime.engine.Instances().Admit(ctx, assignment.SandboxID, int(assignment.Generation))
 }
 
 func (runtime *Runtime) Start(
@@ -96,7 +96,7 @@ func (runtime *Runtime) Start(
 	assignment Assignment,
 	secretEnv map[string]string,
 ) (StartResult, error) {
-	if err := runtime.engine.Start(ctx, assignment.SandboxID, microvm.StartRequest{
+	if err := runtime.engine.Instances().Start(ctx, assignment.SandboxID, microvm.StartRequest{
 		SecretEnv:            secretEnv,
 		AssignmentGeneration: int(assignment.Generation),
 	}); err != nil {
@@ -109,14 +109,14 @@ func (runtime *Runtime) Resume(ctx context.Context, assignment Assignment) (Star
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return StartResult{}, err
 	}
-	if err := runtime.engine.Resume(ctx, assignment.SandboxID); err != nil {
+	if err := runtime.engine.Instances().Resume(ctx, assignment.SandboxID); err != nil {
 		return StartResult{}, err
 	}
 	return runtime.readyResult(ctx, assignment.SandboxID)
 }
 
 func (runtime *Runtime) Stop(ctx context.Context, assignment Assignment, force bool) error {
-	return runtime.engine.StopWithOptions(ctx, assignment.SandboxID, microvm.StopRequest{
+	return runtime.engine.Instances().Stop(ctx, assignment.SandboxID, microvm.StopRequest{
 		Force:                force,
 		AssignmentGeneration: int(assignment.Generation),
 	})
@@ -126,14 +126,14 @@ func (runtime *Runtime) Pause(ctx context.Context, assignment Assignment) error 
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
-	return runtime.engine.Pause(ctx, assignment.SandboxID)
+	return runtime.engine.Instances().Pause(ctx, assignment.SandboxID)
 }
 
 func (runtime *Runtime) Standby(ctx context.Context, assignment Assignment) error {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
-	return runtime.engine.Standby(ctx, assignment.SandboxID)
+	return runtime.engine.Instances().Standby(ctx, assignment.SandboxID)
 }
 
 func (runtime *Runtime) Resize(
@@ -141,7 +141,7 @@ func (runtime *Runtime) Resize(
 	assignment Assignment,
 	resources *machinev1alpha1.SandboxResources,
 ) error {
-	info, err := runtime.engine.RuntimeInfo(ctx, assignment.SandboxID)
+	info, err := runtime.engine.Instances().Info(ctx, assignment.SandboxID)
 	if err != nil {
 		return fmt.Errorf("inspect sandbox before resize: %w", err)
 	}
@@ -151,7 +151,7 @@ func (runtime *Runtime) Resize(
 	if storage := int64(resources.GetStorageQuota()); storage > info.StorageGiB {
 		request.Storage = &storage
 	}
-	return runtime.engine.Resize(ctx, assignment.SandboxID, request)
+	return runtime.engine.Instances().Resize(ctx, assignment.SandboxID, request)
 }
 
 func (runtime *Runtime) UpdateNetwork(
@@ -162,7 +162,7 @@ func (runtime *Runtime) UpdateNetwork(
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
-	return runtime.engine.UpdateNetworkSettings(ctx, assignment.SandboxID, toMicroVMNetworkSettings(policy))
+	return runtime.engine.Instances().UpdateNetwork(ctx, assignment.SandboxID, toMicroVMNetworkSettings(policy))
 }
 
 func (runtime *Runtime) DaemonVersion(ctx context.Context, id string) (string, error) {
@@ -174,7 +174,7 @@ func (runtime *Runtime) DaemonVersion(ctx context.Context, id string) (string, e
 }
 
 func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
-	return runtime.engine.Destroy(ctx, id)
+	return runtime.engine.Instances().Destroy(ctx, id)
 }
 
 func (runtime *Runtime) readyResult(ctx context.Context, id string) (StartResult, error) {

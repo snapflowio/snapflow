@@ -46,7 +46,7 @@ type exportCapture struct {
 	release  func() error
 }
 
-func (m *Manager) ExportInstanceImage(ctx context.Context, instanceID string, request microvm.ExportImageRequest) (result microvm.ImageInfo, returnErr error) {
+func (m *Manager) ExportImage(ctx context.Context, instanceID string, request microvm.ExportImageRequest) (result microvm.ImageInfo, returnErr error) {
 	if request.Registry == nil {
 		return microvm.ImageInfo{}, microvm.Errorf(
 			microvm.CodeInvalidRequest,

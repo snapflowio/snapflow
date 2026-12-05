@@ -168,6 +168,30 @@ func NewManager(ctx context.Context, config Config) (*Manager, error) {
 	return manager, nil
 }
 
+func (m *Manager) Images() *images.Store {
+	return m.images
+}
+
+func (m *Manager) Volumes() *volumes.Manager {
+	return m.volumes
+}
+
+func (m *Manager) Templates() *templates.Cache {
+	return m.templates
+}
+
+func (m *Manager) Builds() *builds.Manager {
+	return m.builds
+}
+
+func (m *Manager) Networks() *network.Manager {
+	return m.networks
+}
+
+func (m *Manager) Admission() *admission.Controller {
+	return m.admission
+}
+
 func (m *Manager) newBuildManager(config Config) (*builds.Manager, error) {
 	buildConfig := config.Builds
 	buildConfig.MachineGateway = network.GatewayIP

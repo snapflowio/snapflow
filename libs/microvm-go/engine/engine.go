@@ -16,64 +16,33 @@ package engine
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/url"
 	"os"
-	"path/filepath"
-	"strings"
-	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/builds"
-	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/gpu"
+	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instances"
 	"github.com/snapflowio/microvm-go/internal/jail"
 	"github.com/snapflowio/microvm-go/internal/network"
-	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/microvm-go/internal/templates"
 	"github.com/snapflowio/microvm-go/internal/vm"
-	"github.com/snapflowio/microvm-go/preflight"
+	"github.com/snapflowio/microvm-go/internal/volumes"
 )
-
-type Assets struct {
-	CloudHypervisor        string
-	CloudHypervisorVersion string
-	Kernel                 string
-	Initrd                 string
-}
-
-type Config struct {
-	DataDir                string
-	Assets                 Assets
-	SerialConsole          bool
-	MachineServicePorts    []uint16
-	TemplateCacheEntries   int
-	TemplateCacheBytes     int64
-	TemplateMaxUnusedAge   time.Duration
-	TemplateBuildLimit     int
-	TemplatePoolSize       int
-	NetworkPoolSize        int
-	TrustedTransferOrigins []string
-	GuestBundles           []guest.Bundle
-	GuestBundleRegistryURL string
-	TrustedRegistryHosts   []string
-	PinnedImages           []string
-	BuilderImage           string
-	BuilderWorkspaceGiB    int64
-	BuildLogPath           func(buildID string) (string, error)
-	GPUs                   microvm.GPUInventory
-	Offer                  microvm.Offer
-}
 
 const dataDirMode = 0o755
 
 type Engine struct {
-	*instances.Manager
-	launcher *vm.Launcher
+	manager   *instances.Manager
+	images    *images.Store
+	volumes   *volumes.Manager
+	templates *templates.Cache
+	builds    *builds.Manager
+	networks  *network.Manager
+	admission *admission.Controller
+	launcher  *vm.Launcher
+	prepared  microvm.Prepared
 }
 
 func Open(ctx context.Context, cfg Config) (*Engine, error) {
@@ -97,112 +66,65 @@ func Open(ctx context.Context, cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{Manager: manager, launcher: launcher}, nil
+	if err := manager.Recover(ctx); err != nil {
+		return nil, fmt.Errorf("recover instance state: %w", err)
+	}
+	opened := &Engine{
+		manager:   manager,
+		images:    manager.Images(),
+		volumes:   manager.Volumes(),
+		templates: manager.Templates(),
+		builds:    manager.Builds(),
+		networks:  manager.Networks(),
+		admission: manager.Admission(),
+		launcher:  launcher,
+	}
+	if opened.prepared, err = opened.prepare(ctx, cfg.Guest); err != nil {
+		return nil, err
+	}
+	return opened, nil
 }
 
-func newLauncher(cfg Config, paths datadir.Layout, identities *jail.IdentityRegistry) (*vm.Launcher, error) {
-	binary, err := cloudhypervisor.BinaryInfo{
-		Path:    cfg.Assets.CloudHypervisor,
-		Version: cfg.Assets.CloudHypervisorVersion,
-	}.Normalized()
-	if err != nil {
-		return nil, fmt.Errorf("configure immutable machine assets: %w", err)
-	}
-	return vm.NewLauncher(vm.Config{
-		Paths:                paths,
-		KernelPath:           filepath.Clean(cfg.Assets.Kernel),
-		InitrdPath:           filepath.Clean(cfg.Assets.Initrd),
-		Binary:               binary,
-		Identities:           identities,
-		SerialConsole:        cfg.SerialConsole,
-		TransparentHugePages: preflight.CheckTransparentHugePages() == nil,
-	}), nil
+func (e *Engine) Prepared() microvm.Prepared {
+	return e.prepared
 }
 
-func managerConfiguration(cfg Config) (instances.Config, error) {
-	dataDir := strings.TrimSpace(cfg.DataDir)
-	if dataDir == "" || !filepath.IsAbs(dataDir) {
-		return instances.Config{}, errors.New("microvm data directory must be an absolute path")
-	}
-	if cfg.NetworkPoolSize < 0 || cfg.NetworkPoolSize >= network.SlotCapacity() {
-		return instances.Config{}, fmt.Errorf("the sandbox network pool size must be between 0 and %d", network.SlotCapacity()-1)
-	}
-	if cfg.BuilderWorkspaceGiB <= 0 {
-		return instances.Config{}, errors.New("the builder workspace size must be positive")
-	}
-	if err := validateAssets(cfg.Assets); err != nil {
-		return instances.Config{}, err
-	}
-	if err := guest.ValidateBundles(cfg.GuestBundles); err != nil {
-		return instances.Config{}, err
-	}
-	registry, err := guestBundleRegistry(cfg.GuestBundleRegistryURL)
-	if err != nil {
-		return instances.Config{}, err
-	}
-	transfers, err := transfer.NewPolicy(cfg.TrustedTransferOrigins)
-	if err != nil {
-		return instances.Config{}, err
-	}
-	paths := datadir.New(filepath.Clean(dataDir))
-	leased, err := gpu.Leased(paths)
-	if err != nil {
-		return instances.Config{}, err
-	}
-	gpus := preflight.IncludeLeasedGPUs(cfg.GPUs, leased)
-	passthroughGPUs, err := preflight.PassthroughGPUCount(gpus)
-	if err != nil {
-		return instances.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
-	}
-	quarantine := gpu.NewQuarantine(paths.SystemGPUQuarantineDir())
-	detect := func() (admission.Resources, error) { return admission.DetectCapacity(dataDir) }
-	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), cfg.Offer)
-	return instances.Config{
-		Paths:                paths,
-		GPUQuarantine:        quarantine,
-		GPUs:                 gpus,
-		Builds:               builds.Config{LogPath: cfg.BuildLogPath, BuilderImage: cfg.BuilderImage, WorkspaceGiB: cfg.BuilderWorkspaceGiB},
-		Transfers:            transfers,
-		Capacity:             capacity,
-		GuestBundles:         append([]guest.Bundle(nil), cfg.GuestBundles...),
-		GuestBundleRegistry:  registry,
-		TrustedRegistryHosts: append([]string(nil), cfg.TrustedRegistryHosts...),
-		PinnedImages:         append([]string(nil), cfg.PinnedImages...),
-		MachineServicePorts:  append([]uint16(nil), cfg.MachineServicePorts...),
-		TemplateCacheLimit:   cfg.TemplateCacheEntries,
-		TemplateCacheBytes:   cfg.TemplateCacheBytes,
-		TemplateMaxUnused:    cfg.TemplateMaxUnusedAge,
-		TemplateBuildLimit:   cfg.TemplateBuildLimit,
-		TemplatePoolSize:     cfg.TemplatePoolSize,
-		NetworkPoolSize:      cfg.NetworkPoolSize,
-	}, nil
+func (e *Engine) Run(ctx context.Context) error {
+	return e.manager.Run(ctx)
 }
 
-func validateAssets(assets Assets) error {
-	for _, candidate := range []struct {
-		name  string
-		value string
-	}{
-		{name: "kernel", value: assets.Kernel},
-		{name: "initrd", value: assets.Initrd},
-	} {
-		if !filepath.IsAbs(filepath.Clean(strings.TrimSpace(candidate.value))) {
-			return fmt.Errorf("%s path must be absolute", candidate.name)
-		}
-	}
-	return nil
+func (e *Engine) Shutdown(ctx context.Context) error {
+	return e.manager.Shutdown(ctx)
 }
 
-func guestBundleRegistry(value string) (*microvm.Registry, error) {
-	endpoint, err := url.Parse(strings.TrimSpace(value))
-	if err != nil || endpoint.Host == "" {
-		return nil, errors.New("guest bundle registry URL must be an absolute HTTP or HTTPS origin")
-	}
-	if endpoint.Scheme != "http" && endpoint.Scheme != "https" {
-		return nil, errors.New("guest bundle registry URL must use HTTP or HTTPS")
-	}
-	if endpoint.User != nil || endpoint.Path != "" || endpoint.RawQuery != "" || endpoint.Fragment != "" {
-		return nil, errors.New("guest bundle registry URL must not include credentials, path, query, or fragment")
-	}
-	return &microvm.Registry{URL: endpoint.String()}, nil
+func (e *Engine) Capacity(ctx context.Context) (microvm.Capacity, error) {
+	return e.manager.Capacity(ctx)
+}
+
+func (e *Engine) Allocated(ctx context.Context) (microvm.Allocation, error) {
+	return e.manager.Allocated(ctx)
+}
+
+func (e *Engine) SupportAllocation(ctx context.Context) (microvm.Allocation, error) {
+	return e.manager.SupportAllocation(ctx)
+}
+
+func (e *Engine) Instances() Instances {
+	return Instances{engine: e}
+}
+
+func (e *Engine) Images() Images {
+	return Images{engine: e}
+}
+
+func (e *Engine) Volumes() Volumes {
+	return Volumes{engine: e}
+}
+
+func (e *Engine) Templates() Templates {
+	return Templates{engine: e}
+}
+
+func (e *Engine) Network() Network {
+	return Network{engine: e}
 }

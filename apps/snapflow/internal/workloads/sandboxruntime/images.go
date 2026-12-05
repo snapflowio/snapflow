@@ -47,7 +47,7 @@ func (runtime *Runtime) BuildImage(ctx context.Context, request *machinev1alpha1
 		}
 		image = repository + "/" + strings.TrimPrefix(request.GetSnapshot(), "/")
 	}
-	if err := runtime.engine.BuildImage(ctx, microvm.BuildRequest{
+	if err := runtime.engine.Images().Build(ctx, microvm.BuildRequest{
 		Image:                  image,
 		LogReference:           request.GetSnapshot(),
 		BuildLogUploadURL:      request.GetBuildLogUploadUrl(),
@@ -75,7 +75,7 @@ func toMicroVMBuildContexts(contexts []*machinev1alpha1.BuildContext) []microvm.
 }
 
 func (runtime *Runtime) PullImage(ctx context.Context, image string, registry *machinev1alpha1.Registry) error {
-	return runtime.engine.PullImage(ctx, image, runtime.pullRegistry(ctx, image, registry), "")
+	return runtime.engine.Images().Pull(ctx, image, runtime.pullRegistry(ctx, image, registry), "")
 }
 
 func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) *microvm.Registry {
@@ -91,16 +91,16 @@ func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry
 
 func (runtime *Runtime) PublishImage(ctx context.Context, request *machinev1alpha1.PublishSnapshotPayload) error {
 	source, destination := request.GetSourceRef(), request.GetDestinationRef()
-	if err := runtime.engine.PullImage(ctx, source, toMicroVMRegistry(ctx, request.GetSourceRegistry()), ""); err != nil {
+	if err := runtime.engine.Images().Pull(ctx, source, toMicroVMRegistry(ctx, request.GetSourceRegistry()), ""); err != nil {
 		return fmt.Errorf("pull snapshot source %s: %w", source, err)
 	}
-	if err := runtime.engine.TagImage(ctx, source, destination); err != nil {
+	if err := runtime.engine.Images().Tag(ctx, source, destination); err != nil {
 		return fmt.Errorf("tag snapshot source as %s: %w", destination, err)
 	}
-	if err := runtime.engine.PushImage(ctx, destination, toMicroVMRegistry(ctx, request.GetDestinationRegistry())); err != nil {
+	if err := runtime.engine.Images().Push(ctx, destination, toMicroVMRegistry(ctx, request.GetDestinationRegistry())); err != nil {
 		return fmt.Errorf("push snapshot %s: %w", destination, err)
 	}
-	if err := runtime.engine.RemoveImage(ctx, source); err != nil {
+	if err := runtime.engine.Images().Remove(ctx, source); err != nil {
 		return fmt.Errorf("remove snapshot source %s: %w", source, err)
 	}
 	return nil
@@ -117,7 +117,7 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 	if err != nil {
 		return "", err
 	}
-	return runtime.engine.PrepareTemplate(ctx, microvm.CreateRequest{
+	return runtime.engine.Templates().Prepare(ctx, microvm.CreateRequest{
 		ID:              uuid.NewString(),
 		Image:           image,
 		ImagePullPolicy: microvm.PullNever,
@@ -131,15 +131,15 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 }
 
 func (runtime *Runtime) RetainTemplates(keys []string) {
-	runtime.engine.RetainTemplates(keys)
+	runtime.engine.Templates().Retain(keys)
 }
 
 func (runtime *Runtime) RemoveImage(ctx context.Context, image string) error {
-	return runtime.engine.RemoveImage(ctx, image)
+	return runtime.engine.Images().Remove(ctx, image)
 }
 
 func (runtime *Runtime) ImageInfo(ctx context.Context, image string) (ImageInfo, error) {
-	info, err := runtime.engine.ImageInfo(ctx, image)
+	info, err := runtime.engine.Images().Get(ctx, image)
 	if err != nil {
 		return ImageInfo{}, err
 	}
@@ -147,7 +147,7 @@ func (runtime *Runtime) ImageInfo(ctx context.Context, image string) (ImageInfo,
 }
 
 func (runtime *Runtime) InspectImageInRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) (ImageDigest, error) {
-	info, err := runtime.engine.InspectImage(ctx, image, toMicroVMRegistry(ctx, registry), "")
+	info, err := runtime.engine.Images().Inspect(ctx, image, toMicroVMRegistry(ctx, registry), "")
 	if err != nil {
 		return ImageDigest{}, err
 	}
@@ -167,7 +167,7 @@ func (runtime *Runtime) CreateSnapshot(
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return ImageInfo{}, err
 	}
-	info, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
+	info, err := runtime.engine.Instances().ExportImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
 		Reference: exact,
 		Registry:  toMicroVMRegistry(ctx, registry),
 	})

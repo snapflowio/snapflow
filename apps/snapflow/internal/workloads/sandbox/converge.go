@@ -96,11 +96,14 @@ func (converger *Converger) Converge(ctx context.Context, target Target) (state.
 }
 
 func (converger *Converger) observe(ctx context.Context, sandboxID string) (*microvm.Observation, error) {
-	observation, found, err := converger.runtime.Observe(ctx, sandboxID)
+	observation, err := converger.runtime.Observe(ctx, sandboxID)
+	if errors.Is(err, microvm.ErrNotFound) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	if !found || !observation.ControlPlaneManaged {
+	if !observation.ControlPlaneManaged {
 		return nil, nil
 	}
 	return &observation, nil

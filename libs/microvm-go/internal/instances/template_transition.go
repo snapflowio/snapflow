@@ -50,18 +50,6 @@ func (vms templateVMs) BootSeed(ctx context.Context, request microvm.CreateReque
 	return nil
 }
 
-func (m *Manager) PrepareTemplate(ctx context.Context, request microvm.CreateRequest) (string, error) {
-	return m.templates.Prepare(ctx, request)
-}
-
-func (m *Manager) RetainTemplates(keyIDs []string) {
-	m.templates.Retain(keyIDs)
-}
-
-func (m *Manager) PreparedTemplateKeys(ctx context.Context) ([]string, error) {
-	return m.templates.PreparedKeys(ctx)
-}
-
 type templateTimings struct {
 	startedAt          time.Time
 	keyResolvedAt      time.Time

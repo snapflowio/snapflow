@@ -34,7 +34,7 @@ const (
 
 type RuntimeTargetDialer interface {
 	DialPort(context.Context, string, microvm.PortTarget) (net.Conn, error)
-	GuestServiceTarget(context.Context, string, string) (*microvm.ProxyTarget, error)
+	GuestServiceTarget(context.Context, string, string) (microvm.ProxyTarget, error)
 }
 
 type BuildLogServer interface {

@@ -27,7 +27,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/network"
 )
 
-func (m *Manager) DialRuntimePort(
+func (m *Manager) DialPort(
 	ctx context.Context,
 	instanceID string,
 	target microvm.PortTarget,
