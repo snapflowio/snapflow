@@ -9,7 +9,7 @@
 
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { LocationDto } from '../../location/dto/location.dto';
+import { toLocationDto } from '../../location/dto/location.dto';
 import type { Continent } from '../../location/enums/continent.enum';
 import { GeoIpService } from '../../location/services/geo-ip.service';
 import type {
@@ -59,7 +59,7 @@ export class MachineLocationDirectoryService {
 		);
 		const caller = this.geoIp.locate(callerAddress);
 		return {
-			caller: caller && LocationDto.from(caller),
+			caller: caller && toLocationDto(caller),
 			continents: groupByContinent(rows),
 		};
 	}

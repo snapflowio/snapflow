@@ -8,7 +8,11 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import type { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
 import { BackupState } from '../../volume/enums/backup-state.enum';
@@ -59,7 +63,7 @@ export class SandboxListItemDto {
 	@ApiProperty({
 		description:
 			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
-		type: LocationDto,
+		type: LocationBridgeDto,
 		nullable: true,
 	})
 	location: LocationDto | null;
@@ -234,7 +238,7 @@ export class SandboxListItemDto {
 			organizationId: sandbox.organizationId,
 			name: sandbox.name,
 			mode: sandbox.mode,
-			location: LocationDto.from(sandbox),
+			location: toLocationDto(sandbox),
 			machineId: sandbox.machineId ?? undefined,
 			state: deriveSandboxResponseState(sandbox.state, sandbox.desiredState),
 			desiredState: sandbox.desiredState,

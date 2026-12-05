@@ -8,7 +8,8 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import type { LocationDto } from '../../location/dto/location.dto';
 import { Continent } from '../../location/enums/continent.enum';
 
 @ApiSchema({ name: 'CountryMachines' })
@@ -38,7 +39,7 @@ export class ContinentMachinesDto {
 @ApiSchema({ name: 'MachineLocations' })
 export class MachineLocationsDto {
 	@ApiProperty({
-		type: LocationDto,
+		type: LocationBridgeDto,
 		nullable: true,
 		description:
 			'Where the caller is according to IP geolocation; automatic placement prefers machines near it',

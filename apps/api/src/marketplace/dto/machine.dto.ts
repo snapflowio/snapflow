@@ -10,7 +10,11 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ResourceShape } from '../../common/values/resource-shape.value';
 import { parseDatabaseTimestamp } from '../../infra/database/utils/database-time.util';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { MachineBenchmarkDto } from '../../verification/dto/machine-verification.dto';
 import type { MachineBenchmark } from '../../verification/entities/machine-benchmark.entity';
@@ -33,7 +37,7 @@ export class MachineListingDto {
 	tier: MachineTier;
 	@ApiProperty({ enum: MachineCategory, enumName: 'MachineCategory' })
 	category: MachineCategory;
-	@ApiProperty({ type: LocationDto, nullable: true })
+	@ApiProperty({ type: LocationBridgeDto, nullable: true })
 	location: LocationDto | null;
 	@ApiProperty({ type: String, nullable: true }) cpuModel: string | null;
 	@ApiProperty() vcpu: number;
@@ -89,7 +93,7 @@ export class MachineListingDto {
 			hostName: row.host_name,
 			tier: row.tier,
 			category: row.category,
-			location: LocationDto.from(row),
+			location: toLocationDto(row),
 			cpuModel: row.cpu_model,
 			vcpu: row.vcpu,
 			memoryGiB: row.memory_gib,

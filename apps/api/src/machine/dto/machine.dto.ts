@@ -10,7 +10,11 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
 import { Machine } from '../entities/machine.entity';
 import { MachineState } from '../enums/machine-state.enum';
@@ -133,7 +137,7 @@ export class MachineDto {
 	@ApiProperty({
 		description:
 			'Where the machine is, from IP geolocation of its connections; null until it is known',
-		type: LocationDto,
+		type: LocationBridgeDto,
 		nullable: true,
 	})
 	location: LocationDto | null;
@@ -282,7 +286,7 @@ export class MachineDto {
 			currentAllocatedDiskGiB: machine.currentAllocatedDiskGiB,
 			currentSnapshotCount: machine.currentSnapshotCount,
 			currentStartedSandboxes: machine.currentStartedSandboxes,
-			location: LocationDto.from(machine),
+			location: toLocationDto(machine),
 			name: machine.name,
 			state: machine.state,
 			readinessReason: machine.readinessReason ?? undefined,

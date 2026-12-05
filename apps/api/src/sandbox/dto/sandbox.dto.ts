@@ -9,7 +9,11 @@
 
 import { wrap } from '@mikro-orm/core';
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { sandboxPlacementDto } from '../../placement/utils/sandbox-placement.util';
 import { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
@@ -169,7 +173,7 @@ export class SandboxDto {
 	@ApiProperty({
 		description:
 			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
-		type: LocationDto,
+		type: LocationBridgeDto,
 		nullable: true,
 	})
 	location: LocationDto | null;
@@ -378,7 +382,7 @@ export class SandboxDto {
 			name: sandbox.name,
 			mode: sandbox.mode,
 			capabilities: sandbox.capabilities,
-			location: LocationDto.from(sandbox),
+			location: toLocationDto(sandbox),
 			snapshot: sandbox.snapshot ?? undefined,
 			user: sandbox.osUser,
 			env: sandbox.env,

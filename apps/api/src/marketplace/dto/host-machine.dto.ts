@@ -10,7 +10,11 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
 import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { LocationDto } from '../../location/dto/location.dto';
+import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import type { Machine } from '../../machine/entities/machine.entity';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { BenchmarkState } from '../../verification/enums/benchmark-state.enum';
@@ -114,7 +118,7 @@ export class MachineUtilizationDto {
 export class HostMachineDto {
 	@ApiProperty({ format: 'uuid' }) machineId: string;
 	@ApiProperty() name: string;
-	@ApiProperty({ type: LocationDto, nullable: true })
+	@ApiProperty({ type: LocationBridgeDto, nullable: true })
 	location: LocationDto | null;
 	@ApiProperty({ enum: MachineTier, enumName: 'MachineTier' })
 	tier: MachineTier;
@@ -160,7 +164,7 @@ export class HostMachineDto {
 		return {
 			machineId: machine.id,
 			name: machine.name,
-			location: LocationDto.from(machine),
+			location: toLocationDto(machine),
 			tier: machine.tier,
 			tierReasons: machine.tierReasons,
 			category: machine.category,

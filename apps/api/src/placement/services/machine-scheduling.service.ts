@@ -11,7 +11,10 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { placementPriceTerms } from '../../billing/utils/placement-pricing.util';
 import { observeOperation } from '../../infra/logging/utils/operation-observability.util';
-import { LocationDto } from '../../location/dto/location.dto';
+import {
+	type LocationDto,
+	toLocationDto,
+} from '../../location/dto/location.dto';
 import {
 	geoPoint,
 	proximityBand,
@@ -112,7 +115,7 @@ function placementCandidate(
 	const hourly = runningHourlyPrice(terms, shape);
 	return {
 		machineId: row.id,
-		location: LocationDto.from({ ...row, city: null }),
+		location: toLocationDto({ ...row, city: null }),
 		...rowNearness(row, params.placement),
 		hostOrganizationId: row.host_organization_id,
 		priceCardId: selfUse ? null : row.price_card_id,
