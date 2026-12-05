@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum JobErrorCode {
 	UNSPECIFIED = 'unspecified',
 	NONE = 'none',
@@ -33,3 +36,8 @@ export enum JobErrorCode {
 	SNAPSHOT_INCOMPATIBLE = 'snapshot_incompatible',
 	RESTORE_FAILED = 'restore_failed',
 }
+
+export const jobErrorCodeSchema = contract(
+	'JobErrorCode',
+	z.enum(JobErrorCode)
+);

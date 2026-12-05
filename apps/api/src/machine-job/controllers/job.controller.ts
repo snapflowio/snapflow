@@ -21,21 +21,15 @@ import {
 	Res,
 	ServiceUnavailableException,
 } from '@nestjs/common';
-import {
-	ApiOperation,
-	ApiParam,
-	ApiQuery,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { errorMessage, errorStack } from '../../common/utils/error/error.util';
-import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import { ActiveMachineSession } from '../../machine/decorators/machine-session.decorator';
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
@@ -44,11 +38,17 @@ import {
 	JOB_STATUS_ROUTE,
 } from '../constants/job-execution.constants';
 import {
-	JobDto,
-	PollJobsRequestDto,
-	PollJobsResponseDto,
-	RenewJobLeaseDto,
-	UpdateJobStatusDto,
+	type JobDto,
+	jobSchema,
+	type PollJobsQueryDto,
+	type PollJobsResponseDto,
+	pollJobsQuerySchema,
+	pollJobsResponseSchema,
+	type RenewJobLeaseDto,
+	renewJobLeaseSchema,
+	toJobDto,
+	type UpdateJobStatusDto,
+	updateJobStatusSchema,
 } from '../dto/job.dto';
 import { JobCompletionService } from '../services/job-completion.service';
 import { JobLeaseService } from '../services/job-lease.service';
@@ -76,29 +76,17 @@ export class JobController {
 		description:
 			'Long poll endpoint for machines to fetch pending jobs. Returns immediately if jobs are available, otherwise waits up to timeout seconds.',
 	})
-	@ApiQuery({
-		name: 'timeout',
-		required: false,
-		type: Number,
-		description: `Timeout in seconds for long polling (default and maximum: ${CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS})`,
-	})
-	@ApiQuery({
-		name: 'limit',
-		required: false,
-		type: Number,
-		description: 'Maximum number of jobs to return (default: 10, max: 100)',
-	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'List of jobs for the machine',
-		type: PollJobsResponseDto,
+		schema: pollJobsResponseSchema,
 	})
 	async pollJobs(
 		@Req() req: Request,
 		@Res({ passthrough: true }) response: Response,
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
-		@Query() query: PollJobsRequestDto
+		@Query({ schema: pollJobsQuerySchema }) query: PollJobsQueryDto
 	): Promise<PollJobsResponseDto> {
 		this.logger.debug(
 			`Machine ${machineContext.machineId} polling for jobs (timeout: ${query.timeout}s, limit: ${query.limit})`
@@ -156,16 +144,17 @@ export class JobController {
 		description: 'ID of the job',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Job status updated successfully',
-		type: JobDto,
+		schema: jobSchema,
 	})
 	async updateJobStatus(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
 		@Param('jobId', ParseUUIDPipe) jobId: string,
-		@Body() updateJobStatusDto: UpdateJobStatusDto
+		@Body({ schema: updateJobStatusSchema })
+		updateJobStatusDto: UpdateJobStatusDto
 	): Promise<JobDto> {
 		this.logger.debug(
 			`Machine ${machineContext.machineId} updating job ${jobId} status to ${updateJobStatusDto.status}`
@@ -183,7 +172,7 @@ export class JobController {
 			executionResult: updateJobStatusDto.executionResult,
 		});
 
-		return new JobDto(job);
+		return toJobDto(job);
 	}
 
 	@Post(':jobId/lease')
@@ -196,16 +185,16 @@ export class JobController {
 		description: 'ID of the job',
 		type: 'string',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Job lease renewed successfully',
-		type: JobDto,
+		schema: jobSchema,
 	})
 	async renewJobLease(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() machineSession: MachineSession,
 		@Param('jobId', ParseUUIDPipe) jobId: string,
-		@Body() renewJobLeaseDto: RenewJobLeaseDto
+		@Body({ schema: renewJobLeaseSchema }) renewJobLeaseDto: RenewJobLeaseDto
 	): Promise<JobDto> {
 		return this.jobLeases.renewLease(
 			machineContext.machineId,

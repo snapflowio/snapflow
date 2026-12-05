@@ -21,12 +21,12 @@ import {
 import type { TraceContext } from '../../common/types/trace-context.types';
 import { Machine } from '../../machine/entities/machine.entity';
 import { JOB_DEFAULT_MAX_ATTEMPTS } from '../constants/job-execution.constants';
+import type { JobExecutionResultDto } from '../dto/job-execution-result.dto';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
 import { JobStatus } from '../enums/job-status.enum';
 import { BACKUP_JOB_TYPES, JobType } from '../enums/job-type.enum';
 import { ResourceType } from '../enums/resource-type.enum';
 import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
-import type { JobExecutionResult } from '../types/job-execution-result.types';
 
 const BACKUP_JOB_TYPE_LIST = BACKUP_JOB_TYPES.map((type) => `'${type}'`).join(
 	', '
@@ -163,7 +163,7 @@ export class Job {
 		fieldName: 'executionResult',
 		nullable: true,
 	})
-	executionResult: JobExecutionResult | null;
+	executionResult: JobExecutionResultDto | null;
 
 	@Property({
 		type: 'datetime',

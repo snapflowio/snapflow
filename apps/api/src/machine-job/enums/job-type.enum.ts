@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum JobType {
 	CREATE_BACKUP = 'create_backup',
 	BACKUP_VOLUMES = 'backup_volumes',
@@ -21,6 +24,8 @@ export enum JobType {
 	QUALIFY_MACHINE = 'qualify_machine',
 	BENCHMARK_MACHINE = 'benchmark_machine',
 }
+
+export const jobTypeSchema = contract('JobType', z.enum(JobType));
 
 export const BACKUP_JOB_TYPES: readonly JobType[] = [
 	JobType.CREATE_BACKUP,

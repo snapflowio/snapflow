@@ -24,12 +24,13 @@ import {
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineJobNotificationService } from '../../machine/services/machine-job-notification.service';
 import { JOB_SUPERSEDED_MESSAGE } from '../constants/job-execution.constants';
-import { JobStatus, JobType } from '../dto/job.dto';
-import { ResourceTypeForJobType } from '../dto/job-type-map.dto';
 import { Job } from '../entities/job.entity';
 import { JobProjectionStatus } from '../enums/job-projection-status.enum';
+import { JobStatus } from '../enums/job-status.enum';
+import { JobType } from '../enums/job-type.enum';
 import { JobConflictException } from '../exceptions/job-conflict.exception';
 import type { JobRegistrySources } from '../schemas/job-registry-sources.schema';
+import type { ResourceTypeForJobType } from '../types/job-type-map.types';
 
 const INCOMPLETE_JOB_CONSTRAINTS: ReadonlySet<string> = new Set([
 	'IDX_UNIQUE_INCOMPLETE_JOB',
