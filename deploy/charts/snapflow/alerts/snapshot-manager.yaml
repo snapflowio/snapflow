@@ -7,7 +7,6 @@ groups:
         for: 10m
         labels:
           severity: critical
-          rollout_sensitive: "true"
         annotations:
           summary: "Snapflow registry is down: {{ $labels.instance }} fails"
           description: "The registry check has failed for 10 minutes. Hosts cannot push or pull images until it is back; check the snapshot-manager pods, Traefik and Cloudflare."

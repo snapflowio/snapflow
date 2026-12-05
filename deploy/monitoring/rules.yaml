@@ -3,8 +3,6 @@ kind: PrometheusRule
 metadata:
   name: snapflow
   namespace: monitoring
-  annotations:
-    kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
   groups:
     - name: snapflow.workloads
@@ -36,7 +34,6 @@ spec:
           for: 15m
           labels:
             severity: critical
-            rollout_sensitive: "true"
           annotations:
             summary: "{{ $labels.deployment }} has fewer ready replicas than requested"
             description: "{{ $labels.deployment }} in snapflow has had unavailable replicas for 15 minutes. API, dashboard and edge outages surface here; check its pods and readiness probe."
@@ -47,7 +44,6 @@ spec:
           for: 15m
           labels:
             severity: critical
-            rollout_sensitive: "true"
           annotations:
             summary: "{{ $labels.statefulset }} has fewer ready replicas than requested"
             description: "{{ $labels.statefulset }} in snapflow (Redis) has had unready replicas for 15 minutes."
@@ -173,7 +169,6 @@ spec:
           for: 10m
           labels:
             severity: critical
-            rollout_sensitive: "true"
           annotations:
             summary: "OpenBao is not answering metrics scrapes"
             description: "OpenBao has been unreachable for 10 minutes. Secret sync and API sessions that read secrets will fail."
@@ -194,7 +189,6 @@ spec:
           for: 10m
           labels:
             severity: critical
-            rollout_sensitive: "true"
           annotations:
             summary: "The image signature webhook is not answering metrics scrapes"
             description: "policy-controller has been unreachable for 10 minutes. Its webhook fails closed, so no pod in the snapflow namespace can be created or replaced until it is back; check the policy-controller pod."
@@ -209,12 +203,3 @@ spec:
           annotations:
             summary: "{{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has not been ready for 30 minutes"
             description: "Flux reports {{ $labels.reason }}. That outlasts a whole stage timeout and retry, so the deploy is stuck or failed. Run flux get all -A and flux events for the object."
-        - alert: SnapflowRolloutInProgress
-          expr: |
-            max(flux_resource_info{kind=~"Kustomization|HelmRelease", ready="Unknown", suspended!~"(?i)true"}) == 1
-              or max(kube_deployment_status_observed_generation{namespace="snapflow"} != kube_deployment_metadata_generation{namespace="snapflow"}) > 0
-          labels:
-            severity: none
-          annotations:
-            summary: "A Flux stage or Snapflow deployment is rolling out"
-            description: "Mutes the alerts labelled rollout_sensitive while Flux applies a release; Flux bounds it with each stage timeout."

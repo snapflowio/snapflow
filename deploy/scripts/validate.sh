@@ -22,12 +22,12 @@ readonly image_group="applications"
 readonly kustomizations=(
 	infrastructure/controllers
 	infrastructure/openbao-configure
+	monitoring
 )
 readonly substituted_kustomizations=(
 	infrastructure/configs
 	infrastructure/backups
 	platform/data
-	monitoring
 )
 
 kubeconform_strict() {

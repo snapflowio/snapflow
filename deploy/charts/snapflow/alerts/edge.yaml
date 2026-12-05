@@ -7,7 +7,6 @@ groups:
         for: 10m
         labels:
           severity: critical
-          rollout_sensitive: "true"
         annotations:
           summary: "Edge {{ $labels.edge }} is down"
           description: "The health check of {{ $labels.instance }} has failed for 10 minutes. Hosts cannot serve sandboxes through this edge while it is down."

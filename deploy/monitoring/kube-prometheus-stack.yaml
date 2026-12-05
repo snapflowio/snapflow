@@ -38,30 +38,9 @@ spec:
       config:
         global:
           resolve_timeout: 5m
-          smtp_smarthost: smtp.resend.com:587
-          smtp_require_tls: true
-          smtp_from: "Snapflow alerts <alerts@${EMAIL_DOMAIN}>"
-          smtp_auth_username: resend
-          smtp_auth_password_file: /etc/alertmanager/secrets/alertmanager-notifications/resend-smtp-password
         route:
-          receiver: email-digest
+          receiver: "null"
           group_by: ["namespace", "alertname"]
-          group_wait: 5m
-          group_interval: 30m
-          repeat_interval: 24h
-          routes:
-            - receiver: "null"
-              matchers:
-                - alertname =~ "Watchdog|InfoInhibitor|SnapflowRolloutInProgress"
-            - receiver: "null"
-              matchers:
-                - severity =~ "info|none"
-            - receiver: email-urgent
-              matchers:
-                - severity = "critical"
-              group_wait: 30s
-              group_interval: 5m
-              repeat_interval: 6h
         inhibit_rules:
           - source_matchers:
               - severity = "critical"
@@ -69,40 +48,12 @@ spec:
               - severity =~ "warning|info"
             equal: ["namespace", "alertname"]
           - source_matchers:
-              - severity = "warning"
-            target_matchers:
-              - severity = "info"
-            equal: ["namespace", "alertname"]
-          - source_matchers:
-              - alertname = "InfoInhibitor"
-            target_matchers:
-              - severity = "info"
-            equal: ["namespace"]
-          - source_matchers:
               - alertname = "SnapflowPublicSiteDown"
             target_matchers:
               - alertname =~ "SnapflowWorkloadUnavailable|SnapflowApiHighErrorRate|SnapflowApiMetricsMissing|SnapflowApiSlowResponses|SnapflowEdgeDown"
-          - source_matchers:
-              - alertname = "SnapflowRolloutInProgress"
-            target_matchers:
-              - rollout_sensitive = "true"
         receivers:
           - name: "null"
-          - name: email-urgent
-            email_configs:
-              - to: "${ALERT_EMAIL_TO}"
-                send_resolved: true
-                headers:
-                  Subject: '[Snapflow {{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .Alerts.Firing | len }})'
-          - name: email-digest
-            email_configs:
-              - to: "${ALERT_EMAIL_TO}"
-                send_resolved: false
-                headers:
-                  Subject: '[Snapflow warning] {{ .CommonLabels.alertname }} ({{ .Alerts.Firing | len }})'
       alertmanagerSpec:
-        secrets:
-          - alertmanager-notifications
         resources:
           requests:
             cpu: 10m
