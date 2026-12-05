@@ -7520,9 +7520,11 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "Pagination cursor from a previous response",
+            "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -7531,10 +7533,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -7543,6 +7546,7 @@
             "in": "query",
             "description": "Filter by ID prefix (case-insensitive)",
             "schema": {
+              "description": "Filter by ID prefix (case-insensitive)",
               "type": "string"
             }
           },
@@ -7552,6 +7556,7 @@
             "in": "query",
             "description": "Filter by name prefix (case-insensitive)",
             "schema": {
+              "description": "Filter by name prefix (case-insensitive)",
               "type": "string"
             }
           },
@@ -7561,6 +7566,7 @@
             "in": "query",
             "description": "JSON encoded labels to filter by",
             "schema": {
+              "description": "JSON encoded labels to filter by",
               "example": "{\"label1\": \"value1\", \"label2\": \"value2\"}",
               "type": "string"
             }
@@ -7571,8 +7577,8 @@
             "in": "query",
             "description": "Include results with errored state and deleted desired state",
             "schema": {
-              "default": false,
-              "type": "boolean"
+              "description": "Include results with errored state and deleted desired state",
+              "type": "string"
             }
           },
           {
@@ -7581,6 +7587,7 @@
             "in": "query",
             "description": "List of states to filter by.",
             "schema": {
+              "description": "List of states to filter by.",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/SandboxState"
@@ -7593,6 +7600,7 @@
             "in": "query",
             "description": "List of snapshot names to filter by",
             "schema": {
+              "description": "List of snapshot names to filter by",
               "type": "array",
               "items": {
                 "type": "string"
@@ -7605,6 +7613,7 @@
             "in": "query",
             "description": "Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to filter by",
             "schema": {
+              "description": "Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to filter by",
               "type": "array",
               "items": {
                 "type": "string"
@@ -7617,8 +7626,10 @@
             "in": "query",
             "description": "Minimum CPU",
             "schema": {
+              "description": "Minimum CPU",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7627,8 +7638,10 @@
             "in": "query",
             "description": "Maximum CPU",
             "schema": {
+              "description": "Maximum CPU",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7637,8 +7650,10 @@
             "in": "query",
             "description": "Minimum memory in GiB",
             "schema": {
+              "description": "Minimum memory in GiB",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7647,8 +7662,10 @@
             "in": "query",
             "description": "Maximum memory in GiB",
             "schema": {
+              "description": "Maximum memory in GiB",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7657,8 +7674,10 @@
             "in": "query",
             "description": "Minimum disk space in GiB",
             "schema": {
+              "description": "Minimum disk space in GiB",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7667,8 +7686,10 @@
             "in": "query",
             "description": "Maximum disk space in GiB",
             "schema": {
+              "description": "Maximum disk space in GiB",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -7677,7 +7698,8 @@
             "in": "query",
             "description": "Filter by recoverable status",
             "schema": {
-              "type": "boolean"
+              "description": "Filter by recoverable status",
+              "type": "string"
             }
           },
           {
@@ -7686,9 +7708,11 @@
             "in": "query",
             "description": "Include items created after this timestamp",
             "schema": {
-              "format": "date-time",
+              "description": "Include items created after this timestamp",
               "example": "2024-01-01T00:00:00Z",
-              "type": "string"
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -7697,9 +7721,11 @@
             "in": "query",
             "description": "Include items created before this timestamp",
             "schema": {
-              "format": "date-time",
+              "description": "Include items created before this timestamp",
               "example": "2024-12-31T23:59:59Z",
-              "type": "string"
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -7708,9 +7734,11 @@
             "in": "query",
             "description": "Include items with last event after this timestamp",
             "schema": {
-              "format": "date-time",
+              "description": "Include items with last event after this timestamp",
               "example": "2024-01-01T00:00:00Z",
-              "type": "string"
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -7719,9 +7747,11 @@
             "in": "query",
             "description": "Include items with last event before this timestamp",
             "schema": {
-              "format": "date-time",
+              "description": "Include items with last event before this timestamp",
               "example": "2024-12-31T23:59:59Z",
-              "type": "string"
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -7731,6 +7761,7 @@
             "description": "Field to sort by",
             "schema": {
               "default": "last_activity_at",
+              "description": "Field to sort by",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/SandboxListSortField"
@@ -7745,9 +7776,10 @@
             "description": "Direction to sort by",
             "schema": {
               "default": "desc",
+              "description": "Direction to sort by",
               "allOf": [
                 {
-                  "$ref": "#/components/schemas/SandboxListSortDirection"
+                  "$ref": "#/components/schemas/SortDirection"
                 }
               ]
             }
@@ -8480,7 +8512,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -8489,10 +8523,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -8500,8 +8535,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": false,
-              "type": "boolean"
+              "type": "string"
             }
           }
         ],
@@ -8568,7 +8602,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SandboxLabels"
+                  "$ref": "#/components/schemas/Sandbox"
                 }
               }
             }
@@ -9335,7 +9369,12 @@
             "in": "query",
             "description": "The state the caller last observed",
             "schema": {
-              "$ref": "#/components/schemas/SandboxState"
+              "description": "The state the caller last observed",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SandboxState"
+                }
+              ]
             }
           },
           {
@@ -9344,9 +9383,10 @@
             "in": "query",
             "description": "How long to wait for the state to change before returning the unchanged sandbox",
             "schema": {
+              "type": "integer",
               "minimum": 0,
               "maximum": 25,
-              "type": "integer"
+              "description": "How long to wait for the state to change before returning the unchanged sandbox"
             }
           }
         ],
@@ -15354,16 +15394,16 @@
             "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent"
           },
           "hourlyCapMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The hourly spending limit of the delegated signer, micro-USD; set when it is too low"
+            "description": "The hourly spending limit of the delegated signer, micro-USD; set when it is too low",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "spendCapMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The total spending limit of the delegated signer, micro-USD; null without a signer"
+            "description": "The total spending limit of the delegated signer, micro-USD; null without a signer",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "hourlySpendMicroUsd": {
             "type": "string",
@@ -15371,17 +15411,17 @@
             "description": "What the running sandboxes cost per hour now, micro-USD"
           },
           "expiresAt": {
+            "nullable": true,
+            "description": "When the delegated signer expired; set when it expired",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the delegated signer expired; set when it expired"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "code": {
             "type": "string",
             "enum": [
               "automatic_payments_required"
-            ],
-            "example": "automatic_payments_required"
+            ]
           },
           "message": {
             "type": "string"
@@ -15395,7 +15435,8 @@
           "expiresAt",
           "code",
           "message"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BackupState": {
         "type": "string",
@@ -15405,8 +15446,7 @@
           "in_progress",
           "completed",
           "error"
-        ],
-        "description": "The state of the backup"
+        ]
       },
       "BenchmarkBlocker": {
         "type": "string",
@@ -16334,7 +16374,8 @@
           "message",
           "requiredMicroUsd",
           "availableMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingRestriction": {
         "type": "string",
@@ -17494,12 +17535,11 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
             "description": "The name of the sandbox. If not provided, the sandbox ID will be used as the name",
-            "example": "MySandbox"
+            "example": "MySandbox",
+            "type": "string"
           },
           "mode": {
-            "description": "Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.",
             "example": "ephemeral",
             "allOf": [
               {
@@ -17508,58 +17548,61 @@
             ]
           },
           "capabilities": {
-            "type": "array",
             "description": "Guest platform capabilities to activate. Desktop also activates developer tools.",
             "example": [
               "desktop"
             ],
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/SandboxCapability"
             }
           },
           "snapshot": {
-            "type": "string",
             "description": "The ID or name of the snapshot used for the sandbox",
-            "example": "ubuntu-4vcpu-8ram-100gb"
+            "example": "ubuntu-4vcpu-8ram-100gb",
+            "type": "string"
           },
           "user": {
-            "type": "string",
+            "default": "root",
             "description": "OS user that runs the entrypoint, toolbox commands, sessions, terminals, SSH, the desktop and files created through the toolbox",
             "example": "root",
-            "default": "root"
+            "type": "string",
+            "minLength": 1
           },
           "env": {
-            "type": "object",
             "description": "Environment variables for the sandbox",
-            "additionalProperties": {
-              "type": "string"
-            },
             "example": {
               "NODE_ENV": "production"
+            },
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 32768
             }
           },
           "secretEnv": {
-            "type": "array",
             "description": "Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.",
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/SecretBindingDto"
             }
           },
           "labels": {
-            "type": "object",
             "description": "Labels for the sandbox",
-            "additionalProperties": {
-              "type": "string"
-            },
             "example": {
               "environment": "dev",
               "team": "backend"
+            },
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1024
             }
           },
           "networkBlockAll": {
-            "type": "boolean",
             "description": "Whether to block all network access for the sandbox",
-            "example": false
+            "example": false,
+            "type": "boolean"
           },
           "networkAllowList": {
             "type": "string",
@@ -17572,9 +17615,9 @@
             "example": "example.com,api.snapflow.io"
           },
           "egressBandwidthBps": {
-            "type": "number",
             "description": "Maximum sandbox egress bandwidth in bits per second",
             "example": 10000000,
+            "type": "integer",
             "minimum": 524288,
             "maximum": 32000000000
           },
@@ -17596,51 +17639,64 @@
             ]
           },
           "cpu": {
-            "type": "integer",
             "description": "CPU cores allocated to the sandbox; the snapshot's, 2 by default",
-            "example": 2
+            "example": 2,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "gpu": {
-            "type": "integer",
             "description": "GPU units allocated to the sandbox",
-            "example": 1
+            "example": 1,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
           },
           "gpuType": {
-            "type": "array",
-            "description": "Preferred GPU type for the sandbox. Accepts a single value or an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.",
+            "description": "Preferred GPU types for the sandbox as an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.",
             "example": [
               "h100"
             ],
+            "minItems": 1,
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
             }
           },
           "memory": {
-            "type": "integer",
             "description": "Memory allocated to the sandbox in GiB; the snapshot's, 4 by default",
-            "example": 4
+            "example": 4,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "disk": {
-            "type": "integer",
             "description": "Disk space allocated to the sandbox in GiB; the snapshot's, 10 by default",
-            "example": 10
+            "example": 10,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "autoStopInterval": {
-            "type": "integer",
             "description": "Auto-stop interval in minutes (0 means disabled)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "autoArchiveInterval": {
-            "type": "integer",
             "description": "Minutes the sandbox stays stopped on its machine before it is archived; 0 uses the organization's archiveAfterStoppedDays",
             "example": 10080,
+            "type": "integer",
             "minimum": 0,
             "maximum": 43200
           },
           "autoDeleteInterval": {
-            "type": "integer",
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "volumes": {
             "description": "Array of volumes to attach to the sandbox",
@@ -17658,14 +17714,15 @@
             ]
           },
           "linkedSandbox": {
-            "type": "string",
             "description": "ID or name of an existing sandbox to link the new sandbox to. The new sandbox will be scheduled on the same machine as the linked sandbox so a local network can be established between them. Linked sandboxes must use ephemeral mode and cannot themselves be linked to another sandbox.",
-            "example": "sandbox123"
+            "example": "sandbox123",
+            "type": "string"
           }
         },
         "required": [
           "mode"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSandboxSnapshot": {
         "type": "object",
@@ -20765,11 +20822,12 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
             "description": "The name for the forked sandbox. If not provided, a unique name will be generated.",
-            "example": "my-forked-sandbox"
+            "example": "my-forked-sandbox",
+            "type": "string"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "GpuType": {
         "type": "string",
@@ -22178,22 +22236,23 @@
         "type": "object",
         "properties": {
           "items": {
-            "description": "List of results for the current page",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SandboxListItem"
-            }
+            },
+            "description": "List of results for the current page"
           },
           "nextCursor": {
-            "type": "string",
+            "nullable": true,
             "description": "Cursor for the next page of results",
-            "nullable": true
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ListingPage": {
         "type": "object",
@@ -26538,11 +26597,9 @@
         "type": "object",
         "properties": {
           "code": {
-            "example": "machine_unavailable",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SandboxPlacementErrorCode"
-              }
+            "type": "string",
+            "enum": [
+              "machine_unavailable"
             ]
           },
           "message": {
@@ -26550,14 +26607,11 @@
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reason": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineUnavailableReason"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineUnavailableReason"
           },
           "alternatives": {
             "type": "array",
@@ -26572,7 +26626,8 @@
           "machineId",
           "reason",
           "alternatives"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineUnavailableReason": {
         "type": "string",
@@ -26956,15 +27011,18 @@
         "type": "object",
         "properties": {
           "machineId": {
+            "description": "Machine to move to; omitted moves to the best matching machine",
             "type": "string",
             "format": "uuid",
-            "description": "Machine to move to; omitted moves to the best matching machine"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "maxHourlyPriceMicroUsd": {
+            "description": "Highest all-in hourly price accepted, in micro-USD",
             "type": "string",
-            "description": "Highest all-in hourly price accepted, in micro-USD"
+            "pattern": "^\\d+$"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "NetworkPortRangeDto": {
         "type": "object",
@@ -28044,11 +28102,9 @@
         "type": "object",
         "properties": {
           "code": {
-            "example": "price_above_maximum",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SandboxPlacementErrorCode"
-              }
+            "type": "string",
+            "enum": [
+              "price_above_maximum"
             ]
           },
           "message": {
@@ -28066,7 +28122,8 @@
           "message",
           "hourlyPriceMicroUsd",
           "maxHourlyPriceMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PriceCard": {
         "type": "object",
@@ -28184,11 +28241,9 @@
         "type": "object",
         "properties": {
           "code": {
-            "example": "price_changed",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SandboxPlacementErrorCode"
-              }
+            "type": "string",
+            "enum": [
+              "price_changed"
             ]
           },
           "message": {
@@ -28202,7 +28257,8 @@
           "code",
           "message",
           "quote"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ProtectedAccessGrantDto": {
         "type": "object",
@@ -29120,24 +29176,28 @@
         "type": "object",
         "properties": {
           "cpu": {
-            "type": "integer",
             "description": "CPU cores to allocate to the sandbox (minimum: 1)",
             "example": 2,
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "memory": {
-            "type": "integer",
             "description": "Memory in GB to allocate to the sandbox (minimum: 1)",
             "example": 4,
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "disk": {
-            "type": "integer",
             "description": "Disk space in GB to allocate to the sandbox (can only be increased)",
             "example": 20,
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ResizeVolumeDto": {
         "type": "object",
@@ -29245,7 +29305,6 @@
             "example": "MySandbox"
           },
           "mode": {
-            "description": "Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.",
             "example": "ephemeral",
             "allOf": [
               {
@@ -29255,15 +29314,15 @@
           },
           "capabilities": {
             "type": "array",
-            "description": "Guest platform capabilities enabled for the sandbox.",
             "items": {
               "$ref": "#/components/schemas/SandboxCapability"
-            }
+            },
+            "description": "Guest platform capabilities enabled for the sandbox."
           },
           "snapshot": {
-            "type": "string",
             "description": "The snapshot used for the sandbox",
-            "example": "snapflowio/sandbox:latest"
+            "example": "snapflowio/sandbox:latest",
+            "type": "string"
           },
           "user": {
             "type": "string",
@@ -29272,20 +29331,20 @@
           },
           "env": {
             "type": "object",
-            "description": "Environment variables for the sandbox",
             "additionalProperties": {
               "type": "string"
             },
+            "description": "Environment variables for the sandbox",
             "example": {
               "NODE_ENV": "production"
             }
           },
           "labels": {
             "type": "object",
-            "description": "Labels for the sandbox",
             "additionalProperties": {
               "type": "string"
             },
+            "description": "Labels for the sandbox",
             "example": {
               "environment": "dev",
               "team": "backend"
@@ -29302,24 +29361,26 @@
             "example": "1.1.1.0/24,8.8.8.0/24"
           },
           "domainAllowList": {
-            "type": "string",
             "description": "Comma-separated list of allowed domains for the sandbox",
-            "example": "example.com,*.snapflow.io"
+            "example": "example.com,*.snapflow.io",
+            "type": "string"
           },
           "egressBandwidthBps": {
-            "type": "number",
             "description": "Maximum egress bandwidth in bits per second",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "networkThrottleBandwidthBps": {
-            "type": "number",
             "description": "Fair-use egress limit in bits per second, set while the monthly egress cap is exceeded",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "networkThrottleConnectionsPerSecond": {
-            "type": "integer",
             "description": "New outbound connections per second the sandbox may open while it is throttled for abuse",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "placement": {
             "description": "Where the sandbox may run",
@@ -29330,21 +29391,25 @@
             ]
           },
           "location": {
+            "nullable": true,
             "description": "Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "cpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The CPU quota for the sandbox",
             "example": 2
           },
           "gpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The GPU quota for the sandbox",
             "example": 0
           },
@@ -29358,12 +29423,16 @@
             ]
           },
           "memory": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The memory quota for the sandbox",
             "example": 4
           },
           "disk": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The disk quota for the sandbox",
             "example": 10
           },
@@ -29399,24 +29468,25 @@
             ]
           },
           "errorReason": {
-            "type": "string",
             "description": "The error reason of the sandbox",
-            "example": "The sandbox is not running"
+            "example": "The sandbox is not running",
+            "type": "string"
           },
           "stopReason": {
-            "type": "string",
             "description": "Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.",
-            "example": "the sandbox VM exited unexpectedly"
+            "example": "the sandbox VM exited unexpectedly",
+            "type": "string"
           },
           "preemptedAt": {
+            "description": "When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again",
             "type": "string",
             "format": "date-time",
-            "description": "When an on-demand sandbox took the capacity of this interruptible sandbox; it is stopped and archived, and cleared when the sandbox starts again"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "recoverable": {
-            "type": "boolean",
             "description": "Whether the sandbox error is recoverable.",
-            "example": true
+            "example": true,
+            "type": "boolean"
           },
           "backupState": {
             "description": "The state of the backup",
@@ -29428,34 +29498,44 @@
             ]
           },
           "backupErrorReason": {
-            "type": "string",
             "description": "The failure reason for the most recent backup attempt",
-            "example": "Backup upload timed out"
+            "example": "Backup upload timed out",
+            "type": "string"
           },
           "backupCreatedAt": {
-            "type": "string",
             "description": "The creation timestamp of the last backup",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "autoStopInterval": {
-            "type": "number",
             "description": "Auto-stop interval in minutes (0 means disabled)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "expectedStartSeconds": {
-            "type": "number",
+            "description": "About how many seconds starting the sandbox takes now: a stopped sandbox restarts on its machine, an archived one restores from Snapflow storage first; null while it is not stopped or archived",
             "nullable": true,
-            "description": "About how many seconds starting the sandbox takes now: a stopped sandbox restarts on its machine, an archived one restores from Snapflow storage first; null while it is not stopped or archived"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "autoArchiveInterval": {
-            "type": "number",
             "description": "Auto-archive interval in minutes",
-            "example": 10080
+            "example": 10080,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "autoDeleteInterval": {
-            "type": "number",
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "volumes": {
             "description": "Array of volumes attached to the sandbox",
@@ -29473,34 +29553,40 @@
             ]
           },
           "createdAt": {
-            "type": "string",
             "description": "The creation timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
-            "type": "string",
             "description": "The last update timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastActivityAt": {
-            "type": "string",
             "description": "The last activity timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "daemonVersion": {
-            "type": "string",
             "description": "The version of the daemon running in the sandbox",
-            "example": "1.0.0"
+            "example": "1.0.0",
+            "type": "string"
           },
           "machineId": {
-            "type": "string",
             "description": "The machine ID of the sandbox",
-            "example": "machine123"
+            "example": "machine123",
+            "type": "string"
           },
           "linkedSandboxId": {
-            "type": "string",
             "description": "ID of the sandbox this sandbox is linked to. When set, the sandbox is co-located on the same machine as the linked sandbox.",
-            "example": "sandbox123"
+            "example": "sandbox123",
+            "type": "string"
           }
         },
         "required": [
@@ -29521,7 +29607,8 @@
           "disk",
           "pausedForPayment",
           "pauseReason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxBillingSummaryDto": {
         "type": "object",
@@ -29560,8 +29647,7 @@
         "enum": [
           "developer_tools",
           "desktop"
-        ],
-        "description": "Guest capabilities supplied by the bundle"
+        ]
       },
       "SandboxDesiredState": {
         "type": "string",
@@ -29571,27 +29657,28 @@
           "stopped",
           "archived",
           "paused"
-        ],
-        "description": "The desired state of the sandbox"
+        ]
       },
       "SandboxLabels": {
         "type": "object",
         "properties": {
           "labels": {
             "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1024
+            },
             "description": "Key-value pairs of labels",
             "example": {
               "environment": "dev",
               "team": "backend"
-            },
-            "additionalProperties": {
-              "type": "string"
             }
           }
         },
         "required": [
           "labels"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxListItem": {
         "type": "object",
@@ -29612,7 +29699,6 @@
             "example": "MySandbox"
           },
           "mode": {
-            "description": "Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.",
             "example": "ephemeral",
             "allOf": [
               {
@@ -29621,18 +29707,18 @@
             ]
           },
           "location": {
+            "nullable": true,
             "description": "Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "machineId": {
-            "type": "string",
             "description": "The machine ID of the sandbox",
-            "example": "machine123"
+            "example": "machine123",
+            "type": "string"
           },
           "state": {
             "description": "The state of the sandbox",
@@ -29666,9 +29752,9 @@
             ]
           },
           "snapshot": {
-            "type": "string",
             "description": "The snapshot used for the sandbox",
-            "example": "snapflowio/sandbox:latest"
+            "example": "snapflowio/sandbox:latest",
+            "type": "string"
           },
           "user": {
             "type": "string",
@@ -29676,27 +29762,31 @@
             "example": "root"
           },
           "errorReason": {
-            "type": "string",
             "description": "The error reason of the sandbox",
-            "example": "The sandbox is not running"
+            "example": "The sandbox is not running",
+            "type": "string"
           },
           "stopReason": {
-            "type": "string",
             "description": "Why the sandbox stopped when the machine stopped it without a request, for example after a crash. Cleared when the sandbox starts again.",
-            "example": "the sandbox VM exited unexpectedly"
+            "example": "the sandbox VM exited unexpectedly",
+            "type": "string"
           },
           "recoverable": {
-            "type": "boolean",
             "description": "Whether the sandbox error is recoverable.",
-            "example": true
+            "example": true,
+            "type": "boolean"
           },
           "cpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The CPU quota for the sandbox",
             "example": 2
           },
           "gpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The GPU quota for the sandbox",
             "example": 0
           },
@@ -29710,21 +29800,25 @@
             ]
           },
           "memory": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The memory quota for the sandbox",
             "example": 4
           },
           "disk": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The disk quota for the sandbox",
             "example": 10
           },
           "labels": {
             "type": "object",
-            "description": "Labels for the sandbox",
             "additionalProperties": {
               "type": "string"
             },
+            "description": "Labels for the sandbox",
             "example": {
               "environment": "dev",
               "team": "backend"
@@ -29740,39 +29834,51 @@
             ]
           },
           "autoStopInterval": {
-            "type": "number",
             "description": "Auto-stop interval in minutes (0 means disabled)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "autoArchiveInterval": {
-            "type": "number",
             "description": "Auto-archive interval in minutes",
-            "example": 10080
+            "example": 10080,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "autoDeleteInterval": {
-            "type": "number",
             "description": "Auto-delete interval in minutes (negative value means disabled, 0 means delete immediately upon stopping)",
-            "example": 30
+            "example": 30,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "createdAt": {
-            "type": "string",
             "description": "The creation timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
-            "type": "string",
             "description": "The last update timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastActivityAt": {
-            "type": "string",
             "description": "The last activity timestamp of the sandbox",
-            "example": "2024-10-01T12:00:00Z"
+            "example": "2024-10-01T12:00:00Z",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "daemonVersion": {
-            "type": "string",
             "description": "The version of the daemon running in the sandbox",
-            "example": "1.0.0"
+            "example": "1.0.0",
+            "type": "string"
           }
         },
         "required": [
@@ -29789,14 +29895,8 @@
           "memory",
           "disk",
           "labels"
-        ]
-      },
-      "SandboxListSortDirection": {
-        "type": "string",
-        "enum": [
-          "asc",
-          "desc"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxListSortField": {
         "type": "string",
@@ -29827,28 +29927,26 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxPlacement": {
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PlacementKind"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "category": {
             "allOf": [
@@ -29884,7 +29982,8 @@
           },
           "startWaitUntil": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -29893,32 +29992,37 @@
           "ownMachinesOnly",
           "wholeMachine",
           "interruptible"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxPlacementAlternative": {
         "type": "object",
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "location": {
+            "nullable": true,
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ],
-            "nullable": true
+            ]
           },
           "priceCardId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "hourlyPriceMicroUsd": {
             "type": "string"
           },
           "reliabilityBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -29926,35 +30030,26 @@
           "location",
           "hourlyPriceMicroUsd",
           "reliabilityBasisPoints"
-        ]
-      },
-      "SandboxPlacementErrorCode": {
-        "type": "string",
-        "enum": [
-          "machine_unavailable",
-          "price_changed",
-          "price_above_maximum"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxPlacementRequest": {
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PlacementKind"
           },
           "machineId": {
+            "description": "Machine to pin the sandbox to; required for pinned placement",
             "type": "string",
             "format": "uuid",
-            "description": "Machine to pin the sandbox to; required for pinned placement"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "expectedPriceCardId": {
+            "description": "Price card the caller accepted; a different current card fails with price_changed",
             "type": "string",
             "format": "uuid",
-            "description": "Price card the caller accepted; a different current card fails with price_changed"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "category": {
             "allOf": [
@@ -29964,26 +30059,27 @@
             ]
           },
           "locations": {
-            "maxItems": 16,
             "example": [
               "DE",
               "europe"
             ],
             "description": "Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) the sandbox may run in, most preferred first; omitted places it on the best machine nearest to the caller",
+            "minItems": 1,
+            "maxItems": 16,
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "ownMachinesOnly": {
-            "type": "boolean",
             "default": false,
-            "description": "Place the sandbox only on the organization's own machines; machine time on them is free and does not count against quotas, while network traffic through Snapflow edges is still billed"
+            "description": "Place the sandbox only on the organization's own machines; machine time on them is free and does not count against quotas, while network traffic through Snapflow edges is still billed",
+            "type": "boolean"
           },
           "wholeMachine": {
-            "type": "boolean",
             "default": false,
-            "description": "Rent the whole pinned machine at its machine price: the sandbox takes the machine's full offered shape, starts only while no other sandbox runs there, and keeps every other sandbox off it while it runs"
+            "description": "Rent the whole pinned machine at its machine price: the sandbox takes the machine's full offered shape, starts only while no other sandbox runs there, and keeps every other sandbox off it while it runs",
+            "type": "boolean"
           },
           "minimumTier": {
             "allOf": [
@@ -29993,18 +30089,20 @@
             ]
           },
           "interruptible": {
-            "type": "boolean",
             "default": false,
-            "description": "Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity, and starts again on any machine"
+            "description": "Run on hosts' idle capacity at the interruptible price; the sandbox is stopped and archived when an on-demand sandbox needs the capacity, and starts again on any machine",
+            "type": "boolean"
           },
           "maxHourlyPriceMicroUsd": {
+            "description": "Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental",
             "type": "string",
-            "description": "Highest all-in hourly price accepted, in micro-USD; flexible placement or a whole-machine rental"
+            "pattern": "^\\d+$"
           }
         },
         "required": [
           "kind"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxPrice": {
         "type": "object",
@@ -30129,11 +30227,7 @@
         "type": "object",
         "properties": {
           "placementKind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PlacementKind"
           },
           "wholeMachine": {
             "type": "boolean",
@@ -30157,16 +30251,20 @@
             ]
           },
           "eligibleMachineCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "priceCardId": {
+            "description": "Absent when the sandbox would run unpriced on a machine of its organization",
             "type": "string",
             "format": "uuid",
-            "description": "Absent when the sandbox would run unpriced on a machine of its organization"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "hourlyPriceMicroUsd": {
             "type": "string"
@@ -30178,7 +30276,9 @@
             "type": "string"
           },
           "markupBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Markup added to the host price, in basis points: one rate on every tier and none on the organization's own machines"
           },
           "stoppedHourlyPriceMicroUsd": {
@@ -30195,11 +30295,13 @@
             "description": "What the spendable balance must hold before this sandbox may start: an hour of everything the organization would then be running"
           },
           "wholeMachineHourlyPriceMicroUsd": {
-            "type": "string",
-            "description": "All-in hourly price of renting the whole quoted machine; absent on a machine of the organization"
+            "description": "All-in hourly price of renting the whole quoted machine; absent on a machine of the organization",
+            "type": "string"
           },
           "priceLockDays": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -30216,7 +30318,8 @@
           "monthlyPriceMicroUsd",
           "minimumFundingMicroUsd",
           "priceLockDays"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxQuoteRequest": {
         "type": "object",
@@ -30225,20 +30328,23 @@
             "$ref": "#/components/schemas/SandboxPlacementRequest"
           },
           "snapshot": {
-            "type": "string",
-            "description": "Snapshot (ID or name) whose resources are quoted; resources must then be omitted"
+            "description": "Snapshot (ID or name) whose resources are quoted; resources must then be omitted",
+            "type": "string"
           },
           "cpu": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "memory": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "disk": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "gpu": {
             "type": "integer",
@@ -30246,6 +30352,7 @@
             "maximum": 1
           },
           "gpuType": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
@@ -30254,7 +30361,8 @@
         },
         "required": [
           "placement"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxSecretBindingMetadataDto": {
         "type": "object",
@@ -30344,6 +30452,7 @@
         "properties": {
           "volumeId": {
             "type": "string",
+            "minLength": 1,
             "description": "The ID or name of the volume. Resolved to the volume ID on sandbox create.",
             "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
           },
@@ -30353,15 +30462,16 @@
             "example": "/data"
           },
           "subpath": {
-            "type": "string",
             "description": "Optional relative directory within the block volume to mount. When omitted, the entire volume is mounted.",
-            "example": "users/alice"
+            "example": "users/alice",
+            "type": "string"
           }
         },
         "required": [
           "volumeId",
           "mountPath"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SecretBindingDto": {
         "type": "object",
@@ -31372,20 +31482,23 @@
             "example": "abc123def456ghi789jkl012mno345pqr678stu901vwx234yz"
           },
           "expiresAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the SSH access expires",
             "example": "2025-01-01T12:00:00.000Z"
           },
           "createdAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the SSH access was created",
             "example": "2025-01-01T11:00:00.000Z"
           },
           "updatedAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the SSH access was last updated",
             "example": "2025-01-01T11:00:00.000Z"
           },
@@ -31408,7 +31521,8 @@
           "updatedAt",
           "sshCommand",
           "hostPublicKey"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SshAccessGrantDto": {
         "type": "object",
@@ -31424,14 +31538,16 @@
             "example": "123e4567-e89b-12d3-a456-426614174000"
           },
           "expiresAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the SSH access expires",
             "example": "2025-01-01T12:00:00.000Z"
           },
           "createdAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the SSH access was created",
             "example": "2025-01-01T11:00:00.000Z"
           }
@@ -31441,7 +31557,8 @@
           "sandboxId",
           "expiresAt",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "StartSandbox": {
         "type": "object",
@@ -31456,10 +31573,12 @@
             ]
           },
           "maxHourlyPriceMicroUsd": {
+            "description": "Highest all-in hourly price accepted when the sandbox moves, in micro-USD",
             "type": "string",
-            "description": "Highest all-in hourly price accepted when the sandbox moves, in micro-USD"
+            "pattern": "^\\d+$"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "SubmitRecoveryOwner": {
         "type": "object",
@@ -32284,9 +32403,9 @@
         "type": "object",
         "properties": {
           "networkBlockAll": {
-            "type": "boolean",
             "description": "Whether to block all network access for the sandbox. Block-all clears the allow lists, so turning it off needs networkAllowList or domainAllowList (an empty string allows all egress)",
-            "example": false
+            "example": false,
+            "type": "boolean"
           },
           "networkAllowList": {
             "type": "string",
@@ -32299,14 +32418,15 @@
             "example": "example.com,api.snapflow.io"
           },
           "egressBandwidthBps": {
-            "type": "number",
             "description": "Maximum sandbox egress bandwidth in bits per second; null removes the limit",
             "example": 10000000,
+            "nullable": true,
+            "type": "integer",
             "minimum": 524288,
-            "maximum": 32000000000,
-            "nullable": true
+            "maximum": 32000000000
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateSecretDto": {
         "type": "object",
@@ -33762,8 +33882,7 @@
           "fail",
           "wait",
           "move"
-        ],
-        "description": "What a pinned sandbox does when its machine is full, offline, draining or unlisted"
+        ]
       }
     }
   }

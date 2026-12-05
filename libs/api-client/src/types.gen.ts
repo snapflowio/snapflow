@@ -1137,9 +1137,6 @@ export type AutomaticPaymentsRequiredError = {
     message: string;
 };
 
-/**
- * The state of the backup
- */
 export const BackupState = {
     None: 'none',
     Pending: 'pending',
@@ -1148,9 +1145,6 @@ export const BackupState = {
     Error: 'error'
 } as const;
 
-/**
- * The state of the backup
- */
 export type BackupState = typeof BackupState[keyof typeof BackupState];
 
 export const BenchmarkBlocker = {
@@ -2041,9 +2035,6 @@ export type CreateSandbox = {
      * The name of the sandbox. If not provided, the sandbox ID will be used as the name
      */
     name?: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Guest platform capabilities to activate. Desktop also activates developer tools.
@@ -2106,7 +2097,7 @@ export type CreateSandbox = {
      */
     gpu?: number;
     /**
-     * Preferred GPU type for the sandbox. Accepts a single value or an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.
+     * Preferred GPU types for the sandbox as an ordered preference list — the scheduler tries each in order and pins the sandbox to the first that has capacity.
      */
     gpuType?: Array<GpuType>;
     /**
@@ -5828,7 +5819,7 @@ export type MachineTunnelTargetPlanAcknowledgementResponseDto = {
 };
 
 export type MachineUnavailableError = {
-    code: SandboxPlacementErrorCode;
+    code: 'machine_unavailable';
     message: string;
     machineId: string;
     reason: MachineUnavailableReason;
@@ -6470,7 +6461,7 @@ export type PreparedWalletTransaction = {
 };
 
 export type PriceAboveMaximumError = {
-    code: SandboxPlacementErrorCode;
+    code: 'price_above_maximum';
     message: string;
     hourlyPriceMicroUsd: string;
     maxHourlyPriceMicroUsd: string;
@@ -6526,7 +6517,7 @@ export type PriceCardPage = {
 };
 
 export type PriceChangedError = {
-    code: SandboxPlacementErrorCode;
+    code: 'price_changed';
     message: string;
     quote: SandboxQuote;
 };
@@ -6986,9 +6977,6 @@ export type Sandbox = {
      * The name of the sandbox
      */
     name: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Guest platform capabilities enabled for the sandbox.
@@ -7168,19 +7156,10 @@ export type SandboxBillingSummaryDto = {
     liveAccrualMicroUsd?: string;
 };
 
-/**
- * Guest capabilities supplied by the bundle
- */
 export const SandboxCapability = { DeveloperTools: 'developer_tools', Desktop: 'desktop' } as const;
 
-/**
- * Guest capabilities supplied by the bundle
- */
 export type SandboxCapability = typeof SandboxCapability[keyof typeof SandboxCapability];
 
-/**
- * The desired state of the sandbox
- */
 export const SandboxDesiredState = {
     Destroyed: 'destroyed',
     Started: 'started',
@@ -7189,9 +7168,6 @@ export const SandboxDesiredState = {
     Paused: 'paused'
 } as const;
 
-/**
- * The desired state of the sandbox
- */
 export type SandboxDesiredState = typeof SandboxDesiredState[keyof typeof SandboxDesiredState];
 
 export type SandboxLabels = {
@@ -7216,9 +7192,6 @@ export type SandboxListItem = {
      * The name of the sandbox
      */
     name: string;
-    /**
-     * Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.
-     */
     mode: SandboxMode;
     /**
      * Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown
@@ -7324,10 +7297,6 @@ export type SandboxListItem = {
     daemonVersion?: string;
 };
 
-export const SandboxListSortDirection = { Asc: 'asc', Desc: 'desc' } as const;
-
-export type SandboxListSortDirection = typeof SandboxListSortDirection[keyof typeof SandboxListSortDirection];
-
 export const SandboxListSortField = {
     Name: 'name',
     Cpu: 'cpu',
@@ -7374,14 +7343,6 @@ export type SandboxPlacementAlternative = {
     hourlyPriceMicroUsd: string;
     reliabilityBasisPoints: number;
 };
-
-export const SandboxPlacementErrorCode = {
-    MachineUnavailable: 'machine_unavailable',
-    PriceChanged: 'price_changed',
-    PriceAboveMaximum: 'price_above_maximum'
-} as const;
-
-export type SandboxPlacementErrorCode = typeof SandboxPlacementErrorCode[keyof typeof SandboxPlacementErrorCode];
 
 export type SandboxPlacementRequest = {
     kind: PlacementKind;
@@ -9239,18 +9200,12 @@ export const WebhookSubscribableEventType = {
 
 export type WebhookSubscribableEventType = typeof WebhookSubscribableEventType[keyof typeof WebhookSubscribableEventType];
 
-/**
- * What a pinned sandbox does when its machine is full, offline, draining or unlisted
- */
 export const WhenMachineUnavailable = {
     Fail: 'fail',
     Wait: 'wait',
     Move: 'move'
 } as const;
 
-/**
- * What a pinned sandbox does when its machine is full, offline, draining or unlisted
- */
 export type WhenMachineUnavailable = typeof WhenMachineUnavailable[keyof typeof WhenMachineUnavailable];
 
 export type GetAbuseAppealData = {
@@ -12460,7 +12415,7 @@ export type ListSandboxesData = {
     path?: never;
     query?: {
         /**
-         * Pagination cursor from a previous response
+         * Opaque cursor returned by the previous page
          */
         cursor?: string;
         /**
@@ -12482,7 +12437,7 @@ export type ListSandboxesData = {
         /**
          * Include results with errored state and deleted desired state
          */
-        includeErroredDeleted?: boolean;
+        includeErroredDeleted?: string;
         /**
          * List of states to filter by.
          */
@@ -12522,7 +12477,7 @@ export type ListSandboxesData = {
         /**
          * Filter by recoverable status
          */
-        isRecoverable?: boolean;
+        isRecoverable?: string;
         /**
          * Include items created after this timestamp
          */
@@ -12546,7 +12501,7 @@ export type ListSandboxesData = {
         /**
          * Direction to sort by
          */
-        order?: SandboxListSortDirection;
+        order?: SortDirection;
     };
     url: '/sandbox';
 };
@@ -12945,7 +12900,7 @@ export type GetSandboxForksData = {
          * Number of results per page
          */
         limit?: number;
-        includeDestroyed?: boolean;
+        includeDestroyed?: string;
     };
     url: '/sandbox/{sandboxIdOrName}/forks';
 };
@@ -12990,7 +12945,7 @@ export type ReplaceLabelsResponses = {
     /**
      * Labels have been successfully replaced
      */
-    200: SandboxLabels;
+    200: Sandbox;
 };
 
 export type ReplaceLabelsResponse = ReplaceLabelsResponses[keyof ReplaceLabelsResponses];

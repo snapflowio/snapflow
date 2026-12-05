@@ -4330,7 +4330,7 @@ type ResolveSshRelayDto struct {
 	Token string `json:"token"`
 }
 
-// SandboxCapability Guest capabilities supplied by the bundle
+// SandboxCapability defines model for SandboxCapability.
 type SandboxCapability string
 
 // SettleMachineChannels defines model for SettleMachineChannels.
