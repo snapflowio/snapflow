@@ -1755,7 +1755,7 @@ type CreatePriceCard struct {
 	GpuHourMicroUsd *string `json:"gpuHourMicroUsd,omitempty"`
 
 	// InterruptibleBasisPoints Share of the rates charged for interruptible sandboxes, basis points; omitted keeps the current share
-	InterruptibleBasisPoints *float32 `json:"interruptibleBasisPoints,omitempty"`
+	InterruptibleBasisPoints *int `json:"interruptibleBasisPoints,omitempty"`
 
 	// MemoryGibHourMicroUsd Host rate per GiB of memory per hour, micro-USD
 	MemoryGibHourMicroUsd string `json:"memoryGibHourMicroUsd"`
@@ -2183,10 +2183,10 @@ type HostMachine struct {
 	Category             *MachineCategory   `json:"category"`
 	CpuModel             *string            `json:"cpuModel"`
 	CurrentPriceCard     *PriceCard         `json:"currentPriceCard"`
-	DiskGiB              *float32           `json:"diskGiB"`
+	DiskGiB              *int               `json:"diskGiB"`
 	FingerprintConflict  bool               `json:"fingerprintConflict"`
-	GpuCount             float32            `json:"gpuCount"`
-	GpuMemoryGiB         float32            `json:"gpuMemoryGiB"`
+	GpuCount             int                `json:"gpuCount"`
+	GpuMemoryGiB         int                `json:"gpuMemoryGiB"`
 	GpuType              *GpuType           `json:"gpuType"`
 	LatestBenchmarkState *BenchmarkState    `json:"latestBenchmarkState"`
 	ListedSince          *time.Time         `json:"listedSince"`
@@ -2194,14 +2194,14 @@ type HostMachine struct {
 	Location             *Location          `json:"location"`
 	MachineId            openapi_types.UUID `json:"machineId"`
 	MeasuredAt           *time.Time         `json:"measuredAt"`
-	MemoryGiB            *float32           `json:"memoryGiB"`
+	MemoryGiB            *int               `json:"memoryGiB"`
 	Name                 string             `json:"name"`
 	RestrictedAt         *time.Time         `json:"restrictedAt"`
 	RestrictionReason    *string            `json:"restrictionReason"`
 	Tier                 MachineTier        `json:"tier"`
 	TierReasons          []string           `json:"tierReasons"`
 	Utilization          MachineUtilization `json:"utilization"`
-	Vcpu                 *float32           `json:"vcpu"`
+	Vcpu                 *int               `json:"vcpu"`
 }
 
 // HostMachineListing defines model for HostMachineListing.
@@ -2215,7 +2215,7 @@ type HostMachineListing struct {
 	InterruptibleEnabled bool `json:"interruptibleEnabled"`
 
 	// MonthlyTrafficCapGb Monthly traffic cap, GB, after which the machine takes no new sandboxes
-	MonthlyTrafficCapGb *float32     `json:"monthlyTrafficCapGb"`
+	MonthlyTrafficCapGb *int         `json:"monthlyTrafficCapGb"`
 	State               ListingState `json:"state"`
 
 	// TrafficBytes Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB
@@ -2227,7 +2227,7 @@ type HostMachineListing struct {
 	UpdatedAt    time.Time `json:"updatedAt"`
 
 	// Version Send as If-Match to change the listing
-	Version    float32           `json:"version"`
+	Version    int               `json:"version"`
 	Visibility ListingVisibility `json:"visibility"`
 }
 
@@ -2628,7 +2628,7 @@ type MachineAbuseReport struct {
 // MachineBenchmark defines model for MachineBenchmark.
 type MachineBenchmark struct {
 	// Attempt Consecutive automatic attempts, counting this one
-	Attempt float32 `json:"attempt"`
+	Attempt int `json:"attempt"`
 
 	// ChallengeExpiresAt When the machine must have finished the benchmark
 	ChallengeExpiresAt time.Time          `json:"challengeExpiresAt"`
@@ -2646,7 +2646,7 @@ type MachineBenchmark struct {
 
 	// State pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix
 	State        BenchmarkState   `json:"state"`
-	SuiteVersion float32          `json:"suiteVersion"`
+	SuiteVersion int              `json:"suiteVersion"`
 	Trigger      BenchmarkTrigger `json:"trigger"`
 }
 
@@ -3372,13 +3372,13 @@ type MachineMaintenanceWindow struct {
 // MachineMarket defines model for MachineMarket.
 type MachineMarket struct {
 	// ComparableListings Public listings in the class with a price, not counting this machine
-	ComparableListings float32 `json:"comparableListings"`
+	ComparableListings int `json:"comparableListings"`
 
 	// FillBasisPoints Share of the class's capacity rented right now, basis points
-	FillBasisPoints float32 `json:"fillBasisPoints"`
+	FillBasisPoints int `json:"fillBasisPoints"`
 
 	// MarkupBasisPoints Snapflow's markup on the host's rates that customers pay, basis points
-	MarkupBasisPoints float32 `json:"markupBasisPoints"`
+	MarkupBasisPoints int `json:"markupBasisPoints"`
 
 	// PriceClass Price class the machine is compared within
 	PriceClass string `json:"priceClass"`
@@ -4065,10 +4065,10 @@ type MachineUsageRuntimeState string
 // MachineUtilization defines model for MachineUtilization.
 type MachineUtilization struct {
 	// LastMonthBasisPoints Share of listed capacity rented in the last 30 days, basis points; null when not listed
-	LastMonthBasisPoints *float32 `json:"lastMonthBasisPoints"`
+	LastMonthBasisPoints *int `json:"lastMonthBasisPoints"`
 
 	// LastWeekBasisPoints Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed
-	LastWeekBasisPoints *float32 `json:"lastWeekBasisPoints"`
+	LastWeekBasisPoints *int `json:"lastWeekBasisPoints"`
 }
 
 // MachineVerification defines model for MachineVerification.
@@ -4085,16 +4085,16 @@ type MachineVerification struct {
 // MachineVerificationChecklist defines model for MachineVerificationChecklist.
 type MachineVerificationChecklist struct {
 	// Benchmark An unexpired benchmark passed for the current hardware inventory
-	Benchmark         bool    `json:"benchmark"`
-	DiskMinimum       bool    `json:"diskMinimum"`
-	FingerprintUnique bool    `json:"fingerprintUnique"`
-	ListedDays        float32 `json:"listedDays"`
-	NetworkMinimum    bool    `json:"networkMinimum"`
+	Benchmark         bool `json:"benchmark"`
+	DiskMinimum       bool `json:"diskMinimum"`
+	FingerprintUnique bool `json:"fingerprintUnique"`
+	ListedDays        int  `json:"listedDays"`
+	NetworkMinimum    bool `json:"networkMinimum"`
 
 	// PayoutWallet A verified payout wallet that is not sanctioned is linked
-	PayoutWallet        bool    `json:"payoutWallet"`
-	SpotChecksPassed30d float32 `json:"spotChecksPassed30d"`
-	UptimeBasisPoints   float32 `json:"uptimeBasisPoints"`
+	PayoutWallet        bool `json:"payoutWallet"`
+	SpotChecksPassed30d int  `json:"spotChecksPassed30d"`
+	UptimeBasisPoints   int  `json:"uptimeBasisPoints"`
 }
 
 // MachineVoucherSigner defines model for MachineVoucherSigner.
@@ -4131,31 +4131,31 @@ type PriceCard struct {
 	DiskGibMonthMicroUsd string `json:"diskGibMonthMicroUsd"`
 
 	// GpuCount Benchmarked GPUs the card prices
-	GpuCount float32 `json:"gpuCount"`
+	GpuCount int `json:"gpuCount"`
 
 	// GpuHourMicroUsd Host rate per GPU-hour, micro-USD; zero on machines without GPUs
 	GpuHourMicroUsd string             `json:"gpuHourMicroUsd"`
 	Id              openapi_types.UUID `json:"id"`
 
 	// InterruptibleBasisPoints Share of the rates charged for interruptible sandboxes, basis points
-	InterruptibleBasisPoints float32 `json:"interruptibleBasisPoints"`
+	InterruptibleBasisPoints int `json:"interruptibleBasisPoints"`
 
 	// MachineHourMicroUsd Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it
 	MachineHourMicroUsd string             `json:"machineHourMicroUsd"`
 	MachineId           openapi_types.UUID `json:"machineId"`
 
 	// MemoryGib Benchmarked GiB of memory the card prices
-	MemoryGib float32 `json:"memoryGib"`
+	MemoryGib int `json:"memoryGib"`
 
 	// MemoryGibHourMicroUsd Host rate per GiB of memory per hour, micro-USD
 	MemoryGibHourMicroUsd string `json:"memoryGibHourMicroUsd"`
 
 	// Vcpu Benchmarked vCPUs the card prices
-	Vcpu float32 `json:"vcpu"`
+	Vcpu int `json:"vcpu"`
 
 	// VcpuHourMicroUsd Host rate per vCPU-hour, micro-USD
-	VcpuHourMicroUsd string  `json:"vcpuHourMicroUsd"`
-	Version          float32 `json:"version"`
+	VcpuHourMicroUsd string `json:"vcpuHourMicroUsd"`
+	Version          int    `json:"version"`
 }
 
 // PriceCardPage defines model for PriceCardPage.
@@ -4407,7 +4407,7 @@ type UpdateMachineListing struct {
 	InterruptibleEnabled *bool `json:"interruptibleEnabled,omitempty"`
 
 	// MonthlyTrafficCapGb Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it
-	MonthlyTrafficCapGb *float32          `json:"monthlyTrafficCapGb,omitempty"`
+	MonthlyTrafficCapGb *int              `json:"monthlyTrafficCapGb,omitempty"`
 	State               ListingState      `json:"state"`
 	Visibility          ListingVisibility `json:"visibility"`
 }
@@ -4501,7 +4501,7 @@ type ListHostMachinesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // UpdateMachineListingParams defines parameters for UpdateMachineListing.
@@ -4516,7 +4516,7 @@ type ListMachinePriceCardsParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Number of results per page
-	Limit *float32 `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CreateMachinePriceCardParams defines parameters for CreateMachinePriceCard.
@@ -7332,7 +7332,7 @@ func NewListHostMachinesRequest(server string, params *ListHostMachinesParams) (
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7567,7 +7567,7 @@ func NewListMachinePriceCardsRequest(server string, machineId string, params *Li
 
 		if params.Limit != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

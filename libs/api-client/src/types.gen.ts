@@ -4080,9 +4080,6 @@ export type MachineAbuseReport = {
 export type MachineBenchmark = {
     id: string;
     trigger: BenchmarkTrigger;
-    /**
-     * pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix
-     */
     state: BenchmarkState;
     suiteVersion: number;
     /**
@@ -6956,6 +6953,9 @@ export type ResolveSshRelayDto = {
 
 export type ResolveVerificationReview = {
     outcome: VerificationReviewOutcome;
+    /**
+     * Why the review is resolved this way; kept with the review and in the audit log
+     */
     reason: string;
 };
 
@@ -8236,6 +8236,9 @@ export type UpdateAdminMachineTier = {
      */
     tierCap?: MachineTier | null;
     datacenterApproved?: boolean;
+    /**
+     * Why the change is made; kept as the reason of a new tier cap and in the audit log
+     */
     reason: string;
 };
 
@@ -11433,8 +11436,8 @@ export type ListListingsData = {
          */
         maxHourlyPriceMicroUsd?: string;
         minimumReliabilityBasisPoints?: number;
-        persistentVolumes?: boolean;
-        includeUnavailable?: boolean;
+        persistentVolumes?: string;
+        includeUnavailable?: string;
         /**
          * value ranks benchmarked performance per dollar, weighted by reliability
          */

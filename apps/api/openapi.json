@@ -1088,7 +1088,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -1097,10 +1099,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -1109,8 +1112,10 @@
             "in": "query",
             "description": "Machine or organization ID fragment",
             "schema": {
-              "maxLength": 256,
-              "type": "string"
+              "description": "Machine or organization ID fragment",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             }
           },
           {
@@ -1119,6 +1124,7 @@
             "in": "query",
             "description": "Tiers to include",
             "schema": {
+              "description": "Tiers to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/MachineTier"
@@ -1131,6 +1137,7 @@
             "in": "query",
             "description": "Include listings raising any of these flags",
             "schema": {
+              "description": "Include listings raising any of these flags",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/AdminListingFlag"
@@ -2755,7 +2762,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -2764,10 +2773,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -2775,7 +2785,11 @@
             "required": false,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/VerificationReviewState"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/VerificationReviewState"
+                }
+              ]
             }
           },
           {
@@ -2784,8 +2798,10 @@
             "in": "query",
             "description": "Review, machine or reference ID fragment",
             "schema": {
-              "maxLength": 256,
-              "type": "string"
+              "description": "Review, machine or reference ID fragment",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             }
           },
           {
@@ -2794,6 +2810,7 @@
             "in": "query",
             "description": "Findings to include",
             "schema": {
+              "description": "Findings to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/VerificationReviewKind"
@@ -4636,7 +4653,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -4645,10 +4664,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -4856,7 +4876,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -4865,10 +4887,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -5227,9 +5250,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 2,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5237,9 +5261,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 4,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5247,9 +5272,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 10,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5257,9 +5283,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 0,
               "default": 0,
-              "type": "number"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5279,8 +5306,10 @@
             "in": "query",
             "description": "Least memory of each GPU, in GiB",
             "schema": {
+              "description": "Least memory of each GPU, in GiB",
+              "type": "integer",
               "minimum": 1,
-              "type": "number"
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5289,8 +5318,10 @@
             "in": "query",
             "description": "Text matched against the machine name, host, CPU model, GPU type and location",
             "schema": {
-              "maxLength": 128,
-              "type": "string"
+              "description": "Text matched against the machine name, host, CPU model, GPU type and location",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             }
           },
           {
@@ -5298,7 +5329,11 @@
             "required": false,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/MachineCategory"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/MachineCategory"
+                }
+              ]
             }
           },
           {
@@ -5307,6 +5342,7 @@
             "in": "query",
             "description": "Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to list machines in",
             "schema": {
+              "description": "Continents (e.g. europe) or ISO 3166-1 alpha-2 countries (e.g. DE) to list machines in",
               "type": "array",
               "items": {
                 "type": "string"
@@ -5318,7 +5354,11 @@
             "required": false,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/MachineTier"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/MachineTier"
+                }
+              ]
             }
           },
           {
@@ -5327,7 +5367,9 @@
             "in": "query",
             "description": "Highest all-in hourly price for the shape",
             "schema": {
-              "type": "string"
+              "description": "Highest all-in hourly price for the shape",
+              "type": "string",
+              "pattern": "^\\d+$"
             }
           },
           {
@@ -5335,9 +5377,9 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "integer",
               "minimum": 0,
-              "maximum": 10000,
-              "type": "number"
+              "maximum": 10000
             }
           },
           {
@@ -5345,8 +5387,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": false,
-              "type": "boolean"
+              "type": "string"
             }
           },
           {
@@ -5354,8 +5395,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "default": false,
-              "type": "boolean"
+              "type": "string"
             }
           },
           {
@@ -5365,6 +5405,7 @@
             "description": "value ranks benchmarked performance per dollar, weighted by reliability",
             "schema": {
               "default": "value",
+              "description": "value ranks benchmarked performance per dollar, weighted by reliability",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/MachineBrowseSort"
@@ -5378,7 +5419,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -5387,10 +5430,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           }
         ],
@@ -5434,9 +5478,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 2,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5444,9 +5489,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 4,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5454,9 +5500,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 1,
               "default": 10,
-              "type": "number"
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           {
@@ -5464,9 +5511,10 @@
             "required": false,
             "in": "query",
             "schema": {
-              "minimum": 0,
               "default": 0,
-              "type": "number"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           }
         ],
@@ -13919,18 +13967,16 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "tierReasons": {
             "type": "array",
@@ -13947,13 +13993,14 @@
             ]
           },
           "adminTierCapReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "datacenterApprovedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "category": {
             "nullable": true,
@@ -13967,18 +14014,20 @@
             "type": "boolean"
           },
           "restrictedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "restrictionReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "measuredAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "utilization": {
             "$ref": "#/components/schemas/MachineUtilization"
@@ -13998,7 +14047,8 @@
           "restrictionReason",
           "measuredAt",
           "utilization"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminListingFlag": {
         "type": "string",
@@ -14018,14 +14068,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminOrganization": {
         "type": "object",
@@ -15363,11 +15414,7 @@
         "type": "object",
         "properties": {
           "reason": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BenchmarkDeferralReason"
-              }
-            ]
+            "$ref": "#/components/schemas/BenchmarkDeferralReason"
           },
           "summary": {
             "type": "string",
@@ -15382,7 +15429,8 @@
           "reason",
           "summary",
           "fix"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BenchmarkDeferralReason": {
         "type": "string",
@@ -15432,11 +15480,7 @@
         "type": "object",
         "properties": {
           "code": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BenchmarkFailureCode"
-              }
-            ]
+            "$ref": "#/components/schemas/BenchmarkFailureCode"
           },
           "summary": {
             "type": "string",
@@ -15451,7 +15495,8 @@
           "code",
           "summary",
           "fix"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BenchmarkRequestAvailability": {
         "type": "object",
@@ -15469,15 +15514,16 @@
             ]
           },
           "message": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "available",
           "blocker",
           "message"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BenchmarkState": {
         "type": "string",
@@ -16695,14 +16741,12 @@
         "type": "object",
         "properties": {
           "continent": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Continent"
-              }
-            ]
+            "$ref": "#/components/schemas/Continent"
           },
           "machineCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Listed machines the organization can use"
           },
           "countries": {
@@ -16716,7 +16760,8 @@
           "continent",
           "machineCount",
           "countries"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CountryMachines": {
         "type": "object",
@@ -16727,14 +16772,17 @@
             "example": "DE"
           },
           "machineCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Listed machines the organization can use"
           }
         },
         "required": [
           "country",
           "machineCount"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateAbuseReport": {
         "type": "object",
@@ -17306,23 +17354,31 @@
         "properties": {
           "vcpuHourMicroUsd": {
             "type": "string",
+            "maxLength": 40,
+            "pattern": "^[1-9]\\d*$",
             "description": "Host rate per vCPU-hour, micro-USD"
           },
           "memoryGibHourMicroUsd": {
             "type": "string",
+            "maxLength": 40,
+            "pattern": "^[1-9]\\d*$",
             "description": "Host rate per GiB of memory per hour, micro-USD"
           },
           "gpuHourMicroUsd": {
+            "description": "Host rate per GPU-hour, micro-USD; zero on machines without GPUs; required exactly when the machine has GPUs",
             "type": "string",
-            "description": "Host rate per GPU-hour, micro-USD; zero on machines without GPUs; required exactly when the machine has GPUs"
+            "maxLength": 40,
+            "pattern": "^[1-9]\\d*$"
           },
           "diskGibMonthMicroUsd": {
             "type": "string",
+            "maxLength": 40,
+            "pattern": "^[1-9]\\d*$",
             "description": "Host rate per GiB-month of a sandbox's disk kept on the machine, running or stopped, micro-USD"
           },
           "interruptibleBasisPoints": {
-            "type": "number",
             "description": "Share of the rates charged for interruptible sandboxes, basis points; omitted keeps the current share",
+            "type": "integer",
             "minimum": 1,
             "maximum": 10000
           }
@@ -17331,7 +17387,8 @@
           "vcpuHourMicroUsd",
           "memoryGibHourMicroUsd",
           "diskGibMonthMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateProtectedAccessGrantDto": {
         "type": "object",
@@ -20673,14 +20730,14 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
           },
           "location": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
@@ -20688,11 +20745,7 @@
             ]
           },
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "tierReasons": {
             "type": "array",
@@ -20709,20 +20762,26 @@
             ]
           },
           "cpuModel": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "vcpu": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuType": {
             "nullable": true,
@@ -20733,15 +20792,20 @@
             ]
           },
           "gpuCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuMemoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "measuredAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "latestBenchmarkState": {
             "nullable": true,
@@ -20755,25 +20819,26 @@
             "type": "boolean"
           },
           "listedSince": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "restrictedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "restrictionReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "listing": {
             "$ref": "#/components/schemas/HostMachineListing"
           },
           "currentPriceCard": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PriceCard"
@@ -20807,7 +20872,8 @@
           "listing",
           "currentPriceCard",
           "utilization"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostMachineEarnings": {
         "type": "object",
@@ -20974,27 +21040,22 @@
         "type": "object",
         "properties": {
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingState"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingState"
           },
           "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingVisibility"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingVisibility"
           },
           "version": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Send as If-Match to change the listing"
           },
           "currentPriceCardId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "gpuOnly": {
             "type": "boolean",
@@ -21005,28 +21066,32 @@
             "description": "Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it"
           },
           "monthlyTrafficCapGb": {
-            "type": "number",
             "nullable": true,
-            "description": "Monthly traffic cap, GB, after which the machine takes no new sandboxes"
+            "description": "Monthly traffic cap, GB, after which the machine takes no new sandboxes",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "trafficCapReachedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "trafficMonth": {
-            "type": "string",
             "nullable": true,
-            "description": "Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against"
+            "description": "Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against",
+            "type": "string"
           },
           "trafficBytes": {
-            "type": "string",
             "nullable": true,
-            "description": "Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB"
+            "description": "Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB",
+            "type": "string"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -21041,7 +21106,8 @@
           "trafficMonth",
           "trafficBytes",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostMachinePage": {
         "type": "object",
@@ -21053,14 +21119,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostPayout": {
         "type": "object",
@@ -21268,13 +21335,13 @@
             "description": "The name listings show for the host; the organization's name until the host sets one"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "hostTermsVersion": {
-            "type": "string",
             "nullable": true,
-            "description": "Version of the host terms the organization accepted; null before any"
+            "description": "Version of the host terms the organization accepted; null before any",
+            "type": "string"
           },
           "stats": {
             "$ref": "#/components/schemas/HostStats"
@@ -21285,7 +21352,8 @@
           "description",
           "hostTermsVersion",
           "stats"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostSettlement": {
         "type": "object",
@@ -21406,17 +21474,22 @@
           "listedMachines": {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991,
             "description": "Machines the host lists publicly in the marketplace"
           },
           "uptimeBasisPoints": {
-            "type": "number",
             "nullable": true,
-            "description": "Mean over the publicly listed machines that have been assessed, in basis points; null before any is"
+            "description": "Mean over the publicly listed machines that have been assessed, in basis points; null before any is",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "reliabilityBasisPoints": {
-            "type": "number",
             "nullable": true,
-            "description": "Mean over the publicly listed machines that have been assessed, in basis points; null before any is"
+            "description": "Mean over the publicly listed machines that have been assessed, in basis points; null before any is",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "topTier": {
             "nullable": true,
@@ -21433,7 +21506,8 @@
           "uptimeBasisPoints",
           "reliabilityBasisPoints",
           "topTier"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HttpExposurePolicyDto": {
         "type": "object",
@@ -21959,18 +22033,21 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "total": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "items",
           "nextCursor",
           "total"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ListingState": {
         "type": "string",
@@ -22008,24 +22085,21 @@
             "example": "DE"
           },
           "continent": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Continent"
-              }
-            ]
+            "$ref": "#/components/schemas/Continent"
           },
           "city": {
-            "type": "string",
             "nullable": true,
             "description": "City the IP geolocation database places the address in",
-            "example": "Frankfurt am Main"
+            "example": "Frankfurt am Main",
+            "type": "string"
           }
         },
         "required": [
           "country",
           "continent",
           "city"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Machine": {
         "type": "object",
@@ -22111,13 +22185,12 @@
           },
           "location": {
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "name": {
             "type": "string",
@@ -22324,47 +22397,45 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "trigger": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BenchmarkTrigger"
-              }
-            ]
+            "$ref": "#/components/schemas/BenchmarkTrigger"
           },
           "state": {
-            "description": "pending while it runs; passed; deferred after a transient problem and retried automatically; failed after a problem the host must fix",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BenchmarkState"
-              }
-            ]
+            "$ref": "#/components/schemas/BenchmarkState"
           },
           "suiteVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "attempt": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Consecutive automatic attempts, counting this one"
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "challengeExpiresAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the machine must have finished the benchmark"
           },
           "completedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "deferral": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BenchmarkDeferral"
@@ -22372,10 +22443,11 @@
             ]
           },
           "nextAttemptAt": {
+            "nullable": true,
+            "description": "When Snapflow retries a deferred benchmark",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When Snapflow retries a deferred benchmark"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "failures": {
             "type": "array",
@@ -22384,10 +22456,11 @@
             }
           },
           "expiresAt": {
+            "nullable": true,
+            "description": "When a passed benchmark expires; Snapflow renews it while the machine is idle before then",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When a passed benchmark expires; Snapflow renews it while the machine is idle before then"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -22403,33 +22476,33 @@
           "nextAttemptAt",
           "failures",
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineBenchmarkSummary": {
         "type": "object",
         "properties": {
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BenchmarkState"
-              }
-            ]
+            "$ref": "#/components/schemas/BenchmarkState"
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "completedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "state",
           "issuedAt",
           "completedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineBrowseSort": {
         "type": "string",
@@ -22689,7 +22762,8 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
@@ -22698,22 +22772,13 @@
             "type": "string"
           },
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "category": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineCategory"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineCategory"
           },
           "location": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
@@ -22721,17 +22786,23 @@
             ]
           },
           "cpuModel": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "vcpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuType": {
             "nullable": true,
@@ -22742,28 +22813,42 @@
             ]
           },
           "gpuCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuMemoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "cpuScorePerVcpu": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskRandomReadIops": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "networkDownlinkMbps": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "reliabilityBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "uptimeBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "hourlyPriceMicroUsd": {
             "type": "string",
@@ -22778,7 +22863,9 @@
             "description": "All-in hourly price of the whole machine with the requested disk, rented only while nothing else runs on it"
           },
           "markupBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Markup added to the host price, in basis points: one rate on every tier and none on the organization's own machines"
           },
           "gpuOnly": {
@@ -22797,71 +22884,90 @@
             ]
           },
           "priceCardId": {
+            "nullable": true,
+            "description": "Null for machines of the requesting organization, which are unpriced",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "Null for machines of the requesting organization, which are unpriced"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "cpuSingleThreadScore": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryBandwidthMibps": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryLatencyNs": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskSequentialMibps": {
-            "type": "number",
             "nullable": true,
-            "description": "Sequential read throughput"
+            "description": "Sequential read throughput",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskSequentialWriteMibps": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskReadLatencyMicros": {
-            "type": "number",
             "nullable": true,
-            "description": "p99 random read latency"
+            "description": "p99 random read latency",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskFsyncLatencyMicros": {
-            "type": "number",
             "nullable": true,
-            "description": "p99 fsync latency"
+            "description": "p99 fsync latency",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "networkUplinkMbps": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "networkMinRttMs": {
-            "type": "number",
             "nullable": true,
-            "description": "Lowest round-trip time to the edge"
+            "description": "Lowest round-trip time to the edge",
+            "type": "number"
           },
           "networkLoadedRttMs": {
-            "type": "number",
             "nullable": true,
-            "description": "Median smoothed round-trip time under load"
+            "description": "Median smoothed round-trip time under load",
+            "type": "number"
           },
           "networkJitterMs": {
-            "type": "number",
             "nullable": true,
-            "description": "Median round-trip time variance under load"
+            "description": "Median round-trip time variance under load",
+            "type": "number"
           },
           "gpuTflops": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "measuredAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "latestBenchmark": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineBenchmarkSummary"
@@ -22869,11 +22975,11 @@
             ]
           },
           "benchmarkHistory": {
-            "description": "Most recent passed benchmarks, newest first",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachinePassedBenchmark"
-            }
+            },
+            "description": "Most recent passed benchmarks, newest first"
           },
           "hostHourlyMicroUsd": {
             "type": "string",
@@ -22933,7 +23039,8 @@
           "hostHourlyMicroUsd",
           "markupHourlyMicroUsd",
           "hostWholeMachineHourlyMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDiagnosticCheck": {
         "type": "object",
@@ -23263,13 +23370,12 @@
           },
           "location": {
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "name": {
             "type": "string",
@@ -23814,13 +23920,12 @@
           },
           "location": {
             "description": "Where the machine is, from IP geolocation of its connections; null until it is known",
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "name": {
             "type": "string",
@@ -24015,7 +24120,8 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
@@ -24024,22 +24130,13 @@
             "type": "string"
           },
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "category": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineCategory"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineCategory"
           },
           "location": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
@@ -24047,17 +24144,23 @@
             ]
           },
           "cpuModel": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "vcpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuType": {
             "nullable": true,
@@ -24068,28 +24171,42 @@
             ]
           },
           "gpuCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpuMemoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "cpuScorePerVcpu": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskRandomReadIops": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "networkDownlinkMbps": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "reliabilityBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "uptimeBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "hourlyPriceMicroUsd": {
             "type": "string",
@@ -24104,7 +24221,9 @@
             "description": "All-in hourly price of the whole machine with the requested disk, rented only while nothing else runs on it"
           },
           "markupBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Markup added to the host price, in basis points: one rate on every tier and none on the organization's own machines"
           },
           "gpuOnly": {
@@ -24123,10 +24242,11 @@
             ]
           },
           "priceCardId": {
+            "nullable": true,
+            "description": "Null for machines of the requesting organization, which are unpriced",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "Null for machines of the requesting organization, which are unpriced"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -24156,7 +24276,8 @@
           "available",
           "unavailableReason",
           "priceCardId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineLocalBenchmark": {
         "type": "object",
@@ -24259,7 +24380,6 @@
           "caller": {
             "nullable": true,
             "description": "Where the caller is according to IP geolocation; automatic placement prefers machines near it",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
@@ -24276,7 +24396,8 @@
         "required": [
           "caller",
           "continents"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineMaintenanceWindow": {
         "type": "object",
@@ -24309,15 +24430,21 @@
             "description": "Price class the machine is compared within"
           },
           "comparableListings": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Public listings in the class with a price, not counting this machine"
           },
           "fillBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Share of the class's capacity rented right now, basis points"
           },
           "markupBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Snapflow's markup on the host's rates that customers pay, basis points"
           },
           "rates": {
@@ -24335,14 +24462,14 @@
           "fillBasisPoints",
           "markupBasisPoints",
           "rates"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineMarketRates": {
         "type": "object",
         "properties": {
           "vcpuHourMicroUsd": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RatePercentiles"
@@ -24351,7 +24478,6 @@
           },
           "memoryGibHourMicroUsd": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RatePercentiles"
@@ -24360,7 +24486,6 @@
           },
           "gpuHourMicroUsd": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RatePercentiles"
@@ -24369,7 +24494,6 @@
           },
           "diskGibMonthMicroUsd": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RatePercentiles"
@@ -24382,7 +24506,8 @@
           "memoryGibHourMicroUsd",
           "gpuHourMicroUsd",
           "diskGibMonthMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineMarketplaceStatus": {
         "type": "object",
@@ -24415,19 +24540,18 @@
             }
           },
           "latestBenchmark": {
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineBenchmark"
               }
-            ]
+            ],
+            "nullable": true
           },
           "benchmarkExpiresAt": {
-            "format": "date-time",
             "type": "string",
-            "description": "When the passed benchmark the machine holds expires; null while it holds none that has not expired",
-            "nullable": true
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the passed benchmark the machine holds expires; null while it holds none that has not expired"
           }
         },
         "required": [
@@ -24525,10 +24649,13 @@
         "properties": {
           "completedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "suiteVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "shape": {
             "description": "Inventory the benchmark measured and verified",
@@ -24543,7 +24670,8 @@
           "completedAt",
           "suiteVersion",
           "shape"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachinePaymentHold": {
         "type": "object",
@@ -26495,30 +26623,31 @@
         "type": "object",
         "properties": {
           "lastWeekBasisPoints": {
-            "type": "number",
             "nullable": true,
-            "description": "Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed"
+            "description": "Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "lastMonthBasisPoints": {
-            "type": "number",
             "nullable": true,
-            "description": "Share of listed capacity rented in the last 30 days, basis points; null when not listed"
+            "description": "Share of listed capacity rented in the last 30 days, basis points; null when not listed",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "lastWeekBasisPoints",
           "lastMonthBasisPoints"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineVerification": {
         "type": "object",
         "properties": {
           "tier": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineTier"
-              }
-            ]
+            "$ref": "#/components/schemas/MachineTier"
           },
           "reasons": {
             "type": "array",
@@ -26531,7 +26660,6 @@
           },
           "latestBenchmark": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineBenchmark"
@@ -26539,10 +26667,11 @@
             ]
           },
           "benchmarkExpiresAt": {
+            "nullable": true,
+            "description": "When the passed benchmark the machine is listed on expires; the machine is treated as not benchmarked afterwards",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the passed benchmark the machine is listed on expires; the machine is treated as not benchmarked afterwards"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "benchmarkRequest": {
             "$ref": "#/components/schemas/BenchmarkRequestAvailability"
@@ -26555,7 +26684,8 @@
           "latestBenchmark",
           "benchmarkExpiresAt",
           "benchmarkRequest"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineVerificationChecklist": {
         "type": "object",
@@ -26578,13 +26708,19 @@
             "type": "boolean"
           },
           "listedDays": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "uptimeBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "spotChecksPassed30d": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -26596,7 +26732,8 @@
           "listedDays",
           "uptimeBasisPoints",
           "spotChecksPassed30d"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineVoucherSigner": {
         "type": "object",
@@ -27748,14 +27885,18 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "version": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "vcpuHourMicroUsd": {
             "type": "string",
@@ -27778,31 +27919,39 @@
             "description": "Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it"
           },
           "vcpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Benchmarked vCPUs the card prices"
           },
           "memoryGib": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Benchmarked GiB of memory the card prices"
           },
           "gpuCount": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Benchmarked GPUs the card prices"
           },
           "interruptibleBasisPoints": {
-            "type": "number",
-            "description": "Share of the rates charged for interruptible sandboxes, basis points",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "Share of the rates charged for interruptible sandboxes, basis points"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -27820,7 +27969,8 @@
           "interruptibleBasisPoints",
           "createdAt",
           "createdBy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PriceCardPage": {
         "type": "object",
@@ -27832,14 +27982,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PriceChangedError": {
         "type": "object",
@@ -28463,7 +28614,8 @@
           "low",
           "median",
           "high"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RecordPaymentChannelRefund": {
         "type": "object",
@@ -28811,36 +28963,43 @@
         "type": "object",
         "properties": {
           "outcome": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VerificationReviewOutcome"
-              }
-            ]
+            "$ref": "#/components/schemas/VerificationReviewOutcome"
           },
           "reason": {
             "type": "string",
-            "maxLength": 1000
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Why the review is resolved this way; kept with the review and in the audit log"
           }
         },
         "required": [
           "outcome",
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ResourceShape": {
         "type": "object",
         "properties": {
           "cpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -28848,7 +29007,8 @@
           "memoryGiB",
           "diskGiB",
           "gpu"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SanctionsStatus": {
         "type": "string",
@@ -28963,13 +29123,12 @@
           },
           "location": {
             "description": "Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown",
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "cpu": {
             "type": "number",
@@ -29255,13 +29414,12 @@
           },
           "location": {
             "description": "Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown",
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "machineId": {
             "type": "string",
@@ -29537,13 +29695,12 @@
             "format": "uuid"
           },
           "location": {
-            "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Location"
               }
-            ]
+            ],
+            "nullable": true
           },
           "priceCardId": {
             "type": "string",
@@ -29646,46 +29803,55 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "priceCardId": {
+            "nullable": true,
+            "description": "Null when the sandbox runs free on a machine of its organization",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "Null when the sandbox runs free on a machine of its organization"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "placementKind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlacementKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PlacementKind"
           },
           "markupBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxHourlyPriceMicroUsd": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "cpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "memoryGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "diskGiB": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "gpu": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "wholeMachine": {
             "type": "boolean",
@@ -29711,18 +29877,20 @@
           },
           "startedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "priceIncreaseAt": {
+            "nullable": true,
+            "description": "When the machine's higher price reaches the running sandbox, unless it starts again sooner",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the machine's higher price reaches the running sandbox, unless it starts again sooner"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "increasedHourlyPriceMicroUsd": {
-            "type": "string",
             "nullable": true,
-            "description": "All-in hourly price while running, disk included, micro-USD, that the sandbox moves to at priceIncreaseAt; null without a scheduled increase"
+            "description": "All-in hourly price while running, disk included, micro-USD, that the sandbox moves to at priceIncreaseAt; null without a scheduled increase",
+            "type": "string"
           }
         },
         "required": [
@@ -29746,7 +29914,8 @@
           "startedAt",
           "priceIncreaseAt",
           "increasedHourlyPriceMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxQuote": {
         "type": "object",
@@ -30963,7 +31132,8 @@
         "required": [
           "keyId",
           "publicKey"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SshAccessDto": {
         "type": "object",
@@ -31324,7 +31494,9 @@
             ]
           },
           "requests": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Sandbox requests no machine could take in the last 7 days"
           },
           "vcpus": {
@@ -31332,7 +31504,9 @@
             "description": "vCPUs those requests asked for in total"
           },
           "gpus": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GPUs those requests asked for in total"
           }
         },
@@ -31342,14 +31516,15 @@
           "requests",
           "vcpus",
           "gpus"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateAdminMachineTier": {
         "type": "object",
         "properties": {
           "tierCap": {
-            "nullable": true,
             "description": "Highest tier the machine may hold; null removes the cap",
+            "nullable": true,
             "allOf": [
               {
                 "$ref": "#/components/schemas/MachineTier"
@@ -31361,12 +31536,15 @@
           },
           "reason": {
             "type": "string",
-            "maxLength": 255
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Why the change is made; kept as the reason of a new tier cap and in the audit log"
           }
         },
         "required": [
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateApiKeyBudget": {
         "type": "object",
@@ -31588,15 +31766,16 @@
             "example": "Garage Compute"
           },
           "description": {
-            "type": "string",
+            "description": "A short description; null or omitted clears it",
             "nullable": true,
-            "maxLength": 280,
-            "description": "A short description; null or omitted clears it"
+            "type": "string",
+            "maxLength": 280
           }
         },
         "required": [
           "displayName"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateJobStatus": {
         "type": "object",
@@ -31659,38 +31838,32 @@
         "type": "object",
         "properties": {
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingState"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingState"
           },
           "visibility": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ListingVisibility"
-              }
-            ]
+            "$ref": "#/components/schemas/ListingVisibility"
           },
           "gpuOnly": {
-            "type": "boolean",
-            "description": "Rent the machine only to sandboxes that use its GPUs"
+            "description": "Rent the machine only to sandboxes that use its GPUs",
+            "type": "boolean"
           },
           "interruptibleEnabled": {
-            "type": "boolean",
-            "description": "Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it"
+            "description": "Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it",
+            "type": "boolean"
           },
           "monthlyTrafficCapGb": {
-            "type": "number",
+            "description": "Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it",
             "nullable": true,
+            "type": "integer",
             "minimum": 1,
-            "description": "Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it"
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "state",
           "visibility"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateMachineSchedulingDto": {
         "type": "object",
@@ -32459,52 +32632,50 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VerificationReviewKind"
-              }
-            ]
+            "$ref": "#/components/schemas/VerificationReviewKind"
           },
           "referenceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VerificationReviewState"
-              }
-            ]
+            "$ref": "#/components/schemas/VerificationReviewState"
           },
           "openedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "resolvedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "resolvedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "resolutionReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "forfeitedMicroUsd": {
-            "type": "string",
             "nullable": true,
-            "description": "What customers were charged on the machine since its last verified pass, recorded when the review forfeits; refunds are made by hand from the fee wallet"
+            "description": "What customers were charged on the machine since its last verified pass, recorded when the review forfeits; refunds are made by hand from the fee wallet",
+            "type": "string"
           }
         },
         "required": [
@@ -32518,7 +32689,8 @@
           "resolvedBy",
           "resolutionReason",
           "forfeitedMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VerificationReviewKind": {
         "type": "string",
@@ -32547,14 +32719,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VerificationReviewState": {
         "type": "string",
