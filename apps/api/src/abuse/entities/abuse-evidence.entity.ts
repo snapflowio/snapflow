@@ -25,7 +25,7 @@ import {
 	varcharColumn,
 } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
-import { AbuseEvidenceKind } from '../constants/abuse-report.constants';
+import { AbuseEvidenceKind } from '../enums/abuse-evidence-kind.enum';
 import type { AbuseEvidencePayload } from '../utils/abuse-evidence.util';
 import { AbuseCase } from './abuse-case.entity';
 

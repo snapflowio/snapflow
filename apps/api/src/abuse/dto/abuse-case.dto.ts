@@ -7,148 +7,96 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	ApiProperty,
-	ApiPropertyOptional,
-	ApiSchema,
-	PickType,
-} from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
-import { AbuseCaseStatus, AbuseSignalKind } from '../constants/abuse.constants';
 import type { AbuseCase } from '../entities/abuse-case.entity';
-import { MachineAbuseFindingDto } from './machine-abuse-report.dto';
+import { abuseCaseStatusSchema } from '../enums/abuse-case-status.enum';
+import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
+import { machineAbuseFindingSchema } from './machine-abuse-report.dto';
 
-const NULLABLE_TIMESTAMP = {
-	type: String,
-	format: 'date-time',
-	nullable: true,
-} as const;
+const nullableTimestamp = z.iso.datetime().nullable();
 
-@ApiSchema({ name: 'AbuseFinding' })
-export class AbuseFindingDto extends PickType(MachineAbuseFindingDto, [
-	'kind',
-	'severity',
-	'count',
-	'detail',
-] as const) {
-	@ApiProperty({ type: String, format: 'date-time' })
-	lastSeenAt: string;
-}
-
-@ApiSchema({ name: 'AbuseCase' })
-export class AbuseCaseDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ format: 'uuid' })
-	sandboxId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	organizationId: string;
-
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	machineId: string | null;
-
-	@ApiProperty({ enum: AbuseCaseStatus, enumName: 'AbuseCaseStatus' })
-	status: AbuseCaseStatus;
-
-	@ApiProperty({ type: [AbuseFindingDto] })
-	findings: AbuseFindingDto[];
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	firstSeenAt: string;
-
-	@ApiProperty({ type: String, format: 'date-time' })
-	lastSeenAt: string;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	throttledAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	notifiedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	suspendedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	resolvedAt: string | null;
-
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	resolvedBy: string | null;
-
-	@ApiProperty({
-		description: 'Opened or acted on by a person; never released automatically',
+const abuseFindingSchema = contract(
+	'AbuseFinding',
+	z.object({
+		...machineAbuseFindingSchema.shape,
+		lastSeenAt: z.iso.datetime(),
 	})
-	manual: boolean;
+);
 
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	previewDisabledAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	egressBlockedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	pausedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	terminatedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	organizationSuspendedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	referredAt: string | null;
-
-	static from(abuseCase: AbuseCase): AbuseCaseDto {
-		return {
-			id: abuseCase.id,
-			sandboxId: abuseCase.sandboxId,
-			organizationId: abuseCase.organizationId,
-			machineId: abuseCase.machineId,
-			status: abuseCase.status,
-			findings: Object.values(AbuseSignalKind).flatMap((kind) => {
-				const finding = abuseCase.findings[kind];
-				return finding ? [{ kind, ...finding }] : [];
-			}),
-			firstSeenAt: abuseCase.firstSeenAt.toISOString(),
-			lastSeenAt: abuseCase.lastSeenAt.toISOString(),
-			throttledAt: toIsoStringOrNull(abuseCase.throttledAt),
-			notifiedAt: toIsoStringOrNull(abuseCase.notifiedAt),
-			suspendedAt: toIsoStringOrNull(abuseCase.suspendedAt),
-			resolvedAt: toIsoStringOrNull(abuseCase.resolvedAt),
-			resolvedBy: abuseCase.resolvedBy,
-			manual: abuseCase.manual,
-			previewDisabledAt: toIsoStringOrNull(abuseCase.previewDisabledAt),
-			egressBlockedAt: toIsoStringOrNull(abuseCase.egressBlockedAt),
-			pausedAt: toIsoStringOrNull(abuseCase.pausedAt),
-			terminatedAt: toIsoStringOrNull(abuseCase.terminatedAt),
-			organizationSuspendedAt: toIsoStringOrNull(
-				abuseCase.organizationSuspendedAt
-			),
-			referredAt: toIsoStringOrNull(abuseCase.referredAt),
-		};
-	}
-}
-
-@ApiSchema({ name: 'AbuseCasePage' })
-export class AbuseCasePageDto extends CursorPageDto<AbuseCaseDto> {
-	@ApiProperty({ type: [AbuseCaseDto] })
-	declare items: AbuseCaseDto[];
-}
-
-@ApiSchema({ name: 'AbuseCaseListQuery' })
-export class AbuseCaseListQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		enum: AbuseCaseStatus,
-		enumName: 'AbuseCaseStatus',
-		description: 'Only cases in this status',
+export const abuseCaseSchema = contract(
+	'AbuseCase',
+	z.object({
+		id: z.uuid(),
+		sandboxId: z.uuid(),
+		organizationId: z.uuid(),
+		machineId: z.uuid().nullable(),
+		status: abuseCaseStatusSchema,
+		findings: z.array(abuseFindingSchema),
+		firstSeenAt: z.iso.datetime(),
+		lastSeenAt: z.iso.datetime(),
+		throttledAt: nullableTimestamp,
+		notifiedAt: nullableTimestamp,
+		suspendedAt: nullableTimestamp,
+		resolvedAt: nullableTimestamp,
+		resolvedBy: z.uuid().nullable(),
+		manual: z.boolean().meta({
+			description:
+				'Opened or acted on by a person; never released automatically',
+		}),
+		previewDisabledAt: nullableTimestamp,
+		egressBlockedAt: nullableTimestamp,
+		pausedAt: nullableTimestamp,
+		terminatedAt: nullableTimestamp,
+		organizationSuspendedAt: nullableTimestamp,
+		referredAt: nullableTimestamp,
 	})
-	@IsOptional()
-	@IsEnum(AbuseCaseStatus)
-	status?: AbuseCaseStatus;
+);
+
+export type AbuseCaseDto = z.input<typeof abuseCaseSchema>;
+
+export function toAbuseCaseDto(abuseCase: AbuseCase): AbuseCaseDto {
+	return {
+		id: abuseCase.id,
+		sandboxId: abuseCase.sandboxId,
+		organizationId: abuseCase.organizationId,
+		machineId: abuseCase.machineId,
+		status: abuseCase.status,
+		findings: Object.values(AbuseSignalKind).flatMap((kind) => {
+			const finding = abuseCase.findings[kind];
+			return finding ? [{ kind, ...finding }] : [];
+		}),
+		firstSeenAt: abuseCase.firstSeenAt.toISOString(),
+		lastSeenAt: abuseCase.lastSeenAt.toISOString(),
+		throttledAt: toIsoStringOrNull(abuseCase.throttledAt),
+		notifiedAt: toIsoStringOrNull(abuseCase.notifiedAt),
+		suspendedAt: toIsoStringOrNull(abuseCase.suspendedAt),
+		resolvedAt: toIsoStringOrNull(abuseCase.resolvedAt),
+		resolvedBy: abuseCase.resolvedBy,
+		manual: abuseCase.manual,
+		previewDisabledAt: toIsoStringOrNull(abuseCase.previewDisabledAt),
+		egressBlockedAt: toIsoStringOrNull(abuseCase.egressBlockedAt),
+		pausedAt: toIsoStringOrNull(abuseCase.pausedAt),
+		terminatedAt: toIsoStringOrNull(abuseCase.terminatedAt),
+		organizationSuspendedAt: toIsoStringOrNull(
+			abuseCase.organizationSuspendedAt
+		),
+		referredAt: toIsoStringOrNull(abuseCase.referredAt),
+	};
 }
+
+export const abuseCasePageSchema = cursorPage('AbuseCasePage', abuseCaseSchema);
+
+export type AbuseCasePageDto = z.input<typeof abuseCasePageSchema>;
+
+export const abuseCaseListQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	status: abuseCaseStatusSchema
+		.optional()
+		.meta({ description: 'Only cases in this status' }),
+});
+
+export type AbuseCaseListQueryDto = z.output<typeof abuseCaseListQuerySchema>;

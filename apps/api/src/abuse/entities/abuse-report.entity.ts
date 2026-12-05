@@ -29,17 +29,15 @@ import {
 } from '../../infra/database/utils/entity-columns.util';
 import { sqlValueList } from '../../infra/database/utils/sql-value-list.util';
 import { User } from '../../user/entities/user.entity';
-import {
-	AbuseReportCategory,
-	AbuseReporterType,
-	AbuseReportStatus,
-} from '../constants/abuse-report.constants';
-import { IspComplaintOutcome } from '../constants/isp-complaint.constants';
 import type {
 	DmcaCounterNoticeDto,
 	DmcaNoticeDto,
 	IspComplaintDetailsDto,
 } from '../dto/abuse-report-intake.dto';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
+import { AbuseReporterType } from '../enums/abuse-reporter-type.enum';
+import { IspComplaintOutcome } from '../enums/isp-complaint-outcome.enum';
 import { AbuseCase } from './abuse-case.entity';
 
 @Entity({ tableName: 'abuse_report' })

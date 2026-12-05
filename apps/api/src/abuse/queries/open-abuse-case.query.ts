@@ -12,8 +12,8 @@ import { LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { ABUSE_CASE_LOCK_NAMESPACE } from '../../common/constants/advisory-lock.constants';
 import { lockAdvisoryKey } from '../../infra/database/utils/advisory-lock.util';
-import { AbuseCaseStatus } from '../constants/abuse.constants';
 import { AbuseCase } from '../entities/abuse-case.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 
 export type AbuseCaseOwner = Pick<
 	AbuseCase,

@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AbuseSignalKind } from '../../abuse/constants/abuse.constants';
-import type { AbuseReportCategory } from '../../abuse/constants/abuse-report.constants';
+import type { AbuseReportCategory } from '../../abuse/enums/abuse-report-category.enum';
+import type { AbuseSignalKind } from '../../abuse/enums/abuse-signal-kind.enum';
 import type {
 	AbuseNoticeAudience,
 	AbuseNoticeKind,

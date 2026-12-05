@@ -29,11 +29,18 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { AbuseAppealDto } from '../dto/abuse-appeal.dto';
-import { AppealAbuseDecisionDto } from '../dto/abuse-report-intake.dto';
+import {
+	type AbuseAppealDto,
+	abuseAppealSchema,
+} from '../dto/abuse-appeal.dto';
+import {
+	type AppealAbuseDecisionDto,
+	appealAbuseDecisionSchema,
+} from '../dto/abuse-report-intake.dto';
 import { AbuseAppealService } from '../services/abuse-appeal.service';
 
 @Controller('abuse-cases')
@@ -51,7 +58,7 @@ export class AbuseAppealController {
 		operationId: 'getAbuseAppeal',
 	})
 	@ApiParam({ name: 'caseId', description: 'Abuse case ID', type: String })
-	@ApiResponse({ status: HttpStatus.OK, type: AbuseAppealDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: abuseAppealSchema })
 	summary(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('caseId', ParseUUIDPipe) caseId: string
@@ -72,7 +79,7 @@ export class AbuseAppealController {
 	appeal(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('caseId', ParseUUIDPipe) caseId: string,
-		@Body() appeal: AppealAbuseDecisionDto
+		@Body({ schema: appealAbuseDecisionSchema }) appeal: AppealAbuseDecisionDto
 	): Promise<void> {
 		return this.appeals.appeal(caseId, context.organizationId, appeal);
 	}

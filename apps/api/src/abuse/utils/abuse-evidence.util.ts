@@ -10,8 +10,8 @@
 import type { Machine } from '../../machine/entities/machine.entity';
 import type { Organization } from '../../organization/entities/organization.entity';
 import type { Sandbox } from '../../sandbox/entities/sandbox.entity';
-import { AbuseEvidenceKind } from '../constants/abuse-report.constants';
 import type { SandboxConnectionRecord } from '../entities/sandbox-connection-record.entity';
+import { AbuseEvidenceKind } from '../enums/abuse-evidence-kind.enum';
 
 export type EvidenceSandbox = Pick<
 	Sandbox,

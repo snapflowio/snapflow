@@ -12,29 +12,14 @@ import {
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
 
-export const IspComplaintProtocol = {
-	TCP: 'tcp',
-	UDP: 'udp',
-	ICMP: 'icmp',
-} as const;
-export type IspComplaintProtocol =
-	(typeof IspComplaintProtocol)[keyof typeof IspComplaintProtocol];
-
-export const IspComplaintOutcome = {
-	NOT_SNAPFLOW: 'not_snapflow',
-	ATTRIBUTED: 'attributed',
-	MANUAL_REVIEW: 'manual_review',
-	RECORDS_INCOMPLETE: 'records_incomplete',
-} as const;
-export type IspComplaintOutcome =
-	(typeof IspComplaintOutcome)[keyof typeof IspComplaintOutcome];
-
 export const ConnectionWorkloadKind = {
 	SANDBOX: 'sandbox',
 	BUILDER: 'builder',
 } as const;
 export type ConnectionWorkloadKind =
 	(typeof ConnectionWorkloadKind)[keyof typeof ConnectionWorkloadKind];
+
+export const ICMP_DESTINATION_PORT = 0;
 
 export const ISP_COMPLAINT_MATCHING = {
 	clockSkewSeconds: 5 * SECONDS_PER_MINUTE,

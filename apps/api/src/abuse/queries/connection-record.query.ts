@@ -12,9 +12,9 @@ import { JobType } from '../../machine-job/enums/job-type.enum';
 import {
 	CONNECTION_RECORDS,
 	type ConnectionWorkloadKind,
-	type IspComplaintProtocol,
 } from '../constants/isp-complaint.constants';
 import type { MachineConnectionFlowDto } from '../dto/machine-connection-report.dto';
+import type { IspComplaintProtocol } from '../enums/isp-complaint-protocol.enum';
 
 const ROWS_PER_STATEMENT = 500;
 const ATTRIBUTION_SAMPLE = 2;

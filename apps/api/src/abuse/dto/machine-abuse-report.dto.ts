@@ -7,93 +7,53 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	ArrayMaxSize,
-	ArrayMinSize,
-	IsDateString,
-	IsEnum,
-	IsInt,
-	IsString,
-	IsUUID,
-	MaxLength,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import {
-	ABUSE_REPORT_LIMITS,
-	AbuseSignalKind,
-	AbuseSignalSeverity,
-} from '../constants/abuse.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { ABUSE_REPORT_LIMITS } from '../constants/abuse.constants';
+import { abuseSignalKindSchema } from '../enums/abuse-signal-kind.enum';
+import { abuseSignalSeveritySchema } from '../enums/abuse-signal-severity.enum';
 
-@ApiSchema({ name: 'MachineAbuseFinding' })
-export class MachineAbuseFindingDto {
-	@ApiProperty({ enum: AbuseSignalKind, enumName: 'AbuseSignalKind' })
-	@IsEnum(AbuseSignalKind)
-	kind: AbuseSignalKind;
-
-	@ApiProperty({
-		enum: AbuseSignalSeverity,
-		enumName: 'AbuseSignalSeverity',
-		description:
-			'Hard signals suspend the sandbox at once; soft signals throttle it first',
+export const machineAbuseFindingSchema = contract(
+	'MachineAbuseFinding',
+	z.strictObject({
+		kind: abuseSignalKindSchema,
+		severity: abuseSignalSeveritySchema.meta({
+			description:
+				'Hard signals suspend the sandbox at once; soft signals throttle it first',
+		}),
+		count: z.int().min(ABUSE_REPORT_LIMITS.minimumCount).meta({
+			description: 'How often the machine saw the signal since its last report',
+		}),
+		detail: z
+			.string()
+			.max(ABUSE_REPORT_LIMITS.maximumDetailLength)
+			.meta({ description: 'What the machine saw, for the reviewer' }),
 	})
-	@IsEnum(AbuseSignalSeverity)
-	severity: AbuseSignalSeverity;
+);
 
-	@ApiProperty({
-		type: 'integer',
-		minimum: ABUSE_REPORT_LIMITS.minimumCount,
-		description: 'How often the machine saw the signal since its last report',
+export type MachineAbuseFindingDto = z.output<typeof machineAbuseFindingSchema>;
+
+const machineSandboxAbuseSchema = contract(
+	'MachineSandboxAbuse',
+	z.strictObject({
+		sandboxId: z.uuid(),
+		findings: z
+			.array(machineAbuseFindingSchema)
+			.min(ABUSE_REPORT_LIMITS.minimumFindings)
+			.max(ABUSE_REPORT_LIMITS.maximumFindings),
 	})
-	@IsInt()
-	@Min(ABUSE_REPORT_LIMITS.minimumCount)
-	count: number;
+);
 
-	@ApiProperty({
-		maxLength: ABUSE_REPORT_LIMITS.maximumDetailLength,
-		description: 'What the machine saw, for the reviewer',
+export const machineAbuseReportSchema = contract(
+	'MachineAbuseReport',
+	z.strictObject({
+		observedAt: z.iso.datetime({ offset: true }).meta({
+			description: 'When the machine evaluated the signals',
+		}),
+		sandboxes: z
+			.array(machineSandboxAbuseSchema)
+			.max(ABUSE_REPORT_LIMITS.maximumSandboxes),
 	})
-	@IsString()
-	@MaxLength(ABUSE_REPORT_LIMITS.maximumDetailLength)
-	detail: string;
-}
+);
 
-@ApiSchema({ name: 'MachineSandboxAbuse' })
-export class MachineSandboxAbuseDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	sandboxId: string;
-
-	@ApiProperty({
-		type: [MachineAbuseFindingDto],
-		minItems: ABUSE_REPORT_LIMITS.minimumFindings,
-		maxItems: ABUSE_REPORT_LIMITS.maximumFindings,
-	})
-	@ArrayMinSize(ABUSE_REPORT_LIMITS.minimumFindings)
-	@ArrayMaxSize(ABUSE_REPORT_LIMITS.maximumFindings)
-	@ValidateNested({ each: true })
-	@Type(() => MachineAbuseFindingDto)
-	findings: MachineAbuseFindingDto[];
-}
-
-@ApiSchema({ name: 'MachineAbuseReport' })
-export class MachineAbuseReportDto {
-	@ApiProperty({
-		type: String,
-		format: 'date-time',
-		description: 'When the machine evaluated the signals',
-	})
-	@IsDateString({ strict: true })
-	observedAt: string;
-
-	@ApiProperty({
-		type: [MachineSandboxAbuseDto],
-		maxItems: ABUSE_REPORT_LIMITS.maximumSandboxes,
-	})
-	@ArrayMaxSize(ABUSE_REPORT_LIMITS.maximumSandboxes)
-	@ValidateNested({ each: true })
-	@Type(() => MachineSandboxAbuseDto)
-	sandboxes: MachineSandboxAbuseDto[];
-}
+export type MachineAbuseReportDto = z.output<typeof machineAbuseReportSchema>;

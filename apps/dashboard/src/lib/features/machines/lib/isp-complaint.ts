@@ -13,6 +13,7 @@ import {
 	type IspComplaintDetails,
 	IspComplaintOutcome,
 } from '@snapflow/api-client';
+import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-intake.constants';
 import * as z from 'zod';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import {
@@ -100,7 +101,6 @@ export function ispWindowLabel(details: IspComplaintDetails | null) {
 }
 
 const DIGITS_ONLY = /^\d+$/;
-const MAXIMUM_COMPLAINT_LENGTH = 10_000;
 
 const dateTimeField = (message: string) =>
 	z
@@ -132,7 +132,7 @@ export const ispComplaintSchema = z
 			.string()
 			.trim()
 			.min(1, 'Paste the complaint your ISP sent')
-			.max(MAXIMUM_COMPLAINT_LENGTH),
+			.max(ABUSE_INTAKE_LIMITS.maximumTextLength),
 	})
 	.refine(
 		(value) => Date.parse(value.observedUntil) > Date.parse(value.observedFrom),

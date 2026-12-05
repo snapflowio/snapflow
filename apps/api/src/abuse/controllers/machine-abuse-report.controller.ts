@@ -16,8 +16,14 @@ import { SessionGuarded } from '../../common/decorators/session-guarded.decorato
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
 import { CONNECTION_REPORT_ROUTE } from '../constants/isp-complaint.constants';
-import { MachineAbuseReportDto } from '../dto/machine-abuse-report.dto';
-import { MachineConnectionReportDto } from '../dto/machine-connection-report.dto';
+import {
+	type MachineAbuseReportDto,
+	machineAbuseReportSchema,
+} from '../dto/machine-abuse-report.dto';
+import {
+	type MachineConnectionReportDto,
+	machineConnectionReportSchema,
+} from '../dto/machine-connection-report.dto';
 import { AbuseReportService } from '../services/abuse-report.service';
 import { IspComplaintService } from '../services/isp-complaint.service';
 
@@ -41,7 +47,7 @@ export class MachineAbuseReportController {
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	reportAbuseSignals(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() report: MachineAbuseReportDto
+		@Body({ schema: machineAbuseReportSchema }) report: MachineAbuseReportDto
 	): Promise<void> {
 		return this.reports.record(machineContext.machineId, report);
 	}
@@ -56,7 +62,8 @@ export class MachineAbuseReportController {
 	@ApiResponse({ status: HttpStatus.NO_CONTENT })
 	reportConnections(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() report: MachineConnectionReportDto
+		@Body({ schema: machineConnectionReportSchema })
+		report: MachineConnectionReportDto
 	): Promise<void> {
 		return this.complaints.ingestConnections(machineContext.machineId, report);
 	}

@@ -74,7 +74,7 @@ const ready = $derived(
 );
 
 function submit() {
-	if (pending || !ready) return;
+	if (pending || !ready || !goodFaith) return;
 	submission.mutate(
 		{
 			category,

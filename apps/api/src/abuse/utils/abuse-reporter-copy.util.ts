@@ -9,11 +9,11 @@
 
 import {
 	type AbuseReportDecision,
-	AbuseReportStatus,
 	DMCA_RESTORATION,
 } from '../constants/abuse-report.constants';
 import type { DmcaCounterNoticeDto } from '../dto/abuse-report-intake.dto';
 import type { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 
 export const ReporterEmailStage = {
 	ACKNOWLEDGED: 'acknowledged',

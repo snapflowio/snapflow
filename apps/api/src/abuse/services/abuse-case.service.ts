@@ -19,13 +19,14 @@ import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import {
 	ABUSE_LADDER,
 	ABUSE_THROTTLE_RELEASE_JOB,
-	AbuseCaseStatus,
 } from '../constants/abuse.constants';
 import {
-	AbuseCaseDto,
+	type AbuseCaseDto,
 	type AbuseCaseListQueryDto,
+	toAbuseCaseDto,
 } from '../dto/abuse-case.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 import { AbuseCaseActionService } from './abuse-case-action.service';
 import { AbuseLadderService } from './abuse-ladder.service';
 
@@ -71,11 +72,11 @@ export class AbuseCaseService {
 			limit: query.limit,
 			cursor: query.cursor,
 		});
-		return { ...page, items: page.items.map(AbuseCaseDto.from) };
+		return { ...page, items: page.items.map(toAbuseCaseDto) };
 	}
 
 	async resolve(caseId: string, resolvedBy: string): Promise<AbuseCaseDto> {
-		return AbuseCaseDto.from(await this.actions.resolve(caseId, resolvedBy));
+		return toAbuseCaseDto(await this.actions.resolve(caseId, resolvedBy));
 	}
 
 	async releaseQuietCases(): Promise<void> {

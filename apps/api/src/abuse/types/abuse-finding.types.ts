@@ -7,8 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AbuseSignalKind } from '../constants/abuse.constants';
 import type { MachineAbuseFindingDto } from '../dto/machine-abuse-report.dto';
+import type { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
 
 type AbuseFindingRecord = Omit<MachineAbuseFindingDto, 'kind'> & {
 	lastSeenAt: string;

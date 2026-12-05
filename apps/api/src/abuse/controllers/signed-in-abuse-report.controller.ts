@@ -8,24 +8,22 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
 	AllowAuthMethods,
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import {
-	AbuseReportReceiptDto,
-	CreateSignedInAbuseReportDto,
+	type AbuseReportReceiptDto,
+	abuseReportReceiptSchema,
+	type CreateSignedInAbuseReportDto,
+	createSignedInAbuseReportSchema,
 } from '../dto/abuse-report-intake.dto';
 import { AbuseIntakeService } from '../services/abuse-intake.service';
 
@@ -44,10 +42,14 @@ export class SignedInAbuseReportController {
 			'Report abuse on a Snapflow-hosted URL as the signed-in user; files are never accepted, only the exact URL',
 		operationId: 'submitSignedInAbuseReport',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: AbuseReportReceiptDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: abuseReportReceiptSchema,
+	})
 	submit(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() report: CreateSignedInAbuseReportDto
+		@Body({ schema: createSignedInAbuseReportSchema })
+		report: CreateSignedInAbuseReportDto
 	): Promise<AbuseReportReceiptDto> {
 		return this.intake.submitSignedIn(
 			report,

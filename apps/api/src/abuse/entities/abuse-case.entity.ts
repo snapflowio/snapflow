@@ -23,7 +23,7 @@ import {
 } from '../../infra/database/utils/entity-columns.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { User } from '../../user/entities/user.entity';
-import { AbuseCaseStatus } from '../constants/abuse.constants';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
 import type { AbuseFindings } from '../types/abuse-finding.types';
 
 const TIMESTAMP_COLUMN = {

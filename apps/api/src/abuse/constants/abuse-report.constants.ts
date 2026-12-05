@@ -12,43 +12,8 @@ import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_MINUTE,
 } from '../../common/constants/time.constants';
-
-export const AbuseReporterType = {
-	PUBLIC: 'public',
-	HOST: 'host',
-	USER: 'user',
-} as const;
-export type AbuseReporterType =
-	(typeof AbuseReporterType)[keyof typeof AbuseReporterType];
-
-export const AbuseReportCategory = {
-	PHISHING: 'phishing',
-	MALWARE: 'malware',
-	CSAM: 'csam',
-	NON_CONSENSUAL_IMAGERY: 'non_consensual_imagery',
-	COPYRIGHT: 'copyright',
-	TRADEMARK: 'trademark',
-	NETWORK_ABUSE: 'network_abuse',
-	THREAT_TO_LIFE: 'threat_to_life',
-	OTHER: 'other',
-} as const;
-export type AbuseReportCategory =
-	(typeof AbuseReportCategory)[keyof typeof AbuseReportCategory];
-
-export const AbuseReportStatus = {
-	RECEIVED: 'received',
-	ACKNOWLEDGED: 'acknowledged',
-	MATCHED: 'matched',
-	UNMATCHED: 'unmatched',
-	IN_REVIEW: 'in_review',
-	ACTIONED: 'actioned',
-	NO_ACTION: 'no_action',
-	REFERRED: 'referred',
-	APPEALED: 'appealed',
-	CLOSED: 'closed',
-} as const;
-export type AbuseReportStatus =
-	(typeof AbuseReportStatus)[keyof typeof AbuseReportStatus];
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 
 export const ABUSE_REPORT_DECISIONS = [
 	AbuseReportStatus.ACTIONED,
@@ -102,25 +67,6 @@ export const AbuseHostnameKind = {
 export type AbuseHostnameKind =
 	(typeof AbuseHostnameKind)[keyof typeof AbuseHostnameKind];
 
-export const AbuseEvidenceKind = {
-	SANDBOX_SNAPSHOT: 'sandbox_snapshot',
-	CONNECTION_RECORDS: 'connection_records',
-	PREVIEW_CAPTURE: 'preview_capture',
-} as const;
-export type AbuseEvidenceKind =
-	(typeof AbuseEvidenceKind)[keyof typeof AbuseEvidenceKind];
-
-export const AbuseCaseAction = {
-	DISABLE_PREVIEW: 'disable_preview',
-	BLOCK_EGRESS: 'block_egress',
-	PAUSE_SANDBOX: 'pause_sandbox',
-	TERMINATE_SANDBOX: 'terminate_sandbox',
-	SUSPEND_ORGANIZATION: 'suspend_organization',
-	REFER: 'refer',
-} as const;
-export type AbuseCaseAction =
-	(typeof AbuseCaseAction)[keyof typeof AbuseCaseAction];
-
 export const ABUSE_REPORT_MATCH_LOOKBACK_SECONDS = 30 * SECONDS_PER_DAY;
 
 export const IMMEDIATE_TAKEDOWN_CATEGORIES: ReadonlySet<AbuseReportCategory> =
@@ -132,14 +78,6 @@ export const AUTOMATIC_TAKEDOWN_NOTE =
 export const ABUSE_EVIDENCE_RETENTION = {
 	standardSeconds: 180 * SECONDS_PER_DAY,
 	restrictedSeconds: 365 * SECONDS_PER_DAY,
-} as const;
-
-export const ABUSE_INTAKE_LIMITS = {
-	maximumUrlLength: 2_048,
-	maximumTextLength: 10_000,
-	maximumNameLength: 200,
-	maximumEmailLength: 320,
-	maximumSignatureLength: 200,
 } as const;
 
 export const PREVIEW_CAPTURE = {

@@ -26,11 +26,7 @@ import { User } from '../../user/entities/user.entity';
 import {
 	ABUSE_REPORT_MATCH_LOOKBACK_SECONDS,
 	ABUSE_RESPONSE_TARGET_HOURS,
-	AbuseCaseAction,
-	AbuseReportCategory,
 	AbuseReportErrorCode,
-	AbuseReporterType,
-	AbuseReportStatus,
 	ANONYMOUS_REPORT_CATEGORIES,
 	AUTOMATIC_TAKEDOWN_NOTE,
 	IMMEDIATE_TAKEDOWN_CATEGORIES,
@@ -42,6 +38,10 @@ import type {
 	CreateSignedInAbuseReportDto,
 } from '../dto/abuse-report-intake.dto';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseCaseAction } from '../enums/abuse-case-action.enum';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
+import { AbuseReporterType } from '../enums/abuse-reporter-type.enum';
 import {
 	type HostnameOwner,
 	hostnameOwner,
@@ -143,7 +143,7 @@ export class AbuseIntakeService {
 			);
 		}
 		await this.acknowledge(report);
-		return { id: report.id, respondBy: report.dueAt };
+		return { id: report.id, respondBy: report.dueAt.toISOString() };
 	}
 
 	private async record(

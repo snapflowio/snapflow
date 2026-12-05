@@ -7,61 +7,47 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema, PickType } from '@nestjs/swagger';
-import { AbuseReportCategory } from '../constants/abuse-report.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import type { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
-import { AbuseCaseActionRecordDto } from './abuse-report.dto';
+import { abuseReportCategorySchema } from '../enums/abuse-report-category.enum';
+import { abuseCaseActionRecordFields } from './abuse-report.dto';
 
-const NULLABLE_TIMESTAMP = {
-	type: String,
-	format: 'date-time',
-	nullable: true,
-} as const;
+const abuseAppealActionSchema = contract(
+	'AbuseAppealAction',
+	abuseCaseActionRecordFields.pick({ action: true, createdAt: true })
+);
 
-@ApiSchema({ name: 'AbuseAppealAction' })
-export class AbuseAppealActionDto extends PickType(AbuseCaseActionRecordDto, [
-	'action',
-	'createdAt',
-] as const) {
-	static from(record: AbuseCaseActionRecord): AbuseAppealActionDto {
-		return {
-			action: record.action,
-			createdAt: record.createdAt.toISOString(),
-		};
-	}
+type AbuseAppealActionDto = z.input<typeof abuseAppealActionSchema>;
+
+export function toAbuseAppealActionDto(
+	record: AbuseCaseActionRecord
+): AbuseAppealActionDto {
+	return {
+		action: record.action,
+		createdAt: record.createdAt.toISOString(),
+	};
 }
 
-@ApiSchema({ name: 'AbuseAppeal' })
-export class AbuseAppealDto {
-	@ApiProperty({ format: 'uuid' })
-	caseId: string;
-
-	@ApiProperty()
-	sandboxId: string;
-
-	@ApiProperty({
-		enum: AbuseReportCategory,
-		enumName: 'AbuseReportCategory',
-		isArray: true,
-		description: 'Categories of the reports that led to the actions',
+export const abuseAppealSchema = contract(
+	'AbuseAppeal',
+	z.object({
+		caseId: z.uuid(),
+		sandboxId: z.string(),
+		categories: z.array(abuseReportCategorySchema).meta({
+			description: 'Categories of the reports that led to the actions',
+		}),
+		actions: z.array(abuseAppealActionSchema),
+		appealable: z
+			.boolean()
+			.meta({ description: 'Whether an appeal can be filed now' }),
+		counterNoticeRequired: z.boolean().meta({
+			description:
+				'Whether the appeal must include a DMCA counter-notice (17 USC 512(g)(3))',
+		}),
+		appealedAt: z.iso.datetime().nullable(),
+		resolvedAt: z.iso.datetime().nullable(),
 	})
-	categories: AbuseReportCategory[];
+);
 
-	@ApiProperty({ type: AbuseAppealActionDto, isArray: true })
-	actions: AbuseAppealActionDto[];
-
-	@ApiProperty({ description: 'Whether an appeal can be filed now' })
-	appealable: boolean;
-
-	@ApiProperty({
-		description:
-			'Whether the appeal must include a DMCA counter-notice (17 USC 512(g)(3))',
-	})
-	counterNoticeRequired: boolean;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	appealedAt: string | null;
-
-	@ApiProperty(NULLABLE_TIMESTAMP)
-	resolvedAt: string | null;
-}
+export type AbuseAppealDto = z.input<typeof abuseAppealSchema>;

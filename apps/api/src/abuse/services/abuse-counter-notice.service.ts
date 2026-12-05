@@ -19,17 +19,17 @@ import { apiError } from '../../common/utils/error/api-error.util';
 import { errorMessage } from '../../common/utils/error/error.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { RedisLockProvider } from '../../infra/redis/providers/redis-lock.provider';
-import { AbuseCaseStatus } from '../constants/abuse.constants';
 import {
-	AbuseReportCategory,
 	AbuseReportErrorCode,
-	AbuseReportStatus,
 	DMCA_RESTORATION_JOB,
 	SETTLED_REPORT_STATUSES,
 } from '../constants/abuse-report.constants';
-import { AbuseReportDto } from '../dto/abuse-report.dto';
+import { type AbuseReportDto, toAbuseReportDto } from '../dto/abuse-report.dto';
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
+import { AbuseReportCategory } from '../enums/abuse-report-category.enum';
+import { AbuseReportStatus } from '../enums/abuse-report-status.enum';
 import { restorableCounterNoticeCases } from '../queries/counter-notice.query';
 import { forwardedCounterNotice } from '../utils/dmca-restoration.util';
 import { AbuseCaseActionService } from './abuse-case-action.service';
@@ -157,7 +157,7 @@ export class AbuseCounterNoticeService {
 				report.counterNoticeReceivedAt
 			);
 			await manager.flush();
-			return AbuseReportDto.from(report);
+			return toAbuseReportDto(report);
 		});
 	}
 

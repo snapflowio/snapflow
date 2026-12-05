@@ -32,12 +32,19 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { ISP_STATEMENT_FILE } from '../constants/isp-complaint.constants';
-import { IspComplaintDto } from '../dto/abuse-report.dto';
-import { CreateIspComplaintDto } from '../dto/abuse-report-intake.dto';
+import {
+	type IspComplaintDto,
+	ispComplaintSchema,
+} from '../dto/abuse-report.dto';
+import {
+	type CreateIspComplaintDto,
+	createIspComplaintSchema,
+} from '../dto/abuse-report-intake.dto';
 import { IspComplaintService } from '../services/isp-complaint.service';
 
 const MACHINE_ID_PARAM = {
@@ -62,11 +69,14 @@ export class HostIspComplaintController {
 		operationId: 'createIspComplaint',
 	})
 	@ApiParam(MACHINE_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.CREATED, type: IspComplaintDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: ispComplaintSchema,
+	})
 	create(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
-		@Body() complaint: CreateIspComplaintDto
+		@Body({ schema: createIspComplaintSchema }) complaint: CreateIspComplaintDto
 	): Promise<IspComplaintDto> {
 		return this.complaints.create(
 			machineId,
@@ -83,7 +93,11 @@ export class HostIspComplaintController {
 		operationId: 'listIspComplaints',
 	})
 	@ApiParam(MACHINE_ID_PARAM)
-	@ApiResponse({ status: HttpStatus.OK, type: [IspComplaintDto] })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: ispComplaintSchema,
+		isArray: true,
+	})
 	list(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string

@@ -10,7 +10,7 @@
 <script lang="ts">
 import type { FullAutoFill } from 'svelte/elements';
 import {
-	ABUSE_APPEAL_LIMITS,
+	ABUSE_APPEAL_TEXT_LIMITS,
 	type AbuseAppealTextField,
 } from '#lib/features/abuse/lib/abuse-appeal.ts';
 import type { AbuseAppealForm } from '#lib/features/abuse/state/abuse-appeal-form.svelte.ts';
@@ -43,7 +43,7 @@ let {
 				{label}
 				{placeholder}
 				{autocomplete}
-				maxlength={ABUSE_APPEAL_LIMITS.TEXT_MAX_LENGTH}
+				maxlength={ABUSE_APPEAL_TEXT_LIMITS[name]}
 				disabled={appeal.sending}
 			/>
 		{:else}
@@ -52,7 +52,7 @@ let {
 				{hint}
 				{placeholder}
 				{autocomplete}
-				maxlength={ABUSE_APPEAL_LIMITS.SHORT_TEXT_MAX_LENGTH}
+				maxlength={ABUSE_APPEAL_TEXT_LIMITS[name]}
 				disabled={appeal.sending}
 			/>
 		{/if}

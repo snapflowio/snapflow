@@ -26,19 +26,14 @@ import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import { SandboxLifecycleService } from '../../sandbox/services/lifecycle/sandbox-lifecycle.service';
 import { SandboxNetworkControlService } from '../../sandbox/services/sandbox/sandbox-network-control.service';
-import {
-	ABUSE_LADDER,
-	AbuseCaseStatus,
-	AbuseErrorCode,
-} from '../constants/abuse.constants';
-import {
-	AbuseCaseAction,
-	type AbuseReportCategory,
-	AbuseReportErrorCode,
-} from '../constants/abuse-report.constants';
+import { ABUSE_LADDER, AbuseErrorCode } from '../constants/abuse.constants';
+import { AbuseReportErrorCode } from '../constants/abuse-report.constants';
 import { AbuseCase } from '../entities/abuse-case.entity';
 import { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import { AbuseReport } from '../entities/abuse-report.entity';
+import { AbuseCaseAction } from '../enums/abuse-case-action.enum';
+import { AbuseCaseStatus } from '../enums/abuse-case-status.enum';
+import type { AbuseReportCategory } from '../enums/abuse-report-category.enum';
 import {
 	type AbuseCaseOwner,
 	lockOrOpenAbuseCase,
