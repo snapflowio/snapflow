@@ -71,7 +71,7 @@ func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeReques
 		}
 		return existing, nil
 	}
-	if !errors.Is(err, ErrNotFound) {
+	if !errors.Is(err, microvm.ErrNotFound) {
 		return Volume{}, err
 	}
 

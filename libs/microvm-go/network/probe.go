@@ -14,11 +14,6 @@
 
 package network
 
-import "errors"
-
-var ErrSandboxesRunning = errors.New("sandbox network namespaces exist; stop Snapflow before probing isolation, " +
-	"because the probe rewrites the shared host network table")
-
 const (
 	BoundaryInternet     = "internet"
 	BoundaryHostLAN      = "host-lan"

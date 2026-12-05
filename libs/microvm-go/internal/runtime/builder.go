@@ -29,7 +29,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
@@ -295,7 +294,12 @@ func (b *Backend) readBuilder(id string) (state.InstanceMetadata, error) {
 		return state.InstanceMetadata{}, err
 	}
 	if !isInternalBuilder(metadata) {
-		return state.InstanceMetadata{}, mvmerrors.NewInvalidRequest(fmt.Errorf("instance %s is not an internal builder", id))
+		return state.InstanceMetadata{}, microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationReadBuilder,
+			"instance %s is not an internal builder",
+			id,
+		)
 	}
 	return metadata, nil
 }

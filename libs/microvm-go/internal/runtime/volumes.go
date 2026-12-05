@@ -110,7 +110,7 @@ func virtioBlockDevice(index int) (string, error) {
 func (b *Backend) detachVolumeAttachments(ctx context.Context, metadata state.InstanceMetadata) error {
 	var detachErrors []error
 	for _, volume := range metadata.VolumeAttachments {
-		if err := b.volumes.Detach(ctx, volume.VolumeID, metadata.ID, volume.FencingToken); err != nil && !errors.Is(err, volumes.ErrNotFound) {
+		if err := b.volumes.Detach(ctx, volume.VolumeID, metadata.ID, volume.FencingToken); err != nil && !errors.Is(err, microvm.ErrNotFound) {
 			detachErrors = append(detachErrors, fmt.Errorf("detach volume %s: %w", volume.VolumeID, err))
 		}
 	}

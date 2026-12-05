@@ -19,12 +19,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -44,15 +42,15 @@ func (b *Backend) DialRuntimePort(
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return nil, microvm.Errorf(microvm.CodeNotFound, operationDialPort, "instance %s not found", instanceID)
 		}
 		return nil, err
 	}
 	if metadata.Network == nil || strings.TrimSpace(metadata.VsockSocket) == "" {
-		return nil, mvmerrors.New(
-			http.StatusServiceUnavailable,
+		return nil, microvm.Errorf(
+			microvm.CodeUnavailable,
+			operationDialPort,
 			"runtime network is unavailable until the microVM is running",
-			"MICROVM_RUNTIME_NETWORK_UNAVAILABLE",
 		)
 	}
 	return b.networks.DialGuest(ctx, *metadata.Network, string(target.Protocol), int(target.Port))

@@ -16,7 +16,6 @@ package imagecache
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -28,6 +27,7 @@ import (
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
@@ -35,9 +35,8 @@ import (
 const (
 	registryDialTimeout   = 30 * time.Second
 	registryDialKeepAlive = 30 * time.Second
+	operationDialRegistry = "dial registry"
 )
-
-var ErrRegistryAddressRefused = errors.New("registry address is not public")
 
 type RegistryGuard struct {
 	trusted []string
@@ -97,7 +96,7 @@ func (g *RegistryGuard) control(_, address string, _ syscall.RawConn) error {
 		return fmt.Errorf("parse registry dial address %q: %w", address, err)
 	}
 	if g.refuses(ip) {
-		return fmt.Errorf("%w: %s", ErrRegistryAddressRefused, ip)
+		return microvm.Errorf(microvm.CodeRegistryRefused, operationDialRegistry, "registry address %s is not public", ip)
 	}
 	return nil
 }

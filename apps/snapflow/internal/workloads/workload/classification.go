@@ -10,14 +10,11 @@ package workload
 import (
 	"context"
 	"errors"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/imagecache"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
@@ -40,8 +37,6 @@ const (
 	ErrorCodeMachineBusy            = "MACHINE_BUSY"
 )
 
-const insufficientCapacityCodePrefix = "MICROVM_INSUFFICIENT_"
-
 type Classification struct {
 	Code      machinev1alpha1.MachineErrorCode
 	Phase     string
@@ -58,7 +53,7 @@ func insufficientCapacity() Classification {
 	}
 }
 
-func hostStorageExhausted() Classification {
+func machineIOFailed() Classification {
 	return Classification{
 		Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_HOST_IO_FAILED, Phase: PhaseStorage, Retryable: true,
 	}
@@ -73,7 +68,7 @@ func tenantImageInvalid() Classification {
 }
 
 func IsTenantInput(err error) bool {
-	return errors.Is(err, builds.ErrInvalidContext) || errors.Is(err, imagecache.ErrRegistryAddressRefused)
+	return errors.Is(err, microvm.ErrInvalidBuildContext) || errors.Is(err, microvm.ErrRegistryRefused)
 }
 
 func unclassified() Classification {
@@ -97,62 +92,87 @@ type errorCoder interface {
 	ErrorCode() string
 }
 
-func codeClassifications() map[string]Classification {
-	return map[string]Classification{
-		InvalidRequestErrorCode: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission},
-		microvm.StaleAssignmentErrorCode: {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_STALE_ASSIGNMENT, Phase: PhaseAdmission,
-		},
-		runtimeNotFoundCode: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_NOT_FOUND, Phase: PhaseWorkload},
-		"PLATFORM_BUNDLE_FETCH_FAILED": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_FETCH_FAILED, Phase: PhaseImage, Retryable: true,
-		},
-		"PLATFORM_BUNDLE_MOUNT_FAILED": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_MOUNT_FAILED, Phase: PhaseGuestService, Retryable: true,
-		},
-		"PLATFORM_COMPONENT_NOT_FOUND": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_COMPONENT_NOT_FOUND, Phase: PhaseGuestService,
-		},
-		"PLATFORM_COMPONENT_NOT_EXECUTABLE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_COMPONENT_NOT_EXECUTABLE, Phase: PhaseGuestService,
-		},
-		"MICROVM_GUEST_SERVICE_CREDENTIAL_UNAVAILABLE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_AUTHENTICATION_FAILED, Phase: PhaseGuestService,
-		},
-		"MICROVM_RESOURCE_SHAPE_EXCEEDS_CAPACITY": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INSUFFICIENT_CAPACITY, Phase: PhaseAdmission,
-		},
-		"MICROVM_RESTORE_EXTERNAL_RESOURCE_BUSY": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
-		},
-		"MICROVM_RESTORE_SNAPSHOT_INCOMPATIBLE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE, Phase: PhaseHypervisor,
-		},
-		"MICROVM_RESTORE_FAILED": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor,
-		},
-		"MICROVM_RESTORE_VMM_EXITED": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor,
-		},
-		"MICROVM_RESTORE_PROCESS_CLEANUP_INCOMPLETE": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_HOST_IO_FAILED, Phase: PhaseStorage, Retryable: true,
-		},
-		"MICROVM_RESTORE_GUEST_NOT_READY": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_NOT_READY, Phase: PhaseGuestReadiness, Retryable: true,
-		},
-		"MICROVM_VMM_EXITED_DURING_SNAPSHOT": {
-			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
-		},
-		ErrorCodeRuntimeMissing: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_MISSING, Phase: PhaseWorkload},
-		ErrorCodeMachineBusy: {
+func classifyDaemonCode(code string) Classification {
+	switch code {
+	case InvalidRequestErrorCode:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission}
+	case ErrorCodeRuntimeMissing:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_MISSING, Phase: PhaseWorkload}
+	case ErrorCodeMachineBusy:
+		return Classification{
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_MACHINE_BUSY, Phase: PhaseAdmission, Retryable: true,
-		},
-		ErrorCodeSnapshotUnavailable: {
+		}
+	case ErrorCodeSnapshotUnavailable:
+		return Classification{
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_IMAGE_UNAVAILABLE, Phase: PhaseImage, Retryable: true,
-		},
-		ErrorCodeSnapshotDigestMismatch: {
+		}
+	case ErrorCodeSnapshotDigestMismatch:
+		return Classification{
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_CORRUPT, Phase: PhaseStorage, Retryable: true,
-		},
+		}
+	default:
+		return unclassified()
+	}
+}
+
+func classifyEngineCode(code microvm.Code) Classification {
+	//exhaustive:enforce
+	switch code {
+	case microvm.CodeInvalidRequest:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission}
+	case microvm.CodeStaleAssignment:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_STALE_ASSIGNMENT, Phase: PhaseAdmission}
+	case microvm.CodeNotFound:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_NOT_FOUND, Phase: PhaseWorkload}
+	case microvm.CodePlatformBundleFetchFailed:
+		return Classification{
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_FETCH_FAILED, Phase: PhaseImage, Retryable: true,
+		}
+	case microvm.CodePlatformBundleMountFailed:
+		return Classification{
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_PLATFORM_BUNDLE_MOUNT_FAILED, Phase: PhaseGuestService, Retryable: true,
+		}
+	case microvm.CodeGuestCredentialUnavailable:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_AUTHENTICATION_FAILED, Phase: PhaseGuestService}
+	case microvm.CodeShapeExceedsCapacity:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INSUFFICIENT_CAPACITY, Phase: PhaseAdmission}
+	case microvm.CodeInsufficientCPU, microvm.CodeInsufficientMemory, microvm.CodeInsufficientDisk,
+		microvm.CodeInsufficientGPU, microvm.CodeInsufficientNetwork, microvm.CodeInsufficientSnapshotDisk:
+		return insufficientCapacity()
+	case microvm.CodeInvalidBuildContext, microvm.CodeRegistryRefused:
+		return tenantImageInvalid()
+	case microvm.CodeRestoreFailed, microvm.CodeRestoreSnapshotIncompatible, microvm.CodeRestoreVMMExited,
+		microvm.CodeRestoreResourceBusy, microvm.CodeRestoreCleanupIncomplete, microvm.CodeRestoreGuestNotReady,
+		microvm.CodeVMMExitedDuringSnapshot:
+		return classifyRestoreCode(code)
+	case microvm.CodeInvalidRestartPolicy, microvm.CodeSpecificationConflict, microvm.CodeCreateIncomplete,
+		microvm.CodeImageIncompatible, microvm.CodeEmulationUnavailable, microvm.CodeWorkloadStartFailed,
+		microvm.CodeInvalidState, microvm.CodeUnsupported, microvm.CodeUnavailable, microvm.CodeForkTargetConflict,
+		microvm.CodeForkTargetIncomplete, microvm.CodeSnapshotSourceMismatch, microvm.CodeStandbySnapshotMissing,
+		microvm.CodeStandbySnapshotNotOwned, microvm.CodeGPUAssignmentFailed, microvm.CodePlatformBundleNotConfigured,
+		microvm.CodePlatformBundleMutable, microvm.CodePlatformBundleUnavailable, microvm.CodePlatformBundleDigestMismatch,
+		microvm.CodeInstancesRunning:
+		return unclassified()
+	}
+	return unclassified()
+}
+
+func classifyRestoreCode(code microvm.Code) Classification {
+	switch code {
+	case microvm.CodeRestoreResourceBusy, microvm.CodeVMMExitedDuringSnapshot:
+		return Classification{
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RUNTIME_UNAVAILABLE, Phase: PhaseStorage, Retryable: true,
+		}
+	case microvm.CodeRestoreSnapshotIncompatible:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_SNAPSHOT_INCOMPATIBLE, Phase: PhaseHypervisor}
+	case microvm.CodeRestoreCleanupIncomplete:
+		return machineIOFailed()
+	case microvm.CodeRestoreGuestNotReady:
+		return Classification{
+			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_GUEST_NOT_READY, Phase: PhaseGuestReadiness, Retryable: true,
+		}
+	default:
+		return Classification{Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_RESTORE_FAILED, Phase: PhaseHypervisor}
 	}
 }
 
@@ -185,7 +205,7 @@ func Classify(err error) Classification {
 		return failure.classification()
 	}
 	if errors.Is(err, syscall.ENOSPC) {
-		return hostStorageExhausted()
+		return machineIOFailed()
 	}
 	if IsTenantInput(err) {
 		return tenantImageInvalid()
@@ -195,18 +215,12 @@ func Classify(err error) Classification {
 		return guestStorageExhausted()
 	}
 	var coded errorCoder
-	if !errors.As(err, &coded) {
-		return unclassified()
-	}
-	return classifyCode(strings.TrimSpace(coded.ErrorCode()))
-}
-
-func classifyCode(code string) Classification {
-	if classification, ok := codeClassifications()[code]; ok {
-		return classification
-	}
-	if strings.HasPrefix(code, insufficientCapacityCodePrefix) {
-		return insufficientCapacity()
+	var engine *microvm.Error
+	switch {
+	case errors.As(err, &coded) && (!errors.As(err, &engine) || errors.As(coded, &engine)):
+		return classifyDaemonCode(coded.ErrorCode())
+	case errors.As(err, &engine):
+		return classifyEngineCode(engine.Code)
 	}
 	return unclassified()
 }

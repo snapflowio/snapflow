@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 )
@@ -46,7 +45,12 @@ func (b *Backend) AbuseSample(ctx context.Context, instanceID string) (microvm.A
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return microvm.AbuseSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return microvm.AbuseSample{}, microvm.Errorf(
+				microvm.CodeNotFound,
+				operationSampleAbuse,
+				"instance %s not found",
+				instanceID,
+			)
 		}
 		return microvm.AbuseSample{}, err
 	}

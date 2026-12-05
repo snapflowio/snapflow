@@ -77,8 +77,7 @@ func (b *Backend) addTemplatePoolMember(ctx context.Context, keyID string, key t
 	startedAt := time.Now()
 	member, err := b.prepareTemplatePoolMember(ctx, keyID, key, seedID)
 	if err != nil {
-		var insufficient *admission.InsufficientError
-		if !errors.As(err, &insufficient) {
+		if !admission.IsInsufficient(err) {
 			b.templatePool.withdraw(keyID)
 		}
 		slog.WarnContext(ctx, "could not fill the runtime template pool", "template_key", keyID, "error", err)

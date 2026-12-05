@@ -22,7 +22,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -102,7 +101,11 @@ func (b *Backend) cancelPendingRestart(metadata *state.InstanceMetadata) error {
 
 func (b *Backend) loadStopTarget(instanceID string, options microvm.StopRequest) (state.InstanceMetadata, bool, error) {
 	if options.GracePeriod < 0 {
-		return state.InstanceMetadata{}, false, mvmerrors.NewInvalidRequest(errors.New("stop grace period must not be negative"))
+		return state.InstanceMetadata{}, false, microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationStop,
+			"stop grace period must not be negative",
+		)
 	}
 	metadata, err := b.readInstance(instanceID)
 	if err != nil {
@@ -118,7 +121,7 @@ func (b *Backend) loadStopTarget(instanceID string, options microvm.StopRequest)
 		return metadata, false, nil
 	}
 	if err := ensureInstanceNotLinked(metadata, "stop"); err != nil {
-		return state.InstanceMetadata{}, false, mvmerrors.NewInvalidRequest(err)
+		return state.InstanceMetadata{}, false, microvm.Errorf(microvm.CodeInvalidRequest, operationStop, "%w", err)
 	}
 	return metadata, true, nil
 }

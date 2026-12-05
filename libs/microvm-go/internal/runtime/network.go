@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
 )
@@ -41,7 +40,7 @@ func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID st
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return microvm.Errorf(microvm.CodeNotFound, operationUpdateNetwork, "instance %s not found", instanceID)
 		}
 		return err
 	}
@@ -66,7 +65,7 @@ func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID st
 	}
 	policy, err := instanceEgressPolicy(metadata)
 	if err != nil {
-		return mvmerrors.NewInvalidRequest(err)
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationUpdateNetwork, "%w", err)
 	}
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(metadata, policy)); err != nil {
 		return fmt.Errorf("apply instance egress policy: %w", err)
@@ -116,7 +115,12 @@ func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (mi
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return microvm.UsageSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return microvm.UsageSample{}, microvm.Errorf(
+				microvm.CodeNotFound,
+				operationSampleUsage,
+				"instance %s not found",
+				instanceID,
+			)
 		}
 		return microvm.UsageSample{}, err
 	}
@@ -157,7 +161,7 @@ func (b *Backend) attachInstanceNetwork(ctx context.Context, metadata *state.Ins
 	}
 	policy, err := instanceEgressPolicy(*metadata)
 	if err != nil {
-		return false, mvmerrors.NewInvalidRequest(err)
+		return false, microvm.Errorf(microvm.CodeInvalidRequest, operationAttachNetwork, "%w", err)
 	}
 	allocation, err := b.networks.Allocate(ctx, metadata.ID)
 	if err != nil {

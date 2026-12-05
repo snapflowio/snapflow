@@ -73,9 +73,9 @@ func (b *Backend) gateSnapshotWriter(ctx context.Context, metadata *state.Instan
 	case restoreKindStandby:
 		return b.retireStandbySnapshot(ctx, metadata, mismatch)
 	case restoreKindTemplate:
-		return templateUnavailable(newRestoreFailure(restoreFailureSnapshotIncompatible, mismatch))
+		return templateUnavailable(newRestoreFailure(microvm.CodeRestoreSnapshotIncompatible, mismatch))
 	default:
-		return newRestoreFailure(restoreFailureSnapshotIncompatible, mismatch)
+		return newRestoreFailure(microvm.CodeRestoreSnapshotIncompatible, mismatch)
 	}
 }
 

@@ -16,22 +16,22 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/http"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 const unassertedAssignmentGeneration = 0
 
-var ErrStaleAssignment = errors.New("instance assignment generation is stale")
-
 func (b *Backend) AdmitAssignment(ctx context.Context, instanceID string, generation int) error {
 	if generation <= unassertedAssignmentGeneration {
-		return mvmerrors.NewInvalidRequest(fmt.Errorf("assignment generation %d must be positive", generation))
+		return microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationAdmitAssignment,
+			"assignment generation %d must be positive",
+			generation,
+		)
 	}
 	guard, err := b.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
@@ -47,18 +47,25 @@ func (b *Backend) AdmitAssignment(ctx context.Context, instanceID string, genera
 
 func (b *Backend) admitAssignmentGeneration(metadata *state.InstanceMetadata, generation int) error {
 	if generation < unassertedAssignmentGeneration {
-		return mvmerrors.NewInvalidRequest(fmt.Errorf("assignment generation %d must not be negative", generation))
+		return microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationAdmitAssignment,
+			"assignment generation %d must not be negative",
+			generation,
+		)
 	}
 	current := metadata.Identity.AssignmentGeneration
 	if generation == unassertedAssignmentGeneration || generation == current {
 		return nil
 	}
 	if generation < current {
-		return mvmerrors.NewWithCause(
-			http.StatusConflict,
-			fmt.Sprintf("instance %s assignment generation %d is older than persisted generation %d", metadata.ID, generation, current),
-			microvm.StaleAssignmentErrorCode,
-			ErrStaleAssignment,
+		return microvm.Errorf(
+			microvm.CodeStaleAssignment,
+			operationAdmitAssignment,
+			"instance %s assignment generation %d is older than persisted generation %d",
+			metadata.ID,
+			generation,
+			current,
 		)
 	}
 	metadata.Identity.AssignmentGeneration = generation

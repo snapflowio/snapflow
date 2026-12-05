@@ -35,11 +35,6 @@ type runtimeMissingError struct{}
 func (runtimeMissingError) Error() string     { return "the sandbox runtime no longer exists" }
 func (runtimeMissingError) ErrorCode() string { return workload.ErrorCodeRuntimeMissing }
 
-type staleAssignmentCoder interface {
-	error
-	ErrorCode() string
-}
-
 type ConvergerConfig struct {
 	RuntimeIdentity string
 	ReleaseIdentity string
@@ -207,11 +202,6 @@ func (converger *Converger) result(err error, timings map[string]uint32) *machin
 		result.Diagnostic = &diagnostic
 	}
 	return result
-}
-
-func isStaleAssignment(err error) bool {
-	var coded staleAssignmentCoder
-	return errors.As(err, &coded) && coded.ErrorCode() == microvm.StaleAssignmentErrorCode
 }
 
 func discardSecrets(secrets *machinev1alpha1.SandboxSecrets) {

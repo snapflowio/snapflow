@@ -21,7 +21,6 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -47,11 +46,13 @@ func (b *Backend) resizeLocked(ctx context.Context, instanceID string, request m
 		storage: resizedValue(request.Storage, metadata.StorageQuota),
 	}
 	if target.storage < metadata.StorageQuota {
-		return mvmerrors.NewInvalidRequest(fmt.Errorf(
+		return microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationResize,
 			"root disk cannot shrink from %d GiB to %d GiB",
 			metadata.StorageQuota,
 			target.storage,
-		))
+		)
 	}
 	targetResources := requestedResources(
 		target.cpu,
@@ -106,7 +107,12 @@ func (target resizeTarget) apply(metadata *state.InstanceMetadata) {
 func (b *Backend) readResizableInstance(instanceID string, request microvm.ResizeRequest) (state.InstanceMetadata, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if errors.Is(err, os.ErrNotExist) {
-		return state.InstanceMetadata{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+		return state.InstanceMetadata{}, microvm.Errorf(
+			microvm.CodeNotFound,
+			operationResize,
+			"instance %s not found",
+			instanceID,
+		)
 	}
 	if err != nil {
 		return state.InstanceMetadata{}, err

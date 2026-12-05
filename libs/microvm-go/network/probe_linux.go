@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 )
@@ -39,6 +40,7 @@ const (
 	probeNamespacePrefix      = "sfprobe-sandbox-"
 	probeInternetTarget       = "1.1.1.1:80"
 	probeDialTimeout          = 3 * time.Second
+	operationProbeIsolation   = "probe isolation"
 )
 
 func ProbeIsolation(ctx context.Context, config Config, public []netip.Addr) (outcomes []ProbeOutcome, err error) {
@@ -153,7 +155,13 @@ func refuseWhileSandboxesExist() error {
 		}
 	}
 	if len(running) > 0 {
-		return fmt.Errorf("%w: %s", ErrSandboxesRunning, strings.Join(running, ", "))
+		return microvm.Errorf(
+			microvm.CodeInstancesRunning,
+			operationProbeIsolation,
+			"instance network namespaces exist (%s); stop Snapflow before probing isolation, "+
+				"because the probe rewrites the shared machine network table",
+			strings.Join(running, ", "),
+		)
 	}
 	return nil
 }

@@ -22,7 +22,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -191,7 +190,7 @@ func (b *Backend) allocateInstanceNetwork(ctx context.Context, metadata *state.I
 func (b *Backend) applyInstanceEgressPolicy(ctx context.Context, metadata state.InstanceMetadata) error {
 	policy, err := instanceEgressPolicy(metadata)
 	if err != nil {
-		return mvmerrors.NewInvalidRequest(err)
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationApplyEgress, "%w", err)
 	}
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(metadata, policy)); err != nil {
 		return fmt.Errorf("apply instance egress policy: %w", err)

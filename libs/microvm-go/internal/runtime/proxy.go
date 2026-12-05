@@ -26,7 +26,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -40,22 +39,28 @@ func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return nil, microvm.Errorf(microvm.CodeNotFound, operationGuestService, "instance %s not found", instanceID)
 		}
 		return nil, err
 	}
 	if strings.TrimSpace(metadata.VsockSocket) == "" {
-		return nil, mvmerrors.New(
-			http.StatusServiceUnavailable,
+		return nil, microvm.Errorf(
+			microvm.CodeUnavailable,
+			operationGuestService,
 			"guest service is unavailable until the microVM is running",
-			"MICROVM_GUEST_SERVICE_UNAVAILABLE",
 		)
 	}
 	index := slices.IndexFunc(metadata.GuestServices, func(service guest.Service) bool {
 		return service.Name == serviceName
 	})
 	if index < 0 {
-		return nil, mvmerrors.NewNotFound(fmt.Errorf("guest service %q for instance %s", serviceName, instanceID))
+		return nil, microvm.Errorf(
+			microvm.CodeNotFound,
+			operationGuestService,
+			"guest service %q for instance %s not found",
+			serviceName,
+			instanceID,
+		)
 	}
 	service := metadata.GuestServices[index]
 	target, err := url.Parse("http://" + serviceName + ".guest.internal")
@@ -73,7 +78,11 @@ func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	if service.Credential {
 		token := metadata.GuestServiceTokens[serviceName]
 		if strings.TrimSpace(token) == "" {
-			return nil, mvmerrors.New(http.StatusServiceUnavailable, "guest service credential is unavailable", "MICROVM_GUEST_SERVICE_CREDENTIAL_UNAVAILABLE")
+			return nil, microvm.Errorf(
+				microvm.CodeGuestCredentialUnavailable,
+				operationGuestService,
+				"guest service credential is unavailable",
+			)
 		}
 		result.Credential = token
 		if service.AuthHeader != "" {

@@ -19,24 +19,18 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 )
 
-const (
-	snapshotDiskMargin          = 256 << 20
-	snapshotDiskResource        = "snapshot_disk"
-	vmmExitedDuringSnapshotCode = "MICROVM_VMM_EXITED_DURING_SNAPSHOT"
-)
+const snapshotDiskMargin = 256 << 20
 
 func (b *Backend) Standby(ctx context.Context, instanceID string) error {
 	defer b.requestSupportDiskSample()
@@ -90,10 +84,10 @@ func (b *Backend) validateStandbySource(ctx context.Context, metadata state.Inst
 		return err
 	}
 	if metadata.GPUQuota > 0 {
-		return stateConflict("standby snapshots are not supported for GPU instances", "MICROVM_GPU_STANDBY_UNSUPPORTED")
+		return microvm.Errorf(microvm.CodeUnsupported, operationStandby, "standby snapshots are not supported for GPU instances")
 	}
 	if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
-		return stateConflict("instance must be running before it can enter standby", "MICROVM_STANDBY_REQUIRES_RUNNING_STATE")
+		return microvm.Errorf(microvm.CodeInvalidState, operationStandby, "instance must be running before it can enter standby")
 	}
 	return nil
 }
@@ -205,10 +199,12 @@ func (b *Backend) preflightSnapshotDisk(metadata state.InstanceMetadata) error {
 	if available >= required {
 		return nil
 	}
-	return mvmerrors.New(
-		http.StatusServiceUnavailable,
-		fmt.Sprintf("the memory snapshot needs %d bytes of free disk but %d are available", required, available),
-		insufficientCapacityCodePrefix+snapshotDiskResource,
+	return microvm.Errorf(
+		microvm.CodeInsufficientSnapshotDisk,
+		operationStandby,
+		"the memory snapshot needs %d bytes of free disk but %d are available",
+		required,
+		available,
 	)
 }
 
@@ -233,7 +229,7 @@ func (b *Backend) recoverLostSnapshotSource(
 	recovered, recoverErr := b.reconcileExitedProcess(context.WithoutCancel(ctx), *metadata, microvm.StatePaused)
 	*metadata = recovered
 	return errors.Join(
-		mvmerrors.NewWithCause(http.StatusServiceUnavailable, reason+": "+cause.Error(), vmmExitedDuringSnapshotCode, cause),
+		microvm.Errorf(microvm.CodeVMMExitedDuringSnapshot, operationStandby, "%s: %w", reason, cause),
 		annotate("discard the partial standby snapshot", discardErr),
 		annotate("record the stopped instance after its VMM exited", recoverErr),
 	)
@@ -266,9 +262,10 @@ func validateMemorySnapshotPolicy(metadata state.InstanceMetadata) error {
 	if !metadata.RequiresSecretEnv {
 		return nil
 	}
-	return stateConflict(
+	return microvm.Errorf(
+		microvm.CodeUnsupported,
+		operationSnapshotMemory,
 		"live memory snapshots are unavailable for instances with managed secrets; stop the instance before creating a snapshot",
-		"MICROVM_SECRET_MEMORY_SNAPSHOT_UNSUPPORTED",
 	)
 }
 
@@ -276,13 +273,14 @@ func (b *Backend) readInstance(instanceID string) (state.InstanceMetadata, error
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return state.InstanceMetadata{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return state.InstanceMetadata{}, microvm.Errorf(
+				microvm.CodeNotFound,
+				operationReadInstance,
+				"instance %s not found",
+				instanceID,
+			)
 		}
 		return state.InstanceMetadata{}, err
 	}
 	return metadata, nil
-}
-
-func stateConflict(message, code string) error {
-	return mvmerrors.New(http.StatusConflict, message, code)
 }

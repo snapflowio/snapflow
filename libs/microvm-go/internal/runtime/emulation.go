@@ -15,12 +15,10 @@
 package runtime
 
 import (
-	"fmt"
-	"net/http"
 	"runtime"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 )
 
 func requireNativePlatform(platform imagecache.Platform) error {
@@ -31,9 +29,11 @@ func requirePlatformOnHost(platform imagecache.Platform, hostArch string) error 
 	if platform.Normalize().Architecture == hostArch {
 		return nil
 	}
-	return mvmerrors.New(
-		http.StatusFailedDependency,
-		fmt.Sprintf("instance platform %s cannot run on a linux/%s machine", platform.Normalize().String(), hostArch),
-		"MICROVM_PLATFORM_EMULATION_UNAVAILABLE",
+	return microvm.Errorf(
+		microvm.CodeEmulationUnavailable,
+		operationCheckPlatform,
+		"instance platform %s cannot run on a linux/%s machine",
+		platform.Normalize().String(),
+		hostArch,
 	)
 }

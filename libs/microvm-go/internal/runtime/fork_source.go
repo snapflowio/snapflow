@@ -73,23 +73,26 @@ func (b *Backend) claimStagedForkSnapshot(sourceID, targetID string) error {
 
 func validateForkSource(source state.InstanceMetadata) error {
 	if len(source.VolumeAttachments) > 0 {
-		return stateConflict(
+		return microvm.Errorf(
+			microvm.CodeUnsupported,
+			operationFork,
 			"instances with persistent volumes cannot be forked; snapshot or clone each volume explicitly",
-			"MICROVM_VOLUME_FORK_UNSUPPORTED",
 		)
 	}
 	switch source.State {
 	case microvm.StateStarted, microvm.StateStopped, microvm.StateStandby, microvm.StateError:
 		return nil
 	case microvm.StatePaused:
-		return stateConflict(
+		return microvm.Errorf(
+			microvm.CodeInvalidState,
+			operationFork,
 			"paused instances must be resumed before forking so guest identity can be quiesced",
-			"MICROVM_FORK_REQUIRES_RESUMED_STATE",
 		)
 	default:
-		return stateConflict(
+		return microvm.Errorf(
+			microvm.CodeInvalidState,
+			operationFork,
 			"instance must be stopped, in standby, or in an error state before it can be forked",
-			"MICROVM_FORK_INVALID_STATE",
 		)
 	}
 }
@@ -108,7 +111,7 @@ func (b *Backend) prepareFastForkSource(ctx context.Context, source state.Instan
 
 func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.InstanceMetadata) (bool, func() error, error) {
 	if source.GPUQuota > 0 {
-		return false, nil, stateConflict("live GPU instance forks are not supported", "MICROVM_GPU_FORK_UNSUPPORTED")
+		return false, nil, microvm.Errorf(microvm.CodeUnsupported, operationFork, "live GPU instance forks are not supported")
 	}
 	if err := b.quiesceGuestForSnapshot(ctx, &source); err != nil {
 		return false, nil, err

@@ -17,10 +17,9 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"net/http"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -79,10 +78,10 @@ func (b *Backend) bootInstance(
 	if err := timer.time(workloadReadyPhase, func() error {
 		return b.waitForWorkloadReadyWithClient(ctx, *metadata, process, guestClient)
 	}); err != nil {
-		return mvmerrors.NewWithCause(
-			http.StatusUnprocessableEntity,
+		return microvm.WithCause(
+			microvm.CodeWorkloadStartFailed,
+			operationBoot,
 			"the workload did not become ready",
-			"MICROVM_WORKLOAD_START_FAILED",
 			b.explainVMMExit(ctx, *metadata, process, err),
 		)
 	}

@@ -50,7 +50,7 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 		return nil
 	}
 	if !b.processRunning(ctx, metadata) {
-		return stateConflict("instance must be running before it can be paused", "MICROVM_PAUSE_REQUIRES_RUNNING_STATE")
+		return microvm.Errorf(microvm.CodeInvalidState, operationPause, "instance must be running before it can be paused")
 	}
 	b.flushGuestVolumesBestEffort(ctx, metadata, metadata.State, operationPauseVolumes)
 	if err := b.pauseVM(ctx, metadata); err != nil {
@@ -94,7 +94,11 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		return b.restoreOrColdBootLocked(ctx, instanceID, microvm.StartRequest{})
 	case microvm.StatePaused:
 	default:
-		return stateConflict("instance must be paused or in standby before it can be resumed", "MICROVM_RESUME_REQUIRES_PAUSED_STATE")
+		return microvm.Errorf(
+			microvm.CodeInvalidState,
+			operationResume,
+			"instance must be paused or in standby before it can be resumed",
+		)
 	}
 	previous := metadata
 	if err := b.resumeVM(ctx, metadata); err != nil {

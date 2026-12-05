@@ -16,25 +16,22 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 const (
-	releasedCapacityWait           = 30 * time.Second
-	insufficientCapacityCodePrefix = "MICROVM_INSUFFICIENT_"
-	bytesPerMiB                    = 1 << 20
-	mebibytesPerGibibyte           = 1 << 10
-	vmmMemoryOverheadMiB           = cloudhypervisor.MemoryOverheadBytes / bytesPerMiB
+	releasedCapacityWait = 30 * time.Second
+	bytesPerMiB          = 1 << 20
+	mebibytesPerGibibyte = 1 << 10
+	vmmMemoryOverheadMiB = cloudhypervisor.MemoryOverheadBytes / bytesPerMiB
 )
 
 func requestedResources(cpu, memoryGiB, disk, gpu int64) admission.Resources {
@@ -135,29 +132,18 @@ func (b *Backend) reserveAvailableResources(ctx context.Context, id string, reso
 }
 
 func admissionError(operation string, err error) error {
-	var insufficient *admission.InsufficientError
-	if errors.As(err, &insufficient) {
-		return mvmerrors.NewWithCause(
-			http.StatusServiceUnavailable,
-			err.Error(),
-			insufficientCapacityCodePrefix+string(insufficient.Resource),
-			err,
-		)
+	if admission.IsInsufficient(err) {
+		return err
 	}
 	return fmt.Errorf("%s: %w", operation, err)
 }
 
 func (b *Backend) validateResourceShape(resources admission.Resources) error {
 	if err := b.admission.ValidateShape(resources); err != nil {
-		var insufficient *admission.InsufficientError
-		if errors.As(err, &insufficient) {
-			return mvmerrors.New(
-				http.StatusUnprocessableEntity,
-				insufficient.Error(),
-				"MICROVM_RESOURCE_SHAPE_EXCEEDS_CAPACITY",
-			)
+		if admission.IsInsufficient(err) {
+			return microvm.Errorf(microvm.CodeShapeExceedsCapacity, operationValidateShape, "%s", err.Error())
 		}
-		return mvmerrors.NewInvalidRequest(fmt.Errorf("invalid instance resource shape: %w", err))
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationValidateShape, "invalid instance resource shape: %w", err)
 	}
 	return nil
 }

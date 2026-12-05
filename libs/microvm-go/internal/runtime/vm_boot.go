@@ -16,15 +16,13 @@ package runtime
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 	"os"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"golang.org/x/sync/errgroup"
 )
@@ -62,26 +60,14 @@ func (b *Backend) validateBootPrerequisites() error {
 func validateReadableBootAsset(label, path string) error {
 	path = strings.TrimSpace(path)
 	if path == "" {
-		return mvmerrors.New(
-			http.StatusNotImplemented,
-			"microVM "+label+" path is not configured",
-			"MICROVM_BOOT_ASSET_UNAVAILABLE",
-		)
+		return microvm.Errorf(microvm.CodeUnavailable, operationCheckBootAsset, "microVM %s path is not configured", label)
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return mvmerrors.New(
-			http.StatusFailedDependency,
-			fmt.Sprintf("microVM %s is not readable: %v", label, err),
-			"MICROVM_BOOT_ASSET_UNAVAILABLE",
-		)
+		return microvm.Errorf(microvm.CodeUnavailable, operationCheckBootAsset, "microVM %s is not readable: %v", label, err)
 	}
 	if info.IsDir() {
-		return mvmerrors.New(
-			http.StatusFailedDependency,
-			"microVM "+label+" path points to a directory",
-			"MICROVM_BOOT_ASSET_UNAVAILABLE",
-		)
+		return microvm.Errorf(microvm.CodeUnavailable, operationCheckBootAsset, "microVM %s path points to a directory", label)
 	}
 	return nil
 }

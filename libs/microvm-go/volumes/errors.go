@@ -17,7 +17,6 @@ package volumes
 import "errors"
 
 var (
-	ErrNotFound      = errors.New("volume not found")
 	ErrAlreadyExists = errors.New("volume already exists")
 	ErrInUse         = errors.New("volume is in use")
 	ErrFenceRejected = errors.New("volume fencing token rejected")

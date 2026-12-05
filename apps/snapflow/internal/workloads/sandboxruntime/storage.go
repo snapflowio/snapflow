@@ -13,13 +13,12 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/volumes"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 func (runtime *Runtime) DeleteVolume(ctx context.Context, id string) error {
 	err := runtime.engine.DeleteVolume(ctx, id)
-	if errors.Is(err, volumes.ErrNotFound) {
+	if errors.Is(err, microvm.ErrNotFound) {
 		return nil
 	}
 	return err

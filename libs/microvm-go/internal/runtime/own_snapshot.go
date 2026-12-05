@@ -20,8 +20,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-const standbySnapshotNotOwnedCode = "MICROVM_STANDBY_SNAPSHOT_NOT_OWNED"
-
 func claimSnapshotDirectory(metadata *state.InstanceMetadata, directory string) error {
 	identity, err := fileIdentity(directory)
 	if err != nil {

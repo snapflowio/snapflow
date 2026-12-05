@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -53,7 +54,7 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 		return
 	}
 	remediation := isolationUpdateFix
-	if errors.Is(err, network.ErrSandboxesRunning) {
+	if errors.Is(err, microvm.ErrInstancesRunning) {
 		remediation = isolationSandboxesRunning + rerun
 	}
 	report.add(CheckIsolationProbe, true, err, isolationProbeDetail, remediation)

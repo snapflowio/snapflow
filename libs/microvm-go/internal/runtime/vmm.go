@@ -17,16 +17,13 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
-
-const hypervisorUnavailableCode = "MICROVM_HYPERVISOR_UNAVAILABLE"
 
 func (b *Backend) PrepareHypervisor(ctx context.Context) error {
 	if err := cloudhypervisor.VerifyBinary(ctx, b.vmmBinary); err != nil {
@@ -37,12 +34,7 @@ func (b *Backend) PrepareHypervisor(ctx context.Context) error {
 
 func (b *Backend) hypervisorBinary(ctx context.Context) (string, error) {
 	if err := cloudhypervisor.VerifyBinary(ctx, b.vmmBinary); err != nil {
-		return "", mvmerrors.NewWithCause(
-			http.StatusFailedDependency,
-			fmt.Sprintf("Cloud Hypervisor is not available: %v", err),
-			hypervisorUnavailableCode,
-			err,
-		)
+		return "", microvm.Errorf(microvm.CodeUnavailable, operationCheckHypervisor, "Cloud Hypervisor is not available: %w", err)
 	}
 	return b.vmmBinary.Path, nil
 }

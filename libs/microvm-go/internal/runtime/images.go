@@ -28,7 +28,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
@@ -48,11 +47,15 @@ type exportCapture struct {
 
 func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request microvm.ExportImageRequest) (result microvm.ImageInfo, returnErr error) {
 	if request.Registry == nil {
-		return microvm.ImageInfo{}, mvmerrors.NewInvalidRequest(errors.New("export registry is required"))
+		return microvm.ImageInfo{}, microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationExportImage,
+			"export registry is required",
+		)
 	}
 	reference, err := exportImageReference(request)
 	if err != nil {
-		return microvm.ImageInfo{}, mvmerrors.NewInvalidRequest(err)
+		return microvm.ImageInfo{}, microvm.Errorf(microvm.CodeInvalidRequest, operationExportImage, "%w", err)
 	}
 	capture, err := b.captureInstanceForExport(ctx, instanceID, request.Source)
 	if err != nil {
@@ -171,9 +174,10 @@ func (b *Backend) exportImageMetadata(
 	switch source {
 	case microvm.ExportStopped:
 		if metadata.State != microvm.StateStopped {
-			return state.InstanceMetadata{}, nil, stateConflict(
+			return state.InstanceMetadata{}, nil, microvm.Errorf(
+				microvm.CodeInvalidState,
+				operationExportImage,
 				"stopped image export requires a stopped instance",
-				"MICROVM_EXPORT_REQUIRES_STOPPED_STATE",
 			)
 		}
 		return b.captureStoppedExportMetadata(ctx, metadata)
@@ -182,20 +186,26 @@ func (b *Backend) exportImageMetadata(
 			return b.captureStoppedExportMetadata(ctx, metadata)
 		}
 		if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
-			return state.InstanceMetadata{}, nil, stateConflict(
+			return state.InstanceMetadata{}, nil, microvm.Errorf(
+				microvm.CodeInvalidState,
+				operationExportImage,
 				"quiesced image export requires a running or stopped instance",
-				"MICROVM_EXPORT_REQUIRES_ACTIVE_STATE",
 			)
 		}
 		if metadata.GPUQuota > 0 || len(metadata.GPUAssignments) > 0 {
-			return state.InstanceMetadata{}, nil, mvmerrors.NewInvalidRequest(
-				errors.New("quiesced image export does not support an attached GPU"),
+			return state.InstanceMetadata{}, nil, microvm.Errorf(
+				microvm.CodeInvalidRequest,
+				operationExportImage,
+				"quiesced image export does not support an attached GPU",
 			)
 		}
 		return b.captureQuiescedExportMetadata(ctx, metadata)
 	default:
-		return state.InstanceMetadata{}, nil, mvmerrors.NewInvalidRequest(
-			fmt.Errorf("unsupported export image source %q", source),
+		return state.InstanceMetadata{}, nil, microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationExportImage,
+			"unsupported export image source %q",
+			source,
 		)
 	}
 }

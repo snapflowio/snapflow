@@ -22,9 +22,12 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
+
+const operationLoadVolume = "load volume"
 
 func load(paths datadir.Layout, id string) (Volume, error) {
 	if err := validateVolumeID(id); err != nil {
@@ -32,7 +35,7 @@ func load(paths datadir.Layout, id string) (Volume, error) {
 	}
 	data, err := os.ReadFile(paths.VolumeMetadata(id))
 	if errors.Is(err, os.ErrNotExist) {
-		return Volume{}, ErrNotFound
+		return Volume{}, microvm.Errorf(microvm.CodeNotFound, operationLoadVolume, "volume %s not found", id)
 	}
 	if err != nil {
 		return Volume{}, fmt.Errorf("read volume metadata: %w", err)

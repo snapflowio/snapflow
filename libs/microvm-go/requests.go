@@ -43,8 +43,6 @@ const (
 	InitialStateStopped InitialState = "stopped"
 )
 
-const StaleAssignmentErrorCode = "MICROVM_ASSIGNMENT_GENERATION_STALE"
-
 type ArtifactIdentity struct {
 	InstanceID              string `json:"instanceId" validate:"required,uuid"`
 	AssignmentGeneration    int    `json:"assignmentGeneration" validate:"min=1"`

@@ -41,28 +41,21 @@ import (
 )
 
 const (
-	bytesPerMiB          int64 = 1024 * 1024
-	maxContextRedirects        = 3
-	contextParentDirMode       = 0o755
-	gzipMagic                  = "\x1f\x8b"
-	dockerfileName             = "Dockerfile"
-	archiveRootEntry           = "."
+	bytesPerMiB             int64 = 1024 * 1024
+	maxContextRedirects           = 3
+	contextParentDirMode          = 0o755
+	gzipMagic                     = "\x1f\x8b"
+	dockerfileName                = "Dockerfile"
+	archiveRootEntry              = "."
+	operationPrepareContext       = "prepare build context"
 )
 
-var ErrInvalidContext = errors.New("invalid build context")
-
-type invalidContextError struct{ cause error }
-
-func (e invalidContextError) Error() string { return e.cause.Error() }
-
-func (e invalidContextError) Unwrap() []error { return []error{e.cause, ErrInvalidContext} }
-
 func invalidContextf(format string, args ...any) error {
-	return invalidContextError{cause: fmt.Errorf(format, args...)}
+	return microvm.Errorf(microvm.CodeInvalidBuildContext, operationPrepareContext, format, args...)
 }
 
 func contextEntryError(err error) error {
-	if errors.Is(err, ErrInvalidContext) {
+	if errors.Is(err, microvm.ErrInvalidBuildContext) {
 		return err
 	}
 	var pathErr *fs.PathError
@@ -73,7 +66,7 @@ func contextEntryError(err error) error {
 	if errors.As(pathErr.Err, &errno) && !archiveShapedErrno(errno) {
 		return err
 	}
-	return invalidContextError{cause: err}
+	return &microvm.Error{Code: microvm.CodeInvalidBuildContext, Op: operationPrepareContext, Err: err}
 }
 
 func archiveShapedErrno(errno syscall.Errno) bool {

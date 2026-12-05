@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"reflect"
 	"time"
@@ -29,13 +28,10 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 )
-
-const invalidRestartPolicyCode = "MICROVM_INVALID_RESTART_POLICY"
 
 func (b *Backend) Create(ctx context.Context, request microvm.CreateRequest) (string, error) {
 	if err := validateCreateRequest(&request); err != nil {
@@ -68,25 +64,29 @@ func (b *Backend) Create(ctx context.Context, request microvm.CreateRequest) (st
 
 func validateCreateRequest(request *microvm.CreateRequest) error {
 	if err := uuid.Validate(request.ID); err != nil {
-		return mvmerrors.NewInvalidRequest(errors.New("instance id must be a UUID"))
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationCreate, "instance id must be a UUID")
 	}
 	if err := guest.ValidateSandboxCapabilities(request.Capabilities); err != nil {
-		return mvmerrors.NewInvalidRequest(err)
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationCreate, "%w", err)
 	}
 	if request.InitialState == "" {
 		request.InitialState = microvm.InitialStateRunning
 	}
 	if request.InitialState != microvm.InitialStateRunning && request.InitialState != microvm.InitialStateStopped {
-		return mvmerrors.NewInvalidRequest(fmt.Errorf("unsupported initial state %q", request.InitialState))
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationCreate, "unsupported initial state %q", request.InitialState)
 	}
 	if request.LinkedPeerID == "" {
 		return nil
 	}
 	if request.LinkedPeerID == request.ID {
-		return mvmerrors.NewInvalidRequest(errors.New("instance cannot be linked to itself"))
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationCreate, "instance cannot be linked to itself")
 	}
 	if request.InitialState == microvm.InitialStateStopped {
-		return mvmerrors.NewInvalidRequest(errors.New("linked instances must be created in the running state"))
+		return microvm.Errorf(
+			microvm.CodeInvalidRequest,
+			operationCreate,
+			"linked instances must be created in the running state",
+		)
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ func (b *Backend) createLocked(ctx context.Context, request microvm.CreateReques
 		return existingID, err
 	}
 	if err := request.RestartPolicy.Validate(); err != nil {
-		return "", mvmerrors.New(http.StatusBadRequest, err.Error(), invalidRestartPolicyCode)
+		return "", microvm.Errorf(microvm.CodeInvalidRestartPolicy, operationCreate, "%w", err)
 	}
 	reservation, err := b.reserveCreate(ctx, request, options)
 	if err != nil {
@@ -291,20 +291,20 @@ func (b *Backend) existingCreate(ctx context.Context, request microvm.CreateRequ
 	}
 	if !reflect.DeepEqual(metadata.RawRequest, request.Persistent()) ||
 		metadata.RequiresSecretEnv != (len(request.SecretEnv) > 0) {
-		return "", true, mvmerrors.New(
-			http.StatusConflict,
+		return "", true, microvm.Errorf(
+			microvm.CodeSpecificationConflict,
+			operationCreate,
 			"instance exists with an incompatible specification",
-			"MICROVM_INSTANCE_SPECIFICATION_CONFLICT",
 		)
 	}
 	if request.InitialState == microvm.InitialStateStopped && metadata.State == microvm.StateStopped {
 		return metadata.ID, true, nil
 	}
 	if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
-		return "", true, mvmerrors.New(
-			http.StatusConflict,
+		return "", true, microvm.Errorf(
+			microvm.CodeCreateIncomplete,
+			operationCreate,
 			"instance creation is not locally satisfied",
-			"MICROVM_INSTANCE_CREATE_INCOMPLETE",
 		)
 	}
 	return metadata.ID, true, nil
@@ -321,10 +321,10 @@ func (b *Backend) existingCreateTarget(ctx context.Context, request microvm.Crea
 	if existingID, exists, existingErr := b.existingCreate(ctx, request); exists || existingErr != nil {
 		return existingID, true, existingErr
 	}
-	return "", true, mvmerrors.New(
-		http.StatusConflict,
+	return "", true, microvm.Errorf(
+		microvm.CodeCreateIncomplete,
+		operationCreate,
 		"instance creation is incomplete and requires reconciliation",
-		"MICROVM_INSTANCE_CREATE_INCOMPLETE",
 	)
 }
 
@@ -358,10 +358,10 @@ func (b *Backend) resolveCreateImage(
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {
 		if errors.Is(err, imagecache.ErrInvalidImageRef) || errors.Is(err, imagecache.ErrInvalidPlatform) {
-			return imagecache.ImageRecord{}, imagecache.Platform{}, mvmerrors.NewWithCause(
-				http.StatusUnprocessableEntity,
+			return imagecache.ImageRecord{}, imagecache.Platform{}, microvm.WithCause(
+				microvm.CodeImageIncompatible,
+				operationCreate,
 				"the workload image is incompatible with its requested platform",
-				"MICROVM_IMAGE_INCOMPATIBLE",
 				err,
 			)
 		}

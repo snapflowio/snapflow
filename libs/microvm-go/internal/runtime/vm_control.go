@@ -22,6 +22,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
@@ -115,7 +116,7 @@ func (b *Backend) restoreVM(ctx context.Context, spec cloudhypervisor.Config, sn
 	}
 	process, err := cloudhypervisor.Restore(ctx, spec, snapshotPath, cloudhypervisor.RestoreOptions{SerialLogPath: spec.SerialLogPath})
 	if err != nil {
-		return restoredVM{}, newRestoreFailure(restoreFailureLaunch, err)
+		return restoredVM{}, newRestoreFailure(microvm.CodeRestoreFailed, err)
 	}
 	return restoredVM{process: process, memoryMode: observeRestoredMemory(ctx, spec.ID, process)}, nil
 }

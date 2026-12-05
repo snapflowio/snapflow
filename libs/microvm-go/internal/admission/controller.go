@@ -23,7 +23,11 @@ import (
 	"maps"
 	"slices"
 	"sync"
+
+	"github.com/snapflowio/microvm-go"
 )
+
+const operationAdmit = "admit"
 
 type Resource string
 
@@ -75,14 +79,6 @@ type Allocation struct {
 	Resources Resources
 }
 
-type InsufficientError struct {
-	Resource  Resource
-	Requested int64
-	Available int64
-	Capacity  int64
-	Allocated int64
-}
-
 func (r Resource) unit() string {
 	switch r {
 	case ResourceCPU:
@@ -100,18 +96,14 @@ func (r Resource) unit() string {
 	}
 }
 
-func (e *InsufficientError) Error() string {
-	unit := e.Resource.unit()
-	return fmt.Sprintf(
-		"insufficient %s capacity: requested %d %s, available %d %s (allocated %d of %d %s)",
-		e.Resource,
-		e.Requested,
-		unit,
-		e.Available,
-		unit,
-		e.Allocated,
-		e.Capacity,
-		unit,
+func IsInsufficient(err error) bool {
+	return microvm.HasCode(
+		err,
+		microvm.CodeInsufficientCPU,
+		microvm.CodeInsufficientMemory,
+		microvm.CodeInsufficientDisk,
+		microvm.CodeInsufficientGPU,
+		microvm.CodeInsufficientNetwork,
 	)
 }
 
@@ -548,26 +540,27 @@ func (c *Controller) finish(reservation *Reservation) {
 func validateAgainstCapacity(capacity, used, requested Resources) error {
 	checks := []struct {
 		resource  Resource
+		code      microvm.Code
 		capacity  int64
 		allocated int64
 		requested int64
 	}{
-		{ResourceCPU, capacity.CPUVCPUs, used.CPUVCPUs, requested.CPUVCPUs},
-		{ResourceMemory, capacity.MemoryMiB, used.MemoryMiB, requested.MemoryMiB},
-		{ResourceDisk, capacity.DiskGiB, used.DiskGiB, requested.DiskGiB},
-		{ResourceGPU, capacity.GPUCount, used.GPUCount, requested.GPUCount},
-		{ResourceNetwork, capacity.NetworkSlots, used.NetworkSlots, requested.NetworkSlots},
+		{ResourceCPU, microvm.CodeInsufficientCPU, capacity.CPUVCPUs, used.CPUVCPUs, requested.CPUVCPUs},
+		{ResourceMemory, microvm.CodeInsufficientMemory, capacity.MemoryMiB, used.MemoryMiB, requested.MemoryMiB},
+		{ResourceDisk, microvm.CodeInsufficientDisk, capacity.DiskGiB, used.DiskGiB, requested.DiskGiB},
+		{ResourceGPU, microvm.CodeInsufficientGPU, capacity.GPUCount, used.GPUCount, requested.GPUCount},
+		{ResourceNetwork, microvm.CodeInsufficientNetwork, capacity.NetworkSlots, used.NetworkSlots, requested.NetworkSlots},
 	}
 	for _, check := range checks {
 		available := check.capacity - check.allocated
 		if check.requested > available {
-			return &InsufficientError{
-				Resource:  check.resource,
-				Requested: check.requested,
-				Available: max(0, available),
-				Capacity:  check.capacity,
-				Allocated: check.allocated,
-			}
+			unit := check.resource.unit()
+			return microvm.Errorf(
+				check.code,
+				operationAdmit,
+				"insufficient %s capacity: requested %d %s, available %d %s (allocated %d of %d %s)",
+				check.resource, check.requested, unit, max(0, available), unit, check.allocated, check.capacity, unit,
+			)
 		}
 	}
 	return nil

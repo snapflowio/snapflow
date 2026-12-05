@@ -9,6 +9,7 @@ package meter
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -19,7 +20,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
@@ -118,7 +118,7 @@ func (reporter *Reporter) readQueued(ctx context.Context) {
 
 func (reporter *Reporter) readLifecycle(ctx context.Context, sandboxID string, generation uint32) bool {
 	err := reporter.read(ctx, sandboxID, generation)
-	if err != nil && ctx.Err() == nil && !workload.IsRuntimeNotFound(err) {
+	if err != nil && ctx.Err() == nil && !errors.Is(err, microvm.ErrNotFound) {
 		reporter.log.WarnContext(
 			ctx,
 			"Failed to take a lifecycle usage reading",
@@ -167,7 +167,7 @@ func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient
 		return err
 	}
 	err = reporter.read(ctx, placement.SandboxId, generation)
-	if placement.ReleasedAt != nil && workload.IsRuntimeNotFound(err) {
+	if placement.ReleasedAt != nil && errors.Is(err, microvm.ErrNotFound) {
 		return nil
 	}
 	return err

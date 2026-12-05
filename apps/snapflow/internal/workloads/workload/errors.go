@@ -10,17 +10,8 @@ package workload
 import (
 	"encoding/json"
 	"errors"
-	"net/http"
 	"strings"
 )
-
-type runtimeHTTPError interface {
-	error
-	HTTPStatusCode() int
-	ErrorCode() string
-}
-
-const runtimeNotFoundCode = "NOT_FOUND"
 
 func recoverableStorageErrorPatterns() []string {
 	return []string{
@@ -43,13 +34,6 @@ type recoverableFailure struct {
 func (failure *recoverableFailure) Error() string { return failure.payload }
 
 func (failure *recoverableFailure) Unwrap() error { return failure.cause }
-
-func IsRuntimeNotFound(err error) bool {
-	var runtimeErr runtimeHTTPError
-	return errors.As(err, &runtimeErr) &&
-		runtimeErr.HTTPStatusCode() == http.StatusNotFound &&
-		runtimeErr.ErrorCode() == runtimeNotFoundCode
-}
 
 func IsRecoverable(reason string) bool {
 	reason = strings.ToLower(strings.TrimSpace(reason))

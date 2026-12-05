@@ -133,7 +133,7 @@ func (run *run) adopt(ctx context.Context) error {
 		return nil
 	}
 	if err := run.step(operationAdopt, func() error { return run.converger.runtime.Adopt(ctx, run.assignment) }); err != nil {
-		if isStaleAssignment(err) {
+		if errors.Is(err, microvm.ErrStaleAssignment) {
 			return fmt.Errorf("%w: %w", errSuperseded, err)
 		}
 		return err

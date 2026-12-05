@@ -220,7 +220,11 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 	}
 	running := metadata.State == microvm.StateStarted
 	if !running && !volumeBackupState(metadata.State) {
-		return stateConflict("instance is changing state and cannot be backed up", "MICROVM_VOLUME_BACKUP_STATE_CONFLICT")
+		return microvm.Errorf(
+			microvm.CodeInvalidState,
+			operationBackUpVolumes,
+			"instance is changing state and cannot be backed up",
+		)
 	}
 	if err := b.verifyBackupFences(ctx, instanceID, metadata, work); err != nil {
 		return err

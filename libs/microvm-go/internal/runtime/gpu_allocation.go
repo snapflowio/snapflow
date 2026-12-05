@@ -17,12 +17,10 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/devices"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -34,10 +32,11 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 	defer b.gpuAllocationMu.Unlock()
 	activeAssignments, err := b.activeGPUAssignmentsLocked(metadata.ID)
 	if err != nil {
-		return nil, mvmerrors.New(
-			http.StatusFailedDependency,
-			fmt.Sprintf("inspect active GPU assignments: %v", err),
-			"MICROVM_GPU_ASSIGNMENT_STATE_UNAVAILABLE",
+		return nil, microvm.Errorf(
+			microvm.CodeGPUAssignmentFailed,
+			operationAssignGPUs,
+			"inspect active GPU assignments: %v",
+			err,
 		)
 	}
 	gpuDevices, err := b.gpuDevices.Assign(ctx, devices.GPURequest{
@@ -50,10 +49,11 @@ func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceM
 		},
 	}, activeAssignments)
 	if err != nil {
-		return nil, mvmerrors.New(
-			http.StatusFailedDependency,
-			fmt.Sprintf("assign passthrough GPU devices: %v", err),
-			"MICROVM_GPU_ASSIGNMENT_FAILED",
+		return nil, microvm.Errorf(
+			microvm.CodeGPUAssignmentFailed,
+			operationAssignGPUs,
+			"assign passthrough GPU devices: %v",
+			err,
 		)
 	}
 	paths := make([]string, 0, len(gpuDevices))

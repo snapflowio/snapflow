@@ -16,74 +16,33 @@ package runtime
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
-	"net/http"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 )
 
-type restoreFailureKind string
-
-const (
-	restoreFailureSnapshotIncompatible     restoreFailureKind = "snapshot_incompatible"
-	restoreFailureExternalResourceBusy     restoreFailureKind = "external_resource_busy"
-	restoreFailureProcessCleanupIncomplete restoreFailureKind = "process_cleanup_incomplete"
-	restoreFailureLaunch                   restoreFailureKind = "launch"
-	restoreFailureVMMExited                restoreFailureKind = "vmm_exited"
-	restoreFailureGuestReadiness           restoreFailureKind = "guest_readiness"
-)
-
-func restoreFailureCodes() map[restoreFailureKind]string {
-	return map[restoreFailureKind]string{
-		restoreFailureSnapshotIncompatible:     "MICROVM_RESTORE_SNAPSHOT_INCOMPATIBLE",
-		restoreFailureExternalResourceBusy:     "MICROVM_RESTORE_EXTERNAL_RESOURCE_BUSY",
-		restoreFailureProcessCleanupIncomplete: "MICROVM_RESTORE_PROCESS_CLEANUP_INCOMPLETE",
-		restoreFailureLaunch:                   "MICROVM_RESTORE_FAILED",
-		restoreFailureVMMExited:                "MICROVM_RESTORE_VMM_EXITED",
-		restoreFailureGuestReadiness:           "MICROVM_RESTORE_GUEST_NOT_READY",
-	}
-}
-
-type restoreFailure struct {
-	kind  restoreFailureKind
-	cause error
-}
-
-func (e *restoreFailure) Error() string {
-	return fmt.Sprintf("microVM restore %s: %v", e.kind, e.cause)
-}
-
-func (e *restoreFailure) Unwrap() error { return e.cause }
-
-func (e *restoreFailure) ErrorCode() string { return restoreFailureCodes()[e.kind] }
-
-func (e *restoreFailure) HTTPStatusCode() int {
-	switch e.kind {
-	case restoreFailureGuestReadiness:
-		return http.StatusFailedDependency
-	case restoreFailureSnapshotIncompatible, restoreFailureExternalResourceBusy:
-		return http.StatusConflict
-	default:
-		return http.StatusInternalServerError
-	}
-}
-
-func newRestoreFailure(kind restoreFailureKind, cause error) error {
+func newRestoreFailure(code microvm.Code, cause error) error {
 	if cause == nil {
 		return nil
 	}
-	var existing *restoreFailure
-	if errors.As(cause, &existing) {
+	if microvm.HasCode(
+		cause,
+		microvm.CodeRestoreSnapshotIncompatible,
+		microvm.CodeRestoreResourceBusy,
+		microvm.CodeRestoreCleanupIncomplete,
+		microvm.CodeRestoreFailed,
+		microvm.CodeRestoreVMMExited,
+		microvm.CodeRestoreGuestNotReady,
+	) {
 		return cause
 	}
-	return &restoreFailure{kind: kind, cause: cause}
+	return &microvm.Error{Code: code, Op: operationRestore, Err: cause}
 }
 
 func classifyPostResumeRestoreFailure(ctx context.Context, spec cloudhypervisor.Config, process cloudhypervisor.Process, cause error) error {
 	if process.Running() {
-		return newRestoreFailure(restoreFailureGuestReadiness, cause)
+		return newRestoreFailure(microvm.CodeRestoreGuestNotReady, cause)
 	}
 	diagnostic := cloudhypervisor.WithLogTail(cause, spec.VMMLogPath)
 	slog.ErrorContext(ctx, "the VMM exited after it resumed a restored snapshot",
@@ -91,5 +50,5 @@ func classifyPostResumeRestoreFailure(ctx context.Context, spec cloudhypervisor.
 		"exit", process.ExitDescription(),
 		"error", diagnostic,
 	)
-	return newRestoreFailure(restoreFailureVMMExited, diagnostic)
+	return newRestoreFailure(microvm.CodeRestoreVMMExited, diagnostic)
 }

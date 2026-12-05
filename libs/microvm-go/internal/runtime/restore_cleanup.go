@@ -21,6 +21,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -29,13 +30,13 @@ import (
 func (b *Backend) prepareRestoreSockets(ctx context.Context, spec cloudhypervisor.Config) error {
 	if process, err := cloudhypervisor.ReadPID(b.paths.InstancePID(spec.ID)); err == nil {
 		return newRestoreFailure(
-			restoreFailureExternalResourceBusy,
+			microvm.CodeRestoreResourceBusy,
 			fmt.Errorf("runtime %s still has VMM process %d", spec.ID, process.PID),
 		)
 	}
 	if process, err := cloudhypervisor.ResolveProcess(ctx, spec.SocketPath, spec.ID); err == nil && process.Running() {
 		return newRestoreFailure(
-			restoreFailureExternalResourceBusy,
+			microvm.CodeRestoreResourceBusy,
 			fmt.Errorf("runtime %s API socket is still assigned to VMM process %d", spec.ID, process.PID),
 		)
 	}
@@ -52,7 +53,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec cloudhyperviso
 	}
 	pidPath := b.paths.InstancePID(spec.ID)
 	if err := fileio.Remove(pidPath, "stale VMM PID record"); err != nil {
-		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
+		return newRestoreFailure(microvm.CodeRestoreCleanupIncomplete, err)
 	}
 	return nil
 }
@@ -66,29 +67,29 @@ func removeVerifiedStaleSocket(ctx context.Context, path, instanceID string) err
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
-		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
+		return newRestoreFailure(microvm.CodeRestoreCleanupIncomplete, err)
 	}
 	if process, err := cloudhypervisor.ResolveProcess(ctx, path, instanceID); err == nil && process.Running() {
 		return newRestoreFailure(
-			restoreFailureExternalResourceBusy,
+			microvm.CodeRestoreResourceBusy,
 			fmt.Errorf("socket %s is owned by process %d", path, process.PID),
 		)
 	}
 	if cloudhypervisor.IsSocketInUse(ctx, path) {
 		return newRestoreFailure(
-			restoreFailureExternalResourceBusy,
+			microvm.CodeRestoreResourceBusy,
 			fmt.Errorf("socket %s accepts connections but its owner could not be verified", path),
 		)
 	}
 	if err := fileio.Remove(path, "stale socket "+path); err != nil {
-		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
+		return newRestoreFailure(microvm.CodeRestoreCleanupIncomplete, err)
 	}
 	return nil
 }
 
 func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.InstanceMetadata, process cloudhypervisor.Process) error {
 	if metadata == nil {
-		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, errors.New("runtime metadata is required"))
+		return newRestoreFailure(microvm.CodeRestoreCleanupIncomplete, errors.New("runtime metadata is required"))
 	}
 	var cleanupErrors []error
 	if err := terminateVMM(process); err != nil {
@@ -110,7 +111,7 @@ func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.Inst
 		cleanupErrors = append(cleanupErrors, err)
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {
-		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
+		return newRestoreFailure(microvm.CodeRestoreCleanupIncomplete, err)
 	}
 	return nil
 }

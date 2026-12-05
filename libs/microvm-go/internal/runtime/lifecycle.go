@@ -24,7 +24,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -189,7 +188,7 @@ func (b *Backend) startLocked(ctx context.Context, instanceID string, request mi
 func (b *Backend) readStartableInstance(instanceID string) (state.InstanceMetadata, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if errors.Is(err, os.ErrNotExist) {
-		return state.InstanceMetadata{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+		return state.InstanceMetadata{}, microvm.Errorf(microvm.CodeNotFound, operationStart, "instance %s not found", instanceID)
 	}
 	if err != nil {
 		return state.InstanceMetadata{}, err

@@ -20,13 +20,11 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
-	"net/http"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
@@ -150,9 +148,8 @@ func seedDeferral(buildContext context.Context, err error) error {
 	if cause := context.Cause(buildContext); errors.Is(cause, errSeedPreempted) || errors.Is(cause, context.Canceled) {
 		return cause
 	}
-	var insufficient *admission.InsufficientError
-	if errors.As(err, &insufficient) {
-		return insufficient
+	if admission.IsInsufficient(err) {
+		return err
 	}
 	return nil
 }
@@ -406,7 +403,7 @@ func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, req
 
 func applyTemplateTargetRequest(metadata *state.InstanceMetadata, keyID string, request microvm.CreateRequest) error {
 	if err := request.RestartPolicy.Validate(); err != nil {
-		return mvmerrors.New(http.StatusBadRequest, err.Error(), invalidRestartPolicyCode)
+		return microvm.Errorf(microvm.CodeInvalidRestartPolicy, operationApplyTemplate, "%w", err)
 	}
 	metadata.UserID = request.UserID
 	metadata.Identity = request.Identity
@@ -423,7 +420,7 @@ func applyTemplateTargetRequest(metadata *state.InstanceMetadata, keyID string, 
 	metadata.TemplateKey = keyID
 	metadata.WorkloadInitialized = false
 	if _, err := instanceEgressPolicy(*metadata); err != nil {
-		return mvmerrors.NewInvalidRequest(err)
+		return microvm.Errorf(microvm.CodeInvalidRequest, operationApplyTemplate, "%w", err)
 	}
 	return nil
 }

@@ -19,14 +19,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"os"
 	"path/filepath"
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -68,10 +66,10 @@ func (b *Backend) Fork(ctx context.Context, instanceID string, request microvm.F
 
 func (b *Backend) forkWithOptions(ctx context.Context, instanceID string, request microvm.ForkRequest, options forkOptions) (string, error) {
 	if uuid.Validate(instanceID) != nil || uuid.Validate(request.ID) != nil {
-		return "", mvmerrors.NewInvalidRequest(errors.New("source and fork instance ids must be UUIDs"))
+		return "", microvm.Errorf(microvm.CodeInvalidRequest, operationFork, "source and fork instance ids must be UUIDs")
 	}
 	if request.AssignmentGeneration < 1 {
-		return "", mvmerrors.NewInvalidRequest(errors.New("fork assignment generation must be positive"))
+		return "", microvm.Errorf(microvm.CodeInvalidRequest, operationFork, "fork assignment generation must be positive")
 	}
 	guard, err := b.lockForkMutation(ctx, instanceID, request.ID)
 	if err != nil {
@@ -139,7 +137,11 @@ func validateForkRequest(instanceID string, sourceData forkSource) error {
 		return err
 	}
 	if source.ID != instanceID {
-		return stateConflict("snapshot source does not match the requested instance", "MICROVM_SNAPSHOT_SOURCE_MISMATCH")
+		return microvm.Errorf(
+			microvm.CodeSnapshotSourceMismatch,
+			operationFork,
+			"snapshot source does not match the requested instance",
+		)
 	}
 	if forkCapturesMemory(source) {
 		return validateMemorySnapshotPolicy(source)
@@ -306,7 +308,7 @@ func (b *Backend) reconcileExistingFork(ctx context.Context, sourceInstanceID st
 		return "", fmt.Errorf("inspect existing fork target: %w", err)
 	}
 	if target.ForkSourceInstanceID != sourceInstanceID {
-		return "", mvmerrors.New(http.StatusConflict, "fork target belongs to a different source", "MICROVM_FORK_TARGET_CONFLICT")
+		return "", microvm.Errorf(microvm.CodeForkTargetConflict, operationFork, "fork target belongs to a different source")
 	}
 	if err := b.admitAssignmentGeneration(&target, request.AssignmentGeneration); err != nil {
 		return "", err
@@ -321,10 +323,18 @@ func (b *Backend) reconcileExistingFork(ctx context.Context, sourceInstanceID st
 			}
 			return request.ID, nil
 		}
-		return "", stateConflict("fork target cannot complete its requested start", "MICROVM_FORK_TARGET_INCOMPLETE")
+		return "", microvm.Errorf(
+			microvm.CodeForkTargetIncomplete,
+			operationFork,
+			"fork target cannot complete its requested start",
+		)
 	}
 	if target.State != microvm.StateStopped {
-		return "", stateConflict("fork target does not match the requested stopped state", "MICROVM_FORK_TARGET_STATE_CONFLICT")
+		return "", microvm.Errorf(
+			microvm.CodeInvalidState,
+			operationFork,
+			"fork target does not match the requested stopped state",
+		)
 	}
 	return request.ID, nil
 }

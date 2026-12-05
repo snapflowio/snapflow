@@ -21,8 +21,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 )
 
-const invalidRequestedTransitionCode = "MICROVM_INVALID_STATE_TRANSITION"
-
 type requestedTransitionPolicy struct {
 	allowed   map[microvm.State]struct{}
 	satisfied map[microvm.State]struct{}
@@ -116,8 +114,11 @@ func validateRequestedTransition(operation lifecycle.Operation, current microvm.
 	if _, ok := policy.satisfied[current]; ok {
 		return nil
 	}
-	return stateConflict(
-		fmt.Sprintf("operation %s is not valid while the instance is %s", operation, current),
-		invalidRequestedTransitionCode,
+	return microvm.Errorf(
+		microvm.CodeInvalidState,
+		string(operation),
+		"operation %s is not valid while the instance is %s",
+		operation,
+		current,
 	)
 }

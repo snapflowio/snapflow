@@ -197,7 +197,7 @@ func (m *Manager) awaitBuilder(ctx context.Context, job buildJob, live io.Writer
 	for {
 		released := m.machine.CapacityReleased()
 		lease, err := m.leaseBuilder(ctx, job)
-		if err == nil || !insufficientCapacity(err) {
+		if err == nil || !admission.IsInsufficient(err) {
 			if err == nil && !waitingSince.IsZero() {
 				slog.InfoContext(ctx, "builder capacity became available", "image", job.request.Image, "waited", time.Since(waitingSince))
 			}
@@ -228,11 +228,6 @@ func (m *Manager) leaseBuilder(ctx context.Context, job buildJob) (builderLease,
 		return builderLease{}, fmt.Errorf("reserve build disk: %w", err)
 	}
 	return lease, nil
-}
-
-func insufficientCapacity(err error) bool {
-	var insufficient *admission.InsufficientError
-	return errors.As(err, &insufficient)
 }
 
 func (m *Manager) writeFailedBuildLogs(ctx context.Context, job buildJob, result buildLog, buildErr error) error {

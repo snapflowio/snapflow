@@ -19,13 +19,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"time"
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -114,33 +112,37 @@ func (b *Backend) prefetchRestoredMemory(ctx context.Context, attempt *restoreAt
 
 func (b *Backend) validateStandbyRestore(ctx context.Context, metadata state.InstanceMetadata) error {
 	if metadata.State != microvm.StateStandby {
-		return stateConflict("instance must be in standby before it can be restored", "MICROVM_RESTORE_REQUIRES_STANDBY_STATE")
+		return microvm.Errorf(microvm.CodeInvalidState, operationRestore, "instance must be in standby before it can be restored")
 	}
 	if err := b.ensurePersistedPlatformBundles(ctx, metadata); err != nil {
 		return err
 	}
 	if metadata.GPUQuota > 0 {
-		return stateConflict("standby restore is not supported for GPU instances", "MICROVM_GPU_RESTORE_UNSUPPORTED")
+		return microvm.Errorf(microvm.CodeUnsupported, operationRestore, "standby restore is not supported for GPU instances")
 	}
 	return b.validateResourceShape(activeInstanceResources(metadata))
 }
 
 func (b *Backend) validateStandbySnapshot(metadata state.InstanceMetadata, snapshotDir string) error {
 	if info, statErr := os.Stat(snapshotDir); statErr != nil || !info.IsDir() {
-		return mvmerrors.New(http.StatusConflict, "instance does not have a standby snapshot to restore", "MICROVM_STANDBY_SNAPSHOT_MISSING")
+		return microvm.Errorf(
+			microvm.CodeStandbySnapshotMissing,
+			operationRestore,
+			"instance does not have a standby snapshot to restore",
+		)
 	}
 	if !b.ownsLatestSnapshot(metadata) {
-		return mvmerrors.New(
-			http.StatusConflict,
+		return microvm.Errorf(
+			microvm.CodeStandbySnapshotNotOwned,
+			operationRestore,
 			"the standby snapshot was not taken of this instance's current state",
-			standbySnapshotNotOwnedCode,
 		)
 	}
 	if !metadata.SnapshotIdentityQuiesced || metadata.SnapshotControlAuthToken == "" {
-		return mvmerrors.New(
-			http.StatusConflict,
+		return microvm.Errorf(
+			microvm.CodeStandbySnapshotMissing,
+			operationRestore,
 			"instance standby snapshot does not contain a restorable guest identity",
-			"MICROVM_STANDBY_IDENTITY_MISSING",
 		)
 	}
 	return nil
@@ -215,7 +217,7 @@ func (b *Backend) resumeRestored(
 	timings.vmmResumedAt = time.Now()
 	initialization, err := restoreWorkloadInitialization(attempt.metadata, startOptions)
 	if err != nil {
-		return newRestoreFailure(restoreFailureGuestReadiness, err)
+		return newRestoreFailure(microvm.CodeRestoreGuestNotReady, err)
 	}
 	guestClient, err := b.restoreGuest(ctx, &attempt.metadata, attempt.process, initialization)
 	attempt.initializationStarted = attempt.initializationStarted || (initialization != nil && restoreReachedWorkload(err))
