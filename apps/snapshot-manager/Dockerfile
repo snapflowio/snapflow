@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 	-ldflags="-s -w -buildid= -X main.version=${SNAPFLOW_RELEASE_VERSION}" \
 	-o /out/snapflow-snapshot-manager ./cmd/snapshot-manager
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 
 RUN apk upgrade --no-cache \
 	&& apk add --no-cache ca-certificates \

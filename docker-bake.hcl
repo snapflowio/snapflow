@@ -27,6 +27,7 @@ group "applications" {
 target "_common" {
   context = "."
   platforms = ["linux/amd64"]
+  no-cache-filter = ["runtime"]
   labels = {
     "org.opencontainers.image.source"   = SOURCE_URL
     "org.opencontainers.image.revision" = SNAPFLOW_SOURCE_REVISION
