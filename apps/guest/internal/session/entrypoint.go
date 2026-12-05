@@ -14,7 +14,7 @@ import (
 	"io"
 	"os"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/syncmap"
 	"github.com/snapflowio/microvm-go/guest"
 )
@@ -27,9 +27,9 @@ func entrypointSession() (*session, error) {
 	entrypointCommand := newEntrypointCommand()
 	if _, err := os.Stat(entrypointCommand.outputPath()); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil, common_errors.NewNotFoundError(errors.New("session not found"))
+			return nil, httperror.NewNotFound(errors.New("session not found"))
 		}
-		return nil, common_errors.NewInternalServerError(fmt.Errorf("inspect the entrypoint log: %w", err))
+		return nil, httperror.NewInternal(fmt.Errorf("inspect the entrypoint log: %w", err))
 	}
 	commands := syncmap.New[string, *command]()
 	commands.SetIfAbsent(EntrypointCommand, entrypointCommand)

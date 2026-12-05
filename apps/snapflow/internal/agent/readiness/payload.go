@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const maximumReasonLength = 1024

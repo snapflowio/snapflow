@@ -30,7 +30,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/partial"
-	"github.com/google/go-containerregistry/pkg/v1/types"
+	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
@@ -70,8 +70,8 @@ func (layer compressedFileLayer) Size() (int64, error) {
 	return layer.archive.CompressedBytes, nil
 }
 
-func (layer compressedFileLayer) MediaType() (types.MediaType, error) {
-	return types.OCILayerZStd, nil
+func (layer compressedFileLayer) MediaType() (registrytypes.MediaType, error) {
+	return registrytypes.OCILayerZStd, nil
 }
 
 type ExportOverrides struct {
@@ -113,7 +113,7 @@ func backupImage(compressed compressedFileLayer, overrides ExportOverrides, reco
 	if err != nil {
 		return nil, fmt.Errorf("create backup layer: %w", err)
 	}
-	base := mutate.ConfigMediaType(mutate.MediaType(empty.Image, types.OCIManifestSchema1), types.OCIConfigJSON)
+	base := mutate.ConfigMediaType(mutate.MediaType(empty.Image, registrytypes.OCIManifestSchema1), registrytypes.OCIConfigJSON)
 	img, err := mutate.AppendLayers(base, fileLayer{Layer: layer, path: compressed.path})
 	if err != nil {
 		return nil, fmt.Errorf("create backup image: %w", err)

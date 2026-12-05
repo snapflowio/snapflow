@@ -29,7 +29,7 @@ const (
 type TrafficPolicy struct {
 	UploadBPS               uint64
 	DownloadBPS             uint64
-	HostUploadBPS           uint64
+	MachineUploadBPS        uint64
 	BurstBytes              uint64
 	PacketsPerSecond        uint32
 	NewConnectionsPerSecond uint32
@@ -40,7 +40,7 @@ type TrafficPolicy struct {
 func (policy TrafficPolicy) Validate() error {
 	var failures []error
 	for name, value := range map[string]uint64{
-		"upload": policy.UploadBPS, "download": policy.DownloadBPS, "household upload": policy.HostUploadBPS,
+		"upload": policy.UploadBPS, "download": policy.DownloadBPS, "machine upload": policy.MachineUploadBPS,
 	} {
 		if value != 0 && (value < MinimumBandwidthBPS || value > MaximumBandwidthBPS) {
 			failures = append(failures, fmt.Errorf("the %s bandwidth limit %d bps must be between %d and %d",

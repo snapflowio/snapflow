@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/util"
@@ -53,7 +53,7 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 		return nil, err
 	}
 	if found.hasEnded() {
-		return nil, common_errors.NewGoneError(errSessionEnded)
+		return nil, httperror.NewGone(errSessionEnded)
 	}
 	if commandID == "" {
 		commandID = uuid.NewString()
@@ -67,20 +67,20 @@ func (s *Service) Execute(ctx context.Context, sessionID, commandID, script stri
 	}
 	created := &command{id: commandID, text: script, suppressInputEcho: suppressInputEcho, dir: dir}
 	if !found.commands.SetIfAbsent(commandID, created) {
-		return nil, common_errors.NewConflictError(errors.New("command with the given ID already exists"))
+		return nil, httperror.NewConflict(errors.New("command with the given ID already exists"))
 	}
 	output, err := startRelay(created, found.user, async, s.logger)
 	if err != nil {
 		found.commands.Pop(commandID)
-		return nil, common_errors.NewBadRequestError(err)
+		return nil, httperror.NewBadRequest(err)
 	}
 	if err := found.write(wrapCommand(created, async)); err != nil {
 		found.commands.Pop(commandID)
 		cause := errors.Join(fmt.Errorf("write command: %w", err), output.release())
 		if errors.Is(err, os.ErrClosed) || errors.Is(err, syscall.EPIPE) || found.hasEnded() {
-			return nil, common_errors.NewGoneError(errors.Join(errSessionEnded, cause))
+			return nil, httperror.NewGone(errors.Join(errSessionEnded, cause))
 		}
-		return nil, common_errors.NewBadRequestError(cause)
+		return nil, httperror.NewBadRequest(cause)
 	}
 	go func() {
 		output.finish(found.ended)
@@ -140,7 +140,7 @@ func (s *Service) awaitExecution(ctx context.Context, found *session, created *c
 	for {
 		exitCode, exited, err := readExitCode(created.exitCodePath())
 		if err != nil {
-			return nil, common_errors.NewBadRequestError(err)
+			return nil, httperror.NewBadRequest(err)
 		}
 		if exited {
 			created.recordExitCode(exitCode)
@@ -149,9 +149,9 @@ func (s *Service) awaitExecution(ctx context.Context, found *session, created *c
 		select {
 		case <-found.ended:
 			created.recordExitCode(found.shellExitCode())
-			return nil, common_errors.NewGoneError(errSessionEnded)
+			return nil, httperror.NewGone(errSessionEnded)
 		case <-ctx.Done():
-			return nil, common_errors.NewRequestTimeoutError(fmt.Errorf("wait for command %s: %w", created.id, ctx.Err()))
+			return nil, httperror.NewRequestTimeout(fmt.Errorf("wait for command %s: %w", created.id, ctx.Err()))
 		case <-ticker.C:
 		}
 	}
@@ -160,7 +160,7 @@ func (s *Service) awaitExecution(ctx context.Context, found *session, created *c
 func collectExecution(created *command, exitCode int) (*Execution, error) {
 	log, truncated, err := common.ReadTail(created.outputPath(), common.MaxCapturedOutputBytes)
 	if err != nil {
-		return nil, common_errors.NewBadRequestError(fmt.Errorf("read command log: %w", err))
+		return nil, httperror.NewBadRequest(fmt.Errorf("read command log: %w", err))
 	}
 	output, stdout, stderr := Demux(log)
 	return &Execution{

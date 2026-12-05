@@ -17,7 +17,7 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

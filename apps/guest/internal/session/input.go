@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 )
 
 const (
@@ -31,7 +31,7 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 		return err
 	}
 	if exitCode := target.recordedExitCode(); exitCode != nil {
-		return common_errors.NewGoneError(fmt.Errorf("command has already completed with exit code %d", *exitCode))
+		return httperror.NewGone(fmt.Errorf("command has already completed with exit code %d", *exitCode))
 	}
 	if !strings.HasSuffix(data, lineEnding) {
 		data += lineEnding
@@ -54,9 +54,9 @@ func (s *Service) SendInput(sessionID, commandID, data string) error {
 
 func inputError(err error) error {
 	if errors.Is(err, syscall.ENXIO) || errors.Is(err, syscall.EPIPE) || errors.Is(err, os.ErrNotExist) {
-		return common_errors.NewGoneError(errors.New("command is no longer reading input"))
+		return httperror.NewGone(errors.New("command is no longer reading input"))
 	}
-	return common_errors.NewInternalServerError(fmt.Errorf("write to input pipe: %w", err))
+	return httperror.NewInternal(fmt.Errorf("write to input pipe: %w", err))
 }
 
 func openInput(target *command) (*os.File, error) {

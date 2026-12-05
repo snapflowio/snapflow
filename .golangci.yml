@@ -51,14 +51,8 @@ linters:
           alias: "machinev1alpha1"
         - pkg: "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
           alias: "validatepb"
-        - pkg: "github.com/snapflowio/snapflow/libs/api-client-go"
-          alias: "apiclient"
-        - pkg: "github.com/snapflowio/common-go/pkg/errors"
-          alias: "common_errors"
-        - pkg: "github.com/go-git/go-git/v5"
-          alias: "go_git"
         - pkg: "github.com/go-git/go-git/v5/plumbing/transport/http"
-          alias: "go_git_http"
+          alias: "githttp"
         - pkg: "github.com/swaggo/http-swagger/v2"
           alias: "httpSwagger"
         - pkg: "github.com/hashicorp/go-plugin"
@@ -187,8 +181,8 @@ linters:
             - &snapflow-health
               pkg: "github.com/snapflowio/snapflow/internal/agent/health$"
               desc: "daemon components are composed only by the daemon"
-            - &snapflow-hostreport
-              pkg: "github.com/snapflowio/snapflow/internal/agent/hostreport$"
+            - &snapflow-machinereport
+              pkg: "github.com/snapflowio/snapflow/internal/agent/machinereport$"
               desc: "daemon components are composed only by the daemon"
             - &snapflow-jobs
               pkg: "github.com/snapflowio/snapflow/internal/workloads/jobs"
@@ -219,7 +213,7 @@ linters:
             - *snapflow-sshgateway
             - *snapflow-localapi
             - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
             - *snapflow-console
@@ -237,13 +231,13 @@ linters:
             - *snapflow-sshgateway
             - *snapflow-localapi
             - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
             - *snapflow-console
             - *snapflow-releaser
             - pkg: "github.com/snapflowio/snapflow/internal/network/control"
-              desc: "doctor checks run locally and offline; reporting them is the host reporter's job"
+              desc: "doctor checks run locally and offline; reporting them is the machine reporter's job"
         snapflow-components:
           list-mode: lax
           files:
@@ -255,7 +249,7 @@ linters:
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
             - "**/apps/snapflow/internal/agent/health/**"
-            - "**/apps/snapflow/internal/agent/hostreport/**"
+            - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-install
             - *snapflow-daemon
@@ -271,7 +265,7 @@ linters:
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
             - "**/apps/snapflow/internal/agent/health/**"
-            - "**/apps/snapflow/internal/agent/hostreport/**"
+            - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-sandbox
             - *snapflow-meter
@@ -280,7 +274,7 @@ linters:
             - *snapflow-sshgateway
             - *snapflow-localapi
             - *snapflow-health
-            - *snapflow-hostreport
+            - *snapflow-machinereport
             - *snapflow-jobs
         snapflow-jobs:
           list-mode: lax
@@ -581,7 +575,7 @@ linters:
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/fs"
               desc: "toolbox handler packages must not depend on each other"
-            - pkg: "github.com/snapflowio/guest/internal/toolbox/git"
+            - pkg: "github.com/snapflowio/guest/internal/toolbox/githandler"
               desc: "toolbox handler packages must not depend on each other"
             - pkg: "github.com/snapflowio/guest/internal/toolbox/lsp"
               desc: "toolbox handler packages must not depend on each other"
@@ -941,7 +935,6 @@ linters:
           - staticcheck
         text: "QF1003:"
       - linters:
-          - importas
           - revive
         path-except: "(^|/)(libs/microvm-go|apps/snapflow|apps/guest|libs/computer-use)/"
       - linters:

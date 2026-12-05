@@ -7,7 +7,7 @@
 
 package workload
 
-import apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+import "github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 
 type (
 	SandboxMode       string

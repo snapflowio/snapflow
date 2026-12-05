@@ -171,7 +171,7 @@ export class MachineTrafficPolicyDto {
 		description:
 			'Combined upload limit of all sandboxes on this machine, Mbps, from its measured uplink; null until the uplink is measured',
 	})
-	hostUploadLimitMbps: number | null;
+	machineUploadLimitMbps: number | null;
 
 	@ApiProperty({
 		type: 'integer',

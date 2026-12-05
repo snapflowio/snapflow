@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

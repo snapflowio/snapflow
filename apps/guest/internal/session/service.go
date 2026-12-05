@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/syncmap"
 )
@@ -55,7 +55,7 @@ func New(cfg Config, deps Dependencies) *Service {
 
 func ValidateID(id string) error {
 	if len(id) > maximumIDLength || strings.IndexFunc(id, invalidIDCharacter) >= 0 || strings.Trim(id, ".") == "" {
-		return common_errors.NewBadRequestError(fmt.Errorf("identifier %q must be 1 to %d letters, digits, dots, underscores or hyphens and not only dots", id, maximumIDLength))
+		return httperror.NewBadRequest(fmt.Errorf("identifier %q must be 1 to %d letters, digits, dots, underscores or hyphens and not only dots", id, maximumIDLength))
 	}
 	return nil
 }
@@ -72,7 +72,7 @@ func invalidIDCharacter(character rune) bool {
 func (s *Service) directory(elements ...string) (string, error) {
 	path := filepath.Join(append([]string{s.root}, elements...)...)
 	if !common.Within(s.root, path) {
-		return "", common_errors.NewBadRequestError(fmt.Errorf("path %q escapes the sessions directory", path))
+		return "", httperror.NewBadRequest(fmt.Errorf("path %q escapes the sessions directory", path))
 	}
 	return path, nil
 }
@@ -86,7 +86,7 @@ func (s *Service) lookup(sessionID string) (*session, error) {
 	}
 	found, ok := s.sessions.Get(sessionID)
 	if !ok {
-		return nil, common_errors.NewNotFoundError(errors.New("session not found"))
+		return nil, httperror.NewNotFound(errors.New("session not found"))
 	}
 	return found, nil
 }
@@ -101,7 +101,7 @@ func (s *Service) lookupCommand(sessionID, commandID string) (*session, *command
 	}
 	target, ok := found.commands.Get(commandID)
 	if !ok {
-		return nil, nil, common_errors.NewNotFoundError(errors.New("command not found"))
+		return nil, nil, httperror.NewNotFound(errors.New("command not found"))
 	}
 	return found, target, nil
 }

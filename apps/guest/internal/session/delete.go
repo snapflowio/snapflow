@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 )
 
@@ -30,7 +30,7 @@ func (s *Service) Delete(ctx context.Context, sessionID string) error {
 	}
 	found.cancel()
 	if err := os.RemoveAll(found.dir); err != nil {
-		return common_errors.NewInternalServerError(fmt.Errorf("remove session directory: %w", err))
+		return httperror.NewInternal(fmt.Errorf("remove session directory: %w", err))
 	}
 	s.sessions.Pop(found.id)
 	return nil

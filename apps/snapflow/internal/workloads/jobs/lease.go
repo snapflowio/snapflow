@@ -16,7 +16,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

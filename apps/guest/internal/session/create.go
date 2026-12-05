@@ -15,7 +15,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/syncmap"
@@ -48,7 +48,7 @@ func (s *Service) Create(ctx context.Context, sessionID string) error {
 	reserved := &session{id: sessionID, dir: dir, commands: syncmap.New[string, *command](), ended: sessionContext.Done(), cancel: cancel}
 	if !s.sessions.SetIfAbsent(sessionID, reserved) {
 		cancel()
-		return common_errors.NewConflictError(errors.New("session already exists"))
+		return httperror.NewConflict(errors.New("session already exists"))
 	}
 	if err := s.start(sessionContext, reserved); err != nil {
 		s.sessions.Pop(sessionID)
@@ -61,7 +61,7 @@ func (s *Service) Create(ctx context.Context, sessionID string) error {
 func (s *Service) start(ctx context.Context, reserved *session) error {
 	user, err := sandbox.DefaultUser()
 	if err != nil {
-		return common_errors.NewInternalServerError(err)
+		return httperror.NewInternal(err)
 	}
 	reserved.user = user
 	if err := os.MkdirAll(s.root, rootDirectoryMode); err != nil {

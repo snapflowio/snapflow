@@ -18,7 +18,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/internal/ui/console/local"
 	"github.com/snapflowio/snapflow/internal/ui/console/view"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/spf13/cobra"
 )
 

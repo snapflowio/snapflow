@@ -13,7 +13,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
 )
@@ -33,12 +33,12 @@ func (s *Controller) SendInput(c *echo.Context) error {
 	commandID := c.Param("commandId")
 
 	if sessionID == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("can't send input to entrypoint session"))
+		return httperror.NewBadRequest(errors.New("can't send input to entrypoint session"))
 	}
 
 	var request SendInputRequest
 	if err := httpx.BindBody(c, &request); err != nil {
-		return common_errors.NewInvalidBodyRequestError(err)
+		return httperror.NewInvalidBody(err)
 	}
 
 	err := s.sessions.SendInput(sessionID, commandID, request.Data)

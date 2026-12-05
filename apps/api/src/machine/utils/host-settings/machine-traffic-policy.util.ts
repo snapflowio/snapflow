@@ -48,18 +48,21 @@ export function machineTrafficPolicy(
 	monthlyTrafficCapGb: number | null
 ): MachineTrafficPolicyDto {
 	const share = settings.sandboxHostLinkShareBasisPoints;
-	const hostUploadLimitMbps = linkShareMbps(links.networkUplinkMbps, share);
-	const hostDownloadMbps = linkShareMbps(links.networkDownlinkMbps, share);
+	const machineUploadLimitMbps = linkShareMbps(links.networkUplinkMbps, share);
+	const machineDownloadLimitMbps = linkShareMbps(
+		links.networkDownlinkMbps,
+		share
+	);
 	return {
 		uploadBandwidthLimitMbps: Math.min(
 			settings.sandboxUploadBandwidthLimitMbps,
-			hostUploadLimitMbps ?? settings.sandboxUploadBandwidthLimitMbps
+			machineUploadLimitMbps ?? settings.sandboxUploadBandwidthLimitMbps
 		),
 		downloadBandwidthLimitMbps: Math.min(
 			settings.sandboxDownloadBandwidthLimitMbps,
-			hostDownloadMbps ?? settings.sandboxDownloadBandwidthLimitMbps
+			machineDownloadLimitMbps ?? settings.sandboxDownloadBandwidthLimitMbps
 		),
-		hostUploadLimitMbps,
+		machineUploadLimitMbps,
 		burstMib: settings.sandboxBurstMib,
 		packetsPerSecond: settings.sandboxPacketsPerSecondLimit,
 		newConnectionsPerSecond: settings.sandboxNewConnectionsPerSecond,

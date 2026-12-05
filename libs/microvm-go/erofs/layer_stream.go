@@ -24,7 +24,7 @@ import (
 	"io"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/types"
+	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/klauspost/compress/zstd"
 	"github.com/klauspost/pgzip"
 	"github.com/opencontainers/go-digest"
@@ -44,16 +44,16 @@ const (
 	layerZstd
 )
 
-func layerCompressions() map[types.MediaType]layerCompression {
-	return map[types.MediaType]layerCompression{
-		types.OCIUncompressedLayer:           layerUncompressed,
-		types.OCIUncompressedRestrictedLayer: layerUncompressed,
-		types.DockerUncompressedLayer:        layerUncompressed,
-		types.OCILayer:                       layerGzip,
-		types.OCIRestrictedLayer:             layerGzip,
-		types.DockerLayer:                    layerGzip,
-		types.DockerForeignLayer:             layerGzip,
-		types.OCILayerZStd:                   layerZstd,
+func layerCompressions() map[registrytypes.MediaType]layerCompression {
+	return map[registrytypes.MediaType]layerCompression{
+		registrytypes.OCIUncompressedLayer:           layerUncompressed,
+		registrytypes.OCIUncompressedRestrictedLayer: layerUncompressed,
+		registrytypes.DockerUncompressedLayer:        layerUncompressed,
+		registrytypes.OCILayer:                       layerGzip,
+		registrytypes.OCIRestrictedLayer:             layerGzip,
+		registrytypes.DockerLayer:                    layerGzip,
+		registrytypes.DockerForeignLayer:             layerGzip,
+		registrytypes.OCILayerZStd:                   layerZstd,
 	}
 }
 

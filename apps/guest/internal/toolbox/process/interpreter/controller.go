@@ -18,7 +18,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
@@ -192,7 +192,7 @@ func (c *Controller) DeleteContext(ctx *echo.Context) error {
 
 	err := c.contexts.Delete(id)
 	if err != nil {
-		if common_errors.IsNotFoundError(err) {
+		if httperror.IsNotFound(err) {
 			return echo.NewHTTPError(http.StatusNotFound, err.Error())
 		}
 		return echo.NewHTTPError(http.StatusInternalServerError, err.Error())

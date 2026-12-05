@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 )
 
@@ -136,10 +136,10 @@ func commandExited(exitCodePath string) (bool, error) {
 func logFileError(err error) error {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		return common_errors.NewNotFoundError(err)
+		return httperror.NewNotFound(err)
 	case errors.Is(err, os.ErrPermission):
-		return common_errors.NewForbiddenError(err)
+		return httperror.NewForbidden(err)
 	default:
-		return common_errors.NewInternalServerError(err)
+		return httperror.NewInternal(err)
 	}
 }

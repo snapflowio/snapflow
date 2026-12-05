@@ -13,7 +13,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
 )
@@ -30,11 +30,11 @@ import (
 func (s *Controller) CreateSession(c *echo.Context) error {
 	var request CreateSessionRequest
 	if err := httpx.BindBody(c, &request); err != nil {
-		return common_errors.NewInvalidBodyRequestError(err)
+		return httperror.NewInvalidBody(err)
 	}
 
 	if request.SessionID == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("provided session ID is reserved and cannot be created/overridden"))
+		return httperror.NewBadRequest(errors.New("provided session ID is reserved and cannot be created/overridden"))
 	}
 
 	err := s.sessions.Create(c.Request().Context(), request.SessionID)
@@ -56,7 +56,7 @@ func (s *Controller) DeleteSession(c *echo.Context) error {
 	sessionID := c.Param("sessionId")
 
 	if sessionID == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("can't delete entrypoint session"))
+		return httperror.NewBadRequest(errors.New("can't delete entrypoint session"))
 	}
 
 	err := s.sessions.Delete(c.Request().Context(), sessionID)

@@ -12,7 +12,7 @@ import (
 	"errors"
 	"time"
 
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 )
 
@@ -28,7 +28,7 @@ func RunScript(ctx context.Context, script common.ShellScript, timeoutSeconds *u
 		return common.ShellResult{Output: message, Stderr: message, ExitCode: startFailedExitCode}, nil
 	}
 	if result.TimedOut {
-		return result, common_errors.NewRequestTimeoutError(errors.New("command execution timeout"))
+		return result, httperror.NewRequestTimeout(errors.New("command execution timeout"))
 	}
 	return result, nil
 }

@@ -29,23 +29,23 @@ import (
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/partial"
-	"github.com/google/go-containerregistry/pkg/v1/types"
+	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/klauspost/compress/zstd"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
-	DiskArtifactType                            = "application/vnd.snapflow.guest.disk.v1"
-	DiskLayerMediaType          types.MediaType = "application/vnd.snapflow.guest.disk.erofs.v1+zstd"
-	diskDigestAnnotation                        = "io.snapflow.disk.erofs.digest"
-	diskSizeAnnotation                          = "io.snapflow.disk.erofs.size"
-	diskSourceAnnotation                        = "io.snapflow.disk.source"
-	emptyConfigMediaType        types.MediaType = "application/vnd.oci.empty.v1+json"
-	ociManifestSchemaVersion                    = 2
-	diskArtifactFileName                        = "disk.erofs"
-	diskLayerFileName                           = "disk.erofs.zst"
-	diskLayerEncoderConcurrency                 = 1
+	DiskArtifactType                                    = "application/vnd.snapflow.guest.disk.v1"
+	DiskLayerMediaType          registrytypes.MediaType = "application/vnd.snapflow.guest.disk.erofs.v1+zstd"
+	diskDigestAnnotation                                = "io.snapflow.disk.erofs.digest"
+	diskSizeAnnotation                                  = "io.snapflow.disk.erofs.size"
+	diskSourceAnnotation                                = "io.snapflow.disk.source"
+	emptyConfigMediaType        registrytypes.MediaType = "application/vnd.oci.empty.v1+json"
+	ociManifestSchemaVersion                            = 2
+	diskArtifactFileName                                = "disk.erofs"
+	diskLayerFileName                                   = "disk.erofs.zst"
+	diskLayerEncoderConcurrency                         = 1
 )
 
 const emptyConfigJSON = "{}"
@@ -72,7 +72,7 @@ func (f *Formatter) BuildDiskArtifact(ctx context.Context, request DiskArtifactR
 	}
 	manifest, err := json.Marshal(v1.Manifest{
 		SchemaVersion: ociManifestSchemaVersion,
-		MediaType:     types.OCIManifestSchema1,
+		MediaType:     registrytypes.OCIManifestSchema1,
 		ArtifactType:  DiskArtifactType,
 		Config: v1.Descriptor{
 			MediaType: emptyConfigMediaType, Size: int64(len(emptyConfigJSON)), Digest: emptyConfigDigest(),
@@ -150,8 +150,8 @@ func (a *builtDiskArtifact) RawConfigFile() ([]byte, error) {
 	return []byte(emptyConfigJSON), nil
 }
 
-func (a *builtDiskArtifact) MediaType() (types.MediaType, error) {
-	return types.OCIManifestSchema1, nil
+func (a *builtDiskArtifact) MediaType() (registrytypes.MediaType, error) {
+	return registrytypes.OCIManifestSchema1, nil
 }
 
 func (a *builtDiskArtifact) RawManifest() ([]byte, error) {
@@ -183,6 +183,6 @@ func (l *diskLayer) Size() (int64, error) {
 	return l.size, nil
 }
 
-func (l *diskLayer) MediaType() (types.MediaType, error) {
+func (l *diskLayer) MediaType() (registrytypes.MediaType, error) {
 	return DiskLayerMediaType, nil
 }

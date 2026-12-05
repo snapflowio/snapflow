@@ -22,7 +22,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/preflight"
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type ServiceHealth struct {

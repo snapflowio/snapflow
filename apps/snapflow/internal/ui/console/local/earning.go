@@ -16,7 +16,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/system"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

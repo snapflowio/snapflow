@@ -14,7 +14,7 @@ import (
 	"github.com/snapflowio/edge/internal/certs"
 	"github.com/snapflowio/edge/internal/control"
 	"github.com/snapflowio/edge/internal/identity"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
 

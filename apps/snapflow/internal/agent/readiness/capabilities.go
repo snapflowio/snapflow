@@ -12,7 +12,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type apiEnum interface {

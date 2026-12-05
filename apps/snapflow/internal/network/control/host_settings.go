@@ -16,11 +16,11 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (
-	HostSettingsSchemaVersion = 1
+	HostSettingsSchemaVersion = 2
 	decimalBase               = 10
 	int64Bits                 = 64
 	kilobitsPerMegabit        = 1000
@@ -77,9 +77,9 @@ func trafficSettings(policy apiclient.MachineTrafficPolicy) (state.TrafficSettin
 	if err != nil {
 		return state.TrafficSettings{}, err
 	}
-	var household int64
-	if policy.HostUploadLimitMbps != nil {
-		if household, err = bandwidthKbps("household upload", *policy.HostUploadLimitMbps); err != nil {
+	var machineUpload int64
+	if policy.MachineUploadLimitMbps != nil {
+		if machineUpload, err = bandwidthKbps("machine upload", *policy.MachineUploadLimitMbps); err != nil {
 			return state.TrafficSettings{}, err
 		}
 	}
@@ -92,7 +92,7 @@ func trafficSettings(policy apiclient.MachineTrafficPolicy) (state.TrafficSettin
 		return state.TrafficSettings{}, fmt.Errorf("unknown traffic enforcement mode %q", enforcement)
 	}
 	return state.TrafficSettings{
-		UploadKbps: upload, DownloadKbps: download, HostUploadKbps: household,
+		UploadKbps: upload, DownloadKbps: download, MachineUploadKbps: machineUpload,
 		BurstMiB:                int64(policy.BurstMib),
 		PacketsPerSecond:        uint32(policy.PacketsPerSecond),
 		NewConnectionsPerSecond: uint32(policy.NewConnectionsPerSecond),

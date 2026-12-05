@@ -14,7 +14,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/agent/health"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const startupFailureReason = "Snapflow startup did not complete phase: "

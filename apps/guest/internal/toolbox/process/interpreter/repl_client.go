@@ -15,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/wsstream"
 )
@@ -76,7 +76,7 @@ func (c *Context) run(job execJob) {
 	}
 	c.attachWebSocket(job.ws, job.inbound)
 	result, err := c.executeCode(job.code, job.envs, job.timeout)
-	if common_errors.IsRequestTimeoutError(err) || result.Status == CommandStatusTimeout {
+	if httperror.IsRequestTimeout(err) || result.Status == CommandStatusTimeout {
 		c.closeClient(WebSocketCloseTimeout, "")
 		return
 	}
@@ -120,7 +120,7 @@ func (c *Context) executeCode(code string, envs map[string]string, timeout time.
 		Name:  "TimeoutError",
 		Value: "Execution timeout - code took too long to execute",
 	})
-	return execution, common_errors.NewRequestTimeoutError(errors.New("execution timeout"))
+	return execution, httperror.NewRequestTimeout(errors.New("execution timeout"))
 }
 
 func awaitExecution(execution *CommandExecution, timeout time.Duration) bool {

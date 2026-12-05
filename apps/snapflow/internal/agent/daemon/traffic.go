@@ -58,7 +58,7 @@ func trafficPolicy(settings *state.TrafficSettings) microvm.TrafficPolicy {
 	return microvm.TrafficPolicy{
 		UploadBPS:               uint64(settings.UploadKbps) * bitsPerKilobit,
 		DownloadBPS:             uint64(settings.DownloadKbps) * bitsPerKilobit,
-		HostUploadBPS:           uint64(settings.HostUploadKbps) * bitsPerKilobit,
+		MachineUploadBPS:        uint64(settings.MachineUploadKbps) * bitsPerKilobit,
 		BurstBytes:              uint64(settings.BurstMiB) * bytesPerMebibyte,
 		PacketsPerSecond:        settings.PacketsPerSecond,
 		NewConnectionsPerSecond: settings.NewConnectionsPerSecond,

@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	hostSettingsSchema   = "snapflow.machine-host-settings.v1"
+	hostSettingsSchema   = "snapflow.machine-host-settings.v2"
 	hostSettingsFilename = "host-settings.json"
 	hostSettingsFileMode = 0o600
 	maximumSettingsBytes = 4 * 1024
@@ -35,7 +35,7 @@ type HostSettings struct {
 type TrafficSettings struct {
 	UploadKbps              int64  `json:"uploadKbps"`
 	DownloadKbps            int64  `json:"downloadKbps"`
-	HostUploadKbps          int64  `json:"hostUploadKbps,omitempty"`
+	MachineUploadKbps       int64  `json:"machineUploadKbps,omitempty"`
 	BurstMiB                int64  `json:"burstMib"`
 	PacketsPerSecond        uint32 `json:"packetsPerSecond"`
 	NewConnectionsPerSecond uint32 `json:"newConnectionsPerSecond"`

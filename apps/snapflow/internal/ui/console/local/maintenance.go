@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 	"github.com/snapflowio/snapflow/internal/ui/console/update"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const updateDecisionRequest = "ask the control plane whether this machine may update now"

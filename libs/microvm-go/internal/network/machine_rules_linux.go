@@ -133,7 +133,7 @@ func (m *Manager) applyMachine(force bool) error {
 		ServicePorts: m.config.MachineServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
 		Denied: denied,
 	}
-	return errors.Join(m.applyMachineRulesLocked(machine, force), m.applyHouseholdCapLocked(traffic, force))
+	return errors.Join(m.applyMachineRulesLocked(machine, force), m.applyMachineUploadCapLocked(traffic, force))
 }
 
 func (m *Manager) applyMachineRulesLocked(machine nftrules.Machine, force bool) error {
@@ -148,12 +148,12 @@ func (m *Manager) applyMachineRulesLocked(machine nftrules.Machine, force bool) 
 	return nil
 }
 
-func (m *Manager) applyHouseholdCapLocked(traffic microvm.TrafficPolicy, force bool) error {
+func (m *Manager) applyMachineUploadCapLocked(traffic microvm.TrafficPolicy, force bool) error {
 	if !force && m.trafficApplied && m.appliedTraffic == traffic {
 		return nil
 	}
 	m.trafficApplied = false
-	if err := applyHouseholdCap(traffic); err != nil {
+	if err := applyMachineUploadCap(traffic); err != nil {
 		return err
 	}
 	m.appliedTraffic, m.trafficApplied = traffic, true

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/edge/internal/certs"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const syncInterval = 5 * time.Minute

@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
@@ -36,7 +36,7 @@ func (s *Controller) SessionExecuteCommand(c *echo.Context) error {
 	sessionID := c.Param("sessionId")
 
 	if sessionID == session.EntrypointID {
-		return common_errors.NewBadRequestError(errors.New("can't execute command in entrypoint session"))
+		return httperror.NewBadRequest(errors.New("can't execute command in entrypoint session"))
 	}
 
 	var request ExecuteRequest

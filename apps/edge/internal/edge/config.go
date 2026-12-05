@@ -14,7 +14,7 @@ import (
 	"github.com/snapflowio/edge/internal/certs"
 	"github.com/snapflowio/edge/internal/control"
 	"github.com/snapflowio/edge/internal/passthrough"
-	httpproxy "github.com/snapflowio/edge/internal/proxy/http"
+	"github.com/snapflowio/edge/internal/proxy/httpproxy"
 	"github.com/snapflowio/edge/internal/telemetry"
 	"github.com/snapflowio/edge/internal/tunnel"
 )

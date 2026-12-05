@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/logging"
 	"github.com/snapflowio/guest/cmd/snapflow-guest/config"
 	"github.com/snapflowio/guest/internal/common"
-	"github.com/snapflowio/guest/internal/git"
+	"github.com/snapflowio/guest/internal/gitrepo"
 	"github.com/snapflowio/guest/internal/lifecycle"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/session"
@@ -114,7 +114,7 @@ func run() int {
 	fileHandler := logging.NewHandler(logging.Options{Writer: logWriter, Level: logging.BuildLevel, NoColor: true})
 	logger = slog.New(slog.NewMultiHandler(consoleHandler, fileHandler))
 	slog.SetDefault(logger)
-	git.ConfigureTransport()
+	gitrepo.ConfigureTransport()
 	if err := sandbox.ProtectAgentFromOOM(); err != nil {
 		logger.Warn("Failed to protect the guest daemon from the OOM killer", "error", err)
 	}

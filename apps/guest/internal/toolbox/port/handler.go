@@ -15,7 +15,7 @@ import (
 	"strconv"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 )
 
 const (
@@ -64,10 +64,10 @@ func GetPorts(c *echo.Context) error {
 func IsPortInUse(c *echo.Context) error {
 	port, err := strconv.ParseUint(c.Param(PortParameter), decimalBase, portBits)
 	if err != nil {
-		return common_errors.NewBadRequestError(fmt.Errorf("invalid port: %w", err))
+		return httperror.NewBadRequest(fmt.Errorf("invalid port: %w", err))
 	}
 	if port == 0 {
-		return common_errors.NewBadRequestError(errPortZero)
+		return httperror.NewBadRequest(errPortZero)
 	}
 	listening, err := listeningPorts()
 	if err != nil {

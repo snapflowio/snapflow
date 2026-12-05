@@ -19,7 +19,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/edge/internal/certs"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 const (

@@ -15,7 +15,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/apierror"
 	"github.com/snapflowio/edge/internal/routes"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 type RouteRead struct {

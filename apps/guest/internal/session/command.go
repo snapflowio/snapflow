@@ -8,7 +8,7 @@
 package session
 
 import (
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 )
 
 func (s *Service) GetCommand(sessionID, commandID string) (*Command, error) {
@@ -58,7 +58,7 @@ func snapshot(item *command) (*Command, error) {
 	}
 	exitCode, exited, err := readExitCode(item.exitCodePath())
 	if err != nil {
-		return nil, common_errors.NewInternalServerError(err)
+		return nil, httperror.NewInternal(err)
 	}
 	if exited {
 		item.recordExitCode(exitCode)

@@ -12,7 +12,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/benchmark"
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
 
 func (e *Executor) benchmarkMachine(ctx context.Context, job *apiclient.Job) (any, error) {

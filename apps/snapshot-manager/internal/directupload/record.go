@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"time"
 
-	storagedriver "github.com/distribution/distribution/v3/registry/storage/driver"
+	"github.com/distribution/distribution/v3/registry/storage/driver"
 	"github.com/opencontainers/go-digest"
 	"github.com/snapflowio/snapshot-manager/internal/registrystore"
 )
@@ -47,7 +47,7 @@ func (service *Service) loadRecord(ctx context.Context, id string) (record, erro
 		return record{}, errUploadNotFound
 	}
 	content, err := service.config.Storage.GetContent(ctx, statePath(id))
-	if errors.As(err, &storagedriver.PathNotFoundError{}) {
+	if errors.As(err, &driver.PathNotFoundError{}) {
 		return record{}, errUploadNotFound
 	}
 	if err != nil {
@@ -73,7 +73,7 @@ func (service *Service) saveRecord(ctx context.Context, saved record) error {
 
 func (service *Service) exists(ctx context.Context, path string) (bool, error) {
 	_, err := service.config.Storage.Stat(ctx, path)
-	if errors.As(err, &storagedriver.PathNotFoundError{}) {
+	if errors.As(err, &driver.PathNotFoundError{}) {
 		return false, nil
 	}
 	if err != nil {

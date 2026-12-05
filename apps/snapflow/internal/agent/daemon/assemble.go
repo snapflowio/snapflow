@@ -14,8 +14,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/snapflowio/snapflow/internal/agent/abuse"
 	"github.com/snapflowio/snapflow/internal/agent/health"
-	"github.com/snapflowio/snapflow/internal/agent/hostreport"
 	"github.com/snapflowio/snapflow/internal/agent/localapi"
+	"github.com/snapflowio/snapflow/internal/agent/machinereport"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
 	"github.com/snapflowio/snapflow/internal/billing/meter"
 	"github.com/snapflowio/snapflow/internal/billing/settlement"
@@ -45,7 +45,7 @@ type services struct {
 	localRuntimes   *sandbox.LocalRuntimes
 	paymentHolds    *sandbox.PaymentHolds
 	settlement      *settlement.Service
-	hostReports     *hostreport.Reporter
+	machineReports  *machinereport.Reporter
 	abuseMonitor    *abuse.Monitor
 	hostSettings    *hostSettingsWatcher
 	updateStatus    updateStatusReporter
@@ -84,8 +84,8 @@ func (daemon *Daemon) assemble(
 			daemon.prepareHealth(prepared)
 			return nil
 		}},
-		{PhasePrepareHost, func() error {
-			daemon.prepareHostSettings(ready, prepared)
+		{PhasePrepareMachineReports, func() error {
+			daemon.prepareMachineReports(ready, prepared)
 			return nil
 		}},
 		{PhasePrepareExecutor, func() error { return daemon.prepareJobs(ready, prepared) }},
@@ -113,7 +113,7 @@ func (prepared *services) register(ready *foundation) {
 	prepared.intake.register("usage reporting", prepared.usage)
 	prepared.intake.register("sandbox convergence", prepared.convergence)
 	prepared.intake.register("payment vouchers", prepared.settlement)
-	prepared.intake.register("host reports", prepared.hostReports)
+	prepared.intake.register("machine reports", prepared.machineReports)
 	prepared.intake.register("update status", prepared.updateStatus)
 	prepared.intake.register("abuse monitor", prepared.abuseMonitor)
 	prepared.intake.register("host settings", prepared.hostSettings)

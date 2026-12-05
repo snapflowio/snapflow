@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"time"
 
-	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
+	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 	"github.com/snapflowio/tunnel-go/protocol"
 )

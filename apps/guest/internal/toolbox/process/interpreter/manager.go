@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -93,7 +93,7 @@ func (m *Manager) Delete(id string) error {
 	delete(m.contexts, id)
 	m.mu.Unlock()
 	if !exists {
-		return common_errors.NewNotFoundError(fmt.Errorf("context with ID '%s' not found", id))
+		return httperror.NewNotFound(fmt.Errorf("context with ID '%s' not found", id))
 	}
 	found.shutdown()
 	return nil

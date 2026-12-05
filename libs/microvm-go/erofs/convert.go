@@ -24,7 +24,7 @@ import (
 	"time"
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/types"
+	registrytypes "github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
@@ -180,7 +180,7 @@ func rootfsLayers(image v1.Image) ([]v1.Layer, []v1.Hash, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("read image config: %w", err)
 	}
-	if manifest.Config.MediaType != types.OCIConfigJSON && manifest.Config.MediaType != types.DockerConfigJSON {
+	if manifest.Config.MediaType != registrytypes.OCIConfigJSON && manifest.Config.MediaType != registrytypes.DockerConfigJSON {
 		return nil, nil, fmt.Errorf("image config has unsupported media type %s", manifest.Config.MediaType)
 	}
 	if config.RootFS.Type != rootfsLayersType {

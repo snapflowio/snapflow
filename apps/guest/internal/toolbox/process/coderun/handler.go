@@ -11,7 +11,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v5"
-	common_errors "github.com/snapflowio/common-go/pkg/errors"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
@@ -31,18 +31,18 @@ import (
 func CodeRun(c *echo.Context) error {
 	var request Request
 	if err := httpx.BindBody(c, &request); err != nil {
-		return common_errors.NewInvalidBodyRequestError(err)
+		return httperror.NewInvalidBody(err)
 	}
 	command, err := runCommand(request.Language, request.Code, request.Argv)
 	if err != nil {
-		return common_errors.NewBadRequestError(err)
+		return httperror.NewBadRequest(err)
 	}
 	if err := common.ValidateEnvKeys(request.Envs); err != nil {
-		return common_errors.NewBadRequestError(err)
+		return httperror.NewBadRequest(err)
 	}
 	user, err := sandbox.DefaultUser()
 	if err != nil {
-		return common_errors.NewBadRequestError(err)
+		return httperror.NewBadRequest(err)
 	}
 	result, err := process.RunScript(c.Request().Context(), common.ShellScript{
 		Script: command,
