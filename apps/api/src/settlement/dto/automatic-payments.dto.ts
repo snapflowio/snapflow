@@ -35,7 +35,7 @@ const automaticPaymentsGapFields = z.object({
 	}),
 });
 
-export const automaticPaymentsGapSchema = contract(
+const automaticPaymentsGapSchema = contract(
 	'AutomaticPaymentsGap',
 	automaticPaymentsGapFields
 );
@@ -56,7 +56,7 @@ export function toAutomaticPaymentsGapDto(
 	};
 }
 
-export const automaticPaymentsRequiredErrorSchema = contract(
+const automaticPaymentsRequiredErrorSchema = contract(
 	'AutomaticPaymentsRequiredError',
 	automaticPaymentsGapFields.extend({
 		code: z

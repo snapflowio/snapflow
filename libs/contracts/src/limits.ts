@@ -52,6 +52,14 @@ export const MAX_RELAY_FEE = USDC_UNIT;
 
 export const MIN_AUTO_TOP_UP_INTERVAL = 3600;
 
+const SECONDS_PER_DAY = 86_400;
+
+export const MIN_AUTO_TOP_UPS_PER_DAY = 1;
+
+export const MAX_AUTO_TOP_UPS_PER_DAY = Math.floor(
+	SECONDS_PER_DAY / MIN_AUTO_TOP_UP_INTERVAL
+);
+
 export const MAX_BLOCK_DURATION = 7_776_000;
 
 export const MAX_BATCH_SIZE = 20;

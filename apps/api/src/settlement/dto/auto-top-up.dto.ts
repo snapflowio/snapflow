@@ -7,10 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import {
+	MAX_AUTO_TOP_UPS_PER_DAY,
+	MIN_AUTO_TOP_UPS_PER_DAY,
+} from '@snapflow/contracts';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-import { AUTO_TOP_UP_TIMES_PER_DAY } from '../constants/auto-top-up.constants';
 import type { EscrowAutoTopUp } from '../entities/escrow-auto-top-up.entity';
 import { autoTopUpFailureSchema } from '../enums/auto-top-up-failure.enum';
 import {
@@ -23,7 +26,7 @@ import {
 	nextTopUpAt,
 } from '../utils/auto-top-up/auto-top-up.util';
 
-export const autoTopUpTermsSchema = contract(
+const autoTopUpTermsSchema = contract(
 	'AutoTopUpTerms',
 	z.object({
 		amount: decimalString.meta({
@@ -44,8 +47,8 @@ export const autoTopUpTermsSchema = contract(
 		}),
 		timesPerDay: z
 			.int()
-			.min(AUTO_TOP_UP_TIMES_PER_DAY.minimum)
-			.max(AUTO_TOP_UP_TIMES_PER_DAY.maximum)
+			.min(MIN_AUTO_TOP_UPS_PER_DAY)
+			.max(MAX_AUTO_TOP_UPS_PER_DAY)
 			.meta({
 				description:
 					'Most top-ups a day the gap allows: floor(86400 / minInterval), at least one',
@@ -55,9 +58,7 @@ export const autoTopUpTermsSchema = contract(
 
 export type AutoTopUpTermsDto = z.input<typeof autoTopUpTermsSchema>;
 
-export function toAutoTopUpTermsDto(
-	limits: EscrowAutoTopUp
-): AutoTopUpTermsDto {
+function toAutoTopUpTermsDto(limits: EscrowAutoTopUp): AutoTopUpTermsDto {
 	return {
 		amount: limits.amountMicroUsd,
 		threshold: limits.thresholdMicroUsd,

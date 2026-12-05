@@ -14,11 +14,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type * as z from 'zod';
+import * as z from 'zod';
 
 export function contract<Schema extends z.ZodType>(
 	id: string,
 	schema: Schema
 ): Schema {
 	return schema.meta({ id });
+}
+
+export function contractId(schema: z.ZodType): string {
+	const id = z.globalRegistry.get(schema)?.id;
+	if (id === undefined) {
+		throw new Error('Schema has no contract id');
+	}
+	return id;
 }

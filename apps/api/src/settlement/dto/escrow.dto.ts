@@ -15,11 +15,9 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
-import {
-	ESCROW_EVENT_QUERY,
-	escrowEventKindSchema,
-} from '../constants/escrow.constants';
+import { ESCROW_EVENT_QUERY } from '../constants/escrow.constants';
 import type { EscrowEvent } from '../entities/escrow-event.entity';
+import { escrowEventKindSchema } from '../enums/escrow-event-kind.enum';
 import { settlementPartySchema } from '../enums/settlement-party.enum';
 import type { EscrowWindows } from '../services/chain/escrow-terms.service';
 import { partiesOf } from '../utils/settlement-party.util';
@@ -131,7 +129,7 @@ export const escrowAccountSchema = contract(
 
 export type EscrowAccountDto = z.input<typeof escrowAccountSchema>;
 
-export const escrowEventSchema = contract(
+const escrowEventSchema = contract(
 	'EscrowEvent',
 	z.object({
 		id: z.uuid(),

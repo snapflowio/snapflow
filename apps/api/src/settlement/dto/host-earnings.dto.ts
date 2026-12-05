@@ -15,7 +15,7 @@ import { evmAddress } from './fields/evm.field';
 
 const nullableMicroUsd = decimalString.nullable();
 
-export const hostMachineEarningsSchema = contract(
+const hostMachineEarningsSchema = contract(
 	'HostMachineEarnings',
 	z.object({
 		machineId: z.uuid(),

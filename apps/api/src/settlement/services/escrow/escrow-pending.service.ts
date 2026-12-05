@@ -28,8 +28,6 @@ import { TypedConfigService } from '../../../config/services/typed-config.servic
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
 	ESCROW_PENDING,
-	type PendingAutoTopUpChangeKind,
-	type PendingWithdrawalChangeKind,
 	SAFE_BLOCK_TAG,
 } from '../../constants/escrow.constants';
 import { SETTLEMENT_PUBLIC_CLIENT } from '../../constants/settlement.constants';
@@ -42,8 +40,10 @@ import type {
 import { PaymentWallet } from '../../entities/payment-wallet.entity';
 import { SettlementChainCursor } from '../../entities/settlement-chain-cursor.entity';
 import { PaymentWalletPurpose } from '../../enums/payment-wallet-purpose.enum';
+import type { PendingAutoTopUpChangeKind } from '../../enums/pending-auto-top-up-change-kind.enum';
 import { PendingDepositKind } from '../../enums/pending-deposit-kind.enum';
 import { PendingDepositStage } from '../../enums/pending-deposit-stage.enum';
+import type { PendingWithdrawalChangeKind } from '../../enums/pending-withdrawal-change-kind.enum';
 import { EscrowPendingUnavailableException } from '../../exceptions/escrow-pending-unavailable.exception';
 import {
 	routedDepositPayers,

@@ -20,6 +20,7 @@ import {
 	escrowDomain,
 	type HostEarnings,
 	type HostWithdrawal,
+	MAX_AUTO_TOP_UPS_PER_DAY,
 	MAX_RELAY_FEE,
 	MIN_AUTO_TOP_UP_INTERVAL,
 	type PayoutPin,
@@ -157,7 +158,7 @@ function escrowAutoTopUpLimits(limits: AutoTopUpTerms): EscrowAutoTopUpLimits {
 		minInterval < MIN_AUTO_TOP_UP_INTERVAL
 	) {
 		throw new SnapflowValidationError(
-			`Auto top-ups must be at least ${MIN_AUTO_TOP_UP_INTERVAL} seconds apart, at most ${SECONDS_PER_DAY / MIN_AUTO_TOP_UP_INTERVAL} times a day`
+			`Auto top-ups must be at least ${MIN_AUTO_TOP_UP_INTERVAL} seconds apart, at most ${MAX_AUTO_TOP_UPS_PER_DAY} times a day`
 		);
 	}
 	return { amount, threshold, maxRelayFee, minInterval };

@@ -10,15 +10,13 @@
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-import {
-	pendingAutoTopUpChangeKindSchema,
-	pendingWithdrawalChangeKindSchema,
-} from '../constants/escrow.constants';
+import { pendingAutoTopUpChangeKindSchema } from '../enums/pending-auto-top-up-change-kind.enum';
 import { pendingDepositKindSchema } from '../enums/pending-deposit-kind.enum';
 import { pendingDepositStageSchema } from '../enums/pending-deposit-stage.enum';
+import { pendingWithdrawalChangeKindSchema } from '../enums/pending-withdrawal-change-kind.enum';
 import { evmAddress } from './fields/evm.field';
 
-export const pendingEscrowDepositSchema = contract(
+const pendingEscrowDepositSchema = contract(
 	'PendingEscrowDeposit',
 	z.object({
 		kind: pendingDepositKindSchema.meta({
@@ -52,7 +50,7 @@ export type PendingEscrowDepositDto = z.input<
 	typeof pendingEscrowDepositSchema
 >;
 
-export const pendingWithdrawalChangeSchema = contract(
+const pendingWithdrawalChangeSchema = contract(
 	'PendingWithdrawalChange',
 	z.object({
 		kind: pendingWithdrawalChangeKindSchema,
@@ -69,7 +67,7 @@ export type PendingWithdrawalChangeDto = z.input<
 	typeof pendingWithdrawalChangeSchema
 >;
 
-export const pendingAutoTopUpChangeSchema = contract(
+const pendingAutoTopUpChangeSchema = contract(
 	'PendingAutoTopUpChange',
 	z.object({
 		kind: pendingAutoTopUpChangeKindSchema,

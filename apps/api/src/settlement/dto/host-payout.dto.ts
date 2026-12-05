@@ -19,7 +19,7 @@ import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { HOST_PAYOUT_QUERY } from '../constants/escrow.constants';
 import { evmAddress } from './fields/evm.field';
 
-export const hostPayoutClaimSchema = contract(
+const hostPayoutClaimSchema = contract(
 	'HostPayoutClaim',
 	z.object({
 		channelId: z.string().meta({ description: 'The payment channel claimed' }),
@@ -34,7 +34,7 @@ export const hostPayoutClaimSchema = contract(
 
 export type HostPayoutClaimDto = z.input<typeof hostPayoutClaimSchema>;
 
-export const hostPayoutSchema = contract(
+const hostPayoutSchema = contract(
 	'HostPayout',
 	z.object({
 		id: z.uuid(),

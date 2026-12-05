@@ -35,9 +35,9 @@ const safeOperation = z.literal(SAFE_OPERATIONS).meta({
 
 const storedSafeOperation = z.int().pipe(safeOperation);
 
-const hexData = hexString(HEX_DATA_PATTERN).max(
-	WALLET_TRANSACTION_LIMITS.DATA_MAX_LENGTH
-);
+const calldata = hexString(HEX_DATA_PATTERN);
+
+const hexData = calldata.max(WALLET_TRANSACTION_LIMITS.DATA_MAX_LENGTH);
 
 const walletFee = decimalString.max(WALLET_TRANSACTION_LIMITS.FEE_MAX_DIGITS);
 
@@ -92,7 +92,7 @@ export const preparedWalletTransactionSchema = contract(
 		}),
 		to: evmAddress.meta({ description: 'MultiSendCallOnly v1.4.1' }),
 		value: decimalString,
-		data: hexData.meta({
+		data: calldata.meta({
 			description:
 				'multiSend calldata: the call, or the calls of its batch, then the fee transfer',
 		}),

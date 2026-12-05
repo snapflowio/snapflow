@@ -224,7 +224,7 @@ export function toMachineHostEarningsDto(
 	};
 }
 
-export const machineSettlementDocumentSchema = contract(
+const machineSettlementDocumentSchema = contract(
 	'MachineSettlementDocument',
 	z.object({
 		schemaVersion: z.int().meta({

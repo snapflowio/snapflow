@@ -27313,7 +27313,6 @@
           },
           "data": {
             "type": "string",
-            "maxLength": 16384,
             "pattern": "^0x([0-9a-fA-F]{2})*$",
             "description": "multiSend calldata: the call, or the calls of its batch, then the fee transfer"
           },

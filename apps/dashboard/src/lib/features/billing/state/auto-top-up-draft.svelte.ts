@@ -8,7 +8,10 @@
  */
 
 import type { AutoTopUp, AutoTopUpTerms } from '@snapflow/api-client';
-import { MIN_AUTO_TOP_UP_INTERVAL } from '@snapflow/contracts';
+import {
+	MAX_AUTO_TOP_UPS_PER_DAY,
+	MIN_AUTO_TOP_UPS_PER_DAY,
+} from '@snapflow/contracts';
 import type { AutoTopUpSetup } from '@snapflow/sdk';
 import { SECONDS_PER_DAY } from '#lib/utils/format.ts';
 import {
@@ -18,14 +21,10 @@ import {
 } from '#lib/utils/usd.ts';
 
 const TIMES_PATTERN = /^\d+$/;
-export const MINIMUM_TIMES_PER_DAY = 1;
-export const MAXIMUM_TIMES_PER_DAY = Math.floor(
-	SECONDS_PER_DAY / MIN_AUTO_TOP_UP_INTERVAL
-);
 
 const INVALID_AMOUNT = 'Enter the top-up amount as a dollar amount, like 50.';
 const INVALID_THRESHOLD = 'Enter the balance as a dollar amount, like 20.';
-const INVALID_TIMES = `Enter a whole number of top-ups a day from ${MINIMUM_TIMES_PER_DAY} to ${MAXIMUM_TIMES_PER_DAY}.`;
+const INVALID_TIMES = `Enter a whole number of top-ups a day from ${MIN_AUTO_TOP_UPS_PER_DAY} to ${MAX_AUTO_TOP_UPS_PER_DAY}.`;
 const INVALID_ALLOWANCE = 'Enter the allowance as a dollar amount, like 500.';
 const ALLOWANCE_BELOW_AMOUNT = 'The allowance cannot be below one top-up.';
 
@@ -40,7 +39,7 @@ function notAboveFeeMessage(maxRelayFee: string): string {
 function validTimes(value: string): number | null {
 	if (!TIMES_PATTERN.test(value.trim())) return null;
 	const times = Number(value);
-	return times >= MINIMUM_TIMES_PER_DAY && times <= MAXIMUM_TIMES_PER_DAY
+	return times >= MIN_AUTO_TOP_UPS_PER_DAY && times <= MAX_AUTO_TOP_UPS_PER_DAY
 		? times
 		: null;
 }
