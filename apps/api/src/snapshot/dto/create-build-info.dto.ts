@@ -7,41 +7,35 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import {
-	ArrayMaxSize,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	Matches,
-	MaxLength,
-} from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
 	BUILD_CONTEXT_HASH_PATTERN,
 	MAXIMUM_BUILD_CONTEXTS,
 	MAXIMUM_DOCKERFILE_LENGTH,
 } from '../../object-storage/constants/build-context.constants';
+import { BUILD_INFO_DESCRIPTIONS, BUILD_INFO_EXAMPLES } from './build-info.dto';
 
-@ApiSchema({ name: 'CreateBuildInfo' })
-export class CreateBuildInfoDto {
-	@ApiProperty({
-		description: 'The Dockerfile content used for the build',
-		example:
-			'FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD ["npm", "start"]',
+export const createBuildInfoSchema = contract(
+	'CreateBuildInfo',
+	z.strictObject({
+		dockerfileContent: z
+			.string()
+			.nonempty()
+			.max(MAXIMUM_DOCKERFILE_LENGTH)
+			.meta({
+				description: BUILD_INFO_DESCRIPTIONS.dockerfileContent,
+				example: BUILD_INFO_EXAMPLES.dockerfileContent,
+			}),
+		contextHashes: z
+			.array(z.string().regex(BUILD_CONTEXT_HASH_PATTERN))
+			.max(MAXIMUM_BUILD_CONTEXTS)
+			.optional()
+			.meta({
+				description: BUILD_INFO_DESCRIPTIONS.contextHashes,
+				example: BUILD_INFO_EXAMPLES.contextHashes,
+			}),
 	})
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(MAXIMUM_DOCKERFILE_LENGTH)
-	dockerfileContent: string;
+);
 
-	@ApiPropertyOptional({
-		description: 'The context hashes used for the build',
-		type: [String],
-		example: ['hash1', 'hash2'],
-	})
-	@IsString({ each: true })
-	@Matches(BUILD_CONTEXT_HASH_PATTERN, { each: true })
-	@ArrayMaxSize(MAXIMUM_BUILD_CONTEXTS)
-	@IsOptional()
-	contextHashes?: string[];
-}
+export type CreateBuildInfoDto = z.output<typeof createBuildInfoSchema>;

@@ -16,7 +16,7 @@ import { SandboxDto } from '../../sandbox/dto/sandbox.dto';
 import { SandboxDesiredState } from '../../sandbox/enums/sandbox-desired-state.enum';
 import { SandboxState } from '../../sandbox/enums/sandbox-state.enum';
 import type { SandboxPriceIncreaseScheduledEvent } from '../../sandbox/events/sandbox-price-increase-scheduled.event';
-import { SnapshotDto } from '../../snapshot/dto/snapshot.dto';
+import type { SnapshotDto } from '../../snapshot/dto/snapshot.dto';
 import { SnapshotState } from '../../snapshot/enums/snapshot-state.enum';
 import type { VolumeDto } from '../../volume/dto/volume.dto';
 import { VolumeState } from '../../volume/enums/volume-state.enum';

@@ -7,37 +7,52 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import type { BuildInfo } from '../entities/build-info.entity';
 
-@ApiSchema({ name: 'BuildInfo' })
-export class BuildInfoDto {
-	@ApiPropertyOptional({
-		description: 'The Dockerfile content used for the build',
-		example:
-			'FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD ["npm", "start"]',
-	})
-	dockerfileContent?: string;
+export const BUILD_INFO_EXAMPLES = {
+	dockerfileContent:
+		'FROM node:14\nWORKDIR /app\nCOPY . .\nRUN npm install\nCMD ["npm", "start"]',
+	contextHashes: ['hash1', 'hash2'],
+	snapshotRef: 'snapflowio/sandbox:latest',
+} as const;
 
-	@ApiPropertyOptional({
-		description: 'The context hashes used for the build',
-		type: [String],
-		example: ['hash1', 'hash2'],
-	})
-	contextHashes?: string[];
+export const BUILD_INFO_DESCRIPTIONS = {
+	dockerfileContent: 'The Dockerfile content used for the build',
+	contextHashes: 'The context hashes used for the build',
+} as const;
 
-	@ApiProperty({
-		description: 'The creation timestamp',
+export const buildInfoSchema = contract(
+	'BuildInfo',
+	z.object({
+		dockerfileContent: z.string().optional().meta({
+			description: BUILD_INFO_DESCRIPTIONS.dockerfileContent,
+			example: BUILD_INFO_EXAMPLES.dockerfileContent,
+		}),
+		contextHashes: z.array(z.string()).optional().meta({
+			description: BUILD_INFO_DESCRIPTIONS.contextHashes,
+			example: BUILD_INFO_EXAMPLES.contextHashes,
+		}),
+		createdAt: z.iso.datetime().meta({ description: 'The creation timestamp' }),
+		updatedAt: z.iso
+			.datetime()
+			.meta({ description: 'The last update timestamp' }),
+		snapshotRef: z.string().meta({
+			description: 'The snapshot reference',
+			example: BUILD_INFO_EXAMPLES.snapshotRef,
+		}),
 	})
-	createdAt: Date;
+);
 
-	@ApiProperty({
-		description: 'The last update timestamp',
-	})
-	updatedAt: Date;
+export type BuildInfoDto = z.input<typeof buildInfoSchema>;
 
-	@ApiProperty({
-		description: 'The snapshot reference',
-		example: 'snapflowio/sandbox:latest',
-	})
-	snapshotRef: string;
+export function toBuildInfoDto(buildInfo: BuildInfo): BuildInfoDto {
+	return {
+		dockerfileContent: buildInfo.dockerfileContent ?? undefined,
+		contextHashes: buildInfo.contextHashes ?? undefined,
+		createdAt: buildInfo.createdAt.toISOString(),
+		updatedAt: buildInfo.updatedAt.toISOString(),
+		snapshotRef: buildInfo.snapshotRef,
+	};
 }

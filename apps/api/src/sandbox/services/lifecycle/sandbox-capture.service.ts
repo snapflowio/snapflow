@@ -28,7 +28,7 @@ import { ResourceType } from '../../../machine-job/enums/resource-type.enum';
 import { MachineJobDispatchService } from '../../../machine-job/services/machine-job-dispatch.service';
 import { OrganizationService } from '../../../organization/services/organization.service';
 import { lockOrganizationAdmission } from '../../../placement/utils/organization-admission.util';
-import { CreateSandboxSnapshotDto } from '../../../snapshot/dto/create-sandbox-snapshot.dto';
+import type { CreateSandboxSnapshotDto } from '../../../snapshot/dto/create-sandbox-snapshot.dto';
 import { SnapshotRepository } from '../../../snapshot/repositories/snapshot.repository';
 import { SnapshotQuotaService } from '../../../snapshot/services/snapshot-quota.service';
 import { newCapturedSnapshot } from '../../../snapshot/utils/captured-snapshot.util';

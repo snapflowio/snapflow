@@ -18,7 +18,11 @@ import {
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { sandboxPlacementDto } from '../../placement/utils/sandbox-placement.util';
 import { VoucherLimit } from '../../settlement/enums/voucher-limit.enum';
-import { BuildInfoDto } from '../../snapshot/dto/build-info.dto';
+import {
+	type BuildInfoDto,
+	buildInfoSchema,
+	toBuildInfoDto,
+} from '../../snapshot/dto/build-info.dto';
 import { BackupState } from '../../volume/enums/backup-state.enum';
 import { NETWORK_ALLOW_LIST_EXAMPLE } from '../constants/network.constants';
 import {
@@ -49,13 +53,7 @@ function buildInfoSummary(sandbox: Sandbox): BuildInfoDto | undefined {
 	if (!buildInfo || !wrap(buildInfo).isInitialized()) {
 		return undefined;
 	}
-	return {
-		dockerfileContent: buildInfo.dockerfileContent ?? undefined,
-		contextHashes: buildInfo.contextHashes ?? undefined,
-		createdAt: buildInfo.createdAt,
-		updatedAt: buildInfo.updatedAt,
-		snapshotRef: buildInfo.snapshotRef,
-	};
+	return toBuildInfoDto(buildInfo);
 }
 
 @ApiSchema({ name: 'Sandbox' })
@@ -328,7 +326,7 @@ export class SandboxDto {
 
 	@ApiPropertyOptional({
 		description: 'Build information for the sandbox',
-		type: BuildInfoDto,
+		...componentRef(buildInfoSchema),
 		required: false,
 	})
 	buildInfo?: BuildInfoDto;

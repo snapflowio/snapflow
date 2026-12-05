@@ -7,18 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'Url' })
-export class UrlDto {
-	@ApiProperty({
-		description: 'URL response',
-	})
-	@IsString()
-	url: string;
+export const urlSchema = contract(
+	'Url',
+	z.object({ url: z.string().meta({ description: 'URL response' }) })
+);
 
-	constructor(url: string) {
-		this.url = url;
-	}
-}
+export type UrlDto = z.input<typeof urlSchema>;

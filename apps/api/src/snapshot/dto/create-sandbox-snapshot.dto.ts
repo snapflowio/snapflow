@@ -7,17 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
-import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
+import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'CreateSandboxSnapshot' })
-export class CreateSandboxSnapshotDto {
-	@ApiProperty({
-		description: 'Name for the new snapshot',
-		example: 'my-dev-env-v1',
+export const createSandboxSnapshotSchema = contract(
+	'CreateSandboxSnapshot',
+	z.strictObject({
+		name: safeDisplayString.meta({
+			description: 'Name for the new snapshot',
+			example: 'my-dev-env-v1',
+		}),
 	})
-	@IsString()
-	@IsSafeDisplayString()
-	name: string;
-}
+);
+
+export type CreateSandboxSnapshotDto = z.output<
+	typeof createSandboxSnapshotSchema
+>;

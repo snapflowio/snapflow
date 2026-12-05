@@ -29,6 +29,7 @@ import {
 	Min,
 	ValidateNested,
 } from 'class-validator';
+import { componentRef } from '../../common/dto/api-property.bridge';
 import { IsBoundedRecord } from '../../common/validators/is-bounded-record.validator';
 import { IsSafeDisplayString } from '../../common/validators/is-safe-string.validator';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
@@ -38,7 +39,11 @@ import {
 } from '../../secrets/dto/secret.dto';
 import { SecretBindingBridgeDto } from '../../secrets/dto/secret-binding.bridge';
 import { VoucherSigningMode } from '../../settlement/enums/voucher-signing-mode.enum';
-import { CreateBuildInfoDto } from '../../snapshot/dto/create-build-info.dto';
+import { CreateBuildInfoBridgeDto } from '../../snapshot/dto/create-build-info.bridge';
+import {
+	type CreateBuildInfoDto,
+	createBuildInfoSchema,
+} from '../../snapshot/dto/create-build-info.dto';
 import {
 	MAXIMUM_EGRESS_BANDWIDTH_BPS,
 	MINIMUM_EGRESS_BANDWIDTH_BPS,
@@ -313,11 +318,11 @@ export class CreateSandboxDto {
 
 	@ApiPropertyOptional({
 		description: 'Build information for the sandbox',
-		type: CreateBuildInfoDto,
+		...componentRef(createBuildInfoSchema),
 	})
 	@IsOptional()
 	@ValidateNested()
-	@Type(() => CreateBuildInfoDto)
+	@Type(() => CreateBuildInfoBridgeDto)
 	buildInfo?: CreateBuildInfoDto;
 
 	@ApiPropertyOptional({

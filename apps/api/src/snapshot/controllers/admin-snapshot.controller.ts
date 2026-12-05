@@ -19,7 +19,6 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { Audit, TypedRequest } from '../../audit/decorators/audit.decorator';
@@ -30,10 +29,18 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
-import { SnapshotDto } from '../dto/snapshot.dto';
-import { SetSnapshotGeneralStatusDto } from '../dto/update-snapshot.dto';
+import {
+	type SnapshotDto,
+	snapshotSchema,
+	toSnapshotDto,
+} from '../dto/snapshot.dto';
+import {
+	type SetSnapshotGeneralStatusDto,
+	setSnapshotGeneralStatusSchema,
+} from '../dto/update-snapshot.dto';
 import { SnapshotService } from '../services/snapshot.service';
 
 @Controller('admin/snapshots')
@@ -53,10 +60,10 @@ export class AdminSnapshotController {
 		name: 'id',
 		description: 'Snapshot ID',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Snapshot general status has been set',
-		type: SnapshotDto,
+		schema: snapshotSchema,
 	})
 	@Audit({
 		action: AuditAction.SET_GENERAL_STATUS,
@@ -70,12 +77,13 @@ export class AdminSnapshotController {
 	})
 	async setSnapshotGeneralStatus(
 		@Param('id', ParseUUIDPipe) snapshotId: string,
-		@Body() dto: SetSnapshotGeneralStatusDto
+		@Body({ schema: setSnapshotGeneralStatusSchema })
+		dto: SetSnapshotGeneralStatusDto
 	): Promise<SnapshotDto> {
 		const snapshot = await this.snapshotService.setSnapshotGeneralStatus(
 			snapshotId,
 			dto.general
 		);
-		return SnapshotDto.from(snapshot);
+		return toSnapshotDto(snapshot);
 	}
 }

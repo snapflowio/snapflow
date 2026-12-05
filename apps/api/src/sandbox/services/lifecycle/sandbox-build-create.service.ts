@@ -31,7 +31,7 @@ import { SandboxPlacementResolverService } from '../../../placement/services/san
 import { resolveGpuTypePreferences } from '../../../placement/utils/gpu-type-preferences.util';
 import { placementRequest } from '../../../placement/utils/sandbox-placement.util';
 import { SecretService } from '../../../secrets/services/secret.service';
-import { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
+import type { CreateBuildInfoDto } from '../../../snapshot/dto/create-build-info.dto';
 import {
 	BuildInfo,
 	generateBuildInfoHash as generateBuildSnapshotRef,

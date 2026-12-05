@@ -37,7 +37,10 @@ import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { CreateSandboxSnapshotDto } from '../../snapshot/dto/create-sandbox-snapshot.dto';
+import {
+	type CreateSandboxSnapshotDto,
+	createSandboxSnapshotSchema,
+} from '../../snapshot/dto/create-sandbox-snapshot.dto';
 import { ApiPaymentRequiredResponse } from '../decorators/api-payment-required-response.decorator';
 import { SandboxDto } from '../dto/sandbox.dto';
 import { SandboxAccessGuard } from '../guards/sandbox-access.guard';
@@ -140,7 +143,8 @@ export class SandboxCaptureController {
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('sandboxIdOrName') sandboxIdOrName: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() dto: CreateSandboxSnapshotDto,
+		@Body({ schema: createSandboxSnapshotSchema })
+		dto: CreateSandboxSnapshotDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<SandboxDto> {
 		const result = await this.idempotency.execute(
