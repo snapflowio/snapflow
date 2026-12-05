@@ -53,7 +53,7 @@ func (coordinator *Coordinator) heartbeat(ctx context.Context) error {
 	coordinator.heartbeatMu.Lock()
 	defer coordinator.heartbeatMu.Unlock()
 	capacity := coordinator.capacitySnapshot()
-	activeAccessSessionIDs := coordinator.reportedAccessSessionIDs()
+	activeAccessSessionIDs := coordinator.status.ReportAccessSessions()
 	bindingAcknowledgements := coordinator.status.BindingAcknowledgements()
 	requestContext, cancel := context.WithTimeout(ctx, heartbeatTimeout)
 	defer cancel()
@@ -81,15 +81,6 @@ func (coordinator *Coordinator) heartbeat(ctx context.Context) error {
 	coordinator.applyAccessSessionDecisions(response)
 	coordinator.applyPlacementConstraint(capacity, response.CapacityProfile)
 	return nil
-}
-
-func (coordinator *Coordinator) reportedAccessSessionIDs() []string {
-	sessionIDs := coordinator.status.ReportAccessSessions()
-	result := make([]string, 0, len(sessionIDs))
-	for _, sessionID := range sessionIDs {
-		result = append(result, sessionID.String())
-	}
-	return result
 }
 
 func (coordinator *Coordinator) applyPlacementConstraint(

@@ -40,7 +40,7 @@ import {
 	type IdempotentOperationOptions,
 	resolveIdempotencyKey,
 } from './utils/idempotency.js';
-import { toResourceRequest } from './utils/resources.js';
+import { toSnapshotResourceRequest } from './utils/resources.js';
 import {
 	assertNonNegativeTimeout,
 	Deadline,
@@ -159,7 +159,7 @@ export class SnapshotService {
 	): Promise<CreateSnapshot> {
 		const request: CreateSnapshot = {
 			name: params.name,
-			...toResourceRequest(params.resources),
+			...toSnapshotResourceRequest(params.resources),
 		};
 		if (typeof params.image === 'string') {
 			request.imageName = params.image;
