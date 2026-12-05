@@ -414,27 +414,6 @@ func (e Continent) Valid() bool {
 	}
 }
 
-// Defines values for CreateIspComplaintProtocol.
-const (
-	CreateIspComplaintProtocolIcmp CreateIspComplaintProtocol = "icmp"
-	CreateIspComplaintProtocolTcp  CreateIspComplaintProtocol = "tcp"
-	CreateIspComplaintProtocolUdp  CreateIspComplaintProtocol = "udp"
-)
-
-// Valid indicates whether the value is a known member of the CreateIspComplaintProtocol enum.
-func (e CreateIspComplaintProtocol) Valid() bool {
-	switch e {
-	case CreateIspComplaintProtocolIcmp:
-		return true
-	case CreateIspComplaintProtocolTcp:
-		return true
-	case CreateIspComplaintProtocolUdp:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for EdgeHttpRouteDtoProtocol.
 const (
 	EdgeHttpRouteDtoProtocolHttp EdgeHttpRouteDtoProtocol = "http"
@@ -630,27 +609,6 @@ func (e HttpUpstreamProtocol) Valid() bool {
 	case HttpUpstreamProtocolH2c:
 		return true
 	case HttpUpstreamProtocolHttp:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for IspComplaintDetailsProtocol.
-const (
-	IspComplaintDetailsProtocolIcmp IspComplaintDetailsProtocol = "icmp"
-	IspComplaintDetailsProtocolTcp  IspComplaintDetailsProtocol = "tcp"
-	IspComplaintDetailsProtocolUdp  IspComplaintDetailsProtocol = "udp"
-)
-
-// Valid indicates whether the value is a known member of the IspComplaintDetailsProtocol enum.
-func (e IspComplaintDetailsProtocol) Valid() bool {
-	switch e {
-	case IspComplaintDetailsProtocolIcmp:
-		return true
-	case IspComplaintDetailsProtocolTcp:
-		return true
-	case IspComplaintDetailsProtocolUdp:
 		return true
 	default:
 		return false
@@ -1653,7 +1611,7 @@ type AbuseReportStatus string
 // AbuseSignalKind defines model for AbuseSignalKind.
 type AbuseSignalKind string
 
-// AbuseSignalSeverity Hard signals suspend the sandbox at once; soft signals throttle it first
+// AbuseSignalSeverity defines model for AbuseSignalSeverity.
 type AbuseSignalSeverity string
 
 // AcceptedMachineUsageReceiptDto defines model for AcceptedMachineUsageReceiptDto.
@@ -1762,17 +1720,14 @@ type CreateIspComplaint struct {
 	DestinationAddress string `json:"destinationAddress"`
 
 	// DestinationPort Destination port, when the complaint names one
-	DestinationPort *int                       `json:"destinationPort,omitempty"`
-	ObservedFrom    time.Time                  `json:"observedFrom"`
-	ObservedUntil   time.Time                  `json:"observedUntil"`
-	Protocol        CreateIspComplaintProtocol `json:"protocol"`
+	DestinationPort *int               `json:"destinationPort,omitempty"`
+	ObservedFrom    time.Time          `json:"observedFrom"`
+	ObservedUntil   time.Time          `json:"observedUntil"`
+	Protocol        ConnectionProtocol `json:"protocol"`
 
 	// SourceAddress The machine's public address named in the complaint
 	SourceAddress string `json:"sourceAddress"`
 }
-
-// CreateIspComplaintProtocol defines model for CreateIspComplaint.Protocol.
-type CreateIspComplaintProtocol string
 
 // CreateMachineEnrollmentKey defines model for CreateMachineEnrollmentKey.
 type CreateMachineEnrollmentKey struct {
@@ -2354,17 +2309,14 @@ type IspComplaintDetails struct {
 	DestinationAddress string `json:"destinationAddress"`
 
 	// DestinationPort Destination port, when the complaint names one
-	DestinationPort *int                        `json:"destinationPort,omitempty"`
-	ObservedFrom    time.Time                   `json:"observedFrom"`
-	ObservedUntil   time.Time                   `json:"observedUntil"`
-	Protocol        IspComplaintDetailsProtocol `json:"protocol"`
+	DestinationPort *int               `json:"destinationPort,omitempty"`
+	ObservedFrom    time.Time          `json:"observedFrom"`
+	ObservedUntil   time.Time          `json:"observedUntil"`
+	Protocol        ConnectionProtocol `json:"protocol"`
 
 	// SourceAddress The machine's public address named in the complaint
 	SourceAddress string `json:"sourceAddress"`
 }
-
-// IspComplaintDetailsProtocol defines model for IspComplaintDetails.Protocol.
-type IspComplaintDetailsProtocol string
 
 // IspComplaintOutcome defines model for IspComplaintOutcome.
 type IspComplaintOutcome string

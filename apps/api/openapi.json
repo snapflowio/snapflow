@@ -168,7 +168,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -177,10 +179,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -189,7 +192,12 @@
             "in": "query",
             "description": "Only cases in this status",
             "schema": {
-              "$ref": "#/components/schemas/AbuseCaseStatus"
+              "description": "Only cases in this status",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AbuseCaseStatus"
+                }
+              ]
             }
           }
         ],
@@ -269,7 +277,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -278,10 +288,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -290,7 +301,12 @@
             "in": "query",
             "description": "Only reports in this status",
             "schema": {
-              "$ref": "#/components/schemas/AbuseReportStatus"
+              "description": "Only reports in this status",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AbuseReportStatus"
+                }
+              ]
             }
           }
         ],
@@ -3357,8 +3373,9 @@
             "required": true,
             "in": "path",
             "schema": {
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {
@@ -3366,11 +3383,11 @@
             "required": true,
             "in": "path",
             "schema": {
+              "type": "string",
               "enum": [
                 "pdf",
                 "csv"
-              ],
-              "type": "string"
+              ]
             }
           }
         ],
@@ -3518,7 +3535,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -3527,10 +3546,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -3538,8 +3558,9 @@
             "required": false,
             "in": "query",
             "schema": {
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {
@@ -3548,8 +3569,10 @@
             "in": "query",
             "description": "Includes lines whose service ends at or after this instant",
             "schema": {
+              "description": "Includes lines whose service ends at or after this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -3558,8 +3581,10 @@
             "in": "query",
             "description": "Includes lines whose service ends before this instant",
             "schema": {
+              "description": "Includes lines whose service ends before this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -3609,8 +3634,10 @@
             "in": "query",
             "description": "Includes lines whose service ends at or after this instant",
             "schema": {
+              "description": "Includes lines whose service ends at or after this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -3619,8 +3646,10 @@
             "in": "query",
             "description": "Includes lines whose service ends before this instant",
             "schema": {
+              "description": "Includes lines whose service ends before this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -3662,7 +3691,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -3671,10 +3702,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -3683,8 +3715,10 @@
             "in": "query",
             "description": "Case-insensitive part of the sandbox name or ID",
             "schema": {
-              "maxLength": 255,
-              "type": "string"
+              "description": "Case-insensitive part of the sandbox name or ID",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             }
           },
           {
@@ -3706,10 +3740,10 @@
             "in": "query",
             "schema": {
               "default": "desc",
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
               ]
             }
           },
@@ -3719,8 +3753,10 @@
             "in": "query",
             "description": "Includes lines whose service ends at or after this instant",
             "schema": {
+              "description": "Includes lines whose service ends at or after this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -3729,8 +3765,10 @@
             "in": "query",
             "description": "Includes lines whose service ends before this instant",
             "schema": {
+              "description": "Includes lines whose service ends before this instant",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -3927,7 +3965,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -3936,10 +3976,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -13009,17 +13050,18 @@
         "properties": {
           "caseId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
           },
           "categories": {
             "type": "array",
-            "description": "Categories of the reports that led to the actions",
             "items": {
               "$ref": "#/components/schemas/AbuseReportCategory"
-            }
+            },
+            "description": "Categories of the reports that led to the actions"
           },
           "actions": {
             "type": "array",
@@ -13036,14 +13078,16 @@
             "description": "Whether the appeal must include a DMCA counter-notice (17 USC 512(g)(3))"
           },
           "appealedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "resolvedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13055,54 +13099,53 @@
           "counterNoticeRequired",
           "appealedAt",
           "resolvedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseAppealAction": {
         "type": "object",
         "properties": {
           "action": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseCaseAction"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseCaseAction"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "action",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseCase": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseCaseStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseCaseStatus"
           },
           "findings": {
             "type": "array",
@@ -13112,70 +13155,83 @@
           },
           "firstSeenAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastSeenAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "throttledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "notifiedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "suspendedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "resolvedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "resolvedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "manual": {
             "type": "boolean",
             "description": "Opened or acted on by a person; never released automatically"
           },
           "previewDisabledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "egressBlockedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "pausedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "terminatedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "organizationSuspendedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "referredAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13199,7 +13255,8 @@
           "terminatedAt",
           "organizationSuspendedAt",
           "referredAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseCaseAction": {
         "type": "string",
@@ -13216,24 +13273,22 @@
         "type": "object",
         "properties": {
           "action": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseCaseAction"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseCaseAction"
           },
           "actorId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "note": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13241,7 +13296,8 @@
           "actorId",
           "note",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseCasePage": {
         "type": "object",
@@ -13253,14 +13309,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseCaseStatus": {
         "type": "string",
@@ -13284,23 +13341,20 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseEvidenceKind"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseEvidenceKind"
           },
           "restricted": {
             "type": "boolean"
           },
           "payload": {
-            "type": "object",
-            "additionalProperties": true,
             "nullable": true,
-            "description": "The preserved record; null when it is restricted and the viewer lacks restricted-evidence access"
+            "description": "The preserved record; null when it is restricted and the viewer lacks restricted-evidence access",
+            "type": "object",
+            "additionalProperties": {}
           },
           "withheld": {
             "type": "boolean",
@@ -13308,11 +13362,13 @@
           },
           "retainUntil": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13323,7 +13379,8 @@
           "withheld",
           "retainUntil",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseEvidenceKind": {
         "type": "string",
@@ -13337,11 +13394,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseSignalKind"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseSignalKind"
           },
           "severity": {
             "description": "Hard signals suspend the sandbox at once; soft signals throttle it first",
@@ -13354,6 +13407,7 @@
           "count": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "How often the machine saw the signal since its last report"
           },
           "detail": {
@@ -13363,7 +13417,8 @@
           },
           "lastSeenAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13372,59 +13427,48 @@
           "count",
           "detail",
           "lastSeenAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseReport": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reporterType": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseReporterType"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseReporterType"
           },
           "category": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseReportCategory"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseReportCategory"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseReportStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseReportStatus"
           },
           "url": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "hostname": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "reporterName": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "reporterEmail": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "dmca": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DmcaNotice"
@@ -13433,7 +13477,6 @@
           },
           "ispComplaint": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/IspComplaintDetails"
@@ -13457,54 +13500,60 @@
             "description": "The report is restricted and its URL, hostname, description and appeal are withheld from this viewer"
           },
           "abuseCaseId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "organizationId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "dueAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "acknowledgedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "decidedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "decisionNote": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "appealText": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "appealedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "counterNotice": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DmcaCounterNotice"
@@ -13512,51 +13561,59 @@
             ]
           },
           "counterNoticeReceivedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "counterNoticeForwardedAt": {
+            "nullable": true,
+            "description": "When the complainant was sent a copy of the counter-notice (17 USC 512(g)(2)(B)); restoration is scheduled from it",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the complainant was sent a copy of the counter-notice (17 USC 512(g)(2)(B)); restoration is scheduled from it"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "counterNoticeForwardDueAt": {
+            "nullable": true,
+            "description": "When the complainant copy is due, 1 business day after the counter-notice",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the complainant copy is due, 1 business day after the counter-notice"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "counterNoticeForwardedLate": {
             "type": "boolean",
             "description": "Whether the complainant copy went out so late that restoration falls after 14 business days from the counter-notice"
           },
           "restoreAfter": {
+            "nullable": true,
+            "description": "Earliest restoration time, 10 business days after both the counter-notice and the complainant copy (17 USC 512(g)(2)(C)); null until the copy is sent",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "Earliest restoration time, 10 business days after both the counter-notice and the complainant copy (17 USC 512(g)(2)(C)); null until the copy is sent"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "restoreBy": {
+            "nullable": true,
+            "description": "Latest restoration time, 14 business days after the counter-notice, or the same window width after restoreAfter when the copy went out late; null until the copy is sent",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "Latest restoration time, 14 business days after the counter-notice, or the same window width after restoreAfter when the copy went out late; null until the copy is sent"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "courtActionFiledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "restoredAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -13594,7 +13651,8 @@
           "courtActionFiledAt",
           "restoredAt",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseReportCategory": {
         "type": "string",
@@ -13608,8 +13666,7 @@
           "network_abuse",
           "threat_to_life",
           "other"
-        ],
-        "description": "Categories of the reports that led to the actions"
+        ]
       },
       "AbuseReportDetail": {
         "type": "object",
@@ -13619,7 +13676,6 @@
           },
           "abuseCase": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AbuseCase"
@@ -13644,7 +13700,8 @@
           "abuseCase",
           "evidence",
           "actions"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseReportPage": {
         "type": "object",
@@ -13656,31 +13713,35 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseReportReceipt": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "respondBy": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "id",
           "respondBy"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AbuseReportStatus": {
         "type": "string",
@@ -13729,8 +13790,7 @@
         "enum": [
           "soft",
           "hard"
-        ],
-        "description": "Hard signals suspend the sandbox at once; soft signals throttle it first"
+        ]
       },
       "AcceptLegalDocument": {
         "type": "object",
@@ -13821,19 +13881,22 @@
           },
           "url": {
             "type": "string",
+            "format": "uri",
             "description": "Registry URL"
           },
           "username": {
             "type": "string",
+            "minLength": 1,
             "description": "Registry username"
           },
           "password": {
             "type": "string",
+            "minLength": 1,
             "description": "Registry password"
           },
           "project": {
-            "type": "string",
-            "description": "Registry project"
+            "description": "Registry project",
+            "type": "string"
           }
         },
         "required": [
@@ -13841,7 +13904,8 @@
           "url",
           "username",
           "password"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminListing": {
         "type": "object",
@@ -14199,26 +14263,30 @@
           },
           "url": {
             "type": "string",
+            "format": "uri",
             "description": "Registry URL"
           },
           "username": {
             "type": "string",
+            "minLength": 1,
             "description": "Registry username"
           },
           "password": {
+            "description": "New password; omit to keep it",
             "type": "string",
-            "description": "New password; omit to keep it"
+            "minLength": 1
           },
           "project": {
-            "type": "string",
-            "description": "Registry project"
+            "description": "Registry project",
+            "type": "string"
           }
         },
         "required": [
           "name",
           "url",
           "username"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminUser": {
         "type": "object",
@@ -14763,33 +14831,39 @@
         "properties": {
           "apiKeyId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "computeSpendLimitMicroUsd": {
-            "type": "string",
             "nullable": true,
-            "description": "Most compute the sandboxes the key created may be charged over the last 30 days, micro-USD; null for no limit. Compute is what a sandbox costs while it runs; the disk of stopped sandboxes is billed to the organization and does not count"
+            "description": "Most compute the sandboxes the key created may be charged over the last 30 days, micro-USD; null for no limit. Compute is what a sandbox costs while it runs; the disk of stopped sandboxes is billed to the organization and does not count",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "maxConcurrentSandboxes": {
-            "type": "number",
             "nullable": true,
-            "description": "Most sandboxes the key created may run at once; null for no limit"
+            "description": "Most sandboxes the key created may run at once; null for no limit",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "computeSpendMicroUsd": {
             "type": "string",
             "description": "What the sandboxes the key created were charged for running over the last 30 days, micro-USD: billed compute plus the live accrual of the sandboxes running now. Stopped sandbox disk is billed to the organization and is not included"
           },
           "remainingMicroUsd": {
-            "type": "string",
             "nullable": true,
-            "description": "What compute the key may still spend before its limit, micro-USD; null for no limit"
+            "description": "What compute the key may still spend before its limit, micro-USD; null for no limit",
+            "type": "string"
           },
           "computeBurnMicroUsdPerHour": {
             "type": "string",
             "description": "What the running sandboxes the key created cost per hour right now, micro-USD; stopped sandboxes are not included"
           },
           "runningSandboxes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Sandboxes the key created that run now"
           },
           "exhausted": {
@@ -14806,13 +14880,16 @@
           "computeBurnMicroUsdPerHour",
           "runningSandboxes",
           "exhausted"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AppealAbuseDecision": {
         "type": "object",
         "properties": {
           "appeal": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "Why the decision should be reversed"
           },
           "counterNotice": {
@@ -14826,26 +14903,25 @@
         },
         "required": [
           "appeal"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ApplyAbuseCaseAction": {
         "type": "object",
         "properties": {
           "action": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseCaseAction"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseCaseAction"
           },
           "note": {
+            "description": "Why the step is taken",
             "type": "string",
-            "description": "Why the step is taken"
+            "maxLength": 10000
           }
         },
         "required": [
           "action"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ApproveQuotaIncreaseRequest": {
         "type": "object",
@@ -15133,24 +15209,29 @@
         "type": "object",
         "properties": {
           "reason": {
-            "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VoucherLimit"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "signer_cap",
+              "signer_budget",
+              "signer_missing",
+              "signer_thawing",
+              "signer_revoked",
+              "signer_expired",
+              "signer_scope"
+            ],
+            "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent"
           },
           "hourlyCapMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The hourly spending limit of the delegated signer, micro-USD; set when it is too low"
+            "description": "The hourly spending limit of the delegated signer, micro-USD; set when it is too low",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "spendCapMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The total spending limit of the delegated signer, micro-USD; null without a signer"
+            "description": "The total spending limit of the delegated signer, micro-USD; null without a signer",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "hourlySpendMicroUsd": {
             "type": "string",
@@ -15158,10 +15239,11 @@
             "description": "What the running sandboxes cost per hour now, micro-USD"
           },
           "expiresAt": {
+            "nullable": true,
+            "description": "When the delegated signer expired; set when it expired",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the delegated signer expired; set when it expired"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -15170,18 +15252,24 @@
           "spendCapMicroUsd",
           "hourlySpendMicroUsd",
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AutomaticPaymentsRequiredError": {
         "type": "object",
         "properties": {
           "reason": {
-            "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VoucherLimit"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "signer_cap",
+              "signer_budget",
+              "signer_missing",
+              "signer_thawing",
+              "signer_revoked",
+              "signer_expired",
+              "signer_scope"
+            ],
+            "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent"
           },
           "hourlyCapMicroUsd": {
             "type": "string",
@@ -15395,7 +15483,9 @@
         "type": "object",
         "properties": {
           "resourceVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "monthlyLimitMicroUsd": {
             "type": "string"
@@ -15408,26 +15498,31 @@
             ]
           },
           "warningThresholdBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
           "resourceVersion",
           "mode",
           "warningThresholdBasisPoints"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingConfig": {
         "type": "object",
         "properties": {
           "markupBasisPoints": {
-            "type": "number",
-            "description": "Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract",
-            "maximum": 2000
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 2000,
+            "description": "Markup added on top of the host price of every machine rented from another organization, in basis points of the host price; fixed by the escrow contract"
           },
           "storageMicroUsdPerGibMonth": {
             "type": "string",
@@ -15442,7 +15537,8 @@
           "markupBasisPoints",
           "storageMicroUsdPerGibMonth",
           "minimumDepositMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingDailyCostDto": {
         "type": "object",
@@ -15458,22 +15554,28 @@
         "required": [
           "date",
           "totalMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingEvidenceCountsDto": {
         "type": "object",
         "properties": {
           "pending": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "corroborated": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "pending",
           "corroborated"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingFundingDto": {
         "type": "object",
@@ -15506,8 +15608,8 @@
             "type": "string"
           },
           "runwaySeconds": {
-            "type": "string",
-            "description": "Seconds the spendable balance lasts at the current burn; absent while nothing burns"
+            "description": "Seconds the spendable balance lasts at the current burn; absent while nothing burns",
+            "type": "string"
           },
           "state": {
             "type": "string",
@@ -15518,14 +15620,16 @@
             ]
           },
           "computeStoppedAt": {
+            "description": "When compute stopped because the balance ran out",
             "type": "string",
             "format": "date-time",
-            "description": "When compute stopped because the balance ran out"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "archivesDeleteAt": {
+            "description": "When the archives kept since compute stopped are deleted unless the balance is funded again",
             "type": "string",
             "format": "date-time",
-            "description": "When the archives kept since compute stopped are deleted unless the balance is funded again"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -15537,7 +15641,8 @@
           "storageMicroUsdPerHour",
           "currentBurnMicroUsdPerHour",
           "state"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingLineItemDto": {
         "type": "object",
@@ -15547,7 +15652,8 @@
           },
           "customerOrganizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
@@ -15574,11 +15680,13 @@
           },
           "periodStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "periodEnd": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "grossMicroUsd": {
             "type": "string"
@@ -15597,14 +15705,47 @@
           },
           "placementPriceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "quantities": {
+            "description": "Priced resource-milliseconds of a compute line",
             "type": "object",
-            "additionalProperties": {
-              "type": "string"
+            "properties": {
+              "runningMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "vcpuMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "memoryGibMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "gpuMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "runningDiskGibMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              },
+              "stoppedDiskGibMillis": {
+                "type": "string",
+                "pattern": "^\\d+(?:\\.\\d+)?$"
+              }
             },
-            "description": "Priced resource-milliseconds of a compute line"
+            "required": [
+              "runningMillis",
+              "vcpuMillis",
+              "memoryGibMillis",
+              "gpuMillis",
+              "runningDiskGibMillis",
+              "stoppedDiskGibMillis"
+            ],
+            "additionalProperties": false
           },
           "evidenceStatus": {
             "type": "string",
@@ -15621,7 +15762,8 @@
           },
           "reconciledAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "sourceType": {
             "type": "string"
@@ -15630,7 +15772,9 @@
             "type": "string"
           },
           "schemaVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -15652,7 +15796,8 @@
           "sourceType",
           "sourceId",
           "schemaVersion"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingLineItemPageDto": {
         "type": "object",
@@ -15664,14 +15809,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingMoneyBreakdownDto": {
         "type": "object",
@@ -15691,17 +15837,23 @@
             ]
           },
           "forecastObservationDays": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "limitMicroUsd": {
             "type": "string"
           },
           "utilizationBasisPoints": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "warningThresholdBasisPoints": {
-            "type": "number",
-            "description": "Share of the limit at which spend is flagged, when a limit is set."
+            "description": "Share of the limit at which spend is flagged, when a limit is set.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -15709,7 +15861,8 @@
           "forecastMicroUsd",
           "forecastConfidence",
           "forecastObservationDays"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingOverviewDto": {
         "type": "object",
@@ -15735,7 +15888,6 @@
           "automaticPayments": {
             "nullable": true,
             "description": "Why Snapflow cannot pay hosts automatically for new sandboxes; null while automatic payments cover them or no funding wallet is linked",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AutomaticPaymentsGap"
@@ -15750,7 +15902,8 @@
           },
           "observedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -15760,7 +15913,8 @@
           "automaticPayments",
           "daily",
           "observedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingProfile": {
         "type": "object",
@@ -15772,31 +15926,32 @@
             "type": "string"
           },
           "addressLine2": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "city": {
             "type": "string"
           },
           "region": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "postalCode": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "country": {
             "type": "string",
             "description": "ISO 3166-1 alpha-2 country code"
           },
           "taxId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -15809,14 +15964,16 @@
           "country",
           "taxId",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingReceipt": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "number": {
             "type": "string",
@@ -15830,15 +15987,18 @@
           },
           "periodStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "periodEnd": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "totalMicroUsd": {
             "type": "string",
@@ -15894,9 +16054,9 @@
             "example": "Base"
           },
           "explorerUrl": {
-            "type": "string",
             "nullable": true,
-            "description": "Block explorer of that network, for the payments' hashes"
+            "description": "Block explorer of that network, for the payments' hashes",
+            "type": "string"
           }
         },
         "required": [
@@ -15919,7 +16079,8 @@
           "payments",
           "networkName",
           "explorerUrl"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingReceiptBillTo": {
         "type": "object",
@@ -15931,27 +16092,27 @@
             "type": "string"
           },
           "addressLine2": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "city": {
             "type": "string"
           },
           "region": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "postalCode": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "country": {
             "type": "string",
             "description": "ISO 3166-1 alpha-2 country code"
           },
           "taxId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -15963,7 +16124,8 @@
           "postalCode",
           "country",
           "taxId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingReceiptPayment": {
         "type": "object",
@@ -15977,16 +16139,17 @@
           },
           "occurredAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "amountMicroUsd": {
             "type": "string",
             "description": "USDC moved, always positive"
           },
           "transactionHash": {
-            "type": "string",
             "nullable": true,
-            "description": "Settlement chain transaction that moved the USDC"
+            "description": "Settlement chain transaction that moved the USDC",
+            "type": "string"
           }
         },
         "required": [
@@ -15994,7 +16157,8 @@
           "occurredAt",
           "amountMicroUsd",
           "transactionHash"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingReceiptSandboxUsage": {
         "type": "object",
@@ -16003,8 +16167,8 @@
             "type": "string"
           },
           "sandboxName": {
-            "type": "string",
-            "description": "Omitted once the sandbox is deleted"
+            "description": "Omitted once the sandbox is deleted",
+            "type": "string"
           },
           "amountMicroUsd": {
             "type": "string"
@@ -16013,14 +16177,16 @@
         "required": [
           "sandboxId",
           "amountMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingReceiptSummary": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "number": {
             "type": "string",
@@ -16034,15 +16200,18 @@
           },
           "periodStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "periodEnd": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "totalMicroUsd": {
             "type": "string",
@@ -16057,7 +16226,8 @@
           "periodEnd",
           "issuedAt",
           "totalMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingRestrictedError": {
         "type": "object",
@@ -16106,22 +16276,26 @@
             "type": "string"
           },
           "sandboxName": {
-            "type": "string",
-            "description": "Omitted once the sandbox has been deleted."
+            "description": "Omitted once the sandbox has been deleted.",
+            "type": "string"
           },
           "totalMicroUsd": {
             "type": "string"
           },
           "lineCount": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "firstServiceStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastServiceThrough": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "evidence": {
             "$ref": "#/components/schemas/BillingEvidenceCountsDto"
@@ -16134,7 +16308,8 @@
           "firstServiceStart",
           "lastServiceThrough",
           "evidence"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingSandboxUsagePageDto": {
         "type": "object",
@@ -16146,8 +16321,8 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "totalMicroUsd": {
             "type": "string",
@@ -16158,7 +16333,8 @@
           "items",
           "nextCursor",
           "totalMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingStatement": {
         "type": "object",
@@ -16170,11 +16346,13 @@
           },
           "periodStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "periodEnd": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "open": {
             "type": "boolean",
@@ -16194,7 +16372,8 @@
           "open",
           "customer",
           "host"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingStatementCustomer": {
         "type": "object",
@@ -16251,7 +16430,8 @@
           "snapflowFeeMicroUsd",
           "usageBySandbox",
           "storageMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingStatementHost": {
         "type": "object",
@@ -16268,7 +16448,8 @@
         "required": [
           "earningsMicroUsd",
           "claimedMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingStatementSandboxUsage": {
         "type": "object",
@@ -16277,8 +16458,8 @@
             "type": "string"
           },
           "sandboxName": {
-            "type": "string",
-            "description": "Omitted once the sandbox is deleted"
+            "description": "Omitted once the sandbox is deleted",
+            "type": "string"
           },
           "amountMicroUsd": {
             "type": "string"
@@ -16287,7 +16468,8 @@
         "required": [
           "sandboxId",
           "amountMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BillingStatementSummary": {
         "type": "object",
@@ -16299,11 +16481,13 @@
           },
           "periodStart": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "periodEnd": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "open": {
             "type": "boolean",
@@ -16315,7 +16499,8 @@
           "periodStart",
           "periodEnd",
           "open"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BuildContextUploadDto": {
         "type": "object",
@@ -16533,37 +16718,37 @@
         "type": "object",
         "properties": {
           "category": {
-            "type": "string",
-            "enum": [
-              "phishing",
-              "malware",
-              "csam",
-              "non_consensual_imagery",
-              "copyright",
-              "trademark",
-              "network_abuse",
-              "threat_to_life",
-              "other"
-            ]
+            "$ref": "#/components/schemas/AbuseReportCategory"
           },
           "url": {
             "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
             "description": "Exact URL of the content; files are never accepted, including for CSAM"
           },
           "description": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "What is wrong with the content"
           },
           "reporterName": {
+            "description": "Optional only for CSAM and threat-to-life reports",
             "type": "string",
-            "description": "Optional only for CSAM and threat-to-life reports"
+            "maxLength": 200
           },
           "reporterEmail": {
+            "description": "Optional only for CSAM and threat-to-life reports",
             "type": "string",
-            "description": "Optional only for CSAM and threat-to-life reports"
+            "maxLength": 320,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "goodFaith": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "The reporter believes in good faith the report is accurate"
           },
           "dmca": {
@@ -16576,6 +16761,7 @@
           },
           "humanVerificationToken": {
             "type": "string",
+            "minLength": 1,
             "description": "Cloudflare Turnstile response token"
           }
         },
@@ -16585,7 +16771,8 @@
           "description",
           "goodFaith",
           "humanVerificationToken"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateApiKeyDto": {
         "type": "object",
@@ -16698,6 +16885,7 @@
           },
           "url": {
             "type": "string",
+            "format": "uri",
             "description": "Registry URL"
           },
           "username": {
@@ -16709,8 +16897,8 @@
             "description": "Registry password"
           },
           "project": {
-            "type": "string",
-            "description": "Registry project"
+            "description": "Registry project",
+            "type": "string"
           }
         },
         "required": [
@@ -16718,7 +16906,8 @@
           "url",
           "username",
           "password"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateEdgeDto": {
         "type": "object",
@@ -16938,27 +17127,28 @@
             "description": "Destination address named in the complaint"
           },
           "destinationPort": {
+            "description": "Destination port, when the complaint names one",
             "type": "integer",
-            "description": "Destination port, when the complaint names one"
+            "minimum": 1,
+            "maximum": 65535
           },
           "protocol": {
-            "type": "string",
-            "enum": [
-              "tcp",
-              "udp",
-              "icmp"
-            ]
+            "$ref": "#/components/schemas/ConnectionProtocol"
           },
           "observedFrom": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "observedUntil": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "complaintText": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "The complaint text the ISP sent"
           }
         },
@@ -16969,7 +17159,8 @@
           "observedFrom",
           "observedUntil",
           "complaintText"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateMachineEnrollmentKey": {
         "type": "object",
@@ -17378,29 +17569,25 @@
         "type": "object",
         "properties": {
           "category": {
-            "type": "string",
-            "enum": [
-              "phishing",
-              "malware",
-              "csam",
-              "non_consensual_imagery",
-              "copyright",
-              "trademark",
-              "network_abuse",
-              "threat_to_life",
-              "other"
-            ]
+            "$ref": "#/components/schemas/AbuseReportCategory"
           },
           "url": {
             "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
             "description": "Exact URL of the content; files are never accepted, including for CSAM"
           },
           "description": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "What is wrong with the content"
           },
           "goodFaith": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "The reporter believes in good faith the report is accurate"
           },
           "dmca": {
@@ -17417,7 +17604,8 @@
           "url",
           "description",
           "goodFaith"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSnapshot": {
         "type": "object",
@@ -17849,13 +18037,15 @@
             ]
           },
           "note": {
+            "description": "Internal note on the decision",
             "type": "string",
-            "description": "Internal note on the decision"
+            "maxLength": 10000
           }
         },
         "required": [
           "decision"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DelegatedSignerAuthorization": {
         "type": "object",
@@ -17904,26 +18094,40 @@
         "properties": {
           "removedMaterial": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "The material that was removed or disabled and where it appeared before (17 USC 512(g)(3)(B))"
           },
           "goodFaithMistake": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "Under penalty of perjury, the material was removed as a result of mistake or misidentification (512(g)(3)(C))"
           },
           "consentToJurisdiction": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "Consent to the jurisdiction of the Federal District Court and to accept service of process from the complainant (512(g)(3)(D))"
           },
           "address": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "Postal address of the subscriber (512(g)(3)(D))"
           },
           "phone": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
             "description": "Telephone number of the subscriber (512(g)(3)(D))"
           },
           "signature": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
             "description": "Full legal name typed as the electronic signature (512(g)(3)(A))"
           }
         },
@@ -17934,37 +18138,54 @@
           "address",
           "phone",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DmcaNotice": {
         "type": "object",
         "properties": {
           "copyrightedWork": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "The copyrighted work claimed to be infringed (17 USC 512(c)(3)(A)(ii))"
           },
           "infringingMaterial": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "The material claimed to be infringing, beyond its URL (17 USC 512(c)(3)(A)(iii))"
           },
           "address": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 10000,
             "description": "Postal address of the complaining party (512(c)(3)(A)(iv))"
           },
           "phone": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
             "description": "Telephone number of the complaining party (512(c)(3)(A)(iv))"
           },
           "goodFaithBelief": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "The use is not authorized by the owner, its agent or the law (512(c)(3)(A)(v))"
           },
           "accurateAndAuthorized": {
             "type": "boolean",
+            "enum": [
+              true
+            ],
             "description": "The notice is accurate and, under penalty of perjury, the sender is authorized to act for the owner (512(c)(3)(A)(vi))"
           },
           "signature": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
             "description": "Full legal name typed as the electronic signature (512(c)(3)(A)(i))"
           }
         },
@@ -17976,7 +18197,8 @@
           "goodFaithBelief",
           "accurateAndAuthorized",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DockerRegistry": {
         "type": "object",
@@ -18008,24 +18230,26 @@
           },
           "registryType": {
             "type": "string",
-            "description": "Registry type",
             "enum": [
               "internal",
               "organization",
               "transient",
               "backup"
             ],
+            "description": "Registry type",
             "example": "internal"
           },
           "createdAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Creation timestamp",
             "example": "2024-01-31T12:00:00Z"
           },
           "updatedAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Last update timestamp",
             "example": "2024-01-31T12:00:00Z"
           }
@@ -18039,7 +18263,8 @@
           "registryType",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DockerRegistryPage": {
         "type": "object",
@@ -18051,14 +18276,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DrainingMode": {
         "type": "string",
@@ -21253,22 +21479,18 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseReportStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseReportStatus"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "ispComplaint": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/IspComplaintDetails"
@@ -21285,7 +21507,8 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -21295,7 +21518,8 @@
           "ispComplaint",
           "ispOutcome",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "IspComplaintDetails": {
         "type": "object",
@@ -21309,24 +21533,23 @@
             "description": "Destination address named in the complaint"
           },
           "destinationPort": {
+            "description": "Destination port, when the complaint names one",
             "type": "integer",
-            "description": "Destination port, when the complaint names one"
+            "minimum": 1,
+            "maximum": 65535
           },
           "protocol": {
-            "type": "string",
-            "enum": [
-              "tcp",
-              "udp",
-              "icmp"
-            ]
+            "$ref": "#/components/schemas/ConnectionProtocol"
           },
           "observedFrom": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "observedUntil": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
@@ -21335,7 +21558,8 @@
           "protocol",
           "observedFrom",
           "observedUntil"
-        ]
+        ],
+        "additionalProperties": false
       },
       "IspComplaintOutcome": {
         "type": "string",
@@ -21351,13 +21575,15 @@
         "properties": {
           "month": {
             "type": "string",
+            "pattern": "^(\\d{4})-(0[1-9]|1[0-2])$",
             "description": "Closed statement month to issue the receipt for, as YYYY-MM",
             "example": "2026-10"
           }
         },
         "required": [
           "month"
-        ]
+        ],
+        "additionalProperties": false
       },
       "IssueMachineTunnelCertificateDto": {
         "type": "object",
@@ -21988,11 +22214,7 @@
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseSignalKind"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseSignalKind"
           },
           "severity": {
             "description": "Hard signals suspend the sandbox at once; soft signals throttle it first",
@@ -22005,6 +22227,7 @@
           "count": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 9007199254740991,
             "description": "How often the machine saw the signal since its last report"
           },
           "detail": {
@@ -22018,7 +22241,8 @@
           "severity",
           "count",
           "detail"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineAbuseReport": {
         "type": "object",
@@ -22026,6 +22250,7 @@
           "observedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine evaluated the signals"
           },
           "sandboxes": {
@@ -22039,7 +22264,8 @@
         "required": [
           "observedAt",
           "sandboxes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineBenchmark": {
         "type": "object",
@@ -22181,11 +22407,13 @@
           "builderId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "The image builder VM that opened the flows"
           },
           "organizationId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "The organization whose image builds the builder runs"
           }
         },
@@ -22194,7 +22422,8 @@
           "overflowed",
           "builderId",
           "organizationId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineCategory": {
         "type": "string",
@@ -22240,19 +22469,17 @@
             "description": "Destination port; 0 for ICMP"
           },
           "protocol": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConnectionProtocol"
-              }
-            ]
+            "$ref": "#/components/schemas/ConnectionProtocol"
           },
           "firstSeenAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "lastSeenAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
@@ -22261,40 +22488,44 @@
           "protocol",
           "firstSeenAt",
           "lastSeenAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineConnectionReport": {
         "type": "object",
         "properties": {
           "sandboxes": {
             "maxItems": 1024,
-            "description": "Destinations each sandbox reached since the last report; metadata only, no payload",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachineSandboxConnections"
-            }
+            },
+            "description": "Destinations each sandbox reached since the last report; metadata only, no payload"
           },
           "builders": {
             "maxItems": 1024,
-            "description": "Destinations each image builder reached since the last report; metadata only, no payload",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MachineBuilderConnections"
-            }
+            },
+            "description": "Destinations each image builder reached since the last report; metadata only, no payload"
           },
           "windowStart": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "Start of the period this report covers"
           },
           "windowEnd": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "End of the period this report covers"
           },
           "sentAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "description": "When the machine sent this report by its own clock, so the control plane can reject periods measured by a skewed clock"
           },
           "complete": {
@@ -22309,7 +22540,8 @@
           "windowEnd",
           "sentAt",
           "complete"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineControlPolicyDto": {
         "type": "object",
@@ -24819,7 +25051,8 @@
         "properties": {
           "sandboxId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "findings": {
             "minItems": 1,
@@ -24833,7 +25066,8 @@
         "required": [
           "sandboxId",
           "findings"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSandboxConnections": {
         "type": "object",
@@ -24851,14 +25085,16 @@
           },
           "sandboxId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "flows",
           "overflowed",
           "sandboxId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineSandboxDesiredStateDto": {
         "type": "object",
@@ -28263,7 +28499,8 @@
           "use",
           "kid",
           "x"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RegistryJsonWebKeySet": {
         "type": "object",
@@ -28277,7 +28514,8 @@
         },
         "required": [
           "keys"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RenewEdgeSessionDto": {
         "type": "object",
@@ -28760,10 +28998,13 @@
           },
           "placementId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "assignmentGeneration": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "estimatedHourlyMicroUsd": {
             "type": "string"
@@ -28774,7 +29015,8 @@
         },
         "required": [
           "state"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxCapability": {
         "type": "string",
@@ -30890,21 +31132,24 @@
         "type": "object",
         "properties": {
           "computeSpendLimitMicroUsd": {
-            "type": "string",
             "nullable": true,
-            "description": "Most compute the sandboxes the key created may be charged over the last 30 days, micro-USD; null for no limit. Compute is what a sandbox costs while it runs; the disk of stopped sandboxes is billed to the organization and does not count"
+            "description": "Most compute the sandboxes the key created may be charged over the last 30 days, micro-USD; null for no limit. Compute is what a sandbox costs while it runs; the disk of stopped sandboxes is billed to the organization and does not count",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "maxConcurrentSandboxes": {
-            "type": "number",
             "nullable": true,
+            "description": "Most sandboxes the key created may run at once; null for no limit",
+            "type": "integer",
             "minimum": 1,
-            "description": "Most sandboxes the key created may run at once; null for no limit"
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "computeSpendLimitMicroUsd",
           "maxConcurrentSandboxes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateAutoTopUp": {
         "type": "object",
@@ -30923,7 +31168,8 @@
         "type": "object",
         "properties": {
           "monthlyLimitMicroUsd": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "mode": {
             "type": "string",
@@ -30933,62 +31179,71 @@
             ]
           },
           "warningThresholdBasisPoints": {
-            "type": "number",
+            "default": 8000,
+            "type": "integer",
             "minimum": 1,
-            "maximum": 10000,
-            "default": 8000
+            "maximum": 10000
           }
         },
         "required": [
           "monthlyLimitMicroUsd",
-          "mode",
-          "warningThresholdBasisPoints"
-        ]
+          "mode"
+        ],
+        "additionalProperties": false
       },
       "UpdateBillingProfile": {
         "type": "object",
         "properties": {
           "legalName": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 200,
             "description": "Legal or company name printed on receipts"
           },
           "addressLine1": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 200,
             "description": "Street address"
           },
           "addressLine2": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
+            "minLength": 1,
             "maxLength": 200,
             "description": "Apartment, suite or building; null or omitted clears it"
           },
           "city": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 100,
             "description": "City or town"
           },
           "region": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
+            "minLength": 1,
             "maxLength": 100,
             "description": "State, province or region; null or omitted clears it"
           },
           "postalCode": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
+            "minLength": 1,
             "maxLength": 32,
             "description": "Postal or ZIP code; null or omitted clears it"
           },
           "country": {
             "type": "string",
+            "minLength": 2,
+            "maxLength": 2,
             "description": "ISO 3166-1 alpha-2 country code",
             "example": "US"
           },
           "taxId": {
-            "type": "string",
             "nullable": true,
+            "type": "string",
+            "minLength": 1,
             "maxLength": 64,
             "description": "Tax or VAT registration number printed on receipts; null or omitted clears it"
           }
@@ -30998,7 +31253,8 @@
           "addressLine1",
           "city",
           "country"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateDockerRegistry": {
         "type": "object",
@@ -31009,6 +31265,7 @@
           },
           "url": {
             "type": "string",
+            "format": "uri",
             "description": "Registry URL"
           },
           "username": {
@@ -31020,15 +31277,16 @@
             "description": "Registry password"
           },
           "project": {
-            "type": "string",
-            "description": "Registry project"
+            "description": "Registry project",
+            "type": "string"
           }
         },
         "required": [
           "name",
           "url",
           "username"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateEdgeStatusDto": {
         "type": "object",

@@ -198,9 +198,6 @@ export type AbuseReport = {
     createdAt: string;
 };
 
-/**
- * Categories of the reports that led to the actions
- */
 export const AbuseReportCategory = {
     Phishing: 'phishing',
     Malware: 'malware',
@@ -213,9 +210,6 @@ export const AbuseReportCategory = {
     Other: 'other'
 } as const;
 
-/**
- * Categories of the reports that led to the actions
- */
 export type AbuseReportCategory = typeof AbuseReportCategory[keyof typeof AbuseReportCategory];
 
 export type AbuseReportDetail = {
@@ -277,14 +271,8 @@ export const AbuseSignalKind = {
 
 export type AbuseSignalKind = typeof AbuseSignalKind[keyof typeof AbuseSignalKind];
 
-/**
- * Hard signals suspend the sandbox at once; soft signals throttle it first
- */
 export const AbuseSignalSeverity = { Soft: 'soft', Hard: 'hard' } as const;
 
-/**
- * Hard signals suspend the sandbox at once; soft signals throttle it first
- */
 export type AbuseSignalSeverity = typeof AbuseSignalSeverity[keyof typeof AbuseSignalSeverity];
 
 export type AcceptLegalDocument = {
@@ -1105,7 +1093,7 @@ export type AutomaticPaymentsGap = {
     /**
      * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
-    reason: VoucherLimit;
+    reason: 'signer_cap' | 'signer_budget' | 'signer_missing' | 'signer_thawing' | 'signer_revoked' | 'signer_expired' | 'signer_scope';
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
@@ -1128,7 +1116,7 @@ export type AutomaticPaymentsRequiredError = {
     /**
      * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
      */
-    reason: VoucherLimit;
+    reason: 'signer_cap' | 'signer_budget' | 'signer_missing' | 'signer_thawing' | 'signer_revoked' | 'signer_expired' | 'signer_scope';
     /**
      * The hourly spending limit of the delegated signer, micro-USD; set when it is too low
      */
@@ -1379,7 +1367,12 @@ export type BillingLineItemDto = {
      * Priced resource-milliseconds of a compute line
      */
     quantities?: {
-        [key: string]: string;
+        runningMillis: string;
+        vcpuMillis: string;
+        memoryGibMillis: string;
+        gpuMillis: string;
+        runningDiskGibMillis: string;
+        stoppedDiskGibMillis: string;
     };
     evidenceStatus: 'pending' | 'corroborated';
     contentDigest: string;
@@ -1783,7 +1776,7 @@ export type CountryMachines = {
 };
 
 export type CreateAbuseReport = {
-    category: 'phishing' | 'malware' | 'csam' | 'non_consensual_imagery' | 'copyright' | 'trademark' | 'network_abuse' | 'threat_to_life' | 'other';
+    category: AbuseReportCategory;
     /**
      * Exact URL of the content; files are never accepted, including for CSAM
      */
@@ -1803,7 +1796,7 @@ export type CreateAbuseReport = {
     /**
      * The reporter believes in good faith the report is accurate
      */
-    goodFaith: boolean;
+    goodFaith: true;
     /**
      * Required for copyright reports
      */
@@ -1947,7 +1940,7 @@ export type CreateIspComplaint = {
      * Destination port, when the complaint names one
      */
     destinationPort?: number;
-    protocol: 'tcp' | 'udp' | 'icmp';
+    protocol: ConnectionProtocol;
     observedFrom: string;
     observedUntil: string;
     /**
@@ -2168,7 +2161,7 @@ export type CreateSecretVersionDto = {
 };
 
 export type CreateSignedInAbuseReport = {
-    category: 'phishing' | 'malware' | 'csam' | 'non_consensual_imagery' | 'copyright' | 'trademark' | 'network_abuse' | 'threat_to_life' | 'other';
+    category: AbuseReportCategory;
     /**
      * Exact URL of the content; files are never accepted, including for CSAM
      */
@@ -2180,7 +2173,7 @@ export type CreateSignedInAbuseReport = {
     /**
      * The reporter believes in good faith the report is accurate
      */
-    goodFaith: boolean;
+    goodFaith: true;
     /**
      * Required for copyright reports
      */
@@ -2396,11 +2389,11 @@ export type DmcaCounterNotice = {
     /**
      * Under penalty of perjury, the material was removed as a result of mistake or misidentification (512(g)(3)(C))
      */
-    goodFaithMistake: boolean;
+    goodFaithMistake: true;
     /**
      * Consent to the jurisdiction of the Federal District Court and to accept service of process from the complainant (512(g)(3)(D))
      */
-    consentToJurisdiction: boolean;
+    consentToJurisdiction: true;
     /**
      * Postal address of the subscriber (512(g)(3)(D))
      */
@@ -2435,11 +2428,11 @@ export type DmcaNotice = {
     /**
      * The use is not authorized by the owner, its agent or the law (512(c)(3)(A)(v))
      */
-    goodFaithBelief: boolean;
+    goodFaithBelief: true;
     /**
      * The notice is accurate and, under penalty of perjury, the sender is authorized to act for the owner (512(c)(3)(A)(vi))
      */
-    accurateAndAuthorized: boolean;
+    accurateAndAuthorized: true;
     /**
      * Full legal name typed as the electronic signature (512(c)(3)(A)(i))
      */
@@ -3672,7 +3665,7 @@ export type IspComplaintDetails = {
      * Destination port, when the complaint names one
      */
     destinationPort?: number;
-    protocol: 'tcp' | 'udp' | 'icmp';
+    protocol: ConnectionProtocol;
     observedFrom: string;
     observedUntil: string;
 };
@@ -8273,7 +8266,7 @@ export type UpdateAutoTopUp = {
 export type UpdateBillingBudgetDto = {
     monthlyLimitMicroUsd: string;
     mode: 'alert' | 'block_new';
-    warningThresholdBasisPoints: number;
+    warningThresholdBasisPoints?: number;
 };
 
 export type UpdateBillingProfile = {
@@ -10755,7 +10748,7 @@ export type ListBillingSandboxUsageData = {
          */
         search?: string;
         sort?: 'last_activity' | 'total';
-        direction?: 'asc' | 'desc';
+        direction?: SortDirection;
         /**
          * Includes lines whose service ends at or after this instant
          */
