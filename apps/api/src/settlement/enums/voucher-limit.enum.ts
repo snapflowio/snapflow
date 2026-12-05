@@ -29,3 +29,13 @@ export const voucherLimitSchema = contract(
 	'VoucherLimit',
 	z.enum(VoucherLimit)
 );
+
+export const admissionVoucherLimitSchema = voucherLimitSchema.exclude([
+	'CUSTOMER_BALANCE',
+	'MONTHLY_BUDGET',
+	'HOST_KEY_RETIRED',
+]);
+
+export type AdmissionVoucherLimit = z.output<
+	typeof admissionVoucherLimitSchema
+>;

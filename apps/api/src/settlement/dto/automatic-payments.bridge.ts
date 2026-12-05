@@ -10,7 +10,10 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import { UINT_STRING_API_PROPERTY } from '../constants/settlement.constants';
-import { VoucherLimit } from '../enums/voucher-limit.enum';
+import {
+	type AdmissionVoucherLimit,
+	VoucherLimit,
+} from '../enums/voucher-limit.enum';
 import type {
 	AutomaticPaymentsGapDto,
 	AutomaticPaymentsRequiredErrorDto,
@@ -24,7 +27,7 @@ export class AutomaticPaymentsGapBridgeDto implements AutomaticPaymentsGapDto {
 		description:
 			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent',
 	})
-	reason: VoucherLimit;
+	reason: AdmissionVoucherLimit;
 
 	@ApiProperty({
 		...UINT_STRING_API_PROPERTY,

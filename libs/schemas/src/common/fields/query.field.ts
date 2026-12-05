@@ -38,7 +38,7 @@ export function queryArray<Item extends z.ZodType>(item: Item) {
 	}, z.array(item).optional());
 }
 
-export interface PageLimitBounds {
+interface PageLimitBounds {
 	readonly defaultLimit: number;
 	readonly maximumLimit: number;
 }
@@ -54,7 +54,7 @@ export function pageLimit({
 }: PageLimitBounds = DEFAULT_PAGE_LIMIT_BOUNDS) {
 	return z.coerce
 		.number()
-		.int()
+		.check(z.int())
 		.min(MINIMUM_PAGE_LIMIT)
 		.max(maximumLimit)
 		.default(defaultLimit)
