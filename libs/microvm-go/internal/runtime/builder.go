@@ -23,9 +23,9 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/builds"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
@@ -209,7 +209,7 @@ func (b *Backend) prepareBuilder(
 		}
 	}
 	metadata.BuildTenant = spec.Tenant
-	metadata.AdditionalDisks = []hypervisor.Disk{{Path: spec.StateDisk, Readonly: false}}
+	metadata.AdditionalDisks = []cloudhypervisor.Disk{{Path: spec.StateDisk, Readonly: false}}
 	metadata.AdditionalDiskQuota = stateGiB
 	if err := b.writeBuilderConfigDrive(metadata, record.Env, spec); err != nil {
 		return state.InstanceMetadata{}, err
@@ -233,7 +233,7 @@ func (b *Backend) launchBuilder(ctx context.Context, metadata state.InstanceMeta
 	metadata.PID = process.PID
 	now := time.Now().UTC()
 	metadata.StartedAt = &now
-	if err := hypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
+	if err := cloudhypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
 		return fmt.Errorf("persist builder VMM PID: %w", err)
 	}
 	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {

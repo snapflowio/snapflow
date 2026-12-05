@@ -27,7 +27,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -226,7 +226,7 @@ type vmmWriteback struct {
 	observed bool
 }
 
-func observeVMMWriteback(ctx context.Context, process hypervisor.Process, budget int64) *vmmWriteback {
+func observeVMMWriteback(ctx context.Context, process cloudhypervisor.Process, budget int64) *vmmWriteback {
 	writeback := &vmmWriteback{pid: process.PID, budget: budget}
 	if !process.Running() {
 		return writeback

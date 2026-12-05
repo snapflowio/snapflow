@@ -22,29 +22,28 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 func (b *Backend) pauseVM(ctx context.Context, metadata state.InstanceMetadata) error {
-	return b.hypervisor.Pause(ctx, metadata.SocketPath)
+	return cloudhypervisor.NewClient(metadata.SocketPath).Pause(ctx)
 }
 
 func (b *Backend) resumeVM(ctx context.Context, metadata state.InstanceMetadata) error {
-	return b.hypervisor.Resume(ctx, metadata.SocketPath)
+	return cloudhypervisor.NewClient(metadata.SocketPath).Resume(ctx)
 }
 
 func (b *Backend) vmIsPaused(ctx context.Context, metadata state.InstanceMetadata) (bool, error) {
-	info, err := b.hypervisor.Info(ctx, metadata.SocketPath)
+	info, err := cloudhypervisor.NewClient(metadata.SocketPath).Info(ctx)
 	if err != nil {
 		return false, err
 	}
 	switch info.State {
-	case hypervisor.VMStatePaused:
+	case cloudhypervisor.VMStatePaused:
 		return true, nil
-	case hypervisor.VMStateRunning:
+	case cloudhypervisor.VMStateRunning:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unexpected VM state %q", info.State)
@@ -60,11 +59,11 @@ func (b *Backend) snapshotVM(ctx context.Context, metadata *state.InstanceMetada
 	if err != nil {
 		return err
 	}
-	restoreLimits, err := hypervisor.LiftSnapshotWriteLimits(ctx, hypervisor.VM{
+	restoreLimits, err := cloudhypervisor.LiftSnapshotWriteLimits(ctx, cloudhypervisor.Config{
 		ID:    vmmSlot(*metadata),
 		VCPUs: int(maxInt64(1, metadata.CPUQuota)),
 		Disks: disks,
-		Jail:  hypervisor.JailPaths{Root: b.paths.InstanceJailRoot(metadata.ID)},
+		Jail:  cloudhypervisor.JailPaths{Root: b.paths.InstanceJailRoot(metadata.ID)},
 	})
 	if err != nil {
 		return fmt.Errorf("lift VMM disk write limits for the snapshot: %w", err)
@@ -76,7 +75,7 @@ func (b *Backend) snapshotVM(ctx context.Context, metadata *state.InstanceMetada
 	}()
 	preparedAt := time.Now()
 	destination := b.vmmViewPath(*metadata, path)
-	if err := b.hypervisor.Snapshot(ctx, hypervisor.SnapshotRequest{SocketPath: metadata.SocketPath, Destination: destination}); err != nil {
+	if err := cloudhypervisor.NewClient(metadata.SocketPath).Snapshot(ctx, destination); err != nil {
 		return err
 	}
 	if err := cloudhypervisor.FinalizeStagedSnapshot(path, b.paths.InstanceDir(vmmSlot(*metadata)), b.paths.InstanceDir(metadata.ID)); err != nil {
@@ -106,15 +105,15 @@ const (
 )
 
 type restoredVM struct {
-	process    hypervisor.Process
+	process    cloudhypervisor.Process
 	memoryMode restoredMemoryMode
 }
 
-func (b *Backend) restoreVM(ctx context.Context, spec hypervisor.VM, snapshotPath string) (restoredVM, error) {
+func (b *Backend) restoreVM(ctx context.Context, spec cloudhypervisor.Config, snapshotPath string) (restoredVM, error) {
 	if err := b.prepareRestoreSockets(ctx, spec); err != nil {
 		return restoredVM{}, err
 	}
-	process, err := b.hypervisor.Restore(ctx, spec, snapshotPath, cloudhypervisor.RestoreOptions{SerialLogPath: spec.SerialLogPath})
+	process, err := cloudhypervisor.Restore(ctx, spec, snapshotPath, cloudhypervisor.RestoreOptions{SerialLogPath: spec.SerialLogPath})
 	if err != nil {
 		return restoredVM{}, newRestoreFailure(restoreFailureLaunch, err)
 	}

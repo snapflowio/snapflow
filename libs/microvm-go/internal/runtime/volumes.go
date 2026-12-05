@@ -19,8 +19,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -70,7 +70,7 @@ func (b *Backend) prepareVolumeAttachments(ctx context.Context, metadata *state.
 				return fmt.Errorf("restore volume %s before instance boot: %w", request.ID, err)
 			}
 		}
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, hypervisor.Disk{
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, cloudhypervisor.Disk{
 			Path: mounted.DiskPath, Readonly: mounted.ReadOnly,
 		})
 	}

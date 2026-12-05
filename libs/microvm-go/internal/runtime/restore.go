@@ -23,7 +23,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
@@ -35,7 +35,7 @@ type restoreAttempt struct {
 	metadata              state.InstanceMetadata
 	kind                  restoreKind
 	snapshotDir           string
-	process               hypervisor.Process
+	process               cloudhypervisor.Process
 	memoryMode            restoredMemoryMode
 	allocatedNetwork      bool
 	initializationStarted bool
@@ -193,13 +193,13 @@ func (b *Backend) launchRestore(ctx context.Context, attempt *restoreAttempt, ti
 		return err
 	}
 	attempt.process, attempt.memoryMode = restored.process, restored.memoryMode
-	attempt.metadata.HypervisorBin = spec.HypervisorBin
+	attempt.metadata.HypervisorBin = spec.Binary
 	timings.vmmRestoredAt = time.Now()
 	return b.releaseRestoredSnapshot(&attempt.metadata)
 }
 
-func (b *Backend) restoredVMMDiagnostics(metadata state.InstanceMetadata) hypervisor.VM {
-	return hypervisor.VM{ID: vmmSlot(metadata), VMMLogPath: b.paths.InstanceVMMLog(metadata.ID)}
+func (b *Backend) restoredVMMDiagnostics(metadata state.InstanceMetadata) cloudhypervisor.Config {
+	return cloudhypervisor.Config{ID: vmmSlot(metadata), VMMLogPath: b.paths.InstanceVMMLog(metadata.ID)}
 }
 
 func (b *Backend) resumeRestored(

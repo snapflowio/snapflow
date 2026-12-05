@@ -250,8 +250,6 @@ linters:
           deny:
             - pkg: "github.com/snapflowio/microvm-go$"
               desc: "the microVM engine is reached only through internal/workloads/runtime/microvm"
-            - pkg: "github.com/snapflowio/microvm-go/hypervisor/"
-              desc: "hypervisor backends are wired only by internal/workloads/runtime/microvm"
         snapflow-microvm:
           list-mode: lax
           files:
@@ -595,8 +593,8 @@ linters:
               pkg: "github.com/snapflowio/microvm-go/internal/runtime$"
               desc: "only the engine root composes the runtime backend"
             -
-              pkg: "github.com/snapflowio/microvm-go/hypervisor"
-              desc: "hypervisor backends are wired by the runtime"
+              pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor"
+              desc: "the Cloud Hypervisor VMM is wired by the runtime"
             - &microvm-network
               pkg: "github.com/snapflowio/microvm-go/network"
               desc: "host networking is wired by the runtime"
@@ -615,13 +613,14 @@ linters:
             -
               pkg: "github.com/snapflowio/microvm-go/devices"
               desc: "devices are wired by the runtime"
-        microvm-go-hypervisor-contract:
+        microvm-go-vmmapi:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/hypervisor/*.go"
+            - "$all"
+            - "!**/libs/microvm-go/internal/cloudhypervisor/**"
           deny:
-            - pkg: "github.com/snapflowio/microvm-go/hypervisor/"
-              desc: "the hypervisor contract must not depend on a backend"
+            - pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
+              desc: "only internal/cloudhypervisor talks to the generated Cloud Hypervisor API client"
         microvm-go-host:
           list-mode: lax
           files:

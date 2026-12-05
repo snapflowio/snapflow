@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -31,7 +31,7 @@ const secretInjectionTimeout = 30 * time.Second
 func (b *Backend) injectRuntimeSecretsWithClient(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	values map[string]string,
 	client *guestcontrol.Client,
 ) error {

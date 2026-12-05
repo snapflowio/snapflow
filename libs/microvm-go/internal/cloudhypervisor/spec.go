@@ -12,11 +12,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package hypervisor
+package cloudhypervisor
 
 const (
-	VMMMemoryOverheadBytes    = 256 << 20
-	VMMPageCacheHeadroomBytes = 512 << 20
+	MemoryOverheadBytes    = 256 << 20
+	PageCacheHeadroomBytes = 512 << 20
 )
 
 type VMState string
@@ -48,7 +48,7 @@ type Disk struct {
 	IOBurstBps int64
 }
 
-type Network struct {
+type NetworkDevice struct {
 	TAPDevice   string
 	IP          string
 	MAC         string
@@ -57,13 +57,13 @@ type Network struct {
 	UploadBps   int64
 }
 
-type VM struct {
+type Config struct {
 	ID               string
-	HypervisorBin    string
+	Binary           string
 	VCPUs            int
 	MemoryBytes      int64
 	Disks            []Disk
-	Networks         []Network
+	Networks         []NetworkDevice
 	SerialLogPath    string
 	VsockCID         int64
 	VsockSocket      string
@@ -88,16 +88,11 @@ type JailPaths struct {
 	ReadOnly []string
 }
 
-type SnapshotRequest struct {
-	SocketPath  string
-	Destination string
-}
-
 type ForkPrepareRequest struct {
 	SnapshotPath  string
 	SourceDataDir string
 	TargetDataDir string
-	Target        VM
+	Target        Config
 }
 
 type ForkPrepareResult struct {

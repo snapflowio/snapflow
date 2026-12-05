@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
@@ -82,7 +82,7 @@ func restoreReachedWorkload(err error) bool {
 func (b *Backend) completeRestoredGuest(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	client workloadControl,
 ) (restoredGuestTimings, error) {
 	timings := restoredGuestTimings{}

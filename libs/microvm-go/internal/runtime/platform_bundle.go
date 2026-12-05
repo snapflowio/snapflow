@@ -23,8 +23,8 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -96,7 +96,7 @@ func (b *Backend) preparePlatformBundles(ctx context.Context, metadata *state.In
 		if err != nil {
 			return fmt.Errorf("assign platform bundle %q device: %w", bundle.Name, err)
 		}
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, hypervisor.Disk{Path: diskPath, Readonly: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, cloudhypervisor.Disk{Path: diskPath, Readonly: true})
 		metadata.PlatformBundles = append(metadata.PlatformBundles, state.PlatformBundleMetadata{
 			Name: bundle.Name, Version: bundle.Version, ReleaseDigest: bundle.ReleaseDigest,
 			Required:  bundle.Required,

@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -38,7 +38,7 @@ func (b *Backend) waitForGuestReady(ctx context.Context, metadata state.Instance
 func (b *Backend) waitForGuestReadyWithClient(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	client *guestcontrol.Client,
 ) error {
 	readinessCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)

@@ -23,17 +23,17 @@ import (
 	"slices"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/types"
 )
 
 type templateGuestConfiguration struct {
-	PlatformBundles []guest.Bundle     `json:"platformBundles,omitempty"`
-	Memory          guestmemory.Policy `json:"memory"`
-	SerialConsole   bool               `json:"serialConsole"`
+	PlatformBundles []guest.Bundle               `json:"platformBundles,omitempty"`
+	Memory          cloudhypervisor.MemoryPolicy `json:"memory"`
+	SerialConsole   bool                         `json:"serialConsole"`
 }
 
 type templateBootDigests struct {

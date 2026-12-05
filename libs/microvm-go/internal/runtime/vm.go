@@ -24,8 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/guestmemory"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
@@ -34,18 +33,18 @@ import (
 
 const vmmTerminationGracePeriod = 2 * time.Second
 
-func (b *Backend) startVMWithAssets(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (hypervisor.Process, error) {
+func (b *Backend) startVMWithAssets(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (cloudhypervisor.Process, error) {
 	vm, err := b.buildSpecWithAssets(ctx, metadata, assets)
 	if err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	if err := validateVMSocketPaths(vm); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
-	return b.hypervisor.Start(ctx, vm)
+	return cloudhypervisor.Start(ctx, vm)
 }
 
-func validateVMSocketPaths(vm hypervisor.VM) error {
+func validateVMSocketPaths(vm cloudhypervisor.Config) error {
 	for _, socket := range []struct {
 		label string
 		path  string
@@ -56,44 +55,43 @@ func validateVMSocketPaths(vm hypervisor.VM) error {
 		if strings.TrimSpace(socket.path) == "" {
 			continue
 		}
-		if err := hypervisor.ValidateUnixSocketPath(socket.path); err != nil {
+		if err := cloudhypervisor.ValidateUnixSocketPath(socket.path); err != nil {
 			return fmt.Errorf("validate microVM %s socket: %w", socket.label, err)
 		}
 	}
 	return nil
 }
 
-func (b *Backend) buildSpec(ctx context.Context, metadata state.InstanceMetadata) (hypervisor.VM, error) {
+func (b *Backend) buildSpec(ctx context.Context, metadata state.InstanceMetadata) (cloudhypervisor.Config, error) {
 	return b.buildSpecWithAssets(ctx, metadata, recordedBootAssets(metadata))
 }
 
-func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (hypervisor.VM, error) {
+func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.InstanceMetadata, assets bootAssets) (cloudhypervisor.Config, error) {
 	hypervisorBinary, err := b.hypervisorBinary(ctx)
 	if err != nil {
-		return hypervisor.VM{}, err
+		return cloudhypervisor.Config{}, err
 	}
 	jailPaths, err := b.instanceJailPaths(metadata.ID)
 	if err != nil {
-		return hypervisor.VM{}, err
+		return cloudhypervisor.Config{}, err
 	}
 	metadata.HypervisorBin = hypervisorBinary
 	disks, err := instanceDisks(metadata)
 	if err != nil {
-		return hypervisor.VM{}, err
+		return cloudhypervisor.Config{}, err
 	}
 	kernelPath, initrdPath, err := b.bootImagePaths(assets)
 	if err != nil {
-		return hypervisor.VM{}, err
+		return cloudhypervisor.Config{}, err
 	}
 	bootPolicy := b.instanceBootPolicy(metadata)
-	memoryFeatures := bootPolicy.memory.Features()
 	serialLogPath := ""
 	if bootPolicy.serialConsole {
 		serialLogPath = b.paths.InstanceAppLog(metadata.ID)
 	}
-	return hypervisor.VM{
+	return cloudhypervisor.Config{
 		ID:               vmmSlot(metadata),
-		HypervisorBin:    metadata.HypervisorBin,
+		Binary:           metadata.HypervisorBin,
 		VCPUs:            int(maxInt64(1, metadata.CPUQuota)),
 		MemoryBytes:      instanceMemoryBytes(metadata),
 		Disks:            disks,
@@ -105,7 +103,7 @@ func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.Instan
 		KernelPath:       kernelPath,
 		InitrdPath:       initrdPath,
 		KernelArgs:       b.kernelArgsWithPolicy(metadata, bootPolicy),
-		GuestMemory:      hypervisorMemoryConfig(memoryFeatures, b.transparentHugePages),
+		GuestMemory:      bootPolicy.memory.GuestMemory(b.transparentHugePages),
 		SocketPath:       metadata.SocketPath,
 		VMMLogPath:       b.paths.InstanceVMMLog(metadata.ID),
 		EventLogPath:     b.paths.InstanceVMMEvents(metadata.ID),
@@ -115,18 +113,18 @@ func (b *Backend) buildSpecWithAssets(ctx context.Context, metadata state.Instan
 	}, nil
 }
 
-func (b *Backend) instanceJailPaths(instanceID string) (hypervisor.JailPaths, error) {
+func (b *Backend) instanceJailPaths(instanceID string) (cloudhypervisor.JailPaths, error) {
 	writable := []string{b.paths.InstanceVMMDir(instanceID), b.paths.InstanceSnapshotsDir(instanceID)}
 	for _, directory := range writable {
 		if err := os.MkdirAll(directory, instanceVMMDirectoryMode); err != nil {
-			return hypervisor.JailPaths{}, fmt.Errorf("create VMM directory %s: %w", directory, err)
+			return cloudhypervisor.JailPaths{}, fmt.Errorf("create VMM directory %s: %w", directory, err)
 		}
 	}
 	identity, err := b.jailIdentities.Assign(instanceID)
 	if err != nil {
-		return hypervisor.JailPaths{}, fmt.Errorf("resolve VMM identity: %w", err)
+		return cloudhypervisor.JailPaths{}, fmt.Errorf("resolve VMM identity: %w", err)
 	}
-	return hypervisor.JailPaths{
+	return cloudhypervisor.JailPaths{
 		UID: identity.UID, GID: identity.GID,
 		Root: b.paths.InstanceJailRoot(instanceID), Writable: writable,
 	}, nil
@@ -139,7 +137,7 @@ func instanceNamespacePath(metadata state.InstanceMetadata) string {
 	return network.NamespacePath(metadata.Network.Namespace)
 }
 
-func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
+func instanceDisks(metadata state.InstanceMetadata) ([]cloudhypervisor.Disk, error) {
 	disks := workloadDisks(metadata)
 	if isFilesystemMaintainer(metadata) {
 		disks = maintenanceDisks(metadata)
@@ -152,8 +150,8 @@ func instanceDisks(metadata state.InstanceMetadata) ([]hypervisor.Disk, error) {
 	return disks, nil
 }
 
-func workloadDisks(metadata state.InstanceMetadata) []hypervisor.Disk {
-	disks := []hypervisor.Disk{
+func workloadDisks(metadata state.InstanceMetadata) []cloudhypervisor.Disk {
+	disks := []cloudhypervisor.Disk{
 		{Path: metadata.RootfsDisk, Readonly: true},
 		{Path: metadata.OverlayDisk, Private: true, Direct: metadata.RawRequest.DirectIO},
 		{Path: metadata.ConfigDisk, Readonly: true},
@@ -168,12 +166,12 @@ func workloadDisks(metadata state.InstanceMetadata) []hypervisor.Disk {
 	return disks
 }
 
-func (b *Backend) instanceNetworks(metadata state.InstanceMetadata) []hypervisor.Network {
+func (b *Backend) instanceNetworks(metadata state.InstanceMetadata) []cloudhypervisor.NetworkDevice {
 	allocation := metadata.Network
 	if allocation == nil {
 		return nil
 	}
-	return []hypervisor.Network{{
+	return []cloudhypervisor.NetworkDevice{{
 		TAPDevice: allocation.TAPDevice,
 		IP:        allocation.IP,
 		MAC:       allocation.MAC,
@@ -207,7 +205,7 @@ func (b *Backend) stopVMWithOptions(ctx context.Context, metadata *state.Instanc
 	}
 	process := b.runningProcess(ctx, *metadata)
 	if !options.Force {
-		if shutdownErr := b.hypervisor.Shutdown(ctx, metadata.SocketPath); shutdownErr != nil {
+		if shutdownErr := cloudhypervisor.NewClient(metadata.SocketPath).Shutdown(ctx); shutdownErr != nil {
 			slog.DebugContext(ctx, "VMM shutdown was unavailable; terminating the VMM process", "instance_id", metadata.ID, "error", shutdownErr)
 		}
 	}
@@ -215,7 +213,7 @@ func (b *Backend) stopVMWithOptions(ctx context.Context, metadata *state.Instanc
 	if gracePeriod == 0 {
 		gracePeriod = vmmTerminationGracePeriod
 	}
-	if err := hypervisor.Terminate(process, gracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(process, gracePeriod); err != nil {
 		return fmt.Errorf("terminate microvm process: %w", err)
 	}
 	b.removeProcessArtifacts(ctx, *metadata)
@@ -226,25 +224,25 @@ func (b *Backend) processRunning(ctx context.Context, metadata state.InstanceMet
 	return b.runningProcess(ctx, metadata).Running()
 }
 
-func (b *Backend) runningProcess(ctx context.Context, metadata state.InstanceMetadata) hypervisor.Process {
-	if process, err := hypervisor.ReadPID(b.paths.InstancePID(metadata.ID)); err == nil {
+func (b *Backend) runningProcess(ctx context.Context, metadata state.InstanceMetadata) cloudhypervisor.Process {
+	if process, err := cloudhypervisor.ReadPID(b.paths.InstancePID(metadata.ID)); err == nil {
 		return process
 	}
-	if metadata.SocketPath == "" || !hypervisor.IsSocketInUse(ctx, metadata.SocketPath) {
-		return hypervisor.Process{}
+	if metadata.SocketPath == "" || !cloudhypervisor.IsSocketInUse(ctx, metadata.SocketPath) {
+		return cloudhypervisor.Process{}
 	}
-	process, err := hypervisor.ResolveProcess(ctx, metadata.SocketPath, vmmSlot(metadata))
+	process, err := cloudhypervisor.ResolveProcess(ctx, metadata.SocketPath, vmmSlot(metadata))
 	if err != nil {
-		return hypervisor.Process{}
+		return cloudhypervisor.Process{}
 	}
-	if err := hypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
+	if err := cloudhypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
 		slog.Warn("could not repair runtime PID record", "instance_id", metadata.ID, "pid", process.PID, "error", err)
 	}
 	return process
 }
 
-func (b *Backend) killVM(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) error {
-	if err := hypervisor.Kill(process); err != nil {
+func (b *Backend) killVM(ctx context.Context, metadata state.InstanceMetadata, process cloudhypervisor.Process) error {
+	if err := cloudhypervisor.Kill(process); err != nil {
 		return fmt.Errorf("kill microvm process: %w", err)
 	}
 	b.removeProcessArtifacts(ctx, metadata)
@@ -278,16 +276,6 @@ func (b *Backend) releaseNetwork(ctx context.Context, metadata state.InstanceMet
 	}
 	releaseErr := b.networks.Release(ctx, metadata.ID, metadata.Network)
 	return errors.Join(policyErr, releaseErr)
-}
-
-func hypervisorMemoryConfig(features guestmemory.Features, transparentHugePages bool) hypervisor.GuestMemoryConfig {
-	return hypervisor.GuestMemoryConfig{
-		EnableBalloon:        features.EnableBalloon,
-		FreePageReporting:    features.FreePageReporting,
-		DeflateOnOOM:         features.DeflateOnOOM,
-		FreePageHinting:      features.FreePageHinting,
-		TransparentHugePages: transparentHugePages,
-	}
 }
 
 func pciDevices(metadata state.InstanceMetadata) []string {

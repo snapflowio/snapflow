@@ -21,7 +21,7 @@ import (
 	"fmt"
 
 	"github.com/prometheus/procfs"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"

@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/types"
@@ -119,47 +119,47 @@ func (b *Backend) prepareTemplatePoolMember(ctx context.Context, keyID string, k
 	return pooledVM{id: memberID, process: process}, nil
 }
 
-func (b *Backend) restorePoolMember(ctx context.Context, keyID, memberID string) (hypervisor.Process, error) {
+func (b *Backend) restorePoolMember(ctx context.Context, keyID, memberID string) (cloudhypervisor.Process, error) {
 	guard, err := b.lifecycle.Lock(ctx, memberID)
 	if err != nil {
-		return hypervisor.Process{}, fmt.Errorf("lock template pool member: %w", err)
+		return cloudhypervisor.Process{}, fmt.Errorf("lock template pool member: %w", err)
 	}
 	defer guard.Release()
 	metadata, err := b.readInstance(memberID)
 	if err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	metadata.TemplateKey = keyID
 	metadata.TemplatePool = keyID
 	if err := b.validateStandbyRestore(ctx, metadata); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	if err := b.gateSnapshotWriter(ctx, &metadata, restoreKindTemplate); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	reservation, err := b.reserveAvailableResources(ctx, memberID, activeInstanceResources(metadata))
 	if err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	defer reservation.Finish()
 	attempt := &restoreAttempt{metadata: metadata, kind: restoreKindTemplate, snapshotDir: b.paths.InstanceLatestSnapshot(memberID)}
 	if err := b.validateStandbySnapshot(attempt.metadata, attempt.snapshotDir); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	if err := b.beginRestore(ctx, attempt); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
 	timings := restoreTimings{startedAt: time.Now()}
 	if err := b.launchRestore(ctx, attempt, &timings); err != nil {
-		return hypervisor.Process{}, err
+		return cloudhypervisor.Process{}, err
 	}
-	if err := hypervisor.WritePID(b.paths.InstancePID(memberID), attempt.process); err != nil {
-		return hypervisor.Process{}, fmt.Errorf("write template pool member VMM pid: %w", err)
+	if err := cloudhypervisor.WritePID(b.paths.InstancePID(memberID), attempt.process); err != nil {
+		return cloudhypervisor.Process{}, fmt.Errorf("write template pool member VMM pid: %w", err)
 	}
 	attempt.metadata.PID = attempt.process.PID
-	attempt.metadata.VMMVersion = b.vmmBinaries.Version()
+	attempt.metadata.VMMVersion = b.vmmBinary.Version
 	if err := b.persistSessionRuntimeState(&attempt.metadata, types.RuntimeStatePaused); err != nil {
-		return hypervisor.Process{}, fmt.Errorf("persist template pool member: %w", err)
+		return cloudhypervisor.Process{}, fmt.Errorf("persist template pool member: %w", err)
 	}
 	return attempt.process, nil
 }
@@ -363,7 +363,7 @@ func (b *Backend) completeInterruptedPoolClaim(directoryID string, metadata stat
 }
 
 func (b *Backend) discardInterruptedPoolMember(ctx context.Context, metadata state.InstanceMetadata) error {
-	if err := hypervisor.Kill(b.runningProcess(ctx, metadata)); err != nil {
+	if err := cloudhypervisor.Kill(b.runningProcess(ctx, metadata)); err != nil {
 		return fmt.Errorf("stop template pool member VMM: %w", err)
 	}
 	return errors.Join(

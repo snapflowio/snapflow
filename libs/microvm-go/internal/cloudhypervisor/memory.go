@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package guestmemory
+package cloudhypervisor
 
 import "strings"
 
@@ -23,29 +23,22 @@ const (
 	KernelPageInitHardened    KernelPageInitMode = "hardened"
 )
 
-type Policy struct {
+type MemoryPolicy struct {
 	Enabled            bool
 	KernelPageInitMode KernelPageInitMode
 	ReclaimEnabled     bool
 }
 
-type Features struct {
-	EnableBalloon     bool
-	FreePageReporting bool
-	DeflateOnOOM      bool
-	FreePageHinting   bool
-}
-
-func DefaultPolicy() Policy {
-	return Policy{
+func DefaultMemoryPolicy() MemoryPolicy {
+	return MemoryPolicy{
 		Enabled:            true,
 		KernelPageInitMode: KernelPageInitHardened,
 		ReclaimEnabled:     true,
 	}
 }
 
-func (p Policy) Normalize() Policy {
-	defaults := DefaultPolicy()
+func (p MemoryPolicy) Normalize() MemoryPolicy {
+	defaults := DefaultMemoryPolicy()
 	if p.KernelPageInitMode == "" {
 		p.KernelPageInitMode = defaults.KernelPageInitMode
 	}
@@ -58,7 +51,7 @@ func (p Policy) Normalize() Policy {
 	return p
 }
 
-func (p Policy) KernelArgs() []string {
+func (p MemoryPolicy) KernelArgs() []string {
 	normalized := p.Normalize()
 	if !normalized.Enabled {
 		return nil
@@ -71,16 +64,17 @@ func (p Policy) KernelArgs() []string {
 	}
 }
 
-func (p Policy) Features() Features {
+func (p MemoryPolicy) GuestMemory(transparentHugePages bool) GuestMemoryConfig {
 	normalized := p.Normalize()
 	if !normalized.Enabled || !normalized.ReclaimEnabled {
-		return Features{}
+		return GuestMemoryConfig{TransparentHugePages: transparentHugePages}
 	}
-	return Features{
-		EnableBalloon:     true,
-		FreePageReporting: true,
-		DeflateOnOOM:      true,
-		FreePageHinting:   true,
+	return GuestMemoryConfig{
+		EnableBalloon:        true,
+		FreePageReporting:    true,
+		DeflateOnOOM:         true,
+		FreePageHinting:      true,
+		TransparentHugePages: transparentHugePages,
 	}
 }
 

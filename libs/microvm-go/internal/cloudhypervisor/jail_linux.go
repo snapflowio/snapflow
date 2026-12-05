@@ -14,7 +14,7 @@
 
 //go:build linux
 
-package hypervisor
+package cloudhypervisor
 
 import (
 	"context"
@@ -46,7 +46,7 @@ func baseDevices() []string {
 	return []string{"/dev/kvm", "/dev/net/tun", "/dev/urandom"}
 }
 
-func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output, apiSocket *os.File) (*exec.Cmd, error) {
+func startJailed(ctx context.Context, cfg Config, spec launchSpec, output, apiSocket *os.File) (*exec.Cmd, error) {
 	jailSpec, err := jailSpec(cfg, spec)
 	if err != nil {
 		return nil, err
@@ -61,8 +61,8 @@ func startJailed(ctx context.Context, cfg VM, spec LaunchSpec, output, apiSocket
 	}
 	limits := vmmDiskLimits(cfg)
 	limits.CPUs = cfg.VCPUs
-	limits.MemoryBytes = uint64(cfg.MemoryBytes) + VMMMemoryOverheadBytes + VMMPageCacheHeadroomBytes
-	limits.MemoryThrottleBytes = uint64(cfg.MemoryBytes) + VMMMemoryOverheadBytes
+	limits.MemoryBytes = uint64(cfg.MemoryBytes) + MemoryOverheadBytes + PageCacheHeadroomBytes
+	limits.MemoryThrottleBytes = uint64(cfg.MemoryBytes) + MemoryOverheadBytes
 	limits.Tasks = uint64(vmmTasksBase + cfg.VCPUs*vmmTasksPerVCPU)
 	if cfg.Background {
 		limits.CPUWeight = backgroundCPUWeight
@@ -83,7 +83,7 @@ func killJailInit(command *exec.Cmd) error {
 	return nil
 }
 
-func vmmDiskLimits(cfg VM) jail.Limits {
+func vmmDiskLimits(cfg Config) jail.Limits {
 	paths := []string{cfg.Jail.Root}
 	for _, disk := range cfg.Disks {
 		paths = append(paths, disk.Path)
@@ -95,7 +95,7 @@ func vmmDiskLimits(cfg VM) jail.Limits {
 	}
 }
 
-func LiftSnapshotWriteLimits(ctx context.Context, cfg VM) (func(context.Context) error, error) {
+func LiftSnapshotWriteLimits(ctx context.Context, cfg Config) (func(context.Context) error, error) {
 	if err := jail.SetDiskWriteLimits(ctx, cfg.ID, jail.Limits{}); err != nil {
 		return nil, err
 	}
@@ -104,7 +104,7 @@ func LiftSnapshotWriteLimits(ctx context.Context, cfg VM) (func(context.Context)
 	}, nil
 }
 
-func jailSpec(cfg VM, spec LaunchSpec) (jail.Spec, error) {
+func jailSpec(cfg Config, spec launchSpec) (jail.Spec, error) {
 	if err := ensureFiles(cfg.SerialLogPath); err != nil {
 		return jail.Spec{}, err
 	}
@@ -127,7 +127,7 @@ func jailSpec(cfg VM, spec LaunchSpec) (jail.Spec, error) {
 	}
 	return jail.Spec{
 		ID: cfg.ID, Root: cfg.Jail.Root, UID: cfg.Jail.UID, GID: cfg.Jail.GID,
-		Executable: cfg.HypervisorBin, Arguments: spec.Arguments,
+		Executable: cfg.Binary, Arguments: spec.Arguments,
 		ReadOnly: cleanPaths(readOnly), Writable: cleanPaths(writable),
 		Devices: append(baseDevices(), devices...), Sysfs: spec.Sysfs,
 		NetworkNamespace:  cfg.NetworkNamespace,

@@ -29,11 +29,10 @@ import (
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
@@ -44,7 +43,6 @@ import (
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
-	"github.com/snapflowio/microvm-go/vmm"
 	"github.com/snapflowio/microvm-go/volumes"
 	"golang.org/x/sync/singleflight"
 )
@@ -56,7 +54,7 @@ type Config struct {
 	HostGPU              host.HostGPUInfo
 	KernelPath           string
 	InitrdPath           string
-	VMMAssets            vmm.HostAssets
+	VMMBinary            cloudhypervisor.BinaryInfo
 	Builds               builds.Config
 	Transfers            transferpolicy.Policy
 	GPUQuarantine        *devices.GPUQuarantine
@@ -80,11 +78,10 @@ var _ builds.BuilderMachine = (*Backend)(nil)
 type Backend struct {
 	paths                datadir.Layout
 	images               *imagecache.ImageStore
-	hypervisor           cloudhypervisor.Backend
 	hostGPU              host.HostGPUInfo
 	kernelPath           string
 	initrdPath           string
-	vmmBinaries          vmm.Manager
+	vmmBinary            cloudhypervisor.BinaryInfo
 	networks             *network.Manager
 	networkConfig        network.Config
 	jailIdentities       *jailidentity.Registry
@@ -94,7 +91,7 @@ type Backend struct {
 	filesystems          ext4.Maintainer
 	builds               *builds.Manager
 	transfers            transferpolicy.Policy
-	memory               guestmemory.Policy
+	memory               cloudhypervisor.MemoryPolicy
 	lifecycle            *lifecycle.Coordinator
 	admission            *admission.Controller
 	capacity             func() (admission.Resources, error)
@@ -128,7 +125,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	if err := os.MkdirAll(config.Paths.DataDir(), dataDirMode); err != nil {
 		return nil, fmt.Errorf("create microvm data dir: %w", err)
 	}
-	memoryPolicy := guestmemory.DefaultPolicy().Normalize()
+	memoryPolicy := cloudhypervisor.DefaultMemoryPolicy().Normalize()
 	networkConfig := network.DefaultConfig()
 	networkConfig.HostServicePorts = config.HostServicePorts
 	networkConfig.PoolSize = config.NetworkPoolSize
@@ -141,7 +138,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 		return identity.UID, identity.GID, err
 	}
 	networkManager := network.NewManager(networkConfig)
-	vmmBinaries, err := vmm.NewManager(config.VMMAssets)
+	vmmBinary, err := config.VMMBinary.Normalized()
 	if err != nil {
 		return nil, fmt.Errorf("configure immutable host assets: %w", err)
 	}
@@ -149,11 +146,10 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	backend := &Backend{
 		jailIdentities:       jailIdentities,
 		paths:                config.Paths,
-		hypervisor:           cloudhypervisor.NewBackend(),
 		hostGPU:              config.HostGPU,
 		kernelPath:           strings.TrimSpace(config.KernelPath),
 		initrdPath:           strings.TrimSpace(config.InitrdPath),
-		vmmBinaries:          vmmBinaries,
+		vmmBinary:            vmmBinary,
 		networks:             networkManager,
 		networkConfig:        networkConfig,
 		gpuDevices:           defaultGPUManager(config.HostGPU, gpuQuarantine(config)),

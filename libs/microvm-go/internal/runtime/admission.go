@@ -23,8 +23,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -34,7 +34,7 @@ const (
 	insufficientCapacityCodePrefix = "MICROVM_INSUFFICIENT_"
 	bytesPerMiB                    = 1 << 20
 	mebibytesPerGibibyte           = 1 << 10
-	vmmMemoryOverheadMiB           = hypervisor.VMMMemoryOverheadBytes / bytesPerMiB
+	vmmMemoryOverheadMiB           = cloudhypervisor.MemoryOverheadBytes / bytesPerMiB
 )
 
 func requestedResources(cpu, memoryGiB, disk, gpu int64) admission.Resources {

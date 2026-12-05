@@ -18,8 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
 )
 
 const (
@@ -29,7 +28,7 @@ const (
 	defaultMemoryBytes      = 128 * 1024 * 1024
 )
 
-func toVMConfig(cfg hypervisor.VM) vmmapi.VmConfig {
+func toVMConfig(cfg Config) vmmapi.VmConfig {
 	vcpus := max(cfg.VCPUs, 1)
 	disks := diskConfigs(cfg.Disks)
 	return vmmapi.VmConfig{
@@ -59,7 +58,7 @@ func toVMConfig(cfg hypervisor.VM) vmmapi.VmConfig {
 	}
 }
 
-func diskConfigs(disks []hypervisor.Disk) []vmmapi.DiskConfig {
+func diskConfigs(disks []Disk) []vmmapi.DiskConfig {
 	configs := make([]vmmapi.DiskConfig, 0, len(disks))
 	for _, disk := range disks {
 		config := vmmapi.DiskConfig{
@@ -75,7 +74,7 @@ func diskConfigs(disks []hypervisor.Disk) []vmmapi.DiskConfig {
 	return configs
 }
 
-func netConfigs(networks []hypervisor.Network) *[]vmmapi.NetConfig {
+func netConfigs(networks []NetworkDevice) *[]vmmapi.NetConfig {
 	if len(networks) == 0 {
 		return nil
 	}
@@ -91,7 +90,7 @@ func netConfigs(networks []hypervisor.Network) *[]vmmapi.NetConfig {
 	return &values
 }
 
-func vsockConfiguration(cfg hypervisor.VM) *vmmapi.VsockConfig {
+func vsockConfiguration(cfg Config) *vmmapi.VsockConfig {
 	if cfg.VsockCID <= 0 || cfg.VsockSocket == "" {
 		return nil
 	}
@@ -109,7 +108,7 @@ func deviceConfigs(paths []string) *[]vmmapi.DeviceConfig {
 	return &values
 }
 
-func balloonConfiguration(memory hypervisor.GuestMemoryConfig) *vmmapi.BalloonConfig {
+func balloonConfiguration(memory GuestMemoryConfig) *vmmapi.BalloonConfig {
 	if !memory.EnableBalloon {
 		return nil
 	}
@@ -130,7 +129,7 @@ func serialConfiguration(serialLogPath string) *vmmapi.SerialConfig {
 	return &vmmapi.SerialConfig{Mode: vmmapi.ConsoleModeFile, File: ptr(serialLogPath)}
 }
 
-func landlockRules(cfg hypervisor.VM) *[]vmmapi.LandlockConfig {
+func landlockRules(cfg Config) *[]vmmapi.LandlockConfig {
 	rules := make([]vmmapi.LandlockConfig, 0, len(cfg.Jail.Writable)+len(cfg.Jail.ReadOnly)+len(cfg.Networks))
 	for _, path := range cfg.Jail.Writable {
 		rules = append(rules, vmmapi.LandlockConfig{Path: path, Access: landlockReadWriteAccess})

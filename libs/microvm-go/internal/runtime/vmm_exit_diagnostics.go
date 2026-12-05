@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -52,12 +52,12 @@ func (e *guestConsoleError) Unwrap() error {
 	return e.cause
 }
 
-func (b *Backend) explainVMMExit(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process, cause error) error {
+func (b *Backend) explainVMMExit(ctx context.Context, metadata state.InstanceMetadata, process cloudhypervisor.Process, cause error) error {
 	if cause == nil || !errors.Is(cause, errVMMExited) {
 		return cause
 	}
 	exit := process.ExitDescription()
-	explained := hypervisor.WithLogTail(fmt.Errorf("%w (%s)", cause, exit), b.paths.InstanceVMMLog(metadata.ID))
+	explained := cloudhypervisor.WithLogTail(fmt.Errorf("%w (%s)", cause, exit), b.paths.InstanceVMMLog(metadata.ID))
 	explained = fmt.Errorf("%w%s", explained, b.vmmEventsExcerpt(ctx, metadata.ID))
 	var withConsole *guestConsoleError
 	if !errors.As(cause, &withConsole) {

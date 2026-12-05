@@ -19,7 +19,7 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
 )
 
@@ -64,7 +64,7 @@ func offeredMemoryFootprintMiB(offeredGiB int64) int64 {
 	if offeredGiB == AllAdmittable {
 		return AllAdmittable
 	}
-	return offeredGiB*mebibytesPerGibibyte + hypervisor.VMMMemoryOverheadBytes/bytesPerMiB
+	return offeredGiB*mebibytesPerGibibyte + cloudhypervisor.MemoryOverheadBytes/bytesPerMiB
 }
 
 func admittableMemoryMiB(totalBytes uint64) int64 {

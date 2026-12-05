@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
@@ -42,7 +42,7 @@ func (b *Backend) bootInstance(
 	secretEnv map[string]string,
 	timer *phaseTimer,
 ) error {
-	var process hypervisor.Process
+	var process cloudhypervisor.Process
 	metadata.VMMSlot = ""
 	if err := timer.time(vmmLaunchPhase, func() error {
 		var startErr error

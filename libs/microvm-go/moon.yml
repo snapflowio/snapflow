@@ -17,18 +17,18 @@ tasks:
     outputs:
       - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
 
-  generate-vmm-client:
+  generate:
     command: "go"
     args:
       - "tool"
       - "oapi-codegen"
       - "-config"
-      - "hypervisor/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+      - "internal/cloudhypervisor/vmmapi/oapi-codegen.yaml"
       - "../../dist/libs/microvm-go/cloud-hypervisor.yaml"
     deps:
       - "fetch-vmm-openapi"
     inputs:
       - "/dist/libs/microvm-go/cloud-hypervisor.yaml"
-      - "hypervisor/cloudhypervisor/vmmapi/oapi-codegen.yaml"
+      - "internal/cloudhypervisor/vmmapi/oapi-codegen.yaml"
     outputs:
-      - "hypervisor/cloudhypervisor/vmmapi/vmmapi.gen.go"
+      - "internal/cloudhypervisor/vmmapi/vmmapi.gen.go"

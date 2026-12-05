@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/stallwatch"
@@ -40,7 +40,7 @@ type guestLiveness interface {
 func (b *Backend) waitForGuestServicesReady(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	liveness guestLiveness,
 ) error {
 	services := healthCheckedServices(metadata.GuestServices)

@@ -17,7 +17,7 @@ package cloudhypervisor
 import (
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
 )
 
 const (

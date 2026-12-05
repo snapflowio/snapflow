@@ -20,7 +20,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 

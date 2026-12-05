@@ -14,7 +14,7 @@
 
 //go:build linux
 
-package hypervisor
+package cloudhypervisor
 
 import (
 	"fmt"

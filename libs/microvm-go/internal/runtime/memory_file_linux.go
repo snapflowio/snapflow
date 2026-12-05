@@ -27,8 +27,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"golang.org/x/sys/unix"
 )
@@ -50,7 +49,7 @@ type memoryFileMapping struct {
 	offset int64
 }
 
-func observeRestoredMemory(ctx context.Context, instanceID string, process hypervisor.Process) restoredMemoryMode {
+func observeRestoredMemory(ctx context.Context, instanceID string, process cloudhypervisor.Process) restoredMemoryMode {
 	mapped, err := vmmMapsMemoryFile(process.PID, cloudhypervisor.SnapshotMemoryFile)
 	if err != nil {
 		slog.WarnContext(ctx, "could not inspect how the VMM restored guest memory", "instance_id", instanceID, "error", err)

@@ -26,8 +26,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/network"
@@ -60,7 +60,7 @@ type InstanceMetadata struct {
 	RootfsDisk               string                        `json:"rootfsDisk,omitempty"`
 	OverlayDisk              string                        `json:"overlayDisk,omitempty"`
 	ConfigDisk               string                        `json:"configDisk,omitempty"`
-	AdditionalDisks          []hypervisor.Disk             `json:"additionalDisks,omitempty"`
+	AdditionalDisks          []cloudhypervisor.Disk        `json:"additionalDisks,omitempty"`
 	PlatformBundles          []PlatformBundleMetadata      `json:"platformBundles,omitempty"`
 	VolumeAttachments        []volumes.MountedVolume       `json:"volumeAttachments,omitempty"`
 	SocketPath               string                        `json:"socketPath,omitempty"`

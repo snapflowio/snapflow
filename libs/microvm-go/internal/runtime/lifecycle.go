@@ -22,7 +22,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -215,7 +215,7 @@ func (b *Backend) startFromCurrentState(ctx context.Context, instanceID string, 
 	return false, nil
 }
 
-func (b *Backend) adoptRunningProcess(metadata *state.InstanceMetadata, process hypervisor.Process) error {
+func (b *Backend) adoptRunningProcess(metadata *state.InstanceMetadata, process cloudhypervisor.Process) error {
 	if metadata.PID == process.PID {
 		return nil
 	}

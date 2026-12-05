@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"

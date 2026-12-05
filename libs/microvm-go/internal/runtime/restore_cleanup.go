@@ -21,19 +21,19 @@ import (
 	"os"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM) error {
-	if process, err := hypervisor.ReadPID(b.paths.InstancePID(spec.ID)); err == nil {
+func (b *Backend) prepareRestoreSockets(ctx context.Context, spec cloudhypervisor.Config) error {
+	if process, err := cloudhypervisor.ReadPID(b.paths.InstancePID(spec.ID)); err == nil {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("runtime %s still has VMM process %d", spec.ID, process.PID),
 		)
 	}
-	if process, err := hypervisor.ResolveProcess(ctx, spec.SocketPath, spec.ID); err == nil && process.Running() {
+	if process, err := cloudhypervisor.ResolveProcess(ctx, spec.SocketPath, spec.ID); err == nil && process.Running() {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("runtime %s API socket is still assigned to VMM process %d", spec.ID, process.PID),
@@ -68,13 +68,13 @@ func removeVerifiedStaleSocket(ctx context.Context, path, instanceID string) err
 		}
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
 	}
-	if process, err := hypervisor.ResolveProcess(ctx, path, instanceID); err == nil && process.Running() {
+	if process, err := cloudhypervisor.ResolveProcess(ctx, path, instanceID); err == nil && process.Running() {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("socket %s is owned by process %d", path, process.PID),
 		)
 	}
-	if hypervisor.IsSocketInUse(ctx, path) {
+	if cloudhypervisor.IsSocketInUse(ctx, path) {
 		return newRestoreFailure(
 			restoreFailureExternalResourceBusy,
 			fmt.Errorf("socket %s accepts connections but its owner could not be verified", path),
@@ -86,7 +86,7 @@ func removeVerifiedStaleSocket(ctx context.Context, path, instanceID string) err
 	return nil
 }
 
-func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.InstanceMetadata, process hypervisor.Process) error {
+func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.InstanceMetadata, process cloudhypervisor.Process) error {
 	if metadata == nil {
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, errors.New("runtime metadata is required"))
 	}

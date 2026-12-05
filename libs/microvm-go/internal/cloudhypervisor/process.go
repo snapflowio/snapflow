@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package hypervisor
+package cloudhypervisor
 
 import (
 	"context"
@@ -39,14 +39,14 @@ const (
 	vmmLogFileMode     = 0o600
 	vmmLogTailBytes    = 4096
 	socketProbeTimeout = 100 * time.Millisecond
-	apiSocketArgument  = "fd="
+	apiSocketFDPrefix  = "fd="
 )
 
-func APISocketArgument() string {
-	return apiSocketArgument + strconv.Itoa(jail.APISocketFileDescriptor)
+func apiSocketArgument() string {
+	return apiSocketFDPrefix + strconv.Itoa(jail.APISocketFileDescriptor)
 }
 
-type LaunchSpec struct {
+type launchSpec struct {
 	Name       string
 	Arguments  []string
 	ReadOnly   []string
@@ -61,7 +61,7 @@ func ValidateUnixSocketPath(path string) error {
 	return nil
 }
 
-func LaunchVMM(ctx context.Context, cfg VM, spec LaunchSpec) (Process, error) {
+func launch(ctx context.Context, cfg Config, spec launchSpec) (Process, error) {
 	if err := prepareVMMLaunch(ctx, cfg, spec); err != nil {
 		return Process{}, err
 	}
@@ -120,8 +120,8 @@ func bindAPISocket(path string) (*os.File, error) {
 	return os.NewFile(uintptr(descriptor), path), nil
 }
 
-func prepareVMMLaunch(ctx context.Context, cfg VM, spec LaunchSpec) error {
-	if cfg.HypervisorBin == "" {
+func prepareVMMLaunch(ctx context.Context, cfg Config, spec launchSpec) error {
+	if cfg.Binary == "" {
 		return fmt.Errorf("%s binary path is required", spec.Name)
 	}
 	if err := ValidateUnixSocketPath(cfg.SocketPath); err != nil {

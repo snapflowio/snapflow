@@ -23,7 +23,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go/ext4"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
@@ -169,9 +169,9 @@ func (b *Backend) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 	}
 	metadata.FilesystemMaintenance = string(maintenance.operation)
 	metadata.AdditionalDiskQuota = maintenance.diskGiB
-	metadata.AdditionalDisks = []hypervisor.Disk{{Path: maintenance.target, Private: true}}
+	metadata.AdditionalDisks = []cloudhypervisor.Disk{{Path: maintenance.target, Private: true}}
 	if maintenance.operation.UsesScratch() {
-		metadata.AdditionalDisks = append(metadata.AdditionalDisks, hypervisor.Disk{Path: maintenance.scratch, Private: true})
+		metadata.AdditionalDisks = append(metadata.AdditionalDisks, cloudhypervisor.Disk{Path: maintenance.scratch, Private: true})
 	}
 	if err := b.writeUtilityConfig(metadata, configdrive.InitModeFilesystemMaintenance); err != nil {
 		return state.InstanceMetadata{}, err
@@ -179,8 +179,8 @@ func (b *Backend) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 	return metadata, nil
 }
 
-func maintenanceDisks(metadata state.InstanceMetadata) []hypervisor.Disk {
-	return append([]hypervisor.Disk{{Path: metadata.ConfigDisk, Readonly: true}}, metadata.AdditionalDisks...)
+func maintenanceDisks(metadata state.InstanceMetadata) []cloudhypervisor.Disk {
+	return append([]cloudhypervisor.Disk{{Path: metadata.ConfigDisk, Readonly: true}}, metadata.AdditionalDisks...)
 }
 
 func restoreDaemonOwnership(path string) error {

@@ -19,7 +19,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/template"
 )
 
@@ -32,7 +32,7 @@ const (
 
 type pooledVM struct {
 	id      string
-	process hypervisor.Process
+	process cloudhypervisor.Process
 }
 
 type templatePool struct {

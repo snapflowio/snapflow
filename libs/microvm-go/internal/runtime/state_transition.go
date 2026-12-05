@@ -19,15 +19,15 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hypervisor.Process) error {
-	if err := hypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
-		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
+func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process cloudhypervisor.Process) error {
+	if err := cloudhypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
+		terminateErr := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod)
 		return errors.Join(
 			fmt.Errorf("write VMM pid: %w", err),
 			annotate("terminate VMM after PID persistence failure", terminateErr),
@@ -36,13 +36,13 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 
 	now := time.Now().UTC()
 	metadata.PID = process.PID
-	metadata.VMMVersion = b.vmmBinaries.Version()
+	metadata.VMMVersion = b.vmmBinary.Version
 	metadata.StartedAt = &now
 	metadata.StoppedAt = nil
 	metadata.ExitCode = nil
 	metadata.ExitMessage = ""
 	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
-		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
+		terminateErr := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod)
 		removeErr := fileio.Remove(b.paths.InstancePID(metadata.ID), "VMM pid")
 		metadata.PID = 0
 		rollbackErr := b.persistRuntimeState(metadata, types.RuntimeStateError)

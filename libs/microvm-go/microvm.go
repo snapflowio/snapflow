@@ -28,12 +28,12 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
-	"github.com/snapflowio/microvm-go/vmm"
 )
 
 type (
@@ -127,9 +127,9 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 		HostGPU:       hostGPU,
 		KernelPath:    filepath.Clean(config.HostAssets.KernelPath),
 		InitrdPath:    filepath.Clean(config.HostAssets.InitrdPath),
-		VMMAssets: vmm.HostAssets{
-			CloudHypervisor:        config.HostAssets.CloudHypervisorPath,
-			CloudHypervisorVersion: config.HostAssets.CloudHypervisorVersion,
+		VMMBinary: cloudhypervisor.BinaryInfo{
+			Path:    config.HostAssets.CloudHypervisorPath,
+			Version: config.HostAssets.CloudHypervisorVersion,
 		},
 		Builds:               builds.Config{LogPath: dependencies.BuildLogPath, BuilderImage: config.BuilderImage, WorkspaceGiB: config.BuilderWorkspaceGiB},
 		Transfers:            transfers,

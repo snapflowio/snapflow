@@ -21,8 +21,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor/vmmapi"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -32,8 +31,12 @@ const (
 	maxVMMResponseBytes = 1 << 20
 )
 
-type client struct {
-	api *vmmapi.ClientWithResponses
+type Client struct {
+	socketPath string
+}
+
+func NewClient(socketPath string) Client {
+	return Client{socketPath: socketPath}
 }
 
 type faultDecodingDoer struct {
@@ -57,22 +60,14 @@ func (doer faultDecodingDoer) Do(request *http.Request) (*http.Response, error) 
 	return nil, decodeFault(response.StatusCode, body)
 }
 
-func newClient(socketPath string) (*client, error) {
+func (c Client) api() (*vmmapi.ClientWithResponses, error) {
 	api, err := vmmapi.NewClientWithResponses(vmmAPIServer, vmmapi.WithHTTPClient(faultDecodingDoer{
-		http: &http.Client{Transport: vmsocket.HTTPTransport(vmsocket.DialUnix(socketPath))},
+		http: &http.Client{Transport: vmsocket.HTTPTransport(vmsocket.DialUnix(c.socketPath))},
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("create %s API client: %w", vmmName, err)
 	}
-	return &client{api: api}, nil
-}
-
-func withClient(socketPath string, call func(*client) error) error {
-	vmm, err := newClient(socketPath)
-	if err != nil {
-		return err
-	}
-	return call(vmm)
+	return api, nil
 }
 
 func callFailed(operation string, err error) error {
@@ -82,63 +77,91 @@ func callFailed(operation string, err error) error {
 	return fmt.Errorf("%s %s: %w", vmmName, operation, err)
 }
 
-func (c *client) CreateAndBoot(ctx context.Context, cfg hypervisor.VM) error {
-	if _, err := c.api.CreateVMWithResponse(ctx, toVMConfig(cfg)); err != nil {
+func (c Client) createAndBoot(ctx context.Context, cfg Config) error {
+	api, err := c.api()
+	if err != nil {
+		return err
+	}
+	if _, err := api.CreateVMWithResponse(ctx, toVMConfig(cfg)); err != nil {
 		return callFailed("create the VM", err)
 	}
-	_, err := c.api.BootVMWithResponse(ctx)
+	_, err = api.BootVMWithResponse(ctx)
 	return callFailed("boot the VM", err)
 }
 
-func (c *client) Pause(ctx context.Context) error {
-	_, err := c.api.PauseVMWithResponse(ctx)
-	return callFailed("pause the VM", err)
-}
-
-func (c *client) Resume(ctx context.Context) error {
-	_, err := c.api.ResumeVMWithResponse(ctx)
-	return callFailed("resume the VM", err)
-}
-
-func (c *client) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest) error {
-	if err := os.MkdirAll(request.Destination, fileio.SharedDirectory); err != nil {
-		return fmt.Errorf("create cloud-hypervisor snapshot directory: %w", err)
+func (c Client) restore(ctx context.Context, request vmmapi.RestoreConfig) error {
+	api, err := c.api()
+	if err != nil {
+		return err
 	}
-	_, err := c.api.PutVmSnapshotWithResponse(ctx, vmmapi.VmSnapshotConfig{DestinationUrl: fileURLScheme + request.Destination})
-	return callFailed("snapshot the VM", err)
-}
-
-func (c *client) Restore(ctx context.Context, request vmmapi.RestoreConfig) error {
-	_, err := c.api.PutVmRestoreWithResponse(ctx, request)
+	_, err = api.PutVmRestoreWithResponse(ctx, request)
 	return callFailed("restore the VM", err)
 }
 
-func (c *client) ShutdownVMM(ctx context.Context) error {
-	_, err := c.api.ShutdownVMMWithResponse(ctx)
+func (c Client) Pause(ctx context.Context) error {
+	api, err := c.api()
+	if err != nil {
+		return err
+	}
+	_, err = api.PauseVMWithResponse(ctx)
+	return callFailed("pause the VM", err)
+}
+
+func (c Client) Resume(ctx context.Context) error {
+	api, err := c.api()
+	if err != nil {
+		return err
+	}
+	_, err = api.ResumeVMWithResponse(ctx)
+	return callFailed("resume the VM", err)
+}
+
+func (c Client) Snapshot(ctx context.Context, destination string) error {
+	if err := os.MkdirAll(destination, fileio.SharedDirectory); err != nil {
+		return fmt.Errorf("create cloud-hypervisor snapshot directory: %w", err)
+	}
+	api, err := c.api()
+	if err != nil {
+		return err
+	}
+	_, err = api.PutVmSnapshotWithResponse(ctx, vmmapi.VmSnapshotConfig{DestinationUrl: fileURLScheme + destination})
+	return callFailed("snapshot the VM", err)
+}
+
+func (c Client) Shutdown(ctx context.Context) error {
+	api, err := c.api()
+	if err != nil {
+		return err
+	}
+	_, err = api.ShutdownVMMWithResponse(ctx)
 	return callFailed("shut down the VMM", err)
 }
 
-func (c *client) Info(ctx context.Context) (hypervisor.VMInfo, error) {
-	response, err := c.api.GetVmInfoWithResponse(ctx)
+func (c Client) Info(ctx context.Context) (VMInfo, error) {
+	api, err := c.api()
 	if err != nil {
-		return hypervisor.VMInfo{}, callFailed("read the VM information", err)
+		return VMInfo{}, err
+	}
+	response, err := api.GetVmInfoWithResponse(ctx)
+	if err != nil {
+		return VMInfo{}, callFailed("read the VM information", err)
 	}
 	if response.JSON200 == nil {
-		return hypervisor.VMInfo{}, fmt.Errorf("decode cloud-hypervisor info: status %d has no VM information", response.StatusCode())
+		return VMInfo{}, fmt.Errorf("decode cloud-hypervisor info: status %d has no VM information", response.StatusCode())
 	}
 	vmState, err := vmState(response.JSON200.State)
 	if err != nil {
-		return hypervisor.VMInfo{}, fmt.Errorf("decode cloud-hypervisor VM state: %w", err)
+		return VMInfo{}, fmt.Errorf("decode cloud-hypervisor VM state: %w", err)
 	}
-	return hypervisor.VMInfo{State: vmState}, nil
+	return VMInfo{State: vmState}, nil
 }
 
-func vmState(state vmmapi.VmState) (hypervisor.VMState, error) {
+func vmState(state vmmapi.VmState) (VMState, error) {
 	switch state {
 	case vmmapi.VmStateRunning:
-		return hypervisor.VMStateRunning, nil
+		return VMStateRunning, nil
 	case vmmapi.VmStatePaused:
-		return hypervisor.VMStatePaused, nil
+		return VMStatePaused, nil
 	default:
 		return "", fmt.Errorf("unsupported VM state %q", state)
 	}

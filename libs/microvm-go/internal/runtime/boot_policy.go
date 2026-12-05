@@ -15,13 +15,13 @@
 package runtime
 
 import (
-	"github.com/snapflowio/microvm-go/guestmemory"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
 type instanceBootPolicy struct {
 	serialConsole bool
-	memory        guestmemory.Policy
+	memory        cloudhypervisor.MemoryPolicy
 }
 
 func (b *Backend) bootPolicy() instanceBootPolicy {

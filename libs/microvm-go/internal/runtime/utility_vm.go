@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -122,7 +122,7 @@ func (b *Backend) launchUtilityVM(ctx context.Context, metadata state.InstanceMe
 	metadata.PID = process.PID
 	now := time.Now().UTC()
 	metadata.StartedAt = &now
-	if err := hypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
+	if err := cloudhypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
 		return state.InstanceMetadata{}, errors.Join(
 			fmt.Errorf("persist utility VM VMM PID: %w", err),
 			terminateVMM(process),
@@ -163,7 +163,7 @@ func (b *Backend) discardUtilityVM(ctx context.Context, id string) error {
 		return err
 	}
 	if process := b.runningProcess(ctx, metadata); process.Running() {
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 			return fmt.Errorf("terminate utility VM VMM: %w", err)
 		}
 	}

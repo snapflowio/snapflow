@@ -57,7 +57,7 @@ func (e *standbySnapshotRetiredError) Error() string {
 func (e *standbySnapshotRetiredError) Unwrap() error { return e.cause }
 
 func (b *Backend) snapshotWriterMismatch(metadata state.InstanceMetadata) error {
-	current := b.vmmBinaries.Version()
+	current := b.vmmBinary.Version
 	if metadata.SnapshotVMMVersion == current {
 		return nil
 	}
@@ -85,7 +85,7 @@ func (b *Backend) retireStandbySnapshot(ctx context.Context, metadata *state.Ins
 		"discarding a standby snapshot written by another Cloud Hypervisor release; the instance cold boots from its persisted disk",
 		"instance_id", metadata.ID,
 		"snapshot_vmm_version", metadata.SnapshotVMMVersion,
-		"vmm_version", b.vmmBinaries.Version(),
+		"vmm_version", b.vmmBinary.Version,
 	)
 	if err := b.forgetInstanceSnapshot(metadata); err != nil {
 		return errors.Join(cause, fmt.Errorf("discard the unrestorable standby snapshot: %w", err))

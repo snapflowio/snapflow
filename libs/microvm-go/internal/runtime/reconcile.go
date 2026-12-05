@@ -26,7 +26,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -188,7 +188,7 @@ func (b *Backend) reconcileEntry(ctx context.Context, instanceID string, recover
 
 func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.InstanceMetadata) error {
 	if process := b.runningProcess(ctx, metadata); process.Running() {
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 			return fmt.Errorf("terminate orphaned builder VMM: %w", err)
 		}
 	}
@@ -218,8 +218,8 @@ func (b *Backend) reconcileInstanceMetadata(ctx context.Context, metadata state.
 func (b *Backend) reconcileLiveProcess(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
-	process hypervisor.Process,
-) (hypervisor.Process, types.RuntimeState, error) {
+	process cloudhypervisor.Process,
+) (cloudhypervisor.Process, types.RuntimeState, error) {
 	nextState := metadata.State
 	if metadata.TemplateSeed {
 		return b.terminateInterruptedSeed(ctx, *metadata, process)
@@ -231,11 +231,11 @@ func (b *Backend) reconcileLiveProcess(
 		}
 	}
 	if metadata.RestoreIdentityPending {
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 			return process, nextState, fmt.Errorf("terminate restore with uncommitted guest identity: %w", err)
 		}
 		metadata.PID = 0
-		return hypervisor.Process{}, types.RuntimeStateRestoring, nil
+		return cloudhypervisor.Process{}, types.RuntimeStateRestoring, nil
 	}
 	if metadata.SnapshotIdentityQuiesced {
 		if process, err = b.reconcileQuiescedSource(ctx, metadata, process); err != nil || !process.Running() {
@@ -249,28 +249,28 @@ func (b *Backend) reconcileLiveProcess(
 func (b *Backend) terminateInterruptedSeed(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	process hypervisor.Process,
-) (hypervisor.Process, types.RuntimeState, error) {
+	process cloudhypervisor.Process,
+) (cloudhypervisor.Process, types.RuntimeState, error) {
 	slog.WarnContext(ctx, "terminating interrupted runtime template seed", "instance_id", metadata.ID, "state", metadata.State)
-	if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 		return process, metadata.State, fmt.Errorf("terminate interrupted runtime template seed: %w", err)
 	}
-	return hypervisor.Process{}, metadata.State, nil
+	return cloudhypervisor.Process{}, metadata.State, nil
 }
 
-func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {
+func (b *Backend) reconcileInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process cloudhypervisor.Process) (cloudhypervisor.Process, error) {
 	readinessErr := b.awaitInFlightStartup(ctx, metadata, process)
 	if readinessErr == nil {
 		return process, nil
 	}
 	slog.WarnContext(ctx, "terminating incomplete runtime startup", "instance_id", metadata.ID, "error", readinessErr)
-	if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 		return process, errors.Join(readinessErr, fmt.Errorf("terminate incomplete runtime startup: %w", err))
 	}
-	return hypervisor.Process{}, nil
+	return cloudhypervisor.Process{}, nil
 }
 
-func (b *Backend) awaitInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process hypervisor.Process) error {
+func (b *Backend) awaitInFlightStartup(ctx context.Context, metadata state.InstanceMetadata, process cloudhypervisor.Process) error {
 	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)
 	if err != nil {
 		return fmt.Errorf("create instance readiness client: %w", err)
@@ -285,7 +285,7 @@ func (b *Backend) awaitInFlightStartup(ctx context.Context, metadata state.Insta
 	return b.waitForWorkloadReadyWithClient(ctx, metadata, process, client)
 }
 
-func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.InstanceMetadata, process hypervisor.Process) (hypervisor.Process, error) {
+func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.InstanceMetadata, process cloudhypervisor.Process) (cloudhypervisor.Process, error) {
 	recoverErr := b.recoverQuiescedSnapshotSource(ctx, metadata)
 	if recoverErr == nil {
 		return b.runningProcess(ctx, *metadata), nil
@@ -295,13 +295,13 @@ func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.I
 		"instance_id", metadata.ID,
 		"error", recoverErr,
 	)
-	if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+	if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 		return process, errors.Join(recoverErr, fmt.Errorf("terminate unrecoverable snapshot source: %w", err))
 	}
-	return hypervisor.Process{}, nil
+	return cloudhypervisor.Process{}, nil
 }
 
-func settleLiveState(metadata *state.InstanceMetadata, process hypervisor.Process, nextState types.RuntimeState) (hypervisor.Process, types.RuntimeState, error) {
+func settleLiveState(metadata *state.InstanceMetadata, process cloudhypervisor.Process, nextState types.RuntimeState) (cloudhypervisor.Process, types.RuntimeState, error) {
 	switch nextState {
 	case types.RuntimeStateCreating, types.RuntimeStateStarting, types.RuntimeStateRestoring:
 		metadata.StartedAt = timePointer(time.Now().UTC())
@@ -310,10 +310,10 @@ func settleLiveState(metadata *state.InstanceMetadata, process hypervisor.Proces
 	case types.RuntimeStateStarted, types.RuntimeStatePaused:
 		return process, nextState, nil
 	default:
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 			return process, nextState, fmt.Errorf("terminate VMM inconsistent with persisted state %s: %w", nextState, err)
 		}
-		return hypervisor.Process{}, nextState, nil
+		return cloudhypervisor.Process{}, nextState, nil
 	}
 }
 
@@ -399,8 +399,8 @@ func removeStaleRuntimeArtifact(path string) error {
 }
 
 func (b *Backend) removeOrphanInstanceState(instanceID string) error {
-	if process, err := hypervisor.ReadPID(b.paths.InstancePID(instanceID)); err == nil {
-		if err := hypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
+	if process, err := cloudhypervisor.ReadPID(b.paths.InstancePID(instanceID)); err == nil {
+		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 			return fmt.Errorf("terminate orphan VMM: %w", err)
 		}
 	}

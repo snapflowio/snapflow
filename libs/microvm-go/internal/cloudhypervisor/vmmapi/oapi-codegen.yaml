@@ -1,5 +1,5 @@
 package: vmmapi
-output: hypervisor/cloudhypervisor/vmmapi/vmmapi.gen.go
+output: internal/cloudhypervisor/vmmapi/vmmapi.gen.go
 generate:
   models: true
   client: true

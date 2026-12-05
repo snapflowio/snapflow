@@ -22,8 +22,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/guestmemory"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -124,7 +123,7 @@ func (b *Backend) kernelArgsWithPolicy(metadata state.InstanceMetadata, bootPoli
 	if bootPolicy.serialConsole {
 		args = append([]string{"console=" + cloudhypervisor.SerialConsole}, args...)
 	}
-	return guestmemory.MergeKernelArgs(
+	return cloudhypervisor.MergeKernelArgs(
 		strings.Join(args, " "),
 		strings.Join(bootPolicy.memory.KernelArgs(), " "),
 	)

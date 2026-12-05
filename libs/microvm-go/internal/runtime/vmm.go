@@ -21,8 +21,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -30,15 +29,14 @@ import (
 const hypervisorUnavailableCode = "MICROVM_HYPERVISOR_UNAVAILABLE"
 
 func (b *Backend) PrepareHypervisor(ctx context.Context) error {
-	if _, err := b.vmmBinaries.Resolve(ctx); err != nil {
+	if err := cloudhypervisor.VerifyBinary(ctx, b.vmmBinary); err != nil {
 		return fmt.Errorf("prepare Cloud Hypervisor: %w", err)
 	}
 	return nil
 }
 
 func (b *Backend) hypervisorBinary(ctx context.Context) (string, error) {
-	path, err := b.vmmBinaries.Resolve(ctx)
-	if err != nil {
+	if err := cloudhypervisor.VerifyBinary(ctx, b.vmmBinary); err != nil {
 		return "", mvmerrors.NewWithCause(
 			http.StatusFailedDependency,
 			fmt.Sprintf("Cloud Hypervisor is not available: %v", err),
@@ -46,7 +44,7 @@ func (b *Backend) hypervisorBinary(ctx context.Context) (string, error) {
 			err,
 		)
 	}
-	return path, nil
+	return b.vmmBinary.Path, nil
 }
 
 func (b *Backend) runtimeSocketPaths(instanceID string) (string, string) {
@@ -72,6 +70,6 @@ func (b *Backend) vmmViewPath(metadata state.InstanceMetadata, hostPath string) 
 	return filepath.Join(b.paths.InstanceDir(slot), relative)
 }
 
-func terminateVMM(process hypervisor.Process) error {
-	return hypervisor.Terminate(process, vmmTerminationGracePeriod)
+func terminateVMM(process cloudhypervisor.Process) error {
+	return cloudhypervisor.Terminate(process, vmmTerminationGracePeriod)
 }

@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/retry"
 )
 
@@ -45,7 +45,7 @@ var errVMMExited = errors.New("the microVM process exited")
 
 func retryWhileRunning(
 	ctx context.Context,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	operation func() error,
 	retryable func(error) bool,
 ) error {

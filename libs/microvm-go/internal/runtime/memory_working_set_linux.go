@@ -28,8 +28,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sys/unix"
@@ -126,7 +125,7 @@ func adviseMemoryWorkingSet(ctx context.Context, memoryPath string, workingSet m
 	return nil
 }
 
-func (b *Backend) recordMemoryWorkingSet(ctx context.Context, instanceID string, process hypervisor.Process) {
+func (b *Backend) recordMemoryWorkingSet(ctx context.Context, instanceID string, process cloudhypervisor.Process) {
 	recordCtx := context.WithoutCancel(ctx)
 	b.background.Go(func() {
 		guard, err := b.lifecycle.ReadLock(recordCtx, instanceID)
@@ -157,7 +156,7 @@ func (b *Backend) recordMemoryWorkingSet(ctx context.Context, instanceID string,
 	})
 }
 
-func (b *Backend) captureRestoredWorkingSet(instanceID string, process hypervisor.Process) (memoryWorkingSet, error) {
+func (b *Backend) captureRestoredWorkingSet(instanceID string, process cloudhypervisor.Process) (memoryWorkingSet, error) {
 	metadata, err := b.readInstance(instanceID)
 	if err != nil {
 		return memoryWorkingSet{}, err

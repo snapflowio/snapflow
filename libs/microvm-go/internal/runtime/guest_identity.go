@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
@@ -158,7 +158,7 @@ func (b *Backend) recoverQuiescedSnapshotSource(ctx context.Context, metadata *s
 func (b *Backend) restoreGuest(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	initialization *types.WorkloadInitialization,
 ) (*guestcontrol.Client, error) {
 	if metadata == nil {
@@ -207,7 +207,7 @@ func (b *Backend) restoreGuest(
 	return restored, nil
 }
 
-func retryVsockHandshake(ctx context.Context, process hypervisor.Process, operation func(context.Context) error) error {
+func retryVsockHandshake(ctx context.Context, process cloudhypervisor.Process, operation func(context.Context) error) error {
 	retryCtx, cancel := context.WithTimeout(ctx, guestReadinessTimeout)
 	defer cancel()
 	return retryWhileRunning(

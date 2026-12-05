@@ -18,7 +18,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -36,13 +36,13 @@ func (b *Backend) prepareForkSnapshot(ctx context.Context, source state.Instance
 	}
 	sourceDir := b.paths.InstanceDir(source.ID)
 	targetDir := b.paths.InstanceDir(target.ID)
-	request := hypervisor.ForkPrepareRequest{
+	request := cloudhypervisor.ForkPrepareRequest{
 		SnapshotPath:  snapshotPath,
 		SourceDataDir: sourceDir,
 		TargetDataDir: targetDir,
 		Target:        targetSpec,
 	}
-	result, err := b.hypervisor.PrepareFork(ctx, request)
+	result, err := cloudhypervisor.PrepareFork(ctx, request)
 	if err != nil {
 		return false, err
 	}

@@ -22,7 +22,7 @@ import (
 	"os"
 	"sort"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -85,7 +85,7 @@ func (backend *Backend) settled(metadata state.InstanceMetadata) bool {
 	case "":
 		return false
 	case types.RuntimeStateStarted:
-		process, err := hypervisor.ReadPID(backend.paths.InstancePID(metadata.ID))
+		process, err := cloudhypervisor.ReadPID(backend.paths.InstancePID(metadata.ID))
 		return err == nil && process.PID == metadata.PID
 	default:
 		return true

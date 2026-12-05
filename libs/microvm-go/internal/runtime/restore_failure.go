@@ -21,7 +21,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 )
 
 type restoreFailureKind string
@@ -81,11 +81,11 @@ func newRestoreFailure(kind restoreFailureKind, cause error) error {
 	return &restoreFailure{kind: kind, cause: cause}
 }
 
-func classifyPostResumeRestoreFailure(ctx context.Context, spec hypervisor.VM, process hypervisor.Process, cause error) error {
+func classifyPostResumeRestoreFailure(ctx context.Context, spec cloudhypervisor.Config, process cloudhypervisor.Process, cause error) error {
 	if process.Running() {
 		return newRestoreFailure(restoreFailureGuestReadiness, cause)
 	}
-	diagnostic := hypervisor.WithLogTail(cause, spec.VMMLogPath)
+	diagnostic := cloudhypervisor.WithLogTail(cause, spec.VMMLogPath)
 	slog.ErrorContext(ctx, "the VMM exited after it resumed a restored snapshot",
 		"instance_id", spec.ID,
 		"exit", process.ExitDescription(),

@@ -22,8 +22,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/kvm"
@@ -71,7 +70,7 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 }
 
 func validateSocketLayout(paths datadir.Layout) error {
-	if err := hypervisor.ValidateUnixSocketPath(paths.InstanceSocket(socketLayoutProbeID, cloudhypervisor.APISocketName)); err != nil {
+	if err := cloudhypervisor.ValidateUnixSocketPath(paths.InstanceSocket(socketLayoutProbeID, cloudhypervisor.APISocketName)); err != nil {
 		return fmt.Errorf("validate VMM socket layout: %w", err)
 	}
 	return nil

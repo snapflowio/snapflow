@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -28,7 +28,7 @@ const workloadReadinessTimeout = 30 * time.Second
 func (b *Backend) waitForWorkloadReadyWithClient(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	process hypervisor.Process,
+	process cloudhypervisor.Process,
 	client workloadControl,
 ) error {
 	if metadata.TemplateSeed {

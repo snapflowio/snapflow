@@ -19,16 +19,14 @@ import (
 	"fmt"
 	"os"
 	"strings"
-
-	"github.com/snapflowio/microvm-go/hypervisor"
 )
 
-func (Backend) PrepareFork(ctx context.Context, request hypervisor.ForkPrepareRequest) (hypervisor.ForkPrepareResult, error) {
+func PrepareFork(ctx context.Context, request ForkPrepareRequest) (ForkPrepareResult, error) {
 	if err := ctx.Err(); err != nil {
-		return hypervisor.ForkPrepareResult{}, err
+		return ForkPrepareResult{}, err
 	}
 	if request.SnapshotPath == "" {
-		return hypervisor.ForkPrepareResult{Prepared: true}, nil
+		return ForkPrepareResult{Prepared: true}, nil
 	}
 	err := editSnapshotConfig(request.SnapshotPath, func(config map[string]any) map[string]any {
 		rewritten := rewriteForkConfig(config, request.SourceDataDir, request.TargetDataDir)
@@ -36,9 +34,9 @@ func (Backend) PrepareFork(ctx context.Context, request hypervisor.ForkPrepareRe
 		return rewritten
 	})
 	if err != nil {
-		return hypervisor.ForkPrepareResult{}, fmt.Errorf("prepare Cloud Hypervisor fork: %w", err)
+		return ForkPrepareResult{}, fmt.Errorf("prepare Cloud Hypervisor fork: %w", err)
 	}
-	return hypervisor.ForkPrepareResult{Prepared: true}, nil
+	return ForkPrepareResult{Prepared: true}, nil
 }
 
 func rewriteForkConfig(config map[string]any, sourceDir, targetDir string) map[string]any {
@@ -49,7 +47,7 @@ func rewriteForkConfig(config map[string]any, sourceDir, targetDir string) map[s
 	return rewritten
 }
 
-func applyForkTarget(config map[string]any, target hypervisor.VM) {
+func applyForkTarget(config map[string]any, target Config) {
 	if vsock, ok := config["vsock"].(map[string]any); ok && target.VsockSocket != "" {
 		vsock["socket"] = target.VsockSocket
 	}
@@ -58,7 +56,7 @@ func applyForkTarget(config map[string]any, target hypervisor.VM) {
 	}
 }
 
-func applyForkNetworks(networks []any, targets []hypervisor.Network) {
+func applyForkNetworks(networks []any, targets []NetworkDevice) {
 	for index := range min(len(networks), len(targets)) {
 		network, ok := networks[index].(map[string]any)
 		if !ok {
