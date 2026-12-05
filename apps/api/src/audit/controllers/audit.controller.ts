@@ -8,19 +8,21 @@
  */
 
 import { Controller, Get, HttpStatus, Query } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
-import { AuditLogDto } from '../dto/audit-log.dto';
-import { ListAuditLogsQueryDto } from '../dto/list-audit-logs-query.dto';
-import { AuditLogPageDto } from '../dto/paginated-audit-logs.dto';
+import {
+	type AuditLogPageDto,
+	auditLogPageSchema,
+	toAuditLogDto,
+} from '../dto/audit-log.dto';
+import {
+	type ListAuditLogsQueryDto,
+	listAuditLogsQuerySchema,
+} from '../dto/list-audit-logs-query.dto';
 import { AuditService } from '../services/audit.service';
 
 @Controller('audit')
@@ -34,15 +36,15 @@ export class AuditController {
 		summary: 'Get audit logs of the active organization',
 		operationId: 'getAuditLogs',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description: 'Paginated list of the active organization audit logs',
-		type: AuditLogPageDto,
+		schema: auditLogPageSchema,
 	})
 	@RequiredOrganizationPermissions({ audit_logs: ['read'] })
 	async getLogs(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Query() query: ListAuditLogsQueryDto
+		@Query({ schema: listAuditLogsQuerySchema }) query: ListAuditLogsQueryDto
 	): Promise<AuditLogPageDto> {
 		const result = await this.auditService.getOrganizationLogs(
 			authContext.organizationId,
@@ -55,7 +57,7 @@ export class AuditController {
 		);
 		return {
 			...result,
-			items: result.items.map(AuditLogDto.from),
+			items: result.items.map(toAuditLogDto),
 		};
 	}
 }

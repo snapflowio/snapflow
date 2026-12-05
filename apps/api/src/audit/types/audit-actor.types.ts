@@ -7,10 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { CreateAuditLogInternalDto } from '../dto/create-audit-log-internal.dto';
+import type { CreateAuditLogInput } from './audit-log.types';
 
 export type AuditActor = Pick<
-	CreateAuditLogInternalDto,
+	CreateAuditLogInput,
 	| 'actorType'
 	| 'actorId'
 	| 'actorDisplayName'

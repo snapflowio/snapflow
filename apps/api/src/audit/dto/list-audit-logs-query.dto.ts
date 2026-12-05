@@ -7,30 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsDate, IsOptional } from 'class-validator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
+import { queryDateTime } from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'ListAuditLogsQuery' })
-export class ListAuditLogsQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional({
-		type: String,
-		format: 'date-time',
-		description: 'From date (ISO 8601 format)',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	from?: Date;
+export const listAuditLogsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	from: queryDateTime
+		.optional()
+		.meta({ description: 'From date (ISO 8601 format)' }),
+	to: queryDateTime
+		.optional()
+		.meta({ description: 'To date (ISO 8601 format)' }),
+});
 
-	@ApiPropertyOptional({
-		type: String,
-		format: 'date-time',
-		description: 'To date (ISO 8601 format)',
-	})
-	@IsOptional()
-	@Type(() => Date)
-	@IsDate()
-	to?: Date;
-}
+export type ListAuditLogsQueryDto = z.output<typeof listAuditLogsQuerySchema>;

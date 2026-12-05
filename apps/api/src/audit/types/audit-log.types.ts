@@ -11,11 +11,11 @@ import type {
 	AuditActorType,
 	AuditCredentialType,
 } from '../constants/audit-principal.constants';
-import { AuditLogMetadata } from '../entities/audit-log.entity';
-import { AuditAction } from '../enums/audit-action.enum';
-import { AuditTarget } from '../enums/audit-target.enum';
+import type { AuditLogMetadata } from '../entities/audit-log.entity';
+import type { AuditAction } from '../enums/audit-action.enum';
+import type { AuditTarget } from '../enums/audit-target.enum';
 
-export class CreateAuditLogInternalDto {
+export interface CreateAuditLogInput {
 	actorId: string;
 	actorType: AuditActorType;
 	actorDisplayName?: string;
@@ -34,3 +34,8 @@ export class CreateAuditLogInternalDto {
 	source?: string;
 	metadata?: AuditLogMetadata;
 }
+
+export type UpdateAuditLogInput = Pick<
+	CreateAuditLogInput,
+	'statusCode' | 'errorMessage' | 'targetId' | 'organizationId' | 'metadata'
+>;
