@@ -10491,7 +10491,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -10500,10 +10502,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -10512,7 +10515,12 @@
             "in": "query",
             "description": "Only where the organization took this part: customer needs billing:read and host payouts:read; omitted, every part the caller may read",
             "schema": {
-              "$ref": "#/components/schemas/SettlementParty"
+              "description": "Only where the organization took this part: customer needs billing:read and host payouts:read; omitted, every part the caller may read",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SettlementParty"
+                }
+              ]
             }
           }
         ],
@@ -10765,7 +10773,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -10774,10 +10784,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -10786,7 +10797,12 @@
             "in": "query",
             "description": "Only where the organization took this part: customer needs billing:read and host payouts:read; omitted, every part the caller may read",
             "schema": {
-              "$ref": "#/components/schemas/SettlementParty"
+              "description": "Only where the organization took this part: customer needs billing:read and host payouts:read; omitted, every part the caller may read",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SettlementParty"
+                }
+              ]
             }
           },
           {
@@ -10795,6 +10811,7 @@
             "in": "query",
             "description": "Only events of these kinds",
             "schema": {
+              "description": "Only events of these kinds",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/EscrowEventKind"
@@ -10862,7 +10879,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -10871,10 +10890,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 100,
               "default": 25,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           {
@@ -10883,8 +10903,10 @@
             "in": "query",
             "description": "Only payouts of this machine's host keys",
             "schema": {
+              "description": "Only payouts of this machine's host keys",
+              "type": "string",
               "format": "uuid",
-              "type": "string"
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {
@@ -10893,8 +10915,10 @@
             "in": "query",
             "description": "Only payouts at or after this time",
             "schema": {
+              "description": "Only payouts at or after this time",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -10903,8 +10927,10 @@
             "in": "query",
             "description": "Only payouts at or before this time",
             "schema": {
+              "description": "Only payouts at or before this time",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -14960,7 +14986,6 @@
           "terms": {
             "nullable": true,
             "description": "The limits the funding wallet set on the active deposit router, as indexed from AutoTopUpSet; the only copy of the terms",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AutoTopUpTerms"
@@ -14970,7 +14995,6 @@
           "previousTerms": {
             "nullable": true,
             "description": "When terms is null: the newest limits the funding wallet set on an earlier deposit router, to set up again on the active one",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AutoTopUpTerms"
@@ -14986,35 +15010,40 @@
             ]
           },
           "lastTopUpAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "nextTopUpAt": {
+            "nullable": true,
+            "description": "Earliest the next top-up may run",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "Earliest the next top-up may run"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "pausedAt": {
+            "nullable": true,
+            "description": "When the organization paused auto top-up",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the organization paused auto top-up"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastAttemptAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastTransactionHash": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "lastFailedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "failure": {
             "nullable": true,
@@ -15038,7 +15067,8 @@
           "lastTransactionHash",
           "lastFailedAt",
           "failure"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AutoTopUpFailure": {
         "type": "string",
@@ -15048,8 +15078,7 @@
           "relay_fee_above_cap",
           "reverted",
           "transaction_failed"
-        ],
-        "description": "Why the last attempt failed while status is failing"
+        ]
       },
       "AutoTopUpStatus": {
         "type": "string",
@@ -15058,8 +15087,7 @@
           "on",
           "paused",
           "failing"
-        ],
-        "description": "off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure"
+        ]
       },
       "AutoTopUpTerms": {
         "type": "object",
@@ -15081,6 +15109,8 @@
           },
           "minInterval": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "setAutoTopUp's minInterval: shortest gap between two top-ups, seconds"
           },
           "timesPerDay": {
@@ -15096,7 +15126,8 @@
           "maxRelayFee",
           "minInterval",
           "timesPerDay"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AutomaticPaymentsGap": {
         "type": "object",
@@ -17456,11 +17487,13 @@
         "type": "object",
         "properties": {
           "passkeyId": {
+            "description": "The P-256 passkey that will own the wallet; defaults to your first one",
             "type": "string",
             "format": "uuid",
-            "description": "The P-256 passkey that will own the wallet; defaults to your first one"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateVolume": {
         "type": "object",
@@ -17829,6 +17862,7 @@
         "properties": {
           "signerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "proofDeadline": {
@@ -17849,7 +17883,8 @@
           "proofDeadline",
           "proof",
           "suggestedScope"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DenyQuotaIncreaseRequest": {
         "type": "object",
@@ -19468,20 +19503,25 @@
         "properties": {
           "chainId": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "EIP-155 chain id"
           },
           "escrowAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "usdcAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "fundingWalletAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "Linked funding wallet, if any",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "freeMicroUsd": {
             "type": "string",
@@ -19494,27 +19534,32 @@
             "description": "Requested for withdrawal and not paid out yet, in micro-USD; hosts can still claim it until it unlocks"
           },
           "withdrawalUnlockAt": {
+            "nullable": true,
+            "description": "When the pending withdrawal can be completed, on the escrow unfrozen clock",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the pending withdrawal can be completed, on the escrow unfrozen clock"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "withdrawalUnlocksInSeconds": {
-            "type": "integer",
             "nullable": true,
-            "description": "Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal"
+            "description": "Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "withdrawalRequestedAt": {
+            "nullable": true,
+            "description": "Block time of the latest withdrawal request while one is pending; null without a pending withdrawal",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "Block time of the latest withdrawal request while one is pending; null without a pending withdrawal"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "withdrawalAvailableAt": {
+            "nullable": true,
+            "description": "Wall-clock estimate of when the pending withdrawal can be completed; null without a pending withdrawal, and while escrow claims are frozen or the funding wallet is blocked, since the unlock clock is paused then",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "Wall-clock estimate of when the pending withdrawal can be completed; null without a pending withdrawal, and while escrow claims are frozen or the funding wallet is blocked, since the unlock clock is paused then"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "withdrawalCancellable": {
             "type": "boolean",
@@ -19536,9 +19581,9 @@
             "description": "What the organization's sandboxes and Snapflow storage cost an hour as they are now, in micro-USD"
           },
           "runwaySeconds": {
-            "type": "string",
             "nullable": true,
-            "description": "Seconds the available balance lasts at the current burn, as a decimal string; null while nothing burns. Warnings go out at 24 hours and at 1 hour"
+            "description": "Seconds the available balance lasts at the current burn, as a decimal string; null while nothing burns. Warnings go out at 24 hours and at 1 hour",
+            "type": "string"
           },
           "frozenMicroUsd": {
             "type": "string",
@@ -19546,16 +19591,18 @@
             "description": "Value frozen while the address was blocked, in micro-USD"
           },
           "blockedAt": {
+            "nullable": true,
+            "description": "When the block in force on the funding wallet began; null when it is not blocked",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the block in force on the funding wallet began; null when it is not blocked"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "blockedUntil": {
+            "nullable": true,
+            "description": "When the block in force lapses by itself; null when the funding wallet is not blocked",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the block in force lapses by itself; null when the funding wallet is not blocked"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "depositRoomMicroUsd": {
             "type": "string",
@@ -19566,9 +19613,11 @@
             "$ref": "#/components/schemas/EscrowWindows"
           },
           "indexedThroughBlock": {
-            "type": "integer",
             "nullable": true,
-            "description": "Last chain block whose escrow events are indexed"
+            "description": "Last chain block whose escrow events are indexed",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -19593,7 +19642,8 @@
           "depositRoomMicroUsd",
           "windows",
           "indexedThroughBlock"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowDomain": {
         "type": "object",
@@ -19606,10 +19656,13 @@
           },
           "chainId": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "EIP-155 chain id"
           },
           "verifyingContract": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           }
         },
@@ -19618,41 +19671,44 @@
           "version",
           "chainId",
           "verifyingContract"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowEvent": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EscrowEventKind"
-              }
-            ]
+            "$ref": "#/components/schemas/EscrowEventKind"
           },
           "parties": {
             "type": "array",
-            "description": "The roles the organization played in the event",
             "items": {
               "$ref": "#/components/schemas/SettlementParty"
-            }
+            },
+            "description": "The roles the organization played in the event"
           },
           "blockNumber": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "blockTimestamp": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "transactionHash": {
             "type": "string"
           },
           "logIndex": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "args": {
             "type": "object",
@@ -19671,7 +19727,8 @@
           "transactionHash",
           "logIndex",
           "args"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowEventKind": {
         "type": "string",
@@ -19725,53 +19782,61 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowPendingChanges": {
         "type": "object",
         "properties": {
           "latestBlock": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "safeBlock": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "indexedThroughBlock": {
-            "type": "integer",
             "nullable": true,
-            "description": "Last chain block whose escrow events are indexed"
+            "description": "Last chain block whose escrow events are indexed",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "observedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "deposits": {
-            "description": "Deposits for the funding wallet not in its balance yet, newest first",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PendingEscrowDeposit"
-            }
+            },
+            "description": "Deposits for the funding wallet not in its balance yet, newest first"
           },
           "withdrawalChanges": {
-            "description": "Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PendingWithdrawalChange"
-            }
+            },
+            "description": "Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first"
           },
           "autoTopUpChanges": {
-            "description": "Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PendingAutoTopUpChange"
-            }
+            },
+            "description": "Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first"
           }
         },
         "required": [
@@ -19782,13 +19847,15 @@
           "deposits",
           "withdrawalChanges",
           "autoTopUpChanges"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowSignerGrant": {
         "type": "object",
         "properties": {
           "signerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "hourlyCap": {
@@ -19807,20 +19874,22 @@
             "description": "Micro-USD the bucket holds at most at the current rate"
           },
           "pendingHourlyCap": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The lower hourly cap lowerSignerLimit scheduled, micro-USD; null when none is pending"
+            "description": "The lower hourly cap lowerSignerLimit scheduled, micro-USD; null when none is pending",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "pendingEffectiveAt": {
+            "nullable": true,
+            "description": "When the pending lower hourly cap takes effect, on the escrow unfrozen clock",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the pending lower hourly cap takes effect, on the escrow unfrozen clock"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expiresAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "spendCap": {
             "type": "string",
@@ -19838,25 +19907,30 @@
             "description": "Micro-USD of the total limit left: the spend cap minus what was spent"
           },
           "hostAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The only host the key may sign for; null for any host",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "thawEndsAt": {
+            "nullable": true,
+            "description": "When the thaw ends and the key may be revoked; Snapflow stops signing with a thawing key",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the thaw ends and the key may be revoked; Snapflow stops signing with a thawing key"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "thawEndsInSeconds": {
-            "type": "integer",
             "nullable": true,
-            "description": "Seconds until the thaw ends and the key may be revoked, on the escrow unfrozen clock; 0 once it ended, null when not thawing"
+            "description": "Seconds until the thaw ends and the key may be revoked, on the escrow unfrozen clock; 0 once it ended, null when not thawing",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "revokedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "status": {
             "description": "Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired",
@@ -19883,7 +19957,8 @@
           "thawEndsInSeconds",
           "revokedAt",
           "status"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EscrowSignerStatus": {
         "type": "string",
@@ -19893,26 +19968,33 @@
           "revocable",
           "revoked",
           "expired"
-        ],
-        "description": "Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired"
+        ]
       },
       "EscrowWindows": {
         "type": "object",
         "properties": {
           "withdrawalDelaySeconds": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds a requested withdrawal stays claimable by hosts before it can be completed, on the unfrozen clock"
           },
           "claimWindowSeconds": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds vouchers a signer key stamped before its expiry stay claimable after it"
           },
           "signerThawSeconds": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds a thawing signer stays valid before it can be revoked"
           },
           "payoutChangeDelaySeconds": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds a host key's scheduled payout address change waits before it takes effect, while the current payout address can cancel it"
           }
         },
@@ -19921,7 +20003,8 @@
           "claimWindowSeconds",
           "signerThawSeconds",
           "payoutChangeDelaySeconds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ExposureBackendState": {
         "type": "string",
@@ -20209,9 +20292,10 @@
         "type": "object",
         "properties": {
           "payoutWalletAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The linked payout wallet, which host settlements pay earnings into",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "unclaimedMicroUsd": {
             "type": "string",
@@ -20224,22 +20308,23 @@
             "description": "Credited and not withdrawn yet across all machines, in micro-USD"
           },
           "availableMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "Credited earnings past the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable"
+            "description": "Credited earnings past the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "lockedMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable"
+            "description": "Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "nextUnlockAt": {
+            "nullable": true,
+            "description": "When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "withdrawnMicroUsd": {
             "type": "string",
@@ -20262,20 +20347,23 @@
             "description": "What a payout must bring after its relay fee, micro-USD, before a machine settles; smaller earnings carry over"
           },
           "relayFeeMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The relay fee of a payout that withdraws credited earnings without claims, at the chain's live gas price plus the relay fee margin, in micro-USD; each claimed channel adds a little. Null while the chain cannot be priced"
+            "description": "The relay fee of a payout that withdraws credited earnings without claims, at the chain's live gas price plus the relay fee margin, in micro-USD; each claimed channel adds a little. Null while the chain cannot be priced",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "claimDeadlineNoticeSeconds": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "How long before a claim deadline Snapflow claims the unclaimed value into the credited balance at its own gas, in seconds"
           },
           "nextPayoutAt": {
+            "nullable": true,
+            "description": "The soonest expected payout over all machines; null while no machine is due",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "The soonest expected payout over all machines; null while no machine is due"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "machines": {
             "type": "array",
@@ -20299,7 +20387,8 @@
           "claimDeadlineNoticeSeconds",
           "nextPayoutAt",
           "machines"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostMachine": {
         "type": "object",
@@ -20447,13 +20536,15 @@
         "properties": {
           "machineId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineName": {
             "type": "string"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The host key, the on-chain host of the payment channels it earned on"
           },
           "current": {
@@ -20461,20 +20552,23 @@
             "description": "False once the machine enrolled a newer host key; a retired key keeps what it was credited until the machine settles it"
           },
           "payoutAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The payout address the escrow pays the key's earnings to, as indexed; null until the machine registers one",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "pendingPayoutAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "A scheduled change of the payout address, as indexed; the current payout address can cancel it until it takes effect",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "payoutEffectiveAt": {
+            "nullable": true,
+            "description": "When the pending payout address change takes effect",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the pending payout address change takes effect"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "payoutState": {
             "description": "Where the key's on-chain payout stands against the organization's payout wallet",
@@ -20495,22 +20589,23 @@
             "description": "Earnings claims credited and not withdrawn yet, in micro-USD"
           },
           "availableMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The credited earnings past the escrow's withdrawal delay, which the next payout can withdraw, in micro-USD; null while the chain is unreachable"
+            "description": "The credited earnings past the escrow's withdrawal delay, which the next payout can withdraw, in micro-USD; null while the chain is unreachable",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "lockedMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable"
+            "description": "The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "unlocksAt": {
+            "nullable": true,
+            "description": "When the next locked earnings become available; null while none are locked or the chain is unreachable",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the next locked earnings become available; null while none are locked or the chain is unreachable"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "withdrawnMicroUsd": {
             "type": "string",
@@ -20523,9 +20618,10 @@
             "description": "Value frozen while the key was blocked, in micro-USD"
           },
           "blockedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "pendingMicroUsd": {
             "type": "string",
@@ -20533,38 +20629,40 @@
             "description": "Unclaimed plus credited: everything not paid out yet, in micro-USD"
           },
           "relayFeeMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The relay fee the machine's next payout would pay at the chain's live gas price plus the relay fee margin, in micro-USD; null while the chain cannot be priced"
+            "description": "The relay fee the machine's next payout would pay at the chain's live gas price plus the relay fee margin, in micro-USD; null while the chain cannot be priced",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "netPayoutMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "What the next payout would bring the payout wallet: the available earnings minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced or read"
+            "description": "What the next payout would bring the payout wallet: the available earnings minus the relay fee, never below zero, in micro-USD; null while the chain cannot be priced or read",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "payoutThresholdMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "Available earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced or read"
+            "description": "Available earnings from which the machine is paid out: the payout minimum plus the relay fee, in micro-USD; null while the chain cannot be priced or read",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "payoutDue": {
             "type": "boolean",
             "description": "True when the machine settles on its next check: the net payout reached the payout minimum, or the machine drains or a signer cap holds its vouchers and the payout still exceeds its fee"
           },
           "nextPayoutAt": {
+            "nullable": true,
+            "description": "When the machine's next payout is expected: its next settlement check while the payout is due; null while it is not",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When the machine's next payout is expected: its next settlement check while the payout is due; null while it is not"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "claimDeadlineAt": {
+            "nullable": true,
+            "description": "The earliest deadline among the key's unclaimed vouchers: a paying customer's withdrawal unlocking or a signing key expiring or ending its thaw. Snapflow claims them into the credited balance at its own gas before it, so they are never lost to a fee",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "The earliest deadline among the key's unclaimed vouchers: a paying customer's withdrawal unlocking or a signing key expiring or ending its thaw. Snapflow claims them into the credited balance at its own gas before it, so they are never lost to a fee"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -20591,7 +20689,8 @@
           "payoutDue",
           "nextPayoutAt",
           "claimDeadlineAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostMachineListing": {
         "type": "object",
@@ -20690,24 +20789,28 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
+            "nullable": true,
+            "description": "The machine whose host key was paid out; null once the key is gone",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "The machine whose host key was paid out; null once the key is gone"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineName": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The host key paid out"
           },
           "payoutAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The wallet the payout went to"
           },
           "grossMicroUsd": {
@@ -20729,18 +20832,21 @@
             "type": "string"
           },
           "blockNumber": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "paidAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "claims": {
-            "description": "Claims credited to the host key since its previous payout, oldest first",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HostPayoutClaim"
-            }
+            },
+            "description": "Claims credited to the host key since its previous payout, oldest first"
           }
         },
         "required": [
@@ -20756,7 +20862,8 @@
           "blockNumber",
           "paidAt",
           "claims"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostPayoutClaim": {
         "type": "object",
@@ -20772,7 +20879,8 @@
           },
           "claimedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "transactionHash": {
             "type": "string"
@@ -20783,7 +20891,8 @@
           "amountMicroUsd",
           "claimedAt",
           "transactionHash"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostPayoutPage": {
         "type": "object",
@@ -20795,28 +20904,32 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostPayoutRegistration": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "payoutAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "nonce": {
@@ -20825,27 +20938,26 @@
           },
           "deadline": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostPayoutRegistrationStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/HostPayoutRegistrationStatus"
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "settledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -20858,7 +20970,8 @@
           "error",
           "createdAt",
           "settledAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostPayoutRegistrationStatus": {
         "type": "string",
@@ -20901,14 +21014,17 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "payoutAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The host key's pinned payout address the escrow pays, which equaled the organization's payout wallet when the settlement was accepted"
           },
           "relayFeeMicroUsd": {
@@ -20922,7 +21038,8 @@
           },
           "deadline": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "items": {
             "type": "array",
@@ -20931,28 +21048,26 @@
             }
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostSettlementStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/HostSettlementStatus"
           },
           "transactionHash": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "settledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -20968,18 +21083,21 @@
           "error",
           "createdAt",
           "settledAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostSettlementItem": {
         "type": "object",
         "properties": {
           "paymentChannelId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "voucherId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "maxAmountMicroUsd": {
             "type": "string",
@@ -20991,7 +21109,8 @@
           "paymentChannelId",
           "voucherId",
           "maxAmountMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostSettlementStatus": {
         "type": "string",
@@ -21514,21 +21633,22 @@
           },
           "message": {
             "type": "string",
-            "description": "The ERC-4361 message the wallet signed, built from the fields of a SIWE nonce",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "description": "The ERC-4361 message the wallet signed, built from the fields of a SIWE nonce"
           },
           "signature": {
             "type": "string",
-            "description": "Signature of the message; ERC-1271 and ERC-6492 smart wallet signatures are accepted",
+            "maxLength": 16384,
             "pattern": "^0x[0-9a-fA-F]+$",
-            "maxLength": 16384
+            "description": "Signature of the message; ERC-1271 and ERC-6492 smart wallet signatures are accepted"
           }
         },
         "required": [
           "purpose",
           "message",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ListSandboxesResponse": {
         "type": "object",
@@ -24237,8 +24357,7 @@
           "pinned",
           "change_pending",
           "unapproved_change"
-        ],
-        "description": "Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it"
+        ]
       },
       "MachinePlatformArtifact": {
         "type": "object",
@@ -24948,10 +25067,18 @@
             "type": "string"
           },
           "domain": {
-            "$ref": "#/components/schemas/EscrowDomain"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EscrowDomain"
+              }
+            ]
           },
           "windows": {
-            "$ref": "#/components/schemas/EscrowWindows"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EscrowWindows"
+              }
+            ]
           },
           "voucherIntervalSeconds": {
             "type": "integer"
@@ -24981,14 +25108,13 @@
             ]
           },
           "payoutRegistration": {
-            "nullable": true,
-            "description": "The host key's latest payout registration",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/HostPayoutRegistration"
               }
-            ]
+            ],
+            "nullable": true,
+            "description": "The host key's latest payout registration"
           },
           "payoutNonce": {
             "type": "string",
@@ -25026,14 +25152,13 @@
             "$ref": "#/components/schemas/MachineSettlementRelayer"
           },
           "latestSettlement": {
-            "nullable": true,
-            "description": "The host key's latest settlement",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/HostSettlement"
               }
-            ]
+            ],
+            "nullable": true,
+            "description": "The host key's latest settlement"
           },
           "channels": {
             "type": "array",
@@ -26571,42 +26696,38 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PaymentChannelKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PaymentChannelKind"
           },
           "channelId": {
             "type": "string",
             "description": "The escrow channel id: keccak256(chainId, escrow, customer, host, salt)"
           },
           "signingMode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VoucherSigningMode"
-              }
-            ]
+            "$ref": "#/components/schemas/VoucherSigningMode"
           },
           "customerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paying funding wallet"
           },
           "hostAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paid host: the machine's host key, or the escrow contract itself for a platform channel, whose claims all go to Snapflow's fees"
           },
           "salt": {
             "type": "string"
           },
           "machineId": {
+            "nullable": true,
+            "description": "The paid machine; null for a platform channel",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "The paid machine; null for a platform channel"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "chargedMicroUsd": {
             "type": "string",
@@ -26641,6 +26762,7 @@
           "coveredAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Until when a signed voucher covered everything the channel was charged"
           },
           "voucherError": {
@@ -26653,20 +26775,20 @@
             ]
           },
           "lastClaimedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "charges": {
-            "description": "The placement prices of the channel whose charges are still being metered",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentChannelCharge"
-            }
+            },
+            "description": "The placement prices of the channel whose charges are still being metered"
           },
           "latestVoucher": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/PaymentVoucher"
@@ -26675,7 +26797,8 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26699,14 +26822,16 @@
           "charges",
           "latestVoucher",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentChannelCharge": {
         "type": "object",
         "properties": {
           "placementPriceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "sandboxId": {
             "type": "string"
@@ -26717,9 +26842,10 @@
             "description": "What the placement price was charged so far, micro-USD"
           },
           "endedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26727,7 +26853,8 @@
           "sandboxId",
           "chargedMicroUsd",
           "endedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentChannelKind": {
         "type": "string",
@@ -26746,25 +26873,28 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentChannelRefund": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "paymentChannelId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "amountMicroUsd": {
             "type": "string",
@@ -26777,14 +26907,16 @@
             "description": "Hash of the fee wallet transaction that paid the refund"
           },
           "refundedByUserId": {
+            "nullable": true,
+            "description": "The admin who recorded the refund",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "The admin who recorded the refund"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "refundedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26794,13 +26926,16 @@
           "transactionHash",
           "refundedByUserId",
           "refundedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentVoucher": {
         "type": "object",
         "properties": {
           "sequence": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "message": {
             "$ref": "#/components/schemas/VoucherMessage"
@@ -26812,21 +26947,24 @@
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "signerAddress": {
+            "nullable": true,
             "type": "string",
-            "description": "EIP-55 checksummed address",
-            "nullable": true
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EIP-55 checksummed address"
           },
           "signature": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "signedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26837,14 +26975,16 @@
           "signerAddress",
           "signature",
           "signedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentWallet": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "purpose": {
             "description": "funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims",
@@ -26856,32 +26996,33 @@
           },
           "address": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address",
             "example": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
           },
           "verifiedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "sanctionsStatus": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SanctionsStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/SanctionsStatus"
           },
           "sanctionsCheckedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26893,15 +27034,15 @@
           "sanctionsCheckedAt",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentWalletPurpose": {
         "type": "string",
         "enum": [
           "funding",
           "payout"
-        ],
-        "description": "funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims"
+        ]
       },
       "PayoutReadiness": {
         "type": "string",
@@ -26916,21 +27057,20 @@
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PendingAutoTopUpChangeKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PendingAutoTopUpChangeKind"
           },
           "transactionHash": {
             "type": "string"
           },
           "blockNumber": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "blockTimestamp": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -26938,7 +27078,8 @@
           "transactionHash",
           "blockNumber",
           "blockTimestamp"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingAutoTopUpChangeKind": {
         "type": "string",
@@ -26952,16 +27093,14 @@
         "enum": [
           "escrow",
           "wallet"
-        ],
-        "description": "escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange"
+        ]
       },
       "PendingDepositStage": {
         "type": "string",
         "enum": [
           "confirming",
           "finalizing"
-        ],
-        "description": "confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it"
+        ]
       },
       "PendingEscrowDeposit": {
         "type": "object",
@@ -26986,10 +27125,13 @@
             "type": "string"
           },
           "logIndex": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "payerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The address the USDC came from"
           },
           "amountMicroUsd": {
@@ -26998,18 +27140,25 @@
             "description": "Amount credited, in micro-USD"
           },
           "blockNumber": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "blockTimestamp": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "confirmations": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Blocks on top of the deposit, its own included"
           },
           "requiredConfirmations": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Confirmations the stage waits for"
           }
         },
@@ -27024,19 +27173,22 @@
           "blockTimestamp",
           "confirmations",
           "requiredConfirmations"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingVoucher": {
         "type": "object",
         "properties": {
           "paymentChannelId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "machineId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "voucher": {
             "$ref": "#/components/schemas/PaymentVoucher"
@@ -27046,7 +27198,8 @@
           "paymentChannelId",
           "machineId",
           "voucher"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingVouchers": {
         "type": "object",
@@ -27069,17 +27222,14 @@
         "required": [
           "domain",
           "vouchers"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingWithdrawalChange": {
         "type": "object",
         "properties": {
           "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PendingWithdrawalChangeKind"
-              }
-            ]
+            "$ref": "#/components/schemas/PendingWithdrawalChangeKind"
           },
           "transactionHash": {
             "type": "string"
@@ -27090,11 +27240,14 @@
             "description": "Amount the change moves, in micro-USD"
           },
           "blockNumber": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "blockTimestamp": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -27103,7 +27256,8 @@
           "amountMicroUsd",
           "blockNumber",
           "blockTimestamp"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingWithdrawalChangeKind": {
         "type": "string",
@@ -27139,14 +27293,18 @@
         "type": "object",
         "properties": {
           "chainId": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "safeAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The Safe, the EIP-712 verifying contract"
           },
           "to": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "MultiSendCallOnly v1.4.1"
           },
           "value": {
@@ -27155,12 +27313,12 @@
           },
           "data": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "maxLength": 16384,
+            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "description": "multiSend calldata: the call, or the calls of its batch, then the fee transfer"
           },
           "operation": {
-            "type": "integer",
+            "type": "number",
             "enum": [
               0,
               1
@@ -27182,10 +27340,12 @@
           },
           "feeToken": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The token the fee is paid in: USDC"
           },
           "feeRecipient": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Snapflow's relayer, which the fee transfer pays"
           }
         },
@@ -27201,7 +27361,8 @@
           "feeMicroUsd",
           "feeToken",
           "feeRecipient"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PriceAboveMaximumError": {
         "type": "object",
@@ -27916,7 +28077,8 @@
         "required": [
           "transactionHash",
           "dueMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RecoveryOwner": {
         "type": "object",
@@ -27930,18 +28092,21 @@
             ]
           },
           "address": {
+            "description": "The owner address, for the phrase and wallet kinds",
             "type": "string",
-            "description": "The owner address, for the phrase and wallet kinds"
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "passkeyId": {
+            "description": "Your other P-256 passkey whose Safe signer becomes the owner, for the passkey kind",
             "type": "string",
             "format": "uuid",
-            "description": "Your other P-256 passkey whose Safe signer becomes the owner, for the passkey kind"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "kind"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RecoveryOwnerKind": {
         "type": "string",
@@ -27949,8 +28114,7 @@
           "phrase",
           "passkey",
           "wallet"
-        ],
-        "description": "phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have"
+        ]
       },
       "RecoveryStatus": {
         "type": "string",
@@ -27958,8 +28122,7 @@
           "none",
           "pending",
           "active"
-        ],
-        "description": "Outgoing USDC transfers are refused until a recovery owner is active"
+        ]
       },
       "RedeemProtectedAccessGrantDto": {
         "type": "object",
@@ -27982,17 +28145,20 @@
         "properties": {
           "paymentChannelId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "customerOrganizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "customerOrganizationName": {
             "type": "string"
           },
           "customerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The funding wallet to send the refund to"
           },
           "dueMicroUsd": {
@@ -28008,6 +28174,7 @@
           "endedAt": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the last charge of the channel ended"
           }
         },
@@ -28019,13 +28186,15 @@
           "dueMicroUsd",
           "refundedMicroUsd",
           "endedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RegisterPayoutAddress": {
         "type": "object",
         "properties": {
           "payoutAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The payout address the host key pins: the organization's payout wallet from the settlement document"
           },
           "nonce": {
@@ -28040,8 +28209,8 @@
           },
           "signature": {
             "type": "string",
-            "description": "The host key's 65-byte EIP-712 PayoutAddress signature",
-            "pattern": "^0x[0-9a-fA-F]{130}$"
+            "pattern": "^0x[0-9a-fA-F]{130}$",
+            "description": "The host key's 65-byte EIP-712 PayoutAddress signature"
           }
         },
         "required": [
@@ -28049,7 +28218,8 @@
           "nonce",
           "deadline",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RegistryJsonWebKey": {
         "type": "object",
@@ -29981,12 +30151,12 @@
         "properties": {
           "channelIds": {
             "maxItems": 20,
-            "description": "Escrow channel ids whose latest signed voucher to claim; empty to withdraw what is already credited",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^0x[0-9a-fA-F]{64}$"
-            }
+            },
+            "description": "Escrow channel ids whose latest signed voucher to claim; empty to withdraw what is already credited"
           },
           "relayFee": {
             "type": "string",
@@ -30005,8 +30175,8 @@
           },
           "signature": {
             "type": "string",
-            "description": "The host key's 65-byte EIP-712 HostWithdrawal signature",
-            "pattern": "^0x[0-9a-fA-F]{130}$"
+            "pattern": "^0x[0-9a-fA-F]{130}$",
+            "description": "The host key's 65-byte EIP-712 HostWithdrawal signature"
           }
         },
         "required": [
@@ -30015,7 +30185,8 @@
           "nonce",
           "deadline",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SettlementParty": {
         "type": "string",
@@ -30044,6 +30215,7 @@
           },
           "host": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The only host the key may sign for; zero allows any host"
           }
         },
@@ -30052,7 +30224,8 @@
           "spendCap",
           "expiry",
           "host"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SignupMode": {
         "type": "string",
@@ -30075,7 +30248,9 @@
             "description": "The dashboard's URL, the message URI"
           },
           "chainId": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "statement": {
             "type": "string"
@@ -30092,11 +30267,13 @@
           },
           "issuedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expirationTime": {
             "type": "string",
             "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the nonce expires; use it as the message expiration time"
           }
         },
@@ -30109,27 +30286,29 @@
           "nonce",
           "issuedAt",
           "expirationTime"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SiweProof": {
         "type": "object",
         "properties": {
           "message": {
             "type": "string",
-            "description": "The ERC-4361 message the wallet signed, built from the fields of a SIWE nonce",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "description": "The ERC-4361 message the wallet signed, built from the fields of a SIWE nonce"
           },
           "signature": {
             "type": "string",
-            "description": "Signature of the message; ERC-1271 and ERC-6492 smart wallet signatures are accepted",
+            "maxLength": 16384,
             "pattern": "^0x[0-9a-fA-F]+$",
-            "maxLength": 16384
+            "description": "Signature of the message; ERC-1271 and ERC-6492 smart wallet signatures are accepted"
           }
         },
         "required": [
           "message",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SnapshotDto": {
         "type": "object",
@@ -30425,13 +30604,15 @@
             ]
           },
           "address": {
+            "description": "The owner address, for the phrase and wallet kinds",
             "type": "string",
-            "description": "The owner address, for the phrase and wallet kinds"
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "passkeyId": {
+            "description": "Your other P-256 passkey whose Safe signer becomes the owner, for the passkey kind",
             "type": "string",
             "format": "uuid",
-            "description": "Your other P-256 passkey whose Safe signer becomes the owner, for the passkey kind"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "nonce": {
             "type": "string",
@@ -30440,19 +30621,20 @@
           },
           "signature": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "maxLength": 4096,
+            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "description": "The passkey's WebAuthn assertion over the safeTxHash challenge, ABI-encoded as (bytes authenticatorData, bytes clientDataFields, uint256[2] rs): what Safe's passkey signer verifies and protocol-kit's passkey signer produces"
           },
           "signingPasskeyId": {
+            "description": "The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe",
             "type": "string",
             "format": "uuid",
-            "description": "The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "feeMicroUsd": {
             "type": "string",
-            "pattern": "^\\d+$",
             "maxLength": 20,
+            "pattern": "^\\d+$",
             "description": "The USDC fee, in base units, the transaction was prepared and signed with; it ends the batch as a transfer to Snapflow's relayer"
           },
           "ownerProof": {
@@ -30469,7 +30651,8 @@
           "nonce",
           "signature",
           "feeMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SubmitVoucherSignature": {
         "type": "object",
@@ -30477,21 +30660,24 @@
           "paymentChannelId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "The payment channel"
           },
           "sequence": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "signer": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The funding wallet itself or one of the signer keys it authorized in the escrow"
           },
           "signature": {
             "type": "string",
-            "description": "EIP-712 signature of the voucher message",
+            "maxLength": 16384,
             "pattern": "^0x[0-9a-fA-F]+$",
-            "maxLength": 16384
+            "description": "EIP-712 signature of the voucher message"
           }
         },
         "required": [
@@ -30499,22 +30685,24 @@
           "sequence",
           "signer",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SubmitWalletTransaction": {
         "type": "object",
         "properties": {
           "to": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "data": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
-            "maxLength": 16384
+            "maxLength": 16384,
+            "pattern": "^0x([0-9a-fA-F]{2})*$"
           },
           "operation": {
-            "type": "integer",
+            "type": "number",
             "enum": [
               0,
               1
@@ -30528,14 +30716,15 @@
           },
           "signature": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "maxLength": 4096,
+            "pattern": "^0x([0-9a-fA-F]{2})*$",
             "description": "The passkey's WebAuthn assertion over the safeTxHash challenge, ABI-encoded as (bytes authenticatorData, bytes clientDataFields, uint256[2] rs): what Safe's passkey signer verifies and protocol-kit's passkey signer produces"
           },
           "signingPasskeyId": {
+            "description": "The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe",
             "type": "string",
             "format": "uuid",
-            "description": "The passkey that signed; defaults to the passkey the wallet was created with. Its signer must own the Safe"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -30544,7 +30733,8 @@
           "operation",
           "nonce",
           "signature"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SystemExposureService": {
         "type": "string",
@@ -30727,7 +30917,8 @@
         },
         "required": [
           "paused"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateBillingBudgetDto": {
         "type": "object",
@@ -31607,32 +31798,39 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "chainId": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "passkeyId": {
+            "nullable": true,
+            "description": "The passkey whose signer owns the Safe; null once that passkey was deleted",
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "The passkey whose signer owns the Safe; null once that passkey was deleted"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "signerAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The passkey's Safe signer (SafeWebAuthnSignerFactory.getSigner), the Safe's owner"
           },
           "safeAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "The Safe account; it receives funds before it is deployed, which happens with its first transaction"
           },
           "deployed": {
             "type": "boolean"
           },
           "deployedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "recoveryStatus": {
             "description": "Outgoing USDC transfers are refused until a recovery owner is active",
@@ -31643,13 +31841,14 @@
             ]
           },
           "recoveryOwnerAddress": {
+            "nullable": true,
             "type": "string",
-            "description": "EIP-55 checksummed address",
-            "nullable": true
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EIP-55 checksummed address"
           },
           "recoveryOwnerKind": {
-            "description": "phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have",
             "nullable": true,
+            "description": "phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecoveryOwnerKind"
@@ -31658,7 +31857,8 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -31673,7 +31873,8 @@
           "recoveryOwnerAddress",
           "recoveryOwnerKind",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VerificationReview": {
         "type": "object",
@@ -31944,29 +32145,33 @@
         "properties": {
           "chainId": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "EIP-155 chain id"
           },
           "escrowAddress": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "fundingWalletAddress": {
+            "nullable": true,
             "type": "string",
-            "description": "EIP-55 checksummed address",
-            "nullable": true
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "description": "EIP-55 checksummed address"
           },
           "windows": {
             "$ref": "#/components/schemas/EscrowWindows"
           },
           "delegatedSignerAddress": {
-            "type": "string",
+            "nullable": true,
             "description": "The funding wallet's delegated signer, once created",
-            "nullable": true
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
           },
           "delegatedSigner": {
             "nullable": true,
             "description": "The delegated signer as the escrow authorized it; null until authorizeSigner is indexed",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/EscrowSignerGrant"
@@ -32002,7 +32207,8 @@
           "hourlySpendMicroUsd",
           "suggestedSignerScope",
           "chainNowSeconds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VoucherLimit": {
         "type": "string",
@@ -32017,18 +32223,19 @@
           "signer_scope",
           "monthly_budget",
           "host_key_retired"
-        ],
-        "description": "Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent"
+        ]
       },
       "VoucherMessage": {
         "type": "object",
         "properties": {
           "customer": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paying funding wallet"
           },
           "host": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "Paid host: a machine's host key, or the escrow contract itself for Snapflow's platform charges"
           },
           "salt": {
@@ -32059,7 +32266,8 @@
           "cumulativeAmount",
           "timestamp",
           "metadata"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VoucherSigningMode": {
         "type": "string",
@@ -32092,15 +32300,16 @@
         "properties": {
           "to": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "data": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
-            "maxLength": 16384
+            "maxLength": 16384,
+            "pattern": "^0x([0-9a-fA-F]{2})*$"
           },
           "operation": {
-            "type": "integer",
+            "type": "number",
             "enum": [
               0,
               1
@@ -32112,7 +32321,8 @@
           "to",
           "data",
           "operation"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WalletPurposeRequest": {
         "type": "object",
@@ -32128,14 +32338,16 @@
         },
         "required": [
           "purpose"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WalletTransaction": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "safeTxHash": {
             "type": "string"
@@ -32146,15 +32358,16 @@
           },
           "to": {
             "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
             "description": "EIP-55 checksummed address"
           },
           "data": {
             "type": "string",
-            "pattern": "^0x([0-9a-fA-F]{2})*$",
-            "maxLength": 16384
+            "maxLength": 16384,
+            "pattern": "^0x([0-9a-fA-F]{2})*$"
           },
           "operation": {
-            "type": "integer",
+            "type": "number",
             "enum": [
               0,
               1
@@ -32162,16 +32375,12 @@
             "description": "0: call; 1: delegate call, accepted only into MultiSendCallOnly v1.4.1"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WalletTransactionStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/WalletTransactionStatus"
           },
           "transactionHash": {
-            "type": "string",
             "nullable": true,
-            "description": "The operator transaction that carried it, once sent"
+            "description": "The operator transaction that carried it, once sent",
+            "type": "string"
           },
           "feeMicroUsd": {
             "type": "string",
@@ -32179,14 +32388,14 @@
             "description": "The signed USDC fee, base units, the transaction pays the relayer if it succeeds"
           },
           "feePaidMicroUsd": {
-            "type": "string",
-            "pattern": "^\\d+$",
             "nullable": true,
-            "description": "The USDC fee, base units, the wallet paid the relayer: the signed fee once the transaction succeeded, zero when it reverted, null until then"
+            "description": "The USDC fee, base units, the wallet paid the relayer: the signed fee once the transaction succeeded, zero when it reverted, null until then",
+            "type": "string",
+            "pattern": "^\\d+$"
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "recoveryOwnerKind": {
             "nullable": true,
@@ -32199,12 +32408,14 @@
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "settledAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -32222,7 +32433,8 @@
           "recoveryOwnerKind",
           "createdAt",
           "settledAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WalletTransactionStatus": {
         "type": "string",

@@ -1059,9 +1059,6 @@ export type AutoTopUp = {
     failure: AutoTopUpFailure | null;
 };
 
-/**
- * Why the last attempt failed while status is failing
- */
 export const AutoTopUpFailure = {
     AllowanceTooLow: 'allowance_too_low',
     BalanceTooLow: 'balance_too_low',
@@ -1070,14 +1067,8 @@ export const AutoTopUpFailure = {
     TransactionFailed: 'transaction_failed'
 } as const;
 
-/**
- * Why the last attempt failed while status is failing
- */
 export type AutoTopUpFailure = typeof AutoTopUpFailure[keyof typeof AutoTopUpFailure];
 
-/**
- * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
- */
 export const AutoTopUpStatus = {
     Off: 'off',
     On: 'on',
@@ -1085,9 +1076,6 @@ export const AutoTopUpStatus = {
     Failing: 'failing'
 } as const;
 
-/**
- * off: the funding wallet has no limits on the active deposit router; on: Snapflow tops up within them; paused: the organization paused it after setting them; failing: the last attempt failed for the reason in failure
- */
 export type AutoTopUpStatus = typeof AutoTopUpStatus[keyof typeof AutoTopUpStatus];
 
 export type AutoTopUpTerms = {
@@ -3138,9 +3126,6 @@ export type EscrowSignerGrant = {
     status: EscrowSignerStatus;
 };
 
-/**
- * Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired
- */
 export const EscrowSignerStatus = {
     Active: 'active',
     Thawing: 'thawing',
@@ -3149,9 +3134,6 @@ export const EscrowSignerStatus = {
     Expired: 'expired'
 } as const;
 
-/**
- * Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired
- */
 export type EscrowSignerStatus = typeof EscrowSignerStatus[keyof typeof EscrowSignerStatus];
 
 export type EscrowWindows = {
@@ -5192,9 +5174,6 @@ export type MachinePayoutPin = {
     effectiveAt: string | null;
 };
 
-/**
- * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
- */
 export const MachinePayoutState = {
     Unregistered: 'unregistered',
     Registering: 'registering',
@@ -5203,9 +5182,6 @@ export const MachinePayoutState = {
     UnapprovedChange: 'unapproved_change'
 } as const;
 
-/**
- * Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
- */
 export type MachinePayoutState = typeof MachinePayoutState[keyof typeof MachinePayoutState];
 
 export type MachinePlatformArtifact = {
@@ -6351,14 +6327,8 @@ export type PaymentWallet = {
     updatedAt: string;
 };
 
-/**
- * funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims
- */
 export const PaymentWalletPurpose = { Funding: 'funding', Payout: 'payout' } as const;
 
-/**
- * funding: the customer wallet that deposits into the escrow and signs vouchers; payout: the host wallet that receives claims
- */
 export type PaymentWalletPurpose = typeof PaymentWalletPurpose[keyof typeof PaymentWalletPurpose];
 
 /**
@@ -6386,24 +6356,12 @@ export const PendingAutoTopUpChangeKind = { AutoTopUpSet: 'AutoTopUpSet', AutoTo
 
 export type PendingAutoTopUpChangeKind = typeof PendingAutoTopUpChangeKind[keyof typeof PendingAutoTopUpChangeKind];
 
-/**
- * escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange
- */
 export const PendingDepositKind = { Escrow: 'escrow', Wallet: 'wallet' } as const;
 
-/**
- * escrow: a deposit into the escrow for the funding wallet; wallet: USDC arriving at the funding wallet itself, such as from an exchange
- */
 export type PendingDepositKind = typeof PendingDepositKind[keyof typeof PendingDepositKind];
 
-/**
- * confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it
- */
 export const PendingDepositStage = { Confirming: 'confirming', Finalizing: 'finalizing' } as const;
 
-/**
- * confirming: on chain and not indexed yet; finalizing: indexed and held until the chain finalizes it
- */
 export type PendingDepositStage = typeof PendingDepositStage[keyof typeof PendingDepositStage];
 
 export type PendingEscrowDeposit = {
@@ -6869,32 +6827,20 @@ export type RecoveryOwner = {
     passkeyId?: string;
 };
 
-/**
- * phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have
- */
 export const RecoveryOwnerKind = {
     Phrase: 'phrase',
     Passkey: 'passkey',
     Wallet: 'wallet'
 } as const;
 
-/**
- * phrase: the address of a BIP-39 phrase generated in the browser (the phrase never reaches Snapflow); passkey: the Safe signer of another of your passkeys; wallet: a wallet you already have
- */
 export type RecoveryOwnerKind = typeof RecoveryOwnerKind[keyof typeof RecoveryOwnerKind];
 
-/**
- * Outgoing USDC transfers are refused until a recovery owner is active
- */
 export const RecoveryStatus = {
     None: 'none',
     Pending: 'pending',
     Active: 'active'
 } as const;
 
-/**
- * Outgoing USDC transfers are refused until a recovery owner is active
- */
 export type RecoveryStatus = typeof RecoveryStatus[keyof typeof RecoveryStatus];
 
 export type RedeemProtectedAccessGrantDto = {
@@ -9051,9 +8997,6 @@ export type VoucherDelegation = {
     chainNowSeconds: string;
 };
 
-/**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
- */
 export const VoucherLimit = {
     CustomerBalance: 'customer_balance',
     SignerCap: 'signer_cap',
@@ -9067,9 +9010,6 @@ export const VoucherLimit = {
     HostKeyRetired: 'host_key_retired'
 } as const;
 
-/**
- * Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
- */
 export type VoucherLimit = typeof VoucherLimit[keyof typeof VoucherLimit];
 
 export type VoucherMessage = {

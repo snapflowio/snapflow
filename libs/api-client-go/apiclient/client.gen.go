@@ -3520,7 +3520,7 @@ type MachinePayoutPin struct {
 	Pending *string `json:"pending"`
 }
 
-// MachinePayoutState Where the machine's on-chain payout stands against the organization's payout wallet; unapproved_change means a change to another address is scheduled and the current payout address should cancel it
+// MachinePayoutState defines model for MachinePayoutState.
 type MachinePayoutState string
 
 // MachinePlatformArtifact defines model for MachinePlatformArtifact.
@@ -4466,7 +4466,7 @@ type UpdateMachineSchedulingDto struct {
 	Unschedulable bool `json:"unschedulable"`
 }
 
-// VoucherLimit Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent
+// VoucherLimit defines model for VoucherLimit.
 type VoucherLimit string
 
 // VoucherSigningMode defines model for VoucherSigningMode.
