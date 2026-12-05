@@ -24,13 +24,9 @@ import type {
 	BillingReceiptSummaryDto,
 } from '../../dto/billing-receipt.dto';
 import type { BillingStatementDto } from '../../dto/billing-statement.dto';
-import type { BillingProfile } from '../../entities/billing-profile.entity';
 import type { BillingReceipt } from '../../entities/billing-receipt.entity';
 import type { StatementEscrowPaymentRow } from '../../queries/billing-statement.query';
-import type {
-	BillingReceiptBillTo,
-	BillingReceiptContent,
-} from '../../types/billing-receipt.types';
+import type { BillingReceiptContent } from '../../types/billing-receipt.types';
 import { parseStatementMonth } from './billing-statement.util';
 
 const SEQUENCE_PAD = '0';
@@ -90,19 +86,6 @@ function receiptNumber(sequence: number, issuedAt: Date): string {
 	].join(RECEIPT_NUMBER.SEPARATOR);
 }
 
-export function receiptBillTo(profile: BillingProfile): BillingReceiptBillTo {
-	return {
-		legalName: profile.legalName,
-		addressLine1: profile.addressLine1,
-		addressLine2: profile.addressLine2,
-		city: profile.city,
-		region: profile.region,
-		postalCode: profile.postalCode,
-		country: profile.country,
-		taxId: profile.taxId,
-	};
-}
-
 function paymentKind(sourceType: string): ReceiptPaymentKind {
 	return sourceType === BillingLedgerSourceType.ESCROW_DEPOSIT
 		? ReceiptPaymentKind.DEPOSIT
@@ -149,9 +132,9 @@ export function receiptSummary(
 		id: receipt.id,
 		number: receiptNumber(receipt.sequence, receipt.issuedAt),
 		month: receipt.month,
-		periodStart: period.periodStart,
-		periodEnd: period.periodEnd,
-		issuedAt: receipt.issuedAt,
+		periodStart: period.periodStart.toISOString(),
+		periodEnd: period.periodEnd.toISOString(),
+		issuedAt: receipt.issuedAt.toISOString(),
 		totalMicroUsd: receipt.content.totalMicroUsd,
 	};
 }

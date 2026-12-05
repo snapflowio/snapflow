@@ -8,11 +8,9 @@
 -->
 
 <script lang="ts" module>
+import { BILLING_PROFILE_LIMITS } from '@snapflow/schemas/billing/constants/billing-profile.constants';
 import type { FullAutoFill } from 'svelte/elements';
-import {
-	BILLING_PROFILE_LIMITS,
-	type BillingProfileValues,
-} from '#lib/features/billing/lib/billing-profile.ts';
+import type { BillingProfileValues } from '#lib/features/billing/lib/billing-profile.ts';
 
 interface TextField {
 	field: Exclude<keyof BillingProfileValues, 'country'>;

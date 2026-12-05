@@ -13,7 +13,7 @@ import {
 } from '../../../common/constants/money.constants';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
 import { BillingForecastConfidence } from '../../constants/billing.constants';
-import type { BillingMoneyBreakdownDto } from '../../dto/billing.dto';
+import type { BillingMoneyBreakdownDto } from '../../dto/billing-overview.dto';
 
 const LIMITED_FORECAST_OBSERVATION_DAYS = 3;
 const MATURE_FORECAST_OBSERVATION_DAYS = 14;

@@ -12,7 +12,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { BillingReceiptErrorCode } from '../constants/billing-receipt.constants';
 import {
-	BillingProfileDto,
+	type BillingProfileDto,
+	toBillingProfileDto,
 	type UpdateBillingProfileDto,
 } from '../dto/billing-profile.dto';
 import { BillingProfile } from '../entities/billing-profile.entity';
@@ -31,7 +32,7 @@ export class BillingProfileService {
 				message: 'The organization has no billing details yet',
 			});
 		}
-		return BillingProfileDto.from(profile);
+		return toBillingProfileDto(profile);
 	}
 
 	update(
@@ -55,7 +56,7 @@ export class BillingProfileService {
 				},
 				{ onConflictFields: ['organizationId'] }
 			);
-			return BillingProfileDto.from(
+			return toBillingProfileDto(
 				await manager.findOneOrFail(BillingProfile, { organizationId })
 			);
 		});

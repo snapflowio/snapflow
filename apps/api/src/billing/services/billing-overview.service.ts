@@ -14,7 +14,7 @@ import type { MicroUsd } from '../../common/values/micro-usd.value';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { AutomaticPaymentsService } from '../../settlement/services/vouchers/automatic-payments.service';
 import { MINIMUM_BILLABLE_HOURLY_MICRO_USD } from '../constants/billing-admission.constants';
-import type { BillingOverviewDto } from '../dto/billing.dto';
+import type { BillingOverviewDto } from '../dto/billing-overview.dto';
 import { BillingBudget } from '../entities/billing-budget.entity';
 import { OrganizationFunding } from '../entities/organization-funding.entity';
 import { monthSpend } from '../queries/billing-admission.query';

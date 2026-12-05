@@ -18,7 +18,7 @@ import {
 	BillingEvidenceStatus,
 	BillingLineCategory,
 } from '../../constants/billing.constants';
-import type { BillingLineItemDto } from '../../dto/billing.dto';
+import type { BillingLineItemDto } from '../../dto/billing-line-item.dto';
 import { utcBillingMonth } from '../billing-period.util';
 
 const QUANTITY_DECIMAL_PLACES = 9;
@@ -45,7 +45,7 @@ const CATEGORY_EXPORT = {
 } as const satisfies Record<BillingLineCategory, Record<string, string>>;
 
 export function billingExportRow(line: BillingLineItemDto): CsvRow {
-	const billingPeriod = utcBillingMonth(line.periodStart);
+	const billingPeriod = utcBillingMonth(new Date(line.periodStart));
 	const charge = CATEGORY_EXPORT[line.category];
 	const consumedQuantity = consumedQuantityOf(line);
 	const effectiveCost = microUsdToUsd(line.effectiveMicroUsd);
@@ -62,8 +62,8 @@ export function billingExportRow(line: BillingLineItemDto): CsvRow {
 		ChargeClass: '',
 		ChargeDescription: `${charge.description} (${line.resourceSku})`,
 		ChargeFrequency: 'Usage-Based',
-		ChargePeriodEnd: line.periodEnd.toISOString(),
-		ChargePeriodStart: line.periodStart.toISOString(),
+		ChargePeriodEnd: line.periodEnd,
+		ChargePeriodStart: line.periodStart,
 		ConsumedQuantity: consumedQuantity,
 		ConsumedUnit: charge.unit,
 		ContractedCost: grossCost,

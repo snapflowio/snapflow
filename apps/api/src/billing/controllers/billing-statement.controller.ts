@@ -12,16 +12,19 @@ import {
 	ApiBearerAuth,
 	ApiOperation,
 	ApiParam,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
+import { STATEMENT_MONTH_EXAMPLE } from '../constants/billing-statement.constants';
 import {
-	BillingStatementDto,
-	BillingStatementSummaryDto,
+	type BillingStatementDto,
+	type BillingStatementSummaryDto,
+	billingStatementSchema,
+	billingStatementSummarySchema,
 } from '../dto/billing-statement.dto';
 import { BillingStatementService } from '../services/billing-statement.service';
 
@@ -36,9 +39,9 @@ export class BillingStatementController {
 		summary: 'List the monthly statements of the active organization',
 		operationId: 'listBillingStatements',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: BillingStatementSummaryDto,
+		schema: billingStatementSummarySchema,
 		isArray: true,
 	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
@@ -56,9 +59,12 @@ export class BillingStatementController {
 	@ApiParam({
 		name: 'month',
 		description: 'Month as YYYY-MM',
-		example: '2026-10',
+		example: STATEMENT_MONTH_EXAMPLE,
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingStatementDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: billingStatementSchema,
+	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	getBillingStatement(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,

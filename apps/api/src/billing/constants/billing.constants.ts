@@ -203,6 +203,7 @@ export const BILLING_EXPORT_SCHEMA_VERSION = 1;
 export const BILLING_EXPORT_FOCUS_VERSION = '1.2';
 export const BILLING_POLICY_VERSION = 1;
 export const DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 8_000;
+export const MINIMUM_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 1;
 
 export const BillingLineSourceType = {
 	SANDBOX_USAGE_PERIOD: 'sandbox_usage_period',

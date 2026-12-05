@@ -16,10 +16,8 @@ import {
 	Unique,
 } from '@mikro-orm/decorators/legacy';
 import { Organization } from '../../organization/entities/organization.entity';
-import type {
-	BillingReceiptBillTo,
-	BillingReceiptContent,
-} from '../types/billing-receipt.types';
+import type { BillingReceiptBillToDto } from '../dto/billing-profile.dto';
+import type { BillingReceiptContent } from '../types/billing-receipt.types';
 
 const MONTH_LENGTH = 7;
 
@@ -67,7 +65,7 @@ export class BillingReceipt {
 	issuedAt: Date;
 
 	@Property({ type: 'json', columnType: 'jsonb', fieldName: 'billTo' })
-	billTo: BillingReceiptBillTo;
+	billTo: BillingReceiptBillToDto;
 
 	@Property({ type: 'json', columnType: 'jsonb', fieldName: 'content' })
 	content: BillingReceiptContent;

@@ -1,0 +1,94 @@
+/*
+ * Copyright (c) 2026 Snapflow. All rights reserved.
+ *
+ * Snapflow is licensed under the GNU Affero General Public License v3.0.
+ * You may obtain a copy of the license at https://www.gnu.org/licenses/agpl-3.0.html
+ *
+ * SPDX-License-Identifier: AGPL-3.0
+ */
+
+import {
+	pageLimit,
+	queryDateTime,
+} from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import {
+	BILLING_USAGE_QUERY,
+	BillingEvidenceStatus,
+	BillingExportFormat,
+	BillingLineCategory,
+} from '../constants/billing.constants';
+import { billingLineQuantitiesSchema } from '../schemas/billing-line-quantities.schema';
+
+export const serviceWindowShape = {
+	from: queryDateTime.optional().meta({
+		description: 'Includes lines whose service ends at or after this instant',
+	}),
+	to: queryDateTime.optional().meta({
+		description: 'Includes lines whose service ends before this instant',
+	}),
+};
+
+export const billingLineItemSchema = contract(
+	'BillingLineItemDto',
+	z.object({
+		id: z.string(),
+		customerOrganizationId: z.uuid(),
+		sandboxId: z.string(),
+		placementId: z.string(),
+		machineId: z.string(),
+		hostOrganizationId: z.string().optional(),
+		resourceSku: z.string(),
+		category: z.enum(BillingLineCategory).meta({
+			description:
+				'compute: the sandbox ran; storage: the sandbox sat stopped and only its disk was charged',
+		}),
+		periodStart: z.iso.datetime(),
+		periodEnd: z.iso.datetime(),
+		grossMicroUsd: z.string(),
+		adjustmentMicroUsd: z.string(),
+		effectiveMicroUsd: z.string(),
+		consumedQuantities: z.record(z.string(), z.string()),
+		placementPriceId: z.uuid().optional(),
+		quantities: billingLineQuantitiesSchema.optional().meta({
+			description: 'Priced resource-milliseconds of a compute line',
+		}),
+		evidenceStatus: z.enum(BillingEvidenceStatus),
+		contentDigest: z.string(),
+		reconciliationReason: z.string().optional(),
+		reconciledAt: z.iso.datetime().optional(),
+		sourceType: z.string(),
+		sourceId: z.string(),
+		schemaVersion: z.int(),
+	})
+);
+
+export type BillingLineItemDto = z.input<typeof billingLineItemSchema>;
+
+export const billingLineItemPageSchema = cursorPage(
+	'BillingLineItemPageDto',
+	billingLineItemSchema
+);
+
+export type BillingLineItemPageDto = z.input<typeof billingLineItemPageSchema>;
+
+export const listBillingUsageQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	limit: pageLimit(BILLING_USAGE_QUERY),
+	sandboxId: z.uuid().optional(),
+	...serviceWindowShape,
+});
+
+export type ListBillingUsageQueryDto = z.output<
+	typeof listBillingUsageQuerySchema
+>;
+
+export const exportBillingQuerySchema = z.strictObject({
+	format: z.enum(BillingExportFormat).default(BillingExportFormat.CSV),
+	...serviceWindowShape,
+});
+
+export type ExportBillingQueryDto = z.output<typeof exportBillingQuerySchema>;

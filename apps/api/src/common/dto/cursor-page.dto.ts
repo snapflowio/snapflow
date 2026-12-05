@@ -19,11 +19,12 @@ export interface CursorPage<T> {
 	nextCursor: string | null;
 }
 
+export function cursorPageFields<Item extends z.ZodType>(item: Item) {
+	return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
+}
+
 export function cursorPage<Item extends z.ZodType>(id: string, item: Item) {
-	return contract(
-		id,
-		z.object({ items: z.array(item), nextCursor: z.string().nullable() })
-	);
+	return contract(id, cursorPageFields(item));
 }
 
 @ApiSchema({ name: 'CursorPageQuery' })

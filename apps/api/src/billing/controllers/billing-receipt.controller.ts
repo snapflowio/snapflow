@@ -27,20 +27,22 @@ import {
 	ApiTags,
 } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import { ThrottlerScope } from '../../common/decorators/throttler-scope.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RateLimitThrottler } from '../../infra/rate-limit/constants/rate-limit-policy.constants';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
+import { RECEIPT_DOCUMENT_CONTENT_TYPE } from '../constants/billing-receipt.constants';
 import {
-	RECEIPT_DOCUMENT_CONTENT_TYPE,
-	ReceiptDocumentFormat,
-} from '../constants/billing-receipt.constants';
-import {
-	BillingReceiptDocumentParamsDto,
-	BillingReceiptDto,
-	BillingReceiptSummaryDto,
-	IssueBillingReceiptDto,
+	type BillingReceiptDocumentParamsDto,
+	type BillingReceiptDto,
+	type BillingReceiptSummaryDto,
+	billingReceiptDocumentParamsSchema,
+	billingReceiptSchema,
+	billingReceiptSummarySchema,
+	type IssueBillingReceiptDto,
+	issueBillingReceiptSchema,
 } from '../dto/billing-receipt.dto';
 import { BillingReceiptService } from '../services/billing-receipt.service';
 
@@ -55,9 +57,9 @@ export class BillingReceiptController {
 		summary: 'List the receipts issued to the active organization',
 		operationId: 'listBillingReceipts',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: BillingReceiptSummaryDto,
+		schema: billingReceiptSummarySchema,
 		isArray: true,
 	})
 	@RequiredOrganizationPermissions({ billing: ['read'] })
@@ -74,7 +76,7 @@ export class BillingReceiptController {
 			"Issue the receipt for a closed month, or return it if it was already issued; it freezes the month's charges and the billing details as they are now",
 		operationId: 'issueBillingReceipt',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: BillingReceiptDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingReceiptSchema })
 	@ApiResponse({
 		status: HttpStatus.CONFLICT,
 		description:
@@ -83,7 +85,7 @@ export class BillingReceiptController {
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	issueBillingReceipt(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Body() input: IssueBillingReceiptDto
+		@Body({ schema: issueBillingReceiptSchema }) input: IssueBillingReceiptDto
 	): Promise<BillingReceiptDto> {
 		return this.receipts.issue(authContext.organizationId, input.month);
 	}
@@ -94,7 +96,7 @@ export class BillingReceiptController {
 		operationId: 'getBillingReceipt',
 	})
 	@ApiParam({ name: 'receiptId', format: 'uuid' })
-	@ApiResponse({ status: HttpStatus.OK, type: BillingReceiptDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: billingReceiptSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	getBillingReceipt(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -109,8 +111,6 @@ export class BillingReceiptController {
 		summary: 'Download an issued receipt as a PDF or a CSV',
 		operationId: 'downloadBillingReceipt',
 	})
-	@ApiParam({ name: 'receiptId', format: 'uuid' })
-	@ApiParam({ name: 'format', enum: Object.values(ReceiptDocumentFormat) })
 	@ApiProduces(...Object.values(RECEIPT_DOCUMENT_CONTENT_TYPE))
 	@ApiResponse({
 		status: HttpStatus.OK,
@@ -119,7 +119,8 @@ export class BillingReceiptController {
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	async downloadBillingReceipt(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
-		@Param() params: BillingReceiptDocumentParamsDto
+		@Param({ schema: billingReceiptDocumentParamsSchema })
+		params: BillingReceiptDocumentParamsDto
 	): Promise<StreamableFile> {
 		const document = await this.receipts.document(
 			authContext.organizationId,

@@ -163,10 +163,7 @@ function outOfFundsNotice(
 			NoticeReach.App
 		);
 	}
-	if (
-		overview.admissionBlockers.includes('funding_exhausted') ||
-		overview.automaticPayments?.reason === VoucherLimit.CustomerBalance
-	) {
+	if (overview.admissionBlockers.includes('funding_exhausted')) {
 		return notice(
 			'error',
 			'Funds are exhausted',
@@ -301,7 +298,7 @@ function automaticPaymentsNotice(
 	overview: BillingOverviewDto | undefined
 ): BillingNotice | null {
 	const gap = overview?.automaticPayments;
-	if (!gap || gap.reason === VoucherLimit.CustomerBalance) return null;
+	if (!gap) return null;
 	const copy = PAYMENT_HOLD_COPY[gap.reason];
 	return notice(
 		'error',

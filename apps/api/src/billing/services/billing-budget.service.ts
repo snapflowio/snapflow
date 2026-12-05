@@ -20,10 +20,11 @@ import {
 	DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS,
 } from '../constants/billing.constants';
 import { BillingBudgetErrorCode } from '../constants/billing-admission.constants';
-import type {
-	BillingBudgetDto,
-	UpdateBillingBudgetDto,
-} from '../dto/billing.dto';
+import {
+	type BillingBudgetDto,
+	toBillingBudgetDto,
+	type UpdateBillingBudgetDto,
+} from '../dto/billing-budget.dto';
 import { BillingBudget } from '../entities/billing-budget.entity';
 import { BillingBudgetVersion } from '../entities/billing-budget-version.entity';
 import { BillingErrorCode } from '../enums/billing-error-code.enum';
@@ -40,7 +41,7 @@ export class BillingBudgetService {
 		const budget = await this.entityManager.findOne(BillingBudget, {
 			organizationId,
 		});
-		if (budget) return toDto(budget);
+		if (budget) return toBillingBudgetDto(budget);
 		return {
 			resourceVersion: UNSAVED_BUDGET_VERSION,
 			mode: DEFAULT_BUDGET_MODE,
@@ -111,7 +112,7 @@ export class BillingBudgetService {
 						updatedAt: budget.updatedAt,
 					})
 				);
-				return toDto(budget);
+				return toBillingBudgetDto(budget);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
@@ -126,14 +127,4 @@ function assertPositive(value: string, label: string): void {
 				`${label} must be greater than zero. Enter a positive amount.`
 			)
 		);
-}
-
-function toDto(budget: BillingBudget): BillingBudgetDto {
-	return {
-		resourceVersion: budget.resourceVersion,
-		monthlyLimitMicroUsd: budget.monthlyLimitMicroUsd,
-		mode: budget.mode,
-		warningThresholdBasisPoints: budget.warningThresholdBasisPoints,
-		updatedAt: budget.updatedAt,
-	};
 }

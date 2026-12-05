@@ -16,12 +16,7 @@ import {
 	ParseUUIDPipe,
 	Put,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
@@ -30,12 +25,15 @@ import {
 	AuthMethod,
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	ApiKeyBudgetDto,
-	UpdateApiKeyBudgetDto,
+	type ApiKeyBudgetDto,
+	apiKeyBudgetSchema,
+	type UpdateApiKeyBudgetDto,
+	updateApiKeyBudgetSchema,
 } from '../dto/api-key-budget.dto';
 import { ApiKeyBudgetService } from '../services/api-key-budget.service';
 
@@ -51,7 +49,7 @@ export class ApiKeyBudgetController {
 			"Get an API key's budget and what the sandboxes it created spent and run",
 		operationId: 'getApiKeyBudget',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ApiKeyBudgetDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: apiKeyBudgetSchema })
 	@RequiredOrganizationPermissions({ billing: ['read'] })
 	get(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
@@ -66,14 +64,14 @@ export class ApiKeyBudgetController {
 			"Set an API key's budget: a key at its budget gets 402 on new starts, and at its spending limit its sandboxes stop",
 		operationId: 'updateApiKeyBudget',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ApiKeyBudgetDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: apiKeyBudgetSchema })
 	@RequiredOrganizationPermissions({ billing: ['manage'] })
 	@Audit({ action: AuditAction.UPDATE, targetType: AuditTarget.API_KEY })
 	@AllowAuthMethods([AuthMethod.SESSION])
 	update(
 		@IsOrganizationAuthContext() authContext: OrganizationAuthContext,
 		@Param('apiKeyId', ParseUUIDPipe) apiKeyId: string,
-		@Body() input: UpdateApiKeyBudgetDto
+		@Body({ schema: updateApiKeyBudgetSchema }) input: UpdateApiKeyBudgetDto
 	): Promise<ApiKeyBudgetDto> {
 		return this.budgets.update(authContext.organizationId, apiKeyId, input);
 	}

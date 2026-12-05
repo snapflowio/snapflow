@@ -8,23 +8,40 @@
  */
 
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import { admissionVoucherLimitSchema } from '../enums/voucher-limit.enum';
 import type { AutomaticPaymentsGap } from '../types/automatic-payments.types';
 
-const automaticPaymentsGapSchema = z.object({
-	reason: admissionVoucherLimitSchema,
-	hourlyCapMicroUsd: decimalString.nullable(),
-	spendCapMicroUsd: decimalString.nullable(),
-	hourlySpendMicroUsd: decimalString,
-	expiresAt: z.iso.datetime().nullable(),
+const automaticPaymentsGapFields = z.object({
+	reason: admissionVoucherLimitSchema.meta({
+		description:
+			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent',
+	}),
+	hourlyCapMicroUsd: decimalString.nullable().meta({
+		description:
+			'The hourly spending limit of the delegated signer, micro-USD; set when it is too low',
+	}),
+	spendCapMicroUsd: decimalString.nullable().meta({
+		description:
+			'The total spending limit of the delegated signer, micro-USD; null without a signer',
+	}),
+	hourlySpendMicroUsd: decimalString.meta({
+		description: 'What the running sandboxes cost per hour now, micro-USD',
+	}),
+	expiresAt: z.iso.datetime().nullable().meta({
+		description: 'When the delegated signer expired; set when it expired',
+	}),
 });
 
-export type AutomaticPaymentsGapDto = z.input<
-	typeof automaticPaymentsGapSchema
->;
+export const automaticPaymentsGapSchema = contract(
+	'AutomaticPaymentsGap',
+	automaticPaymentsGapFields
+);
+
+type AutomaticPaymentsGapDto = z.input<typeof automaticPaymentsGapSchema>;
 
 export function toAutomaticPaymentsGapDto(
 	gap: AutomaticPaymentsGap
@@ -38,7 +55,7 @@ export function toAutomaticPaymentsGapDto(
 	};
 }
 
-const automaticPaymentsRequiredErrorSchema = automaticPaymentsGapSchema.extend({
+const automaticPaymentsRequiredErrorSchema = automaticPaymentsGapFields.extend({
 	code: z.literal(SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED),
 	message: z.string(),
 });

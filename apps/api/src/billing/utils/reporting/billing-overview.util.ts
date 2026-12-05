@@ -21,7 +21,7 @@ import type {
 	BillingDailyCostDto,
 	BillingFundingDto,
 	BillingOverviewDto,
-} from '../../dto/billing.dto';
+} from '../../dto/billing-overview.dto';
 import type { BillingBudget } from '../../entities/billing-budget.entity';
 import type { OrganizationFunding } from '../../entities/organization-funding.entity';
 import type { OrganizationRunway } from '../../services/billing-runway.service';
@@ -64,7 +64,7 @@ export function billingOverview(
 			? toAutomaticPaymentsGapDto(inputs.automaticPayments)
 			: null,
 		daily: inputs.daily,
-		observedAt: inputs.observedAt,
+		observedAt: inputs.observedAt.toISOString(),
 	};
 }
 
@@ -128,7 +128,7 @@ function funding(
 		currentBurnMicroUsdPerHour: runway.burnMicroUsdPerHour.toString(),
 		runwaySeconds: runway.runwaySeconds?.toString(),
 		state: fundingState(inputs, blockers),
-		computeStoppedAt: inputs.state?.computeStoppedAt ?? undefined,
-		archivesDeleteAt: inputs.archivesDeleteAt ?? undefined,
+		computeStoppedAt: inputs.state?.computeStoppedAt?.toISOString(),
+		archivesDeleteAt: inputs.archivesDeleteAt?.toISOString(),
 	};
 }

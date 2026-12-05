@@ -12,18 +12,16 @@ import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import { UINT_STRING_API_PROPERTY } from '../constants/settlement.constants';
 import {
 	type AdmissionVoucherLimit,
-	VoucherLimit,
+	admissionVoucherLimitSchema,
 } from '../enums/voucher-limit.enum';
-import type {
-	AutomaticPaymentsGapDto,
-	AutomaticPaymentsRequiredErrorDto,
-} from './automatic-payments.dto';
+import type { AutomaticPaymentsRequiredErrorDto } from './automatic-payments.dto';
 
-@ApiSchema({ name: 'AutomaticPaymentsGap' })
-export class AutomaticPaymentsGapBridgeDto implements AutomaticPaymentsGapDto {
+@ApiSchema({ name: 'AutomaticPaymentsRequiredError' })
+export class AutomaticPaymentsRequiredErrorBridgeDto
+	implements AutomaticPaymentsRequiredErrorDto
+{
 	@ApiProperty({
-		enum: VoucherLimit,
-		enumName: 'VoucherLimit',
+		enum: admissionVoucherLimitSchema.options,
 		description:
 			'Why Snapflow cannot sign vouchers for the organization: the delegated signer is missing, revoked, stopping, expired, out of scope, its hourly limit is below the running sandboxes, or its total limit is nearly spent',
 	})
@@ -58,13 +56,7 @@ export class AutomaticPaymentsGapBridgeDto implements AutomaticPaymentsGapDto {
 		description: 'When the delegated signer expired; set when it expired',
 	})
 	expiresAt: string | null;
-}
 
-@ApiSchema({ name: 'AutomaticPaymentsRequiredError' })
-export class AutomaticPaymentsRequiredErrorBridgeDto
-	extends AutomaticPaymentsGapBridgeDto
-	implements AutomaticPaymentsRequiredErrorDto
-{
 	@ApiProperty({
 		enum: [SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED],
 		example: SettlementErrorCode.AUTOMATIC_PAYMENTS_REQUIRED,
