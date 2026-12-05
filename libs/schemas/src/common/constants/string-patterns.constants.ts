@@ -16,6 +16,10 @@
 
 export const DECIMAL_STRING_PATTERN = /^\d+$/;
 
+export const HEX_PREFIX = '0x';
+
+export const ETHEREUM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+
 export const HTML_TAG_PATTERN = /<[a-zA-Z/][^>]*>?/;
 
 export const EMBEDDED_URL_PATTERN =

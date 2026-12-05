@@ -15,7 +15,26 @@
  */
 
 import * as z from 'zod';
+import {
+	DECIMAL_STRING_PATTERN,
+	ETHEREUM_ADDRESS_PATTERN,
+	HEX_PREFIX,
+} from '../constants/string-patterns.constants.js';
 import { isSafeDisplayString } from '../utils/safe-display-string.util.js';
+
+type HexString = `${typeof HEX_PREFIX}${string}`;
+
+function isHexString(value: string): value is HexString {
+	return value.startsWith(HEX_PREFIX);
+}
+
+export function hexString(pattern: RegExp) {
+	return z.string().regex(pattern, { abort: true }).refine(isHexString);
+}
+
+export const ethereumAddress = hexString(ETHEREUM_ADDRESS_PATTERN);
+
+export const decimalString = z.string().regex(DECIMAL_STRING_PATTERN);
 
 export const safeDisplayString = z.string().refine(isSafeDisplayString, {
 	message: 'Must not contain HTML tags, URLs, or control characters',

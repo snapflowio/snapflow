@@ -16,7 +16,11 @@
 
 import * as z from 'zod';
 
-export const uniqueItems = z.refine<readonly unknown[]>(
-	(items) => new Set(items).size === items.length,
-	{ message: 'Items must be unique' }
-);
+export function uniqueItemsBy<Item>(key: (item: Item) => unknown) {
+	return z.refine<readonly Item[]>(
+		(items) => new Set(items.map(key)).size === items.length,
+		{ message: 'Items must be unique' }
+	);
+}
+
+export const uniqueItems = uniqueItemsBy<unknown>((item) => item);

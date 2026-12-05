@@ -38,13 +38,28 @@ export function queryArray<Item extends z.ZodType>(item: Item) {
 	}, z.array(item).optional());
 }
 
-export const pageLimit = z.coerce
-	.number()
-	.int()
-	.min(MINIMUM_PAGE_LIMIT)
-	.max(MAXIMUM_PAGE_LIMIT)
-	.default(DEFAULT_PAGE_LIMIT)
-	.meta({ description: 'Number of results per page' });
+export interface PageLimitBounds {
+	readonly defaultLimit: number;
+	readonly maximumLimit: number;
+}
+
+const DEFAULT_PAGE_LIMIT_BOUNDS: PageLimitBounds = {
+	defaultLimit: DEFAULT_PAGE_LIMIT,
+	maximumLimit: MAXIMUM_PAGE_LIMIT,
+};
+
+export function pageLimit({
+	defaultLimit,
+	maximumLimit,
+}: PageLimitBounds = DEFAULT_PAGE_LIMIT_BOUNDS) {
+	return z.coerce
+		.number()
+		.int()
+		.min(MINIMUM_PAGE_LIMIT)
+		.max(maximumLimit)
+		.default(defaultLimit)
+		.meta({ description: 'Number of results per page' });
+}
 
 export function searchQuery(description: string) {
 	return z

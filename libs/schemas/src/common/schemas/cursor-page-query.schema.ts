@@ -23,7 +23,7 @@ export const cursorPageQueryShape = {
 		.nonempty()
 		.optional()
 		.meta({ description: 'Opaque cursor returned by the previous page' }),
-	limit: pageLimit,
+	limit: pageLimit(),
 };
 
 export const cursorPageQuerySchema = z.strictObject(cursorPageQueryShape);
