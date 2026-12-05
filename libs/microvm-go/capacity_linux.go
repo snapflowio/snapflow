@@ -24,7 +24,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
 )
 
@@ -39,7 +39,7 @@ func defaultCapacity(dataDir string) (Capacity, error) {
 	if strings.TrimSpace(dataDir) == "" {
 		return Capacity{}, fmt.Errorf("data directory is required")
 	}
-	if err := os.MkdirAll(dataDir, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(dataDir, fileio.SharedDirectory); err != nil {
 		return Capacity{}, err
 	}
 	memoryBytes, err := hostmemory.Total()

@@ -23,8 +23,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const (
@@ -59,7 +59,7 @@ func (doer faultDecodingDoer) Do(request *http.Request) (*http.Response, error) 
 
 func newClient(socketPath string) (*client, error) {
 	api, err := vmmapi.NewClientWithResponses(vmmAPIServer, vmmapi.WithHTTPClient(faultDecodingDoer{
-		http: &http.Client{Transport: socketdial.HTTPTransport(socketdial.Unix(socketPath))},
+		http: &http.Client{Transport: vmsocket.HTTPTransport(vmsocket.DialUnix(socketPath))},
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("create %s API client: %w", vmmName, err)
@@ -101,7 +101,7 @@ func (c *client) Resume(ctx context.Context) error {
 }
 
 func (c *client) Snapshot(ctx context.Context, request hypervisor.SnapshotRequest) error {
-	if err := os.MkdirAll(request.Destination, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(request.Destination, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create cloud-hypervisor snapshot directory: %w", err)
 	}
 	_, err := c.api.PutVmSnapshotWithResponse(ctx, vmmapi.VmSnapshotConfig{DestinationUrl: fileURLScheme + request.Destination})

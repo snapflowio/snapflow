@@ -23,8 +23,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 var (
@@ -49,7 +49,7 @@ func (s *ImageStore) reclaimStaleCache() error {
 	})
 }
 
-func removeOtherCacheFormats(paths layout.Paths) error {
+func removeOtherCacheFormats(paths datadir.Layout) error {
 	root := filepath.Dir(paths.ImagesDir())
 	entries, err := os.ReadDir(root)
 	if errors.Is(err, os.ErrNotExist) {
@@ -59,7 +59,7 @@ func removeOtherCacheFormats(paths layout.Paths) error {
 		return fmt.Errorf("list image cache formats: %w", err)
 	}
 	for _, entry := range entries {
-		if !entry.IsDir() || entry.Name() == layout.ImageCacheFormat || !imageCacheFormatPattern.MatchString(entry.Name()) {
+		if !entry.IsDir() || entry.Name() == datadir.ImageCacheFormat || !imageCacheFormatPattern.MatchString(entry.Name()) {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(root, entry.Name())); err != nil {
@@ -77,7 +77,7 @@ func (s *ImageStore) removeInterruptedDisks() error {
 		if entry.IsDir() || !strings.HasPrefix(entry.Name(), temporaryDiskPrefix) || !digestDirectoryPattern.MatchString(filepath.Base(filepath.Dir(path))) {
 			return nil
 		}
-		return resourcecleanup.Remove(path, "interrupted rootfs disk "+path)
+		return fileio.Remove(path, "interrupted rootfs disk "+path)
 	})
 	if errors.Is(err, os.ErrNotExist) {
 		return nil

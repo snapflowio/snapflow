@@ -27,9 +27,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/hosttool"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -108,12 +108,12 @@ func (builder hostErofsBuilder) BuildErofs(ctx context.Context, build ErofsBuild
 	if err := command.Start(); err != nil {
 		return 0, fmt.Errorf("start mkfs.erofs: %w", err)
 	}
-	err = errors.Join(build.Stream(stdin), resourcecleanup.Wrap("close mkfs.erofs input", stdin.Close()))
+	err = errors.Join(build.Stream(stdin), fileio.Close(stdin, "mkfs.erofs input"))
 	if err != nil {
 		cancel()
 	}
 	if waitErr := command.Wait(); waitErr != nil {
-		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", hosttool.Failure(waitErr, diagnostics.String())))
+		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", machinetool.Failure(waitErr, diagnostics.String())))
 	}
 	if err != nil {
 		return 0, err

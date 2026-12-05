@@ -21,9 +21,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -66,7 +65,7 @@ func (b *Backend) claimStagedForkSnapshot(sourceID, targetID string) error {
 	if err := os.Rename(b.paths.InstanceStagedSnapshot(sourceID), b.paths.InstanceLatestSnapshot(targetID)); err != nil {
 		return fmt.Errorf("move the source snapshot into the fork: %w", err)
 	}
-	if err := atomicfile.Commit(b.paths.InstanceLatestSnapshot(targetID)); err != nil {
+	if err := fileio.SyncPaths(b.paths.InstanceLatestSnapshot(targetID)); err != nil {
 		return fmt.Errorf("commit the fork snapshot: %w", err)
 	}
 	return nil
@@ -116,15 +115,15 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 	}
 	if err := b.pauseVM(ctx, source); err != nil {
 		resumeErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
-		return false, nil, errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeErr))
+		return false, nil, errors.Join(err, annotate("resume guest identity after pause failure", resumeErr))
 	}
 	if err := b.persistSnapshotPause(&source); err != nil {
 		resumeVMErr := b.resumeVM(context.WithoutCancel(ctx), source)
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), source)
 		return false, nil, errors.Join(
 			err,
-			resourcecleanup.Wrap("resume VM after fork pause persistence failure", resumeVMErr),
-			resourcecleanup.Wrap("resume guest after fork pause persistence failure", resumeGuestErr),
+			annotate("resume VM after fork pause persistence failure", resumeVMErr),
+			annotate("resume guest after fork pause persistence failure", resumeGuestErr),
 		)
 	}
 	stagedDir, err := b.stageSnapshot(ctx, &source)
@@ -135,8 +134,8 @@ func (b *Backend) snapshotRunningForkSource(ctx context.Context, source state.In
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), &source)
 		removeErr := os.RemoveAll(stagedDir)
 		return errors.Join(
-			resourcecleanup.Wrap("resume source after fork", resumeErr),
-			resourcecleanup.Wrap("remove unclaimed source fork snapshot", removeErr),
+			annotate("resume source after fork", resumeErr),
+			annotate("remove unclaimed source fork snapshot", removeErr),
 		)
 	}, nil
 }

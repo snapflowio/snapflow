@@ -30,8 +30,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/moby/buildkit/client"
 	"github.com/snapflowio/microvm-go/ext4"
-	"github.com/snapflowio/microvm-go/internal/runtimeplatform"
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 )
 
 var errBuilderReconfiguring = errors.New("the organization builder is busy with a different daemon configuration")
@@ -76,7 +76,7 @@ type builderLease struct {
 
 type builderPool struct {
 	machine  BuilderMachine
-	paths    layout.Paths
+	paths    datadir.Layout
 	config   Config
 	capacity int
 	now      func() time.Time
@@ -86,7 +86,7 @@ type builderPool struct {
 	stopping map[string]chan struct{}
 }
 
-func newBuilderPool(machine BuilderMachine, paths layout.Paths, config Config) *builderPool {
+func newBuilderPool(machine BuilderMachine, paths datadir.Layout, config Config) *builderPool {
 	return &builderPool{
 		machine:  machine,
 		paths:    paths,
@@ -219,7 +219,7 @@ func (pool *builderPool) start(ctx context.Context, builder *warmBuilder) error 
 		ID:           builder.id,
 		Tenant:       builder.tenant,
 		BuilderImage: pool.config.BuilderImage,
-		Platform:     runtimeplatform.CurrentContainerPlatform(),
+		Platform:     imagecache.MachinePlatform().String(),
 		StateDisk:    stateDisk,
 		StateMount:   builderStateMount,
 		Command:      builderDaemonCommand(),

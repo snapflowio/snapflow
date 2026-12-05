@@ -14,14 +14,13 @@
 
 //go:build linux
 
-package atomicfile
+package fileio
 
 import (
 	"errors"
 	"fmt"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"golang.org/x/sys/unix"
 )
 
@@ -51,7 +50,7 @@ func syncFilesystem(directory string) (returnErr error) {
 		return fmt.Errorf("open %s for sync: %w", directory, err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(handle, directory))
+		returnErr = errors.Join(returnErr, Close(handle, directory))
 	}()
 	if err := unix.Syncfs(int(handle.Fd())); err != nil {
 		return fmt.Errorf("sync filesystem of %s: %w", directory, err)

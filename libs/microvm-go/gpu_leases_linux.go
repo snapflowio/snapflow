@@ -20,11 +20,11 @@ import (
 	"log/slog"
 
 	"github.com/snapflowio/microvm-go/host"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
-func leasedGPUs(paths layout.Paths) ([]host.HostGPUDevice, error) {
+func leasedGPUs(paths datadir.Layout) ([]host.HostGPUDevice, error) {
 	journals, unreadable, err := microvmruntime.ReadGPULeaseJournals(paths)
 	if err != nil {
 		return nil, err

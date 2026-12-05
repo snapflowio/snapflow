@@ -34,6 +34,7 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/hostmemory"
 	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
@@ -41,7 +42,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/jail"
-	"github.com/snapflowio/microvm-go/layout"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/vmm"
@@ -52,7 +52,7 @@ import (
 const dataDirMode = 0o755
 
 type Config struct {
-	Paths                layout.Paths
+	Paths                datadir.Layout
 	HostGPU              host.HostGPUInfo
 	KernelPath           string
 	InitrdPath           string
@@ -78,7 +78,7 @@ type Config struct {
 var _ builds.BuilderMachine = (*Backend)(nil)
 
 type Backend struct {
-	paths                layout.Paths
+	paths                datadir.Layout
 	images               *imagecache.ImageStore
 	hypervisor           cloudhypervisor.Backend
 	hostGPU              host.HostGPUInfo

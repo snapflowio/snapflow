@@ -23,9 +23,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 func preparationKey(repository, digest string) string {
@@ -120,7 +118,7 @@ func (s *ImageStore) prepareImage(ctx context.Context, metadata ImageMetadata, i
 	if err != nil {
 		return ImageRecord{}, err
 	}
-	if err := os.MkdirAll(s.paths.SystemBuildsDir(), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(s.paths.SystemBuildsDir(), fileio.SharedDirectory); err != nil {
 		return ImageRecord{}, fmt.Errorf("create image build directory: %w", err)
 	}
 	workDir, err := os.MkdirTemp(s.paths.SystemBuildsDir(), layoutTag+"-*")
@@ -150,7 +148,7 @@ func (s *ImageStore) prepareImage(ctx context.Context, metadata ImageMetadata, i
 }
 
 func installDisk[T any](diskPath string, write func(temporaryPath string) (T, error)) (result T, resultErr error) {
-	if err := os.MkdirAll(filepath.Dir(diskPath), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(diskPath), fileio.SharedDirectory); err != nil {
 		return result, fmt.Errorf("create prepared image directory: %w", err)
 	}
 	temporaryPath, err := reserveTemporaryPath(filepath.Dir(diskPath), temporaryDiskPrefix+temporaryPathSuffix)
@@ -158,19 +156,19 @@ func installDisk[T any](diskPath string, write func(temporaryPath string) (T, er
 		return result, err
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary rootfs disk"))
+		resultErr = errors.Join(resultErr, fileio.Remove(temporaryPath, "temporary rootfs disk"))
 	}()
 	written, err := write(temporaryPath)
 	if err != nil {
 		return result, err
 	}
-	if err := atomicfile.Commit(temporaryPath); err != nil {
+	if err := fileio.SyncPaths(temporaryPath); err != nil {
 		return result, fmt.Errorf("sync prepared rootfs disk: %w", err)
 	}
 	if err := os.Rename(temporaryPath, diskPath); err != nil {
 		return result, fmt.Errorf("install prepared rootfs disk: %w", err)
 	}
-	if err := atomicfile.Commit(diskPath); err != nil {
+	if err := fileio.SyncPaths(diskPath); err != nil {
 		return result, fmt.Errorf("commit prepared rootfs disk: %w", err)
 	}
 	return written, nil

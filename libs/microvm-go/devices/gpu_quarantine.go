@@ -24,9 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -58,7 +56,7 @@ func (q *GPUQuarantine) Add(address string, cause error) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(q.directory, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(q.directory, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create GPU quarantine directory: %w", err)
 	}
 	address = normalizePCIAddress(address)
@@ -69,10 +67,10 @@ func (q *GPUQuarantine) Add(address string, cause error) error {
 		return fmt.Errorf("encode GPU quarantine entry: %w", err)
 	}
 	path := filepath.Join(q.directory, address+quarantineEntrySuffix)
-	if err := atomicfile.Replace(path, data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(path, data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("quarantine GPU %s: %w", address, err)
 	}
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("quarantine GPU %s: %w", address, err)
 	}
 	return nil
@@ -103,7 +101,7 @@ func (q *GPUQuarantine) List() (map[string]QuarantinedGPU, error) {
 			return nil, err
 		}
 		if gpu.BootID != bootID {
-			if err := resourcecleanup.Remove(path, "lapsed GPU quarantine "+path); err != nil {
+			if err := fileio.Remove(path, "lapsed GPU quarantine "+path); err != nil {
 				return nil, err
 			}
 			continue

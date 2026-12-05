@@ -28,8 +28,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
 	guestconfig "github.com/snapflowio/microvm-go/guest/config"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 var machineIDPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
@@ -204,10 +203,10 @@ func advanceWorkloadGenerationReceipt(path string, deferred bool, previousGenera
 	if nextMatches {
 		return nil
 	}
-	if err := atomicfile.Replace(path, []byte(nextGeneration), filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(path, []byte(nextGeneration), fileio.PrivateFile); err != nil {
 		return fmt.Errorf("advance workload start receipt: %w", err)
 	}
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("advance workload start receipt: %w", err)
 	}
 	return nil

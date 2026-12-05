@@ -579,7 +579,11 @@ linters:
         microvm-go-leaf:
           list-mode: lax
           files:
-            - "**/libs/microvm-go/layout/**"
+            - "**/libs/microvm-go/internal/datadir/**"
+            - "**/libs/microvm-go/internal/fileio/**"
+            - "**/libs/microvm-go/internal/guestlog/**"
+            - "**/libs/microvm-go/internal/machinetool/**"
+            - "**/libs/microvm-go/internal/vmsocket/**"
             - "**/libs/microvm-go/types/**"
             - "**/libs/microvm-go/guest/**"
             - "**/libs/microvm-go/restartpolicy/**"

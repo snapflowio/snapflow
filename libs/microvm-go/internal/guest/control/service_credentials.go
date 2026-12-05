@@ -25,9 +25,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const serviceCredentialMode = 0o400
@@ -38,7 +36,7 @@ func replaceServiceCredentials(root string, previous, next map[string]string) (f
 	if strings.TrimSpace(root) == "" || filepath.Clean(root) != root {
 		return nil, errors.New("service credential root must be a clean path")
 	}
-	if err := os.MkdirAll(root, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(root, fileio.PrivateDirectory); err != nil {
 		return nil, fmt.Errorf("create service credential root: %w", err)
 	}
 	names := serviceCredentialNames(previous, next)
@@ -93,15 +91,15 @@ func serviceCredentialNames(values ...map[string]string) []string {
 func writeServiceCredential(root, name, token string) error {
 	path := filepath.Join(root, name)
 	if token == "" {
-		if err := resourcecleanup.Remove(path, "credential"); err != nil {
+		if err := fileio.Remove(path, "credential"); err != nil {
 			return err
 		}
 		return nil
 	}
-	if err := atomicfile.Replace(path, []byte(strings.TrimSpace(token)+"\n"), serviceCredentialMode); err != nil {
+	if err := fileio.WriteAtomic(path, []byte(strings.TrimSpace(token)+"\n"), serviceCredentialMode); err != nil {
 		return fmt.Errorf("write credential: %w", err)
 	}
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("write credential: %w", err)
 	}
 	return nil

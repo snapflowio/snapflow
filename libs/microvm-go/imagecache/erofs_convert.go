@@ -26,7 +26,7 @@ import (
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -75,7 +75,7 @@ func (f *ErofsFormatter) Convert(ctx context.Context, request ConvertRequest) (C
 		if err == nil || !contentOverflow(err) || index == len(attempts)-1 {
 			break
 		}
-		if removeErr := resourcecleanup.Remove(request.DiskPath, "oversized EROFS attempt"); removeErr != nil {
+		if removeErr := fileio.Remove(request.DiskPath, "oversized EROFS attempt"); removeErr != nil {
 			return ConversionReport{}, errors.Join(err, removeErr)
 		}
 	}

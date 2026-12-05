@@ -25,10 +25,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
 var ErrNotFound = errors.New("snapshot not found")
@@ -39,10 +39,10 @@ const (
 )
 
 type Store struct {
-	paths layout.Paths
+	paths datadir.Layout
 }
 
-func NewStore(paths layout.Paths) Store {
+func NewStore(paths datadir.Layout) Store {
 	return Store{paths: paths}
 }
 
@@ -216,10 +216,10 @@ func atomicWriteFile(target string, data []byte, perm fs.FileMode) error {
 	if err := createPrivateDirectory(filepath.Dir(target)); err != nil {
 		return fmt.Errorf("create metadata directory: %w", err)
 	}
-	if err := atomicfile.Replace(target, data, perm); err != nil {
+	if err := fileio.WriteAtomic(target, data, perm); err != nil {
 		return fmt.Errorf("install snapshot metadata: %w", err)
 	}
-	if err := atomicfile.Commit(target); err != nil {
+	if err := fileio.SyncPaths(target); err != nil {
 		return fmt.Errorf("commit snapshot metadata: %w", err)
 	}
 	return nil

@@ -26,7 +26,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/exitinfo"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 )
 
 func runConfiguredWorkload(ctx context.Context, cfg *Config, workloadEnv []string, children *childReaper, bootStarted, phaseStarted time.Time) (int, bool, error) {
@@ -143,5 +143,5 @@ func reportWorkloadExit(code int, generationID string) {
 	if code == 137 && checkOOMKill() {
 		message += " - OOM"
 	}
-	Log("%s", exitinfo.Format(exitinfo.Record{Code: code, GenerationID: generationID, Message: message}))
+	Log("%s", guestlog.FormatExit(guestlog.Exit{Code: code, GenerationID: generationID, Message: message}))
 }

@@ -21,13 +21,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/hosttool"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -52,12 +49,12 @@ func AlignToBlock(size int64) int64 {
 }
 
 func Format(ctx context.Context, path string, sizeBytes int64) error {
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, filemode.PrivateFile)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return fmt.Errorf("create ext4 disk: %w", err)
 	}
 	if err := file.Truncate(sizeBytes); err != nil {
-		return errors.Join(fmt.Errorf("size ext4 disk: %w", err), resourcecleanup.Close(file, "ext4 disk"))
+		return errors.Join(fmt.Errorf("size ext4 disk: %w", err), fileio.Close(file, "ext4 disk"))
 	}
 	if err := file.Close(); err != nil {
 		return fmt.Errorf("close ext4 disk: %w", err)
@@ -66,9 +63,8 @@ func Format(ctx context.Context, path string, sizeBytes int64) error {
 	if err != nil {
 		return err
 	}
-	output, err := exec.CommandContext(context.WithoutCancel(ctx), mkfsPath, "-q", "-b", blockSizeArgument, "-F", path).CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("format ext4 disk: %w", hosttool.Failure(err, string(output)))
+	if err := machinetool.Run(context.WithoutCancel(ctx), mkfsPath, "-q", "-b", blockSizeArgument, "-F", path); err != nil {
+		return fmt.Errorf("format ext4 disk: %w", err)
 	}
 	return nil
 }
@@ -78,14 +74,14 @@ func Create(ctx context.Context, path string, sizeBytes int64, prepare func(stri
 		return errors.New("ext4 disk size must be positive")
 	}
 	directory := filepath.Dir(path)
-	if err := os.MkdirAll(directory, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(directory, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create ext4 disk directory: %w", err)
 	}
 	staging := path + stagingSuffix
 	installed := false
 	defer func() {
 		if !installed {
-			returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "ext4 disk staging file"))
+			returnErr = errors.Join(returnErr, fileio.Remove(staging, "ext4 disk staging file"))
 		}
 	}()
 	if err := Format(ctx, staging, AlignToBlock(sizeBytes)); err != nil {
@@ -96,14 +92,14 @@ func Create(ctx context.Context, path string, sizeBytes int64, prepare func(stri
 			return err
 		}
 	}
-	if err := atomicfile.Commit(staging); err != nil {
+	if err := fileio.SyncPaths(staging); err != nil {
 		return fmt.Errorf("commit ext4 disk: %w", err)
 	}
 	if err := os.Rename(staging, path); err != nil {
 		return fmt.Errorf("install ext4 disk: %w", err)
 	}
 	installed = true
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("commit installed ext4 disk: %w", err)
 	}
 	return nil
@@ -125,7 +121,7 @@ func HasJournal(path string) (journaled bool, returnErr error) {
 		return false, fmt.Errorf("open ext4 disk: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(file, "ext4 disk"))
+		returnErr = errors.Join(returnErr, fileio.Close(file, "ext4 disk"))
 	}()
 	superblock := make([]byte, superblockReadBytes)
 	if _, err := io.ReadFull(io.NewSectionReader(file, superblockOffset, superblockReadBytes), superblock); err != nil {

@@ -14,7 +14,7 @@
 
 //go:build linux
 
-package filewait
+package fileio
 
 import (
 	"context"
@@ -30,7 +30,7 @@ import (
 
 var errNotificationClosed = errors.New("file notification closed")
 
-func Read(ctx context.Context, path string, validate func([]byte) error) ([]byte, error) {
+func WaitRead(ctx context.Context, path string, validate func([]byte) error) ([]byte, error) {
 	if validate == nil {
 		return nil, errors.New("file wait validator is required")
 	}
@@ -52,7 +52,7 @@ func Read(ctx context.Context, path string, validate func([]byte) error) ([]byte
 	return result, err
 }
 
-func Exists(ctx context.Context, path string) error {
+func WaitExists(ctx context.Context, path string) error {
 	return wait(ctx, path, func() (bool, error) {
 		_, err := os.Stat(path)
 		if err == nil {

@@ -22,7 +22,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 )
@@ -60,7 +60,7 @@ func mountImageExportRoot() error {
 	if err := mountRootLayers(imageExportOverlayFlags, ""); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(imageExportRoot, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(imageExportRoot, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", imageExportRoot, err)
 	}
 	options := fmt.Sprintf("lowerdir=%s:%s", overlayUpperDir, lowerDir)

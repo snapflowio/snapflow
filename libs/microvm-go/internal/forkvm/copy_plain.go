@@ -22,7 +22,7 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 func copyRegularFilePlain(ctx context.Context, srcPath, dstPath string, perms fs.FileMode) (retErr error) {
@@ -31,7 +31,7 @@ func copyRegularFilePlain(ctx context.Context, srcPath, dstPath string, perms fs
 		return err
 	}
 	defer func() {
-		retErr = errors.Join(retErr, resourcecleanup.Close(src, "fork source file"))
+		retErr = errors.Join(retErr, fileio.Close(src, "fork source file"))
 	}()
 
 	dst, err := os.OpenFile(dstPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perms)
@@ -45,7 +45,7 @@ func copyRegularFilePlain(ctx context.Context, srcPath, dstPath string, perms fs
 		if retErr != nil {
 			retErr = errors.Join(
 				retErr,
-				resourcecleanup.Remove(dstPath, "incomplete fork destination file"),
+				fileio.Remove(dstPath, "incomplete fork destination file"),
 			)
 		}
 	}()

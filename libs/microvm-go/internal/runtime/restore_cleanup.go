@@ -22,7 +22,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -51,7 +51,7 @@ func (b *Backend) prepareRestoreSockets(ctx context.Context, spec hypervisor.VM)
 		}
 	}
 	pidPath := b.paths.InstancePID(spec.ID)
-	if err := resourcecleanup.Remove(pidPath, "stale VMM PID record"); err != nil {
+	if err := fileio.Remove(pidPath, "stale VMM PID record"); err != nil {
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
 	}
 	return nil
@@ -80,7 +80,7 @@ func removeVerifiedStaleSocket(ctx context.Context, path, instanceID string) err
 			fmt.Errorf("socket %s accepts connections but its owner could not be verified", path),
 		)
 	}
-	if err := resourcecleanup.Remove(path, "stale socket "+path); err != nil {
+	if err := fileio.Remove(path, "stale socket "+path); err != nil {
 		return newRestoreFailure(restoreFailureProcessCleanupIncomplete, err)
 	}
 	return nil
@@ -106,7 +106,7 @@ func (b *Backend) cleanupFailedRestore(ctx context.Context, metadata *state.Inst
 		}
 	}
 	pidPath := b.paths.InstancePID(metadata.ID)
-	if err := resourcecleanup.Remove(pidPath, "failed restore PID record"); err != nil {
+	if err := fileio.Remove(pidPath, "failed restore PID record"); err != nil {
 		cleanupErrors = append(cleanupErrors, err)
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {

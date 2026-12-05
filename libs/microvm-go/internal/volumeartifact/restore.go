@@ -25,8 +25,7 @@ import (
 	"os"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/retry"
 )
 
@@ -81,14 +80,14 @@ func Restore(ctx context.Context, destinationPath string, request RestoreRequest
 	}
 	defer decoder.Close()
 
-	destination, err := os.OpenFile(destinationPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
+	destination, err := os.OpenFile(destinationPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return fmt.Errorf("create restored volume image: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(destination, "restored volume image"))
+		returnErr = errors.Join(returnErr, fileio.Close(destination, "restored volume image"))
 		if returnErr != nil {
-			returnErr = errors.Join(returnErr, resourcecleanup.Remove(destinationPath, "incomplete restored volume image"))
+			returnErr = errors.Join(returnErr, fileio.Remove(destinationPath, "incomplete restored volume image"))
 		}
 	}()
 	if err := destination.Truncate(manifest.VolumeSizeBytes); err != nil {
@@ -176,7 +175,7 @@ func restoreEntries(
 		return restored, fmt.Errorf("read pack %s range: %w", span.artifactID, err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(body, "pack range"))
+		returnErr = errors.Join(returnErr, fileio.Close(body, "pack range"))
 	}()
 	sealed := make([]byte, maxChunkBytes)
 	for _, entry := range span.entries[from:] {

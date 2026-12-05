@@ -28,8 +28,8 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -157,7 +157,7 @@ func NewInstanceMetadata(request types.CreateRequest, platform imagecache.Platfo
 	}
 }
 
-func ReadInstanceMetadata(paths layout.Paths, id string) (InstanceMetadata, error) {
+func ReadInstanceMetadata(paths datadir.Layout, id string) (InstanceMetadata, error) {
 	if err := ValidateInstanceID(id); err != nil {
 		return InstanceMetadata{}, err
 	}
@@ -176,15 +176,15 @@ func ReadInstanceMetadata(paths layout.Paths, id string) (InstanceMetadata, erro
 	return metadata, nil
 }
 
-func WriteInstanceMetadata(paths layout.Paths, metadata InstanceMetadata) error {
+func WriteInstanceMetadata(paths datadir.Layout, metadata InstanceMetadata) error {
 	return writeInstanceMetadata(paths, metadata.ID, metadata, durableState(metadata.State))
 }
 
-func CommitInstanceMetadataIn(paths layout.Paths, directoryID string, metadata InstanceMetadata) error {
+func CommitInstanceMetadataIn(paths datadir.Layout, directoryID string, metadata InstanceMetadata) error {
 	return writeInstanceMetadata(paths, directoryID, metadata, true)
 }
 
-func writeInstanceMetadata(paths layout.Paths, directoryID string, metadata InstanceMetadata, durable bool) error {
+func writeInstanceMetadata(paths datadir.Layout, directoryID string, metadata InstanceMetadata, durable bool) error {
 	if err := errors.Join(ValidateInstanceID(directoryID), ValidateInstanceID(metadata.ID)); err != nil {
 		return err
 	}
@@ -194,13 +194,13 @@ func writeInstanceMetadata(paths layout.Paths, directoryID string, metadata Inst
 		return fmt.Errorf("encode instance metadata %s: %w", metadata.ID, err)
 	}
 	target := paths.InstanceMetadata(directoryID)
-	if err := atomicfile.Replace(target, data, metadataFileMode); err != nil {
+	if err := fileio.WriteAtomic(target, data, metadataFileMode); err != nil {
 		return fmt.Errorf("install instance metadata %s: %w", metadata.ID, err)
 	}
 	if !durable {
 		return nil
 	}
-	if err := atomicfile.Commit(target); err != nil {
+	if err := fileio.SyncPaths(target); err != nil {
 		return fmt.Errorf("commit instance metadata %s: %w", metadata.ID, err)
 	}
 	return nil
@@ -231,7 +231,7 @@ type InstanceListing struct {
 	Unreadable map[string]error
 }
 
-func ListInstances(paths layout.Paths) (InstanceListing, error) {
+func ListInstances(paths datadir.Layout) (InstanceListing, error) {
 	listing := InstanceListing{Unreadable: make(map[string]error)}
 	entries, err := os.ReadDir(paths.InstancesDir())
 	if err != nil {
@@ -256,7 +256,7 @@ func ListInstances(paths layout.Paths) (InstanceListing, error) {
 	return listing, nil
 }
 
-func ListInstanceMetadata(paths layout.Paths) ([]InstanceMetadata, error) {
+func ListInstanceMetadata(paths datadir.Layout) ([]InstanceMetadata, error) {
 	listing, err := ListInstances(paths)
 	if err != nil {
 		return nil, err

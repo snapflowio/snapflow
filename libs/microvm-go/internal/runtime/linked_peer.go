@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -148,10 +147,10 @@ func (b *Backend) restoreLinkedPeer(ctx context.Context, parent, child state.Ins
 		parentPolicyErr = b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(parent, parentPolicy))
 	}
 	return errors.Join(
-		resourcecleanup.Wrap("restore child network policy", childPolicyErr),
-		resourcecleanup.Wrap("restore parent network policy", parentPolicyErr),
-		resourcecleanup.Wrap("clear linked parent hosts", b.applyGuestHosts(ctx, parent)),
-		resourcecleanup.Wrap("restore linked parent metadata", b.writeInstance(parent)),
+		annotate("restore child network policy", childPolicyErr),
+		annotate("restore parent network policy", parentPolicyErr),
+		annotate("clear linked parent hosts", b.applyGuestHosts(ctx, parent)),
+		annotate("restore linked parent metadata", b.writeInstance(parent)),
 	)
 }
 
@@ -183,7 +182,7 @@ func (b *Backend) detachLinkedPeer(ctx context.Context, target *state.InstanceMe
 			}
 			return errors.Join(
 				fmt.Errorf("remove detached peer name mapping: %w", err),
-				resourcecleanup.Wrap("restore linked peer network permission", policyErr),
+				annotate("restore linked peer network permission", policyErr),
 			)
 		}
 	}

@@ -27,8 +27,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/ext4"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -38,14 +38,14 @@ const (
 )
 
 type Manager struct {
-	paths       layout.Paths
+	paths       datadir.Layout
 	store       *LocalBlockStore
 	filesystems ext4.Maintainer
 	locksMu     sync.Mutex
 	locks       map[string]*sync.RWMutex
 }
 
-func NewManager(paths layout.Paths, filesystems ext4.Maintainer) *Manager {
+func NewManager(paths datadir.Layout, filesystems ext4.Maintainer) *Manager {
 	return &Manager{
 		paths: paths, store: NewLocalBlockStore(paths, filesystems), filesystems: filesystems,
 		locks: make(map[string]*sync.RWMutex),
@@ -82,7 +82,7 @@ func (m *Manager) Ensure(ctx context.Context, request EnsureRequest) (result Vol
 		if !committed {
 			returnErr = errors.Join(
 				returnErr,
-				resourcecleanup.RemoveAll(
+				fileio.RemoveAll(
 					m.paths.VolumeDir(request.ID),
 					"uncommitted volume directory",
 				),

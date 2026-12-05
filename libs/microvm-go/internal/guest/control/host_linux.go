@@ -22,7 +22,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"golang.org/x/sys/unix"
 )
 
@@ -61,21 +61,21 @@ func applyHostIdentityFiles(files hostIdentityFiles, hostname, machineID string,
 		return err
 	}
 	committed := []string{files.hostname, files.machineID}
-	if err := atomicfile.Replace(files.hostname, []byte(hostname+"\n"), publicFileMode); err != nil {
+	if err := fileio.WriteAtomic(files.hostname, []byte(hostname+"\n"), publicFileMode); err != nil {
 		return fmt.Errorf("persist hostname: %w", err)
 	}
-	if err := atomicfile.Replace(files.machineID, []byte(machineID+"\n"), readOnlyFileMode); err != nil {
+	if err := fileio.WriteAtomic(files.machineID, []byte(machineID+"\n"), readOnlyFileMode); err != nil {
 		return fmt.Errorf("persist machine id: %w", err)
 	}
 	if info, err := os.Lstat(files.dbusMachineID); err == nil && info.Mode().IsRegular() {
-		if err := atomicfile.Replace(files.dbusMachineID, []byte(machineID+"\n"), readOnlyFileMode); err != nil {
+		if err := fileio.WriteAtomic(files.dbusMachineID, []byte(machineID+"\n"), readOnlyFileMode); err != nil {
 			return fmt.Errorf("persist D-Bus machine id: %w", err)
 		}
 		committed = append(committed, files.dbusMachineID)
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect D-Bus machine id: %w", err)
 	}
-	if err := atomicfile.Commit(committed...); err != nil {
+	if err := fileio.SyncPaths(committed...); err != nil {
 		return fmt.Errorf("persist guest identity files: %w", err)
 	}
 	return nil

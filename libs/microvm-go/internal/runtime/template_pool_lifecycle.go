@@ -25,7 +25,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/types"
@@ -115,7 +114,7 @@ func (b *Backend) prepareTemplatePoolMember(ctx context.Context, keyID string, k
 	}
 	process, err := b.restorePoolMember(ctx, keyID, memberID)
 	if err != nil {
-		return pooledVM{}, errors.Join(err, resourcecleanup.Wrap("discard unfinished template pool member", b.destroyPoolMember(ctx, memberID)))
+		return pooledVM{}, errors.Join(err, annotate("discard unfinished template pool member", b.destroyPoolMember(ctx, memberID)))
 	}
 	return pooledVM{id: memberID, process: process}, nil
 }
@@ -203,7 +202,7 @@ func (b *Backend) claimPoolMember(
 	claimed, err := b.commitPoolClaim(ctx, keyID, member, request)
 	if err != nil {
 		guard.Release()
-		return templateUnavailable(errors.Join(err, resourcecleanup.Wrap("discard unusable template pool member", b.destroyPoolMember(ctx, member.id))))
+		return templateUnavailable(errors.Join(err, annotate("discard unusable template pool member", b.destroyPoolMember(ctx, member.id))))
 	}
 	timings.forkReadyAt = timings.seedReadyAt
 	timings.targetConfiguredAt = time.Now()
@@ -283,14 +282,14 @@ func (b *Backend) reassignPoolMemberResources(
 	pooledNetwork := *claimed.Network
 	reassigned, err := b.networks.Reassign(ctx, pooledNetwork, instanceID)
 	if err != nil {
-		return nil, errors.Join(err, resourcecleanup.Wrap("restore template pool member identity", restoreIdentity()))
+		return nil, errors.Join(err, annotate("restore template pool member identity", restoreIdentity()))
 	}
 	claimed.Network = &reassigned
 	return func(rollbackCtx context.Context) error {
 		_, networkErr := b.networks.Reassign(rollbackCtx, reassigned, memberID)
 		return errors.Join(
-			resourcecleanup.Wrap("restore template pool member network", networkErr),
-			resourcecleanup.Wrap("restore template pool member identity", restoreIdentity()),
+			annotate("restore template pool member network", networkErr),
+			annotate("restore template pool member identity", restoreIdentity()),
 		)
 	}, nil
 }
@@ -300,7 +299,7 @@ func (b *Backend) moveClaimedPoolMember(pooled, claimed state.InstanceMetadata) 
 		return fmt.Errorf("record template pool claim: %w", err)
 	}
 	if err := renameInstanceDirectory(b.paths.InstanceDir(pooled.ID), b.paths.InstanceDir(claimed.ID)); err != nil {
-		return errors.Join(err, resourcecleanup.Wrap("restore template pool member record", state.CommitInstanceMetadataIn(b.paths, pooled.ID, pooled)))
+		return errors.Join(err, annotate("restore template pool member record", state.CommitInstanceMetadataIn(b.paths, pooled.ID, pooled)))
 	}
 	return nil
 }
@@ -368,7 +367,7 @@ func (b *Backend) discardInterruptedPoolMember(ctx context.Context, metadata sta
 		return fmt.Errorf("stop template pool member VMM: %w", err)
 	}
 	return errors.Join(
-		resourcecleanup.Wrap("release template pool member network", b.releaseNetwork(ctx, metadata)),
-		resourcecleanup.Wrap("remove template pool member state", b.removeInstanceStateDirectories(metadata.ID)),
+		annotate("release template pool member network", b.releaseNetwork(ctx, metadata)),
+		annotate("remove template pool member state", b.removeInstanceStateDirectories(metadata.ID)),
 	)
 }

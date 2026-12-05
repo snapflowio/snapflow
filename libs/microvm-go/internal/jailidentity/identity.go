@@ -26,7 +26,7 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -161,10 +161,10 @@ func (registry *Registry) Reassign(from, to string) error {
 		return fmt.Errorf("instance %s already holds a VMM identity", to)
 	}
 	path := registry.claimPath(uid)
-	if err := atomicfile.Replace(path, []byte(to), claimFileMode); err != nil {
+	if err := fileio.WriteAtomic(path, []byte(to), claimFileMode); err != nil {
 		return fmt.Errorf("reassign VMM identity %d: %w", uid, err)
 	}
-	if err := atomicfile.CommitReplaced(path); err != nil {
+	if err := fileio.SyncParent(path); err != nil {
 		return fmt.Errorf("commit reassigned VMM identity %d: %w", uid, err)
 	}
 	registry.owners[uid] = to

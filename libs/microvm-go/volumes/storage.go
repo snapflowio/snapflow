@@ -22,12 +22,11 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
-func load(paths layout.Paths, id string) (Volume, error) {
+func load(paths datadir.Layout, id string) (Volume, error) {
 	if err := validateVolumeID(id); err != nil {
 		return Volume{}, err
 	}
@@ -51,7 +50,7 @@ func load(paths layout.Paths, id string) (Volume, error) {
 	return volume, nil
 }
 
-func save(paths layout.Paths, volume Volume) error {
+func save(paths datadir.Layout, volume Volume) error {
 	if err := validateVolumeID(volume.ID); err != nil {
 		return err
 	}
@@ -62,16 +61,16 @@ func save(paths layout.Paths, volume Volume) error {
 	if err != nil {
 		return fmt.Errorf("encode volume metadata: %w", err)
 	}
-	if err := atomicfile.Replace(paths.VolumeMetadata(volume.ID), data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(paths.VolumeMetadata(volume.ID), data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("persist volume metadata: %w", err)
 	}
-	if err := atomicfile.Commit(paths.VolumeMetadata(volume.ID)); err != nil {
+	if err := fileio.SyncPaths(paths.VolumeMetadata(volume.ID)); err != nil {
 		return fmt.Errorf("persist volume metadata: %w", err)
 	}
 	return nil
 }
 
-func listIDs(paths layout.Paths) ([]string, error) {
+func listIDs(paths datadir.Layout) ([]string, error) {
 	entries, err := os.ReadDir(paths.VolumesDir())
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil

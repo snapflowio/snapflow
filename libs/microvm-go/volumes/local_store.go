@@ -23,10 +23,9 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/snapflowio/microvm-go/ext4"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
 const (
@@ -35,11 +34,11 @@ const (
 )
 
 type LocalBlockStore struct {
-	paths       layout.Paths
+	paths       datadir.Layout
 	filesystems ext4.Maintainer
 }
 
-func NewLocalBlockStore(paths layout.Paths, filesystems ext4.Maintainer) *LocalBlockStore {
+func NewLocalBlockStore(paths datadir.Layout, filesystems ext4.Maintainer) *LocalBlockStore {
 	return &LocalBlockStore{paths: paths, filesystems: filesystems}
 }
 
@@ -81,7 +80,7 @@ func (store *LocalBlockStore) Attach(ctx context.Context, volumeID string) (stri
 }
 
 func (store *LocalBlockStore) Detach(_ context.Context, _, diskPath string) error {
-	if err := atomicfile.Commit(diskPath); err != nil {
+	if err := fileio.SyncPaths(diskPath); err != nil {
 		return fmt.Errorf("sync detached local volume: %w", err)
 	}
 	return nil
@@ -92,13 +91,13 @@ func (store *LocalBlockStore) Delete(ctx context.Context, volumeID string) error
 		return err
 	}
 	current := store.paths.VolumeData(volumeID)
-	return errors.Join(resourcecleanup.Remove(current, "local volume data"), removeInterruptedStaging(current))
+	return errors.Join(fileio.Remove(current, "local volume data"), removeInterruptedStaging(current))
 }
 
 func removeInterruptedStaging(current string) error {
 	return errors.Join(
-		resourcecleanup.Remove(restoreStaging(current), "interrupted local volume restore"),
-		resourcecleanup.Remove(ext4.MaintenanceStaging(current), "interrupted local volume maintenance"),
+		fileio.Remove(restoreStaging(current), "interrupted local volume restore"),
+		fileio.Remove(ext4.MaintenanceStaging(current), "interrupted local volume maintenance"),
 	)
 }
 
@@ -125,22 +124,22 @@ func (store *LocalBlockStore) Restore(ctx context.Context, volumeID, source stri
 	}
 	current := store.paths.VolumeData(volumeID)
 	staging := restoreStaging(current)
-	if err := resourcecleanup.Remove(staging, "interrupted local volume restore"); err != nil {
+	if err := fileio.Remove(staging, "interrupted local volume restore"); err != nil {
 		return err
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "replaced local volume image"))
+		returnErr = errors.Join(returnErr, fileio.Remove(staging, "replaced local volume image"))
 	}()
 	if err := moveFile(ctx, source, staging); err != nil {
 		return fmt.Errorf("stage restored local volume: %w", err)
 	}
-	if err := atomicfile.Commit(staging); err != nil {
+	if err := fileio.SyncPaths(staging); err != nil {
 		return fmt.Errorf("sync staged restored local volume: %w", err)
 	}
 	if err := swapIntoPlace(staging, current); err != nil {
 		return fmt.Errorf("commit restored local volume: %w", err)
 	}
-	if err := atomicfile.Commit(current); err != nil {
+	if err := fileio.SyncPaths(current); err != nil {
 		return fmt.Errorf("sync restored local volume: %w", err)
 	}
 	return nil
@@ -154,7 +153,7 @@ func moveFile(ctx context.Context, source, destination string) error {
 	if err := forkvm.CopyFile(ctx, source, destination); err != nil {
 		return err
 	}
-	return resourcecleanup.Remove(source, "restored local volume source")
+	return fileio.Remove(source, "restored local volume source")
 }
 
 func swapIntoPlace(staging, current string) error {

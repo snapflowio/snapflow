@@ -26,8 +26,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/name"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/errgroup"
 )
@@ -66,7 +65,7 @@ func (s *ImageStore) pushLayersDirect(
 	if err != nil {
 		return fmt.Errorf("read image layers: %w", err)
 	}
-	if err := os.MkdirAll(s.paths.SystemBuildsDir(), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(s.paths.SystemBuildsDir(), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create image push directory: %w", err)
 	}
 	spoolDir, err := os.MkdirTemp(s.paths.SystemBuildsDir(), directBlobSpoolPattern)
@@ -126,15 +125,15 @@ func (s *ImageStore) layerFile(layer gcr.Layer, digest gcr.Hash, spoolDir string
 		return "", fmt.Errorf("open layer %s: %w", digest, err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(compressed, "layer "+digest.String()))
+		returnErr = errors.Join(returnErr, fileio.Close(compressed, "layer "+digest.String()))
 	}()
 	path := filepath.Join(spoolDir, digest.Hex)
-	spool, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
+	spool, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return "", fmt.Errorf("create layer %s spool: %w", digest, err)
 	}
 	_, copyErr := io.Copy(spool, compressed)
-	if err := errors.Join(copyErr, resourcecleanup.Close(spool, "layer "+digest.String()+" spool")); err != nil {
+	if err := errors.Join(copyErr, fileio.Close(spool, "layer "+digest.String()+" spool")); err != nil {
 		return "", fmt.Errorf("spool layer %s: %w", digest, err)
 	}
 	return path, nil

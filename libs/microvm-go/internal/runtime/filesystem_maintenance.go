@@ -24,11 +24,10 @@ import (
 
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -91,7 +90,7 @@ func (b *Backend) EnsureFilesystemJournal(ctx context.Context, path string) erro
 
 func (b *Backend) maintainCopy(ctx context.Context, path string, stagedBytes int64, operation fsmaintenance.Operation, prepare func(staging string) error) (returnErr error) {
 	staging := ext4.MaintenanceStaging(path)
-	if err := resourcecleanup.Remove(staging, "interrupted filesystem maintenance image"); err != nil {
+	if err := fileio.Remove(staging, "interrupted filesystem maintenance image"); err != nil {
 		return err
 	}
 	info, err := os.Stat(path)
@@ -101,7 +100,7 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, stagedBytes int
 	installed := false
 	defer func() {
 		if !installed {
-			returnErr = errors.Join(returnErr, resourcecleanup.Remove(staging, "staged filesystem maintenance image"))
+			returnErr = errors.Join(returnErr, fileio.Remove(staging, "staged filesystem maintenance image"))
 		}
 	}()
 	if _, err := b.maintainFilesystem(ctx, filesystemMaintenance{
@@ -121,14 +120,14 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, stagedBytes int
 	if err := restoreDaemonOwnership(staging); err != nil {
 		return err
 	}
-	if err := atomicfile.Commit(staging); err != nil {
+	if err := fileio.SyncPaths(staging); err != nil {
 		return fmt.Errorf("sync the maintained filesystem: %w", err)
 	}
 	if err := os.Rename(staging, path); err != nil {
 		return fmt.Errorf("install the maintained filesystem: %w", err)
 	}
 	installed = true
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("sync the installed filesystem: %w", err)
 	}
 	return nil

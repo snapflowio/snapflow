@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
@@ -52,7 +52,7 @@ type Seeds interface {
 }
 
 type Config struct {
-	Paths          layout.Paths
+	Paths          datadir.Layout
 	CacheEntries   int
 	CacheBytes     int64
 	MaxUnusedAge   time.Duration
@@ -61,7 +61,7 @@ type Config struct {
 }
 
 type Cache struct {
-	paths            layout.Paths
+	paths            datadir.Layout
 	seeds            Seeds
 	cacheEntries     int
 	cacheBytes       int64

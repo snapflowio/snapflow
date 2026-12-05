@@ -30,7 +30,6 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -57,7 +56,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 		defer client.Close()
 		return nil, nil, errors.Join(
 			fmt.Errorf("freeze guest volumes: %w", err),
-			resourcecleanup.Wrap("thaw guest volumes after failed freeze", thawGuestVolumes(ctx, client)),
+			annotate("thaw guest volumes after failed freeze", thawGuestVolumes(ctx, client)),
 		)
 	}
 	copyCtx, cancelCopy := context.WithCancelCause(ctx)

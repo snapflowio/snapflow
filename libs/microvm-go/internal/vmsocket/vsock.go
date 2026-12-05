@@ -12,17 +12,18 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package filemode
+package vmsocket
 
-import "os"
-
-const (
-	PrivateFile       os.FileMode = 0o600
-	PrivateDirectory  os.FileMode = 0o700
-	OwnerReadOnlyFile os.FileMode = 0o400
-	WriteOnlyFile     os.FileMode = 0o200
-	SharedFile        os.FileMode = 0o644
-	SharedDirectory   os.FileMode = 0o755
-	ReadOnlyFile      os.FileMode = 0o444
-	GroupDirectory    os.FileMode = 0o750
+import (
+	"context"
+	"fmt"
+	"net"
 )
+
+const GuestCID = 3
+
+func VSockEndpoint(socketPath string, port int) DialFunc {
+	return endpoint(fmt.Sprintf("vsock %s port %d", socketPath, port), func(ctx context.Context) (net.Conn, error) {
+		return DialVSock(ctx, socketPath, port)
+	})
+}

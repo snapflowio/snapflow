@@ -22,7 +22,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/ext4"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 )
 
@@ -44,7 +44,7 @@ func (b *Backend) createOverlayDisk(ctx context.Context, path string, sizeGiB in
 	if prepared.Err != nil {
 		return prepared.Err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create overlay directory: %w", err)
 	}
 	if err := forkvm.CopyFile(ctx, template, path); err != nil {
@@ -57,7 +57,7 @@ func ensureOverlayTemplate(ctx context.Context, template string, sizeBytes int64
 	if info, err := os.Stat(template); err == nil && info.Size() == sizeBytes {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(template), filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(template), fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create overlay template directory: %w", err)
 	}
 	if err := ext4.Create(ctx, template, sizeBytes, nil); err != nil {

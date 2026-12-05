@@ -27,7 +27,7 @@ import (
 
 	"github.com/insomniacslk/dhcp/dhcpv4/nclient4"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/vishvananda/netlink"
 )
 
@@ -154,10 +154,10 @@ func writeResolver(servers []net.IP) error {
 	}
 
 	resolv := filepath.Join(newRoot, "etc", "resolv.conf")
-	if err := os.MkdirAll(filepath.Dir(resolv), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(resolv), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create resolv.conf directory: %w", err)
 	}
-	if err := os.WriteFile(resolv, []byte(strings.Join(lines, "\n")+"\n"), filemode.SharedFile); err != nil {
+	if err := os.WriteFile(resolv, []byte(strings.Join(lines, "\n")+"\n"), fileio.SharedFile); err != nil {
 		return fmt.Errorf("write resolv.conf: %w", err)
 	}
 	return nil

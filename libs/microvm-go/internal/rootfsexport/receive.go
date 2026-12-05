@@ -29,7 +29,7 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -116,7 +116,7 @@ func receiveBody(response *http.Response, destination io.Writer, budget DiskBudg
 		return Archive{}, fmt.Errorf("%w of %d bytes", ErrArchiveTooLarge, limit)
 	}
 	if status := response.Trailer.Get(StatusTrailer); status != StatusComplete {
-		return Archive{}, fmt.Errorf("%w: %s", ErrExportFailed, guestoutput.Line(status, statusTrailerBytes))
+		return Archive{}, fmt.Errorf("%w: %s", ErrExportFailed, guestlog.Line(status, statusTrailerBytes))
 	}
 	archive := Archive{CompressedBytes: received}
 	compressedHash.Sum(archive.CompressedSHA256[:0])

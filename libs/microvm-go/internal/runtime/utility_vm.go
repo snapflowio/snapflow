@@ -26,9 +26,9 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -66,7 +66,7 @@ func (b *Backend) runUtilityVM(ctx context.Context, spec utilityVMSpec) (returnE
 	defer func() {
 		returnErr = errors.Join(returnErr, b.discardUtilityVM(context.WithoutCancel(ctx), id))
 	}()
-	if err := os.MkdirAll(b.paths.InstanceLogsDir(id), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(b.paths.InstanceLogsDir(id), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create utility VM logs directory: %w", err)
 	}
 	metadata, err := spec.prepare(id)
@@ -95,7 +95,7 @@ func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request typ
 	}
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(id)
 	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(id)
-	metadata.VsockCID = vsock.GuestCID
+	metadata.VsockCID = vmsocket.GuestCID
 	metadata.HypervisorBin, err = b.hypervisorBinary(ctx)
 	if err != nil {
 		return state.InstanceMetadata{}, err
@@ -143,7 +143,7 @@ func (b *Backend) dialUtilityVM(ctx context.Context, metadata state.InstanceMeta
 		b.runningProcess(readinessCtx, metadata),
 		func() error {
 			var dialErr error
-			conn, dialErr = vsock.DialContext(readinessCtx, metadata.VsockSocket, port)
+			conn, dialErr = vmsocket.DialVSock(readinessCtx, metadata.VsockSocket, port)
 			return dialErr
 		},
 		retryableGuestError,

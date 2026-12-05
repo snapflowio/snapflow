@@ -26,9 +26,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -63,8 +62,8 @@ func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	if err != nil {
 		return nil, fmt.Errorf("parse guest service URL: %w", err)
 	}
-	dialContext := vsock.Endpoint(metadata.VsockSocket, int(service.Port))
-	transport := socketdial.HTTPTransport(dialContext)
+	dialContext := vmsocket.VSockEndpoint(metadata.VsockSocket, int(service.Port))
+	transport := vmsocket.HTTPTransport(dialContext)
 	result := &types.ProxyTarget{
 		URL:         target,
 		Transport:   transport,

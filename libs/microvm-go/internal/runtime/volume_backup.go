@@ -21,9 +21,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
@@ -189,7 +188,7 @@ func (b *Backend) prepareVolumeBackupWork(ctx context.Context, items []types.Cre
 				cleanupVolumeBackupWork(work),
 			)
 		}
-		if err := os.MkdirAll(workDir, filemode.PrivateDirectory); err != nil {
+		if err := os.MkdirAll(workDir, fileio.PrivateDirectory); err != nil {
 			return nil, errors.Join(
 				fmt.Errorf("create volume backup workspace: %w", err),
 				cleanupVolumeBackupWork(work),
@@ -233,7 +232,7 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 			return err
 		}
 		defer func() {
-			returnErr = errors.Join(returnErr, resourcecleanup.Wrap("thaw guest volumes after backup snapshot", thaw()))
+			returnErr = errors.Join(returnErr, annotate("thaw guest volumes after backup snapshot", thaw()))
 		}()
 		copyCtx = frozenCtx
 	}

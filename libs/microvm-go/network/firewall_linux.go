@@ -23,7 +23,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/hosttool"
+	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -121,9 +121,5 @@ func iptables(ctx context.Context, arguments ...string) error {
 func run(ctx context.Context, name string, arguments ...string) error {
 	commandCtx, cancel := context.WithTimeout(ctx, firewallCommandTimeout)
 	defer cancel()
-	output, err := exec.CommandContext(commandCtx, name, arguments...).CombinedOutput()
-	if err != nil {
-		return hosttool.Failure(err, string(output))
-	}
-	return nil
+	return machinetool.Run(commandCtx, name, arguments...)
 }

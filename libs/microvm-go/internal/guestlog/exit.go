@@ -12,71 +12,70 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package exitinfo
+package guestlog
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strconv"
 	"strings"
-
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
 )
 
 const (
-	Prefix              = "SNAPFLOW-EXIT "
-	DefaultTailSize     = int64(8192)
-	MaximumMessageBytes = 1024
+	exitPrefix              = "SNAPFLOW-EXIT "
+	DefaultTailSize         = int64(8192)
+	maximumExitMessageBytes = 1024
 )
 
-type Record struct {
+type Exit struct {
 	Code         int
 	GenerationID string
 	Message      string
 }
 
-func Format(record Record) string {
-	record.Message = truncateUTF8(record.Message, MaximumMessageBytes)
-	return fmt.Sprintf("%scode=%d generation=%q message=%q", Prefix, record.Code, record.GenerationID, record.Message)
+func FormatExit(record Exit) string {
+	record.Message = truncateUTF8(record.Message, maximumExitMessageBytes)
+	return fmt.Sprintf("%scode=%d generation=%q message=%q", exitPrefix, record.Code, record.GenerationID, record.Message)
 }
 
-func ParseLine(line string) (Record, bool) {
+func ParseExit(line string) (Exit, bool) {
 	line = strings.TrimSpace(line)
-	_, value, found := strings.Cut(line, Prefix)
+	_, value, found := strings.Cut(line, exitPrefix)
 	if !found {
-		return Record{}, false
+		return Exit{}, false
 	}
 	if !strings.HasPrefix(value, "code=") {
-		return Record{}, false
+		return Exit{}, false
 	}
 	value = strings.TrimPrefix(value, "code=")
 	codeValue, remainder, found := strings.Cut(value, " ")
 	if !found {
 		code, err := strconv.Atoi(value)
-		return Record{Code: code}, err == nil
+		return Exit{Code: code}, err == nil
 	}
 	code, err := strconv.Atoi(codeValue)
 	if err != nil {
-		return Record{}, false
+		return Exit{}, false
 	}
-	record := Record{Code: code}
+	record := Exit{Code: code}
 	generationValue, remainder, found := strings.Cut(remainder, " ")
 	if !found || !strings.HasPrefix(generationValue, "generation=") {
-		return Record{}, false
+		return Exit{}, false
 	}
 	generation, err := strconv.Unquote(strings.TrimPrefix(generationValue, "generation="))
 	if err != nil || generation == "" {
-		return Record{}, false
+		return Exit{}, false
 	}
 	record.GenerationID = generation
 	if messageValue, ok := strings.CutPrefix(remainder, "message="); ok {
 		if message, unquoteErr := strconv.Unquote(messageValue); unquoteErr == nil {
-			record.Message = guestoutput.Line(message, MaximumMessageBytes)
+			record.Message = Line(message, maximumExitMessageBytes)
 		} else {
-			record.Message = guestoutput.Line(
+			record.Message = Line(
 				strings.Trim(messageValue, "\""),
-				MaximumMessageBytes,
+				maximumExitMessageBytes,
 			)
 		}
 	}
@@ -102,29 +101,31 @@ func truncateUTF8(value string, maximumBytes int) string {
 	return result.String()
 }
 
-func ReadLatest(path string, tailSize int64, generationID string) (Record, bool, error) {
+func ReadLatestExit(path string, tailSize int64, generationID string) (Exit, bool, error) {
 	if tailSize <= 0 {
 		tailSize = DefaultTailSize
 	}
 	data, err := ReadTail(path, tailSize)
 	if err != nil {
-		return Record{}, false, err
+		return Exit{}, false, err
 	}
 	lines := strings.Split(string(data), "\n")
 	for index := len(lines) - 1; index >= 0; index-- {
-		if record, ok := ParseLine(lines[index]); ok && (generationID == "" || record.GenerationID == generationID) {
+		if record, ok := ParseExit(lines[index]); ok && (generationID == "" || record.GenerationID == generationID) {
 			return record, true, nil
 		}
 	}
-	return Record{}, false, nil
+	return Exit{}, false, nil
 }
 
-func ReadTail(path string, size int64) ([]byte, error) {
+func ReadTail(path string, size int64) (data []byte, returnErr error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
+	defer func() {
+		returnErr = errors.Join(returnErr, file.Close())
+	}()
 	info, err := file.Stat()
 	if err != nil {
 		return nil, err

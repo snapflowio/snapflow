@@ -28,9 +28,8 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -57,7 +56,7 @@ func (b *Backend) prepareGuestForSnapshot(ctx context.Context, metadata state.In
 	if _, err := b.freezeGuestVolumesUntilStalled(ctx, metadata, client, mountPaths); err != nil {
 		return errors.Join(
 			fmt.Errorf("quiesce guest volumes before snapshot: %w", err),
-			resourcecleanup.Wrap("resume instance identity after volume quiesce failure", client.ResumeAfterFork(context.WithoutCancel(ctx))),
+			annotate("resume instance identity after volume quiesce failure", client.ResumeAfterFork(context.WithoutCancel(ctx))),
 		)
 	}
 	return nil
@@ -93,7 +92,7 @@ func (b *Backend) quiesceGuestForSnapshot(ctx context.Context, metadata *state.I
 		metadata.SnapshotControlAuthToken = ""
 		return errors.Join(
 			fmt.Errorf("persist quiesced instance identity: %w", err),
-			resourcecleanup.Wrap("resume instance identity after persistence failure", resumeErr),
+			annotate("resume instance identity after persistence failure", resumeErr),
 		)
 	}
 	return nil
@@ -220,8 +219,8 @@ func retryVsockHandshake(ctx context.Context, process hypervisor.Process, operat
 }
 
 func retryableVsockHandshakeError(err error) bool {
-	if errors.Is(err, vsock.ErrHandshakeClosed) ||
-		errors.Is(err, vsock.ErrHandshakeTimeout) ||
+	if errors.Is(err, vmsocket.ErrHandshakeClosed) ||
+		errors.Is(err, vmsocket.ErrHandshakeTimeout) ||
 		errors.Is(err, os.ErrDeadlineExceeded) {
 		return true
 	}

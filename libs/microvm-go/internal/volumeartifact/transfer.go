@@ -22,8 +22,8 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/stallwatch"
@@ -81,7 +81,7 @@ func (r Remote) putOnce(ctx context.Context, target *url.URL, body io.Reader, si
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
 		return statusError(response, "upload backup object")
 	}
-	return resourcecleanup.Close(response.Body, "backup upload response")
+	return fileio.Close(response.Body, "backup upload response")
 }
 
 func (r Remote) Get(ctx context.Context, rawURL string, limitBytes int64) ([]byte, error) {
@@ -107,7 +107,7 @@ func (r Remote) getOnce(ctx context.Context, target *url.URL, limitBytes int64) 
 		return nil, statusError(response, "download backup object")
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(response.Body, "backup download"))
+		returnErr = errors.Join(returnErr, fileio.Close(response.Body, "backup download"))
 	}()
 	if response.ContentLength > limitBytes {
 		return nil, retry.Permanent(fmt.Errorf("download backup object: %d bytes exceeds the %d byte limit", response.ContentLength, limitBytes))
@@ -154,7 +154,7 @@ func (r remoteRanges) ReadRange(ctx context.Context, offset, length int64) (io.R
 	if response.ContentLength >= 0 && response.ContentLength != length {
 		return nil, retry.Permanent(errors.Join(
 			fmt.Errorf("download pack range: expected %d bytes, got %d", length, response.ContentLength),
-			resourcecleanup.Close(response.Body, "pack range"),
+			fileio.Close(response.Body, "pack range"),
 		))
 	}
 	return rangeBody{Reader: io.LimitReader(response.Body, length), Closer: response.Body}, nil
@@ -168,6 +168,6 @@ type rangeBody struct {
 func statusError(response *http.Response, action string) error {
 	return classifyStatus(response.StatusCode, errors.Join(
 		fmt.Errorf("%s: object store returned %s", action, response.Status),
-		resourcecleanup.Close(response.Body, action+" response"),
+		fileio.Close(response.Body, action+" response"),
 	))
 }

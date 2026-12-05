@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package vsock
+package vmsocket
 
 import (
 	"bufio"
@@ -39,14 +39,14 @@ var (
 	ErrHandshakeTimeout = errors.New("vsock proxy did not complete the handshake before its deadline")
 )
 
-func DialContext(ctx context.Context, socketPath string, port int) (net.Conn, error) {
+func DialVSock(ctx context.Context, socketPath string, port int) (net.Conn, error) {
 	if strings.TrimSpace(socketPath) == "" {
 		return nil, fmt.Errorf("vsock proxy path is required")
 	}
 	if port < 1 || port > maximumPort {
 		return nil, fmt.Errorf("invalid vsock port %d", port)
 	}
-	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", socketPath)
+	conn, err := (&net.Dialer{}).DialContext(ctx, unixNetwork, socketPath)
 	if err != nil {
 		return nil, fmt.Errorf("dial vsock proxy %s: %w", socketPath, err)
 	}

@@ -33,9 +33,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/netrules"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/stallwatch"
 	"github.com/snapflowio/microvm-go/types"
@@ -94,10 +93,10 @@ func PrepareContext(
 	transfers transferpolicy.Policy,
 ) error {
 	config = config.Normalize()
-	if err := os.MkdirAll(root, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(root, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create build context: %w", err)
 	}
-	if err := os.Chmod(root, filemode.PrivateDirectory); err != nil {
+	if err := os.Chmod(root, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("secure build context: %w", err)
 	}
 	for _, archive := range request.Contexts {
@@ -124,7 +123,7 @@ func writeDockerfile(root, dockerfile string) (returnErr error) {
 	if err := contextRoot.Remove(dockerfileName); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("replace the context Dockerfile: %w", err)
 	}
-	if err := contextRoot.WriteFile(dockerfileName, []byte(dockerfile), filemode.SharedFile); err != nil {
+	if err := contextRoot.WriteFile(dockerfileName, []byte(dockerfile), fileio.SharedFile); err != nil {
 		return fmt.Errorf("write Dockerfile: %w", err)
 	}
 	return nil
@@ -312,7 +311,7 @@ func openArchiveStream(file *os.File) (io.Reader, func() error, error) {
 		return nil, nil, fmt.Errorf("open compressed build context stream: %w", err)
 	}
 	return gzipReader, func() error {
-		return resourcecleanup.Wrap("close compressed build context stream", gzipReader.Close())
+		return fileio.Close(gzipReader, "compressed build context stream")
 	}, nil
 }
 

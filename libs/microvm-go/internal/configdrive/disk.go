@@ -25,8 +25,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -57,13 +56,13 @@ func Write(path string, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create config-drive directory: %w", err)
 	}
-	if err := atomicfile.Replace(path, image, driveFileMode); err != nil {
+	if err := fileio.WriteAtomic(path, image, driveFileMode); err != nil {
 		return fmt.Errorf("write config drive: %w", err)
 	}
-	if err := atomicfile.Commit(path); err != nil {
+	if err := fileio.SyncPaths(path); err != nil {
 		return fmt.Errorf("commit config drive: %w", err)
 	}
 	return nil

@@ -28,8 +28,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -123,10 +122,10 @@ func (s *Store) Update(update func(*Config) error) error {
 	if err != nil {
 		return fmt.Errorf("encode guest init config: %w", err)
 	}
-	if err := atomicfile.Replace(s.path, data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(s.path, data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("persist guest init config %s: %w", s.path, err)
 	}
-	if err := atomicfile.Commit(s.path); err != nil {
+	if err := fileio.SyncPaths(s.path); err != nil {
 		return fmt.Errorf("persist guest init config %s: %w", s.path, err)
 	}
 	s.cfg = next

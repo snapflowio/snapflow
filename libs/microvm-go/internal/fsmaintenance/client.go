@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -118,7 +118,7 @@ func readResult(conn net.Conn, outgoing *http.Request, watchdog *stallwatch.Watc
 	if response.StatusCode != http.StatusOK {
 		detail, readErr := io.ReadAll(body)
 		return Result{}, errors.Join(
-			fmt.Errorf("%w: guest answered %s: %s", ErrOperationFailed, response.Status, guestoutput.Line(strings.TrimSpace(string(detail)), MaximumOutputBytes)),
+			fmt.Errorf("%w: guest answered %s: %s", ErrOperationFailed, response.Status, guestlog.Line(strings.TrimSpace(string(detail)), MaximumOutputBytes)),
 			readErr,
 		)
 	}
@@ -129,8 +129,8 @@ func readResult(conn net.Conn, outgoing *http.Request, watchdog *stallwatch.Watc
 }
 
 func describe(result Result) string {
-	message := guestoutput.Line(result.Error, MaximumOutputBytes)
-	if output := guestoutput.Text(strings.TrimSpace(result.Output), MaximumOutputBytes); output != "" {
+	message := guestlog.Line(result.Error, MaximumOutputBytes)
+	if output := guestlog.Text(strings.TrimSpace(result.Output), MaximumOutputBytes); output != "" {
 		message += ": " + output
 	}
 	return message

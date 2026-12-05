@@ -26,7 +26,7 @@ import (
 	"runtime"
 	"strconv"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -114,7 +114,7 @@ func openNamespace(name string, owner int) (netns.NsHandle, error) {
 	case !errors.Is(err, os.ErrNotExist):
 		return netns.None(), fmt.Errorf("open network namespace %s: %w", name, err)
 	}
-	if err := resourcecleanup.Remove(NamespacePath(name), "stale network namespace pin "+name); err != nil {
+	if err := fileio.Remove(NamespacePath(name), "stale network namespace pin "+name); err != nil {
 		return netns.None(), err
 	}
 	if owner > 0 {
@@ -172,7 +172,7 @@ func deleteNamespace(name string) error {
 	if err := unix.Unmount(path, unix.MNT_DETACH); err != nil && !errors.Is(err, unix.EINVAL) && !errors.Is(err, unix.ENOENT) {
 		return fmt.Errorf("delete network namespace %s: %w", name, err)
 	}
-	return resourcecleanup.Remove(path, "network namespace pin "+name)
+	return fileio.Remove(path, "network namespace pin "+name)
 }
 
 func wireNamespace(ns netns.NsHandle, owner tapOwner, allocation Allocation) error {

@@ -22,7 +22,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -69,7 +69,7 @@ func (m *Manager) writeBuildLogs(
 		path, err := m.publicBuildLogPath(imageRef)
 		if err != nil {
 			writeErrors = append(writeErrors, err)
-		} else if err := atomicfile.Replace(path, []byte(content), logFilePermission); err != nil {
+		} else if err := fileio.WriteAtomic(path, []byte(content), logFilePermission); err != nil {
 			writeErrors = append(writeErrors, fmt.Errorf("write public build log: %w", err))
 		}
 	}

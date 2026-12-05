@@ -20,7 +20,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 )
 
 type Breakdown struct {
@@ -46,12 +46,12 @@ func (b Breakdown) ReclaimableBytes() int64 {
 	return b.TemplateSeeds
 }
 
-func Collect(paths layout.Paths, support SupportInstances) (Breakdown, error) {
+func Collect(paths datadir.Layout, support SupportInstances) (Breakdown, error) {
 	images, err := sumMatchingFilesAllocatedBytes(paths.ImagesDir(), func(entry fs.DirEntry) bool {
 		if entry.IsDir() {
 			return false
 		}
-		return entry.Name() == layout.ImageDiskName
+		return entry.Name() == datadir.ImageDiskName
 	})
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure image disks: %w", err)
@@ -98,7 +98,7 @@ func Collect(paths layout.Paths, support SupportInstances) (Breakdown, error) {
 	}, nil
 }
 
-func overlayPaths(paths layout.Paths, instanceIDs []string) []string {
+func overlayPaths(paths datadir.Layout, instanceIDs []string) []string {
 	overlays := make([]string, len(instanceIDs))
 	for index, instanceID := range instanceIDs {
 		overlays[index] = paths.InstanceOverlay(instanceID)

@@ -25,8 +25,8 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/guestmemory"
 	"github.com/snapflowio/microvm-go/imagecache"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/template"
-	"github.com/snapflowio/microvm-go/layout"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -51,7 +51,7 @@ type templateEnvironment struct {
 func (environment templateEnvironment) apply(key *template.Key, guestConfigDigest string) {
 	key.SchemaVersion = template.KeySchemaVersion
 	key.SnapshotFormat = template.SnapshotFormat
-	key.ImageCacheFormat = layout.ImageCacheFormat
+	key.ImageCacheFormat = datadir.ImageCacheFormat
 	key.VMMDigest = environment.boot.vmm
 	key.KernelDigest = environment.boot.kernel
 	key.InitrdDigest = environment.boot.initrd

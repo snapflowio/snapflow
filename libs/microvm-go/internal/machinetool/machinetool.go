@@ -12,18 +12,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package vsock
+package machinetool
 
 import (
 	"context"
 	"fmt"
-	"net"
-
-	"github.com/snapflowio/microvm-go/internal/socketdial"
+	"os/exec"
+	"strings"
+	"syscall"
 )
 
-func Endpoint(socketPath string, port int) socketdial.DialFunc {
-	return socketdial.Endpoint(fmt.Sprintf("vsock %s port %d", socketPath, port), func(ctx context.Context) (net.Conn, error) {
-		return DialContext(ctx, socketPath, port)
-	})
+func Run(ctx context.Context, name string, arguments ...string) error {
+	output, err := exec.CommandContext(ctx, name, arguments...).CombinedOutput()
+	if err != nil {
+		return Failure(err, string(output))
+	}
+	return nil
+}
+
+func Failure(err error, output string) error {
+	output = strings.TrimSpace(output)
+	if strings.Contains(strings.ToLower(output), syscall.ENOSPC.Error()) {
+		return fmt.Errorf("%w: %w: %s", err, syscall.ENOSPC, output)
+	}
+	return fmt.Errorf("%w: %s", err, output)
 }

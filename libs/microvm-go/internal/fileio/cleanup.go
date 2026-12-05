@@ -12,6 +12,31 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package vsock
+package fileio
 
-const GuestCID = 3
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+func Close(closer io.Closer, subject string) error {
+	if err := closer.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", subject, err)
+	}
+	return nil
+}
+
+func Remove(path, subject string) error {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("remove %s: %w", subject, err)
+	}
+	return nil
+}
+
+func RemoveAll(path, subject string) error {
+	if err := os.RemoveAll(path); err != nil {
+		return fmt.Errorf("remove %s: %w", subject, err)
+	}
+	return nil
+}

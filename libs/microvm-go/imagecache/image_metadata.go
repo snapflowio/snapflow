@@ -24,9 +24,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const imageMetadataFile = "metadata.json"
@@ -44,10 +42,10 @@ func (s *ImageStore) Write(record ImageRecord) error {
 		return fmt.Errorf("encode image metadata: %w", err)
 	}
 	target := s.paths.ImageMetadata(record.Repository, digestHex(record.Digest))
-	if err := atomicfile.Replace(target, data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(target, data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("install image metadata: %w", err)
 	}
-	if err := atomicfile.Commit(target); err != nil {
+	if err := fileio.SyncPaths(target); err != nil {
 		return fmt.Errorf("commit image metadata: %w", err)
 	}
 	return nil
@@ -189,7 +187,7 @@ func (s *ImageStore) Remove(imageRef string) error {
 	}
 
 	if ref.IsDigest() {
-		return resourcecleanup.Remove(s.paths.ImageDigestAliasLink(ref.Repository(), ref.DigestHex()), "image digest alias link")
+		return fileio.Remove(s.paths.ImageDigestAliasLink(ref.Repository(), ref.DigestHex()), "image digest alias link")
 	}
 	if ref.Tag() != "" {
 		return os.Remove(s.paths.ImageTagLink(ref.Repository(), ref.Tag()))
@@ -216,10 +214,10 @@ func (s *ImageStore) linkReference(reference string, record ImageRecord) error {
 }
 
 func writeReferenceLink(link, digestHexValue string) error {
-	if err := os.MkdirAll(filepath.Dir(link), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(link), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create image reference directory: %w", err)
 	}
-	if err := resourcecleanup.Remove(link, "existing image reference link"); err != nil {
+	if err := fileio.Remove(link, "existing image reference link"); err != nil {
 		return err
 	}
 	if err := os.Symlink(digestHexValue, link); err != nil {

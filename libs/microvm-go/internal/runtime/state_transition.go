@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -30,7 +30,7 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
 		return errors.Join(
 			fmt.Errorf("write VMM pid: %w", err),
-			resourcecleanup.Wrap("terminate VMM after PID persistence failure", terminateErr),
+			annotate("terminate VMM after PID persistence failure", terminateErr),
 		)
 	}
 
@@ -43,14 +43,14 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process hyperv
 	metadata.ExitMessage = ""
 	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
 		terminateErr := hypervisor.Terminate(process, vmmTerminationGracePeriod)
-		removeErr := resourcecleanup.Remove(b.paths.InstancePID(metadata.ID), "VMM pid")
+		removeErr := fileio.Remove(b.paths.InstancePID(metadata.ID), "VMM pid")
 		metadata.PID = 0
 		rollbackErr := b.persistRuntimeState(metadata, types.RuntimeStateError)
 		return errors.Join(
 			fmt.Errorf("persist started instance state: %w", err),
-			resourcecleanup.Wrap("terminate VMM after state failure", terminateErr),
-			resourcecleanup.Wrap("remove VMM pid after state failure", removeErr),
-			resourcecleanup.Wrap("persist instance rollback state", rollbackErr),
+			annotate("terminate VMM after state failure", terminateErr),
+			annotate("remove VMM pid after state failure", removeErr),
+			annotate("persist instance rollback state", rollbackErr),
 		)
 	}
 	return nil

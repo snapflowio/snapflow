@@ -26,8 +26,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -128,11 +127,11 @@ func createEntitlementKey(path string) ([]byte, error) {
 	if _, err := rand.Read(key); err != nil {
 		return nil, fmt.Errorf("generate the image entitlement key: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), fileio.PrivateDirectory); err != nil {
 		return nil, fmt.Errorf("create the image entitlement key directory: %w", err)
 	}
-	if err := atomicfile.Replace(path, key, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(path, key, fileio.PrivateFile); err != nil {
 		return nil, err
 	}
-	return key, atomicfile.Commit(path)
+	return key, fileio.SyncPaths(path)
 }

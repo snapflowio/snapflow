@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"golang.org/x/sys/unix"
 )
 
@@ -43,7 +43,7 @@ func preallocate(path string, sizeBytes int64) (returnErr error) {
 		return fmt.Errorf("open volume image for preallocation: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(file, "preallocated volume image"))
+		returnErr = errors.Join(returnErr, fileio.Close(file, "preallocated volume image"))
 	}()
 	if err := unix.Fallocate(int(file.Fd()), 0, 0, sizeBytes); err != nil {
 		return fmt.Errorf("preallocate volume image: %w", err)

@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/initrd"
 )
@@ -74,10 +74,10 @@ func build(initPath, outputPath, toolsPath string) error {
 	if err := initrd.WriteArchive(&archive, contents, tools); err != nil {
 		return err
 	}
-	if err := atomicfile.Replace(outputPath, archive.Bytes(), initrdMode); err != nil {
+	if err := fileio.WriteAtomic(outputPath, archive.Bytes(), initrdMode); err != nil {
 		return fmt.Errorf("publish initrd: %w", err)
 	}
-	return atomicfile.Commit(outputPath)
+	return fileio.SyncPaths(outputPath)
 }
 
 func readExecutable(description, path string) ([]byte, error) {

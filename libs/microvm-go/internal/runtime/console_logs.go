@@ -21,7 +21,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/logtrim"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -54,7 +54,7 @@ func (b *Backend) trimConsoleLogs() error {
 	var failures []error
 	for _, instance := range listing.Instances {
 		for _, path := range []string{b.paths.InstanceAppLog(instance.ID), b.paths.InstanceVMMLog(instance.ID)} {
-			if err := logtrim.Trim(path, consoleLogMaxBytes, consoleLogKeepBytes); err != nil {
+			if err := guestlog.Trim(path, consoleLogMaxBytes, consoleLogKeepBytes); err != nil {
 				failures = append(failures, err)
 			}
 		}

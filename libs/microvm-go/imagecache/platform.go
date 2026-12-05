@@ -69,13 +69,13 @@ func ParsePlatform(value string) (Platform, error) {
 	return platform, nil
 }
 
-func HostPlatform() Platform {
+func MachinePlatform() Platform {
 	return Platform{OS: "linux", Architecture: runtime.GOARCH}.Normalize()
 }
 
 func ResolvePlatform(value string) (Platform, error) {
 	if strings.TrimSpace(value) == "" {
-		return HostPlatform(), nil
+		return MachinePlatform(), nil
 	}
 	return ParsePlatform(value)
 }

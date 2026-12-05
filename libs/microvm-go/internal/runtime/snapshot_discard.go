@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/layout"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 )
 
 func (b *Backend) discardLatestSnapshot(instanceID string) error {
@@ -56,7 +56,7 @@ func (b *Backend) removeDiscardedSnapshots(instanceID string) error {
 	}
 	var removeErrors []error
 	for _, entry := range entries {
-		if !strings.HasPrefix(entry.Name(), layout.DiscardedSnapshotPrefix) && entry.Name() != layout.StagedSnapshotName {
+		if !strings.HasPrefix(entry.Name(), datadir.DiscardedSnapshotPrefix) && entry.Name() != datadir.StagedSnapshotName {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(directory, entry.Name())); err != nil {

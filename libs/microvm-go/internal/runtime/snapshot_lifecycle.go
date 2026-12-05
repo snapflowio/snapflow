@@ -23,11 +23,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/types"
@@ -105,15 +104,15 @@ func (b *Backend) pauseForStandby(ctx context.Context, metadata *state.InstanceM
 	}
 	if err := b.pauseVM(ctx, *metadata); err != nil {
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
-		return errors.Join(err, resourcecleanup.Wrap("resume guest identity after pause failure", resumeGuestErr))
+		return errors.Join(err, annotate("resume guest identity after pause failure", resumeGuestErr))
 	}
 	if err := b.persistSnapshotPause(metadata); err != nil {
 		resumeVMErr := b.resumeVM(context.WithoutCancel(ctx), *metadata)
 		resumeGuestErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
 		return errors.Join(
 			err,
-			resourcecleanup.Wrap("resume VM after standby pause persistence failure", resumeVMErr),
-			resourcecleanup.Wrap("resume guest after standby pause persistence failure", resumeGuestErr),
+			annotate("resume VM after standby pause persistence failure", resumeVMErr),
+			annotate("resume guest after standby pause persistence failure", resumeGuestErr),
 		)
 	}
 	return nil
@@ -128,30 +127,30 @@ func (b *Backend) snapshotAndStopForStandby(ctx context.Context, instanceID stri
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return errors.Join(
 			err,
-			resourcecleanup.Wrap("discard the unclaimed standby snapshot", os.RemoveAll(stagedDir)),
-			resourcecleanup.Wrap("resume instance after standby snapshot claim failure", resumeErr),
+			annotate("discard the unclaimed standby snapshot", os.RemoveAll(stagedDir)),
+			annotate("resume instance after standby snapshot claim failure", resumeErr),
 		)
 	}
 	if err := b.discardLatestSnapshot(instanceID); err != nil {
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return errors.Join(
 			err,
-			resourcecleanup.Wrap("discard the unpromoted standby snapshot", os.RemoveAll(stagedDir)),
-			resourcecleanup.Wrap("resume instance after standby snapshot promotion failure", resumeErr),
+			annotate("discard the unpromoted standby snapshot", os.RemoveAll(stagedDir)),
+			annotate("resume instance after standby snapshot promotion failure", resumeErr),
 		)
 	}
 	if err := b.stopVM(ctx, metadata); err != nil {
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return errors.Join(
 			err,
-			resourcecleanup.Wrap("discard the unpromoted standby snapshot", os.RemoveAll(stagedDir)),
-			resourcecleanup.Wrap("resume instance after standby stop failure", resumeErr),
+			annotate("discard the unpromoted standby snapshot", os.RemoveAll(stagedDir)),
+			annotate("resume instance after standby stop failure", resumeErr),
 		)
 	}
 	if err := os.Rename(stagedDir, b.paths.InstanceLatestSnapshot(instanceID)); err != nil {
 		return fmt.Errorf("promote the standby snapshot: %w", err)
 	}
-	if err := atomicfile.Commit(b.paths.InstanceLatestSnapshot(instanceID)); err != nil {
+	if err := fileio.SyncPaths(b.paths.InstanceLatestSnapshot(instanceID)); err != nil {
 		return fmt.Errorf("commit the standby snapshot promotion: %w", err)
 	}
 	return nil
@@ -172,7 +171,7 @@ func (b *Backend) stageSnapshot(ctx context.Context, metadata *state.InstanceMet
 	stagedDir := b.paths.InstanceStagedSnapshot(metadata.ID)
 	if err := os.RemoveAll(stagedDir); err != nil {
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
-		return "", errors.Join(fmt.Errorf("clear the staged snapshot: %w", err), resourcecleanup.Wrap("resume instance after snapshot cleanup failure", resumeErr))
+		return "", errors.Join(fmt.Errorf("clear the staged snapshot: %w", err), annotate("resume instance after snapshot cleanup failure", resumeErr))
 	}
 	oomWatch := b.watchVMMOOM(ctx, *metadata)
 	if err := b.snapshotVM(ctx, metadata, stagedDir); err != nil {
@@ -182,16 +181,16 @@ func (b *Backend) stageSnapshot(ctx context.Context, metadata *state.InstanceMet
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return "", errors.Join(
 			err,
-			resourcecleanup.Wrap("discard the partial snapshot", os.RemoveAll(stagedDir)),
-			resourcecleanup.Wrap("resume instance after snapshot failure", resumeErr),
+			annotate("discard the partial snapshot", os.RemoveAll(stagedDir)),
+			annotate("resume instance after snapshot failure", resumeErr),
 		)
 	}
-	if err := atomicfile.SyncTree(stagedDir); err != nil {
+	if err := fileio.SyncTree(stagedDir); err != nil {
 		resumeErr := b.resumeSnapshotSource(context.WithoutCancel(ctx), metadata)
 		return "", errors.Join(
 			fmt.Errorf("sync the staged snapshot: %w", err),
-			resourcecleanup.Wrap("discard the unsynced snapshot", os.RemoveAll(stagedDir)),
-			resourcecleanup.Wrap("resume instance after snapshot sync failure", resumeErr),
+			annotate("discard the unsynced snapshot", os.RemoveAll(stagedDir)),
+			annotate("resume instance after snapshot sync failure", resumeErr),
 		)
 	}
 	return stagedDir, nil
@@ -235,8 +234,8 @@ func (b *Backend) recoverLostSnapshotSource(
 	*metadata = recovered
 	return errors.Join(
 		mvmerrors.NewWithCause(http.StatusServiceUnavailable, reason+": "+cause.Error(), vmmExitedDuringSnapshotCode, cause),
-		resourcecleanup.Wrap("discard the partial standby snapshot", discardErr),
-		resourcecleanup.Wrap("record the stopped instance after its VMM exited", recoverErr),
+		annotate("discard the partial standby snapshot", discardErr),
+		annotate("record the stopped instance after its VMM exited", recoverErr),
 	)
 }
 

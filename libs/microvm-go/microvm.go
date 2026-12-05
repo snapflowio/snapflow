@@ -28,9 +28,9 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/admission"
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
-	"github.com/snapflowio/microvm-go/layout"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/vmm"
@@ -108,7 +108,7 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	if err != nil {
 		return microvmruntime.Config{}, err
 	}
-	paths := layout.NewPaths(filepath.Clean(dataDir))
+	paths := datadir.New(filepath.Clean(dataDir))
 	leased, err := leasedGPUs(paths)
 	if err != nil {
 		return microvmruntime.Config{}, err

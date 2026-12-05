@@ -21,7 +21,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
@@ -43,7 +43,7 @@ func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, requ
 	if err := os.RemoveAll(workDir); err != nil {
 		return fmt.Errorf("clear volume restore workspace: %w", err)
 	}
-	if err := os.MkdirAll(workDir, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(workDir, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create volume restore workspace: %w", err)
 	}
 	defer func() {

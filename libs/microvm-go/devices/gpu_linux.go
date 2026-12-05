@@ -28,7 +28,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -277,18 +277,18 @@ func bindPCIDevice(ctx context.Context, binding PCIDeviceBinding, targetDriver s
 		return clearPCIDriverOverride(devicePath)
 	}
 	if current != "" {
-		if err := os.WriteFile(filepath.Join(devicePath, "driver", "unbind"), []byte(address), filemode.WriteOnlyFile); err != nil {
+		if err := os.WriteFile(filepath.Join(devicePath, "driver", "unbind"), []byte(address), fileio.WriteOnlyFile); err != nil {
 			return fmt.Errorf("unbind from %s: %w", current, err)
 		}
 	}
 	if targetDriver == "" {
 		return clearPCIDriverOverride(devicePath)
 	}
-	if err := os.WriteFile(filepath.Join(devicePath, "driver_override"), []byte(targetDriver), filemode.WriteOnlyFile); err != nil {
+	if err := os.WriteFile(filepath.Join(devicePath, "driver_override"), []byte(targetDriver), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("set driver override: %w", err)
 	}
 	bindPath := filepath.Join("/sys/bus/pci/drivers", targetDriver, "bind")
-	if err := os.WriteFile(bindPath, []byte(address), filemode.WriteOnlyFile); err != nil {
+	if err := os.WriteFile(bindPath, []byte(address), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("bind to %s: %w", targetDriver, err)
 	}
 	if targetDriver != vfioPCIDriver {
@@ -298,7 +298,7 @@ func bindPCIDevice(ctx context.Context, binding PCIDeviceBinding, targetDriver s
 }
 
 func clearPCIDriverOverride(devicePath string) error {
-	if err := os.WriteFile(filepath.Join(devicePath, "driver_override"), []byte("\n"), filemode.WriteOnlyFile); err != nil {
+	if err := os.WriteFile(filepath.Join(devicePath, "driver_override"), []byte("\n"), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("clear driver override: %w", err)
 	}
 	return nil

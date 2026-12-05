@@ -18,12 +18,12 @@ import (
 	"errors"
 	"fmt"
 
-	gcrlayout "github.com/google/go-containerregistry/pkg/v1/layout"
+	"github.com/google/go-containerregistry/pkg/v1/layout"
 	"github.com/snapflowio/microvm-go/imagecache"
 )
 
 func imageFromOCILayout(dir string) (imagecache.Image, error) {
-	path, err := gcrlayout.FromPath(dir)
+	path, err := layout.FromPath(dir)
 	if err != nil {
 		return nil, fmt.Errorf("open OCI output layout: %w", err)
 	}

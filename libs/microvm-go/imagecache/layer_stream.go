@@ -27,7 +27,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/klauspost/compress/zstd"
 	"github.com/klauspost/pgzip"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -128,8 +128,8 @@ func (s *layerStream) verify(diffID gcr.Hash) error {
 func (s *layerStream) Close() error {
 	var closeErrors []error
 	if s.decompressor != nil {
-		closeErrors = append(closeErrors, resourcecleanup.Wrap("close layer decompressor", s.decompressor.Close()))
+		closeErrors = append(closeErrors, fileio.Close(s.decompressor, "layer decompressor"))
 	}
-	closeErrors = append(closeErrors, resourcecleanup.Wrap("close layer blob", s.compressed.Close()))
+	closeErrors = append(closeErrors, fileio.Close(s.compressed, "layer blob"))
 	return errors.Join(closeErrors...)
 }

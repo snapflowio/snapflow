@@ -25,7 +25,6 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -72,10 +71,10 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 	}
 	b.releaseInstanceCompute(metadata)
 	cleanupErr := errors.Join(
-		resourcecleanup.Wrap("stop instance VM", stopErr),
-		resourcecleanup.Wrap("release instance GPU lease", b.releaseGPUDevices(ctx, &metadata)),
-		resourcecleanup.Wrap("release instance network", b.releaseNetwork(ctx, metadata)),
-		resourcecleanup.Wrap("detach instance volumes", b.detachVolumeAttachments(ctx, metadata)),
+		annotate("stop instance VM", stopErr),
+		annotate("release instance GPU lease", b.releaseGPUDevices(ctx, &metadata)),
+		annotate("release instance network", b.releaseNetwork(ctx, metadata)),
+		annotate("detach instance volumes", b.detachVolumeAttachments(ctx, metadata)),
 	)
 	if cleanupErr != nil {
 		return cleanupErr
@@ -296,6 +295,6 @@ func (b *Backend) persistFailedStart(ctx context.Context, transaction *lifecycle
 	metadata.PID = 0
 	return errors.Join(
 		rollbackErr,
-		resourcecleanup.Wrap("persist failed instance start", b.persistRuntimeState(metadata, types.RuntimeStateError)),
+		annotate("persist failed instance start", b.persistRuntimeState(metadata, types.RuntimeStateError)),
 	)
 }

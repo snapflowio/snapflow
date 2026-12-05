@@ -22,9 +22,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -90,13 +89,13 @@ func (b *Backend) prepareCreate(ctx context.Context, spec createSpec, timer *pha
 func (b *Backend) releasePreparation(ctx context.Context, cause error, metadata *state.InstanceMetadata) error {
 	err := cause
 	if len(metadata.GPUAssignments) > 0 {
-		err = errors.Join(err, resourcecleanup.Wrap("release GPU lease after preparation failure", b.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
+		err = errors.Join(err, annotate("release GPU lease after preparation failure", b.releaseGPUDevices(context.WithoutCancel(ctx), metadata)))
 	}
 	if len(metadata.VolumeAttachments) > 0 {
-		err = errors.Join(err, resourcecleanup.Wrap("detach instance volumes after preparation failure", b.detachVolumeAttachments(context.WithoutCancel(ctx), *metadata)))
+		err = errors.Join(err, annotate("detach instance volumes after preparation failure", b.detachVolumeAttachments(context.WithoutCancel(ctx), *metadata)))
 	}
 	if instanceHasNetwork(*metadata) {
-		err = errors.Join(err, resourcecleanup.Wrap("release instance network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
+		err = errors.Join(err, annotate("release instance network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), *metadata)))
 	}
 	return err
 }
@@ -134,7 +133,7 @@ func (b *Backend) newInstanceMetadata(spec createSpec) state.InstanceMetadata {
 	metadata.OverlayDisk = b.paths.InstanceOverlay(request.ID)
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
 	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
-	metadata.VsockCID = vsock.GuestCID
+	metadata.VsockCID = vmsocket.GuestCID
 	metadata.State = types.RuntimeStateCreating
 	return metadata
 }

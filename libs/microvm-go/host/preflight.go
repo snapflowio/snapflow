@@ -24,9 +24,9 @@ import (
 
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/kvm"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
 const (
@@ -59,7 +59,7 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 	if report.DataDir == "" {
 		return report, errors.New("microvm data dir is required")
 	}
-	if err := validateSocketLayout(layout.NewPaths(report.DataDir)); err != nil {
+	if err := validateSocketLayout(datadir.New(report.DataDir)); err != nil {
 		return report, err
 	}
 	if err := os.MkdirAll(report.DataDir, dataDirMode); err != nil {
@@ -70,7 +70,7 @@ func Preflight(ctx context.Context, config PreflightConfig) (PreflightReport, er
 	return report, nil
 }
 
-func validateSocketLayout(paths layout.Paths) error {
+func validateSocketLayout(paths datadir.Layout) error {
 	if err := hypervisor.ValidateUnixSocketPath(paths.InstanceSocket(socketLayoutProbeID, cloudhypervisor.APISocketName)); err != nil {
 		return fmt.Errorf("validate VMM socket layout: %w", err)
 	}
@@ -133,7 +133,7 @@ func checkHardlinkSupport(dataDir string) error {
 		return errors.New("microvm data dir is required")
 	}
 	probeDir := filepath.Join(dataDir, "system")
-	if err := os.MkdirAll(probeDir, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(probeDir, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create template probe directory: %w", err)
 	}
 	source, err := os.CreateTemp(probeDir, ".template-link-probe-*")

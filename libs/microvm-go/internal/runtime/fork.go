@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -187,7 +186,7 @@ func (b *Backend) materializeForkTarget(ctx context.Context, transaction *lifecy
 	if err := b.materializeForkSourceWithOptions(ctx, sourceData, forkID, options); err != nil {
 		return errors.Join(
 			fmt.Errorf("materialize instance fork source: %w", err),
-			resourcecleanup.Wrap("remove partial fork target", os.RemoveAll(targetDir)),
+			annotate("remove partial fork target", os.RemoveAll(targetDir)),
 		)
 	}
 	return transaction.Defer("fork target directory", func(context.Context) error {
@@ -296,7 +295,7 @@ func (b *Backend) startFork(ctx context.Context, request types.ForkRequest) (str
 	}
 	if err := b.startLocked(ctx, request.ID, types.StartOptions{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
 		cleanupErr := b.destroyLocked(context.WithoutCancel(ctx), request.ID)
-		return "", errors.Join(err, resourcecleanup.Wrap("clean up fork after start failure", cleanupErr))
+		return "", errors.Join(err, annotate("clean up fork after start failure", cleanupErr))
 	}
 	return request.ID, nil
 }

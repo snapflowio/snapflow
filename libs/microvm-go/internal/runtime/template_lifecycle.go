@@ -27,7 +27,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/admission"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/restartpolicy"
@@ -162,7 +161,7 @@ func seedDeferral(buildContext context.Context, err error) error {
 func (seeds templateSeeds) discard(ctx context.Context, seedID string) error {
 	discardContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), templateSeedDiscardTimeout)
 	defer cancel()
-	return resourcecleanup.Wrap("discard unfinished template seed", seeds.backend.Destroy(discardContext, seedID))
+	return annotate("discard unfinished template seed", seeds.backend.Destroy(discardContext, seedID))
 }
 
 func (seeds templateSeeds) DestroySeed(ctx context.Context, seedID string) error {
@@ -379,7 +378,7 @@ func (b *Backend) startTemplateTarget(ctx context.Context, keyID string, request
 }
 
 func (b *Backend) cleanupTemplateTarget(ctx context.Context, instanceID string) error {
-	return resourcecleanup.Wrap("clean up failed template target", b.Destroy(context.WithoutCancel(ctx), instanceID))
+	return annotate("clean up failed template target", b.Destroy(context.WithoutCancel(ctx), instanceID))
 }
 
 func (b *Backend) configureTemplateTarget(ctx context.Context, keyID string, request types.CreateRequest) (state.InstanceMetadata, error) {

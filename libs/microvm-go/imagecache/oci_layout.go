@@ -26,8 +26,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/layout"
 	"github.com/google/go-containerregistry/pkg/v1/match"
 	"github.com/google/go-containerregistry/pkg/v1/partial"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -43,14 +42,14 @@ type OCILayoutCache struct {
 }
 
 func NewOCILayoutCache(dir string) (*OCILayoutCache, error) {
-	if err := os.MkdirAll(filepath.Join(dir, blobDirectory, sha256Algorithm), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, blobDirectory, sha256Algorithm), fileio.SharedDirectory); err != nil {
 		return nil, fmt.Errorf("create OCI cache directory: %w", err)
 	}
 	ingest := filepath.Join(dir, ingestDirectory)
 	if err := os.RemoveAll(ingest); err != nil {
 		return nil, fmt.Errorf("remove interrupted OCI blob writes: %w", err)
 	}
-	if err := os.MkdirAll(ingest, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(ingest, fileio.SharedDirectory); err != nil {
 		return nil, fmt.Errorf("create OCI ingest directory: %w", err)
 	}
 	path, err := layout.FromPath(dir)
@@ -185,7 +184,7 @@ func (c *OCILayoutCache) removeUnlessPending(blob gcr.Hash) error {
 	if c.pending[blob] > 0 {
 		return nil
 	}
-	return resourcecleanup.Remove(c.blobPath(blob), "OCI layout blob "+blob.String())
+	return fileio.Remove(c.blobPath(blob), "OCI layout blob "+blob.String())
 }
 
 func imageBlobDigests(image gcr.Image) ([]gcr.Hash, error) {

@@ -25,7 +25,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
@@ -248,8 +247,11 @@ func (c *Cache) seedOnce(ctx context.Context, keyID string, key Key, request typ
 func (c *Cache) recordSeed(ctx context.Context, keyID string, key Key, seedID string) (returnErr error) {
 	recorded := false
 	defer func() {
-		if !recorded {
-			returnErr = errors.Join(returnErr, resourcecleanup.Wrap("discard unrecorded template seed", c.seeds.DestroySeed(context.WithoutCancel(ctx), seedID)))
+		if recorded {
+			return
+		}
+		if err := c.seeds.DestroySeed(context.WithoutCancel(ctx), seedID); err != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("discard unrecorded template seed: %w", err))
 		}
 	}()
 	built, err := c.captureSeed(seedID)

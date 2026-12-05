@@ -24,10 +24,9 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
 type GPULeaseJournal struct {
@@ -36,7 +35,7 @@ type GPULeaseJournal struct {
 	Assignments []devices.GPUDevice `json:"assignments"`
 }
 
-func ReadGPULeaseJournals(paths layout.Paths) (journals []GPULeaseJournal, unreadable []error, err error) {
+func ReadGPULeaseJournals(paths datadir.Layout) (journals []GPULeaseJournal, unreadable []error, err error) {
 	directory := paths.SystemGPULeasesDir()
 	entries, err := os.ReadDir(directory)
 	if errors.Is(err, os.ErrNotExist) {
@@ -77,17 +76,17 @@ func (b *Backend) writeGPULeaseJournal(instanceID string, assignments []devices.
 		return err
 	}
 	directory := b.paths.SystemGPULeasesDir()
-	if err := os.MkdirAll(directory, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(directory, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create GPU lease journal directory: %w", err)
 	}
 	data, err := json.Marshal(GPULeaseJournal{InstanceID: instanceID, Assignments: assignments})
 	if err != nil {
 		return fmt.Errorf("encode GPU lease journal: %w", err)
 	}
-	if err := atomicfile.Replace(b.paths.SystemGPULease(instanceID), data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(b.paths.SystemGPULease(instanceID), data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("commit GPU lease journal: %w", err)
 	}
-	if err := atomicfile.Commit(b.paths.SystemGPULease(instanceID)); err != nil {
+	if err := fileio.SyncPaths(b.paths.SystemGPULease(instanceID)); err != nil {
 		return fmt.Errorf("commit GPU lease journal: %w", err)
 	}
 	return nil
@@ -105,7 +104,7 @@ func removeFileDurably(path string) error {
 	if err != nil {
 		return err
 	}
-	return atomicfile.Commit(filepath.Dir(path))
+	return fileio.SyncPaths(filepath.Dir(path))
 }
 
 func (b *Backend) reconcileGPULeaseJournals(ctx context.Context) error {

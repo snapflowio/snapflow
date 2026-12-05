@@ -27,10 +27,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/microvm-go/guest"
 	guestconfig "github.com/snapflowio/microvm-go/guest/config"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/filewait"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const workloadInitMode = 0o600
@@ -100,13 +97,13 @@ func validateWorkloadInitialization(identity guestconfig.Config, request Initial
 }
 
 func publishWorkloadInitialization(ctx context.Context, data, digest []byte) error {
-	if err := atomicfile.Replace(WorkloadInitPath, data, workloadInitMode); err != nil {
+	if err := fileio.WriteAtomic(WorkloadInitPath, data, workloadInitMode); err != nil {
 		return fmt.Errorf("write workload initialization: %w", err)
 	}
-	if err := atomicfile.Commit(WorkloadInitPath); err != nil {
+	if err := fileio.SyncPaths(WorkloadInitPath); err != nil {
 		return fmt.Errorf("write workload initialization: %w", err)
 	}
-	if _, err := filewait.Read(ctx, WorkloadAppliedPath, func(applied []byte) error {
+	if _, err := fileio.WaitRead(ctx, WorkloadAppliedPath, func(applied []byte) error {
 		if subtle.ConstantTimeCompare(applied, digest) != 1 {
 			return errors.New("guest acknowledged a different workload initialization request")
 		}
@@ -114,7 +111,7 @@ func publishWorkloadInitialization(ctx context.Context, data, digest []byte) err
 	}); err != nil {
 		return errors.Join(
 			fmt.Errorf("wait for workload initialization acknowledgement: %w", err),
-			resourcecleanup.Remove(WorkloadInitPath, "unacknowledged workload initialization"),
+			fileio.Remove(WorkloadInitPath, "unacknowledged workload initialization"),
 		)
 	}
 	return nil
@@ -158,10 +155,10 @@ func (s *Server) applySecrets(c *echo.Context) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return internalError(fmt.Errorf("inspect pending secret environment: %w", err))
 	}
-	if err := atomicfile.Replace(s.secretPaths.pending, data, filemode.PrivateFile); err != nil {
+	if err := fileio.WriteAtomic(s.secretPaths.pending, data, fileio.PrivateFile); err != nil {
 		return internalError(fmt.Errorf("write secret environment: %w", err))
 	}
-	if err := atomicfile.Commit(s.secretPaths.pending); err != nil {
+	if err := fileio.SyncPaths(s.secretPaths.pending); err != nil {
 		return internalError(fmt.Errorf("write secret environment: %w", err))
 	}
 	return writeReceipt(c, "applied", request.Values)

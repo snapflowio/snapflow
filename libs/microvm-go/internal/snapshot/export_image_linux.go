@@ -33,8 +33,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/partial"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/snapflowio/microvm-go/imagecache"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -103,12 +102,12 @@ func ExportStoppedImage(
 }
 
 func writeRootfsLayer(ctx context.Context, metadata state.InstanceMetadata, layerPath string, archive RootfsArchiver) (rootfsexport.Archive, error) {
-	file, err := os.OpenFile(layerPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
+	file, err := os.OpenFile(layerPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return rootfsexport.Archive{}, fmt.Errorf("create backup layer: %w", err)
 	}
 	archived, archiveErr := archive(ctx, metadata, file)
-	if err := errors.Join(archiveErr, resourcecleanup.Close(file, "backup layer file")); err != nil {
+	if err := errors.Join(archiveErr, fileio.Close(file, "backup layer file")); err != nil {
 		return rootfsexport.Archive{}, fmt.Errorf("write backup layer: %w", err)
 	}
 	return archived, nil

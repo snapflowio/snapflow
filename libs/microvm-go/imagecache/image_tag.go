@@ -21,9 +21,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 func (s *ImageStore) Tag(sourceRef, targetRef string) error {
@@ -68,7 +66,7 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 	if _, err := s.validateReady(source, platform); err != nil {
 		return fmt.Errorf("validate source image before tagging: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(targetPath), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(targetPath), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create target image directory: %w", err)
 	}
 	temporaryPath, err := reserveTemporaryPath(filepath.Dir(targetPath), temporaryDiskLinkPrefix+temporaryPathSuffix)
@@ -76,7 +74,7 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 		return err
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, resourcecleanup.Remove(temporaryPath, "temporary image link"))
+		resultErr = errors.Join(resultErr, fileio.Remove(temporaryPath, "temporary image link"))
 	}()
 	if err := os.Link(sourcePath, temporaryPath); err != nil {
 		return fmt.Errorf("link prepared image filesystem: %w", err)
@@ -84,7 +82,7 @@ func (s *ImageStore) linkPreparedDisk(source, target ImageRecord) (resultErr err
 	if err := os.Rename(temporaryPath, targetPath); err != nil {
 		return fmt.Errorf("install tagged image filesystem: %w", err)
 	}
-	if err := atomicfile.Commit(targetPath); err != nil {
+	if err := fileio.SyncPaths(targetPath); err != nil {
 		return fmt.Errorf("commit tagged image filesystem: %w", err)
 	}
 	return nil
@@ -105,7 +103,7 @@ func reserveTemporaryPath(dir, pattern string) (string, error) {
 	if err := temporary.Close(); err != nil {
 		return "", errors.Join(
 			fmt.Errorf("close temporary path reservation: %w", err),
-			resourcecleanup.Remove(temporaryPath, "temporary path reservation"),
+			fileio.Remove(temporaryPath, "temporary path reservation"),
 		)
 	}
 	if err := os.Remove(temporaryPath); err != nil {

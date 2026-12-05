@@ -23,7 +23,7 @@ import (
 	"github.com/moby/buildkit/client"
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/util/progress/progressui"
-	"github.com/snapflowio/microvm-go/internal/runtimeplatform"
+	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/tonistiigi/fsutil"
 	"golang.org/x/sync/errgroup"
 )
@@ -44,7 +44,7 @@ const (
 func solveOptions(job buildJob, contextFS fsutil.FS) client.SolveOpt {
 	return client.SolveOpt{
 		Frontend:      dockerfileFrontend,
-		FrontendAttrs: map[string]string{platformAttribute: runtimeplatform.CurrentContainerPlatform()},
+		FrontendAttrs: map[string]string{platformAttribute: imagecache.MachinePlatform().String()},
 		LocalMounts:   map[string]fsutil.FS{contextMount: contextFS, dockerfileMount: contextFS},
 		Exports: []client.ExportEntry{{
 			Type: client.ExporterOCI,

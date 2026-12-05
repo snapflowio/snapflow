@@ -25,9 +25,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/imagecache"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -86,19 +85,19 @@ func (builder erofsBuilder) BuildErofs(ctx context.Context, build imagecache.Ero
 	if err := os.Truncate(build.DiskPath, result.ImageBytes); err != nil {
 		return 0, fmt.Errorf("trim the EROFS image: %w", err)
 	}
-	if err := errors.Join(restoreDaemonOwnership(build.DiskPath), os.Chmod(build.DiskPath, filemode.SharedFile)); err != nil {
+	if err := errors.Join(restoreDaemonOwnership(build.DiskPath), os.Chmod(build.DiskPath, fileio.SharedFile)); err != nil {
 		return 0, fmt.Errorf("finish the EROFS image: %w", err)
 	}
 	return result.ImageBytes, nil
 }
 
 func createSparseDisk(path string, sizeBytes int64) error {
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return fmt.Errorf("create the EROFS output disk: %w", err)
 	}
 	if err := file.Truncate(sizeBytes); err != nil {
-		return errors.Join(fmt.Errorf("size the EROFS output disk: %w", err), resourcecleanup.Close(file, "EROFS output disk"))
+		return errors.Join(fmt.Errorf("size the EROFS output disk: %w", err), fileio.Close(file, "EROFS output disk"))
 	}
 	if err := file.Close(); err != nil {
 		return fmt.Errorf("close the EROFS output disk: %w", err)

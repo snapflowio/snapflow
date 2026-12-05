@@ -21,9 +21,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
-	"github.com/snapflowio/microvm-go/layout"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
@@ -31,14 +31,14 @@ import (
 const imagePreparationConcurrency = 2
 
 type ImageStoreConfig struct {
-	Paths     layout.Paths
+	Paths     datadir.Layout
 	Formatter *ErofsFormatter
 	Guard     *RegistryGuard
 	Transfers transferpolicy.Policy
 }
 
 type ImageStore struct {
-	paths     layout.Paths
+	paths     datadir.Layout
 	formatter *ErofsFormatter
 	guard     *RegistryGuard
 	uploader  objectupload.Uploader

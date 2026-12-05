@@ -30,8 +30,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sys/unix"
 )
@@ -114,7 +113,7 @@ func adviseMemoryWorkingSet(ctx context.Context, memoryPath string, workingSet m
 		return fmt.Errorf("open snapshot memory: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(memory, "snapshot memory"))
+		returnErr = errors.Join(returnErr, fileio.Close(memory, "snapshot memory"))
 	}()
 	for _, memoryRange := range workingSet.Ranges {
 		if err := ctx.Err(); err != nil {
@@ -179,7 +178,7 @@ func captureResidentPages(pid int, mappings []memoryFileMapping) (workingSet mem
 		return memoryWorkingSet{}, fmt.Errorf("open VMM page map: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(pagemap, "VMM page map"))
+		returnErr = errors.Join(returnErr, fileio.Close(pagemap, "VMM page map"))
 	}()
 	pageBytes := uint64(os.Getpagesize())
 	entries := make([]byte, pageBytes)
@@ -235,10 +234,10 @@ func writeMemoryWorkingSet(path string, workingSet memoryWorkingSet) error {
 	if err != nil {
 		return fmt.Errorf("encode guest memory working set: %w", err)
 	}
-	if err := atomicfile.Replace(path, data, memoryWorkingSetFileMode); err != nil {
+	if err := fileio.WriteAtomic(path, data, memoryWorkingSetFileMode); err != nil {
 		return fmt.Errorf("write guest memory working set: %w", err)
 	}
-	if err := atomicfile.CommitReplaced(path); err != nil {
+	if err := fileio.SyncParent(path); err != nil {
 		return fmt.Errorf("commit guest memory working set: %w", err)
 	}
 	return nil

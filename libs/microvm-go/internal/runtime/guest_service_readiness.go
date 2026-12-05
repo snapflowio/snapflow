@@ -23,9 +23,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -92,7 +91,7 @@ func probeGuestServices(ctx context.Context, metadata state.InstanceMetadata, se
 }
 
 func probeGuestService(ctx context.Context, metadata state.InstanceMetadata, service guest.Service) error {
-	client := &http.Client{Transport: socketdial.HTTPTransport(vsock.Endpoint(metadata.VsockSocket, int(service.Port)))}
+	client := &http.Client{Transport: vmsocket.HTTPTransport(vmsocket.VSockEndpoint(metadata.VsockSocket, int(service.Port)))}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+service.Name+".guest.internal"+service.HealthPath, nil)
 	if err != nil {
 		return fmt.Errorf("create health request: %w", err)

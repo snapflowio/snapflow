@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package atomicfile
+package fileio
 
 import (
 	"errors"
@@ -20,16 +20,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const temporaryPattern = ".snapflow-atomic-*"
 
-func Replace(path string, data []byte, mode os.FileMode) (returnErr error) {
+func WriteAtomic(path string, data []byte, mode os.FileMode) (returnErr error) {
 	directory := filepath.Dir(path)
-	if err := os.MkdirAll(directory, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(directory, SharedDirectory); err != nil {
 		return fmt.Errorf("create destination directory: %w", err)
 	}
 	temporary, err := os.CreateTemp(directory, temporaryPattern)
@@ -41,10 +38,10 @@ func Replace(path string, data []byte, mode os.FileMode) (returnErr error) {
 	installed := false
 	defer func() {
 		if temporaryOpen {
-			returnErr = errors.Join(returnErr, resourcecleanup.Close(temporary, "temporary atomic file"))
+			returnErr = errors.Join(returnErr, Close(temporary, "temporary atomic file"))
 		}
 		if !installed {
-			returnErr = errors.Join(returnErr, resourcecleanup.Remove(temporaryPath, "temporary atomic file"))
+			returnErr = errors.Join(returnErr, Remove(temporaryPath, "temporary atomic file"))
 		}
 	}()
 	if _, err := temporary.Write(data); err != nil {
@@ -67,7 +64,7 @@ func Replace(path string, data []byte, mode os.FileMode) (returnErr error) {
 	return nil
 }
 
-func Commit(paths ...string) error {
+func SyncPaths(paths ...string) error {
 	groups, err := groupByFilesystem(paths)
 	if err != nil {
 		return err
@@ -83,7 +80,7 @@ func Commit(paths ...string) error {
 	return errors.Join(syncErrors...)
 }
 
-func CommitReplaced(path string) error {
+func SyncParent(path string) error {
 	return syncPath(filepath.Dir(path))
 }
 
@@ -109,7 +106,7 @@ func syncPath(path string) (returnErr error) {
 		return fmt.Errorf("open %s for sync: %w", path, err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(handle, path))
+		returnErr = errors.Join(returnErr, Close(handle, path))
 	}()
 	if err := handle.Sync(); err != nil {
 		return fmt.Errorf("sync %s: %w", path, err)

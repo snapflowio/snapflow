@@ -28,10 +28,8 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/filewait"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 func mountPlatformBundles(cfg *Config) error {
@@ -145,7 +143,7 @@ const (
 
 func mountEssentials() error {
 	for _, dir := range []string{"/proc", "/sys", "/dev", "/run", "/mnt"} {
-		if err := os.MkdirAll(dir, filemode.SharedDirectory); err != nil {
+		if err := os.MkdirAll(dir, fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
@@ -165,7 +163,7 @@ func mountEssentials() error {
 		return err
 	}
 	for _, dir := range []string{"/dev/pts", "/dev/shm"} {
-		if err := os.MkdirAll(dir, filemode.SharedDirectory); err != nil {
+		if err := os.MkdirAll(dir, fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
@@ -187,7 +185,7 @@ func mountRootLayers(overlayFlags uintptr, overlayOptions string) error {
 	}
 
 	for _, dir := range []string{lowerDir, overlayDir} {
-		if err := os.MkdirAll(dir, filemode.SharedDirectory); err != nil {
+		if err := os.MkdirAll(dir, fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
@@ -206,7 +204,7 @@ func setupRootfs() error {
 		return err
 	}
 	for _, dir := range []string{overlayUpperDir, "/overlay/work", newRoot} {
-		if err := os.MkdirAll(dir, filemode.SharedDirectory); err != nil {
+		if err := os.MkdirAll(dir, fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create %s: %w", dir, err)
 		}
 	}
@@ -219,7 +217,7 @@ func setupRootfs() error {
 
 func setupCgroups() error {
 	const cgroupRoot = "/sys/fs/cgroup"
-	if err := os.MkdirAll(cgroupRoot, filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(cgroupRoot, fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create cgroup root: %w", err)
 	}
 	if _, err := os.Stat(filepath.Join(cgroupRoot, "cgroup.controllers")); err == nil {
@@ -247,7 +245,7 @@ func pathInNewRoot(path string) (string, error) {
 
 func bindHostFilesystems() error {
 	for _, dir := range []string{"proc", "sys", "dev", "dev/pts", "dev/shm", "run", "tmp"} {
-		if err := os.MkdirAll(filepath.Join(newRoot, dir), filemode.SharedDirectory); err != nil {
+		if err := os.MkdirAll(filepath.Join(newRoot, dir), fileio.SharedDirectory); err != nil {
 			return fmt.Errorf("create newroot %s: %w", dir, err)
 		}
 	}
@@ -273,7 +271,7 @@ func bindHostFilesystems() error {
 		{"/proc/self/fd/1", filepath.Join(newRoot, "dev/stdout")},
 		{"/proc/self/fd/2", filepath.Join(newRoot, "dev/stderr")},
 	} {
-		if err := resourcecleanup.Remove(link.path, "existing device link "+link.path); err != nil {
+		if err := fileio.Remove(link.path, "existing device link "+link.path); err != nil {
 			return err
 		}
 		if err := os.Symlink(link.target, link.path); err != nil {
@@ -285,7 +283,7 @@ func bindHostFilesystems() error {
 
 func bindRootOverlayForQuiescing() error {
 	target := filepath.Join(newRoot, strings.TrimPrefix(control.RootFilesystemQuiescePath, "/"))
-	if err := os.MkdirAll(target, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(target, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create root filesystem quiesce mountpoint: %w", err)
 	}
 	if err := bindMount(overlayUpperDir, target); err != nil {
@@ -319,7 +317,7 @@ func waitForPath(path string, timeout time.Duration) error {
 func waitForPathContext(ctx context.Context, path string, timeout time.Duration) error {
 	waitContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	if err := filewait.Exists(waitContext, path); err != nil {
+	if err := fileio.WaitExists(waitContext, path); err != nil {
 		return fmt.Errorf("wait for %s: %w", path, err)
 	}
 	return nil

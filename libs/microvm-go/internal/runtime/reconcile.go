@@ -27,8 +27,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
@@ -135,10 +135,10 @@ func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
 
 func (b *Backend) reconcileHostResources(ctx context.Context, recovered *reconciledInstances) error {
 	return errors.Join(
-		resourcecleanup.Wrap("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
-		resourcecleanup.Wrap("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),
-		resourcecleanup.Wrap("reconcile VMM identities", b.jailIdentities.Retain(b.instanceStateExists)),
-		resourcecleanup.Wrap(
+		annotate("reconcile instance networks", b.networks.Reconcile(ctx, recovered.allocations, recovered.namespaceOwners)),
+		annotate("reconcile instance egress policies", b.networks.ReconcileEgressPolicies(ctx, recovered.policies)),
+		annotate("reconcile VMM identities", b.jailIdentities.Retain(b.instanceStateExists)),
+		annotate(
 			"reconcile instance volumes",
 			b.reconcileVolumeAttachments(ctx, recovered.instances, recovered.quarantined),
 		),
@@ -193,8 +193,8 @@ func (b *Backend) reconcileInternalBuilder(ctx context.Context, metadata state.I
 		}
 	}
 	return errors.Join(
-		resourcecleanup.Wrap("release orphaned builder network", b.releaseNetwork(ctx, metadata)),
-		resourcecleanup.Wrap("remove orphaned builder state", b.removeInstanceStateDirectories(metadata.ID)),
+		annotate("release orphaned builder network", b.releaseNetwork(ctx, metadata)),
+		annotate("remove orphaned builder state", b.removeInstanceStateDirectories(metadata.ID)),
 	)
 }
 
@@ -395,7 +395,7 @@ func removeStaleRuntimeArtifact(path string) error {
 	if path == "" {
 		return nil
 	}
-	return resourcecleanup.Remove(path, "stale runtime artifact")
+	return fileio.Remove(path, "stale runtime artifact")
 }
 
 func (b *Backend) removeOrphanInstanceState(instanceID string) error {

@@ -21,9 +21,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 type Object struct {
@@ -95,7 +94,7 @@ func (r Remote) writePack(ctx context.Context, request PublishRequest) (_ Backup
 		return BackupResult{}, fmt.Errorf("open volume snapshot: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(source, "volume snapshot"))
+		returnErr = errors.Join(returnErr, fileio.Close(source, "volume snapshot"))
 	}()
 	info, err := source.Stat()
 	if err != nil {
@@ -109,12 +108,12 @@ func (r Remote) writePack(ctx context.Context, request PublishRequest) (_ Backup
 		}
 		backup.Base = &base
 	}
-	pack, err := os.OpenFile(request.PackPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, filemode.PrivateFile)
+	pack, err := os.OpenFile(request.PackPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, fileio.PrivateFile)
 	if err != nil {
 		return BackupResult{}, fmt.Errorf("create backup pack: %w", err)
 	}
 	result, backupErr := Backup(ctx, source, pack, backup)
-	if closeErr := resourcecleanup.Close(pack, "backup pack"); backupErr != nil || closeErr != nil {
+	if closeErr := fileio.Close(pack, "backup pack"); backupErr != nil || closeErr != nil {
 		return BackupResult{}, errors.Join(backupErr, closeErr)
 	}
 	return result, nil

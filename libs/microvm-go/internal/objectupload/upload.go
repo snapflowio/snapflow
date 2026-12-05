@@ -26,7 +26,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/transferpolicy"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
@@ -65,7 +65,7 @@ func (u Uploader) Upload(ctx context.Context, target Target, path string) (retur
 		return fmt.Errorf("open upload source: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(file, "upload source"))
+		returnErr = errors.Join(returnErr, fileio.Close(file, "upload source"))
 	}()
 	info, err := file.Stat()
 	if err != nil {

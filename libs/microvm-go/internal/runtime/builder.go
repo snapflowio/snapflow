@@ -29,13 +29,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -199,7 +197,7 @@ func (b *Backend) prepareBuilder(
 	metadata, err := b.prepareBuilderInstance(ctx, createRequest, record, platform)
 	if err != nil {
 		if instanceHasNetwork(metadata) {
-			err = errors.Join(err, resourcecleanup.Wrap("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
+			err = errors.Join(err, annotate("release builder network after preparation failure", b.releaseNetwork(context.WithoutCancel(ctx), metadata)))
 		}
 		return state.InstanceMetadata{}, err
 	}
@@ -355,7 +353,7 @@ func (b *Backend) prepareBuilderInstance(
 	metadata.OverlayDisk = b.paths.InstanceOverlay(request.ID)
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
 	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
-	metadata.VsockCID = vsock.GuestCID
+	metadata.VsockCID = vmsocket.GuestCID
 	metadata.State = types.RuntimeStateCreating
 
 	hypervisorBinary, err := b.hypervisorBinary(ctx)
@@ -363,7 +361,7 @@ func (b *Backend) prepareBuilderInstance(
 		return metadata, err
 	}
 	metadata.HypervisorBin = hypervisorBinary
-	if err := os.MkdirAll(b.paths.InstanceLogsDir(request.ID), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(b.paths.InstanceLogsDir(request.ID), fileio.SharedDirectory); err != nil {
 		return metadata, fmt.Errorf("create builder logs directory: %w", err)
 	}
 	if err := b.createOverlayDisk(ctx, metadata.OverlayDisk, request.StorageQuota); err != nil {
@@ -386,9 +384,9 @@ func applyBuilderNetwork(metadata *state.InstanceMetadata, allocation *network.A
 }
 
 func readLogFile(path string) string {
-	data, err := exitinfo.ReadTail(path, builderLogTailBytes)
+	data, err := guestlog.ReadTail(path, builderLogTailBytes)
 	if err != nil {
 		return ""
 	}
-	return guestoutput.Text(string(data), builderLogTailBytes)
+	return guestlog.Text(string(data), builderLogTailBytes)
 }

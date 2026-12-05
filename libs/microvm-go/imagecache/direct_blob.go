@@ -29,8 +29,8 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/objectupload"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -183,7 +183,7 @@ func (c directBlobClient) send(ctx context.Context, method string, payload []byt
 		return directBlobStatus{}, fmt.Errorf("call registry upload API: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(response.Body, "registry upload response"))
+		returnErr = errors.Join(returnErr, fileio.Close(response.Body, "registry upload response"))
 	}()
 	body, err := io.ReadAll(io.LimitReader(response.Body, directBlobResponseLimit))
 	if err != nil {

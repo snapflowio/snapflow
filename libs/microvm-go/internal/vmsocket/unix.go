@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package socketdial
+package vmsocket
 
 import (
 	"context"
@@ -27,28 +27,28 @@ const (
 	expectContinueTimeout = time.Second
 )
 
-type DialFunc = func(ctx context.Context, network, address string) (net.Conn, error)
+type DialFunc func(ctx context.Context, network, address string) (net.Conn, error)
 
-func Endpoint(endpoint string, dial func(context.Context) (net.Conn, error)) DialFunc {
+func endpoint(description string, dial func(context.Context) (net.Conn, error)) DialFunc {
 	return func(ctx context.Context, network, address string) (net.Conn, error) {
 		connection, err := dial(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("dial %s %s through %s: %w", network, address, endpoint, err)
+			return nil, fmt.Errorf("dial %s %s through %s: %w", network, address, description, err)
 		}
 		return connection, nil
 	}
 }
 
-func Unix(socketPath string) DialFunc {
-	return unixEndpoint(socketPath, net.Dialer{})
+func DialUnix(socketPath string) DialFunc {
+	return unixDialer(socketPath, net.Dialer{})
 }
 
-func UnixWithTimeout(socketPath string, timeout time.Duration) DialFunc {
-	return unixEndpoint(socketPath, net.Dialer{Timeout: timeout})
+func DialUnixTimeout(socketPath string, timeout time.Duration) DialFunc {
+	return unixDialer(socketPath, net.Dialer{Timeout: timeout})
 }
 
-func unixEndpoint(socketPath string, dialer net.Dialer) DialFunc {
-	return Endpoint("unix socket "+socketPath, func(ctx context.Context) (net.Conn, error) {
+func unixDialer(socketPath string, dialer net.Dialer) DialFunc {
+	return endpoint("unix socket "+socketPath, func(ctx context.Context) (net.Conn, error) {
 		return dialer.DialContext(ctx, unixNetwork, socketPath)
 	})
 }

@@ -21,7 +21,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor/vmmapi"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -86,10 +86,10 @@ func editSnapshotConfig(snapshotPath string, edit func(map[string]any) map[strin
 		return err
 	}
 	configPath := filepath.Join(snapshotPath, SnapshotConfigFile)
-	if err := atomicfile.Replace(configPath, data, snapshotConfigFileMode); err != nil {
+	if err := fileio.WriteAtomic(configPath, data, snapshotConfigFileMode); err != nil {
 		return fmt.Errorf("write Cloud Hypervisor snapshot configuration: %w", err)
 	}
-	if err := atomicfile.Commit(configPath); err != nil {
+	if err := fileio.SyncPaths(configPath); err != nil {
 		return fmt.Errorf("commit Cloud Hypervisor snapshot configuration: %w", err)
 	}
 	return nil

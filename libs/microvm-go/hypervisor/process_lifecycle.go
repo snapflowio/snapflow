@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -106,7 +106,7 @@ func WritePID(path string, process Process) error {
 	if err != nil {
 		return fmt.Errorf("encode VMM pid record: %w", err)
 	}
-	if err := atomicfile.Replace(path, append(data, '\n'), pidRecordMode); err != nil {
+	if err := fileio.WriteAtomic(path, append(data, '\n'), pidRecordMode); err != nil {
 		return fmt.Errorf("write VMM pid record: %w", err)
 	}
 	return nil

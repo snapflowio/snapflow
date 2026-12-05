@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/exitinfo"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -208,9 +208,9 @@ func (b *Backend) readWorkloadExit(metadata *state.InstanceMetadata) error {
 	if metadata == nil || metadata.ExitCode != nil {
 		return nil
 	}
-	record, found, err := exitinfo.ReadLatest(
+	record, found, err := guestlog.ReadLatestExit(
 		b.paths.InstanceAppLog(metadata.ID),
-		exitinfo.DefaultTailSize,
+		guestlog.DefaultTailSize,
 		metadata.GenerationID,
 	)
 	if errors.Is(err, os.ErrNotExist) {

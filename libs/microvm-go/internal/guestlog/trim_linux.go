@@ -14,7 +14,7 @@
 
 //go:build linux
 
-package logtrim
+package guestlog
 
 import (
 	"errors"
@@ -26,7 +26,7 @@ import (
 
 const statBlockBytes = 512
 
-func Trim(path string, maxBytes, keepBytes int64) error {
+func Trim(path string, maxBytes, keepBytes int64) (returnErr error) {
 	file, err := os.OpenFile(path, os.O_WRONLY, 0)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -34,7 +34,9 @@ func Trim(path string, maxBytes, keepBytes int64) error {
 	if err != nil {
 		return fmt.Errorf("open log %s: %w", path, err)
 	}
-	defer file.Close()
+	defer func() {
+		returnErr = errors.Join(returnErr, file.Close())
+	}()
 	var stat unix.Stat_t
 	if err := unix.Fstat(int(file.Fd()), &stat); err != nil {
 		return fmt.Errorf("stat log %s: %w", path, err)

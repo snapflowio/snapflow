@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const (
@@ -52,7 +52,7 @@ func callComponentHooks(ctx context.Context, hooks []guest.LifecycleHook, operat
 		if !hook.Handles(operation) {
 			continue
 		}
-		transport := socketdial.HTTPTransport(socketdial.UnixWithTimeout(hook.SocketPath, componentHookDialTimeout))
+		transport := vmsocket.HTTPTransport(vmsocket.DialUnixTimeout(hook.SocketPath, componentHookDialTimeout))
 		request, requestErr := http.NewRequestWithContext(ctx, http.MethodPost, "http://component.internal"+guest.LifecycleOperationPath(operation), bytes.NewReader(body))
 		if requestErr != nil {
 			return requestErr

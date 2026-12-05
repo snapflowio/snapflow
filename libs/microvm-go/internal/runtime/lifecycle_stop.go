@@ -23,7 +23,6 @@ import (
 
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -158,7 +157,7 @@ func (b *Backend) haltInstanceVMM(
 	if resumeErr == nil && runtimeState == types.RuntimeStatePaused {
 		resumeErr = b.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
 	}
-	return quiesced, nil, errors.Join(stopErr, resourcecleanup.Wrap("resume guest after failed stop", resumeErr))
+	return quiesced, nil, errors.Join(stopErr, annotate("resume guest after failed stop", resumeErr))
 }
 
 func (b *Backend) quiesceBeforeStop(
@@ -182,7 +181,7 @@ func (b *Backend) quiesceBeforeStop(
 	if err := b.prepareGuestForSnapshot(ctx, metadata); err != nil {
 		quiesceErr := fmt.Errorf("quiesce guest filesystem before stop: %w", err)
 		if resumed {
-			return errors.Join(quiesceErr, resourcecleanup.Wrap("pause the VM again after a failed quiesce", b.pauseVM(context.WithoutCancel(ctx), metadata)))
+			return errors.Join(quiesceErr, annotate("pause the VM again after a failed quiesce", b.pauseVM(context.WithoutCancel(ctx), metadata)))
 		}
 		return quiesceErr
 	}

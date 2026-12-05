@@ -24,8 +24,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 var (
@@ -129,7 +128,7 @@ func copySymlink(path, dstPath string) error {
 	if err != nil {
 		return fmt.Errorf("read symlink %s: %w", path, err)
 	}
-	if err := resourcecleanup.Remove(dstPath, "existing symlink destination "+dstPath); err != nil {
+	if err := fileio.Remove(dstPath, "existing symlink destination "+dstPath); err != nil {
 		return err
 	}
 	if err := os.Symlink(target, dstPath); err != nil {
@@ -139,10 +138,10 @@ func copySymlink(path, dstPath string) error {
 }
 
 func linkRegularFile(srcPath, dstPath string) error {
-	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dstPath), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create destination parent: %w", err)
 	}
-	if err := resourcecleanup.Remove(dstPath, "existing destination"); err != nil {
+	if err := fileio.Remove(dstPath, "existing destination"); err != nil {
 		return err
 	}
 	if err := os.Link(srcPath, dstPath); err != nil {
@@ -170,10 +169,10 @@ func copyRegularFile(ctx context.Context, srcPath, dstPath string, perms fs.File
 	if err := context.Cause(ctx); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(dstPath), filemode.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dstPath), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create destination parent: %w", err)
 	}
-	if err := resourcecleanup.Remove(dstPath, "existing copy destination"); err != nil {
+	if err := fileio.Remove(dstPath, "existing copy destination"); err != nil {
 		return err
 	}
 	if reflinkDead == nil || !*reflinkDead {

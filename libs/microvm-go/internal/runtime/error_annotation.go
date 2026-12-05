@@ -12,38 +12,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package resourcecleanup
+package runtime
 
-import (
-	"fmt"
-	"io"
-	"os"
-)
+import "fmt"
 
-func Close(closer io.Closer, subject string) error {
-	if err := closer.Close(); err != nil {
-		return fmt.Errorf("close %s: %w", subject, err)
-	}
-	return nil
-}
-
-func Remove(path, subject string) error {
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove %s: %w", subject, err)
-	}
-	return nil
-}
-
-func Wrap(message string, err error) error {
+func annotate(message string, err error) error {
 	if err == nil {
 		return nil
 	}
 	return fmt.Errorf("%s: %w", message, err)
-}
-
-func RemoveAll(path, subject string) error {
-	if err := os.RemoveAll(path); err != nil {
-		return fmt.Errorf("remove %s: %w", subject, err)
-	}
-	return nil
 }

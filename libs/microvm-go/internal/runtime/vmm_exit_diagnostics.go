@@ -26,9 +26,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor"
-	"github.com/snapflowio/microvm-go/internal/exitinfo"
-	"github.com/snapflowio/microvm-go/internal/filemode"
-	"github.com/snapflowio/microvm-go/internal/guestoutput"
+	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -89,7 +88,7 @@ func (b *Backend) linkBootFailureLogs(instanceID, kept string) error {
 	if err := os.RemoveAll(kept); err != nil {
 		return fmt.Errorf("replace kept boot logs: %w", err)
 	}
-	if err := os.MkdirAll(kept, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(kept, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create kept boot log directory: %w", err)
 	}
 	var failures []error
@@ -134,7 +133,7 @@ func (b *Backend) pruneBootFailureLogs() error {
 }
 
 func (b *Backend) withGuestConsole(ctx context.Context, cause error, instanceID string) error {
-	tail, err := exitinfo.ReadTail(b.paths.InstanceAppLog(instanceID), diagnosticTailBytes)
+	tail, err := guestlog.ReadTail(b.paths.InstanceAppLog(instanceID), diagnosticTailBytes)
 	if err != nil {
 		slog.DebugContext(ctx, "guest console tail unavailable", "instance_id", instanceID, "error", err)
 		return cause
@@ -144,12 +143,12 @@ func (b *Backend) withGuestConsole(ctx context.Context, cause error, instanceID 
 	}
 	return &guestConsoleError{
 		cause:   cause,
-		excerpt: guestConsoleExcerptHead + guestoutput.Quoted(string(tail), diagnosticTailBytes, guestConsoleLinePrefix),
+		excerpt: guestConsoleExcerptHead + guestlog.Quoted(string(tail), diagnosticTailBytes, guestConsoleLinePrefix),
 	}
 }
 
 func (b *Backend) vmmEventsExcerpt(ctx context.Context, instanceID string) string {
-	tail, err := exitinfo.ReadTail(b.paths.InstanceVMMEvents(instanceID), diagnosticTailBytes)
+	tail, err := guestlog.ReadTail(b.paths.InstanceVMMEvents(instanceID), diagnosticTailBytes)
 	if err != nil {
 		slog.DebugContext(ctx, "VMM event log tail unavailable", "instance_id", instanceID, "error", err)
 		return ""

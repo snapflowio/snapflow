@@ -12,24 +12,17 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package runtimeplatform
+package fileio
 
-import (
-	"runtime"
-	"strings"
+import "os"
+
+const (
+	PrivateFile       os.FileMode = 0o600
+	PrivateDirectory  os.FileMode = 0o700
+	OwnerReadOnlyFile os.FileMode = 0o400
+	WriteOnlyFile     os.FileMode = 0o200
+	SharedFile        os.FileMode = 0o644
+	SharedDirectory   os.FileMode = 0o755
+	ReadOnlyFile      os.FileMode = 0o444
+	GroupDirectory    os.FileMode = 0o750
 )
-
-func NormalizeArch(arch string) string {
-	switch normalized := strings.ToLower(strings.TrimSpace(arch)); normalized {
-	case "x86_64":
-		return "amd64"
-	case "aarch64":
-		return "arm64"
-	default:
-		return normalized
-	}
-}
-
-func CurrentContainerPlatform() string {
-	return "linux/" + NormalizeArch(runtime.GOARCH)
-}

@@ -15,12 +15,12 @@
 package microvm
 
 import (
+	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/layout"
 )
 
 func ReferencedHostAssets(dataDir string) ([]string, error) {
-	instances, err := state.ListInstanceMetadata(layout.NewPaths(dataDir))
+	instances, err := state.ListInstanceMetadata(datadir.New(dataDir))
 	if err != nil {
 		return nil, err
 	}

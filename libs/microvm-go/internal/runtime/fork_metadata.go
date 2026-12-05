@@ -20,7 +20,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/restartpolicy"
 	"github.com/snapflowio/microvm-go/types"
@@ -46,7 +46,7 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.OverlayDisk = ""
 	forked.ConfigDisk = ""
 	forked.SocketPath = ""
-	forked.VsockCID = vsock.GuestCID
+	forked.VsockCID = vmsocket.GuestCID
 	forked.VsockSocket = ""
 	forked.PID = 0
 	forked.PCIDevices = nil

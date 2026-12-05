@@ -26,8 +26,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -117,10 +116,10 @@ func WriteManagedHosts(path string, entries []HostEntry) error {
 		builder.WriteString(managedHostsEnd)
 		builder.WriteByte('\n')
 	}
-	if err := atomicfile.Replace(path, []byte(builder.String()), filemode.SharedFile); err != nil {
+	if err := fileio.WriteAtomic(path, []byte(builder.String()), fileio.SharedFile); err != nil {
 		return err
 	}
-	return atomicfile.Commit(path)
+	return fileio.SyncPaths(path)
 }
 
 func removeManagedHostsBlock(contents string) (string, error) {

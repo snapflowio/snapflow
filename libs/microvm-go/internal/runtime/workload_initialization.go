@@ -24,7 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go/hypervisor"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -69,7 +69,7 @@ func restoreReachedWorkload(err error) bool {
 	if err == nil {
 		return true
 	}
-	if errors.Is(err, vsock.ErrHandshakeClosed) || errors.Is(err, vsock.ErrHandshakeTimeout) {
+	if errors.Is(err, vmsocket.ErrHandshakeClosed) || errors.Is(err, vmsocket.ErrHandshakeTimeout) {
 		return false
 	}
 	var problem *guest.ControlProblem

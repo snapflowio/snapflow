@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -65,7 +64,7 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 		}
 		return errors.Join(
 			fmt.Errorf("persist paused instance state: %w", err),
-			resourcecleanup.Wrap("resume instance after pause persistence failure", resumeErr),
+			annotate("resume instance after pause persistence failure", resumeErr),
 		)
 	}
 	return nil
@@ -105,7 +104,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		pauseErr := b.pauseVM(context.WithoutCancel(ctx), previous)
 		return errors.Join(
 			fmt.Errorf("wait for resumed guest readiness: %w", err),
-			resourcecleanup.Wrap("pause instance after resume readiness failure", pauseErr),
+			annotate("pause instance after resume readiness failure", pauseErr),
 		)
 	}
 	now := time.Now().UTC()
@@ -115,7 +114,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		pauseErr := b.pauseVM(context.WithoutCancel(ctx), previous)
 		return errors.Join(
 			fmt.Errorf("persist resumed instance state: %w", err),
-			resourcecleanup.Wrap("pause instance after state persistence failure", pauseErr),
+			annotate("pause instance after state persistence failure", pauseErr),
 		)
 	}
 	b.thawGuestVolumesBestEffort(ctx, metadata, operationResumeVolumes)

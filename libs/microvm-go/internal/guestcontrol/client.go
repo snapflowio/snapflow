@@ -30,8 +30,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
-	"github.com/snapflowio/microvm-go/internal/socketdial"
-	"github.com/snapflowio/microvm-go/internal/vsock"
+	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
 const hostSessionUUIDVersion = 8
@@ -62,7 +61,7 @@ func NewClient(vsockSocket, token string) (*Client, error) {
 	if token == "" {
 		return nil, fmt.Errorf("instance control credential is required")
 	}
-	transport := socketdial.HTTPTransport(vsock.Endpoint(vsockSocket, control.Port))
+	transport := vmsocket.HTTPTransport(vmsocket.VSockEndpoint(vsockSocket, control.Port))
 	transport.DisableKeepAlives = false
 	transport.MaxIdleConns = idleConnections
 	transport.MaxIdleConnsPerHost = idleConnections

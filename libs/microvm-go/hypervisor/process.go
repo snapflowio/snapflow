@@ -28,7 +28,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/jail"
 	"golang.org/x/sys/unix"
 )
@@ -80,7 +80,7 @@ func LaunchVMM(ctx context.Context, cfg VM, spec LaunchSpec) (Process, error) {
 		return Process{}, WithLogTail(errors.Join(
 			fmt.Errorf("start %s: %w", spec.Name, err),
 			closeErr,
-			resourcecleanup.Remove(cfg.SocketPath, spec.Name+" API socket"),
+			fileio.Remove(cfg.SocketPath, spec.Name+" API socket"),
 		), cfg.VMMLogPath)
 	}
 	process, err := IdentifyProcess(command.Process.Pid)
@@ -130,7 +130,7 @@ func prepareVMMLaunch(ctx context.Context, cfg VM, spec LaunchSpec) error {
 	if IsSocketInUse(ctx, cfg.SocketPath) {
 		return fmt.Errorf("%s socket already in use: %s", spec.Name, cfg.SocketPath)
 	}
-	if err := resourcecleanup.Remove(cfg.SocketPath, "stale "+spec.Name+" socket"); err != nil {
+	if err := fileio.Remove(cfg.SocketPath, "stale "+spec.Name+" socket"); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(cfg.VMMLogPath), vmmLogDirMode); err != nil {

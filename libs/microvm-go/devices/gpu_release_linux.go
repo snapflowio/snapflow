@@ -25,7 +25,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
@@ -76,7 +76,7 @@ func resetIOMMUGroup(device GPUDevice) error {
 func resetFunctions(bindings []PCIDeviceBinding) error {
 	for _, binding := range bindings {
 		path := filepath.Join(sysfsPCIDevicesPath, binding.PCIAddress, functionResetFile)
-		if err := os.WriteFile(path, []byte(resetTrigger), filemode.WriteOnlyFile); err != nil {
+		if err := os.WriteFile(path, []byte(resetTrigger), fileio.WriteOnlyFile); err != nil {
 			return fmt.Errorf("function reset of %s: %w", binding.PCIAddress, err)
 		}
 	}
@@ -108,7 +108,7 @@ func resetBelowBridge(device GPUDevice) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(bridge, subordinateResetFile), []byte(resetTrigger), filemode.WriteOnlyFile); err != nil {
+	if err := os.WriteFile(filepath.Join(bridge, subordinateResetFile), []byte(resetTrigger), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("secondary bus reset below %s: %w", filepath.Base(bridge), err)
 	}
 	return nil

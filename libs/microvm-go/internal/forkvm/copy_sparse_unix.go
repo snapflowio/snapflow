@@ -22,7 +22,7 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"golang.org/x/sys/unix"
 )
 
@@ -46,7 +46,7 @@ func copyRegularFileSparse(ctx context.Context, srcPath, dstPath string, perms f
 			retErr = cerr
 		}
 		if retErr != nil {
-			retErr = errors.Join(retErr, resourcecleanup.Remove(dstPath, "incomplete destination"))
+			retErr = errors.Join(retErr, fileio.Remove(dstPath, "incomplete destination"))
 		}
 	}()
 

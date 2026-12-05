@@ -24,8 +24,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/hypervisor/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/atomicfile"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -140,10 +140,10 @@ func (c *Cache) writeManifest(keyID string, stored manifest) error {
 	if err != nil {
 		return fmt.Errorf("encode runtime template manifest: %w", err)
 	}
-	if err := atomicfile.Replace(c.paths.SystemTemplateManifest(keyID), data, manifestFileMode); err != nil {
+	if err := fileio.WriteAtomic(c.paths.SystemTemplateManifest(keyID), data, manifestFileMode); err != nil {
 		return fmt.Errorf("persist runtime template manifest: %w", err)
 	}
-	if err := atomicfile.Commit(c.paths.SystemTemplateManifest(keyID)); err != nil {
+	if err := fileio.SyncPaths(c.paths.SystemTemplateManifest(keyID)); err != nil {
 		return fmt.Errorf("persist runtime template manifest: %w", err)
 	}
 	return nil

@@ -29,10 +29,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/internal/filemode"
+	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/guest/control"
-	"github.com/snapflowio/microvm-go/internal/resourcecleanup"
 )
 
 const (
@@ -143,7 +142,7 @@ func mountMaintenanceScratch(ctx context.Context) error {
 	if err := waitForPathContext(ctx, fsmaintenance.ScratchDevice, blockDeviceWaitTimeout); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(maintenanceScratchMount, filemode.PrivateDirectory); err != nil {
+	if err := os.MkdirAll(maintenanceScratchMount, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create %s: %w", maintenanceScratchMount, err)
 	}
 	return mount(fsmaintenance.ScratchDevice, maintenanceScratchMount, maintenanceFilesystem, maintenanceScratchFlags, "")
@@ -179,7 +178,7 @@ func erofsImageBytes(device string) (imageBytes int64, returnErr error) {
 		return 0, fmt.Errorf("open the EROFS filesystem: %w", err)
 	}
 	defer func() {
-		returnErr = errors.Join(returnErr, resourcecleanup.Close(file, "EROFS filesystem"))
+		returnErr = errors.Join(returnErr, fileio.Close(file, "EROFS filesystem"))
 	}()
 	superblock := make([]byte, erofsSuperblockBytes)
 	if _, err := file.ReadAt(superblock, erofsSuperblockOffset); err != nil {
