@@ -7,34 +7,41 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
+import {
+	httpProtocolUrl,
+	semver,
+} from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
 import {
 	listEntries,
 	type SettingField,
-	type SettingPattern,
+	type SettingFormat,
 } from './setting-fields.ts';
 
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
-
-export const HTTP_URL_PATTERN: SettingPattern = {
-	regex: /^https?:\/\/\S+$/,
+export const HTTP_URL_FORMAT: SettingFormat = {
+	schema: httpProtocolUrl,
 	message: 'Enter an HTTP(S) URL',
 };
 
-export const IP_NETWORK_PATTERN: SettingPattern = {
-	regex: /^[\da-f.:]+\/\d{1,3}$/i,
+export const IP_NETWORK_FORMAT: SettingFormat = {
+	schema: z.union([z.cidrv4(), z.cidrv6()]),
 	message: 'Enter one network per line as address/prefix',
 };
 
-export const RELEASE_VERSION_PATTERN: SettingPattern = {
-	regex: /^\d+\.\d+\.\d+(?:-[\da-z.-]+)?$/i,
+export const RELEASE_VERSION_FORMAT: SettingFormat = {
+	schema: semver,
 	message: 'Enter a release version such as 1.4.0',
 };
 
-export const UUID_PATTERN: SettingPattern = {
-	regex: /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i,
+export const UUID_FORMAT: SettingFormat = {
+	schema: z.uuid(),
 	message: 'Enter an organization ID',
 };
+
+function matchesFormat(format: SettingFormat, value: string): boolean {
+	return format.schema.safeParse(value).success;
+}
 
 type SettingSchema = z.ZodType<boolean | string, boolean | string>;
 
@@ -46,11 +53,11 @@ function fieldSchema(field: SettingField): SettingSchema {
 			return z
 				.string()
 				.trim()
-				.regex(WHOLE_NUMBER_PATTERN, 'Enter a whole number');
+				.regex(DECIMAL_STRING_PATTERN, 'Enter a whole number');
 		case 'choice':
 			return z.string().min(1, `Select a ${field.label.toLowerCase()}`);
 		case 'list': {
-			const { maximum, pattern } = field;
+			const { maximum, format } = field;
 			return z
 				.string()
 				.refine(
@@ -59,19 +66,19 @@ function fieldSchema(field: SettingField): SettingSchema {
 				)
 				.refine(
 					(value) =>
-						listEntries(value).every((entry) => pattern.regex.test(entry)),
-					pattern.message
+						listEntries(value).every((entry) => matchesFormat(format, entry)),
+					format.message
 				);
 		}
 		case 'text': {
 			const text = field.optional
 				? z.string().trim()
 				: z.string().trim().min(1, `${field.label} is required`);
-			const { pattern } = field;
-			return pattern
+			const { format } = field;
+			return format
 				? text.refine(
-						(value) => value.length === 0 || pattern.regex.test(value),
-						pattern.message
+						(value) => value.length === 0 || matchesFormat(format, value),
+						format.message
 					)
 				: text;
 		}

@@ -10,7 +10,8 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
 import * as z from 'zod';
-import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { flag } from '../../common/dto/fields/boolean.field';
+import { basisPoints } from '../../common/dto/fields/number.field';
 import { quotaTierSchema } from '../../organization/dto/quota-tier.dto';
 import { abuseEnforcementModeSchema } from '../enums/abuse-enforcement-mode.enum';
 import { drainingModeSchema } from '../enums/draining-mode.enum';
@@ -21,16 +22,8 @@ function integer(description: string) {
 	return z.int().meta({ description });
 }
 
-function basisPoints(description: string) {
-	return z.int().max(BASIS_POINTS_SCALE).meta({ description });
-}
-
 function nullableText(description: string) {
 	return z.string().nullable().meta({ description });
-}
-
-function flag(description: string) {
-	return z.boolean().meta({ description });
 }
 
 export const settingsSchema = contract(

@@ -9,11 +9,8 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { quantity } from '../../common/dto/fields/number.field';
 import { FIRST_QUOTA_TIER } from '../constants/organization-quota-tier.constants';
-
-function quantity(description: string) {
-	return z.int().nonnegative().meta({ description });
-}
 
 export const quotaTierLimitsSchema = contract(
 	'QuotaTierLimits',

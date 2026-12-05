@@ -12,6 +12,8 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { quantity } from '../../common/dto/fields/number.field';
+import { requiredText } from '../../common/dto/fields/text.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { OrganizationQuotaIncreaseRequest } from '../entities/organization-quota-increase-request.entity';
@@ -94,21 +96,13 @@ export type ListQuotaIncreaseRequestsQueryDto = z.output<
 	typeof listQuotaIncreaseRequestsQuerySchema
 >;
 
-function requestedQuantity(description: string) {
-	return z.int().nonnegative().meta({ description });
-}
-
 export const createQuotaIncreaseRequestSchema = contract(
 	'CreateQuotaIncreaseRequest',
 	z.strictObject({
-		requestedCpu: requestedQuantity('vCPUs the organization needs in total'),
-		requestedMemory: requestedQuantity(
-			'GiB of memory the organization needs in total'
-		),
-		requestedDisk: requestedQuantity(
-			'GiB of disk the organization needs in total'
-		),
-		requestedGpu: requestedQuantity('GPUs the organization needs in total'),
+		requestedCpu: quantity('vCPUs the organization needs in total'),
+		requestedMemory: quantity('GiB of memory the organization needs in total'),
+		requestedDisk: quantity('GiB of disk the organization needs in total'),
+		requestedGpu: quantity('GPUs the organization needs in total'),
 		useCase: z
 			.string()
 			.min(QUOTA_INCREASE_REQUEST_LIMITS.useCaseMinimumLength)
@@ -123,14 +117,12 @@ export type CreateQuotaIncreaseRequestDto = z.output<
 	typeof createQuotaIncreaseRequestSchema
 >;
 
-const decisionReason = z
-	.string()
-	.max(QUOTA_INCREASE_REQUEST_LIMITS.decisionReasonMaximumLength);
-
 export const approveQuotaIncreaseRequestSchema = contract(
 	'ApproveQuotaIncreaseRequest',
 	z.strictObject({
-		note: decisionReason
+		note: z
+			.string()
+			.max(QUOTA_INCREASE_REQUEST_LIMITS.decisionReasonMaximumLength)
 			.optional()
 			.meta({ description: 'Note recorded with the approval' }),
 	})
@@ -143,9 +135,10 @@ export type ApproveQuotaIncreaseRequestDto = z.output<
 export const denyQuotaIncreaseRequestSchema = contract(
 	'DenyQuotaIncreaseRequest',
 	z.strictObject({
-		reason: decisionReason.nonempty().meta({
-			description: 'Why the request is denied; emailed to the requester',
-		}),
+		reason: requiredText(
+			QUOTA_INCREASE_REQUEST_LIMITS.decisionReasonMaximumLength,
+			'Why the request is denied; emailed to the requester'
+		),
 	})
 );
 

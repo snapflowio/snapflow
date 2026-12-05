@@ -7,4 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const REGISTRY_URL_PROTOCOL_PATTERN = /^https?$/;
+import * as z from 'zod';
+
+export function flag(description: string) {
+	return z.boolean().meta({ description });
+}

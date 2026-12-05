@@ -8,6 +8,7 @@
  */
 
 import type { Settings, UpdateSettings } from '@snapflow/api-client';
+import type * as z from 'zod';
 import type { ChipOption } from '#lib/components/ui/chip/chip-selection.ts';
 import type { KeysOfType } from '#lib/utils/type-utils.ts';
 import type { SettingUnit } from './setting-units.ts';
@@ -17,9 +18,9 @@ type SwitchSettingKey = KeysOfType<UpdateSettings, boolean>;
 type TextSettingKey = KeysOfType<UpdateSettings, string>;
 type ListSettingKey = KeysOfType<UpdateSettings, string[]>;
 
-export interface SettingPattern {
+export interface SettingFormat {
 	message: string;
-	regex: RegExp;
+	schema: z.ZodType<string>;
 }
 
 interface QuantitySettingField {
@@ -38,22 +39,22 @@ interface SwitchSettingField {
 }
 
 interface TextSettingField {
+	format?: SettingFormat;
 	hint?: string;
 	kind: 'text';
 	label: string;
 	name: TextSettingKey;
 	optional?: boolean;
-	pattern?: SettingPattern;
 	placeholder?: string;
 }
 
 interface ListSettingField {
+	format: SettingFormat;
 	hint?: string;
 	kind: 'list';
 	label: string;
 	maximum: number;
 	name: ListSettingKey;
-	pattern: SettingPattern;
 	placeholder?: string;
 }
 

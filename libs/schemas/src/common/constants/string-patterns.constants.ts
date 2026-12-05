@@ -18,6 +18,8 @@ export const DECIMAL_STRING_PATTERN = /^\d+$/;
 
 export const HEX_PREFIX = '0x';
 
+export const HTTP_PROTOCOL_PATTERN = /^https?$/;
+
 const ETHEREUM_ADDRESS_HEX_DIGITS = 40;
 
 export const ETHEREUM_ADDRESS_PATTERN = new RegExp(

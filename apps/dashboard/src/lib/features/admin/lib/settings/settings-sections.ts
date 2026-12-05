@@ -12,10 +12,10 @@ import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/setting
 import { quantitySetting, type SettingsSection } from './setting-fields.ts';
 import { SETTING_UNITS } from './setting-units.ts';
 import {
-	HTTP_URL_PATTERN,
-	IP_NETWORK_PATTERN,
-	RELEASE_VERSION_PATTERN,
-	UUID_PATTERN,
+	HTTP_URL_FORMAT,
+	IP_NETWORK_FORMAT,
+	RELEASE_VERSION_FORMAT,
+	UUID_FORMAT,
 } from './settings-validators.ts';
 
 const SIGNUP_MODE_LABEL = {
@@ -278,7 +278,7 @@ export const VERIFICATION_SECTION: SettingsSection = {
 			optional: true,
 			placeholder: '00000000-0000-0000-0000-000000000000',
 			hint: 'Organization whose credit pays for spot-check sandboxes. Leave empty to pause spot checks.',
-			pattern: UUID_PATTERN,
+			format: UUID_FORMAT,
 		},
 	],
 };
@@ -326,7 +326,7 @@ export const EDGE_INGRESS_SECTION: SettingsSection = {
 			hint: 'Proxies whose forwarded client addresses the edges trust when Cloudflare’s published networks are unavailable.',
 			maximum: EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM,
 			placeholder: '192.0.2.0/24\n2001:db8::/32',
-			pattern: IP_NETWORK_PATTERN,
+			format: IP_NETWORK_FORMAT,
 		},
 	],
 };
@@ -360,7 +360,7 @@ export const MACHINE_POLICY_SECTION: SettingsSection = {
 			optional: true,
 			placeholder: '1.4.0',
 			hint: 'Machines on an older release stop taking sandboxes and their hosts are told to update. Leave empty to allow any release.',
-			pattern: RELEASE_VERSION_PATTERN,
+			format: RELEASE_VERSION_FORMAT,
 		},
 		{
 			kind: 'text',
@@ -369,7 +369,7 @@ export const MACHINE_POLICY_SECTION: SettingsSection = {
 			optional: true,
 			placeholder: 'https://registry.example.com',
 			hint: 'Registry machines pull guest images from. Leave empty for the default.',
-			pattern: HTTP_URL_PATTERN,
+			format: HTTP_URL_FORMAT,
 		},
 	],
 };

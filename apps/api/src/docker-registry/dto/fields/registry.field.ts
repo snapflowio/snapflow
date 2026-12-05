@@ -7,18 +7,20 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
+import {
+	httpProtocolUrl,
+	safeDisplayString,
+} from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
 import { isPublicUrl } from '../../../common/utils/ip-address.util';
-import { REGISTRY_URL_PROTOCOL_PATTERN } from '../../constants/docker-registry-url.constants';
 
 export const registryName = safeDisplayString.meta({
 	description: 'Registry name',
 });
 
-export const registryUrl = z
-	.url({ protocol: REGISTRY_URL_PROTOCOL_PATTERN })
-	.meta({ description: 'Registry URL' });
+export const registryUrl = httpProtocolUrl.meta({
+	description: 'Registry URL',
+});
 
 export const publicRegistryUrl = registryUrl.refine(isPublicUrl, {
 	message:

@@ -30344,7 +30344,7 @@
           },
           "verifiedMinimumUptimeBasisPoints": {
             "type": "integer",
-            "minimum": -9007199254740991,
+            "minimum": 0,
             "maximum": 10000,
             "description": "30-day uptime a Verified machine needs, in basis points"
           },
@@ -30374,7 +30374,7 @@
           },
           "spotCheckToleranceBasisPoints": {
             "type": "integer",
-            "minimum": -9007199254740991,
+            "minimum": 0,
             "maximum": 10000,
             "description": "Allowed spot-check deviation from the benchmark, in basis points"
           },
@@ -31942,288 +31942,288 @@
             ]
           },
           "defaultSnapshot": {
-            "description": "Image imported as the default snapshot",
             "nullable": true,
+            "description": "Image imported as the default snapshot",
             "type": "string",
             "minLength": 1
           },
           "sandboxDefaultLimitedNetworkEgress": {
-            "description": "Limit network egress of new organizations",
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Limit network egress of new organizations"
           },
           "maxCpuPerSandbox": {
-            "description": "vCPUs per sandbox",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "vCPUs per sandbox"
           },
           "maxMemoryPerSandbox": {
-            "description": "GiB of memory per sandbox",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "GiB of memory per sandbox"
           },
           "maxDiskPerSandbox": {
-            "description": "GiB of disk per sandbox",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "GiB of disk per sandbox"
           },
           "machineGuestRegistryUrl": {
-            "description": "Registry machines pull guest images from",
             "nullable": true,
+            "description": "Registry machines pull guest images from",
             "type": "string",
             "format": "uri"
           },
           "machineDesktopEnabled": {
-            "description": "Let sandboxes run the computer-use desktop",
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Let sandboxes run the computer-use desktop"
           },
           "machineSerialConsoleEnabled": {
-            "description": "Let hosts attach to serial consoles",
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Let hosts attach to serial consoles"
           },
           "minimumMachineReleaseVersion": {
-            "description": "Oldest Snapflow release machines may run",
             "nullable": true,
+            "description": "Oldest Snapflow release machines may run",
             "type": "string",
             "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
           },
           "publicIngressEnabled": {
-            "description": "Allow public (unauthenticated) exposures",
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Allow public (unauthenticated) exposures"
           },
           "priceLockDays": {
-            "description": "Days before a price increase reaches a running sandbox that does not start again",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Days before a price increase reaches a running sandbox that does not start again"
           },
           "startWaitMinutes": {
-            "description": "Minutes a sandbox start waits for its machine before it is withdrawn",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minutes a sandbox start waits for its machine before it is withdrawn"
           },
           "exposureCeilingProbationaryCents": {
-            "description": "Exposure ceiling of a probationary machine, cents",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Exposure ceiling of a probationary machine, cents"
           },
           "exposureCeilingEstablishedCents": {
-            "description": "Exposure ceiling of an established machine, cents",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Exposure ceiling of an established machine, cents"
           },
           "exposureCeilingHostCents": {
-            "description": "Exposure ceiling of a host, cents",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Exposure ceiling of a host, cents"
           },
           "listingMinimumDownlinkMbps": {
-            "description": "Minimum downlink to list a machine, Mbps",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minimum downlink to list a machine, Mbps"
           },
           "listingMinimumUplinkMbps": {
-            "description": "Minimum uplink to list a machine, Mbps",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minimum uplink to list a machine, Mbps"
           },
           "listingMinimumDiskRandomReadIops": {
-            "description": "Minimum 4 KiB random read IOPS to list a machine",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minimum 4 KiB random read IOPS to list a machine"
           },
           "listingMinimumDiskSequentialMibps": {
-            "description": "Minimum sequential disk throughput to list a machine, MiB/s",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minimum sequential disk throughput to list a machine, MiB/s"
           },
           "verifiedMinimumListedDays": {
-            "description": "Days listed before a machine can be Verified",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Days listed before a machine can be Verified"
           },
           "verifiedMinimumUptimeBasisPoints": {
-            "description": "30-day uptime a Verified machine needs, in basis points",
             "type": "integer",
             "minimum": 0,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "30-day uptime a Verified machine needs, in basis points"
           },
           "verifiedMinimumSpotChecks": {
-            "description": "Passed spot checks in 30 days a Verified machine needs",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Passed spot checks in 30 days a Verified machine needs"
           },
           "spotCheckIntervalHoursCommunity": {
-            "description": "Mean hours between Community spot checks",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Mean hours between Community spot checks"
           },
           "spotCheckIntervalHoursVerified": {
-            "description": "Mean hours between Verified spot checks",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Mean hours between Verified spot checks"
           },
           "spotCheckMonthlyBudgetCents": {
-            "description": "Monthly spot-check spend limit, cents",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Monthly spot-check spend limit, cents"
           },
           "spotCheckToleranceBasisPoints": {
-            "description": "Allowed spot-check deviation from the benchmark, in basis points",
             "type": "integer",
             "minimum": 0,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "Allowed spot-check deviation from the benchmark, in basis points"
           },
           "spotCheckOrganizationId": {
-            "description": "Organization that runs and pays for spot checks",
             "nullable": true,
+            "description": "Organization that runs and pays for spot checks",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "settlementConfirmations": {
-            "description": "Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block"
           },
           "largeDepositConfirmations": {
-            "description": "Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block"
           },
           "largeDepositThresholdCents": {
-            "description": "Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit"
           },
           "voucherIntervalSeconds": {
-            "description": "Seconds between the escrow vouchers issued for each payment channel",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Seconds between the escrow vouchers issued for each payment channel"
           },
           "voucherGraceIntervals": {
-            "description": "Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded"
           },
           "hostPayoutMinimumCents": {
-            "description": "Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline"
           },
           "minimumDepositCents": {
-            "description": "Smallest escrow deposit a customer makes, cents",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Smallest escrow deposit a customer makes, cents"
           },
           "delegatedSignerMinimumHourlyCapCents": {
-            "description": "Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom"
           },
           "fundsStopMarginMinutes": {
-            "description": "Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin"
           },
           "quotaTiers": {
-            "description": "Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep",
             "minItems": 1,
             "maxItems": 16,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QuotaTier"
-            }
+            },
+            "description": "Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep"
           },
           "relayFeeMarginBasisPoints": {
-            "description": "What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost"
           },
           "walletFeeCapBasisPoints": {
-            "description": "The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least 10000 plus the margin",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least 10000 plus the margin"
           },
           "storageMicroUsdPerGibMonth": {
-            "description": "Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD",
             "type": "integer",
             "minimum": 0,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD"
           },
           "storageCapGibDefault": {
-            "description": "Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap"
           },
           "sandboxUploadBandwidthLimitMbps": {
-            "description": "Upload limit of every sandbox, Mbps, pushed to machines",
             "type": "integer",
             "minimum": 1,
-            "maximum": 32000
+            "maximum": 32000,
+            "description": "Upload limit of every sandbox, Mbps, pushed to machines"
           },
           "sandboxDownloadBandwidthLimitMbps": {
-            "description": "Download limit of every sandbox, Mbps, pushed to machines",
             "type": "integer",
             "minimum": 1,
-            "maximum": 32000
+            "maximum": 32000,
+            "description": "Download limit of every sandbox, Mbps, pushed to machines"
           },
           "sandboxBurstMib": {
-            "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB",
             "type": "integer",
             "minimum": 0,
-            "maximum": 1024
+            "maximum": 1024,
+            "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB"
           },
           "sandboxPacketsPerSecondLimit": {
-            "description": "Packets per second a sandbox may send",
             "type": "integer",
             "minimum": 1000,
-            "maximum": 1000000
+            "maximum": 1000000,
+            "description": "Packets per second a sandbox may send"
           },
           "sandboxNewConnectionsPerSecond": {
-            "description": "New outbound connections per second a sandbox may open",
             "type": "integer",
             "minimum": 1,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "New outbound connections per second a sandbox may open"
           },
           "sandboxMaxConnections": {
-            "description": "Open connections a sandbox may hold",
             "type": "integer",
             "minimum": 64,
-            "maximum": 262144
+            "maximum": 262144,
+            "description": "Open connections a sandbox may hold"
           },
           "sandboxHostLinkShareBasisPoints": {
-            "description": "Share of a machine's measured links all of its sandboxes may use together, in basis points",
             "type": "integer",
             "minimum": 1000,
-            "maximum": 10000
+            "maximum": 10000,
+            "description": "Share of a machine's measured links all of its sandboxes may use together, in basis points"
           },
           "abuseEnforcementMode": {
             "allOf": [
@@ -32233,24 +32233,24 @@
             ]
           },
           "archiveAfterStoppedDaysDefault": {
-            "description": "Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own",
             "type": "integer",
             "minimum": 0,
-            "maximum": 30
+            "maximum": 30,
+            "description": "Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own"
           },
           "archiveAfterMachineOfflineMinutes": {
-            "description": "Minutes a machine may stay offline before its stopped sandboxes are archived",
             "type": "integer",
             "minimum": 1,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "Minutes a machine may stay offline before its stopped sandboxes are archived"
           },
           "edgeTrustedHttpProxyCidrs": {
-            "description": "Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable; an empty list trusts none",
             "maxItems": 64,
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable; an empty list trusts none"
           }
         },
         "additionalProperties": false
