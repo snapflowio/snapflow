@@ -16,7 +16,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/agent/localapi/contract"
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 const (

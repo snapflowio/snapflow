@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package types
+package microvm
 
 import (
 	"context"
@@ -34,47 +34,34 @@ type ImageInfo struct {
 	SizeBytes  int64
 }
 
-type AllocatedResources struct {
-	CPUVCPUs  int64
-	MemoryMiB int64
-	DiskGiB   int64
-	GPUCount  int64
-}
-
-type MachineCapacity struct {
-	AllocatedResources
-	VMMemoryOverheadMiB int64
-	CPUGranularity      int64
-}
-
-type RuntimeObservation struct {
-	ID                  string                  `json:"id"`
-	Identity            RuntimeArtifactIdentity `json:"identity"`
-	GenerationID        string                  `json:"generationId"`
-	Image               string                  `json:"image,omitempty"`
-	Info                RuntimeInfo             `json:"info"`
-	ControlPlaneManaged bool                    `json:"controlPlaneManaged"`
-	BuildTenant         string                  `json:"buildTenant,omitempty"`
-	InspectionComplete  bool                    `json:"inspectionComplete"`
+type Observation struct {
+	ID                  string           `json:"id"`
+	Identity            ArtifactIdentity `json:"identity"`
+	GenerationID        string           `json:"generationId"`
+	Image               string           `json:"image,omitempty"`
+	Info                Info             `json:"info"`
+	ControlPlaneManaged bool             `json:"controlPlaneManaged"`
+	BuildTenant         string           `json:"buildTenant,omitempty"`
+	InspectionComplete  bool             `json:"inspectionComplete"`
 }
 
 type AbuseSample struct {
 	Guard                GuardReading
 	InternetEgressBytes  uint64
 	InternetIngressBytes uint64
-	HostIngressBytes     uint64
+	MachineIngressBytes  uint64
 	CPUUsageMicros       uint64
 	VCPUs                int64
 	SampledAt            time.Time
 	Running              bool
 }
 
-type RuntimeUsageSample struct {
+type UsageSample struct {
 	Sequence             uint64
 	InternetEgressBytes  uint64
 	InternetIngressBytes uint64
-	HostEgressBytes      uint64
-	HostIngressBytes     uint64
+	MachineEgressBytes   uint64
+	MachineIngressBytes  uint64
 	TapEgressBytes       uint64
 	TapIngressBytes      uint64
 	SampledAt            time.Time
@@ -97,11 +84,11 @@ type ProxyTarget struct {
 	ObserveResponse func(context.Context, int) error
 }
 
-type RuntimePortProtocol string
+type PortProtocol string
 
 const (
-	RuntimePortTCP RuntimePortProtocol = "tcp"
-	RuntimePortUDP RuntimePortProtocol = "udp"
+	PortTCP PortProtocol = "tcp"
+	PortUDP PortProtocol = "udp"
 )
 
 type UnplannedStopReason string
@@ -112,14 +99,14 @@ const (
 
 func (r UnplannedStopReason) String() string { return string(r) }
 
-type RuntimePortTarget struct {
-	Protocol RuntimePortProtocol
+type PortTarget struct {
+	Protocol PortProtocol
 	Port     uint16
 }
 
-func (t RuntimePortTarget) Validate() error {
-	if t.Protocol != RuntimePortTCP && t.Protocol != RuntimePortUDP {
-		return fmt.Errorf("runtime port protocol must be %q or %q", RuntimePortTCP, RuntimePortUDP)
+func (t PortTarget) Validate() error {
+	if t.Protocol != PortTCP && t.Protocol != PortUDP {
+		return fmt.Errorf("runtime port protocol must be %q or %q", PortTCP, PortUDP)
 	}
 	if t.Port == 0 {
 		return errors.New("runtime port must be between 1 and 65535")
@@ -135,3 +122,24 @@ func (t ProxyTarget) ApplyHeaders(destination http.Header) {
 		}
 	}
 }
+
+type State string
+
+const (
+	StateCreating     State = "creating"
+	StateRestoring    State = "restoring"
+	StateDestroyed    State = "destroyed"
+	StateDestroying   State = "destroying"
+	StateStarted      State = "started"
+	StatePaused       State = "paused"
+	StateStandby      State = "standby"
+	StateStopped      State = "stopped"
+	StateStarting     State = "starting"
+	StateStopping     State = "stopping"
+	StateResizing     State = "resizing"
+	StateError        State = "error"
+	StateUnknown      State = "unknown"
+	StatePullingImage State = "pulling_image"
+)
+
+func (s State) String() string { return string(s) }

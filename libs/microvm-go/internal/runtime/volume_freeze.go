@@ -26,11 +26,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -126,7 +126,7 @@ func volumeFreezeLapsed(err error) bool {
 	return errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
 }
 
-func (b *Backend) flushGuestVolumesBestEffort(ctx context.Context, metadata state.InstanceMetadata, runtimeState types.RuntimeState, operation string) {
+func (b *Backend) flushGuestVolumesBestEffort(ctx context.Context, metadata state.InstanceMetadata, runtimeState microvm.State, operation string) {
 	mountPaths := writableVolumeMountPaths(metadata)
 	if len(mountPaths) == 0 || !guestMayAnswer(runtimeState) || !b.processRunning(ctx, metadata) {
 		return
@@ -155,17 +155,17 @@ func warnGuestVolumeThaw(ctx context.Context, instanceID, operation string, err 
 	}
 }
 
-func guestMayAnswer(runtimeState types.RuntimeState) bool {
+func guestMayAnswer(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStateStarted, types.RuntimeStatePaused, types.RuntimeStateStopping:
+	case microvm.StateStarted, microvm.StatePaused, microvm.StateStopping:
 		return true
 	default:
 		return false
 	}
 }
 
-func (b *Backend) resumePausedVM(ctx context.Context, metadata state.InstanceMetadata, runtimeState types.RuntimeState) (bool, error) {
-	if runtimeState == types.RuntimeStateStarted {
+func (b *Backend) resumePausedVM(ctx context.Context, metadata state.InstanceMetadata, runtimeState microvm.State) (bool, error) {
+	if runtimeState == microvm.StateStarted {
 		return false, nil
 	}
 	paused, err := b.vmIsPaused(ctx, metadata)
@@ -181,7 +181,7 @@ func (b *Backend) resumePausedVM(ctx context.Context, metadata state.InstanceMet
 	return true, nil
 }
 
-func (b *Backend) flushGuestVolumes(ctx context.Context, metadata state.InstanceMetadata, runtimeState types.RuntimeState, mountPaths []string) error {
+func (b *Backend) flushGuestVolumes(ctx context.Context, metadata state.InstanceMetadata, runtimeState microvm.State, mountPaths []string) error {
 	if _, err := b.resumePausedVM(ctx, metadata, runtimeState); err != nil {
 		return err
 	}

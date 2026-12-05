@@ -11,25 +11,14 @@ import (
 	"context"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/snapflow/internal/agent/abuse"
 	"github.com/snapflowio/snapflow/internal/agent/inventory"
-	"github.com/snapflowio/snapflow/internal/agent/telemetry"
-	"github.com/snapflowio/snapflow/internal/network/tunnel"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 const hostRootDirectory = "/"
-
-type Runtime interface {
-	sandboxruntime.SandboxRuntime
-	sandboxruntime.UsageSampler
-	abuse.Runtime
-	telemetry.RuntimeSource
-	tunnel.RuntimeTargetDialer
-}
 
 type HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 
@@ -37,7 +26,7 @@ func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error)
 	return release.LoadActive(installationRoot, true)
 }
 
-func probeHost(ctx context.Context) (host.HostGPUInfo, HostInventory) {
+func probeHost(ctx context.Context) (microvm.GPUInventory, HostInventory) {
 	gpus := host.DetectHostGPUs(ctx)
 	uuids := make([]string, 0, len(gpus.Devices))
 	for _, device := range gpus.Devices {

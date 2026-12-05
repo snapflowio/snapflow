@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package runtime
+package daemon
 
 import (
 	"fmt"
@@ -16,14 +16,14 @@ import (
 
 const preflightWarningSeparator = "; "
 
-func RequireHost(report host.PreflightReport) error {
+func requireMicroVMSupport(report host.PreflightReport) error {
 	requirements := []struct {
 		met         bool
 		description string
 	}{
 		{met: report.KVMAvailable, description: "KVM is unavailable"},
-		{met: report.HostKernelSupported, description: "the host kernel is older than Cloud Hypervisor supports"},
-		{met: report.NetworkPolicyAvailable, description: "host nftables network policy support is unavailable"},
+		{met: report.HostKernelSupported, description: "the machine kernel is older than Cloud Hypervisor supports"},
+		{met: report.NetworkPolicyAvailable, description: "nftables network policy support is unavailable on this machine"},
 		{met: report.IPv4ForwardingEnabled, description: "IPv4 forwarding is disabled"},
 		{met: report.HostToolsAvailable, description: "the required filesystem tool mkfs.ext4 (e2fsprogs) is unavailable"},
 		{met: report.JailCgroupAvailable, description: "cgroup v2 with the cpu, memory and pids controllers is unavailable for VM limits"},
@@ -39,7 +39,7 @@ func RequireHost(report host.PreflightReport) error {
 		return nil
 	}
 	return fmt.Errorf(
-		"microVM host preflight failed: %s; details: %s",
+		"microVM machine preflight failed: %s; details: %s",
 		strings.Join(unmet, preflightWarningSeparator),
 		strings.Join(report.Warnings, preflightWarningSeparator),
 	)

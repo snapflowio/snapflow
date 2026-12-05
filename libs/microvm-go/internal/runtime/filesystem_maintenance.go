@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/ext4"
@@ -29,7 +30,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type filesystemMaintenance struct {
@@ -163,7 +163,7 @@ func (b *Backend) prepareFilesystemMaintainer(ctx context.Context, id string, ma
 			return state.InstanceMetadata{}, err
 		}
 	}
-	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{})
+	metadata, err := b.newUtilityMetadata(ctx, id, microvm.CreateRequest{})
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}

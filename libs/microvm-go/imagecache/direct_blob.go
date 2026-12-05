@@ -29,10 +29,10 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/internal/transfer"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -64,7 +64,7 @@ var (
 type directBlobClient struct {
 	client   *http.Client
 	base     *url.URL
-	registry *types.Registry
+	registry *microvm.Registry
 	uploader transfer.Uploader
 }
 

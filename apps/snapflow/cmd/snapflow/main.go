@@ -14,10 +14,10 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/microvm-go/devices"
+	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/console"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"github.com/spf13/cobra"
 )
 
@@ -30,7 +30,7 @@ func main() {
 	application := console.New(
 		console.Config{
 			In: os.Stdin, Out: os.Stdout, Err: os.Stderr, Environ: os.Environ(),
-			ReleaseFilesInUse: microvm.ReferencedHostAssets,
+			ReleaseFilesInUse: engine.ReferencedAssets,
 			Version:           version,
 			Commands:          []*cobra.Command{newDaemonCommand()},
 		},

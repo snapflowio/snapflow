@@ -28,9 +28,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sys/unix"
 )
 
@@ -161,7 +161,7 @@ func (b *Backend) captureRestoredWorkingSet(instanceID string, process cloudhype
 	if err != nil {
 		return memoryWorkingSet{}, err
 	}
-	if metadata.State != types.RuntimeStateStarted || metadata.PID != process.PID || !process.Running() {
+	if metadata.State != microvm.StateStarted || metadata.PID != process.PID || !process.Running() {
 		return memoryWorkingSet{}, errRestoredProcessReplaced
 	}
 	mappings, err := vmmMemoryFileMappings(process.PID, cloudhypervisor.SnapshotMemoryFile)

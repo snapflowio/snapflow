@@ -11,8 +11,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 const (
@@ -27,14 +28,14 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 	if err != nil {
 		return fmt.Errorf("initialize build log storage: %w", err)
 	}
-	hostGPU, hostInventory := probeHost(ctx)
+	gpus, hostInventory := probeHost(ctx)
 	prepared.hostInventory = hostInventory
-	engine, err := microvm.Open(ctx, microvm.EngineConfig{
+	sandboxRuntime, err := sandboxruntime.Open(ctx, sandboxruntime.Config{
 		DataDir: runtimeConfig.DataDirectory, Release: ready.release,
 		GuestRegistryURL:     ready.policy.GuestRegistryURL,
 		DesktopEnabled:       ready.policy.DesktopEnabled,
 		SerialConsoleEnabled: ready.policy.SerialConsoleEnabled,
-		HostServicePorts:     runtimeConfig.HostServicePorts,
+		MachineServicePorts:  runtimeConfig.HostServicePorts,
 		TemplateCacheEntries: templateCacheEntries,
 		TemplateCacheBytes:   templateCacheBytes,
 		TemplateMaxUnusedAge: runtimeConfig.TemplateMaxUnusedAge,
@@ -49,13 +50,13 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		TrustedRegistryHosts:   daemon.cfg.Profile.TrustedRegistryHosts,
 		BuildLogPath:           buildLogs.Path,
 		Preflight:              ready.preflight,
-		HostGPU:                hostGPU,
+		GPUs:                   gpus,
 	})
 	if err != nil {
 		return fmt.Errorf("initialize microVM workload runtime: %w", err)
 	}
-	prepared.engine, prepared.runtime, prepared.buildLogs = engine, engine.Runtime, buildLogs
-	if err := daemon.bindHostNetwork(ctx, engine.Runtime); err != nil {
+	prepared.runtime, prepared.buildLogs = sandboxRuntime, buildLogs
+	if err := daemon.bindHostNetwork(ctx, sandboxRuntime); err != nil {
 		return err
 	}
 	prepared.metrics = telemetry.NewCollector(runtimeConfig.DataDirectory, prepared.runtime)

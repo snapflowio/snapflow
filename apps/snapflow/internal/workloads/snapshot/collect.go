@@ -54,7 +54,7 @@ func (store *Store) collect(ctx context.Context) error {
 }
 
 func (store *Store) inUse(ctx context.Context) (map[string]bool, error) {
-	inventory, err := store.runtime.RuntimeInventory(ctx)
+	inventory, err := store.runtime.Inventory(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("inspect runtimes holding snapshots: %w", err)
 	}

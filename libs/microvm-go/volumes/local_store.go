@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sys/unix"
 
 	"github.com/snapflowio/microvm-go/internal/datadir"
@@ -44,7 +45,7 @@ func NewLocalBlockStore(paths datadir.Layout, filesystems ext4.Maintainer) *Loca
 
 func (store *LocalBlockStore) Kind() string { return LocalBlockStoreKind }
 
-func (store *LocalBlockStore) Ensure(ctx context.Context, request EnsureRequest) error {
+func (store *LocalBlockStore) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

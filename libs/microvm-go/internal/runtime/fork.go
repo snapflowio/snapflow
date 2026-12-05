@@ -24,11 +24,11 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type forkSource struct {
@@ -62,11 +62,11 @@ func (b *Backend) snapshotMemoryRelativePath(instanceID string) (string, error) 
 	return relative, nil
 }
 
-func (b *Backend) Fork(ctx context.Context, instanceID string, request types.ForkRequest) (string, error) {
+func (b *Backend) Fork(ctx context.Context, instanceID string, request microvm.ForkRequest) (string, error) {
 	return b.forkWithOptions(ctx, instanceID, request, forkOptions{})
 }
 
-func (b *Backend) forkWithOptions(ctx context.Context, instanceID string, request types.ForkRequest, options forkOptions) (string, error) {
+func (b *Backend) forkWithOptions(ctx context.Context, instanceID string, request microvm.ForkRequest, options forkOptions) (string, error) {
 	if uuid.Validate(instanceID) != nil || uuid.Validate(request.ID) != nil {
 		return "", mvmerrors.NewInvalidRequest(errors.New("source and fork instance ids must be UUIDs"))
 	}
@@ -81,7 +81,7 @@ func (b *Backend) forkWithOptions(ctx context.Context, instanceID string, reques
 	return b.forkLocked(ctx, instanceID, request, options)
 }
 
-func (b *Backend) forkLocked(ctx context.Context, instanceID string, request types.ForkRequest, options forkOptions) (forkID string, returnErr error) {
+func (b *Backend) forkLocked(ctx context.Context, instanceID string, request microvm.ForkRequest, options forkOptions) (forkID string, returnErr error) {
 	sourceData, err := b.loadForkSource(instanceID)
 	if err != nil {
 		return "", err
@@ -150,7 +150,7 @@ func validateForkRequest(instanceID string, sourceData forkSource) error {
 func (b *Backend) reserveFork(
 	ctx context.Context,
 	source state.InstanceMetadata,
-	request types.ForkRequest,
+	request microvm.ForkRequest,
 	options forkOptions,
 ) (*resourceReservation, error) {
 	if err := b.validateResourceShape(activeInstanceResources(source)); err != nil {
@@ -198,7 +198,7 @@ func (b *Backend) composeFork(
 	ctx context.Context,
 	transaction *lifecycle.Transaction,
 	source state.InstanceMetadata,
-	request types.ForkRequest,
+	request microvm.ForkRequest,
 	fastFork bool,
 ) (state.InstanceMetadata, error) {
 	forked, err := b.newForkInstance(source, request, fastFork)
@@ -221,7 +221,7 @@ func (b *Backend) composeFork(
 	return forked, nil
 }
 
-func (b *Backend) newForkInstance(source state.InstanceMetadata, request types.ForkRequest, fastFork bool) (state.InstanceMetadata, error) {
+func (b *Backend) newForkInstance(source state.InstanceMetadata, request microvm.ForkRequest, fastFork bool) (state.InstanceMetadata, error) {
 	forked, err := newForkMetadata(source, request)
 	if err != nil {
 		return state.InstanceMetadata{}, err
@@ -281,7 +281,7 @@ func (b *Backend) applyForkSnapshot(ctx context.Context, source state.InstanceMe
 	if err := claimSnapshotDirectory(forked, b.paths.InstanceLatestSnapshot(forked.ID)); err != nil {
 		return err
 	}
-	forked.State = types.RuntimeStateStandby
+	forked.State = microvm.StateStandby
 	forked.SnapshotIdentityQuiesced = true
 	forked.RestoreIdentityPending = true
 	forked.RestoreControlAuthToken = source.ControlAuthToken
@@ -289,18 +289,18 @@ func (b *Backend) applyForkSnapshot(ctx context.Context, source state.InstanceMe
 	return nil
 }
 
-func (b *Backend) startFork(ctx context.Context, request types.ForkRequest) (string, error) {
+func (b *Backend) startFork(ctx context.Context, request microvm.ForkRequest) (string, error) {
 	if !request.Start {
 		return request.ID, nil
 	}
-	if err := b.startLocked(ctx, request.ID, types.StartOptions{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
+	if err := b.startLocked(ctx, request.ID, microvm.StartRequest{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
 		cleanupErr := b.destroyLocked(context.WithoutCancel(ctx), request.ID)
 		return "", errors.Join(err, annotate("clean up fork after start failure", cleanupErr))
 	}
 	return request.ID, nil
 }
 
-func (b *Backend) reconcileExistingFork(ctx context.Context, sourceInstanceID string, request types.ForkRequest) (string, error) {
+func (b *Backend) reconcileExistingFork(ctx context.Context, sourceInstanceID string, request microvm.ForkRequest) (string, error) {
 	target, err := b.readInstance(request.ID)
 	if err != nil {
 		return "", fmt.Errorf("inspect existing fork target: %w", err)
@@ -312,23 +312,23 @@ func (b *Backend) reconcileExistingFork(ctx context.Context, sourceInstanceID st
 		return "", err
 	}
 	if request.Start {
-		if target.State == types.RuntimeStateStarted && b.processRunning(ctx, target) {
+		if target.State == microvm.StateStarted && b.processRunning(ctx, target) {
 			return request.ID, nil
 		}
-		if target.State == types.RuntimeStateStopped {
-			if err := b.startLocked(ctx, request.ID, types.StartOptions{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
+		if target.State == microvm.StateStopped {
+			if err := b.startLocked(ctx, request.ID, microvm.StartRequest{SecretEnv: maps.Clone(request.SecretEnv)}); err != nil {
 				return "", err
 			}
 			return request.ID, nil
 		}
 		return "", stateConflict("fork target cannot complete its requested start", "MICROVM_FORK_TARGET_INCOMPLETE")
 	}
-	if target.State != types.RuntimeStateStopped {
+	if target.State != microvm.StateStopped {
 		return "", stateConflict("fork target does not match the requested stopped state", "MICROVM_FORK_TARGET_STATE_CONFLICT")
 	}
 	return request.ID, nil
 }
 
 func forkCapturesMemory(source state.InstanceMetadata) bool {
-	return source.State == types.RuntimeStateStarted || source.State == types.RuntimeStateStandby
+	return source.State == microvm.StateStarted || source.State == microvm.StateStandby
 }

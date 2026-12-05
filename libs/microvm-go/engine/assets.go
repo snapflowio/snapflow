@@ -12,31 +12,25 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build linux
-
-package microvm
+package engine
 
 import (
-	"log/slog"
-
-	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
+	"github.com/snapflowio/microvm-go/internal/state"
 )
 
-func leasedGPUs(paths datadir.Layout) ([]host.HostGPUDevice, error) {
-	journals, unreadable, err := microvmruntime.ReadGPULeaseJournals(paths)
+func ReferencedAssets(dataDir string) ([]string, error) {
+	instances, err := state.ListInstanceMetadata(datadir.New(dataDir))
 	if err != nil {
 		return nil, err
 	}
-	for _, failure := range unreadable {
-		slog.Warn("a GPU lease journal is unreadable; its GPU stays out of the inventory", "error", failure)
-	}
-	var leased []host.HostGPUDevice
-	for _, journal := range journals {
-		for _, assignment := range journal.Assignments {
-			leased = append(leased, host.HostGPUDevice{PCIAddress: assignment.PCIAddress, Model: assignment.Model})
+	var referenced []string
+	for _, instance := range instances {
+		for _, path := range []string{instance.HypervisorBin, instance.KernelPath, instance.InitrdPath} {
+			if path != "" {
+				referenced = append(referenced, path)
+			}
 		}
 	}
-	return leased, nil
+	return referenced, nil
 }

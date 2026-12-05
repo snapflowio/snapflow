@@ -5,21 +5,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
 	"fmt"
 	"math"
 
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/microvm-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 func (runtime *Runtime) CreateBackup(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	request *machinev1alpha1.CreateBackupPayload,
 ) (*machinev1alpha1.CreateBackupResult, error) {
 	reference, err := registryImageReference(request.GetSnapshot(), request.GetRegistry())
@@ -29,8 +28,8 @@ func (runtime *Runtime) CreateBackup(
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return nil, err
 	}
-	exported, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, types.ExportImageRequest{
-		Source:    types.ExportImageSourceQuiesced,
+	exported, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
+		Source:    microvm.ExportQuiesced,
 		Reference: reference,
 		Registry:  toMicroVMRegistry(ctx, request.GetRegistry()),
 	})
@@ -46,7 +45,7 @@ func (runtime *Runtime) CreateBackup(
 
 func (runtime *Runtime) BackupVolumes(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	request *machinev1alpha1.BackupVolumesPayload,
 ) (*machinev1alpha1.BackupVolumesResult, error) {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
@@ -80,7 +79,7 @@ func (runtime *Runtime) backupInstanceVolumes(
 	instanceID string,
 	requests []*machinev1alpha1.VolumeBackupRequest,
 ) ([]*machinev1alpha1.VolumeBackupResult, error) {
-	return runtime.backupVolumes(ctx, requests, func(ctx context.Context, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+	return runtime.backupVolumes(ctx, requests, func(ctx context.Context, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
 		return runtime.engine.CreateInstanceVolumeBackup(ctx, instanceID, request)
 	})
 }
@@ -88,14 +87,14 @@ func (runtime *Runtime) backupInstanceVolumes(
 func (runtime *Runtime) backupVolumes(
 	ctx context.Context,
 	requests []*machinev1alpha1.VolumeBackupRequest,
-	create func(context.Context, types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error),
+	create func(context.Context, microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error),
 ) ([]*machinev1alpha1.VolumeBackupResult, error) {
 	if len(requests) == 0 {
 		return nil, nil
 	}
-	items := make([]types.CreateInstanceVolumeBackupItem, len(requests))
+	items := make([]microvm.VolumeBackupItem, len(requests))
 	for index, volume := range requests {
-		items[index] = types.CreateInstanceVolumeBackupItem{
+		items[index] = microvm.VolumeBackupItem{
 			VolumeID: volume.GetVolumeId(), ArtifactID: volume.GetArtifactId(),
 			PackUpload: toMicroVMObjectUpload(volume.GetPackUpload()), ManifestUploadURL: volume.GetManifestUploadUrl(),
 			DataKey:              volume.GetDataKey(),
@@ -105,7 +104,7 @@ func (runtime *Runtime) backupVolumes(
 			Base:                 toMicroVMBackupObject(volume.GetBase()),
 		}
 	}
-	backups, err := create(ctx, types.CreateInstanceVolumeBackup{Items: items})
+	backups, err := create(ctx, microvm.VolumeBackupRequest{Items: items})
 	if err != nil {
 		return nil, err
 	}
@@ -127,8 +126,8 @@ func (runtime *Runtime) backupVolumes(
 	return results, nil
 }
 
-func toMicroVMObjectUpload(upload *machinev1alpha1.ObjectStorageUpload) types.ObjectUpload {
-	return types.ObjectUpload{
+func toMicroVMObjectUpload(upload *machinev1alpha1.ObjectStorageUpload) microvm.ObjectUpload {
+	return microvm.ObjectUpload{
 		Endpoint: upload.GetEndpoint(), Region: upload.GetRegion(), Bucket: upload.GetBucket(), Key: upload.GetKey(),
 		ContentType: upload.GetContentType(), AccessKeyID: upload.GetAccessKeyId(),
 		SecretAccessKey: upload.GetSecretAccessKey(), SessionToken: upload.GetSessionToken(),
@@ -136,7 +135,7 @@ func toMicroVMObjectUpload(upload *machinev1alpha1.ObjectStorageUpload) types.Ob
 	}
 }
 
-func toMicroVMBackupObject(object *machinev1alpha1.VolumeBackupObject) *types.VolumeBackupObject {
+func toMicroVMBackupObject(object *machinev1alpha1.VolumeBackupObject) *microvm.VolumeBackupObject {
 	if object == nil {
 		return nil
 	}
@@ -144,8 +143,8 @@ func toMicroVMBackupObject(object *machinev1alpha1.VolumeBackupObject) *types.Vo
 	return &value
 }
 
-func backupObjectValue(object *machinev1alpha1.VolumeBackupObject) types.VolumeBackupObject {
-	return types.VolumeBackupObject{
+func backupObjectValue(object *machinev1alpha1.VolumeBackupObject) microvm.VolumeBackupObject {
+	return microvm.VolumeBackupObject{
 		ArtifactID: object.GetArtifactId(), DownloadURL: object.GetDownloadUrl(), DataKey: object.GetDataKey(),
 	}
 }

@@ -16,9 +16,9 @@ package builds
 
 import (
 	"time"
-)
 
-const DefaultBuilderImage = "moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb"
+	"github.com/snapflowio/microvm-go"
+)
 
 const (
 	defaultMaxConcurrentBuilds  = 2
@@ -44,7 +44,7 @@ type Config struct {
 
 func (c Config) Normalize() Config {
 	if c.BuilderImage == "" {
-		c.BuilderImage = DefaultBuilderImage
+		c.BuilderImage = microvm.DefaultBuilderImage
 	}
 	if c.MaxConcurrent <= 0 {
 		c.MaxConcurrent = defaultMaxConcurrentBuilds

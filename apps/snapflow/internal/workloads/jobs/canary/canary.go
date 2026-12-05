@@ -14,8 +14,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
@@ -24,8 +24,8 @@ import (
 const initialGeneration = 1
 
 type Runtime interface {
-	runtime.Sandboxes
-	runtime.GuestServices
+	Destroy(context.Context, string) error
+	GuestServiceTarget(context.Context, string, string) (*microvm.ProxyTarget, error)
 }
 
 type Converger interface {

@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package runtime
+package sandboxruntime
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ import (
 	"net/http"
 	"net/url"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 const (
@@ -27,7 +27,7 @@ const (
 
 func CallGuestService(
 	ctx context.Context,
-	target *microvmtypes.ProxyTarget,
+	target *microvm.ProxyTarget,
 	method, path string,
 	in, out any,
 ) (resultErr error) {

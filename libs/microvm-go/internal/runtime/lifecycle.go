@@ -22,12 +22,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const operationDestroyVolumes = "destroy"
@@ -61,7 +60,7 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 		return err
 	}
 	runtimeState := metadata.State
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateDestroying); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StateDestroying); err != nil {
 		return fmt.Errorf("persist destroying instance state: %w", err)
 	}
 	b.flushGuestVolumesBestEffort(ctx, metadata, runtimeState, operationDestroyVolumes)
@@ -81,7 +80,7 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 	}
 	now := time.Now().UTC()
 	metadata.StoppedAt = &now
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateDestroyed); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StateDestroyed); err != nil {
 		return fmt.Errorf("persist destroyed instance state: %w", err)
 	}
 	if err := b.removeInstanceStateDirectories(instanceID); err != nil {
@@ -90,7 +89,7 @@ func (b *Backend) destroyLocked(ctx context.Context, instanceID string) error {
 	return nil
 }
 
-func (b *Backend) Start(ctx context.Context, instanceID string, request types.StartOptions) error {
+func (b *Backend) Start(ctx context.Context, instanceID string, request microvm.StartRequest) error {
 	guard, err := b.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -99,7 +98,7 @@ func (b *Backend) Start(ctx context.Context, instanceID string, request types.St
 	return b.startExplicitLocked(ctx, instanceID, request)
 }
 
-func (b *Backend) startExplicitLocked(ctx context.Context, instanceID string, request types.StartOptions) error {
+func (b *Backend) startExplicitLocked(ctx context.Context, instanceID string, request microvm.StartRequest) error {
 	metadata, err := b.readInstance(instanceID)
 	if err != nil {
 		return err
@@ -109,8 +108,8 @@ func (b *Backend) startExplicitLocked(ctx context.Context, instanceID string, re
 	}
 	requiresSecretEnv := len(request.SecretEnv) > 0
 	coldStart := !bootedRuntimeState(metadata.State)
-	if metadata.RestartStatus != (restartpolicy.Status{}) || (coldStart && metadata.RequiresSecretEnv != requiresSecretEnv) {
-		metadata.RestartStatus = restartpolicy.Status{}
+	if metadata.RestartStatus != (microvm.RestartStatus{}) || (coldStart && metadata.RequiresSecretEnv != requiresSecretEnv) {
+		metadata.RestartStatus = microvm.RestartStatus{}
 		if coldStart {
 			metadata.RequiresSecretEnv = requiresSecretEnv
 		}
@@ -121,16 +120,16 @@ func (b *Backend) startExplicitLocked(ctx context.Context, instanceID string, re
 	return b.startLocked(ctx, instanceID, request)
 }
 
-func bootedRuntimeState(runtimeState types.RuntimeState) bool {
+func bootedRuntimeState(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStateStarted, types.RuntimeStatePaused, types.RuntimeStateStandby:
+	case microvm.StateStarted, microvm.StatePaused, microvm.StateStandby:
 		return true
 	default:
 		return false
 	}
 }
 
-func (b *Backend) startLocked(ctx context.Context, instanceID string, request types.StartOptions) (returnErr error) {
+func (b *Backend) startLocked(ctx context.Context, instanceID string, request microvm.StartRequest) (returnErr error) {
 	startupStartedAt := time.Now()
 	metadata, err := b.readStartableInstance(instanceID)
 	if err != nil {
@@ -201,15 +200,15 @@ func (b *Backend) readStartableInstance(instanceID string) (state.InstanceMetada
 	return metadata, nil
 }
 
-func (b *Backend) startFromCurrentState(ctx context.Context, instanceID string, metadata state.InstanceMetadata, request types.StartOptions) (bool, error) {
+func (b *Backend) startFromCurrentState(ctx context.Context, instanceID string, metadata state.InstanceMetadata, request microvm.StartRequest) (bool, error) {
 	switch metadata.State {
-	case types.RuntimeStateStarted:
+	case microvm.StateStarted:
 		if process := b.runningProcess(ctx, metadata); process.Running() {
 			return true, b.adoptRunningProcess(&metadata, process)
 		}
-	case types.RuntimeStatePaused:
+	case microvm.StatePaused:
 		return true, b.resumeLocked(ctx, instanceID)
-	case types.RuntimeStateStandby:
+	case microvm.StateStandby:
 		return true, b.restoreOrColdBootLocked(ctx, instanceID, request)
 	}
 	return false, nil
@@ -295,6 +294,6 @@ func (b *Backend) persistFailedStart(ctx context.Context, transaction *lifecycle
 	metadata.PID = 0
 	return errors.Join(
 		rollbackErr,
-		annotate("persist failed instance start", b.persistRuntimeState(metadata, types.RuntimeStateError)),
+		annotate("persist failed instance start", b.persistRuntimeState(metadata, microvm.StateError)),
 	)
 }

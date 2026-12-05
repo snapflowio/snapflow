@@ -20,19 +20,19 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const maximumReleasedConnectionReadings = 1024
 
 type releasedConnections struct {
 	mu       sync.Mutex
-	readings []types.ReleasedConnections
+	readings []microvm.ConnectionRelease
 	dropped  bool
 }
 
-func (released *releasedConnections) add(reading types.ReleasedConnections) {
+func (released *releasedConnections) add(reading microvm.ConnectionRelease) {
 	released.mu.Lock()
 	defer released.mu.Unlock()
 	if len(released.readings) >= maximumReleasedConnectionReadings {
@@ -42,10 +42,10 @@ func (released *releasedConnections) add(reading types.ReleasedConnections) {
 	released.readings = append(released.readings, reading)
 }
 
-func (released *releasedConnections) drain() types.ReleasedConnectionBatch {
+func (released *releasedConnections) drain() microvm.ConnectionReleases {
 	released.mu.Lock()
 	defer released.mu.Unlock()
-	batch := types.ReleasedConnectionBatch{Readings: released.readings, Complete: !released.dropped}
+	batch := microvm.ConnectionReleases{Readings: released.readings, Complete: !released.dropped}
 	released.readings = nil
 	released.dropped = false
 	return batch
@@ -60,11 +60,11 @@ func (b *Backend) captureReleasedConnections(ctx context.Context, metadata state
 		slog.WarnContext(ctx, "could not take the final connection sample before network release",
 			"instance_id", metadata.ID, "error", err)
 	}
-	b.released.add(types.ReleasedConnections{
+	b.released.add(microvm.ConnectionRelease{
 		InstanceID: metadata.ID, BuildTenant: metadata.BuildTenant, ReleasedAt: time.Now().UTC(), Connections: connections, Complete: err == nil,
 	})
 }
 
-func (b *Backend) ReleasedConnections() types.ReleasedConnectionBatch {
+func (b *Backend) ReleasedConnections() microvm.ConnectionReleases {
 	return b.released.drain()
 }

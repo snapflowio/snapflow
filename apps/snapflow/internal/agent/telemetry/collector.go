@@ -20,7 +20,7 @@ import (
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
 	"github.com/snapflowio/tunnel-go/reconnect"
 )
@@ -47,11 +47,11 @@ func offerUsagePercentage(offered int64, unitBytes, availableBytes uint64) float
 }
 
 type RuntimeSource interface {
-	AllocatedResources(context.Context) (microvmtypes.AllocatedResources, error)
-	SupportResources(context.Context) (microvmtypes.AllocatedResources, error)
-	Capacity(context.Context) (microvmtypes.MachineCapacity, error)
+	Allocated(context.Context) (microvm.Allocation, error)
+	SupportAllocation(context.Context) (microvm.Allocation, error)
+	Capacity(context.Context) (microvm.Capacity, error)
 	ImageCount(context.Context) (int, error)
-	RuntimeInventory(context.Context) ([]microvmtypes.RuntimeObservation, error)
+	Inventory(context.Context) ([]microvm.Observation, error)
 }
 
 var _ readiness.Collector = (*Collector)(nil)
@@ -65,8 +65,8 @@ type Collector struct {
 	cpuMutex sync.RWMutex
 
 	resourcesMutex      sync.RWMutex
-	allocated           microvmtypes.AllocatedResources
-	support             microvmtypes.AllocatedResources
+	allocated           microvm.Allocation
+	support             microvm.Allocation
 	startedSandboxCount float32
 }
 
@@ -248,24 +248,24 @@ func (c *Collector) snapshotAllocatedResources(ctx context.Context) {
 }
 
 func (c *Collector) recordAllocatedResources(ctx context.Context) {
-	allocated, err := c.runtime.AllocatedResources(ctx)
+	allocated, err := c.runtime.Allocated(ctx)
 	if err != nil {
 		c.log.ErrorContext(ctx, "Failed to inspect allocated microVM resources", "error", err)
 		return
 	}
-	support, err := c.runtime.SupportResources(ctx)
+	support, err := c.runtime.SupportAllocation(ctx)
 	if err != nil {
 		c.log.ErrorContext(ctx, "Failed to inspect microVM support resources", "error", err)
 		return
 	}
-	inventory, err := c.runtime.RuntimeInventory(ctx)
+	inventory, err := c.runtime.Inventory(ctx)
 	if err != nil {
 		c.log.ErrorContext(ctx, "Failed to inspect microVM inventory", "error", err)
 		return
 	}
 	var startedSandboxCount float32
 	for _, observation := range inventory {
-		if observation.Info.State == microvmtypes.RuntimeStateStarted {
+		if observation.Info.State == microvm.StateStarted {
 			startedSandboxCount++
 		}
 	}

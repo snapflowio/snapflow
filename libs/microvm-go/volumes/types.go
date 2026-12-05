@@ -39,13 +39,6 @@ type Volume struct {
 	UpdatedAt  time.Time   `json:"updatedAt"`
 }
 
-type EnsureRequest struct {
-	ID         string
-	Name       string
-	SizeGiB    int64
-	Filesystem string
-}
-
 type AttachRequest struct {
 	InstanceID   string
 	MountPath    string

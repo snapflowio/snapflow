@@ -22,12 +22,12 @@ import (
 	"os"
 	"sort"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (backend *Backend) RuntimeInventory(ctx context.Context) ([]types.RuntimeObservation, error) {
+func (backend *Backend) RuntimeInventory(ctx context.Context) ([]microvm.Observation, error) {
 	listing, err := state.ListInstances(backend.paths)
 	if err != nil {
 		return nil, fmt.Errorf("list runtime inventory: %w", err)
@@ -39,7 +39,7 @@ func (backend *Backend) RuntimeInventory(ctx context.Context) ([]types.RuntimeOb
 	sort.Slice(metadata, func(left, right int) bool {
 		return metadata[left].ID < metadata[right].ID
 	})
-	observations := make([]types.RuntimeObservation, 0, len(metadata))
+	observations := make([]microvm.Observation, 0, len(metadata))
 	for index := range metadata {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -49,23 +49,23 @@ func (backend *Backend) RuntimeInventory(ctx context.Context) ([]types.RuntimeOb
 	return observations, nil
 }
 
-func (backend *Backend) RuntimeObservation(ctx context.Context, instanceID string) (types.RuntimeObservation, bool, error) {
+func (backend *Backend) RuntimeObservation(ctx context.Context, instanceID string) (microvm.Observation, bool, error) {
 	guard, err := backend.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
-		return types.RuntimeObservation{}, false, fmt.Errorf("acquire instance lifecycle lock: %w", err)
+		return microvm.Observation{}, false, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
 	metadata, err := state.ReadInstanceMetadata(backend.paths, instanceID)
 	if errors.Is(err, os.ErrNotExist) {
-		return types.RuntimeObservation{}, false, nil
+		return microvm.Observation{}, false, nil
 	}
 	if err != nil {
-		return types.RuntimeObservation{}, false, fmt.Errorf("read instance %s: %w", instanceID, err)
+		return microvm.Observation{}, false, fmt.Errorf("read instance %s: %w", instanceID, err)
 	}
 	return backend.observeLocked(ctx, metadata), true, nil
 }
 
-func (backend *Backend) observeIdle(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
+func (backend *Backend) observeIdle(ctx context.Context, metadata state.InstanceMetadata) microvm.Observation {
 	if backend.settled(metadata) {
 		return backend.observeSettled(ctx, metadata)
 	}
@@ -84,7 +84,7 @@ func (backend *Backend) settled(metadata state.InstanceMetadata) bool {
 	switch metadata.State {
 	case "":
 		return false
-	case types.RuntimeStateStarted:
+	case microvm.StateStarted:
 		process, err := cloudhypervisor.ReadPID(backend.paths.InstancePID(metadata.ID))
 		return err == nil && process.PID == metadata.PID
 	default:
@@ -92,7 +92,7 @@ func (backend *Backend) settled(metadata state.InstanceMetadata) bool {
 	}
 }
 
-func (backend *Backend) observeSettled(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
+func (backend *Backend) observeSettled(ctx context.Context, metadata state.InstanceMetadata) microvm.Observation {
 	info, err := backend.runtimeInfo(ctx, metadata, metadata.State)
 	if err != nil {
 		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
@@ -101,7 +101,7 @@ func (backend *Backend) observeSettled(ctx context.Context, metadata state.Insta
 	return observation(metadata, info, true)
 }
 
-func (backend *Backend) observeLocked(ctx context.Context, metadata state.InstanceMetadata) types.RuntimeObservation {
+func (backend *Backend) observeLocked(ctx context.Context, metadata state.InstanceMetadata) microvm.Observation {
 	info, err := backend.runtimeInfoLocked(ctx, metadata.ID)
 	if err != nil {
 		slog.WarnContext(ctx, "runtime inspection degraded to durable metadata", "instance_id", metadata.ID, "error", err)
@@ -110,8 +110,8 @@ func (backend *Backend) observeLocked(ctx context.Context, metadata state.Instan
 	return observation(metadata, info, true)
 }
 
-func observation(metadata state.InstanceMetadata, info types.RuntimeInfo, complete bool) types.RuntimeObservation {
-	return types.RuntimeObservation{
+func observation(metadata state.InstanceMetadata, info microvm.Info, complete bool) microvm.Observation {
+	return microvm.Observation{
 		ID:                  metadata.ID,
 		Identity:            metadata.Identity,
 		GenerationID:        metadata.GenerationID,
@@ -138,8 +138,8 @@ func controlPlaneManaged(metadata state.InstanceMetadata) bool {
 	return !metadata.TemplateSeed && !isPoolMember(metadata) && !isInternalVM(metadata)
 }
 
-func runtimeInfoFromMetadata(metadata state.InstanceMetadata) types.RuntimeInfo {
-	return types.RuntimeInfo{
+func runtimeInfoFromMetadata(metadata state.InstanceMetadata) microvm.Info {
+	return microvm.Info{
 		State:         metadata.State,
 		CPUVCPUs:      metadata.CPUQuota,
 		MemoryGiB:     metadata.MemoryQuota,

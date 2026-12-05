@@ -27,9 +27,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/types"
-
 	"github.com/miekg/dns"
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/net/netutil"
 	"golang.org/x/net/publicsuffix"
 	"golang.org/x/time/rate"
@@ -228,12 +227,12 @@ func (guard *resolverGuard) record(instanceID, name string, blocked bool) {
 	}
 }
 
-func (guard *resolverGuard) reading(instanceID string) types.ResolverReading {
+func (guard *resolverGuard) reading(instanceID string) microvm.ResolverReading {
 	guard.mu.Lock()
 	defer guard.mu.Unlock()
 	stats, ok := guard.stats[instanceID]
 	if !ok {
-		return types.ResolverReading{}
+		return microvm.ResolverReading{}
 	}
 	cutoff := time.Now().Add(-resolverDomainWindow)
 	for domain, seen := range stats.domains {
@@ -241,7 +240,7 @@ func (guard *resolverGuard) reading(instanceID string) types.ResolverReading {
 			delete(stats.domains, domain)
 		}
 	}
-	return types.ResolverReading{
+	return microvm.ResolverReading{
 		BlockedQueries: stats.blocked, ThrottledQueries: stats.throttled, DistinctDomains: len(stats.domains),
 	}
 }

@@ -23,15 +23,15 @@ import (
 	"os"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) DialRuntimePort(
 	ctx context.Context,
 	instanceID string,
-	target types.RuntimePortTarget,
+	target microvm.PortTarget,
 ) (net.Conn, error) {
 	if err := target.Validate(); err != nil {
 		return nil, err

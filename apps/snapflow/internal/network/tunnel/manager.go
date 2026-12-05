@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 	"github.com/snapflowio/tunnel-go/protocol"
@@ -33,8 +33,8 @@ const (
 )
 
 type RuntimeTargetDialer interface {
-	DialRuntimePort(context.Context, string, microvmtypes.RuntimePortTarget) (net.Conn, error)
-	GuestServiceTarget(context.Context, string, string) (*microvmtypes.ProxyTarget, error)
+	DialPort(context.Context, string, microvm.PortTarget) (net.Conn, error)
+	GuestServiceTarget(context.Context, string, string) (*microvm.ProxyTarget, error)
 }
 
 type BuildLogServer interface {

@@ -23,12 +23,12 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type restoreAttempt struct {
@@ -51,7 +51,7 @@ type restoreTimings struct {
 	guest           restoredGuestTimings
 }
 
-func (b *Backend) restoreLocked(ctx context.Context, instanceID string, startOptions types.StartOptions) error {
+func (b *Backend) restoreLocked(ctx context.Context, instanceID string, startOptions microvm.StartRequest) error {
 	timings := restoreTimings{startedAt: time.Now()}
 	metadata, err := b.readInstance(instanceID)
 	if err != nil {
@@ -60,7 +60,7 @@ func (b *Backend) restoreLocked(ctx context.Context, instanceID string, startOpt
 	if err := validateRequestedTransition(lifecycle.OperationRestore, metadata.State); err != nil {
 		return err
 	}
-	if metadata.State == types.RuntimeStateStarted {
+	if metadata.State == microvm.StateStarted {
 		return nil
 	}
 	if err := b.validateStandbyRestore(ctx, metadata); err != nil {
@@ -113,7 +113,7 @@ func (b *Backend) prefetchRestoredMemory(ctx context.Context, attempt *restoreAt
 }
 
 func (b *Backend) validateStandbyRestore(ctx context.Context, metadata state.InstanceMetadata) error {
-	if metadata.State != types.RuntimeStateStandby {
+	if metadata.State != microvm.StateStandby {
 		return stateConflict("instance must be in standby before it can be restored", "MICROVM_RESTORE_REQUIRES_STANDBY_STATE")
 	}
 	if err := b.ensurePersistedPlatformBundles(ctx, metadata); err != nil {
@@ -158,7 +158,7 @@ func (b *Backend) beginRestore(ctx context.Context, attempt *restoreAttempt) err
 		return fmt.Errorf("attach standby restore network: %w", err)
 	}
 	attempt.allocatedNetwork = allocatedNetwork
-	if err := b.persistRuntimeState(&attempt.metadata, types.RuntimeStateRestoring); err != nil {
+	if err := b.persistRuntimeState(&attempt.metadata, microvm.StateRestoring); err != nil {
 		persistErr := fmt.Errorf("persist instance restore intent: %w", err)
 		if !allocatedNetwork {
 			return persistErr
@@ -172,7 +172,7 @@ func (b *Backend) beginRestore(ctx context.Context, attempt *restoreAttempt) err
 func (b *Backend) runRestore(
 	ctx context.Context,
 	attempt *restoreAttempt,
-	startOptions types.StartOptions,
+	startOptions microvm.StartRequest,
 	timings *restoreTimings,
 ) error {
 	if err := b.launchRestore(ctx, attempt, timings); err != nil {
@@ -205,7 +205,7 @@ func (b *Backend) restoredVMMDiagnostics(metadata state.InstanceMetadata) cloudh
 func (b *Backend) resumeRestored(
 	ctx context.Context,
 	attempt *restoreAttempt,
-	startOptions types.StartOptions,
+	startOptions microvm.StartRequest,
 	timings *restoreTimings,
 ) error {
 	spec := b.restoredVMMDiagnostics(attempt.metadata)
@@ -246,7 +246,7 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 		if attempt.process.Running() {
 			attempt.metadata.PID = attempt.process.PID
 		}
-		persistErr := b.persistRuntimeState(&attempt.metadata, types.RuntimeStateError)
+		persistErr := b.persistRuntimeState(&attempt.metadata, microvm.StateError)
 		return errors.Join(cause, cleanupErr, annotate("persist instance with incomplete restore cleanup", persistErr))
 	}
 	if attempt.allocatedNetwork {
@@ -256,9 +256,9 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 		attempt.allocatedNetwork = false
 	}
 	attempt.metadata.PID = 0
-	nextState := types.RuntimeStateStandby
+	nextState := microvm.StateStandby
 	if !b.ownsLatestSnapshot(attempt.metadata) {
-		nextState = types.RuntimeStateError
+		nextState = microvm.StateError
 		cause = errors.Join(cause, annotate("discard the snapshot the resumed guest moved past", b.forgetInstanceSnapshot(&attempt.metadata)))
 	}
 	persistErr := b.persistRuntimeState(&attempt.metadata, nextState)
@@ -272,7 +272,7 @@ func (b *Backend) failRestore(ctx context.Context, attempt *restoreAttempt, caus
 func (b *Backend) releaseRestoredSnapshot(metadata *state.InstanceMetadata) error {
 	owned := metadata.OwnSnapshot
 	metadata.OwnSnapshot = nil
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateRestoring); err != nil {
+	if err := b.persistRuntimeState(metadata, microvm.StateRestoring); err != nil {
 		metadata.OwnSnapshot = owned
 		return fmt.Errorf("release the restored snapshot before the guest resumes: %w", err)
 	}

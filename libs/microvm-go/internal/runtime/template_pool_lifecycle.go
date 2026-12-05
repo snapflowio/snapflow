@@ -23,11 +23,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func isPoolMember(metadata state.InstanceMetadata) bool {
@@ -108,7 +108,7 @@ func (b *Backend) templateResources(key template.Key) admission.Resources {
 
 func (b *Backend) prepareTemplatePoolMember(ctx context.Context, keyID string, key template.Key, seedID string) (pooledVM, error) {
 	memberID := uuid.NewString()
-	target := types.ForkRequest{ID: memberID, AssignmentGeneration: templateSeedGeneration}
+	target := microvm.ForkRequest{ID: memberID, AssignmentGeneration: templateSeedGeneration}
 	if err := b.forkTemplate(ctx, keyID, key, seedID, target, forkOptions{availableCapacity: true}); err != nil {
 		return pooledVM{}, err
 	}
@@ -158,13 +158,13 @@ func (b *Backend) restorePoolMember(ctx context.Context, keyID, memberID string)
 	}
 	attempt.metadata.PID = attempt.process.PID
 	attempt.metadata.VMMVersion = b.vmmBinary.Version
-	if err := b.persistSessionRuntimeState(&attempt.metadata, types.RuntimeStatePaused); err != nil {
+	if err := b.persistSessionRuntimeState(&attempt.metadata, microvm.StatePaused); err != nil {
 		return cloudhypervisor.Process{}, fmt.Errorf("persist template pool member: %w", err)
 	}
 	return attempt.process, nil
 }
 
-func (b *Backend) claimPooledTemplate(ctx context.Context, keyID string, request types.CreateRequest, timings *templateTimings) (bool, error) {
+func (b *Backend) claimPooledTemplate(ctx context.Context, keyID string, request microvm.CreateRequest, timings *templateTimings) (bool, error) {
 	if err := applyTemplateTargetRequest(&state.InstanceMetadata{}, keyID, request); err != nil {
 		return false, err
 	}
@@ -192,7 +192,7 @@ func (b *Backend) claimPoolMember(
 	ctx context.Context,
 	keyID string,
 	member pooledVM,
-	request types.CreateRequest,
+	request microvm.CreateRequest,
 	timings *templateTimings,
 ) error {
 	guard, err := b.lifecycle.LockMany(ctx, member.id, request.ID)
@@ -224,7 +224,7 @@ func (b *Backend) claimPoolMember(
 	return templateUnavailable(failure)
 }
 
-func (b *Backend) resumeClaimedPoolMember(ctx context.Context, attempt *restoreAttempt, request types.CreateRequest) error {
+func (b *Backend) resumeClaimedPoolMember(ctx context.Context, attempt *restoreAttempt, request microvm.CreateRequest) error {
 	policy, err := instanceEgressPolicy(attempt.metadata)
 	if err != nil {
 		return err
@@ -234,15 +234,15 @@ func (b *Backend) resumeClaimedPoolMember(ctx context.Context, attempt *restoreA
 	}
 	timings := restoreTimings{startedAt: time.Now()}
 	initialization := templateWorkloadInitialization(attempt.metadata, request)
-	return b.resumeRestored(ctx, attempt, types.StartOptions{Initialization: initialization}, &timings)
+	return b.resumeRestored(ctx, attempt, microvm.StartRequest{Initialization: initialization}, &timings)
 }
 
-func (b *Backend) commitPoolClaim(ctx context.Context, keyID string, member pooledVM, request types.CreateRequest) (state.InstanceMetadata, error) {
+func (b *Backend) commitPoolClaim(ctx context.Context, keyID string, member pooledVM, request microvm.CreateRequest) (state.InstanceMetadata, error) {
 	pooled, err := b.readInstance(member.id)
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}
-	if pooled.TemplatePool != keyID || pooled.State != types.RuntimeStatePaused || !member.process.Running() {
+	if pooled.TemplatePool != keyID || pooled.State != microvm.StatePaused || !member.process.Running() {
 		return state.InstanceMetadata{}, fmt.Errorf("template pool member %s is no longer a paused VM of template %s", member.id, keyID)
 	}
 	claimed := pooled
@@ -256,7 +256,7 @@ func (b *Backend) commitPoolClaim(ctx context.Context, keyID string, member pool
 	claimed.ID = request.ID
 	claimed.VMMSlot = member.id
 	claimed.CreatedAt = time.Now().UTC()
-	claimed.State = types.RuntimeStateRestoring
+	claimed.State = microvm.StateRestoring
 	b.finalizeForkPaths(&claimed)
 	if err := b.moveClaimedPoolMember(pooled, claimed); err != nil {
 		return state.InstanceMetadata{}, errors.Join(err, rollback(context.WithoutCancel(ctx)))

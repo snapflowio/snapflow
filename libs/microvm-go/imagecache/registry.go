@@ -21,10 +21,10 @@ import (
 	"net/netip"
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
-func (s *ImageStore) Push(ctx context.Context, image Image, imageRef string, registry *types.Registry) error {
+func (s *ImageStore) Push(ctx context.Context, image Image, imageRef string, registry *microvm.Registry) error {
 	ref, err := parseRegistryReference(imageRef, registry)
 	if err != nil {
 		return fmt.Errorf("parse push image reference: %w", err)

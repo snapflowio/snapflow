@@ -20,9 +20,9 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const unassertedAssignmentGeneration = 0
@@ -57,7 +57,7 @@ func (b *Backend) admitAssignmentGeneration(metadata *state.InstanceMetadata, ge
 		return mvmerrors.NewWithCause(
 			http.StatusConflict,
 			fmt.Sprintf("instance %s assignment generation %d is older than persisted generation %d", metadata.ID, generation, current),
-			types.StaleAssignmentErrorCode,
+			microvm.StaleAssignmentErrorCode,
 			ErrStaleAssignment,
 		)
 	}

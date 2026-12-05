@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
@@ -40,7 +41,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 	"golang.org/x/sync/singleflight"
 )
@@ -49,7 +49,7 @@ const dataDirMode = 0o755
 
 type Config struct {
 	Paths                datadir.Layout
-	HostGPU              host.HostGPUInfo
+	GPUs                 microvm.GPUInventory
 	KernelPath           string
 	InitrdPath           string
 	VMMBinary            cloudhypervisor.BinaryInfo
@@ -58,7 +58,7 @@ type Config struct {
 	GPUQuarantine        *devices.GPUQuarantine
 	Capacity             func() (admission.Resources, error)
 	GuestBundles         []guest.Bundle
-	GuestBundleRegistry  *types.Registry
+	GuestBundleRegistry  *microvm.Registry
 	TrustedRegistryHosts []string
 	PinnedImages         []string
 	SerialConsole        bool
@@ -68,7 +68,7 @@ type Config struct {
 	TemplateBuildLimit   int
 	TemplatePoolSize     int
 	NetworkPoolSize      int
-	HostServicePorts     []uint16
+	MachineServicePorts  []uint16
 }
 
 var _ builds.BuilderMachine = (*Backend)(nil)
@@ -76,7 +76,7 @@ var _ builds.BuilderMachine = (*Backend)(nil)
 type Backend struct {
 	paths                datadir.Layout
 	images               *imagecache.ImageStore
-	hostGPU              host.HostGPUInfo
+	gpus                 microvm.GPUInventory
 	kernelPath           string
 	initrdPath           string
 	vmmBinary            cloudhypervisor.BinaryInfo
@@ -108,7 +108,7 @@ type Backend struct {
 	background           sync.WaitGroup
 	guestBundleMu        sync.RWMutex
 	guestBundles         []guest.Bundle
-	guestBundleRegistry  *types.Registry
+	guestBundleRegistry  *microvm.Registry
 	pinnedImages         []string
 	serialConsole        bool
 	cloneAvailable       bool
@@ -125,7 +125,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	}
 	memoryPolicy := cloudhypervisor.DefaultMemoryPolicy().Normalize()
 	networkConfig := network.DefaultConfig()
-	networkConfig.HostServicePorts = config.HostServicePorts
+	networkConfig.HostServicePorts = config.MachineServicePorts
 	networkConfig.PoolSize = config.NetworkPoolSize
 	jailIdentities, err := jail.OpenIdentityRegistry(config.Paths.SystemJailIdentitiesDir())
 	if err != nil {
@@ -144,13 +144,13 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	backend := &Backend{
 		jailIdentities:       jailIdentities,
 		paths:                config.Paths,
-		hostGPU:              config.HostGPU,
+		gpus:                 config.GPUs,
 		kernelPath:           strings.TrimSpace(config.KernelPath),
 		initrdPath:           strings.TrimSpace(config.InitrdPath),
 		vmmBinary:            vmmBinary,
 		networks:             networkManager,
 		networkConfig:        networkConfig,
-		gpuDevices:           defaultGPUManager(config.HostGPU, gpuQuarantine(config)),
+		gpuDevices:           defaultGPUManager(config.GPUs, gpuQuarantine(config)),
 		snapshots:            snapshot.NewStore(config.Paths),
 		memory:               memoryPolicy,
 		lifecycle:            lifecycle.NewCoordinator(),
@@ -249,7 +249,7 @@ func newImageStore(config Config, builder imagecache.ErofsBuilder) (*imagecache.
 	return images, nil
 }
 
-func registryHost(registry *types.Registry) (string, error) {
+func registryHost(registry *microvm.Registry) (string, error) {
 	if registry == nil {
 		return "", nil
 	}
@@ -260,7 +260,7 @@ func registryHost(registry *types.Registry) (string, error) {
 	return endpoint.Host, nil
 }
 
-func cloneRegistry(registry *types.Registry) *types.Registry {
+func cloneRegistry(registry *microvm.Registry) *microvm.Registry {
 	if registry == nil {
 		return nil
 	}
@@ -272,7 +272,7 @@ func cloneRegistry(registry *types.Registry) *types.Registry {
 	return &cloned
 }
 
-func defaultGPUManager(gpuInfo host.HostGPUInfo, quarantine *devices.GPUQuarantine) devices.GPUManager {
+func defaultGPUManager(gpuInfo microvm.GPUInventory, quarantine *devices.GPUQuarantine) devices.GPUManager {
 	inventory := make([]devices.GPUInventoryDevice, 0, len(gpuInfo.Devices))
 	for _, device := range gpuInfo.Devices {
 		inventory = append(inventory, devices.GPUInventoryDevice{
@@ -290,7 +290,7 @@ func (b *Backend) bundlesForCapabilities(capabilities []guest.SandboxCapability)
 	return guest.SelectBundles(bundles, capabilities)
 }
 
-func (b *Backend) platformBundleRegistry() *types.Registry {
+func (b *Backend) platformBundleRegistry() *microvm.Registry {
 	b.guestBundleMu.RLock()
 	defer b.guestBundleMu.RUnlock()
 	return cloneRegistry(b.guestBundleRegistry)

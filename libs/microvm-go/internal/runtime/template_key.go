@@ -22,12 +22,12 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/template"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type templateGuestConfiguration struct {
@@ -61,8 +61,8 @@ func (environment templateEnvironment) apply(key *template.Key, guestConfigDiges
 	key.HostKernelRelease = environment.fingerprint.KernelRelease
 }
 
-func (b *Backend) templateEligible(request types.CreateRequest) bool {
-	return request.InitialState != types.InitialStateStopped &&
+func (b *Backend) templateEligible(request microvm.CreateRequest) bool {
+	return request.InitialState != microvm.InitialStateStopped &&
 		b.templates.Eligible() &&
 		request.GPUQuota == 0 &&
 		!request.DirectIO &&
@@ -70,7 +70,7 @@ func (b *Backend) templateEligible(request types.CreateRequest) bool {
 		len(request.Volumes) == 0
 }
 
-func (b *Backend) resolveTemplateKey(ctx context.Context, request types.CreateRequest) (template.Key, imagecache.ImageRecord, error) {
+func (b *Backend) resolveTemplateKey(ctx context.Context, request microvm.CreateRequest) (template.Key, imagecache.ImageRecord, error) {
 	if b.snapshotSupport != nil {
 		return template.Key{}, imagecache.ImageRecord{}, b.snapshotSupport
 	}
@@ -106,7 +106,7 @@ func (b *Backend) resolveTemplateKey(ctx context.Context, request types.CreateRe
 	return key, record, nil
 }
 
-func (b *Backend) currentTemplateKey(ctx context.Context, stored template.Key, request types.CreateRequest) (template.Key, error) {
+func (b *Backend) currentTemplateKey(ctx context.Context, stored template.Key, request microvm.CreateRequest) (template.Key, error) {
 	environment, err := b.templateEnvironment(ctx)
 	if err != nil {
 		return template.Key{}, err

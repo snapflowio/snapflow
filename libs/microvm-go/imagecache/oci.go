@@ -23,7 +23,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 type Image = gcr.Image
@@ -48,7 +48,7 @@ type ImageMetadata struct {
 	SizeBytes  int64
 }
 
-func InspectImage(ctx context.Context, guard *RegistryGuard, imageRef string, registry *types.Registry, requestedPlatform string) (ImageMetadata, error) {
+func InspectImage(ctx context.Context, guard *RegistryGuard, imageRef string, registry *microvm.Registry, requestedPlatform string) (ImageMetadata, error) {
 	metadata, image, err := FetchImage(ctx, guard, imageRef, registry, requestedPlatform)
 	if err != nil {
 		return ImageMetadata{}, err
@@ -59,7 +59,7 @@ func InspectImage(ctx context.Context, guard *RegistryGuard, imageRef string, re
 	return metadata, nil
 }
 
-func FetchImage(ctx context.Context, guard *RegistryGuard, imageRef string, registry *types.Registry, requestedPlatform string) (ImageMetadata, gcr.Image, error) {
+func FetchImage(ctx context.Context, guard *RegistryGuard, imageRef string, registry *microvm.Registry, requestedPlatform string) (ImageMetadata, gcr.Image, error) {
 	normalized, err := ParseImageRef(imageRef)
 	if err != nil {
 		return ImageMetadata{}, nil, err
@@ -125,7 +125,7 @@ func MetadataFromImage(reference, repository string, image gcr.Image) (ImageMeta
 	}, nil
 }
 
-func remoteOptions(ctx context.Context, guard *RegistryGuard, registry *types.Registry, platform Platform, authentication registryAuthentication) []remote.Option {
+func remoteOptions(ctx context.Context, guard *RegistryGuard, registry *microvm.Registry, platform Platform, authentication registryAuthentication) []remote.Option {
 	options := []remote.Option{
 		remote.WithContext(ctx),
 		remote.WithTransport(guard.transport()),
@@ -142,11 +142,11 @@ func remoteOptions(ctx context.Context, guard *RegistryGuard, registry *types.Re
 	return append(options, registryAuth(registry))
 }
 
-func registryAuth(registry *types.Registry) remote.Option {
+func registryAuth(registry *microvm.Registry) remote.Option {
 	return remote.WithAuth(registryAuthenticator(registry))
 }
 
-func registryAuthenticator(registry *types.Registry) authn.Authenticator {
+func registryAuthenticator(registry *microvm.Registry) authn.Authenticator {
 	switch {
 	case registry == nil:
 		return authn.Anonymous

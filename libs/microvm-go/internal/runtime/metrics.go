@@ -17,14 +17,14 @@ package runtime
 import (
 	"context"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) AllocatedResources(ctx context.Context) (types.AllocatedResources, error) {
+func (b *Backend) AllocatedResources(ctx context.Context) (microvm.Allocation, error) {
 	if err := ctx.Err(); err != nil {
-		return types.AllocatedResources{}, err
+		return microvm.Allocation{}, err
 	}
 	pooled := make(map[string]struct{})
 	for _, memberID := range b.templatePool.memberIDs() {
@@ -38,13 +38,13 @@ func (b *Backend) AllocatedResources(ctx context.Context) (types.AllocatedResour
 	return allocated, nil
 }
 
-func (b *Backend) SupportResources(ctx context.Context) (types.AllocatedResources, error) {
+func (b *Backend) SupportResources(ctx context.Context) (microvm.Allocation, error) {
 	if err := ctx.Err(); err != nil {
-		return types.AllocatedResources{}, err
+		return microvm.Allocation{}, err
 	}
 	listing, err := state.ListInstances(b.paths)
 	if err != nil {
-		return types.AllocatedResources{}, err
+		return microvm.Allocation{}, err
 	}
 	workloads := make(map[string]struct{}, len(listing.Instances)+1)
 	workloads[templateCacheAllocationID] = struct{}{}
@@ -59,19 +59,19 @@ func (b *Backend) SupportResources(ctx context.Context) (types.AllocatedResource
 	})), nil
 }
 
-func (b *Backend) Capacity(ctx context.Context) (types.MachineCapacity, error) {
+func (b *Backend) Capacity(ctx context.Context) (microvm.Capacity, error) {
 	if err := ctx.Err(); err != nil {
-		return types.MachineCapacity{}, err
+		return microvm.Capacity{}, err
 	}
-	return types.MachineCapacity{
-		AllocatedResources:  reportedResources(b.admission.Capacity()),
+	return microvm.Capacity{
+		Allocation:          reportedResources(b.admission.Capacity()),
 		VMMemoryOverheadMiB: vmmMemoryOverheadMiB,
 		CPUGranularity:      b.admission.CPUGranularity(),
 	}, nil
 }
 
-func reportedResources(resources admission.Resources) types.AllocatedResources {
-	return types.AllocatedResources{
+func reportedResources(resources admission.Resources) microvm.Allocation {
+	return microvm.Allocation{
 		CPUVCPUs:  resources.CPUVCPUs,
 		MemoryMiB: resources.MemoryMiB,
 		DiskGiB:   resources.DiskGiB,
@@ -89,7 +89,7 @@ func (b *Backend) admissionAllocations(ctx context.Context) ([]admission.Allocat
 	}
 	allocations := make([]admission.Allocation, 0, len(listing.Instances)+1)
 	for _, metadata := range listing.Instances {
-		if metadata.State == types.RuntimeStateDestroyed {
+		if metadata.State == microvm.StateDestroyed {
 			continue
 		}
 		allocations = append(allocations, admission.Allocation{ID: metadata.ID, Resources: b.observedAllocation(ctx, metadata)})
@@ -111,15 +111,15 @@ func (b *Backend) admissionAllocations(ctx context.Context) ([]admission.Allocat
 	return append(allocations, support...), nil
 }
 
-func stateConsumesCompute(runtimeState types.RuntimeState) bool {
+func stateConsumesCompute(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStateCreating,
-		types.RuntimeStateRestoring,
-		types.RuntimeStateStarted,
-		types.RuntimeStatePaused,
-		types.RuntimeStateStarting,
-		types.RuntimeStateStopping,
-		types.RuntimeStateResizing:
+	case microvm.StateCreating,
+		microvm.StateRestoring,
+		microvm.StateStarted,
+		microvm.StatePaused,
+		microvm.StateStarting,
+		microvm.StateStopping,
+		microvm.StateResizing:
 		return true
 	default:
 		return false

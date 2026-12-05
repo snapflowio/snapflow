@@ -21,8 +21,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 var errSnapshotWriterMismatch = errors.New("the snapshot was written by a different Cloud Hypervisor release than this runtime runs")
@@ -94,14 +94,14 @@ func (b *Backend) retireStandbySnapshot(ctx context.Context, metadata *state.Ins
 	metadata.PID = 0
 	metadata.StoppedAt = &now
 	metadata.ExitCode = nil
-	metadata.ExitMessage = types.UnplannedStopSnapshotIncompatible.String()
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateStopped); err != nil {
+	metadata.ExitMessage = microvm.UnplannedStopSnapshotIncompatible.String()
+	if err := b.persistRuntimeState(metadata, microvm.StateStopped); err != nil {
 		return errors.Join(cause, fmt.Errorf("persist the instance without its unrestorable snapshot: %w", err))
 	}
 	return &standbySnapshotRetiredError{cause: cause}
 }
 
-func (b *Backend) restoreOrColdBootLocked(ctx context.Context, instanceID string, options types.StartOptions) error {
+func (b *Backend) restoreOrColdBootLocked(ctx context.Context, instanceID string, options microvm.StartRequest) error {
 	err := b.restoreLocked(ctx, instanceID, options)
 	var retired *standbySnapshotRetiredError
 	if !errors.As(err, &retired) {

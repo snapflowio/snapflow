@@ -14,7 +14,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -107,9 +107,9 @@ func bandwidthKbps(direction string, megabits int) (int64, error) {
 	}
 	kilobits := int64(megabits) * kilobitsPerMegabit
 	bitsPerSecond := uint64(kilobits) * bitsPerKilobit
-	if megabits < 0 || bitsPerSecond < network.MinimumBandwidthBPS || bitsPerSecond > network.MaximumBandwidthBPS {
+	if megabits < 0 || bitsPerSecond < microvm.MinimumBandwidthBPS || bitsPerSecond > microvm.MaximumBandwidthBPS {
 		return 0, fmt.Errorf("the %s limit %d Mbps is outside %d to %d bps",
-			direction, megabits, network.MinimumBandwidthBPS, network.MaximumBandwidthBPS)
+			direction, megabits, microvm.MinimumBandwidthBPS, microvm.MaximumBandwidthBPS)
 	}
 	return kilobits, nil
 }

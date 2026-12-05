@@ -12,21 +12,28 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package types
+package microvm
 
 import "time"
 
 type VolumeAttachment struct {
-	ID           string               `json:"id" validate:"required,uuid"`
-	Name         string               `json:"name" validate:"required"`
-	SizeGiB      int64                `json:"sizeGiB" validate:"min=1"`
-	Filesystem   string               `json:"filesystem" validate:"required,oneof=ext4"`
-	MountPath    string               `json:"mountPath" validate:"required"`
-	Subpath      string               `json:"subpath,omitempty"`
-	ReadOnly     bool                 `json:"readOnly,omitempty"`
-	Generation   uint64               `json:"generation" validate:"min=1"`
-	FencingToken string               `json:"fencingToken" validate:"required,uuid"`
-	Restore      *RestoreVolumeBackup `json:"restore,omitempty" validate:"omitempty"`
+	ID           string                `json:"id" validate:"required,uuid"`
+	Name         string                `json:"name" validate:"required"`
+	SizeGiB      int64                 `json:"sizeGiB" validate:"min=1"`
+	Filesystem   string                `json:"filesystem" validate:"required,oneof=ext4"`
+	MountPath    string                `json:"mountPath" validate:"required"`
+	Subpath      string                `json:"subpath,omitempty"`
+	ReadOnly     bool                  `json:"readOnly,omitempty"`
+	Generation   uint64                `json:"generation" validate:"min=1"`
+	FencingToken string                `json:"fencingToken" validate:"required,uuid"`
+	Restore      *RestoreVolumeRequest `json:"restore,omitempty" validate:"omitempty"`
+}
+
+type EnsureVolumeRequest struct {
+	ID         string
+	Name       string
+	SizeGiB    int64
+	Filesystem string
 }
 
 type Volume struct {
@@ -44,7 +51,7 @@ type VolumeBackupObject struct {
 	DataKey     string `json:"dataKey" validate:"required,base64"`
 }
 
-type VolumeBackupResult struct {
+type VolumeBackupStats struct {
 	PackSizeBytes         int64    `json:"packSizeBytes"`
 	ManifestSizeBytes     int64    `json:"manifestSizeBytes"`
 	ChangedBytes          int64    `json:"changedBytes"`
@@ -63,7 +70,7 @@ type ObjectUpload struct {
 	ExpiresAt       time.Time `json:"expiresAt" validate:"required"`
 }
 
-type CreateInstanceVolumeBackupItem struct {
+type VolumeBackupItem struct {
 	VolumeID             string              `json:"volumeId" validate:"required,uuid"`
 	ArtifactID           string              `json:"artifactId" validate:"required,uuid"`
 	PackUpload           ObjectUpload        `json:"packUpload" validate:"required"`
@@ -75,18 +82,18 @@ type CreateInstanceVolumeBackupItem struct {
 	Base                 *VolumeBackupObject `json:"base,omitempty" validate:"omitempty"`
 }
 
-type CreateInstanceVolumeBackup struct {
-	Items []CreateInstanceVolumeBackupItem `json:"items" validate:"required,min=1,dive"`
+type VolumeBackupRequest struct {
+	Items []VolumeBackupItem `json:"items" validate:"required,min=1,dive"`
 }
 
-type InstanceVolumeBackupResult struct {
+type VolumeBackupResult struct {
 	VolumeID         string `json:"volumeId"`
 	ArtifactID       string `json:"artifactId"`
 	BackupGeneration uint64 `json:"backupGeneration"`
-	VolumeBackupResult
+	VolumeBackupStats
 }
 
-type RestoreVolumeBackup struct {
+type RestoreVolumeRequest struct {
 	Manifest                VolumeBackupObject   `json:"manifest" validate:"required"`
 	Packs                   []VolumeBackupObject `json:"packs" validate:"dive"`
 	ExpectedVolumeSizeBytes int64                `json:"expectedVolumeSizeBytes" validate:"min=1"`

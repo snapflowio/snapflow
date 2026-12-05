@@ -20,10 +20,10 @@ import (
 	"net/http"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/devices"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) assignGPUDevices(ctx context.Context, metadata state.InstanceMetadata) ([]devices.GPUDevice, error) {
@@ -147,15 +147,15 @@ func (b *Backend) finishGPUAssignment(instanceID string) {
 	b.gpuAllocationMu.Unlock()
 }
 
-func reservesGPUDevices(runtimeState types.RuntimeState) bool {
+func reservesGPUDevices(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStateCreating,
-		types.RuntimeStateStarting,
-		types.RuntimeStateStarted,
-		types.RuntimeStatePaused,
-		types.RuntimeStateRestoring,
-		types.RuntimeStateStopping,
-		types.RuntimeStateDestroying:
+	case microvm.StateCreating,
+		microvm.StateStarting,
+		microvm.StateStarted,
+		microvm.StatePaused,
+		microvm.StateRestoring,
+		microvm.StateStopping,
+		microvm.StateDestroying:
 		return true
 	default:
 		return false

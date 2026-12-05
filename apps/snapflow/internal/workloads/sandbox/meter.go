@@ -10,7 +10,7 @@ package sandbox
 import (
 	"context"
 
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 type UsageMeter interface {

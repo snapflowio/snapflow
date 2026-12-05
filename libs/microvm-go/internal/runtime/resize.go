@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) Resize(ctx context.Context, instanceID string, request types.ResizeRequest) error {
+func (b *Backend) Resize(ctx context.Context, instanceID string, request microvm.ResizeRequest) error {
 	guard, err := b.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -35,7 +35,7 @@ func (b *Backend) Resize(ctx context.Context, instanceID string, request types.R
 	return b.resizeLocked(ctx, instanceID, request)
 }
 
-func (b *Backend) resizeLocked(ctx context.Context, instanceID string, request types.ResizeRequest) error {
+func (b *Backend) resizeLocked(ctx context.Context, instanceID string, request microvm.ResizeRequest) error {
 	metadata, err := b.readResizableInstance(instanceID, request)
 	if err != nil {
 		return err
@@ -103,7 +103,7 @@ func (target resizeTarget) apply(metadata *state.InstanceMetadata) {
 	}
 }
 
-func (b *Backend) readResizableInstance(instanceID string, request types.ResizeRequest) (state.InstanceMetadata, error) {
+func (b *Backend) readResizableInstance(instanceID string, request microvm.ResizeRequest) (state.InstanceMetadata, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if errors.Is(err, os.ErrNotExist) {
 		return state.InstanceMetadata{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))

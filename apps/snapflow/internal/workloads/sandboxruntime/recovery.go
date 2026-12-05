@@ -5,22 +5,21 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 func (runtime *Runtime) Recover(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	recovery *machinev1alpha1.SandboxRecovery,
 	spec *machinev1alpha1.SandboxSpec,
 ) error {
@@ -40,12 +39,12 @@ func (runtime *Runtime) Recover(
 	if err != nil {
 		return err
 	}
-	if info.State != types.RuntimeStateStopped {
+	if info.State != microvm.StateStopped {
 		if err := runtime.Stop(ctx, assignment, true); err != nil {
 			return fmt.Errorf("stop sandbox for storage recovery: %w", err)
 		}
 	}
-	if err := runtime.engine.Resize(ctx, assignment.SandboxID, types.ResizeRequest{
+	if err := runtime.engine.Resize(ctx, assignment.SandboxID, microvm.ResizeRequest{
 		Storage:              &targetStorage,
 		AssignmentGeneration: int(assignment.Generation),
 	}); err != nil {

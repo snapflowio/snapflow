@@ -22,13 +22,13 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) UpdateNetworkSettings(ctx context.Context, instanceID string, settings types.NetworkSettings) error {
+func (b *Backend) UpdateNetworkSettings(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
 	guard, err := b.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -37,7 +37,7 @@ func (b *Backend) UpdateNetworkSettings(ctx context.Context, instanceID string, 
 	return b.updateNetworkSettingsLocked(ctx, instanceID, settings)
 }
 
-func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID string, settings types.NetworkSettings) error {
+func (b *Backend) updateNetworkSettingsLocked(ctx context.Context, instanceID string, settings microvm.NetworkSettings) error {
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -107,36 +107,36 @@ func instancePolicyBinding(metadata state.InstanceMetadata, policy network.Egres
 	return binding
 }
 
-func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (types.RuntimeUsageSample, error) {
+func (b *Backend) RuntimeUsageSample(ctx context.Context, instanceID string) (microvm.UsageSample, error) {
 	guard, err := b.lifecycle.Lock(ctx, instanceID)
 	if err != nil {
-		return types.RuntimeUsageSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
+		return microvm.UsageSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return types.RuntimeUsageSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return microvm.UsageSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
 		}
-		return types.RuntimeUsageSample{}, err
+		return microvm.UsageSample{}, err
 	}
 	sampledAt := time.Now().UTC()
 	if err := b.observeNetworkMeter(ctx, &metadata); err != nil {
-		return types.RuntimeUsageSample{}, err
+		return microvm.UsageSample{}, err
 	}
 	metadata.UsageSequence++
-	if metadata.State == types.RuntimeStateStarted && b.processRunning(ctx, metadata) {
+	if metadata.State == microvm.StateStarted && b.processRunning(ctx, metadata) {
 		observeRunning(&metadata.RunningMeter, sampledAt)
 	}
 	if err := b.writeInstance(metadata); err != nil {
-		return types.RuntimeUsageSample{}, fmt.Errorf("persist instance usage sequence: %w", err)
+		return microvm.UsageSample{}, fmt.Errorf("persist instance usage sequence: %w", err)
 	}
-	return types.RuntimeUsageSample{
+	return microvm.UsageSample{
 		Sequence:             metadata.UsageSequence,
 		InternetEgressBytes:  metadata.NetworkMeter.Totals.InternetEgressBytes,
 		InternetIngressBytes: metadata.NetworkMeter.Totals.InternetIngressBytes,
-		HostEgressBytes:      metadata.NetworkMeter.Totals.HostEgressBytes,
-		HostIngressBytes:     metadata.NetworkMeter.Totals.HostIngressBytes,
+		MachineEgressBytes:   metadata.NetworkMeter.Totals.HostEgressBytes,
+		MachineIngressBytes:  metadata.NetworkMeter.Totals.HostIngressBytes,
 		TapEgressBytes:       metadata.NetworkMeter.Totals.TapEgressBytes,
 		TapIngressBytes:      metadata.NetworkMeter.Totals.TapIngressBytes,
 		SampledAt:            sampledAt,

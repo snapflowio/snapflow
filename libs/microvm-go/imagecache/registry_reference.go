@@ -20,12 +20,12 @@ import (
 	"strings"
 
 	"github.com/google/go-containerregistry/pkg/name"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 const dockerHubRegistryAPIHost = "registry-1.docker.io"
 
-func parseRegistryReference(imageRef string, registry *types.Registry) (name.Reference, error) {
+func parseRegistryReference(imageRef string, registry *microvm.Registry) (name.Reference, error) {
 	options := []name.Option{name.StrictValidation}
 	var registryHost string
 	if registry != nil {

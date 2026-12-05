@@ -23,14 +23,13 @@ import (
 	"github.com/snapflowio/snapflow/internal/network/sshgateway"
 	"github.com/snapflowio/snapflow/internal/network/tunnel"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/snapshot"
 )
 
 type services struct {
-	engine          *microvm.Engine
-	runtime         Runtime
+	runtime         *sandboxruntime.Runtime
 	buildLogs       *telemetry.BuildLogStore
 	metrics         *telemetry.Collector
 	registry        *prometheus.Registry
@@ -106,7 +105,7 @@ func (prepared *services) register(ready *foundation) {
 	prepared.dataplane.register("Edge tunnels", prepared.tunnels)
 	prepared.dataplane.register("SSH gateway", prepared.sshGateway)
 	prepared.dataplane.register("Snapflow API", prepared.api)
-	prepared.dataplane.register("microVM supervision", prepared.engine)
+	prepared.dataplane.register("microVM supervision", prepared.runtime)
 	prepared.dataplane.register("snapshot inventory", prepared.snapshots)
 	prepared.dataplane.register("host metrics", prepared.metrics)
 	prepared.dataplane.register("build log retention", prepared.buildLogs)

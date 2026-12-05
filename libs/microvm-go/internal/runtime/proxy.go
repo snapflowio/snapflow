@@ -24,14 +24,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*types.ProxyTarget, error) {
+func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*microvm.ProxyTarget, error) {
 	guard, err := b.lifecycle.ReadLock(ctx, instanceID)
 	if err != nil {
 		return nil, fmt.Errorf("acquire instance lifecycle read lock: %w", err)
@@ -64,7 +64,7 @@ func (b *Backend) GuestServiceTarget(ctx context.Context, instanceID, serviceNam
 	}
 	dialContext := vmsocket.VSockEndpoint(metadata.VsockSocket, int(service.Port))
 	transport := vmsocket.HTTPTransport(dialContext)
-	result := &types.ProxyTarget{
+	result := &microvm.ProxyTarget{
 		URL:         target,
 		Transport:   transport,
 		DialContext: dialContext,

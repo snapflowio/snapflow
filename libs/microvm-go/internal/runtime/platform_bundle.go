@@ -22,12 +22,12 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -45,12 +45,12 @@ func (b *Backend) PreparePlatformBundles(
 	ctx context.Context,
 	platform string,
 	capabilities []guest.SandboxCapability,
-) ([]types.PreparedPlatformBundle, error) {
+) ([]microvm.PreparedBundle, error) {
 	bundles, err := b.bundlesForCapabilities(capabilities)
 	if err != nil {
 		return nil, classifyPlatformBundleSelectionError(err)
 	}
-	prepared := make([]types.PreparedPlatformBundle, 0, len(bundles))
+	prepared := make([]microvm.PreparedBundle, 0, len(bundles))
 	records := make([]imagecache.ImageRecord, 0, len(bundles))
 	for _, bundle := range bundles {
 		record, err := b.resolvePlatformBundle(ctx, platformBundlePrefetchOperationID, bundle, platform)
@@ -61,7 +61,7 @@ func (b *Backend) PreparePlatformBundles(
 		if err := validatePlatformBundleRecord(bundle, platform, record, diskPath); err != nil {
 			return nil, err
 		}
-		prepared = append(prepared, types.PreparedPlatformBundle{
+		prepared = append(prepared, microvm.PreparedBundle{
 			Name: bundle.Name, Reference: record.Repository + "@" + record.Digest,
 			Digest: record.Digest, Platform: record.Platform, SizeBytes: record.SizeBytes,
 			Capabilities: append([]guest.SandboxCapability(nil), bundle.Capabilities...),
@@ -207,7 +207,7 @@ func verifyPlatformBundleAttachment(metadata state.InstanceMetadata, index int, 
 func (b *Backend) preparePinnedImages(ctx context.Context, platform string) ([]imagecache.ImageRecord, error) {
 	records := make([]imagecache.ImageRecord, 0, len(b.pinnedImages))
 	for _, image := range b.pinnedImages {
-		record, err := b.images.Ensure(ctx, image, b.platformBundleRegistry(), platform, types.ImagePullIfNotPresent)
+		record, err := b.images.Ensure(ctx, image, b.platformBundleRegistry(), platform, microvm.PullIfNotPresent)
 		if err != nil {
 			return nil, fmt.Errorf("prepare pinned image %s: %w", image, err)
 		}

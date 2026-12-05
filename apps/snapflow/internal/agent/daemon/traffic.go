@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"net/netip"
 
-	"github.com/snapflowio/microvm-go/network"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 )
 
@@ -23,7 +23,7 @@ const (
 )
 
 type hostNetworkApplier interface {
-	SetTrafficPolicy(context.Context, network.TrafficPolicy) error
+	SetTrafficPolicy(context.Context, microvm.TrafficPolicy) error
 	SetPublicAddresses(context.Context, []netip.Addr) error
 }
 
@@ -51,11 +51,11 @@ func (daemon *Daemon) applyHostNetwork(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
-func trafficPolicy(settings *state.TrafficSettings) network.TrafficPolicy {
+func trafficPolicy(settings *state.TrafficSettings) microvm.TrafficPolicy {
 	if settings == nil {
-		return network.TrafficPolicy{}
+		return microvm.TrafficPolicy{}
 	}
-	return network.TrafficPolicy{
+	return microvm.TrafficPolicy{
 		UploadBPS:               uint64(settings.UploadKbps) * bitsPerKilobit,
 		DownloadBPS:             uint64(settings.DownloadKbps) * bitsPerKilobit,
 		HostUploadBPS:           uint64(settings.HostUploadKbps) * bitsPerKilobit,

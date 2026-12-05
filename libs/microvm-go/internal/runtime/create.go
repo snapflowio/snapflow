@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
@@ -32,13 +33,11 @@ import (
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const invalidRestartPolicyCode = "MICROVM_INVALID_RESTART_POLICY"
 
-func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (string, error) {
+func (b *Backend) Create(ctx context.Context, request microvm.CreateRequest) (string, error) {
 	if err := validateCreateRequest(&request); err != nil {
 		return "", err
 	}
@@ -67,7 +66,7 @@ func (b *Backend) Create(ctx context.Context, request types.CreateRequest) (stri
 	return instanceID, nil
 }
 
-func validateCreateRequest(request *types.CreateRequest) error {
+func validateCreateRequest(request *microvm.CreateRequest) error {
 	if err := uuid.Validate(request.ID); err != nil {
 		return mvmerrors.NewInvalidRequest(errors.New("instance id must be a UUID"))
 	}
@@ -75,9 +74,9 @@ func validateCreateRequest(request *types.CreateRequest) error {
 		return mvmerrors.NewInvalidRequest(err)
 	}
 	if request.InitialState == "" {
-		request.InitialState = types.InitialStateRunning
+		request.InitialState = microvm.InitialStateRunning
 	}
-	if request.InitialState != types.InitialStateRunning && request.InitialState != types.InitialStateStopped {
+	if request.InitialState != microvm.InitialStateRunning && request.InitialState != microvm.InitialStateStopped {
 		return mvmerrors.NewInvalidRequest(fmt.Errorf("unsupported initial state %q", request.InitialState))
 	}
 	if request.LinkedPeerID == "" {
@@ -86,7 +85,7 @@ func validateCreateRequest(request *types.CreateRequest) error {
 	if request.LinkedPeerID == request.ID {
 		return mvmerrors.NewInvalidRequest(errors.New("instance cannot be linked to itself"))
 	}
-	if request.InitialState == types.InitialStateStopped {
+	if request.InitialState == microvm.InitialStateStopped {
 		return mvmerrors.NewInvalidRequest(errors.New("linked instances must be created in the running state"))
 	}
 	return nil
@@ -120,11 +119,11 @@ type createOptions struct {
 	templateSeed bool
 }
 
-func (b *Backend) createCold(ctx context.Context, request types.CreateRequest) (string, error) {
+func (b *Backend) createCold(ctx context.Context, request microvm.CreateRequest) (string, error) {
 	return b.createColdWithOptions(ctx, request, createOptions{})
 }
 
-func (b *Backend) createColdWithOptions(ctx context.Context, request types.CreateRequest, options createOptions) (string, error) {
+func (b *Backend) createColdWithOptions(ctx context.Context, request microvm.CreateRequest, options createOptions) (string, error) {
 	guard, err := b.lockCreate(ctx, request)
 	if err != nil {
 		return "", fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -133,21 +132,21 @@ func (b *Backend) createColdWithOptions(ctx context.Context, request types.Creat
 	return b.createLocked(ctx, request, options)
 }
 
-func (b *Backend) lockCreate(ctx context.Context, request types.CreateRequest) (*lifecycle.Guard, error) {
+func (b *Backend) lockCreate(ctx context.Context, request microvm.CreateRequest) (*lifecycle.Guard, error) {
 	if request.LinkedPeerID == "" {
 		return b.lifecycle.Lock(ctx, request.ID)
 	}
 	return b.lifecycle.LockMany(ctx, request.ID, request.LinkedPeerID)
 }
 
-func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest, options createOptions) (createdID string, returnErr error) {
+func (b *Backend) createLocked(ctx context.Context, request microvm.CreateRequest, options createOptions) (createdID string, returnErr error) {
 	startupStartedAt := time.Now()
 	secretEnv := request.SecretEnv
 	request.SecretEnv = nil
 	if existingID, exists, err := b.existingCreateTarget(ctx, request); exists || err != nil {
 		return existingID, err
 	}
-	if err := restartpolicy.Validate(request.RestartPolicy); err != nil {
+	if err := request.RestartPolicy.Validate(); err != nil {
 		return "", mvmerrors.New(http.StatusBadRequest, err.Error(), invalidRestartPolicyCode)
 	}
 	reservation, err := b.reserveCreate(ctx, request, options)
@@ -188,7 +187,7 @@ func (b *Backend) createLocked(ctx context.Context, request types.CreateRequest,
 		return "", err
 	}
 	preparationDuration := time.Since(preparationStartedAt)
-	if request.InitialState == types.InitialStateStopped {
+	if request.InitialState == microvm.InitialStateStopped {
 		if err := b.commitPreparedStopped(ctx, &metadata); err != nil {
 			return "", err
 		}
@@ -272,7 +271,7 @@ func (b *Backend) commitPreparedStopped(ctx context.Context, metadata *state.Ins
 		}
 		clearNetworkIdentity(metadata)
 	}
-	metadata.State = types.RuntimeStateStopped
+	metadata.State = microvm.StateStopped
 	metadata.PID = 0
 	now := time.Now().UTC()
 	metadata.StoppedAt = &now
@@ -282,7 +281,7 @@ func (b *Backend) commitPreparedStopped(ctx context.Context, metadata *state.Ins
 	return nil
 }
 
-func (b *Backend) existingCreate(ctx context.Context, request types.CreateRequest) (string, bool, error) {
+func (b *Backend) existingCreate(ctx context.Context, request microvm.CreateRequest) (string, bool, error) {
 	metadata, err := state.ReadInstanceMetadata(b.paths, request.ID)
 	if errors.Is(err, os.ErrNotExist) {
 		return "", false, nil
@@ -290,7 +289,7 @@ func (b *Backend) existingCreate(ctx context.Context, request types.CreateReques
 	if err != nil {
 		return "", false, fmt.Errorf("inspect existing instance before create: %w", err)
 	}
-	if !reflect.DeepEqual(metadata.RawRequest, types.PersistentCreateRequest(request)) ||
+	if !reflect.DeepEqual(metadata.RawRequest, request.Persistent()) ||
 		metadata.RequiresSecretEnv != (len(request.SecretEnv) > 0) {
 		return "", true, mvmerrors.New(
 			http.StatusConflict,
@@ -298,10 +297,10 @@ func (b *Backend) existingCreate(ctx context.Context, request types.CreateReques
 			"MICROVM_INSTANCE_SPECIFICATION_CONFLICT",
 		)
 	}
-	if request.InitialState == types.InitialStateStopped && metadata.State == types.RuntimeStateStopped {
+	if request.InitialState == microvm.InitialStateStopped && metadata.State == microvm.StateStopped {
 		return metadata.ID, true, nil
 	}
-	if metadata.State != types.RuntimeStateStarted || !b.processRunning(ctx, metadata) {
+	if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
 		return "", true, mvmerrors.New(
 			http.StatusConflict,
 			"instance creation is not locally satisfied",
@@ -311,7 +310,7 @@ func (b *Backend) existingCreate(ctx context.Context, request types.CreateReques
 	return metadata.ID, true, nil
 }
 
-func (b *Backend) existingCreateTarget(ctx context.Context, request types.CreateRequest) (string, bool, error) {
+func (b *Backend) existingCreateTarget(ctx context.Context, request microvm.CreateRequest) (string, bool, error) {
 	_, err := os.Stat(b.paths.InstanceDir(request.ID))
 	if errors.Is(err, os.ErrNotExist) {
 		return "", false, nil
@@ -329,7 +328,7 @@ func (b *Backend) existingCreateTarget(ctx context.Context, request types.Create
 	)
 }
 
-func (b *Backend) createResources(request types.CreateRequest) admission.Resources {
+func (b *Backend) createResources(request microvm.CreateRequest) admission.Resources {
 	persistentVolumeGiB := int64(0)
 	for _, volume := range request.Volumes {
 		persistentVolumeGiB += volume.SizeGiB
@@ -341,7 +340,7 @@ func (b *Backend) createResources(request types.CreateRequest) admission.Resourc
 	return resources
 }
 
-func (b *Backend) reserveCreate(ctx context.Context, request types.CreateRequest, options createOptions) (*resourceReservation, error) {
+func (b *Backend) reserveCreate(ctx context.Context, request microvm.CreateRequest, options createOptions) (*resourceReservation, error) {
 	resources := b.createResources(request)
 	if err := b.validateResourceShape(resources); err != nil {
 		return nil, err
@@ -354,7 +353,7 @@ func (b *Backend) reserveCreate(ctx context.Context, request types.CreateRequest
 
 func (b *Backend) resolveCreateImage(
 	ctx context.Context,
-	request types.CreateRequest,
+	request microvm.CreateRequest,
 ) (imagecache.ImageRecord, imagecache.Platform, error) {
 	record, err := b.images.Ensure(ctx, request.Image, request.Registry, request.Platform, request.ImagePullPolicy)
 	if err != nil {

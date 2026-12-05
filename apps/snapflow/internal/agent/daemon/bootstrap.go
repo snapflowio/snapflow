@@ -20,12 +20,8 @@ import (
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
-
-const preflightWarningJoiner = "; "
 
 type foundation struct {
 	release   release.VerifiedRelease
@@ -53,7 +49,7 @@ func (daemon *Daemon) bootstrap(ctx context.Context) (*foundation, error) {
 			ready.release, err = loadActiveRelease(daemon.cfg.Runtime.ReleaseRoot)
 			return err
 		}},
-		{PhaseHostPreflight, func() error {
+		{PhasePreflight, func() error {
 			var err error
 			ready.preflight, err = daemon.preflight(ctx, ready.release)
 			return err
@@ -88,17 +84,17 @@ func (daemon *Daemon) acquireLease() error {
 }
 
 func (daemon *Daemon) preflight(ctx context.Context, verified release.VerifiedRelease) (host.PreflightReport, error) {
-	report, err := microvm.HostPreflight(ctx, daemon.cfg.Runtime.DataDirectory)
+	report, err := host.Preflight(ctx, host.PreflightConfig{DataDir: daemon.cfg.Runtime.DataDirectory})
 	if err != nil {
 		return host.PreflightReport{}, err
 	}
-	if err := sandboxruntime.RequireHost(report); err != nil {
+	if err := requireMicroVMSupport(report); err != nil {
 		return host.PreflightReport{}, err
 	}
 	if !report.TemplateAvailable {
 		daemon.logger.Warn(
 			"Prepared sandbox templates are unavailable; sandboxes will use cold boot",
-			"reason", strings.Join(report.Warnings, preflightWarningJoiner),
+			"reason", strings.Join(report.Warnings, preflightWarningSeparator),
 		)
 	}
 	return report, nil

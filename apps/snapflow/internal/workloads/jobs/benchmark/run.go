@@ -16,7 +16,7 @@ import (
 
 	distributionreference "github.com/distribution/reference"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
@@ -41,8 +41,13 @@ func (machineBusyError) Error() string {
 
 func (machineBusyError) ErrorCode() string { return workload.ErrorCodeMachineBusy }
 
+type Runtime interface {
+	canary.Runtime
+	Inventory(context.Context) ([]microvm.Observation, error)
+}
+
 type Config struct {
-	Runtime        canary.Runtime
+	Runtime        Runtime
 	LocalRuntimes  *sandbox.LocalRuntimes
 	Converger      canary.Converger
 	Identity       *state.Identity
@@ -88,13 +93,13 @@ func (cfg Config) validate() error {
 	return nil
 }
 
-func assertIdle(ctx context.Context, sandboxRuntime canary.Runtime) error {
-	observations, err := sandboxRuntime.RuntimeInventory(ctx)
+func assertIdle(ctx context.Context, sandboxRuntime Runtime) error {
+	observations, err := sandboxRuntime.Inventory(ctx)
 	if err != nil {
 		return fmt.Errorf("inspect running sandboxes: %w", err)
 	}
 	for _, observation := range observations {
-		if observation.Info.State == microvmtypes.RuntimeStateStarted {
+		if observation.Info.State == microvm.StateStarted {
 			return machineBusyError{}
 		}
 	}

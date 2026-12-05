@@ -14,21 +14,7 @@
 
 package network
 
-import (
-	"errors"
-	"fmt"
-)
-
-type TrafficPolicy struct {
-	UploadBPS               uint64
-	DownloadBPS             uint64
-	HostUploadBPS           uint64
-	BurstBytes              uint64
-	PacketsPerSecond        uint32
-	NewConnectionsPerSecond uint32
-	MaxConnections          uint32
-	Enforce                 bool
-}
+import "github.com/snapflowio/microvm-go"
 
 type shapedLink struct {
 	bps        uint64
@@ -44,20 +30,7 @@ type sandboxTraffic struct {
 	enforce                 bool
 }
 
-func (policy TrafficPolicy) Validate() error {
-	var failures []error
-	for name, value := range map[string]uint64{
-		"upload": policy.UploadBPS, "download": policy.DownloadBPS, "household upload": policy.HostUploadBPS,
-	} {
-		if value != 0 && (value < MinimumBandwidthBPS || value > MaximumBandwidthBPS) {
-			failures = append(failures, fmt.Errorf("the %s bandwidth limit %d bps must be between %d and %d",
-				name, value, MinimumBandwidthBPS, MaximumBandwidthBPS))
-		}
-	}
-	return errors.Join(failures...)
-}
-
-func (policy TrafficPolicy) forSandbox(egress EgressPolicy) sandboxTraffic {
+func sandboxTrafficFor(policy microvm.TrafficPolicy, egress EgressPolicy) sandboxTraffic {
 	if egress.TrafficExempt {
 		return sandboxTraffic{
 			upload:                  shapedLink{bps: egress.EgressBandwidthBPS},

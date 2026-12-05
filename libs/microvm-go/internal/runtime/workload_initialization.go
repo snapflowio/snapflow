@@ -20,12 +20,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type workloadControl interface {
@@ -38,7 +38,7 @@ type restoredGuestTimings struct {
 	workloadReadyAt time.Time
 }
 
-func restoreWorkloadInitialization(metadata state.InstanceMetadata, startOptions types.StartOptions) (*types.WorkloadInitialization, error) {
+func restoreWorkloadInitialization(metadata state.InstanceMetadata, startOptions microvm.StartRequest) (*microvm.WorkloadInitialization, error) {
 	if metadata.TemplateKey == "" || metadata.WorkloadInitialized {
 		return nil, nil
 	}
@@ -48,7 +48,7 @@ func restoreWorkloadInitialization(metadata state.InstanceMetadata, startOptions
 	return startOptions.Initialization, nil
 }
 
-func restoredWorkloadRequest(metadata state.InstanceMetadata, initialization *types.WorkloadInitialization) (*guestcontrol.InitializeWorkloadRequest, error) {
+func restoredWorkloadRequest(metadata state.InstanceMetadata, initialization *microvm.WorkloadInitialization) (*guestcontrol.InitializeWorkloadRequest, error) {
 	if initialization == nil {
 		return nil, nil
 	}

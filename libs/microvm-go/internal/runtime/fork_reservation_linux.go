@@ -21,17 +21,17 @@ import (
 	"fmt"
 
 	"github.com/prometheus/procfs"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) forkDiskGiB(ctx context.Context, source state.InstanceMetadata) (int64, error) {
 	if validateForkSource(source) != nil || source.TemplateSeed || isPoolMember(source) {
 		return 0, nil
 	}
-	if source.State == types.RuntimeStateStarted {
+	if source.State == microvm.StateStarted {
 		return b.liveForkDiskGiB(ctx, source)
 	}
 	if b.cloneAvailable {

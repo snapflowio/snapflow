@@ -25,21 +25,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
 
 type queuedSeed struct {
 	key      Key
-	request  types.CreateRequest
+	request  microvm.CreateRequest
 	reason   string
 	demanded bool
 }
 
 type SeedCandidate struct {
 	KeyID    string
-	Request  types.CreateRequest
+	Request  microvm.CreateRequest
 	Demanded bool
 }
 
@@ -63,11 +63,11 @@ func (c *Cache) StoredSeed(ctx context.Context, keyID string, key Key) (string, 
 	return "", ErrNotPrepared
 }
 
-func (c *Cache) Prepare(ctx context.Context, keyID string, key Key, request types.CreateRequest) {
+func (c *Cache) Prepare(ctx context.Context, keyID string, key Key, request microvm.CreateRequest) {
 	c.prepare(ctx, keyID, queuedSeed{key: key, request: request})
 }
 
-func (c *Cache) PrepareDemanded(ctx context.Context, keyID string, key Key, request types.CreateRequest) {
+func (c *Cache) PrepareDemanded(ctx context.Context, keyID string, key Key, request microvm.CreateRequest) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	_, queued := c.queue[keyID]
@@ -214,7 +214,7 @@ func (c *Cache) recordOutcome(ctx context.Context, keyID string, seed queuedSeed
 	c.enqueueLocked(ctx, keyID, c.queue[keyID])
 }
 
-func (c *Cache) seedOnce(ctx context.Context, keyID string, key Key, request types.CreateRequest) (string, error) {
+func (c *Cache) seedOnce(ctx context.Context, keyID string, key Key, request microvm.CreateRequest) (string, error) {
 	seedID := SeedID(keyID)
 	if request.ID != seedID {
 		return "", fmt.Errorf("template seed request %s does not match seed identity %s", request.ID, seedID)

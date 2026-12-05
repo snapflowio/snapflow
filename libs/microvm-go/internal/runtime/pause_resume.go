@@ -20,8 +20,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -46,7 +46,7 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 	if err := validateRequestedTransition(lifecycle.OperationPause, metadata.State); err != nil {
 		return err
 	}
-	if metadata.State == types.RuntimeStatePaused {
+	if metadata.State == microvm.StatePaused {
 		return nil
 	}
 	if !b.processRunning(ctx, metadata) {
@@ -57,7 +57,7 @@ func (b *Backend) pauseLocked(ctx context.Context, instanceID string) error {
 		b.thawGuestVolumesBestEffort(context.WithoutCancel(ctx), metadata, operationPauseVolumes)
 		return fmt.Errorf("pause instance vCPUs: %w", err)
 	}
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStatePaused); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StatePaused); err != nil {
 		resumeErr := b.resumeVM(context.WithoutCancel(ctx), metadata)
 		if resumeErr == nil {
 			b.thawGuestVolumesBestEffort(context.WithoutCancel(ctx), metadata, operationPauseVolumes)
@@ -88,11 +88,11 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 		return err
 	}
 	switch metadata.State {
-	case types.RuntimeStateStarted:
+	case microvm.StateStarted:
 		return nil
-	case types.RuntimeStateStandby:
-		return b.restoreOrColdBootLocked(ctx, instanceID, types.StartOptions{})
-	case types.RuntimeStatePaused:
+	case microvm.StateStandby:
+		return b.restoreOrColdBootLocked(ctx, instanceID, microvm.StartRequest{})
+	case microvm.StatePaused:
 	default:
 		return stateConflict("instance must be paused or in standby before it can be resumed", "MICROVM_RESUME_REQUIRES_PAUSED_STATE")
 	}
@@ -110,7 +110,7 @@ func (b *Backend) resumeLocked(ctx context.Context, instanceID string) error {
 	now := time.Now().UTC()
 	metadata.StartedAt = &now
 	metadata.StoppedAt = nil
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
 		pauseErr := b.pauseVM(context.WithoutCancel(ctx), previous)
 		return errors.Join(
 			fmt.Errorf("persist resumed instance state: %w", err),

@@ -21,7 +21,7 @@ import (
 
 	"github.com/google/nftables"
 	"github.com/google/nftables/expr"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sys/unix"
 )
 
@@ -133,7 +133,7 @@ func addGuardSets(batch *rulesetBatch, table *nftables.Table, pool, resolvers []
 		Table: table, Name: SetConnectionRecords,
 		KeyType:       nftables.MustConcatSetType(nftables.TypeInetProto, nftables.TypeIPAddr, nftables.TypeInetService),
 		Concatenation: true, Dynamic: true, HasTimeout: true,
-		Timeout: types.ConnectionRecordWindow, Size: types.ConnectionRecordCapacity,
+		Timeout: microvm.ConnectionRecordWindow, Size: microvm.ConnectionRecordCapacity,
 	}, nil)
 	miningPortSet := batch.addSet(&nftables.Set{Table: table, Name: setMiningPorts, KeyType: nftables.TypeInetService}, nil)
 	batch.replaceSetElements(miningPortSet, portElements(miningPorts()))
@@ -301,7 +301,7 @@ func recordedProtocols() []byte {
 func recordConnection() []expr.Any {
 	return []expr.Any{&expr.Dynset{
 		SrcRegKey: matchRegister, SetName: SetConnectionRecords,
-		Operation: unix.NFT_DYNSET_OP_UPDATE, Timeout: types.ConnectionRecordWindow,
+		Operation: unix.NFT_DYNSET_OP_UPDATE, Timeout: microvm.ConnectionRecordWindow,
 	}}
 }
 

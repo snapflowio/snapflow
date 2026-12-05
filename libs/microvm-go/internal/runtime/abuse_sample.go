@@ -22,14 +22,13 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
-	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func (b *Backend) SetTrafficPolicy(ctx context.Context, policy network.TrafficPolicy) error {
+func (b *Backend) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
 	return b.networks.SetTrafficPolicy(ctx, policy)
 }
 
@@ -38,38 +37,38 @@ func (b *Backend) SetPublicAddresses(ctx context.Context, addresses []netip.Addr
 	return b.networks.SetPublicAddresses(ctx, addresses)
 }
 
-func (b *Backend) AbuseSample(ctx context.Context, instanceID string) (types.AbuseSample, error) {
+func (b *Backend) AbuseSample(ctx context.Context, instanceID string) (microvm.AbuseSample, error) {
 	guard, err := b.lifecycle.ReadLock(ctx, instanceID)
 	if err != nil {
-		return types.AbuseSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
+		return microvm.AbuseSample{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
 	}
 	defer guard.Release()
 	metadata, err := state.ReadInstanceMetadata(b.paths, instanceID)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return types.AbuseSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
+			return microvm.AbuseSample{}, mvmerrors.NewNotFound(fmt.Errorf("instance %s", instanceID))
 		}
-		return types.AbuseSample{}, err
+		return microvm.AbuseSample{}, err
 	}
-	sample := types.AbuseSample{SampledAt: time.Now().UTC(), VCPUs: metadata.CPUQuota}
+	sample := microvm.AbuseSample{SampledAt: time.Now().UTC(), VCPUs: metadata.CPUQuota}
 	reading, err := b.networks.ReadGuard(ctx, metadata.Network)
 	if err != nil {
-		return types.AbuseSample{}, fmt.Errorf("read instance network guard: %w", err)
+		return microvm.AbuseSample{}, fmt.Errorf("read instance network guard: %w", err)
 	}
 	sample.Guard = reading
 	meter, err := b.networks.ReadMeter(ctx, metadata.Network)
 	if err != nil {
-		return types.AbuseSample{}, fmt.Errorf("read instance network meter: %w", err)
+		return microvm.AbuseSample{}, fmt.Errorf("read instance network meter: %w", err)
 	}
 	sample.InternetEgressBytes = meter.InternetEgressBytes
 	sample.InternetIngressBytes = meter.InternetIngressBytes
-	sample.HostIngressBytes = meter.HostIngressBytes
-	if metadata.State != types.RuntimeStateStarted || metadata.PID <= 0 || !b.processRunning(ctx, metadata) {
+	sample.MachineIngressBytes = meter.HostIngressBytes
+	if metadata.State != microvm.StateStarted || metadata.PID <= 0 || !b.processRunning(ctx, metadata) {
 		return sample, nil
 	}
 	usage, err := jail.CPUUsageMicros(metadata.PID)
 	if err != nil {
-		return types.AbuseSample{}, fmt.Errorf("read instance CPU usage: %w", err)
+		return microvm.AbuseSample{}, fmt.Errorf("read instance CPU usage: %w", err)
 	}
 	sample.CPUUsageMicros = usage
 	sample.Running = true

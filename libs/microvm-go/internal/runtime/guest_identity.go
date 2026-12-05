@@ -25,11 +25,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -101,7 +101,7 @@ func (b *Backend) persistSnapshotPause(metadata *state.InstanceMetadata) error {
 	if metadata == nil {
 		return fmt.Errorf("instance metadata is required")
 	}
-	if err := b.persistSessionRuntimeState(metadata, types.RuntimeStatePaused); err != nil {
+	if err := b.persistSessionRuntimeState(metadata, microvm.StatePaused); err != nil {
 		return fmt.Errorf("persist instance snapshot pause: %w", err)
 	}
 	return nil
@@ -126,7 +126,7 @@ func (b *Backend) resumeSnapshotSource(ctx context.Context, metadata *state.Inst
 	}
 	metadata.SnapshotIdentityQuiesced = false
 	metadata.SnapshotControlAuthToken = ""
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist resumed snapshot source: %w", err)
 	}
 	return nil
@@ -148,7 +148,7 @@ func (b *Backend) recoverQuiescedSnapshotSource(ctx context.Context, metadata *s
 	}
 	metadata.SnapshotIdentityQuiesced = false
 	metadata.SnapshotControlAuthToken = ""
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist recovered snapshot source: %w", err)
 	}
 	return nil
@@ -158,7 +158,7 @@ func (b *Backend) restoreGuest(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
 	process cloudhypervisor.Process,
-	initialization *types.WorkloadInitialization,
+	initialization *microvm.WorkloadInitialization,
 ) (*guestcontrol.Client, error) {
 	if metadata == nil {
 		return nil, fmt.Errorf("instance metadata is required")

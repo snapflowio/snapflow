@@ -101,7 +101,7 @@ func (m *Manager) applySandboxShaping(ns netns.NsHandle, binding PolicyBinding) 
 	}
 	defer handle.Close()
 	m.mu.Lock()
-	traffic := m.traffic.forSandbox(binding.Policy)
+	traffic := sandboxTrafficFor(m.traffic, binding.Policy)
 	m.mu.Unlock()
 	return applySandboxShaping(handle, traffic)
 }
@@ -160,7 +160,7 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (nftru
 		return nftrules.Instance{}, fmt.Errorf("parse host transit address %q: %w", binding.TransitHost, err)
 	}
 	m.mu.Lock()
-	traffic := m.traffic.forSandbox(binding.Policy)
+	traffic := sandboxTrafficFor(m.traffic, binding.Policy)
 	pool := slices.Clone(m.pool)
 	resolvers := slices.Clone(m.resolvers)
 	resolverPort := m.resolverPort()

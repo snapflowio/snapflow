@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
@@ -15,12 +15,24 @@ import (
 	"slices"
 	"strings"
 
-	distributionreference "github.com/distribution/reference"
+	"github.com/distribution/reference"
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/microvm-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
+
+type ImageInfo struct {
+	Reference  string
+	SizeBytes  int64
+	Entrypoint []string
+	Command    []string
+	Digest     string
+}
+
+type ImageDigest struct {
+	Digest    string
+	SizeBytes int64
+}
 
 func snapshotRegistrySchemes() []string {
 	return []string{"http", "https"}
@@ -35,7 +47,7 @@ func (runtime *Runtime) BuildImage(ctx context.Context, request *machinev1alpha1
 		}
 		image = repository + "/" + strings.TrimPrefix(request.GetSnapshot(), "/")
 	}
-	if err := runtime.engine.BuildImage(ctx, types.BuildRequest{
+	if err := runtime.engine.BuildImage(ctx, microvm.BuildRequest{
 		Image:                  image,
 		LogReference:           request.GetSnapshot(),
 		BuildLogUploadURL:      request.GetBuildLogUploadUrl(),
@@ -52,10 +64,10 @@ func (runtime *Runtime) BuildImage(ctx context.Context, request *machinev1alpha1
 	return image, nil
 }
 
-func toMicroVMBuildContexts(contexts []*machinev1alpha1.BuildContext) []types.BuildContextArchive {
-	result := make([]types.BuildContextArchive, len(contexts))
+func toMicroVMBuildContexts(contexts []*machinev1alpha1.BuildContext) []microvm.BuildContextArchive {
+	result := make([]microvm.BuildContextArchive, len(contexts))
 	for index, buildContext := range contexts {
-		result[index] = types.BuildContextArchive{
+		result[index] = microvm.BuildContextArchive{
 			Hash: buildContext.GetHash(), DownloadURL: buildContext.GetDownloadUrl(),
 		}
 	}
@@ -66,12 +78,12 @@ func (runtime *Runtime) PullImage(ctx context.Context, image string, registry *m
 	return runtime.engine.PullImage(ctx, image, runtime.pullRegistry(ctx, image, registry), "")
 }
 
-func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) *types.Registry {
+func (runtime *Runtime) pullRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) *microvm.Registry {
 	if registry != nil {
 		return toMicroVMRegistry(ctx, registry)
 	}
-	named, err := distributionreference.ParseNormalizedNamed(image)
-	if err != nil || !strings.EqualFold(distributionreference.Domain(named), runtime.guestRegistryHost) {
+	named, err := reference.ParseNormalizedNamed(image)
+	if err != nil || !strings.EqualFold(reference.Domain(named), runtime.guestRegistryHost) {
 		return nil
 	}
 	return runtime.guestRegistry
@@ -105,11 +117,11 @@ func (runtime *Runtime) PrepareTemplate(ctx context.Context, image string, templ
 	if err != nil {
 		return "", err
 	}
-	return runtime.engine.PrepareTemplate(ctx, types.CreateRequest{
+	return runtime.engine.PrepareTemplate(ctx, microvm.CreateRequest{
 		ID:              uuid.NewString(),
 		Image:           image,
-		ImagePullPolicy: types.ImagePullNever,
-		InitialState:    types.InitialStateRunning,
+		ImagePullPolicy: microvm.PullNever,
+		InitialState:    microvm.InitialStateRunning,
 		CPUQuota:        int64(template.GetCpuQuota()),
 		MemoryQuota:     int64(template.GetMemoryQuota()),
 		StorageQuota:    int64(template.GetStorageQuota()),
@@ -126,47 +138,47 @@ func (runtime *Runtime) RemoveImage(ctx context.Context, image string) error {
 	return runtime.engine.RemoveImage(ctx, image)
 }
 
-func (runtime *Runtime) ImageInfo(ctx context.Context, image string) (sandboxruntime.ImageInfo, error) {
+func (runtime *Runtime) ImageInfo(ctx context.Context, image string) (ImageInfo, error) {
 	info, err := runtime.engine.ImageInfo(ctx, image)
 	if err != nil {
-		return sandboxruntime.ImageInfo{}, err
+		return ImageInfo{}, err
 	}
 	return fromMicroVMImageInfo(info), nil
 }
 
-func (runtime *Runtime) InspectImageInRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) (sandboxruntime.ImageDigest, error) {
+func (runtime *Runtime) InspectImageInRegistry(ctx context.Context, image string, registry *machinev1alpha1.Registry) (ImageDigest, error) {
 	info, err := runtime.engine.InspectImage(ctx, image, toMicroVMRegistry(ctx, registry), "")
 	if err != nil {
-		return sandboxruntime.ImageDigest{}, err
+		return ImageDigest{}, err
 	}
-	return sandboxruntime.ImageDigest{Digest: info.Digest, SizeBytes: info.SizeBytes}, nil
+	return ImageDigest{Digest: info.Digest, SizeBytes: info.SizeBytes}, nil
 }
 
 func (runtime *Runtime) CreateSnapshot(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
-	reference string,
+	assignment Assignment,
+	imageReference string,
 	registry *machinev1alpha1.Registry,
-) (sandboxruntime.ImageInfo, error) {
-	exact, err := registryImageReference(reference, registry)
+) (ImageInfo, error) {
+	exact, err := registryImageReference(imageReference, registry)
 	if err != nil {
-		return sandboxruntime.ImageInfo{}, err
+		return ImageInfo{}, err
 	}
 	if err := runtime.Adopt(ctx, assignment); err != nil {
-		return sandboxruntime.ImageInfo{}, err
+		return ImageInfo{}, err
 	}
-	info, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, types.ExportImageRequest{
+	info, err := runtime.engine.ExportInstanceImage(ctx, assignment.SandboxID, microvm.ExportImageRequest{
 		Reference: exact,
 		Registry:  toMicroVMRegistry(ctx, registry),
 	})
 	if err != nil {
-		return sandboxruntime.ImageInfo{}, err
+		return ImageInfo{}, err
 	}
 	return fromMicroVMImageInfo(info), nil
 }
 
-func fromMicroVMImageInfo(info types.ImageInfo) sandboxruntime.ImageInfo {
-	return sandboxruntime.ImageInfo{
+func fromMicroVMImageInfo(info microvm.ImageInfo) ImageInfo {
+	return ImageInfo{
 		Reference: info.Reference, SizeBytes: info.SizeBytes,
 		Entrypoint: slices.Clone(info.Entrypoint), Command: slices.Clone(info.Command),
 		Digest: info.Digest,
@@ -178,14 +190,14 @@ func registryImageReference(value string, registry *machinev1alpha1.Registry) (s
 	if err != nil {
 		return "", err
 	}
-	named, err := distributionreference.ParseNormalizedNamed(strings.TrimSpace(value))
+	named, err := reference.ParseNormalizedNamed(strings.TrimSpace(value))
 	if err != nil {
 		return "", fmt.Errorf("parse image reference: %w", err)
 	}
-	if _, tagged := named.(distributionreference.Tagged); !tagged {
+	if _, tagged := named.(reference.Tagged); !tagged {
 		return "", errors.New("image reference must use a tag")
 	}
-	if _, digested := named.(distributionreference.Digested); digested {
+	if _, digested := named.(reference.Digested); digested {
 		return "", errors.New("image reference must not combine a tag and digest")
 	}
 	if !strings.HasPrefix(named.Name(), baseRepository+"/") {

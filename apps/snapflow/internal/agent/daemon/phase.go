@@ -20,7 +20,7 @@ const (
 	PhaseReadStopTimeout    Phase = "read the service stop timeout"
 	PhaseLoadRelease        Phase = "validate active release"
 	PhaseApplySettings      Phase = "apply the host settings"
-	PhaseHostPreflight      Phase = "microVM host preflight"
+	PhasePreflight          Phase = "microVM machine preflight"
 	PhaseOpenState          Phase = "open Snapflow state"
 	PhaseLoadIdentity       Phase = "load machine identity"
 	PhaseCreateSession      Phase = "create machine session"

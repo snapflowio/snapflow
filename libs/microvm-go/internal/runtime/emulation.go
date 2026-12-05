@@ -17,14 +17,14 @@ package runtime
 import (
 	"fmt"
 	"net/http"
-	goruntime "runtime"
+	"runtime"
 
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 )
 
 func requireNativePlatform(platform imagecache.Platform) error {
-	return requirePlatformOnHost(platform, goruntime.GOARCH)
+	return requirePlatformOnHost(platform, runtime.GOARCH)
 }
 
 func requirePlatformOnHost(platform imagecache.Platform, hostArch string) error {

@@ -15,9 +15,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	"github.com/snapflowio/tunnel-go/reconnect"
@@ -29,9 +30,13 @@ const (
 	componentName     = "usage_reporter"
 )
 
+type UsageSampler interface {
+	UsageSample(context.Context, string) (microvm.UsageSample, error)
+}
+
 type Reporter struct {
 	log      *slog.Logger
-	runtime  sandboxruntime.UsageSampler
+	runtime  UsageSampler
 	identity *state.Identity
 	client   *control.Client
 	store    ReadingStore
@@ -42,7 +47,7 @@ type Reporter struct {
 
 func New(
 	client *control.Client,
-	runtime sandboxruntime.UsageSampler,
+	runtime UsageSampler,
 	identity *state.Identity,
 	store ReadingStore,
 ) (*Reporter, error) {
@@ -169,7 +174,7 @@ func (reporter *Reporter) readPlacement(ctx context.Context, placement apiclient
 }
 
 func (reporter *Reporter) read(ctx context.Context, sandboxID string, generation uint32) error {
-	sample, err := reporter.runtime.RuntimeUsageSample(ctx, sandboxID)
+	sample, err := reporter.runtime.UsageSample(ctx, sandboxID)
 	if err != nil {
 		return fmt.Errorf("sample runtime: %w", err)
 	}

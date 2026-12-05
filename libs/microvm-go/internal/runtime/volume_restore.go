@@ -21,15 +21,15 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
-	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 )
 
 const restoreScratchCopies = 2
 
-func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request types.RestoreVolumeBackup) (returnErr error) {
+func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, request microvm.RestoreVolumeRequest) (returnErr error) {
 	reservation, err := b.reserveNewDisk(
 		ctx,
 		"volume-restore:"+request.Manifest.ArtifactID,
@@ -61,11 +61,11 @@ func (b *Backend) RestoreVolumeBackup(ctx context.Context, volumeID string, requ
 	})
 }
 
-func restoreScratchGiB(request types.RestoreVolumeBackup) int64 {
+func restoreScratchGiB(request microvm.RestoreVolumeRequest) int64 {
 	return bytesToGiBCeil(restoreScratchCopies * request.ExpectedVolumeSizeBytes)
 }
 
-func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir string, request types.RestoreVolumeBackup) (string, error) {
+func (b *Backend) recoverVolumeImage(ctx context.Context, volumeID, workDir string, request microvm.RestoreVolumeRequest) (string, error) {
 	packs := make([]volumeartifact.Object, 0, len(request.Packs))
 	for _, pack := range request.Packs {
 		packs = append(packs, backupObject(pack))

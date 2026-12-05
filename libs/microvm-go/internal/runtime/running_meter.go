@@ -17,12 +17,12 @@ package runtime
 import (
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func meterRunningTransition(meter *state.RunningMeter, next types.RuntimeState, at time.Time) {
-	running := next == types.RuntimeStateStarted
+func meterRunningTransition(meter *state.RunningMeter, next microvm.State, at time.Time) {
+	running := next == microvm.StateStarted
 	switch {
 	case running && meter.Since == nil:
 		meter.Since, meter.ObservedAt = &at, &at

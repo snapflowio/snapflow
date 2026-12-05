@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
@@ -52,7 +53,7 @@ func NewManager(paths datadir.Layout, filesystems ext4.Maintainer) *Manager {
 	}
 }
 
-func (m *Manager) Ensure(ctx context.Context, request EnsureRequest) (result Volume, returnErr error) {
+func (m *Manager) Ensure(ctx context.Context, request microvm.EnsureVolumeRequest) (result Volume, returnErr error) {
 	if err := ctx.Err(); err != nil {
 		return Volume{}, err
 	}
@@ -97,7 +98,7 @@ func (m *Manager) Ensure(ctx context.Context, request EnsureRequest) (result Vol
 	return volume, nil
 }
 
-func normalizeEnsureRequest(request *EnsureRequest) error {
+func normalizeEnsureRequest(request *microvm.EnsureVolumeRequest) error {
 	if err := validateVolumeID(request.ID); err != nil {
 		return err
 	}
@@ -117,7 +118,7 @@ func normalizeEnsureRequest(request *EnsureRequest) error {
 	return nil
 }
 
-func (m *Manager) provision(ctx context.Context, request EnsureRequest) (Volume, error) {
+func (m *Manager) provision(ctx context.Context, request microvm.EnsureVolumeRequest) (Volume, error) {
 	if err := m.store.Ensure(ctx, request); err != nil {
 		return Volume{}, fmt.Errorf("provision %s volume: %w", m.store.Kind(), err)
 	}

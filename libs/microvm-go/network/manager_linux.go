@@ -30,6 +30,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
@@ -57,7 +58,7 @@ type Manager struct {
 	resolved               map[string]*resolvedState
 	denied                 []netip.Prefix
 	public                 []netip.Addr
-	traffic                TrafficPolicy
+	traffic                microvm.TrafficPolicy
 	resolver               *resolverGuard
 	pool                   []netip.Addr
 	resolvers              []netip.Addr
@@ -68,7 +69,7 @@ type Manager struct {
 	firewallReady          bool
 	appliedHost            nftrules.Machine
 	hostApplied            bool
-	appliedTraffic         TrafficPolicy
+	appliedTraffic         microvm.TrafficPolicy
 	trafficApplied         bool
 	failedTeardowns        map[int]Allocation
 }
@@ -398,7 +399,7 @@ func (m *Manager) applyHostRulesLocked(host nftrules.Machine, force bool) error 
 	return nil
 }
 
-func (m *Manager) applyHouseholdCapLocked(traffic TrafficPolicy, force bool) error {
+func (m *Manager) applyHouseholdCapLocked(traffic microvm.TrafficPolicy, force bool) error {
 	if !force && m.trafficApplied && m.appliedTraffic == traffic {
 		return nil
 	}

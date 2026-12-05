@@ -25,7 +25,7 @@ const (
 	CheckKVM            = "kvm"
 	CheckNetworkPolicy  = "nftables"
 	CheckIPv4Forwarding = "ipv4-forwarding"
-	CheckHostTools      = "host-tools"
+	CheckExt4Tools      = "host-tools"
 	CheckVMLimits       = "vm-limits"
 	CheckSystemd        = "systemd"
 	CheckStorage        = "storage"
@@ -82,7 +82,7 @@ func (report *Diagnosis) checkMachine(ctx context.Context, cfg *config.Config) {
 	report.add(CheckKVM, true, kvmAccess(), kvmDetail, kvmRemediation)
 	report.add(CheckNetworkPolicy, true, microvmhost.CheckNftablesAccess(), networkPolicyDetail, networkPolicyRemediation)
 	report.add(CheckIPv4Forwarding, true, microvmhost.CheckIPv4Forwarding(), ipv4Detail, ipv4Remediation)
-	report.add(CheckHostTools, true, microvmhost.CheckExt4Tools(), hostToolsDetail, hostToolsRemediation)
+	report.add(CheckExt4Tools, true, microvmhost.CheckExt4Tools(), hostToolsDetail, hostToolsRemediation)
 	report.add(CheckVMLimits, true, microvmhost.ValidateJailCgroup(), cgroupDetail, cgroupRemediation)
 	report.add(CheckSystemd, true, microvmhost.CheckSystemd(ctx), systemdDetail, systemdRemediation)
 	report.add(CheckClock, true, clockSynchronized(ctx), clockDetail, clockRemediation)

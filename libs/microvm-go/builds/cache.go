@@ -29,7 +29,7 @@ import (
 
 	"github.com/moby/buildkit/client"
 	"github.com/pelletier/go-toml/v2"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 const (
@@ -75,7 +75,7 @@ type buildkitConfig struct {
 	Registry map[string]buildkitRegistryConfig `toml:"registry"`
 }
 
-func resolveCacheRegistry(registry *types.Registry, hostGateway string) (cacheRegistry, error) {
+func resolveCacheRegistry(registry *microvm.Registry, hostGateway string) (cacheRegistry, error) {
 	if registry == nil {
 		return cacheRegistry{}, errors.New("build cache registry is required")
 	}

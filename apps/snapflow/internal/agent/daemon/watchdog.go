@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 )
 
 const (

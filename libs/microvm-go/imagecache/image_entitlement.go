@@ -26,8 +26,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -38,7 +38,7 @@ const (
 
 var ErrImageAccessDenied = errors.New("the registry did not authorize these credentials for the cached image")
 
-func (s *ImageStore) authorizeCached(ctx context.Context, imageRef string, registry *types.Registry, platform string, record ImageRecord) (bool, error) {
+func (s *ImageStore) authorizeCached(ctx context.Context, imageRef string, registry *microvm.Registry, platform string, record ImageRecord) (bool, error) {
 	entitled, err := s.entitled(registry, record)
 	if err != nil || entitled {
 		return entitled, err
@@ -53,7 +53,7 @@ func (s *ImageStore) authorizeCached(ctx context.Context, imageRef string, regis
 	return true, s.entitle(registry, record.Repository, record.Digest)
 }
 
-func (s *ImageStore) entitled(registry *types.Registry, record ImageRecord) (bool, error) {
+func (s *ImageStore) entitled(registry *microvm.Registry, record ImageRecord) (bool, error) {
 	identity, err := s.credentialIdentity(registry)
 	if err != nil {
 		return false, err
@@ -61,7 +61,7 @@ func (s *ImageStore) entitled(registry *types.Registry, record ImageRecord) (boo
 	return slices.Contains(record.Entitlements, identity), nil
 }
 
-func (s *ImageStore) entitle(registry *types.Registry, repository, digest string) error {
+func (s *ImageStore) entitle(registry *microvm.Registry, repository, digest string) error {
 	identity, err := s.credentialIdentity(registry)
 	if err != nil {
 		return err
@@ -84,7 +84,7 @@ func (s *ImageStore) entitle(registry *types.Registry, repository, digest string
 	return s.Write(record)
 }
 
-func (s *ImageStore) credentialIdentity(registry *types.Registry) (string, error) {
+func (s *ImageStore) credentialIdentity(registry *microvm.Registry) (string, error) {
 	if registry == nil || (registry.Username == "" && registry.Password == "") {
 		return anonymousEntitlement, nil
 	}

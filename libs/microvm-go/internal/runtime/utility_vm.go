@@ -23,13 +23,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -81,7 +81,7 @@ func (b *Backend) runUtilityVM(ctx context.Context, spec utilityVMSpec) (returnE
 	return spec.use(metadata)
 }
 
-func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request types.CreateRequest) (state.InstanceMetadata, error) {
+func (b *Backend) newUtilityMetadata(ctx context.Context, id string, request microvm.CreateRequest) (state.InstanceMetadata, error) {
 	platform, err := imagecache.ResolvePlatform(request.Platform)
 	if err != nil {
 		return state.InstanceMetadata{}, err
@@ -128,7 +128,7 @@ func (b *Backend) launchUtilityVM(ctx context.Context, metadata state.InstanceMe
 			terminateVMM(process),
 		)
 	}
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("persist utility VM runtime metadata: %w", err)
 	}
 	return metadata, nil

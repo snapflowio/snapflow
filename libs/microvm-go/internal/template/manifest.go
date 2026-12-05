@@ -23,12 +23,12 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -274,7 +274,7 @@ func (c *Cache) seedValidations(stored manifest, key Key) ([]artifactValidation,
 }
 
 func (c *Cache) validateSeedState(metadata state.InstanceMetadata, key Key, platformBundles []artifact) error {
-	if metadata.State != types.RuntimeStateStandby || !metadata.TemplateSeed {
+	if metadata.State != microvm.StateStandby || !metadata.TemplateSeed {
 		return errors.New("template seed is not in standby")
 	}
 	if metadata.OwnSnapshot == nil {

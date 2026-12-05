@@ -17,95 +17,95 @@ package runtime
 import (
 	"fmt"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const invalidRequestedTransitionCode = "MICROVM_INVALID_STATE_TRANSITION"
 
 type requestedTransitionPolicy struct {
-	allowed   map[types.RuntimeState]struct{}
-	satisfied map[types.RuntimeState]struct{}
+	allowed   map[microvm.State]struct{}
+	satisfied map[microvm.State]struct{}
 }
 
 func requestedTransitionPolicies() map[lifecycle.Operation]requestedTransitionPolicy {
 	return map[lifecycle.Operation]requestedTransitionPolicy{
 		lifecycle.OperationStart: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStatePaused, types.RuntimeStateStandby, types.RuntimeStateStopped, types.RuntimeStateError},
-			[]types.RuntimeState{types.RuntimeStateStarted},
+			[]microvm.State{microvm.StatePaused, microvm.StateStandby, microvm.StateStopped, microvm.StateError},
+			[]microvm.State{microvm.StateStarted},
 		),
 		lifecycle.OperationStop: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted, types.RuntimeStatePaused, types.RuntimeStateStandby, types.RuntimeStateError},
-			[]types.RuntimeState{types.RuntimeStateStopped},
+			[]microvm.State{microvm.StateStarted, microvm.StatePaused, microvm.StateStandby, microvm.StateError},
+			[]microvm.State{microvm.StateStopped},
 		),
 		lifecycle.OperationDestroy: newRequestedTransitionPolicy(
-			[]types.RuntimeState{
-				types.RuntimeStateCreating,
-				types.RuntimeStateRestoring,
-				types.RuntimeStateDestroying,
-				types.RuntimeStateStarted,
-				types.RuntimeStatePaused,
-				types.RuntimeStateStandby,
-				types.RuntimeStateStopped,
-				types.RuntimeStateStarting,
-				types.RuntimeStateStopping,
-				types.RuntimeStateResizing,
-				types.RuntimeStateError,
-				types.RuntimeStatePullingImage,
+			[]microvm.State{
+				microvm.StateCreating,
+				microvm.StateRestoring,
+				microvm.StateDestroying,
+				microvm.StateStarted,
+				microvm.StatePaused,
+				microvm.StateStandby,
+				microvm.StateStopped,
+				microvm.StateStarting,
+				microvm.StateStopping,
+				microvm.StateResizing,
+				microvm.StateError,
+				microvm.StatePullingImage,
 			},
-			[]types.RuntimeState{types.RuntimeStateDestroyed},
+			[]microvm.State{microvm.StateDestroyed},
 		),
 		lifecycle.OperationResize: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStopped},
+			[]microvm.State{microvm.StateStopped},
 			nil,
 		),
 		lifecycle.OperationPause: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted},
-			[]types.RuntimeState{types.RuntimeStatePaused},
+			[]microvm.State{microvm.StateStarted},
+			[]microvm.State{microvm.StatePaused},
 		),
 		lifecycle.OperationResume: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStatePaused, types.RuntimeStateStandby},
-			[]types.RuntimeState{types.RuntimeStateStarted},
+			[]microvm.State{microvm.StatePaused, microvm.StateStandby},
+			[]microvm.State{microvm.StateStarted},
 		),
 		lifecycle.OperationStandby: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted},
-			[]types.RuntimeState{types.RuntimeStateStandby},
+			[]microvm.State{microvm.StateStarted},
+			[]microvm.State{microvm.StateStandby},
 		),
 		lifecycle.OperationRestore: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStandby},
-			[]types.RuntimeState{types.RuntimeStateStarted},
+			[]microvm.State{microvm.StateStandby},
+			[]microvm.State{microvm.StateStarted},
 		),
 		lifecycle.OperationCreateSnapshot: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted, types.RuntimeStateStopped, types.RuntimeStateError},
+			[]microvm.State{microvm.StateStarted, microvm.StateStopped, microvm.StateError},
 			nil,
 		),
 		lifecycle.OperationExportImage: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted, types.RuntimeStateStopped},
+			[]microvm.State{microvm.StateStarted, microvm.StateStopped},
 			nil,
 		),
 		lifecycle.OperationFork: newRequestedTransitionPolicy(
-			[]types.RuntimeState{types.RuntimeStateStarted, types.RuntimeStateStandby, types.RuntimeStateStopped, types.RuntimeStateError},
+			[]microvm.State{microvm.StateStarted, microvm.StateStandby, microvm.StateStopped, microvm.StateError},
 			nil,
 		),
 	}
 }
 
-func newRequestedTransitionPolicy(allowed, satisfied []types.RuntimeState) requestedTransitionPolicy {
+func newRequestedTransitionPolicy(allowed, satisfied []microvm.State) requestedTransitionPolicy {
 	return requestedTransitionPolicy{
 		allowed:   runtimeStateSet(allowed),
 		satisfied: runtimeStateSet(satisfied),
 	}
 }
 
-func runtimeStateSet(states []types.RuntimeState) map[types.RuntimeState]struct{} {
-	set := make(map[types.RuntimeState]struct{}, len(states))
+func runtimeStateSet(states []microvm.State) map[microvm.State]struct{} {
+	set := make(map[microvm.State]struct{}, len(states))
 	for _, runtimeState := range states {
 		set[runtimeState] = struct{}{}
 	}
 	return set
 }
 
-func validateRequestedTransition(operation lifecycle.Operation, current types.RuntimeState) error {
+func validateRequestedTransition(operation lifecycle.Operation, current microvm.State) error {
 	policy, ok := requestedTransitionPolicies()[operation]
 	if !ok {
 		return fmt.Errorf("requested transition policy is not defined for operation %q", operation)

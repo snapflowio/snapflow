@@ -22,7 +22,7 @@ import (
 	"net/netip"
 
 	"github.com/google/nftables"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sys/unix"
 )
 
@@ -55,12 +55,12 @@ func ReadEndpoints(namespaceFd int, setName string) ([]Endpoint, error) {
 	return endpoints, nil
 }
 
-func ReadConnectionRecords(namespaceFd int) ([]types.ConnectionRecord, error) {
+func ReadConnectionRecords(namespaceFd int) ([]microvm.ConnectionRecord, error) {
 	keys, err := readSetKeys(namespaceFd, SetConnectionRecords)
 	if err != nil {
 		return nil, err
 	}
-	records := make([]types.ConnectionRecord, 0, len(keys))
+	records := make([]microvm.ConnectionRecord, 0, len(keys))
 	for _, key := range keys {
 		if len(key) < connectionRecordKeyBytes {
 			continue
@@ -71,7 +71,7 @@ func ReadConnectionRecords(namespaceFd int) ([]types.ConnectionRecord, error) {
 		}
 		address := key[concatFieldBytes : concatFieldBytes+ipv4AddressBytes]
 		port := key[2*concatFieldBytes : 2*concatFieldBytes+transportPortBytes]
-		records = append(records, types.ConnectionRecord{
+		records = append(records, microvm.ConnectionRecord{
 			Protocol: protocol,
 			Address:  netip.AddrFrom4([ipv4AddressBytes]byte(address)),
 			Port:     binary.BigEndian.Uint16(port),
@@ -80,12 +80,12 @@ func ReadConnectionRecords(namespaceFd int) ([]types.ConnectionRecord, error) {
 	return records, nil
 }
 
-func connectionProtocol(number byte) (types.ConnectionProtocol, bool) {
+func connectionProtocol(number byte) (microvm.ConnectionProtocol, bool) {
 	switch number {
 	case unix.IPPROTO_TCP:
-		return types.ConnectionProtocolTCP, true
+		return microvm.ConnectionProtocolTCP, true
 	case unix.IPPROTO_UDP:
-		return types.ConnectionProtocolUDP, true
+		return microvm.ConnectionProtocolUDP, true
 	default:
 		return "", false
 	}

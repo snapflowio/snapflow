@@ -11,25 +11,25 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
 type trafficDelta struct {
-	egress      uint64
-	ingress     uint64
-	hostIngress uint64
+	egress         uint64
+	ingress        uint64
+	machineIngress uint64
 }
 
 type history struct {
-	previous types.AbuseSample
+	previous microvm.AbuseSample
 	cpu      []float64
 	traffic  []trafficDelta
 	streaks  map[apiclient.AbuseSignalKind]int
 }
 
 type windowDelta struct {
-	counters         types.GuardCounters
+	counters         microvm.GuardCounters
 	throttledQueries uint64
 }
 
@@ -74,11 +74,11 @@ func counterRules() []counterRule {
 	}
 }
 
-func newHistory(sample types.AbuseSample) *history {
+func newHistory(sample microvm.AbuseSample) *history {
 	return &history{previous: sample, streaks: make(map[apiclient.AbuseSignalKind]int)}
 }
 
-func (h *history) evaluate(sample types.AbuseSample) []apiclient.MachineAbuseFinding {
+func (h *history) evaluate(sample microvm.AbuseSample) []apiclient.MachineAbuseFinding {
 	previous := h.previous
 	h.previous = sample
 	counters := counterDeltas(sample.Guard.Counters, previous.Guard.Counters)
@@ -116,7 +116,7 @@ func (h *history) evaluate(sample types.AbuseSample) []apiclient.MachineAbuseFin
 	return findings
 }
 
-func scanFindings(endpoints types.EndpointSummary, counters types.GuardCounters) []apiclient.MachineAbuseFinding {
+func scanFindings(endpoints microvm.EndpointSummary, counters microvm.GuardCounters) []apiclient.MachineAbuseFinding {
 	var findings []apiclient.MachineAbuseFinding
 	switch {
 	case endpoints.Saturated:
@@ -141,11 +141,11 @@ func scanFindings(endpoints types.EndpointSummary, counters types.GuardCounters)
 	return findings
 }
 
-func (h *history) profileFindings(sample, previous types.AbuseSample) []apiclient.MachineAbuseFinding {
+func (h *history) profileFindings(sample, previous microvm.AbuseSample) []apiclient.MachineAbuseFinding {
 	traffic := trafficDelta{
-		egress:      delta(sample.InternetEgressBytes, previous.InternetEgressBytes),
-		ingress:     delta(sample.InternetIngressBytes, previous.InternetIngressBytes),
-		hostIngress: delta(sample.HostIngressBytes, previous.HostIngressBytes),
+		egress:         delta(sample.InternetEgressBytes, previous.InternetEgressBytes),
+		ingress:        delta(sample.InternetIngressBytes, previous.InternetIngressBytes),
+		machineIngress: delta(sample.MachineIngressBytes, previous.MachineIngressBytes),
 	}
 	h.traffic = appendBounded(h.traffic, traffic, proxyHistoryWindows)
 	var findings []apiclient.MachineAbuseFinding
@@ -166,7 +166,7 @@ func (h *history) profileFindings(sample, previous types.AbuseSample) []apiclien
 	return findings
 }
 
-func (h *history) miningProfile(traffic trafficDelta, endpoints types.EndpointSummary) bool {
+func (h *history) miningProfile(traffic trafficDelta, endpoints microvm.EndpointSummary) bool {
 	if len(h.cpu) < miningProfileWindows || traffic.egress+traffic.ingress > miningMaximumTrafficBytes ||
 		endpoints.MiningPortFlows < miningMinimumPortFlows {
 		return false
@@ -191,17 +191,17 @@ func (h *history) proxyRelay() bool {
 	for _, window := range h.traffic {
 		total.egress += window.egress
 		total.ingress += window.ingress
-		total.hostIngress += window.hostIngress
+		total.machineIngress += window.machineIngress
 	}
 	if total.egress+total.ingress < proxyMinimumHourlyBytes || total.ingress == 0 {
 		return false
 	}
 	balance := float64(total.egress) / float64(total.ingress)
 	return balance >= proxyBalanceLow && balance <= proxyBalanceHigh &&
-		float64(total.hostIngress) <= proxyMaximumHostIngressShare*float64(total.ingress)
+		float64(total.machineIngress) <= proxyMaximumMachineIngressShare*float64(total.ingress)
 }
 
-func cpuUtilization(sample, previous types.AbuseSample) (float64, bool) {
+func cpuUtilization(sample, previous microvm.AbuseSample) (float64, bool) {
 	elapsed := sample.SampledAt.Sub(previous.SampledAt).Microseconds()
 	if !sample.Running || !previous.Running || sample.VCPUs <= 0 || elapsed <= 0 || sample.CPUUsageMicros < previous.CPUUsageMicros {
 		return 0, false
@@ -209,8 +209,8 @@ func cpuUtilization(sample, previous types.AbuseSample) (float64, bool) {
 	return float64(sample.CPUUsageMicros-previous.CPUUsageMicros) / float64(elapsed*sample.VCPUs), true
 }
 
-func counterDeltas(current, previous types.GuardCounters) types.GuardCounters {
-	return types.GuardCounters{
+func counterDeltas(current, previous microvm.GuardCounters) microvm.GuardCounters {
+	return microvm.GuardCounters{
 		PacketsLimited:       delta(current.PacketsLimited, previous.PacketsLimited),
 		NewConnectionLimited: delta(current.NewConnectionLimited, previous.NewConnectionLimited),
 		DestinationLimited:   delta(current.DestinationLimited, previous.DestinationLimited),

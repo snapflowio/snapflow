@@ -17,8 +17,8 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
-	"github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
@@ -29,8 +29,8 @@ const (
 )
 
 type Runtime interface {
-	Health(context.Context) []runtime.ServiceHealth
-	Capabilities(context.Context) (runtime.Capabilities, error)
+	Health(context.Context) []sandboxruntime.ServiceHealth
+	Capabilities(context.Context) (sandboxruntime.Capabilities, error)
 	canary.Runtime
 }
 

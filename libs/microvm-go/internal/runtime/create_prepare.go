@@ -20,11 +20,11 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -44,7 +44,7 @@ const (
 )
 
 type createSpec struct {
-	request           types.CreateRequest
+	request           microvm.CreateRequest
 	record            imagecache.ImageRecord
 	platform          imagecache.Platform
 	requiresSecretEnv bool
@@ -134,7 +134,7 @@ func (b *Backend) newInstanceMetadata(spec createSpec) state.InstanceMetadata {
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
 	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
 	metadata.VsockCID = vmsocket.GuestCID
-	metadata.State = types.RuntimeStateCreating
+	metadata.State = microvm.StateCreating
 	return metadata
 }
 

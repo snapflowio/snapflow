@@ -23,12 +23,12 @@ import (
 	clitypes "github.com/docker/cli/cli/config/types"
 	"github.com/moby/buildkit/session"
 	"github.com/moby/buildkit/session/auth/authprovider"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 type registryCredentials map[string]clitypes.AuthConfig
 
-func newRegistryCredentials(sourceRegistries []types.Registry, cache cacheRegistry) (registryCredentials, error) {
+func newRegistryCredentials(sourceRegistries []microvm.Registry, cache cacheRegistry) (registryCredentials, error) {
 	credentials := make(registryCredentials, len(sourceRegistries)+1)
 	for _, current := range sourceRegistries {
 		if current.Username == "" && current.Password == "" {

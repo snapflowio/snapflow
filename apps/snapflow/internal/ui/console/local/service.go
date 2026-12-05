@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/system"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -80,7 +81,7 @@ func (manager *ServiceManager) Disable(ctx context.Context) error {
 			return err
 		}
 	}
-	return systemd.Stop(ctx, system.VMSliceUnit)
+	return systemd.Stop(ctx, microvm.SystemdSlice)
 }
 
 func (manager *ServiceManager) enableNow(ctx context.Context, unit string) error {

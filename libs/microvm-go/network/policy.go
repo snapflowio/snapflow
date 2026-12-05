@@ -20,15 +20,11 @@ import (
 	"net/netip"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 )
 
 const maxAllowedCIDRs = 64
-
-const (
-	MinimumBandwidthBPS = uint64(512 * 1024)
-	MaximumBandwidthBPS = uint64(32 * 1000 * 1000 * 1000)
-)
 
 type EgressPolicy struct {
 	BlockAll                bool
@@ -110,11 +106,11 @@ func bandwidthLimit(bandwidthBPS *uint64) (uint64, error) {
 	if bandwidthBPS == nil {
 		return 0, nil
 	}
-	if *bandwidthBPS != 0 && (*bandwidthBPS < MinimumBandwidthBPS || *bandwidthBPS > MaximumBandwidthBPS) {
+	if *bandwidthBPS != 0 && (*bandwidthBPS < microvm.MinimumBandwidthBPS || *bandwidthBPS > microvm.MaximumBandwidthBPS) {
 		return 0, fmt.Errorf(
 			"bandwidth must be between %d and %d bits per second",
-			MinimumBandwidthBPS,
-			MaximumBandwidthBPS,
+			microvm.MinimumBandwidthBPS,
+			microvm.MaximumBandwidthBPS,
 		)
 	}
 	return *bandwidthBPS, nil

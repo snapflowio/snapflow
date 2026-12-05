@@ -13,7 +13,7 @@ import (
 	"math/big"
 	"time"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
@@ -167,13 +167,13 @@ func (service *Service) enforce(ctx context.Context) {
 }
 
 func (service *Service) runningSandboxes(ctx context.Context) (map[string]bool, error) {
-	inventory, err := service.runtime.RuntimeInventory(ctx)
+	inventory, err := service.runtime.Inventory(ctx)
 	if err != nil {
 		return nil, err
 	}
 	running := make(map[string]bool, len(inventory))
 	for index := range inventory {
-		if inventory[index].ControlPlaneManaged && inventory[index].Info.State == microvmtypes.RuntimeStateStarted {
+		if inventory[index].ControlPlaneManaged && inventory[index].Info.State == microvm.StateStarted {
 			running[inventory[index].ID] = true
 		}
 	}

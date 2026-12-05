@@ -24,11 +24,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const vmmTerminationGracePeriod = 2 * time.Second
@@ -196,10 +196,10 @@ func (b *Backend) bootImagePaths(assets bootAssets) (string, string, error) {
 }
 
 func (b *Backend) stopVM(ctx context.Context, metadata *state.InstanceMetadata) error {
-	return b.stopVMWithOptions(ctx, metadata, types.StopOptions{})
+	return b.stopVMWithOptions(ctx, metadata, microvm.StopRequest{})
 }
 
-func (b *Backend) stopVMWithOptions(ctx context.Context, metadata *state.InstanceMetadata, options types.StopOptions) error {
+func (b *Backend) stopVMWithOptions(ctx context.Context, metadata *state.InstanceMetadata, options microvm.StopRequest) error {
 	if metadata == nil {
 		return nil
 	}

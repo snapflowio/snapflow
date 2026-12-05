@@ -12,12 +12,43 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package types
+package microvm
 
 import (
+	"errors"
+	"fmt"
 	"net/netip"
 	"time"
 )
+
+const (
+	MinimumBandwidthBPS = uint64(512 * 1024)
+	MaximumBandwidthBPS = uint64(32 * 1000 * 1000 * 1000)
+)
+
+type TrafficPolicy struct {
+	UploadBPS               uint64
+	DownloadBPS             uint64
+	HostUploadBPS           uint64
+	BurstBytes              uint64
+	PacketsPerSecond        uint32
+	NewConnectionsPerSecond uint32
+	MaxConnections          uint32
+	Enforce                 bool
+}
+
+func (policy TrafficPolicy) Validate() error {
+	var failures []error
+	for name, value := range map[string]uint64{
+		"upload": policy.UploadBPS, "download": policy.DownloadBPS, "household upload": policy.HostUploadBPS,
+	} {
+		if value != 0 && (value < MinimumBandwidthBPS || value > MaximumBandwidthBPS) {
+			failures = append(failures, fmt.Errorf("the %s bandwidth limit %d bps must be between %d and %d",
+				name, value, MinimumBandwidthBPS, MaximumBandwidthBPS))
+		}
+	}
+	return errors.Join(failures...)
+}
 
 type GuardCounters struct {
 	PacketsLimited       uint64
@@ -62,7 +93,7 @@ type ConnectionRecord struct {
 	Port     uint16
 }
 
-type ReleasedConnections struct {
+type ConnectionRelease struct {
 	InstanceID  string
 	BuildTenant string
 	ReleasedAt  time.Time
@@ -70,8 +101,8 @@ type ReleasedConnections struct {
 	Complete    bool
 }
 
-type ReleasedConnectionBatch struct {
-	Readings []ReleasedConnections
+type ConnectionReleases struct {
+	Readings []ConnectionRelease
 	Complete bool
 }
 

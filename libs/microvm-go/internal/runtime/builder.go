@@ -22,6 +22,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
@@ -35,7 +36,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -86,7 +86,7 @@ func (b *Backend) StartBuilder(ctx context.Context, spec builds.BuilderSpec) (ph
 	}
 
 	imageStartedAt := time.Now()
-	record, err := b.images.Ensure(ctx, spec.BuilderImage, nil, spec.Platform, types.ImagePullIfNotPresent)
+	record, err := b.images.Ensure(ctx, spec.BuilderImage, nil, spec.Platform, microvm.PullIfNotPresent)
 	if err != nil {
 		return builds.BuilderPhases{}, fmt.Errorf("materialize builder image: %w", err)
 	}
@@ -186,7 +186,7 @@ func (b *Backend) prepareBuilder(
 		return state.InstanceMetadata{}, err
 	}
 	overlayGiB, stateGiB := builderDiskQuotas(spec)
-	createRequest := types.CreateRequest{
+	createRequest := microvm.CreateRequest{
 		ID:           spec.ID,
 		Image:        spec.BuilderImage,
 		Platform:     spec.Platform,
@@ -236,7 +236,7 @@ func (b *Backend) launchBuilder(ctx context.Context, metadata state.InstanceMeta
 	if err := cloudhypervisor.WritePID(b.paths.InstancePID(metadata.ID), process); err != nil {
 		return fmt.Errorf("persist builder VMM PID: %w", err)
 	}
-	if err := b.persistRuntimeState(&metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(&metadata, microvm.StateStarted); err != nil {
 		return fmt.Errorf("persist builder runtime metadata: %w", err)
 	}
 	return nil
@@ -271,7 +271,7 @@ func (b *Backend) DialBuilder(ctx context.Context, id string, port uint16) (net.
 	if metadata.Network == nil {
 		return nil, fmt.Errorf("builder %s has no network", id)
 	}
-	return b.networks.DialGuest(ctx, *metadata.Network, string(types.RuntimePortTCP), int(port))
+	return b.networks.DialGuest(ctx, *metadata.Network, string(microvm.PortTCP), int(port))
 }
 
 func (b *Backend) BuilderLogs(id string) builds.BuilderLogs {
@@ -340,7 +340,7 @@ func (b *Backend) writeBuilderConfigDrive(metadata state.InstanceMetadata, image
 
 func (b *Backend) prepareBuilderInstance(
 	ctx context.Context,
-	request types.CreateRequest,
+	request microvm.CreateRequest,
 	record imagecache.ImageRecord,
 	platform imagecache.Platform,
 ) (state.InstanceMetadata, error) {
@@ -354,7 +354,7 @@ func (b *Backend) prepareBuilderInstance(
 	metadata.ConfigDisk = b.paths.InstanceConfigDisk(request.ID)
 	metadata.SocketPath, metadata.VsockSocket = b.runtimeSocketPaths(request.ID)
 	metadata.VsockCID = vmsocket.GuestCID
-	metadata.State = types.RuntimeStateCreating
+	metadata.State = microvm.StateCreating
 
 	hypervisorBinary, err := b.hypervisorBinary(ctx)
 	if err != nil {

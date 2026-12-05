@@ -5,9 +5,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/url"
@@ -15,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	distributionreference "github.com/distribution/reference"
+	"github.com/distribution/reference"
 	"github.com/opencontainers/go-digest"
-	microvmgo "github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go"
+	"github.com/snapflowio/microvm-go/engine"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 )
 
 const (
@@ -36,11 +37,11 @@ const (
 	pausedRuntimeUsageState        = "paused"
 )
 
-type RuntimeConfig struct {
-	Engine                  *microvmgo.Runtime
+type runtimeConfig struct {
+	Engine                  *engine.Engine
 	Preflight               host.PreflightReport
 	GuestReleaseDigest      string
-	PlatformArtifacts       []sandboxruntime.PlatformArtifact
+	PlatformArtifacts       []guestrelease.Artifact
 	SupportedCapabilities   []guest.SandboxCapability
 	KernelIdentity          string
 	InitrdIdentity          string
@@ -56,13 +57,11 @@ type RuntimeConfig struct {
 	GuestRegistryURL        string
 }
 
-var _ sandboxruntime.SandboxRuntime = (*Runtime)(nil)
-
 type Runtime struct {
-	engine                  *microvmgo.Runtime
+	engine                  *engine.Engine
 	preflight               host.PreflightReport
 	guestReleaseDigest      string
-	platformArtifacts       []sandboxruntime.PlatformArtifact
+	platformArtifacts       []guestrelease.Artifact
 	supportedCapabilities   []guest.SandboxCapability
 	kernelIdentity          string
 	initrdIdentity          string
@@ -75,11 +74,11 @@ type Runtime struct {
 	cloudHypervisorIdentity string
 	builderImage            string
 	benchmarkImage          string
-	guestRegistry           *types.Registry
+	guestRegistry           *microvm.Registry
 	guestRegistryHost       string
 }
 
-func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
+func newRuntime(cfg runtimeConfig) (*Runtime, error) {
 	if cfg.Engine == nil {
 		return nil, errors.New("microVM engine is required")
 	}
@@ -112,7 +111,7 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 	}
 	for _, identity := range identities {
 		if parsed, err := digest.Parse(strings.TrimSpace(identity)); err != nil || parsed.Algorithm() != digest.SHA256 {
-			return nil, errors.New("the Snapflow release and host asset identities must be SHA-256 digests")
+			return nil, errors.New("the Snapflow release and asset identities must be SHA-256 digests")
 		}
 	}
 	supportedCapabilities, err := guest.NormalizeSandboxCapabilities(cfg.SupportedCapabilities)
@@ -137,9 +136,17 @@ func NewRuntime(cfg RuntimeConfig) (*Runtime, error) {
 		cloudHypervisorIdentity: strings.TrimSpace(cfg.CloudHypervisorIdentity),
 		builderImage:            strings.TrimSpace(cfg.BuilderImage),
 		benchmarkImage:          strings.TrimSpace(cfg.BenchmarkImage),
-		guestRegistry:           &types.Registry{URL: guestRegistry.String()},
+		guestRegistry:           &microvm.Registry{URL: guestRegistry.String()},
 		guestRegistryHost:       guestRegistry.Host,
 	}, nil
+}
+
+func (runtime *Runtime) Run(ctx context.Context) error {
+	return runtime.engine.Run(ctx)
+}
+
+func (runtime *Runtime) Shutdown(ctx context.Context) error {
+	return runtime.engine.Shutdown(ctx)
 }
 
 func (runtime *Runtime) BuilderImage() string {
@@ -151,11 +158,11 @@ func (runtime *Runtime) BenchmarkImage() string {
 }
 
 func requireDigestPinned(image string) error {
-	named, err := distributionreference.ParseNormalizedNamed(strings.TrimSpace(image))
+	named, err := reference.ParseNormalizedNamed(strings.TrimSpace(image))
 	if err != nil {
 		return err
 	}
-	if _, pinned := named.(distributionreference.Digested); !pinned {
+	if _, pinned := named.(reference.Digested); !pinned {
 		return errors.New("the image must be pinned by digest")
 	}
 	return nil

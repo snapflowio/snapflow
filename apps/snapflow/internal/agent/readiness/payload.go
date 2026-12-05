@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"strings"
 
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 

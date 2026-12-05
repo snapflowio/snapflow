@@ -28,12 +28,11 @@ import (
 
 	systemd "github.com/coreos/go-systemd/v22/dbus"
 	godbus "github.com/godbus/dbus/v5"
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sys/unix"
 )
 
 const (
-	Slice = "snapflow-vms.slice"
-
 	scopePrefix          = "snapflow-vm-"
 	scopeSuffix          = ".scope"
 	scopeJobMode         = "fail"
@@ -59,7 +58,7 @@ func Place(ctx context.Context, id string, pid int, limits Limits) error {
 func place(ctx context.Context, connection *systemd.Conn, id string, pid int, limits Limits) error {
 	properties := []systemd.Property{
 		systemd.PropDescription("Snapflow microVM " + id),
-		systemd.PropSlice(Slice),
+		systemd.PropSlice(microvm.SystemdSlice),
 		systemd.PropPids(uint32(pid)),
 		property("CollectMode", collectInactiveUnits),
 		property("MemorySwapMax", uint64(0)),
@@ -186,16 +185,16 @@ func limitSliceMemory(ctx context.Context, connection *systemd.Conn, memoryMaxBy
 		property("MemoryMax", memoryMaxBytes),
 		property("MemorySwapMax", uint64(0)),
 	}
-	setErr := connection.SetUnitPropertiesContext(ctx, Slice, true, properties...)
+	setErr := connection.SetUnitPropertiesContext(ctx, microvm.SystemdSlice, true, properties...)
 	if setErr == nil {
 		return nil
 	}
 	result := make(chan string, 1)
-	if _, err := connection.StartTransientUnitContext(ctx, Slice, scopeJobMode, properties, result); err != nil {
-		return fmt.Errorf("limit the memory of %s: %w", Slice, errors.Join(setErr, err))
+	if _, err := connection.StartTransientUnitContext(ctx, microvm.SystemdSlice, scopeJobMode, properties, result); err != nil {
+		return fmt.Errorf("limit the memory of %s: %w", microvm.SystemdSlice, errors.Join(setErr, err))
 	}
 	if err := awaitJob(ctx, result); err != nil {
-		return fmt.Errorf("limit the memory of %s: %w", Slice, errors.Join(setErr, err))
+		return fmt.Errorf("limit the memory of %s: %w", microvm.SystemdSlice, errors.Join(setErr, err))
 	}
 	return nil
 }

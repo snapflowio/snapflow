@@ -20,9 +20,11 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+
+	"github.com/snapflowio/microvm-go"
 )
 
-func PassthroughGPUCount(info HostGPUInfo) (int, error) {
+func PassthroughGPUCount(info microvm.GPUInventory) (int, error) {
 	if len(info.Devices) == 0 {
 		return 0, nil
 	}
@@ -33,7 +35,7 @@ func PassthroughGPUCount(info HostGPUInfo) (int, error) {
 	return passthroughCapableCount(info, discovered), nil
 }
 
-func IncludeLeasedGPUs(info HostGPUInfo, leased []HostGPUDevice) HostGPUInfo {
+func IncludeLeasedGPUs(info microvm.GPUInventory, leased []microvm.GPU) microvm.GPUInventory {
 	known := make(map[string]struct{}, len(info.Devices)+len(leased))
 	for _, device := range info.Devices {
 		known[normalizePCIBusID(device.PCIAddress)] = struct{}{}
@@ -54,7 +56,7 @@ func IncludeLeasedGPUs(info HostGPUInfo, leased []HostGPUDevice) HostGPUInfo {
 			continue
 		}
 		known[address] = struct{}{}
-		devices = append(devices, HostGPUDevice{
+		devices = append(devices, microvm.GPU{
 			Index:      len(devices),
 			PCIAddress: address,
 			Name:       normalizeGPUName(device.VendorName + " " + lease.Model),

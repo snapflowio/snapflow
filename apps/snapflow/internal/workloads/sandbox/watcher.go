@@ -85,7 +85,7 @@ func (manager *Manager) dispatch(ctx context.Context) {
 }
 
 func (manager *Manager) unlisted(ctx context.Context, listed map[string]bool) ([]string, error) {
-	inventory, err := manager.runtime.RuntimeInventory(ctx)
+	inventory, err := manager.runtime.Inventory(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/system"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -31,7 +32,7 @@ func (daemon *Daemon) disableServices(ctx context.Context) error {
 	if err := systemd.Disable(ctx, units...); err != nil {
 		return fmt.Errorf("disable the Snapflow services: %w", err)
 	}
-	if err := systemd.QueueStop(ctx, append(units, system.VMSliceUnit)...); err != nil {
+	if err := systemd.QueueStop(ctx, append(units, microvm.SystemdSlice)...); err != nil {
 		return fmt.Errorf("stop the Snapflow services: %w", err)
 	}
 	return nil

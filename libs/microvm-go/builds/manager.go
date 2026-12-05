@@ -26,11 +26,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/transfer"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -98,7 +98,7 @@ func (w buildWorkspace) remove() error {
 	return nil
 }
 
-func (m *Manager) Build(ctx context.Context, request types.BuildRequest) (record imagecache.ImageRecord, resultErr error) {
+func (m *Manager) Build(ctx context.Context, request microvm.BuildRequest) (record imagecache.ImageRecord, resultErr error) {
 	if strings.TrimSpace(request.Image) == "" {
 		return imagecache.ImageRecord{}, errors.New("build image reference is required")
 	}
@@ -149,7 +149,7 @@ func (m *Manager) Build(ctx context.Context, request types.BuildRequest) (record
 
 type buildJob struct {
 	workspace    buildWorkspace
-	request      types.BuildRequest
+	request      microvm.BuildRequest
 	cache        cacheRegistry
 	credentials  registryCredentials
 	daemonConfig []byte
@@ -244,14 +244,14 @@ func (m *Manager) writeFailedBuildLogs(ctx context.Context, job buildJob, result
 	return errors.Join(fmt.Errorf("isolated build failed: %w", buildErr), logErr)
 }
 
-func logReference(request types.BuildRequest) string {
+func logReference(request microvm.BuildRequest) string {
 	if strings.TrimSpace(request.LogReference) == "" {
 		return request.Image
 	}
 	return request.LogReference
 }
 
-func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, request types.BuildRequest, phases *buildPhases) (imagecache.ImageRecord, error) {
+func (m *Manager) importOutput(ctx context.Context, workspace buildWorkspace, request microvm.BuildRequest, phases *buildPhases) (imagecache.ImageRecord, error) {
 	startedAt := time.Now()
 	image, err := imageFromOCILayout(workspace.oci)
 	if err != nil {

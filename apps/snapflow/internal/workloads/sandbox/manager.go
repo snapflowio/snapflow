@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -25,7 +24,7 @@ type ManagerDependencies struct {
 	Client        *control.Client
 	DesiredState  *control.Section[apiclient.MachineSandboxDesiredStateDto]
 	Converger     *Converger
-	Runtime       sandboxruntime.Sandboxes
+	Runtime       Runtime
 	Records       RecordStore
 	LocalRuntimes *LocalRuntimes
 	Snapshots     Snapshots
@@ -36,7 +35,7 @@ type ManagerDependencies struct {
 type Manager struct {
 	log       *slog.Logger
 	client    *control.Client
-	runtime   sandboxruntime.Sandboxes
+	runtime   Runtime
 	converger *Converger
 	snapshots Snapshots
 	meter     UsageMeter

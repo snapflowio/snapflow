@@ -23,13 +23,13 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -56,7 +56,7 @@ func (b *Backend) standbyLocked(ctx context.Context, instanceID string) error {
 	if err := validateRequestedTransition(lifecycle.OperationStandby, metadata.State); err != nil {
 		return err
 	}
-	if metadata.State == types.RuntimeStateStandby {
+	if metadata.State == microvm.StateStandby {
 		return nil
 	}
 	if err := b.validateStandbySource(ctx, metadata); err != nil {
@@ -82,7 +82,7 @@ func (b *Backend) standbyLocked(ctx context.Context, instanceID string) error {
 	now := time.Now().UTC()
 	metadata.PID = 0
 	metadata.StoppedAt = &now
-	return b.persistRuntimeState(&metadata, types.RuntimeStateStandby)
+	return b.persistRuntimeState(&metadata, microvm.StateStandby)
 }
 
 func (b *Backend) validateStandbySource(ctx context.Context, metadata state.InstanceMetadata) error {
@@ -92,7 +92,7 @@ func (b *Backend) validateStandbySource(ctx context.Context, metadata state.Inst
 	if metadata.GPUQuota > 0 {
 		return stateConflict("standby snapshots are not supported for GPU instances", "MICROVM_GPU_STANDBY_UNSUPPORTED")
 	}
-	if metadata.State != types.RuntimeStateStarted || !b.processRunning(ctx, metadata) {
+	if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
 		return stateConflict("instance must be running before it can enter standby", "MICROVM_STANDBY_REQUIRES_RUNNING_STATE")
 	}
 	return nil
@@ -230,7 +230,7 @@ func (b *Backend) recoverLostSnapshotSource(
 	reason := lostSnapshotSourceReason(oomWatch)
 	discardErr := os.RemoveAll(snapshotDir)
 	metadata.ExitMessage = reason
-	recovered, recoverErr := b.reconcileExitedProcess(context.WithoutCancel(ctx), *metadata, types.RuntimeStatePaused)
+	recovered, recoverErr := b.reconcileExitedProcess(context.WithoutCancel(ctx), *metadata, microvm.StatePaused)
 	*metadata = recovered
 	return errors.Join(
 		mvmerrors.NewWithCause(http.StatusServiceUnavailable, reason+": "+cause.Error(), vmmExitedDuringSnapshotCode, cause),

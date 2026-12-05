@@ -17,10 +17,10 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/apierror"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -46,7 +46,7 @@ type ConvergerConfig struct {
 }
 
 type ConvergerDependencies struct {
-	Runtime   sandboxruntime.Sandboxes
+	Runtime   Runtime
 	Client    *control.Client
 	Snapshots SnapshotSource
 	Meter     UsageMeter
@@ -54,7 +54,7 @@ type ConvergerDependencies struct {
 }
 
 type Converger struct {
-	runtime         sandboxruntime.Sandboxes
+	runtime         Runtime
 	client          *control.Client
 	snapshots       SnapshotSource
 	meter           UsageMeter
@@ -100,8 +100,8 @@ func (converger *Converger) Converge(ctx context.Context, target Target) (state.
 	return run.finish(actErr), nil
 }
 
-func (converger *Converger) observe(ctx context.Context, sandboxID string) (*microvmtypes.RuntimeObservation, error) {
-	observation, found, err := converger.runtime.RuntimeObservation(ctx, sandboxID)
+func (converger *Converger) observe(ctx context.Context, sandboxID string) (*microvm.Observation, error) {
+	observation, found, err := converger.runtime.Observe(ctx, sandboxID)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func (converger *Converger) result(err error, timings map[string]uint32) *machin
 
 func isStaleAssignment(err error) bool {
 	var coded staleAssignmentCoder
-	return errors.As(err, &coded) && coded.ErrorCode() == sandboxruntime.StaleAssignmentErrorCode
+	return errors.As(err, &coded) && coded.ErrorCode() == microvm.StaleAssignmentErrorCode
 }
 
 func discardSecrets(secrets *machinev1alpha1.SandboxSecrets) {

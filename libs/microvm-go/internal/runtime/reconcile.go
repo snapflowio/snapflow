@@ -20,10 +20,11 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	goruntime "runtime"
+	"runtime"
 	"sync"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
@@ -32,7 +33,6 @@ import (
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type reconcileReport struct {
@@ -58,7 +58,7 @@ func newReconciledInstances() *reconciledInstances {
 }
 
 func (recovered *reconciledInstances) retain(metadata state.InstanceMetadata) error {
-	if metadata.State == types.RuntimeStateDestroyed {
+	if metadata.State == microvm.StateDestroyed {
 		return nil
 	}
 	recovered.mu.Lock()
@@ -104,7 +104,7 @@ func (b *Backend) reconcile(ctx context.Context) (reconcileReport, error) {
 	recovered := newReconciledInstances()
 	var failedMu sync.Mutex
 	var group errgroup.Group
-	group.SetLimit(goruntime.GOMAXPROCS(0))
+	group.SetLimit(runtime.GOMAXPROCS(0))
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
@@ -219,13 +219,13 @@ func (b *Backend) reconcileLiveProcess(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
 	process cloudhypervisor.Process,
-) (cloudhypervisor.Process, types.RuntimeState, error) {
+) (cloudhypervisor.Process, microvm.State, error) {
 	nextState := metadata.State
 	if metadata.TemplateSeed {
 		return b.terminateInterruptedSeed(ctx, *metadata, process)
 	}
 	var err error
-	if nextState == types.RuntimeStateCreating || nextState == types.RuntimeStateStarting {
+	if nextState == microvm.StateCreating || nextState == microvm.StateStarting {
 		if process, err = b.reconcileInFlightStartup(ctx, *metadata, process); err != nil || !process.Running() {
 			return process, nextState, err
 		}
@@ -235,7 +235,7 @@ func (b *Backend) reconcileLiveProcess(
 			return process, nextState, fmt.Errorf("terminate restore with uncommitted guest identity: %w", err)
 		}
 		metadata.PID = 0
-		return cloudhypervisor.Process{}, types.RuntimeStateRestoring, nil
+		return cloudhypervisor.Process{}, microvm.StateRestoring, nil
 	}
 	if metadata.SnapshotIdentityQuiesced {
 		if process, err = b.reconcileQuiescedSource(ctx, metadata, process); err != nil || !process.Running() {
@@ -250,7 +250,7 @@ func (b *Backend) terminateInterruptedSeed(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
 	process cloudhypervisor.Process,
-) (cloudhypervisor.Process, types.RuntimeState, error) {
+) (cloudhypervisor.Process, microvm.State, error) {
 	slog.WarnContext(ctx, "terminating interrupted runtime template seed", "instance_id", metadata.ID, "state", metadata.State)
 	if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
 		return process, metadata.State, fmt.Errorf("terminate interrupted runtime template seed: %w", err)
@@ -301,13 +301,13 @@ func (b *Backend) reconcileQuiescedSource(ctx context.Context, metadata *state.I
 	return cloudhypervisor.Process{}, nil
 }
 
-func settleLiveState(metadata *state.InstanceMetadata, process cloudhypervisor.Process, nextState types.RuntimeState) (cloudhypervisor.Process, types.RuntimeState, error) {
+func settleLiveState(metadata *state.InstanceMetadata, process cloudhypervisor.Process, nextState microvm.State) (cloudhypervisor.Process, microvm.State, error) {
 	switch nextState {
-	case types.RuntimeStateCreating, types.RuntimeStateStarting, types.RuntimeStateRestoring:
+	case microvm.StateCreating, microvm.StateStarting, microvm.StateRestoring:
 		metadata.StartedAt = timePointer(time.Now().UTC())
 		metadata.StoppedAt = nil
-		return process, types.RuntimeStateStarted, nil
-	case types.RuntimeStateStarted, types.RuntimeStatePaused:
+		return process, microvm.StateStarted, nil
+	case microvm.StateStarted, microvm.StatePaused:
 		return process, nextState, nil
 	default:
 		if err := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod); err != nil {
@@ -320,7 +320,7 @@ func settleLiveState(metadata *state.InstanceMetadata, process cloudhypervisor.P
 func (b *Backend) reconcileExitedProcess(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	nextState types.RuntimeState,
+	nextState microvm.State,
 ) (state.InstanceMetadata, error) {
 	if err := b.cleanupExitedRuntimeArtifacts(ctx, metadata); err != nil {
 		return metadata, err
@@ -332,49 +332,49 @@ func (b *Backend) reconcileExitedProcess(
 	now := time.Now().UTC()
 	metadata.StoppedAt = &now
 	if metadata.RunningMeter.Since != nil {
-		meterRunningTransition(&metadata.RunningMeter, types.RuntimeStateStopped, lastObservedRunning(metadata.RunningMeter))
+		meterRunningTransition(&metadata.RunningMeter, microvm.StateStopped, lastObservedRunning(metadata.RunningMeter))
 	}
-	if nextState == types.RuntimeStateDestroying || nextState == types.RuntimeStateDestroyed {
+	if nextState == microvm.StateDestroying || nextState == microvm.StateDestroyed {
 		return metadata, b.removeDestroyedInstance(ctx, metadata)
 	}
 	nextState = exitedProcessState(metadata, nextState, b.ownsLatestSnapshot(metadata))
-	if nextState != types.RuntimeStateStandby {
+	if nextState != microvm.StateStandby {
 		if err := b.forgetInstanceSnapshot(&metadata); err != nil {
 			return metadata, fmt.Errorf("discard the snapshot the instance does not own: %w", err)
 		}
 	}
-	if nextState == types.RuntimeStateStopped && unplannedStop(metadata.State) {
+	if nextState == microvm.StateStopped && unplannedStop(metadata.State) {
 		if err := b.readWorkloadExit(&metadata); err != nil {
 			slog.WarnContext(ctx, "failed to read instance workload exit status", "instance_id", metadata.ID, "error", err)
 		}
-		recordUnplannedStop(&metadata, interruptedByRestartReason, metadata.State == types.RuntimeStateStarted, now)
+		recordUnplannedStop(&metadata, interruptedByRestartReason, metadata.State == microvm.StateStarted, now)
 	}
 	return metadata, b.persistRuntimeState(&metadata, nextState)
 }
 
-func exitedProcessState(metadata state.InstanceMetadata, nextState types.RuntimeState, ownsSnapshot bool) types.RuntimeState {
+func exitedProcessState(metadata state.InstanceMetadata, nextState microvm.State, ownsSnapshot bool) microvm.State {
 	if metadata.SnapshotIdentityQuiesced && !metadata.RestoreIdentityPending && ownsSnapshot {
-		nextState = types.RuntimeStateStandby
+		nextState = microvm.StateStandby
 	}
 	switch nextState {
-	case types.RuntimeStateRestoring, types.RuntimeStateStandby:
+	case microvm.StateRestoring, microvm.StateStandby:
 		if ownsSnapshot {
-			return types.RuntimeStateStandby
+			return microvm.StateStandby
 		}
-		return types.RuntimeStateStopped
-	case types.RuntimeStateCreating, types.RuntimeStateStarting, types.RuntimeStatePullingImage:
-		return types.RuntimeStateError
-	case types.RuntimeStateStarted, types.RuntimeStatePaused, types.RuntimeStateStopping, types.RuntimeStateResizing:
-		return types.RuntimeStateStopped
+		return microvm.StateStopped
+	case microvm.StateCreating, microvm.StateStarting, microvm.StatePullingImage:
+		return microvm.StateError
+	case microvm.StateStarted, microvm.StatePaused, microvm.StateStopping, microvm.StateResizing:
+		return microvm.StateStopped
 	default:
 		return nextState
 	}
 }
 
-func unplannedStop(previous types.RuntimeState) bool {
+func unplannedStop(previous microvm.State) bool {
 	switch previous {
-	case types.RuntimeStateStarted, types.RuntimeStatePaused, types.RuntimeStateRestoring,
-		types.RuntimeStateStandby, types.RuntimeStateResizing:
+	case microvm.StateStarted, microvm.StatePaused, microvm.StateRestoring,
+		microvm.StateStandby, microvm.StateResizing:
 		return true
 	default:
 		return false

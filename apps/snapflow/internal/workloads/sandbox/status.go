@@ -11,8 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
@@ -25,21 +24,21 @@ type sandboxView struct {
 	sandboxID  string
 	desired    *machinev1alpha1.SandboxDesiredState
 	record     *state.SandboxConvergence
-	runtime    *microvmtypes.RuntimeObservation
+	runtime    *microvm.Observation
 	converging bool
 	inFlight   inFlight
 }
 
-func runtimeStates() map[microvmtypes.RuntimeState]machinev1alpha1.SandboxRuntimeState {
-	return map[microvmtypes.RuntimeState]machinev1alpha1.SandboxRuntimeState{
-		microvmtypes.RuntimeStateCreating:     machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvmtypes.RuntimeStateRestoring:    machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvmtypes.RuntimeStatePullingImage: machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
-		microvmtypes.RuntimeStateStarted:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STARTED,
-		microvmtypes.RuntimeStateStopped:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STOPPED,
-		microvmtypes.RuntimeStatePaused:       machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
-		microvmtypes.RuntimeStateStandby:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
-		microvmtypes.RuntimeStateError:        machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_ERROR,
+func runtimeStates() map[microvm.State]machinev1alpha1.SandboxRuntimeState {
+	return map[microvm.State]machinev1alpha1.SandboxRuntimeState{
+		microvm.StateCreating:     machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
+		microvm.StateRestoring:    machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
+		microvm.StatePullingImage: machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_CREATING,
+		microvm.StateStarted:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STARTED,
+		microvm.StateStopped:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_STOPPED,
+		microvm.StatePaused:       machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
+		microvm.StateStandby:      machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_PAUSED,
+		microvm.StateError:        machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_ERROR,
 	}
 }
 
@@ -80,14 +79,14 @@ func observedStatus(view sandboxView, observedAt time.Time) (*machinev1alpha1.Sa
 	return status, true
 }
 
-func reportStop(status *machinev1alpha1.SandboxObservedStatus, info microvmtypes.RuntimeInfo) {
+func reportStop(status *machinev1alpha1.SandboxObservedStatus, info microvm.Info) {
 	stopReason := strings.TrimSpace(info.ExitMessage)
 	if stopReason == "" {
 		return
 	}
 	stopReason = workload.BoundedReason(stopReason, workload.MaximumReasonLength)
 	status.StopReason = &stopReason
-	status.Restarting = restartpolicy.Pending(info.RestartPolicy, info.RestartStatus, info.ExitCode)
+	status.Restarting = info.RestartPolicy.Pending(info.RestartStatus, info.ExitCode)
 }
 
 func observedState(view sandboxView) (machinev1alpha1.SandboxRuntimeState, string, bool) {
@@ -110,7 +109,7 @@ func observedState(view sandboxView) (machinev1alpha1.SandboxRuntimeState, strin
 	}
 }
 
-func hostedState(runtime *microvmtypes.RuntimeObservation) (machinev1alpha1.SandboxRuntimeState, string, bool) {
+func hostedState(runtime *microvm.Observation) (machinev1alpha1.SandboxRuntimeState, string, bool) {
 	state, known := runtimeStates()[runtime.Info.State]
 	if !known || !runtime.InspectionComplete {
 		return machinev1alpha1.SandboxRuntimeState_SANDBOX_RUNTIME_STATE_UNSPECIFIED, "", false

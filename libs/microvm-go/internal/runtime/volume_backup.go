@@ -21,11 +21,11 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const bytesPerGiB = int64(1024 * 1024 * 1024)
@@ -38,10 +38,10 @@ const (
 type volumeBackupWork struct {
 	volumeID             string
 	artifactID           string
-	packUpload           types.ObjectUpload
+	packUpload           microvm.ObjectUpload
 	manifestUploadURL    string
 	dataKey              string
-	base                 *types.VolumeBackupObject
+	base                 *microvm.VolumeBackupObject
 	attachmentGeneration uint64
 	fencingToken         string
 	backupGeneration     uint64
@@ -50,13 +50,13 @@ type volumeBackupWork struct {
 	rawPath              string
 }
 
-func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+func (b *Backend) CreateInstanceVolumeBackup(ctx context.Context, instanceID string, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
 	return b.createVolumeBackups(ctx, "volume-backup:"+instanceID, request.Items, func(work []volumeBackupWork) error {
 		return b.snapshotInstanceVolumeSet(ctx, instanceID, work)
 	})
 }
 
-func (b *Backend) CreateDetachedVolumeBackup(ctx context.Context, request types.CreateInstanceVolumeBackup) ([]types.InstanceVolumeBackupResult, error) {
+func (b *Backend) CreateDetachedVolumeBackup(ctx context.Context, request microvm.VolumeBackupRequest) ([]microvm.VolumeBackupResult, error) {
 	if len(request.Items) == 0 {
 		return nil, errors.New("a detached volume backup needs at least one volume")
 	}
@@ -73,9 +73,9 @@ func (b *Backend) CreateDetachedVolumeBackup(ctx context.Context, request types.
 func (b *Backend) createVolumeBackups(
 	ctx context.Context,
 	reservationOwner string,
-	items []types.CreateInstanceVolumeBackupItem,
+	items []microvm.VolumeBackupItem,
 	snapshot func([]volumeBackupWork) error,
-) (results []types.InstanceVolumeBackupResult, returnErr error) {
+) (results []microvm.VolumeBackupResult, returnErr error) {
 	work, err := b.prepareVolumeBackupWork(ctx, items)
 	if err != nil {
 		return nil, err
@@ -97,17 +97,17 @@ func (b *Backend) createVolumeBackups(
 	}
 
 	remote := volumeartifact.NewRemote(b.transfers)
-	results = make([]types.InstanceVolumeBackupResult, 0, len(work))
+	results = make([]microvm.VolumeBackupResult, 0, len(work))
 	for _, item := range work {
 		published, err := remote.PublishBackup(ctx, item.publishRequest())
 		if err != nil {
 			return nil, fmt.Errorf("publish volume %s backup: %w", item.volumeID, err)
 		}
-		results = append(results, types.InstanceVolumeBackupResult{
+		results = append(results, microvm.VolumeBackupResult{
 			VolumeID:         item.volumeID,
 			ArtifactID:       item.artifactID,
 			BackupGeneration: item.backupGeneration,
-			VolumeBackupResult: types.VolumeBackupResult{
+			VolumeBackupStats: microvm.VolumeBackupStats{
 				PackSizeBytes:         published.PackSizeBytes,
 				ManifestSizeBytes:     published.ManifestSizeBytes,
 				ChangedBytes:          published.ChangedBytes,
@@ -131,11 +131,11 @@ func (item volumeBackupWork) publishRequest() volumeartifact.PublishRequest {
 	return request
 }
 
-func backupObject(object types.VolumeBackupObject) volumeartifact.Object {
+func backupObject(object microvm.VolumeBackupObject) volumeartifact.Object {
 	return volumeartifact.Object{ArtifactID: object.ArtifactID, URL: object.DownloadURL, DataKey: object.DataKey}
 }
 
-func objectUploadTarget(upload types.ObjectUpload) transfer.UploadTarget {
+func objectUploadTarget(upload microvm.ObjectUpload) transfer.UploadTarget {
 	return transfer.UploadTarget{
 		Endpoint: upload.Endpoint, Region: upload.Region, Bucket: upload.Bucket, Key: upload.Key,
 		ContentType: upload.ContentType, AccessKeyID: upload.AccessKeyID,
@@ -155,7 +155,7 @@ func (b *Backend) backupScratchGiB(work []volumeBackupWork) int64 {
 	return bytesToGiBCeil(scratchBytes)
 }
 
-func (b *Backend) prepareVolumeBackupWork(ctx context.Context, items []types.CreateInstanceVolumeBackupItem) ([]volumeBackupWork, error) {
+func (b *Backend) prepareVolumeBackupWork(ctx context.Context, items []microvm.VolumeBackupItem) ([]volumeBackupWork, error) {
 	seenVolumes := make(map[string]struct{}, len(items))
 	seenArtifacts := make(map[string]struct{}, len(items))
 	work := make([]volumeBackupWork, 0, len(items))
@@ -218,7 +218,7 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 	if err != nil {
 		return fmt.Errorf("read attached instance for volume backup: %w", err)
 	}
-	running := metadata.State == types.RuntimeStateStarted
+	running := metadata.State == microvm.StateStarted
 	if !running && !volumeBackupState(metadata.State) {
 		return stateConflict("instance is changing state and cannot be backed up", "MICROVM_VOLUME_BACKUP_STATE_CONFLICT")
 	}
@@ -244,9 +244,9 @@ func (b *Backend) snapshotInstanceVolumeSet(ctx context.Context, instanceID stri
 	return nil
 }
 
-func volumeBackupState(runtimeState types.RuntimeState) bool {
+func volumeBackupState(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStatePaused, types.RuntimeStateStopped, types.RuntimeStateStandby, types.RuntimeStateError:
+	case microvm.StatePaused, microvm.StateStopped, microvm.StateStandby, microvm.StateError:
 		return true
 	default:
 		return false

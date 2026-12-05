@@ -21,11 +21,11 @@ import (
 	"io"
 	"os"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -94,7 +94,7 @@ func (b *Backend) reserveImageExportDisk(ctx context.Context, exporterID string,
 }
 
 func (b *Backend) prepareImageExporter(ctx context.Context, id string, source state.InstanceMetadata, overlayGiB int64) (state.InstanceMetadata, error) {
-	metadata, err := b.newUtilityMetadata(ctx, id, types.CreateRequest{Image: source.Image, Platform: source.Platform})
+	metadata, err := b.newUtilityMetadata(ctx, id, microvm.CreateRequest{Image: source.Image, Platform: source.Platform})
 	if err != nil {
 		return state.InstanceMetadata{}, err
 	}

@@ -21,9 +21,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/transfer"
-	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -83,26 +83,26 @@ func NewImageStore(cfg ImageStoreConfig) (*ImageStore, error) {
 	return store, nil
 }
 
-func (s *ImageStore) Ensure(ctx context.Context, imageRef string, registry *types.Registry, platform string, policy types.ImagePullPolicy) (ImageRecord, error) {
+func (s *ImageStore) Ensure(ctx context.Context, imageRef string, registry *microvm.Registry, platform string, policy microvm.PullPolicy) (ImageRecord, error) {
 	if err := validatePullPolicy(policy); err != nil {
 		return ImageRecord{}, err
 	}
 	record, cacheErr := s.cachedReady(imageRef, platform)
 	if cacheErr == nil {
-		if policy == types.ImagePullNever {
+		if policy == microvm.PullNever {
 			return record, nil
 		}
 		authorized, err := s.authorizeCached(ctx, imageRef, registry, platform, record)
 		if err != nil || authorized {
 			return record, err
 		}
-	} else if policy == types.ImagePullNever {
+	} else if policy == microvm.PullNever {
 		return ImageRecord{}, fmt.Errorf("image %s for %s is not present in the prepared image cache: %w", imageRef, resolvedPlatformString(platform), cacheErr)
 	}
 	return s.Materialize(ctx, imageRef, registry, platform)
 }
 
-func (s *ImageStore) Materialize(ctx context.Context, imageRef string, registry *types.Registry, platform string) (ImageRecord, error) {
+func (s *ImageStore) Materialize(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (ImageRecord, error) {
 	metadata, image, err := FetchImage(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return ImageRecord{}, err
@@ -114,7 +114,7 @@ func (s *ImageStore) Materialize(ctx context.Context, imageRef string, registry 
 	return record, s.entitle(registry, record.Repository, record.Digest)
 }
 
-func (s *ImageStore) Resolve(ctx context.Context, imageRef string, registry *types.Registry, platform string) (ImageRecord, error) {
+func (s *ImageStore) Resolve(ctx context.Context, imageRef string, registry *microvm.Registry, platform string) (ImageRecord, error) {
 	metadata, err := InspectImage(ctx, s.guard, imageRef, registry, platform)
 	if err != nil {
 		return ImageRecord{}, err

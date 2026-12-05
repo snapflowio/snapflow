@@ -18,27 +18,23 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 )
 
-type PreparedBootAssets struct {
-	KernelPath string
-	InitrdPath string
-}
-
-func (backend *Backend) PrepareBootAssets(ctx context.Context, platform string) (PreparedBootAssets, error) {
+func (backend *Backend) PrepareBootAssets(ctx context.Context, platform string) (microvm.Prepared, error) {
 	if err := ctx.Err(); err != nil {
-		return PreparedBootAssets{}, err
+		return microvm.Prepared{}, err
 	}
 	resolved, err := imagecache.ResolvePlatform(platform)
 	if err != nil {
-		return PreparedBootAssets{}, err
+		return microvm.Prepared{}, err
 	}
 	if resolved.Architecture == "" {
-		return PreparedBootAssets{}, fmt.Errorf("boot platform architecture is required")
+		return microvm.Prepared{}, fmt.Errorf("boot platform architecture is required")
 	}
 	if err := backend.validateBootPrerequisites(); err != nil {
-		return PreparedBootAssets{}, err
+		return microvm.Prepared{}, err
 	}
-	return PreparedBootAssets{KernelPath: backend.kernelPath, InitrdPath: backend.initrdPath}, nil
+	return microvm.Prepared{KernelPath: backend.kernelPath, InitrdPath: backend.initrdPath}, nil
 }

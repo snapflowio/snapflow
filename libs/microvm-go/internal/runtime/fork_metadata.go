@@ -18,15 +18,14 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
 )
 
-func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (state.InstanceMetadata, error) {
+func newForkMetadata(source state.InstanceMetadata, request microvm.ForkRequest) (state.InstanceMetadata, error) {
 	forked := source
 	forked.ID = request.ID
 	forked.Identity.InstanceID = request.ID
@@ -34,7 +33,7 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.RawRequest.ID = request.ID
 	forked.RawRequest.Identity.InstanceID = request.ID
 	forked.RawRequest.Identity.AssignmentGeneration = request.AssignmentGeneration
-	intentDigest, err := types.CreateRequestIntentDigest(forked.RawRequest)
+	intentDigest, err := forked.RawRequest.IntentDigest()
 	if err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("derive fork runtime intent: %w", err)
 	}
@@ -59,7 +58,7 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.UpdatedAt = now
 	forked.StartedAt = nil
 	forked.StoppedAt = &now
-	forked.State = types.RuntimeStateStopped
+	forked.State = microvm.StateStopped
 	forked.SnapshotIdentityQuiesced = false
 	forked.RestoreIdentityPending = false
 	forked.SnapshotControlAuthToken = ""
@@ -69,9 +68,9 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 	forked.OwnSnapshot = nil
 	forked.SnapshotGeneration = 0
 	if request.Start || forked.RestartPolicy == nil {
-		forked.RestartStatus = restartpolicy.Status{}
+		forked.RestartStatus = microvm.RestartStatus{}
 	} else {
-		forked.RestartStatus = restartpolicy.ManualStopStatus()
+		forked.RestartStatus = microvm.RestartStatus{BlockedReason: microvm.RestartBlockedManualStop}
 	}
 	forked.ExitCode = nil
 	forked.ExitMessage = ""
@@ -79,7 +78,7 @@ func newForkMetadata(source state.InstanceMetadata, request types.ForkRequest) (
 }
 
 func forkSnapshotWriter(source state.InstanceMetadata) string {
-	if source.State == types.RuntimeStateStarted {
+	if source.State == microvm.StateStarted {
 		return source.VMMVersion
 	}
 	return source.SnapshotVMMVersion

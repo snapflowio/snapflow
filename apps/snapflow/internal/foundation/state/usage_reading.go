@@ -16,14 +16,14 @@ import (
 	"strconv"
 	"strings"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
 type UsageReading struct {
 	ID                   int64
 	SandboxID            string
 	AssignmentGeneration uint32
-	Sample               microvmtypes.RuntimeUsageSample
+	Sample               microvm.UsageSample
 }
 
 func (reading UsageReading) validate() error {

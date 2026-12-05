@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
@@ -19,58 +19,83 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/host"
-	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
-func (runtime *Runtime) RuntimeUsageSample(ctx context.Context, id string) (types.RuntimeUsageSample, error) {
+type ServiceHealth struct {
+	Name    string
+	Healthy bool
+	Error   error
+}
+
+type Capabilities struct {
+	KVMAvailable            bool
+	CgroupV2Available       bool
+	CloudHypervisorVersion  string
+	MachineReleaseVersion   string
+	MachineReleaseDigest    string
+	ControlProtocolVersion  int
+	MachineIdentity         string
+	CloudHypervisorIdentity string
+	KernelIdentity          string
+	InitrdIdentity          string
+	GuestPlatforms          []string
+	PreparedImageDigests    []string
+	PreparedTemplateKeys    []string
+	GuestReleaseDigest      string
+	PlatformArtifacts       []guestrelease.Artifact
+	Features                []string
+	BuilderImage            string
+}
+
+func (runtime *Runtime) UsageSample(ctx context.Context, id string) (microvm.UsageSample, error) {
 	sample, err := runtime.engine.RuntimeUsageSample(ctx, id)
 	if err != nil {
-		return types.RuntimeUsageSample{}, err
+		return microvm.UsageSample{}, err
 	}
-	if sample.State == types.RuntimeStateStandby.String() {
+	if sample.State == microvm.StateStandby.String() {
 		sample.State = pausedRuntimeUsageState
 	}
 	return sample, nil
 }
 
-func (runtime *Runtime) DialRuntimePort(
+func (runtime *Runtime) DialPort(
 	ctx context.Context,
 	id string,
-	target types.RuntimePortTarget,
+	target microvm.PortTarget,
 ) (net.Conn, error) {
 	return runtime.engine.DialRuntimePort(ctx, id, target)
 }
 
-func (runtime *Runtime) Health(ctx context.Context) []sandboxruntime.ServiceHealth {
-	health := sandboxruntime.ServiceHealth{Name: "microvm", Healthy: runtime.preflight.KVMAvailable}
+func (runtime *Runtime) Health(ctx context.Context) []ServiceHealth {
+	health := ServiceHealth{Name: "microvm", Healthy: runtime.preflight.KVMAvailable}
 	if !runtime.preflight.KVMAvailable {
-		health.Error = errors.New("host KVM is unavailable")
-		return []sandboxruntime.ServiceHealth{health}
+		health.Error = errors.New("KVM is unavailable on this machine")
+		return []ServiceHealth{health}
 	}
 	if _, err := runtime.engine.AllocatedResources(ctx); err != nil {
 		health.Healthy = false
 		health.Error = fmt.Errorf("read microVM resource allocation: %w", err)
 	}
-	return []sandboxruntime.ServiceHealth{health}
+	return []ServiceHealth{health}
 }
 
-func (runtime *Runtime) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*types.ProxyTarget, error) {
+func (runtime *Runtime) GuestServiceTarget(ctx context.Context, instanceID, serviceName string) (*microvm.ProxyTarget, error) {
 	return runtime.engine.GuestServiceTarget(ctx, instanceID, serviceName)
 }
 
-func (runtime *Runtime) AllocatedResources(ctx context.Context) (types.AllocatedResources, error) {
+func (runtime *Runtime) Allocated(ctx context.Context) (microvm.Allocation, error) {
 	return runtime.engine.AllocatedResources(ctx)
 }
 
-func (runtime *Runtime) SupportResources(ctx context.Context) (types.AllocatedResources, error) {
+func (runtime *Runtime) SupportAllocation(ctx context.Context) (microvm.Allocation, error) {
 	return runtime.engine.SupportResources(ctx)
 }
 
-func (runtime *Runtime) Capacity(ctx context.Context) (types.MachineCapacity, error) {
+func (runtime *Runtime) Capacity(ctx context.Context) (microvm.Capacity, error) {
 	return runtime.engine.Capacity(ctx)
 }
 
@@ -78,24 +103,24 @@ func (runtime *Runtime) ImageCount(ctx context.Context) (int, error) {
 	return runtime.engine.ImageCount(ctx)
 }
 
-func (runtime *Runtime) RuntimeInventory(ctx context.Context) ([]types.RuntimeObservation, error) {
+func (runtime *Runtime) Inventory(ctx context.Context) ([]microvm.Observation, error) {
 	return runtime.engine.RuntimeInventory(ctx)
 }
 
-func (runtime *Runtime) RuntimeObservation(ctx context.Context, id string) (types.RuntimeObservation, bool, error) {
+func (runtime *Runtime) Observe(ctx context.Context, id string) (microvm.Observation, bool, error) {
 	return runtime.engine.RuntimeObservation(ctx, id)
 }
 
-func (runtime *Runtime) Capabilities(ctx context.Context) (sandboxruntime.Capabilities, error) {
+func (runtime *Runtime) Capabilities(ctx context.Context) (Capabilities, error) {
 	preparedImageDigests, err := runtime.engine.PreparedImageDigests(ctx)
 	if err != nil {
-		return sandboxruntime.Capabilities{}, err
+		return Capabilities{}, err
 	}
 	preparedTemplateKeys, err := runtime.engine.PreparedTemplateKeys(ctx)
 	if err != nil {
-		return sandboxruntime.Capabilities{}, err
+		return Capabilities{}, err
 	}
-	return sandboxruntime.Capabilities{
+	return Capabilities{
 		KVMAvailable:            runtime.preflight.KVMAvailable,
 		CgroupV2Available:       runtime.preflight.CgroupV2Available,
 		CloudHypervisorVersion:  runtime.cloudHypervisorVersion,
@@ -139,7 +164,7 @@ func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (
 	readinessCtx, cancel := context.WithTimeout(ctx, toolboxReadinessTimeout)
 	defer cancel()
 	var payload toolboxapi.VersionResponse
-	if err := sandboxruntime.CallGuestService(readinessCtx, target, http.MethodGet, toolboxapi.VersionPath, nil, &payload); err != nil {
+	if err := CallGuestService(readinessCtx, target, http.MethodGet, toolboxapi.VersionPath, nil, &payload); err != nil {
 		return "", fmt.Errorf("read the toolbox version: %w", err)
 	}
 	version := strings.TrimSpace(payload.Version)
@@ -149,8 +174,8 @@ func (runtime *Runtime) toolboxVersion(ctx context.Context, instanceID string) (
 	return version, nil
 }
 
-func clonePlatformArtifacts(source []sandboxruntime.PlatformArtifact) []sandboxruntime.PlatformArtifact {
-	result := make([]sandboxruntime.PlatformArtifact, len(source))
+func clonePlatformArtifacts(source []guestrelease.Artifact) []guestrelease.Artifact {
+	result := make([]guestrelease.Artifact, len(source))
 	for index, artifact := range source {
 		result[index] = artifact
 		result[index].Capabilities = slices.Clone(artifact.Capabilities)
@@ -158,15 +183,15 @@ func clonePlatformArtifacts(source []sandboxruntime.PlatformArtifact) []sandboxr
 	return result
 }
 
-func (runtime *Runtime) AbuseSample(ctx context.Context, id string) (types.AbuseSample, error) {
+func (runtime *Runtime) AbuseSample(ctx context.Context, id string) (microvm.AbuseSample, error) {
 	return runtime.engine.AbuseSample(ctx, id)
 }
 
-func (runtime *Runtime) ReleasedConnections() types.ReleasedConnectionBatch {
+func (runtime *Runtime) ReleasedConnections() microvm.ConnectionReleases {
 	return runtime.engine.ReleasedConnections()
 }
 
-func (runtime *Runtime) SetTrafficPolicy(ctx context.Context, policy network.TrafficPolicy) error {
+func (runtime *Runtime) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
 	return runtime.engine.SetTrafficPolicy(ctx, policy)
 }
 

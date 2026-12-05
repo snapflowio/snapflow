@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	CheckHostKernel     = "host-kernel"
+	CheckKernel         = "host-kernel"
 	CheckHugePageDefrag = "hugepage-defrag"
 	CheckLandlock       = "landlock"
 	CheckKSM            = "ksm"
@@ -68,7 +68,7 @@ func liveHost() hostInspector {
 }
 
 func (report *Diagnosis) checkHostIsolation(ctx context.Context, inspector hostInspector) {
-	report.add(CheckHostKernel, true, microvmhost.HostKernelCompatibility(), hostKernelDetail(), hostKernelRemediation())
+	report.add(CheckKernel, true, microvmhost.HostKernelCompatibility(), hostKernelDetail(), hostKernelRemediation())
 	report.add(CheckHugePageDefrag, false, microvmhost.TransparentHugePageDefragCompatibility(), hugePageDefragDetail, hugePageDefragRemediation())
 	report.add(CheckLandlock, true, inspector.landlock(), landlockDetail, landlockRemediation)
 	report.add(CheckKSM, true, inspector.ksmStopped(), ksmDetail, ksmRemediation)

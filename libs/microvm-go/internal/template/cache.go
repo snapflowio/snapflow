@@ -21,8 +21,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -46,9 +46,9 @@ var (
 )
 
 type Seeds interface {
-	BuildSeed(ctx context.Context, request types.CreateRequest) error
+	BuildSeed(ctx context.Context, request microvm.CreateRequest) error
 	DestroySeed(ctx context.Context, seedID string) error
-	CurrentKey(ctx context.Context, stored Key, request types.CreateRequest) (Key, error)
+	CurrentKey(ctx context.Context, stored Key, request microvm.CreateRequest) (Key, error)
 }
 
 type Config struct {

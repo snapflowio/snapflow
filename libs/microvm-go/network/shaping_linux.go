@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
 )
@@ -69,7 +70,7 @@ func applyShaper(handle *netlink.Handle, link netlink.Link, bandwidthBPS, burstB
 	if bandwidthBPS == 0 {
 		return removeShaper(handle, link)
 	}
-	if bandwidthBPS < MinimumBandwidthBPS || bandwidthBPS > MaximumBandwidthBPS {
+	if bandwidthBPS < microvm.MinimumBandwidthBPS || bandwidthBPS > microvm.MaximumBandwidthBPS {
 		return fmt.Errorf("bandwidth %d bits per second is outside the supported range", bandwidthBPS)
 	}
 	rateBytes := (bandwidthBPS + bitsPerByte - 1) / bitsPerByte

@@ -24,10 +24,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -82,7 +82,7 @@ func (b *Backend) readLinkablePeer(ctx context.Context, peerID string, child sta
 	if err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("read linked peer %s: %w", peerID, err)
 	}
-	if parent.State != types.RuntimeStateStarted || !b.processRunning(ctx, parent) || !instanceHasNetwork(parent) {
+	if parent.State != microvm.StateStarted || !b.processRunning(ctx, parent) || !instanceHasNetwork(parent) {
 		return state.InstanceMetadata{}, fmt.Errorf("linked peer %s must be running with an active network", peerID)
 	}
 	if parent.LinkedPeer != nil {
@@ -173,7 +173,7 @@ func (b *Backend) detachLinkedPeer(ctx context.Context, target *state.InstanceMe
 	if err := b.networks.ApplyEgressPolicy(ctx, instancePolicyBinding(peer, policy)); err != nil {
 		return fmt.Errorf("remove detached peer network permission: %w", err)
 	}
-	if peer.State == types.RuntimeStateStarted && b.processRunning(ctx, peer) {
+	if peer.State == microvm.StateStarted && b.processRunning(ctx, peer) {
 		if err := b.applyGuestHosts(ctx, peer); err != nil {
 			rollbackPolicy, policyErr := instanceEgressPolicy(previousPeer)
 			if policyErr == nil {
@@ -219,7 +219,7 @@ func (b *Backend) refreshLinkedPeerTransit(ctx context.Context, metadata state.I
 	if err := b.writeInstance(peer); err != nil {
 		return fmt.Errorf("persist the re-addressed linked peer: %w", err)
 	}
-	if peer.State == types.RuntimeStateStarted && b.processRunning(ctx, peer) {
+	if peer.State == microvm.StateStarted && b.processRunning(ctx, peer) {
 		return b.applyGuestHosts(ctx, peer)
 	}
 	return nil
@@ -233,7 +233,7 @@ func ensureInstanceNotLinked(metadata state.InstanceMetadata, operation string) 
 }
 
 func (b *Backend) applyGuestHosts(ctx context.Context, metadata state.InstanceMetadata) error {
-	if metadata.State != types.RuntimeStateStarted || !b.processRunning(ctx, metadata) {
+	if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
 		return errors.New("linked guest is not running")
 	}
 	client, err := guestcontrol.NewClient(metadata.VsockSocket, metadata.ControlAuthToken)

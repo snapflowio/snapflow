@@ -14,9 +14,11 @@
 
 package host
 
+import "github.com/snapflowio/microvm-go"
+
 const noIOMMUGroup = -1
 
-func passthroughCapableCount(info HostGPUInfo, discovered []GPUDevice) int {
+func passthroughCapableCount(info microvm.GPUInventory, discovered []GPUDevice) int {
 	capable := make(map[string]struct{}, len(discovered))
 	for _, device := range discovered {
 		if device.IOMMUGroup > noIOMMUGroup {

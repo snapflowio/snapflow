@@ -14,7 +14,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package types
+package microvm
 
 import (
 	"crypto/sha256"
@@ -25,9 +25,9 @@ import (
 
 const IntentDigestPrefix = "sha256:"
 
-func CreateRequestIntentDigest(request CreateRequest) (string, error) {
-	request.Identity = RuntimeArtifactIdentity{}
-	encoded, err := json.Marshal(PersistentCreateRequest(request))
+func (r CreateRequest) IntentDigest() (string, error) {
+	r.Identity = ArtifactIdentity{}
+	encoded, err := json.Marshal(r.Persistent())
 	if err != nil {
 		return "", fmt.Errorf("encode sandbox intent: %w", err)
 	}

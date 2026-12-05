@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 	"github.com/snapflowio/tunnel-go/dispatch"
 	"github.com/snapflowio/tunnel-go/protocol"
@@ -174,11 +174,11 @@ func (flows *udpFlowSet) flow(
 		return existing, err
 	}
 	dialContext, cancel := context.WithTimeout(ctx, streamDecisionTimeout)
-	connection, err := flows.tunnel.manager.runtime.DialRuntimePort(
+	connection, err := flows.tunnel.manager.runtime.DialPort(
 		dialContext,
 		target.SandboxID,
-		microvmtypes.RuntimePortTarget{
-			Protocol: microvmtypes.RuntimePortUDP,
+		microvm.PortTarget{
+			Protocol: microvm.PortUDP,
 			Port:     target.Port,
 		},
 	)

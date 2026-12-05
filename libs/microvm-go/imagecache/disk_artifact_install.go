@@ -28,8 +28,8 @@ import (
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/klauspost/compress/zstd"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 type diskDescriptor struct {
@@ -38,7 +38,7 @@ type diskDescriptor struct {
 	diskSize   int64
 }
 
-func (s *ImageStore) EnsureDiskArtifact(ctx context.Context, reference string, registry *types.Registry, platform string) (ImageRecord, error) {
+func (s *ImageStore) EnsureDiskArtifact(ctx context.Context, reference string, registry *microvm.Registry, platform string) (ImageRecord, error) {
 	ref, err := ParseImageRef(reference)
 	if err != nil {
 		return ImageRecord{}, err
@@ -61,7 +61,7 @@ func (s *ImageStore) EnsureDiskArtifact(ctx context.Context, reference string, r
 	})
 }
 
-func (s *ImageStore) installDiskArtifact(ctx context.Context, ref ImageRef, registry *types.Registry, platform Platform) (ImageRecord, error) {
+func (s *ImageStore) installDiskArtifact(ctx context.Context, ref ImageRef, registry *microvm.Registry, platform Platform) (ImageRecord, error) {
 	startedAt := time.Now()
 	registryRef, err := parseRegistryReference(ref.String(), registry)
 	if err != nil {

@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
@@ -15,10 +15,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
@@ -30,26 +28,26 @@ const (
 	sandboxRestartMaxAttempts = 5
 )
 
-func toMicroVMCreateRequest(request sandboxruntime.MaterializeRequest) (types.CreateRequest, error) {
+func toMicroVMCreateRequest(request MaterializeRequest) (microvm.CreateRequest, error) {
 	if request.Assignment.Generation == 0 {
-		return types.CreateRequest{}, errors.New("assignment generation must be positive")
+		return microvm.CreateRequest{}, errors.New("assignment generation must be positive")
 	}
 	spec := request.Spec
 	if err := validateSandboxMode(workload.SandboxMode(spec.GetMode())); err != nil {
-		return types.CreateRequest{}, err
+		return microvm.CreateRequest{}, err
 	}
 	resources := spec.GetResources()
 	guestValues, directIO := splitDirectIO(spec.GetCapabilities())
 	capabilities, err := toMicroVMCapabilities(guestValues)
 	if err != nil {
-		return types.CreateRequest{}, err
+		return microvm.CreateRequest{}, err
 	}
 	image, entrypoint, err := sourceImage(spec)
 	if err != nil {
-		return types.CreateRequest{}, err
+		return microvm.CreateRequest{}, err
 	}
 	network := createNetworkPolicy(spec.GetNetwork())
-	createRequest := types.CreateRequest{
+	createRequest := microvm.CreateRequest{
 		ID: request.Assignment.SandboxID, UserID: spec.GetUserId(), Image: image, OSUser: spec.GetOsUser(),
 		CPUQuota: int64(resources.GetCpuQuota()), GPUQuota: int64(resources.GetGpuQuota()),
 		MemoryQuota: int64(resources.GetMemoryQuota()), StorageQuota: int64(resources.GetStorageQuota()),
@@ -62,18 +60,18 @@ func toMicroVMCreateRequest(request sandboxruntime.MaterializeRequest) (types.Cr
 		NewConnectionsPerSecond: network.NewConnectionsPerSecond,
 		TrafficExempt:           request.MachineCanary,
 		NetworkName:             spec.GetName(), Entrypoint: entrypoint,
-		ImagePullPolicy: types.ImagePullNever,
+		ImagePullPolicy: microvm.PullNever,
 		ManagedWorkload: true,
 		RestartPolicy:   sandboxRestartPolicy(), Capabilities: capabilities, DirectIO: directIO,
 		InitialState: initialMicroVMState(request.Start), Volumes: toMicroVMVolumes(spec.GetVolumes()),
 		LinkedPeerID: spec.GetLinkedSandboxId(),
 	}
-	identityDigest, err := types.CreateRequestIntentDigest(createRequest)
+	identityDigest, err := createRequest.IntentDigest()
 	if err != nil {
 		workload.ClearSecrets(createRequest.SecretEnv)
-		return types.CreateRequest{}, err
+		return microvm.CreateRequest{}, err
 	}
-	createRequest.Identity = types.RuntimeArtifactIdentity{
+	createRequest.Identity = microvm.ArtifactIdentity{
 		InstanceID: request.Assignment.SandboxID, AssignmentGeneration: int(request.Assignment.Generation),
 		LifecycleGeneration: initialLifecycleGeneration, SpecificationGeneration: initialSpecificationGeneration,
 		IntentDigest: identityDigest,
@@ -110,24 +108,24 @@ func createNetworkPolicy(policy *machinev1alpha1.NetworkPolicy) *machinev1alpha1
 	return policy
 }
 
-func toMicroVMNetworkSettings(policy *machinev1alpha1.NetworkPolicy) types.NetworkSettings {
+func toMicroVMNetworkSettings(policy *machinev1alpha1.NetworkPolicy) microvm.NetworkSettings {
 	blockAll := policy.GetBlockAll()
 	allowList := policy.GetAllowList()
 	domainAllowList := policy.GetDomainAllowList()
 	egress := policy.GetEgressBandwidthBps()
 	ingress := policy.GetIngressBandwidthBps()
 	connections := policy.GetNewConnectionsPerSecond()
-	return types.NetworkSettings{
+	return microvm.NetworkSettings{
 		NetworkBlockAll: &blockAll, NetworkAllowList: &allowList, DomainAllowList: &domainAllowList,
 		EgressBandwidthBPS: &egress, IngressBandwidthBPS: &ingress, NewConnectionsPerSecond: &connections,
 	}
 }
 
-func initialMicroVMState(start bool) types.InitialState {
+func initialMicroVMState(start bool) microvm.InitialState {
 	if start {
-		return types.InitialStateRunning
+		return microvm.InitialStateRunning
 	}
-	return types.InitialStateStopped
+	return microvm.InitialStateStopped
 }
 
 func validateSandboxMode(mode workload.SandboxMode) error {
@@ -139,8 +137,8 @@ func validateSandboxMode(mode workload.SandboxMode) error {
 	}
 }
 
-func sandboxRestartPolicy() *restartpolicy.Policy {
-	return &restartpolicy.Policy{
+func sandboxRestartPolicy() *microvm.RestartPolicy {
+	return &microvm.RestartPolicy{
 		Backoff:     sandboxRestartBackoff,
 		MaxBackoff:  sandboxRestartMaxBackoff,
 		MaxAttempts: sandboxRestartMaxAttempts,
@@ -163,19 +161,19 @@ func toMicroVMCapabilities(values []string) ([]guest.SandboxCapability, error) {
 	return guest.NormalizeSandboxCapabilities(capabilities)
 }
 
-func toMicroVMRegistry(ctx context.Context, registry *machinev1alpha1.Registry) *types.Registry {
+func toMicroVMRegistry(ctx context.Context, registry *machinev1alpha1.Registry) *microvm.Registry {
 	if registry == nil {
 		return nil
 	}
-	return &types.Registry{
+	return &microvm.Registry{
 		URL: registry.GetUrl(), Project: registry.Project,
 		Username: registry.GetUsername(), Password: registry.GetPassword(),
 		Authenticator: workload.RegistryAuthenticator(ctx, registry),
 	}
 }
 
-func toMicroVMRegistries(ctx context.Context, registries []*machinev1alpha1.Registry) []types.Registry {
-	result := make([]types.Registry, 0, len(registries))
+func toMicroVMRegistries(ctx context.Context, registries []*machinev1alpha1.Registry) []microvm.Registry {
+	result := make([]microvm.Registry, 0, len(registries))
 	for _, registry := range registries {
 		if converted := toMicroVMRegistry(ctx, registry); converted != nil {
 			result = append(result, *converted)

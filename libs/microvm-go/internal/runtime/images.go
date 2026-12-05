@@ -26,13 +26,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/imagecache"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -46,17 +46,17 @@ type exportCapture struct {
 	release  func() error
 }
 
-func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request types.ExportImageRequest) (result types.ImageInfo, returnErr error) {
+func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, request microvm.ExportImageRequest) (result microvm.ImageInfo, returnErr error) {
 	if request.Registry == nil {
-		return types.ImageInfo{}, mvmerrors.NewInvalidRequest(errors.New("export registry is required"))
+		return microvm.ImageInfo{}, mvmerrors.NewInvalidRequest(errors.New("export registry is required"))
 	}
 	reference, err := exportImageReference(request)
 	if err != nil {
-		return types.ImageInfo{}, mvmerrors.NewInvalidRequest(err)
+		return microvm.ImageInfo{}, mvmerrors.NewInvalidRequest(err)
 	}
 	capture, err := b.captureInstanceForExport(ctx, instanceID, request.Source)
 	if err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	defer func() {
 		if releaseErr := capture.release(); releaseErr != nil {
@@ -67,7 +67,7 @@ func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, re
 	defer exportDisk.Finish()
 	workDir, err := b.createImageExportWorkspace(instanceID)
 	if err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	defer func() {
 		if cleanupErr := os.RemoveAll(workDir); cleanupErr != nil {
@@ -83,12 +83,12 @@ func (b *Backend) ExportInstanceImage(ctx context.Context, instanceID string, re
 		return b.archiveRootfsInVM(ctx, source, destination, exportDisk)
 	})
 	if err != nil {
-		return types.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
+		return microvm.ImageInfo{}, fmt.Errorf("export stopped instance root filesystem: %w", err)
 	}
 	return b.pushExportedImage(ctx, image, reference, request.Registry)
 }
 
-func (b *Backend) captureInstanceForExport(ctx context.Context, instanceID string, source types.ExportImageSource) (exportCapture, error) {
+func (b *Backend) captureInstanceForExport(ctx context.Context, instanceID string, source microvm.ExportSource) (exportCapture, error) {
 	guard, err := b.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
 		return exportCapture{}, fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -126,15 +126,15 @@ func (b *Backend) createImageExportWorkspace(instanceID string) (string, error) 
 	return workDir, nil
 }
 
-func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image, reference imagecache.ImageRef, registry *types.Registry) (types.ImageInfo, error) {
+func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image, reference imagecache.ImageRef, registry *microvm.Registry) (microvm.ImageInfo, error) {
 	if err := b.images.Push(ctx, image, reference.String(), registry); err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	imageMetadata, err := imagecache.MetadataFromImage(reference.String(), reference.Repository(), image)
 	if err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
-	return types.ImageInfo{
+	return microvm.ImageInfo{
 		Reference:  imageMetadata.Reference,
 		Repository: imageMetadata.Repository,
 		Digest:     imageMetadata.Digest,
@@ -145,7 +145,7 @@ func (b *Backend) pushExportedImage(ctx context.Context, image imagecache.Image,
 	}, nil
 }
 
-func exportImageReference(request types.ExportImageRequest) (imagecache.ImageRef, error) {
+func exportImageReference(request microvm.ExportImageRequest) (imagecache.ImageRef, error) {
 	reference := strings.TrimSpace(request.Reference)
 	if reference == "" {
 		return imagecache.ImageRef{}, errors.New("export reference is required")
@@ -163,25 +163,25 @@ func exportImageReference(request types.ExportImageRequest) (imagecache.ImageRef
 func (b *Backend) exportImageMetadata(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	source types.ExportImageSource,
+	source microvm.ExportSource,
 ) (state.InstanceMetadata, func() error, error) {
 	if source == "" {
-		source = types.ExportImageSourceStopped
+		source = microvm.ExportStopped
 	}
 	switch source {
-	case types.ExportImageSourceStopped:
-		if metadata.State != types.RuntimeStateStopped {
+	case microvm.ExportStopped:
+		if metadata.State != microvm.StateStopped {
 			return state.InstanceMetadata{}, nil, stateConflict(
 				"stopped image export requires a stopped instance",
 				"MICROVM_EXPORT_REQUIRES_STOPPED_STATE",
 			)
 		}
 		return b.captureStoppedExportMetadata(ctx, metadata)
-	case types.ExportImageSourceQuiesced:
-		if metadata.State == types.RuntimeStateStopped {
+	case microvm.ExportQuiesced:
+		if metadata.State == microvm.StateStopped {
 			return b.captureStoppedExportMetadata(ctx, metadata)
 		}
-		if metadata.State != types.RuntimeStateStarted || !b.processRunning(ctx, metadata) {
+		if metadata.State != microvm.StateStarted || !b.processRunning(ctx, metadata) {
 			return state.InstanceMetadata{}, nil, stateConflict(
 				"quiesced image export requires a running or stopped instance",
 				"MICROVM_EXPORT_REQUIRES_ACTIVE_STATE",
@@ -260,13 +260,13 @@ func (b *Backend) deleteTemporaryExportSnapshot(snapshotID string) error {
 	return fmt.Errorf("delete temporary export snapshot %s: %w", snapshotID, err)
 }
 
-func (b *Backend) PullImage(ctx context.Context, imageName string, registryDTO *types.Registry, platform string) error {
+func (b *Backend) PullImage(ctx context.Context, imageName string, registryDTO *microvm.Registry, platform string) error {
 	defer b.requestSupportDiskSample()
 	_, err := b.images.Materialize(ctx, imageName, registryDTO, platform)
 	return err
 }
 
-func (b *Backend) BuildImage(ctx context.Context, request types.BuildRequest) error {
+func (b *Backend) BuildImage(ctx context.Context, request microvm.BuildRequest) error {
 	defer b.requestSupportDiskSample()
 	_, err := b.builds.Build(ctx, request)
 	return err
@@ -279,7 +279,7 @@ func (b *Backend) TagImage(ctx context.Context, imageName, tag string) error {
 	return b.images.Tag(imageName, tag)
 }
 
-func (b *Backend) PushImage(ctx context.Context, tag string, registryDTO *types.Registry) error {
+func (b *Backend) PushImage(ctx context.Context, tag string, registryDTO *microvm.Registry) error {
 	_, image, err := b.images.LoadImage(tag)
 	if err != nil {
 		return err
@@ -342,19 +342,19 @@ func (b *Backend) pinned(imageName string, record imagecache.ImageRecord) bool {
 	return false
 }
 
-func (b *Backend) ImageInfo(ctx context.Context, imageName string) (types.ImageInfo, error) {
+func (b *Backend) ImageInfo(ctx context.Context, imageName string) (microvm.ImageInfo, error) {
 	if err := ctx.Err(); err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	record, err := b.images.ReadReference(imageName)
 	if errors.Is(err, imagecache.ErrCorruptMetadata) {
 		if quarantineErr := b.quarantineCorruptImage(ctx, imageName, err); quarantineErr != nil {
-			return types.ImageInfo{}, errors.Join(err, quarantineErr)
+			return microvm.ImageInfo{}, errors.Join(err, quarantineErr)
 		}
-		return types.ImageInfo{}, fmt.Errorf("%w: %w", os.ErrNotExist, err)
+		return microvm.ImageInfo{}, fmt.Errorf("%w: %w", os.ErrNotExist, err)
 	}
 	if err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	return imageInfoFromRecord(record), nil
 }
@@ -371,16 +371,16 @@ func (b *Backend) quarantineCorruptImage(ctx context.Context, imageName string, 
 	return nil
 }
 
-func (b *Backend) InspectImage(ctx context.Context, imageName string, registry *types.Registry, platform string) (types.ImageInfo, error) {
+func (b *Backend) InspectImage(ctx context.Context, imageName string, registry *microvm.Registry, platform string) (microvm.ImageInfo, error) {
 	record, err := b.images.Resolve(ctx, imageName, registry, platform)
 	if err != nil {
-		return types.ImageInfo{}, err
+		return microvm.ImageInfo{}, err
 	}
 	return imageInfoFromRecord(record), nil
 }
 
-func imageInfoFromRecord(record imagecache.ImageRecord) types.ImageInfo {
-	return types.ImageInfo{
+func imageInfoFromRecord(record imagecache.ImageRecord) microvm.ImageInfo {
+	return microvm.ImageInfo{
 		Reference:  record.Reference,
 		Repository: record.Repository,
 		Digest:     record.Digest,

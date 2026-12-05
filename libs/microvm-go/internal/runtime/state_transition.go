@@ -19,10 +19,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process cloudhypervisor.Process) error {
@@ -41,11 +41,11 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process cloudh
 	metadata.StoppedAt = nil
 	metadata.ExitCode = nil
 	metadata.ExitMessage = ""
-	if err := b.persistRuntimeState(metadata, types.RuntimeStateStarted); err != nil {
+	if err := b.persistRuntimeState(metadata, microvm.StateStarted); err != nil {
 		terminateErr := cloudhypervisor.Terminate(process, vmmTerminationGracePeriod)
 		removeErr := fileio.Remove(b.paths.InstancePID(metadata.ID), "VMM pid")
 		metadata.PID = 0
-		rollbackErr := b.persistRuntimeState(metadata, types.RuntimeStateError)
+		rollbackErr := b.persistRuntimeState(metadata, microvm.StateError)
 		return errors.Join(
 			fmt.Errorf("persist started instance state: %w", err),
 			annotate("terminate VMM after state failure", terminateErr),
@@ -57,19 +57,19 @@ func (b *Backend) commitStarted(metadata *state.InstanceMetadata, process cloudh
 }
 
 func (b *Backend) persistRuntimeState(metadata *state.InstanceMetadata,
-	next types.RuntimeState,
+	next microvm.State,
 ) error {
 	return b.writeRuntimeState(metadata, next, true)
 }
 
 func (b *Backend) persistSessionRuntimeState(metadata *state.InstanceMetadata,
-	next types.RuntimeState,
+	next microvm.State,
 ) error {
 	return b.writeRuntimeState(metadata, next, false)
 }
 
 func (b *Backend) writeRuntimeState(metadata *state.InstanceMetadata,
-	next types.RuntimeState,
+	next microvm.State,
 	endsRunningSession bool,
 ) error {
 	if metadata == nil {
@@ -80,7 +80,7 @@ func (b *Backend) writeRuntimeState(metadata *state.InstanceMetadata,
 		meterRunningTransition(&metadata.RunningMeter, next, time.Now().UTC())
 	}
 	metadata.State = next
-	if next == types.RuntimeStateStarted {
+	if next == microvm.StateStarted {
 		metadata.OwnSnapshot = nil
 	}
 	if err := b.writeInstance(*metadata); err != nil {

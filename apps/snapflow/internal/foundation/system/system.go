@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/microvm-go/jail"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
@@ -28,7 +28,6 @@ const (
 	ServiceUnit     = "snapflow.service"
 	UpdateUnit      = "snapflow-update.service"
 	UpdateTimerUnit = "snapflow-update.timer"
-	VMSliceUnit     = jail.Slice
 )
 
 const (
@@ -52,7 +51,7 @@ func installedFiles() []installedFile {
 		{source: ServiceUnit, destination: path.Join(unitDirectory, ServiceUnit)},
 		{source: UpdateUnit, destination: path.Join(unitDirectory, UpdateUnit)},
 		{source: UpdateTimerUnit, destination: path.Join(unitDirectory, UpdateTimerUnit)},
-		{source: VMSliceUnit, destination: path.Join(unitDirectory, VMSliceUnit)},
+		{source: microvm.SystemdSlice, destination: path.Join(unitDirectory, microvm.SystemdSlice)},
 		{source: "snapflow-tmpfiles.conf", destination: tmpfilesFile},
 		{source: "60-snapflow.conf", destination: sysctlFile},
 	}

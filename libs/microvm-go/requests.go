@@ -12,14 +12,13 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package types
+package microvm
 
 import (
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/restartpolicy"
 )
 
 type Registry struct {
@@ -32,13 +31,13 @@ type Registry struct {
 }
 
 type (
-	ImagePullPolicy string
-	InitialState    string
+	PullPolicy   string
+	InitialState string
 )
 
 const (
-	ImagePullIfNotPresent ImagePullPolicy = "IfNotPresent"
-	ImagePullNever        ImagePullPolicy = "Never"
+	PullIfNotPresent PullPolicy = "IfNotPresent"
+	PullNever        PullPolicy = "Never"
 
 	InitialStateRunning InitialState = "running"
 	InitialStateStopped InitialState = "stopped"
@@ -46,7 +45,7 @@ const (
 
 const StaleAssignmentErrorCode = "MICROVM_ASSIGNMENT_GENERATION_STALE"
 
-type RuntimeArtifactIdentity struct {
+type ArtifactIdentity struct {
 	InstanceID              string `json:"instanceId" validate:"required,uuid"`
 	AssignmentGeneration    int    `json:"assignmentGeneration" validate:"min=1"`
 	LifecycleGeneration     int    `json:"lifecycleGeneration" validate:"min=1"`
@@ -55,11 +54,11 @@ type RuntimeArtifactIdentity struct {
 }
 
 type CreateRequest struct {
-	Identity                RuntimeArtifactIdentity   `json:"identity"`
+	Identity                ArtifactIdentity          `json:"identity"`
 	ID                      string                    `json:"id" validate:"required,uuid"`
 	UserID                  string                    `json:"userId" validate:"required"`
 	Image                   string                    `json:"image" validate:"required"`
-	ImagePullPolicy         ImagePullPolicy           `json:"imagePullPolicy,omitempty"`
+	ImagePullPolicy         PullPolicy                `json:"imagePullPolicy,omitempty"`
 	InitialState            InitialState              `json:"initialState,omitempty"`
 	Platform                string                    `json:"platform,omitempty"`
 	OSUser                  string                    `json:"osUser" validate:"required"`
@@ -83,22 +82,22 @@ type CreateRequest struct {
 	Entrypoint              []string                  `json:"entrypoint,omitempty"`
 	ManagedWorkload         bool                      `json:"managedWorkload,omitempty"`
 	Volumes                 []VolumeAttachment        `json:"volumes,omitempty"`
-	RestartPolicy           *restartpolicy.Policy     `json:"restartPolicy,omitempty"`
+	RestartPolicy           *RestartPolicy            `json:"restartPolicy,omitempty"`
 	Capabilities            []guest.SandboxCapability `json:"capabilities"`
 	DirectIO                bool                      `json:"directIo,omitempty"`
 }
 
-func PersistentCreateRequest(request CreateRequest) CreateRequest {
-	request.SecretEnv = nil
-	request.Registry = nil
-	if len(request.Volumes) == 0 {
-		return request
+func (r CreateRequest) Persistent() CreateRequest {
+	r.SecretEnv = nil
+	r.Registry = nil
+	if len(r.Volumes) == 0 {
+		return r
 	}
-	request.Volumes = append([]VolumeAttachment(nil), request.Volumes...)
-	for index := range request.Volumes {
-		request.Volumes[index].Restore = nil
+	r.Volumes = append([]VolumeAttachment(nil), r.Volumes...)
+	for index := range r.Volumes {
+		r.Volumes[index].Restore = nil
 	}
-	return request
+	return r
 }
 
 type WorkloadInitialization struct {
@@ -118,29 +117,29 @@ type ResizeRequest struct {
 	AssignmentGeneration int    `json:"assignmentGeneration,omitempty" validate:"min=0"`
 }
 
-type StartOptions struct {
+type StartRequest struct {
 	SecretEnv            map[string]string       `json:"secretEnv,omitempty"`
 	Initialization       *WorkloadInitialization `json:"initialization,omitempty"`
 	AssignmentGeneration int                     `json:"assignmentGeneration,omitempty" validate:"min=0"`
 }
 
-type StopOptions struct {
+type StopRequest struct {
 	Force                bool          `json:"force,omitempty"`
 	GracePeriod          time.Duration `json:"gracePeriod,omitempty"`
 	AssignmentGeneration int           `json:"assignmentGeneration,omitempty" validate:"min=0"`
 }
 
-type ExportImageSource string
+type ExportSource string
 
 const (
-	ExportImageSourceStopped  ExportImageSource = "stopped"
-	ExportImageSourceQuiesced ExportImageSource = "quiesced"
+	ExportStopped  ExportSource = "stopped"
+	ExportQuiesced ExportSource = "quiesced"
 )
 
 type ExportImageRequest struct {
-	Source    ExportImageSource `json:"source,omitempty"`
-	Reference string            `json:"reference,omitempty"`
-	Registry  *Registry         `json:"registry" validate:"required"`
+	Source    ExportSource `json:"source,omitempty"`
+	Reference string       `json:"reference,omitempty"`
+	Registry  *Registry    `json:"registry" validate:"required"`
 }
 
 type ForkRequest struct {
@@ -160,25 +159,16 @@ type NetworkSettings struct {
 	NewConnectionsPerSecond *uint32 `json:"newConnectionsPerSecond,omitempty"`
 }
 
-type RuntimeInfo struct {
-	State         RuntimeState          `json:"state"`
-	CPUVCPUs      int64                 `json:"cpuVcpus"`
-	MemoryGiB     int64                 `json:"memoryGiB"`
-	StorageGiB    int64                 `json:"storageGiB"`
-	ForkDiskGiB   int64                 `json:"forkDiskGiB"`
-	RestartPolicy *restartpolicy.Policy `json:"restartPolicy,omitempty"`
-	RestartStatus restartpolicy.Status  `json:"restartStatus"`
-	ExitCode      *int                  `json:"exitCode,omitempty"`
-	ExitMessage   string                `json:"exitMessage,omitempty"`
-}
-
-type PreparedPlatformBundle struct {
-	Name         string                    `json:"name"`
-	Reference    string                    `json:"reference"`
-	Digest       string                    `json:"digest"`
-	Platform     string                    `json:"platform"`
-	SizeBytes    int64                     `json:"sizeBytes"`
-	Capabilities []guest.SandboxCapability `json:"capabilities"`
+type Info struct {
+	State         State          `json:"state"`
+	CPUVCPUs      int64          `json:"cpuVcpus"`
+	MemoryGiB     int64          `json:"memoryGiB"`
+	StorageGiB    int64          `json:"storageGiB"`
+	ForkDiskGiB   int64          `json:"forkDiskGiB"`
+	RestartPolicy *RestartPolicy `json:"restartPolicy,omitempty"`
+	RestartStatus RestartStatus  `json:"restartStatus"`
+	ExitCode      *int           `json:"exitCode,omitempty"`
+	ExitMessage   string         `json:"exitMessage,omitempty"`
 }
 
 type BuildRequest struct {

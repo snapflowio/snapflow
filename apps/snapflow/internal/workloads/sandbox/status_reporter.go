@@ -15,9 +15,8 @@ import (
 	"slices"
 	"time"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -32,7 +31,7 @@ const (
 type statusReporter struct {
 	log      *slog.Logger
 	client   *control.Client
-	runtime  sandboxruntime.Inventory
+	runtime  Inventory
 	records  *records
 	activity *activity
 	local    *LocalRuntimes
@@ -96,7 +95,7 @@ func (reporter *statusReporter) collect(
 ) ([]*machinev1alpha1.SandboxObservedStatus, error) {
 	records := reporter.records.snapshot()
 	converging := reporter.activity.convergingSnapshot()
-	inventory, err := reporter.runtime.RuntimeInventory(ctx)
+	inventory, err := reporter.runtime.Inventory(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("inspect runtime inventory: %w", err)
 	}
@@ -126,8 +125,8 @@ func (reporter *statusReporter) collect(
 	return statuses, nil
 }
 
-func (reporter *statusReporter) hosted(inventory []microvmtypes.RuntimeObservation) map[string]*microvmtypes.RuntimeObservation {
-	hosted := make(map[string]*microvmtypes.RuntimeObservation, len(inventory))
+func (reporter *statusReporter) hosted(inventory []microvm.Observation) map[string]*microvm.Observation {
+	hosted := make(map[string]*microvm.Observation, len(inventory))
 	for index := range inventory {
 		observation := &inventory[index]
 		if observation.ControlPlaneManaged && !reporter.local.isHeld(observation.ID) {

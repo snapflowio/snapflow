@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/vishvananda/netlink"
 )
 
@@ -45,7 +46,7 @@ func (m *Manager) capVethUpload(veth string) error {
 	return redirectIngress(handle, link, ifb)
 }
 
-func applyHouseholdCap(policy TrafficPolicy) error {
+func applyHouseholdCap(policy microvm.TrafficPolicy) error {
 	handle := &netlink.Handle{}
 	links, err := handle.LinkList()
 	if err != nil {

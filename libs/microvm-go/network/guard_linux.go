@@ -27,8 +27,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/snapflowio/microvm-go/types"
-
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 )
@@ -40,7 +39,7 @@ const (
 	httpsPort           = 443
 )
 
-func (m *Manager) SetTrafficPolicy(ctx context.Context, policy TrafficPolicy) error {
+func (m *Manager) SetTrafficPolicy(ctx context.Context, policy microvm.TrafficPolicy) error {
 	if err := policy.Validate(); err != nil {
 		return err
 	}
@@ -215,7 +214,7 @@ func (m *Manager) guardNamespace(allocation *Allocation) (netns.NsHandle, bool, 
 	return ns, true, nil
 }
 
-func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]types.ConnectionRecord, error) {
+func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]microvm.ConnectionRecord, error) {
 	ns, found, err := m.guardNamespace(allocation)
 	if err != nil || !found {
 		return nil, err
@@ -224,31 +223,31 @@ func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]
 	return nftrules.ReadConnectionRecords(int(ns))
 }
 
-func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.GuardReading, error) {
+func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (microvm.GuardReading, error) {
 	ns, found, err := m.guardNamespace(allocation)
 	if err != nil || !found {
-		return types.GuardReading{}, err
+		return microvm.GuardReading{}, err
 	}
 	defer ns.Close()
 	counters, err := nftrules.ReadInstanceCounters(int(ns))
 	if err != nil {
-		return types.GuardReading{}, err
+		return microvm.GuardReading{}, err
 	}
 	endpoints, err := nftrules.ReadEndpoints(int(ns), nftrules.SetRecentEndpoints)
 	if err != nil {
-		return types.GuardReading{}, err
+		return microvm.GuardReading{}, err
 	}
 	miningFlows, err := nftrules.ReadEndpoints(int(ns), nftrules.SetMiningFlows)
 	if err != nil {
-		return types.GuardReading{}, err
+		return microvm.GuardReading{}, err
 	}
 	connections, err := nftrules.ReadConnectionRecords(int(ns))
 	if err != nil {
-		return types.GuardReading{}, err
+		return microvm.GuardReading{}, err
 	}
 	summary := summarizeEndpoints(endpoints)
 	summary.MiningPortFlows = len(miningFlows)
-	reading := types.GuardReading{
+	reading := microvm.GuardReading{
 		Counters: guardCounters(counters), Endpoints: summary, Connections: connections, Available: true,
 	}
 	m.mu.Lock()
@@ -263,9 +262,9 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.Gu
 	return reading, nil
 }
 
-func guardCounters(counters map[string]nftrules.CounterReading) types.GuardCounters {
+func guardCounters(counters map[string]nftrules.CounterReading) microvm.GuardCounters {
 	packets := func(name string) uint64 { return counters[name].Packets }
-	return types.GuardCounters{
+	return microvm.GuardCounters{
 		PacketsLimited:       packets(nftrules.CounterPacketsLimited),
 		NewConnectionLimited: packets(nftrules.CounterNewConnectionLimited),
 		DestinationLimited:   packets(nftrules.CounterDestinationLimited),
@@ -282,7 +281,7 @@ func guardCounters(counters map[string]nftrules.CounterReading) types.GuardCount
 	}
 }
 
-func summarizeEndpoints(endpoints []nftrules.Endpoint) types.EndpointSummary {
+func summarizeEndpoints(endpoints []nftrules.Endpoint) microvm.EndpointSummary {
 	ports := make(map[netip.Addr]int)
 	nonWeb := make(map[netip.Addr]struct{})
 	for _, endpoint := range endpoints {
@@ -291,7 +290,7 @@ func summarizeEndpoints(endpoints []nftrules.Endpoint) types.EndpointSummary {
 			nonWeb[endpoint.Address] = struct{}{}
 		}
 	}
-	summary := types.EndpointSummary{
+	summary := microvm.EndpointSummary{
 		Endpoints:          len(endpoints),
 		Destinations:       len(ports),
 		NonWebDestinations: len(nonWeb),

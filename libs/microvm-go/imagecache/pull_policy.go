@@ -17,15 +17,15 @@ package imagecache
 import (
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 )
 
-func validatePullPolicy(policy types.ImagePullPolicy) error {
+func validatePullPolicy(policy microvm.PullPolicy) error {
 	switch policy {
-	case types.ImagePullIfNotPresent, types.ImagePullNever:
+	case microvm.PullIfNotPresent, microvm.PullNever:
 		return nil
 	default:
-		return fmt.Errorf("invalid image pull policy %q: expected %s or %s", policy, types.ImagePullIfNotPresent, types.ImagePullNever)
+		return fmt.Errorf("invalid image pull policy %q: expected %s or %s", policy, microvm.PullIfNotPresent, microvm.PullNever)
 	}
 }
 

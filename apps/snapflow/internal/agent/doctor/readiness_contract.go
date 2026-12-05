@@ -13,8 +13,9 @@ import (
 	"fmt"
 
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
+	"github.com/snapflowio/snapflow/internal/supplychain/guestrelease"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/snapflow/internal/workloads/sandboxruntime"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
@@ -66,7 +67,7 @@ func releaseCapabilities(verified release.VerifiedRelease) sandboxruntime.Capabi
 		GuestPlatforms:          []string{verified.Manifest.OS + "/" + verified.Manifest.Architecture},
 		PreparedImageDigests:    []string{},
 		PreparedTemplateKeys:    []string{},
-		PlatformArtifacts:       []sandboxruntime.PlatformArtifact{},
+		PlatformArtifacts:       []guestrelease.Artifact{},
 		Features:                []string{},
 	}
 }

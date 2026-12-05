@@ -21,11 +21,10 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -38,7 +37,7 @@ const (
 	operationForceStopVolumes = "force_stop"
 )
 
-func (b *Backend) StopWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
+func (b *Backend) StopWithOptions(ctx context.Context, instanceID string, options microvm.StopRequest) error {
 	guard, err := b.lockInstanceMutation(ctx, instanceID)
 	if err != nil {
 		return fmt.Errorf("acquire instance lifecycle lock: %w", err)
@@ -47,7 +46,7 @@ func (b *Backend) StopWithOptions(ctx context.Context, instanceID string, option
 	return b.stopLockedWithOptions(ctx, instanceID, options)
 }
 
-func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, options types.StopOptions) error {
+func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, options microvm.StopRequest) error {
 	startedAt := time.Now()
 	metadata, stopping, err := b.loadStopTarget(instanceID, options)
 	if err != nil {
@@ -61,7 +60,7 @@ func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, 
 	timer := &phaseTimer{}
 	runtimeState := metadata.State
 	if err := timer.time(stopPersistIntentPhase, func() error {
-		return b.persistRuntimeState(&metadata, types.RuntimeStateStopping)
+		return b.persistRuntimeState(&metadata, microvm.StateStopping)
 	}); err != nil {
 		return fmt.Errorf("persist stopping instance state: %w", err)
 	}
@@ -77,7 +76,7 @@ func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, 
 	}
 	snapshotCleanupErr := b.resetStoppedInstance(&metadata)
 	if err := timer.time(stopCommitPhase, func() error {
-		return b.persistRuntimeState(&metadata, types.RuntimeStateStopped)
+		return b.persistRuntimeState(&metadata, microvm.StateStopped)
 	}); err != nil {
 		return errors.Join(stopErr, snapshotCleanupErr, fmt.Errorf("persist stopped instance state: %w", err))
 	}
@@ -90,18 +89,18 @@ func (b *Backend) stopLockedWithOptions(ctx context.Context, instanceID string, 
 }
 
 func (b *Backend) cancelPendingRestart(metadata *state.InstanceMetadata) error {
-	if metadata.State != types.RuntimeStateStopped || metadata.RestartPolicy == nil ||
-		metadata.RestartStatus.BlockedReason == restartpolicy.BlockedReasonManualStop {
+	if metadata.State != microvm.StateStopped || metadata.RestartPolicy == nil ||
+		metadata.RestartStatus.BlockedReason == microvm.RestartBlockedManualStop {
 		return nil
 	}
-	metadata.RestartStatus = restartpolicy.ManualStopStatus()
+	metadata.RestartStatus = microvm.RestartStatus{BlockedReason: microvm.RestartBlockedManualStop}
 	if err := b.writeInstance(*metadata); err != nil {
 		return fmt.Errorf("cancel the pending automatic restart: %w", err)
 	}
 	return nil
 }
 
-func (b *Backend) loadStopTarget(instanceID string, options types.StopOptions) (state.InstanceMetadata, bool, error) {
+func (b *Backend) loadStopTarget(instanceID string, options microvm.StopRequest) (state.InstanceMetadata, bool, error) {
 	if options.GracePeriod < 0 {
 		return state.InstanceMetadata{}, false, mvmerrors.NewInvalidRequest(errors.New("stop grace period must not be negative"))
 	}
@@ -115,7 +114,7 @@ func (b *Backend) loadStopTarget(instanceID string, options types.StopOptions) (
 	if err := validateRequestedTransition(lifecycle.OperationStop, metadata.State); err != nil {
 		return state.InstanceMetadata{}, false, err
 	}
-	if metadata.State == types.RuntimeStateStopped {
+	if metadata.State == microvm.StateStopped {
 		return metadata, false, nil
 	}
 	if err := ensureInstanceNotLinked(metadata, "stop"); err != nil {
@@ -127,8 +126,8 @@ func (b *Backend) loadStopTarget(instanceID string, options types.StopOptions) (
 func (b *Backend) haltInstanceVMM(
 	ctx context.Context,
 	metadata *state.InstanceMetadata,
-	runtimeState types.RuntimeState,
-	options types.StopOptions,
+	runtimeState microvm.State,
+	options microvm.StopRequest,
 	timer *phaseTimer,
 ) (bool, error, error) {
 	process := b.runningProcess(ctx, *metadata)
@@ -152,9 +151,9 @@ func (b *Backend) haltInstanceVMM(
 	}
 	resumeErr := b.resumeGuestAfterSnapshot(context.WithoutCancel(ctx), *metadata)
 	if resumeErr == nil {
-		resumeErr = b.persistRuntimeState(metadata, types.RuntimeStateStarted)
+		resumeErr = b.persistRuntimeState(metadata, microvm.StateStarted)
 	}
-	if resumeErr == nil && runtimeState == types.RuntimeStatePaused {
+	if resumeErr == nil && runtimeState == microvm.StatePaused {
 		resumeErr = b.pauseLocked(context.WithoutCancel(ctx), metadata.ID)
 	}
 	return quiesced, nil, errors.Join(stopErr, annotate("resume guest after failed stop", resumeErr))
@@ -163,8 +162,8 @@ func (b *Backend) haltInstanceVMM(
 func (b *Backend) quiesceBeforeStop(
 	ctx context.Context,
 	metadata state.InstanceMetadata,
-	runtimeState types.RuntimeState,
-	options types.StopOptions,
+	runtimeState microvm.State,
+	options microvm.StopRequest,
 	graceful bool,
 ) error {
 	if options.Force {
@@ -190,7 +189,7 @@ func (b *Backend) quiesceBeforeStop(
 
 func (b *Backend) resetStoppedInstance(metadata *state.InstanceMetadata) error {
 	if metadata.RestartPolicy != nil {
-		metadata.RestartStatus = restartpolicy.ManualStopStatus()
+		metadata.RestartStatus = microvm.RestartStatus{BlockedReason: microvm.RestartBlockedManualStop}
 	}
 	now := time.Now().UTC()
 	metadata.PID = 0

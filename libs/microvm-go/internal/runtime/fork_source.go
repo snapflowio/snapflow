@@ -21,10 +21,10 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 func (b *Backend) loadForkSource(instanceID string) (forkSource, error) {
@@ -46,13 +46,13 @@ func (b *Backend) materializeForkSourceWithOptions(ctx context.Context, source f
 		}
 		copyOptions.HardlinkRelativePaths = map[string]struct{}{memoryPath: {}}
 	}
-	if source.metadata.State == types.RuntimeStateStarted {
+	if source.metadata.State == microvm.StateStarted {
 		copyOptions.SkipRelativePaths[filepath.Base(b.paths.InstanceSnapshotsDir(source.metadata.ID))] = struct{}{}
 	}
 	if err := filecopy.Dir(ctx, b.paths.InstanceDir(source.metadata.ID), targetDir, copyOptions); err != nil {
 		return err
 	}
-	if source.metadata.State != types.RuntimeStateStarted {
+	if source.metadata.State != microvm.StateStarted {
 		return nil
 	}
 	return b.claimStagedForkSnapshot(source.metadata.ID, forkID)
@@ -79,9 +79,9 @@ func validateForkSource(source state.InstanceMetadata) error {
 		)
 	}
 	switch source.State {
-	case types.RuntimeStateStarted, types.RuntimeStateStopped, types.RuntimeStateStandby, types.RuntimeStateError:
+	case microvm.StateStarted, microvm.StateStopped, microvm.StateStandby, microvm.StateError:
 		return nil
-	case types.RuntimeStatePaused:
+	case microvm.StatePaused:
 		return stateConflict(
 			"paused instances must be resumed before forking so guest identity can be quiesced",
 			"MICROVM_FORK_REQUIRES_RESUMED_STATE",
@@ -96,9 +96,9 @@ func validateForkSource(source state.InstanceMetadata) error {
 
 func (b *Backend) prepareFastForkSource(ctx context.Context, source state.InstanceMetadata) (bool, func() error, error) {
 	switch source.State {
-	case types.RuntimeStateStarted:
+	case microvm.StateStarted:
 		return b.snapshotRunningForkSource(ctx, source)
-	case types.RuntimeStateStandby:
+	case microvm.StateStandby:
 		ready, err := b.standbyForkSnapshotReady(source)
 		return ready, nil, err
 	default:

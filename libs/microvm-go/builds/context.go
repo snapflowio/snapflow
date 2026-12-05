@@ -33,11 +33,11 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/stallwatch"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -88,7 +88,7 @@ func archiveShapedErrno(errno syscall.Errno) bool {
 func PrepareContext(
 	ctx context.Context,
 	root string,
-	request types.BuildRequest,
+	request microvm.BuildRequest,
 	config Config,
 	transfers transfer.Policy,
 ) error {
@@ -132,7 +132,7 @@ func writeDockerfile(root, dockerfile string) (returnErr error) {
 func downloadAndExtractContext(
 	ctx context.Context,
 	root string,
-	archive types.BuildContextArchive,
+	archive microvm.BuildContextArchive,
 	config Config,
 	transfers transfer.Policy,
 ) error {

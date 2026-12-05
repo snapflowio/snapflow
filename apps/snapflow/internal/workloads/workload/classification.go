@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
@@ -100,7 +100,7 @@ type errorCoder interface {
 func codeClassifications() map[string]Classification {
 	return map[string]Classification{
 		InvalidRequestErrorCode: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_INVALID_REQUEST, Phase: PhaseAdmission},
-		sandboxruntime.StaleAssignmentErrorCode: {
+		microvm.StaleAssignmentErrorCode: {
 			Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_STALE_ASSIGNMENT, Phase: PhaseAdmission,
 		},
 		runtimeNotFoundCode: {Code: machinev1alpha1.MachineErrorCode_MACHINE_ERROR_CODE_NOT_FOUND, Phase: PhaseWorkload},

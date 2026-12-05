@@ -23,6 +23,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/snapflowio/microvm-go"
 )
 
 const (
@@ -31,28 +33,7 @@ const (
 	pciDomainLength      = 4
 )
 
-type HostGPUDevice struct {
-	Index             int
-	UUID              string
-	PCIAddress        string
-	PCIDeviceID       string
-	PCISubsystemID    string
-	Name              string
-	Vendor            string
-	Model             string
-	VramGiB           float64
-	DriverVersion     string
-	ComputeCapability string
-}
-
-type HostGPUInfo struct {
-	Count        int
-	Type         string
-	Devices      []HostGPUDevice
-	TotalVramGiB float64
-}
-
-func DetectHostGPUs(ctx context.Context) HostGPUInfo {
+func DetectHostGPUs(ctx context.Context) microvm.GPUInventory {
 	cmd := exec.CommandContext(
 		ctx,
 		"nvidia-smi",
@@ -62,17 +43,17 @@ func DetectHostGPUs(ctx context.Context) HostGPUInfo {
 	output, err := cmd.Output()
 	if errors.Is(err, exec.ErrNotFound) {
 		slog.Info("nvidia-smi is not installed; this host offers no NVIDIA GPUs")
-		return HostGPUInfo{}
+		return microvm.GPUInventory{}
 	}
 	if err != nil {
 		slog.Warn("nvidia-smi failed; this host offers no GPUs until snapflowd restarts",
 			"error", err, "stderr", commandStderr(err))
-		return HostGPUInfo{}
+		return microvm.GPUInventory{}
 	}
 
-	devices := make([]HostGPUDevice, 0)
+	devices := make([]microvm.GPU, 0)
 	for _, line := range strings.Split(string(output), "\n") {
-		device, err := parseHostGPUDevice(line)
+		device, err := parseGPURow(line)
 		if err != nil {
 			slog.Debug("skipping unparseable GPU row", "row", line, "error", err)
 			continue
@@ -96,9 +77,9 @@ func commandStderr(err error) string {
 	return ""
 }
 
-func summarizeGPUs(devices []HostGPUDevice) HostGPUInfo {
+func summarizeGPUs(devices []microvm.GPU) microvm.GPUInventory {
 	if len(devices) == 0 {
-		return HostGPUInfo{}
+		return microvm.GPUInventory{}
 	}
 	uniqueNames := make([]string, 0, len(devices))
 	for _, device := range devices {
@@ -117,7 +98,7 @@ func summarizeGPUs(devices []HostGPUDevice) HostGPUInfo {
 		totalVramGiB += device.VramGiB
 	}
 
-	return HostGPUInfo{
+	return microvm.GPUInventory{
 		Count:        len(devices),
 		Type:         gpuType,
 		Devices:      devices,
@@ -125,20 +106,20 @@ func summarizeGPUs(devices []HostGPUDevice) HostGPUInfo {
 	}
 }
 
-func parseHostGPUDevice(line string) (HostGPUDevice, error) {
+func parseGPURow(line string) (microvm.GPU, error) {
 	line = strings.TrimSpace(line)
 	if line == "" {
-		return HostGPUDevice{}, fmt.Errorf("empty GPU row")
+		return microvm.GPU{}, fmt.Errorf("empty GPU row")
 	}
 
 	parts := strings.Split(line, ",")
 	if len(parts) < gpuQueryColumns {
-		return HostGPUDevice{}, fmt.Errorf("expected %d columns, got %d", gpuQueryColumns, len(parts))
+		return microvm.GPU{}, fmt.Errorf("expected %d columns, got %d", gpuQueryColumns, len(parts))
 	}
 
 	index, err := strconv.Atoi(strings.TrimSpace(parts[0]))
 	if err != nil {
-		return HostGPUDevice{}, fmt.Errorf("parse GPU index: %w", err)
+		return microvm.GPU{}, fmt.Errorf("parse GPU index: %w", err)
 	}
 
 	memoryMiB, err := strconv.ParseFloat(strings.TrimSpace(parts[4]), 64)
@@ -146,7 +127,7 @@ func parseHostGPUDevice(line string) (HostGPUDevice, error) {
 		memoryMiB = 0
 	}
 
-	return HostGPUDevice{
+	return microvm.GPU{
 		Index:             index,
 		UUID:              strings.TrimSpace(parts[1]),
 		PCIAddress:        normalizePCIBusID(parts[2]),

@@ -15,7 +15,7 @@ import (
 	"net"
 	"time"
 
-	microvmtypes "github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/tunnel/plan"
 	"github.com/snapflowio/tunnel-go/protocol"
 	"github.com/snapflowio/tunnel-go/streamio"
@@ -96,11 +96,11 @@ func (manager *Manager) dialTarget(ctx context.Context, target plan.Target) (net
 		if target.GuestService != "" {
 			return manager.dialGuestService(ctx, target)
 		}
-		return manager.runtime.DialRuntimePort(
+		return manager.runtime.DialPort(
 			ctx,
 			target.SandboxID,
-			microvmtypes.RuntimePortTarget{
-				Protocol: microvmtypes.RuntimePortTCP,
+			microvm.PortTarget{
+				Protocol: microvm.PortTCP,
 				Port:     target.Port,
 			},
 		)

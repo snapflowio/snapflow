@@ -26,8 +26,8 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/name"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -45,7 +45,7 @@ func (s *ImageStore) pushLayersDirect(
 	ctx context.Context,
 	image Image,
 	ref name.Reference,
-	registry *types.Registry,
+	registry *microvm.Registry,
 	transport http.RoundTripper,
 ) (returnErr error) {
 	if registry == nil || registry.Username == "" || registry.Password == "" {

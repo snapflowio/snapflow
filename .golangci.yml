@@ -64,7 +64,6 @@ linters:
             - "**/apps/snapflow/internal/supplychain/release/**"
             - "**/apps/snapflow/internal/foundation/state/**"
             - "**/apps/snapflow/internal/agent/inventory/**"
-            - "**/apps/snapflow/internal/workloads/runtime/*.go"
             - "**/apps/snapflow/internal/network/tunnel/plan/**"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
@@ -85,7 +84,8 @@ linters:
             - "**/apps/snapflow/internal/agent/telemetry/**"
           allow:
             - "github.com/snapflowio/snapflow/internal/agent/readiness"
-            - "github.com/snapflowio/snapflow/internal/workloads/runtime$"
+            - "github.com/snapflowio/snapflow/internal/supplychain/guestrelease$"
+            - "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
           deny:
             - pkg: "github.com/snapflowio/snapflow/internal"
               desc: "readiness metrics depend only on the runtime contracts"
@@ -112,8 +112,8 @@ linters:
               pkg: "github.com/snapflowio/snapflow/internal/agent/inventory"
               desc: "host inventory is wired by the daemon"
             - &snapflow-microvm
-              pkg: "github.com/snapflowio/snapflow/internal/workloads/runtime/microvm"
-              desc: "only the daemon opens the microVM runtime; everything else uses the internal/workloads/runtime contracts"
+              pkg: "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
+              desc: "foundation, supply-chain, network and UI packages declare the runtime methods they need instead of importing the sandbox runtime"
             - &snapflow-sandbox
               pkg: "github.com/snapflowio/snapflow/internal/workloads/sandbox$"
               desc: "daemon components are composed only by the daemon"
@@ -156,9 +156,10 @@ linters:
             - "**/apps/snapflow/internal/network/control/**"
             - "**/apps/snapflow/internal/install/**"
             - "**/apps/snapflow/internal/supplychain/guestrelease/**"
-            - "**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "**/apps/snapflow/internal/workloads/sandboxruntime/**"
             - "!$test"
           deny:
+            - *snapflow-microvm
             - *snapflow-sandbox
             - *snapflow-meter
             - *snapflow-snapshot
@@ -177,7 +178,6 @@ linters:
             - "**/apps/snapflow/internal/agent/doctor/**"
           deny:
             - *snapflow-install
-            - *snapflow-microvm
             - *snapflow-sandbox
             - *snapflow-meter
             - *snapflow-snapshot
@@ -206,7 +206,6 @@ linters:
             - "**/apps/snapflow/internal/agent/hostreport/**"
           deny:
             - *snapflow-install
-            - *snapflow-microvm
             - *snapflow-daemon
             - *snapflow-console
             - *snapflow-releaser
@@ -246,16 +245,21 @@ linters:
           list-mode: lax
           files:
             - "**/apps/snapflow/**"
-            - "!**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "!**/apps/snapflow/internal/workloads/sandboxruntime/**"
+            - "!**/apps/snapflow/cmd/snapflow/**"
           deny:
-            - pkg: "github.com/snapflowio/microvm-go$"
-              desc: "the microVM engine is reached only through internal/workloads/runtime/microvm"
+            - pkg: "github.com/snapflowio/microvm-go/engine$"
+              desc: "the microVM engine is opened only by internal/workloads/sandboxruntime"
         snapflow-microvm:
           list-mode: lax
           files:
-            - "**/apps/snapflow/internal/**"
-            - "!**/apps/snapflow/internal/agent/daemon/**"
-            - "!**/apps/snapflow/internal/workloads/runtime/microvm/**"
+            - "**/apps/snapflow/internal/foundation/**"
+            - "**/apps/snapflow/internal/install/**"
+            - "**/apps/snapflow/internal/supplychain/**"
+            - "**/apps/snapflow/internal/network/**"
+            - "**/apps/snapflow/internal/ui/**"
+            - "**/apps/snapflow/internal/agent/abuse/**"
+            - "**/apps/snapflow/internal/agent/telemetry/**"
           deny:
             - *snapflow-microvm
         snapflow-daemon-product:
@@ -593,16 +597,14 @@ linters:
             - "**/libs/microvm-go/internal/transfer/**"
             - "**/libs/microvm-go/internal/vmsocket/**"
             - "**/libs/microvm-go/jail/**"
-            - "**/libs/microvm-go/types/**"
             - "**/libs/microvm-go/guest/**"
-            - "**/libs/microvm-go/restartpolicy/**"
           deny:
-            - &microvm-root
-              pkg: "github.com/snapflowio/microvm-go$"
-              desc: "only commands and applications compose the engine"
+            - &microvm-engine
+              pkg: "github.com/snapflowio/microvm-go/engine$"
+              desc: "only commands and applications open the engine"
             - &microvm-runtime
               pkg: "github.com/snapflowio/microvm-go/internal/runtime$"
-              desc: "only the engine root composes the runtime backend"
+              desc: "only the engine composes the runtime backend"
             -
               pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor"
               desc: "the Cloud Hypervisor VMM is wired by the runtime"
@@ -624,6 +626,15 @@ linters:
             -
               pkg: "github.com/snapflowio/microvm-go/devices"
               desc: "devices are wired by the runtime"
+        microvm-go-vocabulary:
+          list-mode: lax
+          files:
+            - "**/libs/microvm-go/*.go"
+          allow:
+            - "github.com/snapflowio/microvm-go/guest$"
+          deny:
+            - pkg: "github.com/snapflowio/microvm-go/"
+              desc: "the root vocabulary imports only the guest contract"
         microvm-go-vmmapi:
           list-mode: lax
           files:
@@ -637,7 +648,7 @@ linters:
           files:
             - "**/libs/microvm-go/host/**"
           deny:
-            - *microvm-root
+            - *microvm-engine
             - *microvm-runtime
             - *microvm-imagecache
             - *microvm-builds
@@ -647,7 +658,7 @@ linters:
           list-mode: lax
           files:
             - "**/libs/microvm-go/**"
-            - "!**/libs/microvm-go/*.go"
+            - "!**/libs/microvm-go/engine/**"
             - "!**/libs/microvm-go/internal/runtime/**"
           deny:
             - *microvm-runtime

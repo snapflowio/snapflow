@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/imagecache"
@@ -31,82 +32,80 @@ import (
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/network"
-	"github.com/snapflowio/microvm-go/restartpolicy"
-	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 )
 
 const metadataFileMode = 0o600
 
 type InstanceMetadata struct {
-	Identity                 types.RuntimeArtifactIdentity `json:"identity"`
-	ID                       string                        `json:"id"`
-	UserID                   string                        `json:"userId"`
-	Image                    string                        `json:"image"`
-	ResolvedImage            string                        `json:"resolvedImage,omitempty"`
-	Platform                 string                        `json:"platform"`
-	HypervisorBin            string                        `json:"hypervisorBin,omitempty"`
-	VMMVersion               string                        `json:"vmmVersion,omitempty"`
-	KernelPath               string                        `json:"kernelPath,omitempty"`
-	InitrdPath               string                        `json:"initrdPath,omitempty"`
-	OSUser                   string                        `json:"osUser"`
-	CPUQuota                 int64                         `json:"cpuQuota"`
-	GPUQuota                 int64                         `json:"gpuQuota"`
-	PCIDevices               []string                      `json:"pciDevices,omitempty"`
-	GPUAssignments           []devices.GPUDevice           `json:"gpuAssignments,omitempty"`
-	MemoryQuota              int64                         `json:"memoryQuota"`
-	StorageQuota             int64                         `json:"storageQuota"`
-	AdditionalDiskQuota      int64                         `json:"additionalDiskQuota,omitempty"`
-	RootfsDisk               string                        `json:"rootfsDisk,omitempty"`
-	OverlayDisk              string                        `json:"overlayDisk,omitempty"`
-	ConfigDisk               string                        `json:"configDisk,omitempty"`
-	AdditionalDisks          []cloudhypervisor.Disk        `json:"additionalDisks,omitempty"`
-	PlatformBundles          []PlatformBundleMetadata      `json:"platformBundles,omitempty"`
-	VolumeAttachments        []volumes.MountedVolume       `json:"volumeAttachments,omitempty"`
-	SocketPath               string                        `json:"socketPath,omitempty"`
-	VsockCID                 int64                         `json:"vsockCid,omitempty"`
-	VsockSocket              string                        `json:"vsockSocket,omitempty"`
-	PID                      int                           `json:"pid,omitempty"`
-	NetworkEnabled           bool                          `json:"networkEnabled"`
-	Network                  *network.Allocation           `json:"network,omitempty"`
-	LinkedPeer               *LinkedPeerMetadata           `json:"linkedPeer,omitempty"`
-	Env                      map[string]string             `json:"env,omitempty"`
-	RequiresSecretEnv        bool                          `json:"requiresSecretEnv,omitempty"`
-	Labels                   map[string]string             `json:"labels,omitempty"`
-	Entrypoint               []string                      `json:"entrypoint,omitempty"`
-	ForkSourceInstanceID     string                        `json:"forkSourceInstanceId,omitempty"`
-	State                    types.RuntimeState            `json:"state"`
-	GuestServices            []guest.Service               `json:"guestServices,omitempty"`
-	GuestServiceTokens       map[string]string             `json:"guestServiceTokens,omitempty"`
-	NetworkMeter             NetworkMeter                  `json:"networkMeter"`
-	UsageSequence            uint64                        `json:"usageSequence"`
-	RunningMeter             RunningMeter                  `json:"runningMeter"`
-	CreatedAt                time.Time                     `json:"createdAt"`
-	UpdatedAt                time.Time                     `json:"updatedAt"`
-	StartedAt                *time.Time                    `json:"startedAt,omitempty"`
-	StoppedAt                *time.Time                    `json:"stoppedAt,omitempty"`
-	ExitCode                 *int                          `json:"exitCode,omitempty"`
-	ExitMessage              string                        `json:"exitMessage,omitempty"`
-	SnapshotIdentityQuiesced bool                          `json:"snapshotIdentityQuiesced,omitempty"`
-	RestoreIdentityPending   bool                          `json:"restoreIdentityPending,omitempty"`
-	SnapshotVMMVersion       string                        `json:"snapshotVmmVersion,omitempty"`
-	OwnSnapshot              *SnapshotOwnership            `json:"ownSnapshot,omitempty"`
-	SnapshotGeneration       uint64                        `json:"snapshotGeneration,omitempty"`
-	GenerationID             string                        `json:"generationId"`
-	ControlAuthToken         string                        `json:"controlAuthToken"`
-	SnapshotControlAuthToken string                        `json:"snapshotControlAuthToken,omitempty"`
-	RestoreControlAuthToken  string                        `json:"restoreControlAuthToken,omitempty"`
-	TemplateSeed             bool                          `json:"templateSeed,omitempty"`
-	TemplateKey              string                        `json:"templateKey,omitempty"`
-	TemplatePool             string                        `json:"templatePool,omitempty"`
-	VMMSlot                  string                        `json:"vmmSlot,omitempty"`
-	BuildTenant              string                        `json:"buildTenant,omitempty"`
-	ImageExportSource        string                        `json:"imageExportSource,omitempty"`
-	FilesystemMaintenance    string                        `json:"filesystemMaintenance,omitempty"`
-	WorkloadInitialized      bool                          `json:"workloadInitialized,omitempty"`
-	RestartPolicy            *restartpolicy.Policy         `json:"restartPolicy,omitempty"`
-	RestartStatus            restartpolicy.Status          `json:"restartStatus,omitempty"`
-	RawRequest               types.CreateRequest           `json:"rawRequest"`
+	Identity                 microvm.ArtifactIdentity `json:"identity"`
+	ID                       string                   `json:"id"`
+	UserID                   string                   `json:"userId"`
+	Image                    string                   `json:"image"`
+	ResolvedImage            string                   `json:"resolvedImage,omitempty"`
+	Platform                 string                   `json:"platform"`
+	HypervisorBin            string                   `json:"hypervisorBin,omitempty"`
+	VMMVersion               string                   `json:"vmmVersion,omitempty"`
+	KernelPath               string                   `json:"kernelPath,omitempty"`
+	InitrdPath               string                   `json:"initrdPath,omitempty"`
+	OSUser                   string                   `json:"osUser"`
+	CPUQuota                 int64                    `json:"cpuQuota"`
+	GPUQuota                 int64                    `json:"gpuQuota"`
+	PCIDevices               []string                 `json:"pciDevices,omitempty"`
+	GPUAssignments           []devices.GPUDevice      `json:"gpuAssignments,omitempty"`
+	MemoryQuota              int64                    `json:"memoryQuota"`
+	StorageQuota             int64                    `json:"storageQuota"`
+	AdditionalDiskQuota      int64                    `json:"additionalDiskQuota,omitempty"`
+	RootfsDisk               string                   `json:"rootfsDisk,omitempty"`
+	OverlayDisk              string                   `json:"overlayDisk,omitempty"`
+	ConfigDisk               string                   `json:"configDisk,omitempty"`
+	AdditionalDisks          []cloudhypervisor.Disk   `json:"additionalDisks,omitempty"`
+	PlatformBundles          []PlatformBundleMetadata `json:"platformBundles,omitempty"`
+	VolumeAttachments        []volumes.MountedVolume  `json:"volumeAttachments,omitempty"`
+	SocketPath               string                   `json:"socketPath,omitempty"`
+	VsockCID                 int64                    `json:"vsockCid,omitempty"`
+	VsockSocket              string                   `json:"vsockSocket,omitempty"`
+	PID                      int                      `json:"pid,omitempty"`
+	NetworkEnabled           bool                     `json:"networkEnabled"`
+	Network                  *network.Allocation      `json:"network,omitempty"`
+	LinkedPeer               *LinkedPeerMetadata      `json:"linkedPeer,omitempty"`
+	Env                      map[string]string        `json:"env,omitempty"`
+	RequiresSecretEnv        bool                     `json:"requiresSecretEnv,omitempty"`
+	Labels                   map[string]string        `json:"labels,omitempty"`
+	Entrypoint               []string                 `json:"entrypoint,omitempty"`
+	ForkSourceInstanceID     string                   `json:"forkSourceInstanceId,omitempty"`
+	State                    microvm.State            `json:"state"`
+	GuestServices            []guest.Service          `json:"guestServices,omitempty"`
+	GuestServiceTokens       map[string]string        `json:"guestServiceTokens,omitempty"`
+	NetworkMeter             NetworkMeter             `json:"networkMeter"`
+	UsageSequence            uint64                   `json:"usageSequence"`
+	RunningMeter             RunningMeter             `json:"runningMeter"`
+	CreatedAt                time.Time                `json:"createdAt"`
+	UpdatedAt                time.Time                `json:"updatedAt"`
+	StartedAt                *time.Time               `json:"startedAt,omitempty"`
+	StoppedAt                *time.Time               `json:"stoppedAt,omitempty"`
+	ExitCode                 *int                     `json:"exitCode,omitempty"`
+	ExitMessage              string                   `json:"exitMessage,omitempty"`
+	SnapshotIdentityQuiesced bool                     `json:"snapshotIdentityQuiesced,omitempty"`
+	RestoreIdentityPending   bool                     `json:"restoreIdentityPending,omitempty"`
+	SnapshotVMMVersion       string                   `json:"snapshotVmmVersion,omitempty"`
+	OwnSnapshot              *SnapshotOwnership       `json:"ownSnapshot,omitempty"`
+	SnapshotGeneration       uint64                   `json:"snapshotGeneration,omitempty"`
+	GenerationID             string                   `json:"generationId"`
+	ControlAuthToken         string                   `json:"controlAuthToken"`
+	SnapshotControlAuthToken string                   `json:"snapshotControlAuthToken,omitempty"`
+	RestoreControlAuthToken  string                   `json:"restoreControlAuthToken,omitempty"`
+	TemplateSeed             bool                     `json:"templateSeed,omitempty"`
+	TemplateKey              string                   `json:"templateKey,omitempty"`
+	TemplatePool             string                   `json:"templatePool,omitempty"`
+	VMMSlot                  string                   `json:"vmmSlot,omitempty"`
+	BuildTenant              string                   `json:"buildTenant,omitempty"`
+	ImageExportSource        string                   `json:"imageExportSource,omitempty"`
+	FilesystemMaintenance    string                   `json:"filesystemMaintenance,omitempty"`
+	WorkloadInitialized      bool                     `json:"workloadInitialized,omitempty"`
+	RestartPolicy            *microvm.RestartPolicy   `json:"restartPolicy,omitempty"`
+	RestartStatus            microvm.RestartStatus    `json:"restartStatus,omitempty"`
+	RawRequest               microvm.CreateRequest    `json:"rawRequest"`
 }
 
 type LinkedPeerMetadata struct {
@@ -131,8 +130,8 @@ type PlatformBundleMetadata struct {
 	Components    []guest.Manifest          `json:"components"`
 }
 
-func NewInstanceMetadata(request types.CreateRequest, platform imagecache.Platform) InstanceMetadata {
-	persistentRequest := types.PersistentCreateRequest(request)
+func NewInstanceMetadata(request microvm.CreateRequest, platform imagecache.Platform) InstanceMetadata {
+	persistentRequest := request.Persistent()
 	now := time.Now().UTC()
 	return InstanceMetadata{
 		Identity:      request.Identity,
@@ -149,7 +148,7 @@ func NewInstanceMetadata(request types.CreateRequest, platform imagecache.Platfo
 		Labels:        maps.Clone(request.Labels),
 		Entrypoint:    append([]string(nil), request.Entrypoint...),
 		RestartPolicy: request.RestartPolicy,
-		State:         types.RuntimeStateCreating,
+		State:         microvm.StateCreating,
 		CreatedAt:     now,
 		UpdatedAt:     now,
 		RawRequest:    persistentRequest,
@@ -206,13 +205,13 @@ func writeInstanceMetadata(paths datadir.Layout, directoryID string, metadata In
 	return nil
 }
 
-func durableState(runtimeState types.RuntimeState) bool {
+func durableState(runtimeState microvm.State) bool {
 	switch runtimeState {
-	case types.RuntimeStateStarted,
-		types.RuntimeStateStopped,
-		types.RuntimeStateStandby,
-		types.RuntimeStatePaused,
-		types.RuntimeStateError:
+	case microvm.StateStarted,
+		microvm.StateStopped,
+		microvm.StateStandby,
+		microvm.StatePaused,
+		microvm.StateError:
 		return true
 	default:
 		return false

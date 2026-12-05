@@ -22,11 +22,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/jail"
-	"github.com/snapflowio/microvm-go/types"
 )
 
 const (
@@ -37,14 +37,14 @@ const (
 )
 
 func instanceAllocation(metadata state.InstanceMetadata) admission.Resources {
-	if metadata.State == types.RuntimeStateDestroyed {
+	if metadata.State == microvm.StateDestroyed {
 		return admission.Resources{}
 	}
 	resources := admission.Resources{}
 	if !measuredAsSupportDisk(metadata) {
 		resources.DiskGiB = metadata.StorageQuota + metadata.AdditionalDiskQuota
 	}
-	if stateConsumesCompute(metadata.State) || metadata.State == types.RuntimeStateDestroying {
+	if stateConsumesCompute(metadata.State) || metadata.State == microvm.StateDestroying {
 		resources.CPUVCPUs = metadata.CPUQuota
 		resources.MemoryMiB = memoryFootprintMiB(metadata.MemoryQuota)
 		resources.GPUCount = metadata.GPUQuota
@@ -160,7 +160,7 @@ func (b *Backend) reclaimTemplateDisk(ctx context.Context, diskGiB int64, protec
 func supportInstances(instances []state.InstanceMetadata) diskusage.SupportInstances {
 	support := diskusage.SupportInstances{}
 	for _, metadata := range instances {
-		if metadata.State == types.RuntimeStateDestroyed {
+		if metadata.State == microvm.StateDestroyed {
 			continue
 		}
 		switch {

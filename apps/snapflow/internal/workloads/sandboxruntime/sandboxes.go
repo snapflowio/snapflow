@@ -5,54 +5,70 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package microvm
+package sandboxruntime
 
 import (
 	"context"
 	"fmt"
 	"maps"
 
-	"github.com/snapflowio/microvm-go/types"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
-func (runtime *Runtime) Materialize(ctx context.Context, request sandboxruntime.MaterializeRequest) (sandboxruntime.StartResult, error) {
+type Assignment struct {
+	SandboxID  string
+	Generation uint32
+}
+
+type MaterializeRequest struct {
+	Assignment    Assignment
+	Spec          *machinev1alpha1.SandboxSpec
+	Secrets       *machinev1alpha1.SandboxSecrets
+	Start         bool
+	MachineCanary bool
+}
+
+type StartResult struct {
+	DaemonVersion string
+}
+
+func (runtime *Runtime) Materialize(ctx context.Context, request MaterializeRequest) (StartResult, error) {
 	if fork := request.Spec.GetFork(); fork != nil {
 		return runtime.fork(ctx, request, fork)
 	}
 	return runtime.create(ctx, request)
 }
 
-func (runtime *Runtime) create(ctx context.Context, request sandboxruntime.MaterializeRequest) (sandboxruntime.StartResult, error) {
+func (runtime *Runtime) create(ctx context.Context, request MaterializeRequest) (StartResult, error) {
 	createRequest, err := toMicroVMCreateRequest(request)
 	if err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	defer workload.ClearSecrets(createRequest.SecretEnv)
 	if !capabilitiesAreSupported(createRequest.Capabilities, runtime.supportedCapabilities) {
-		return sandboxruntime.StartResult{}, fmt.Errorf("sandbox capabilities %v are unavailable on this machine", createRequest.Capabilities)
+		return StartResult{}, fmt.Errorf("sandbox capabilities %v are unavailable on this machine", createRequest.Capabilities)
 	}
 	instanceID, err := runtime.engine.Create(ctx, createRequest)
 	if err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	if !request.Start {
-		return sandboxruntime.StartResult{}, nil
+		return StartResult{}, nil
 	}
 	return runtime.readyResult(ctx, instanceID)
 }
 
 func (runtime *Runtime) fork(
 	ctx context.Context,
-	request sandboxruntime.MaterializeRequest,
+	request MaterializeRequest,
 	source *machinev1alpha1.SandboxForkSource,
-) (sandboxruntime.StartResult, error) {
+) (StartResult, error) {
 	targetID := request.Assignment.SandboxID
 	secretEnv := maps.Clone(request.Secrets.GetEnv())
 	defer workload.ClearSecrets(secretEnv)
-	instanceID, err := runtime.engine.Fork(ctx, source.GetSourceSandboxId(), types.ForkRequest{
+	instanceID, err := runtime.engine.Fork(ctx, source.GetSourceSandboxId(), microvm.ForkRequest{
 		ID:                   targetID,
 		Start:                request.Start,
 		SecretEnv:            secretEnv,
@@ -60,60 +76,60 @@ func (runtime *Runtime) fork(
 		SnapshotDiskGiB:      int64(source.GetSnapshotDiskGib()),
 	})
 	if err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	if instanceID != targetID {
-		return sandboxruntime.StartResult{}, fmt.Errorf("fork returned runtime identity %q, expected %q", instanceID, targetID)
+		return StartResult{}, fmt.Errorf("fork returned runtime identity %q, expected %q", instanceID, targetID)
 	}
 	if !request.Start {
-		return sandboxruntime.StartResult{}, nil
+		return StartResult{}, nil
 	}
 	return runtime.readyResult(ctx, instanceID)
 }
 
-func (runtime *Runtime) Adopt(ctx context.Context, assignment sandboxruntime.Assignment) error {
+func (runtime *Runtime) Adopt(ctx context.Context, assignment Assignment) error {
 	return runtime.engine.AdmitAssignment(ctx, assignment.SandboxID, int(assignment.Generation))
 }
 
 func (runtime *Runtime) Start(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	secretEnv map[string]string,
-) (sandboxruntime.StartResult, error) {
-	if err := runtime.engine.Start(ctx, assignment.SandboxID, types.StartOptions{
+) (StartResult, error) {
+	if err := runtime.engine.Start(ctx, assignment.SandboxID, microvm.StartRequest{
 		SecretEnv:            secretEnv,
 		AssignmentGeneration: int(assignment.Generation),
 	}); err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	return runtime.readyResult(ctx, assignment.SandboxID)
 }
 
-func (runtime *Runtime) Resume(ctx context.Context, assignment sandboxruntime.Assignment) (sandboxruntime.StartResult, error) {
+func (runtime *Runtime) Resume(ctx context.Context, assignment Assignment) (StartResult, error) {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	if err := runtime.engine.Resume(ctx, assignment.SandboxID); err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
 	return runtime.readyResult(ctx, assignment.SandboxID)
 }
 
-func (runtime *Runtime) Stop(ctx context.Context, assignment sandboxruntime.Assignment, force bool) error {
-	return runtime.engine.StopWithOptions(ctx, assignment.SandboxID, types.StopOptions{
+func (runtime *Runtime) Stop(ctx context.Context, assignment Assignment, force bool) error {
+	return runtime.engine.StopWithOptions(ctx, assignment.SandboxID, microvm.StopRequest{
 		Force:                force,
 		AssignmentGeneration: int(assignment.Generation),
 	})
 }
 
-func (runtime *Runtime) Pause(ctx context.Context, assignment sandboxruntime.Assignment) error {
+func (runtime *Runtime) Pause(ctx context.Context, assignment Assignment) error {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
 	return runtime.engine.Pause(ctx, assignment.SandboxID)
 }
 
-func (runtime *Runtime) Standby(ctx context.Context, assignment sandboxruntime.Assignment) error {
+func (runtime *Runtime) Standby(ctx context.Context, assignment Assignment) error {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
 		return err
 	}
@@ -122,7 +138,7 @@ func (runtime *Runtime) Standby(ctx context.Context, assignment sandboxruntime.A
 
 func (runtime *Runtime) Resize(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	resources *machinev1alpha1.SandboxResources,
 ) error {
 	info, err := runtime.engine.RuntimeInfo(ctx, assignment.SandboxID)
@@ -131,7 +147,7 @@ func (runtime *Runtime) Resize(
 	}
 	cpu := int64(resources.GetCpuQuota())
 	memory := int64(resources.GetMemoryQuota())
-	request := types.ResizeRequest{CPU: &cpu, Memory: &memory, AssignmentGeneration: int(assignment.Generation)}
+	request := microvm.ResizeRequest{CPU: &cpu, Memory: &memory, AssignmentGeneration: int(assignment.Generation)}
 	if storage := int64(resources.GetStorageQuota()); storage > info.StorageGiB {
 		request.Storage = &storage
 	}
@@ -140,7 +156,7 @@ func (runtime *Runtime) Resize(
 
 func (runtime *Runtime) UpdateNetwork(
 	ctx context.Context,
-	assignment sandboxruntime.Assignment,
+	assignment Assignment,
 	policy *machinev1alpha1.NetworkPolicy,
 ) error {
 	if err := runtime.Adopt(ctx, assignment); err != nil {
@@ -161,10 +177,10 @@ func (runtime *Runtime) Destroy(ctx context.Context, id string) error {
 	return runtime.engine.Destroy(ctx, id)
 }
 
-func (runtime *Runtime) readyResult(ctx context.Context, id string) (sandboxruntime.StartResult, error) {
+func (runtime *Runtime) readyResult(ctx context.Context, id string) (StartResult, error) {
 	version, err := runtime.DaemonVersion(ctx, id)
 	if err != nil {
-		return sandboxruntime.StartResult{}, err
+		return StartResult{}, err
 	}
-	return sandboxruntime.StartResult{DaemonVersion: version}, nil
+	return StartResult{DaemonVersion: version}, nil
 }

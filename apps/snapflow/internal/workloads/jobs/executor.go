@@ -18,7 +18,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/workloads/jobs/canary"
-	sandboxruntime "github.com/snapflowio/snapflow/internal/workloads/runtime"
 	"github.com/snapflowio/snapflow/internal/workloads/sandbox"
 	"github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
@@ -45,7 +44,7 @@ type ExecutorConfig struct {
 
 type ExecutorDependencies struct {
 	Client        *control.Client
-	Runtime       sandboxruntime.SandboxRuntime
+	Runtime       Runtime
 	Outbox        *Outbox
 	LocalRuntimes *sandbox.LocalRuntimes
 	Converger     canary.Converger
@@ -58,7 +57,7 @@ type ExecutorDependencies struct {
 type Executor struct {
 	log                    *slog.Logger
 	client                 *control.Client
-	runtime                sandboxruntime.SandboxRuntime
+	runtime                Runtime
 	outbox                 *Outbox
 	localRuntimes          *sandbox.LocalRuntimes
 	converger              canary.Converger

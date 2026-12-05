@@ -17,16 +17,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/apierror"
-	"github.com/snapflowio/microvm-go/types"
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	runtimeworkload "github.com/snapflowio/snapflow/internal/workloads/workload"
 	apiclient "github.com/snapflowio/snapflow/libs/api-client-go"
 )
 
 type Runtime interface {
-	RuntimeInventory(context.Context) ([]types.RuntimeObservation, error)
-	AbuseSample(context.Context, string) (types.AbuseSample, error)
-	ReleasedConnections() types.ReleasedConnectionBatch
+	Inventory(context.Context) ([]microvm.Observation, error)
+	AbuseSample(context.Context, string) (microvm.AbuseSample, error)
+	ReleasedConnections() microvm.ConnectionReleases
 }
 
 type LocalWorkloads interface {
@@ -99,7 +99,7 @@ func (monitor *Monitor) evaluate(ctx context.Context) error {
 }
 
 func (monitor *Monitor) sampleSandboxes(ctx context.Context) error {
-	observations, err := monitor.runtime.RuntimeInventory(ctx)
+	observations, err := monitor.runtime.Inventory(ctx)
 	if err != nil {
 		monitor.connections.degrade()
 		return fmt.Errorf("list sandboxes: %w", err)
@@ -143,7 +143,7 @@ func (monitor *Monitor) flushFindings(ctx context.Context) error {
 	return err
 }
 
-func (monitor *Monitor) sample(ctx context.Context, id string) (types.AbuseSample, error) {
+func (monitor *Monitor) sample(ctx context.Context, id string) (microvm.AbuseSample, error) {
 	sampleContext, cancel := context.WithTimeout(ctx, abuseSampleTimeout)
 	defer cancel()
 	return monitor.runtime.AbuseSample(sampleContext, id)
@@ -151,7 +151,7 @@ func (monitor *Monitor) sample(ctx context.Context, id string) (types.AbuseSampl
 
 func (monitor *Monitor) sampleObservation(
 	ctx context.Context,
-	observation types.RuntimeObservation,
+	observation microvm.Observation,
 	present map[uuid.UUID]struct{},
 	report *apiclient.MachineAbuseReport,
 ) error {
@@ -196,12 +196,12 @@ func (monitor *Monitor) findings(ctx context.Context, sandboxID uuid.UUID) ([]ap
 		monitor.histories[sandboxID] = newHistory(sample)
 		return nil, nil
 	}
-	fresh := newHistory(types.AbuseSample{})
+	fresh := newHistory(microvm.AbuseSample{})
 	monitor.histories[sandboxID] = fresh
 	return fresh.evaluate(sample), nil
 }
 
-func (monitor *Monitor) sampleBuilder(ctx context.Context, observation types.RuntimeObservation, present map[uuid.UUID]struct{}) error {
+func (monitor *Monitor) sampleBuilder(ctx context.Context, observation microvm.Observation, present map[uuid.UUID]struct{}) error {
 	builder, err := parseWorkload(observation.ID, observation.BuildTenant)
 	if err != nil {
 		return err

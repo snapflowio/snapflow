@@ -14,23 +14,24 @@
 
 package microvm
 
-import (
-	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/state"
-)
+import "github.com/snapflowio/microvm-go/guest"
 
-func ReferencedHostAssets(dataDir string) ([]string, error) {
-	instances, err := state.ListInstanceMetadata(datadir.New(dataDir))
-	if err != nil {
-		return nil, err
-	}
-	var referenced []string
-	for _, instance := range instances {
-		for _, path := range []string{instance.HypervisorBin, instance.KernelPath, instance.InitrdPath} {
-			if path != "" {
-				referenced = append(referenced, path)
-			}
-		}
-	}
-	return referenced, nil
+type PrepareRequest struct {
+	Platform     string
+	Capabilities []guest.SandboxCapability
+}
+
+type Prepared struct {
+	KernelPath string
+	InitrdPath string
+	Bundles    []PreparedBundle
+}
+
+type PreparedBundle struct {
+	Name         string                    `json:"name"`
+	Reference    string                    `json:"reference"`
+	Digest       string                    `json:"digest"`
+	Platform     string                    `json:"platform"`
+	SizeBytes    int64                     `json:"sizeBytes"`
+	Capabilities []guest.SandboxCapability `json:"capabilities"`
 }

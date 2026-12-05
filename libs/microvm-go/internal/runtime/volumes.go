@@ -19,17 +19,17 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/state"
-	"github.com/snapflowio/microvm-go/types"
 	"github.com/snapflowio/microvm-go/volumes"
 )
 
 const maxVolumesPerInstance = 16
 
-func (b *Backend) prepareVolumeAttachments(ctx context.Context, metadata *state.InstanceMetadata, requested []types.VolumeAttachment) error {
+func (b *Backend) prepareVolumeAttachments(ctx context.Context, metadata *state.InstanceMetadata, requested []microvm.VolumeAttachment) error {
 	if len(requested) > maxVolumesPerInstance {
 		return fmt.Errorf("a instance can attach at most %d persistent volumes", maxVolumesPerInstance)
 	}
@@ -45,7 +45,7 @@ func (b *Backend) prepareVolumeAttachments(ctx context.Context, metadata *state.
 		seenVolumes[request.ID] = struct{}{}
 		seenPaths[request.MountPath] = struct{}{}
 
-		ensured, err := b.ensureAdmittedVolume(ctx, volumes.EnsureRequest{
+		ensured, err := b.ensureAdmittedVolume(ctx, microvm.EnsureVolumeRequest{
 			ID: request.ID, Name: request.Name, SizeGiB: request.SizeGiB,
 			Filesystem: request.Filesystem,
 		})
@@ -193,15 +193,15 @@ func metadataOwnsVolume(metadata state.InstanceMetadata, volumeID, fencingToken 
 	return false
 }
 
-func (b *Backend) EnsureVolume(ctx context.Context, request volumes.EnsureRequest) (types.Volume, error) {
+func (b *Backend) EnsureVolume(ctx context.Context, request microvm.EnsureVolumeRequest) (microvm.Volume, error) {
 	volume, err := b.ensureAdmittedVolume(ctx, request)
 	if err != nil {
-		return types.Volume{}, err
+		return microvm.Volume{}, err
 	}
 	return volumeDTO(volume), nil
 }
 
-func (b *Backend) ensureAdmittedVolume(ctx context.Context, request volumes.EnsureRequest) (volumes.Volume, error) {
+func (b *Backend) ensureAdmittedVolume(ctx context.Context, request microvm.EnsureVolumeRequest) (volumes.Volume, error) {
 	var volume volumes.Volume
 	err := b.withVolumeAdmission(request.ID, request.SizeGiB, func() error {
 		ensured, err := b.volumes.Ensure(ctx, request)
@@ -240,7 +240,7 @@ func (b *Backend) DeleteVolume(ctx context.Context, volumeID string) error {
 	return nil
 }
 
-func (b *Backend) ResizeVolume(ctx context.Context, volumeID string, targetSizeGiB int64) (types.Volume, error) {
+func (b *Backend) ResizeVolume(ctx context.Context, volumeID string, targetSizeGiB int64) (microvm.Volume, error) {
 	var volume volumes.Volume
 	err := b.withVolumeAdmission(volumeID, targetSizeGiB, func() error {
 		resized, err := b.volumes.Resize(ctx, volumeID, targetSizeGiB)
@@ -248,18 +248,18 @@ func (b *Backend) ResizeVolume(ctx context.Context, volumeID string, targetSizeG
 		return err
 	})
 	if err != nil {
-		return types.Volume{}, err
+		return microvm.Volume{}, err
 	}
 	return volumeDTO(volume), nil
 }
 
-func volumeDTO(volume volumes.Volume) types.Volume {
-	result := types.Volume{
+func volumeDTO(volume volumes.Volume) microvm.Volume {
+	result := microvm.Volume{
 		ID: volume.ID, Name: volume.Name, SizeGiB: volume.SizeGiB,
 		Filesystem: volume.Filesystem, Generation: volume.Generation,
 	}
 	if volume.Attachment != nil {
-		result.Attachment = &types.VolumeAttachment{
+		result.Attachment = &microvm.VolumeAttachment{
 			ID: volume.ID, Name: volume.Name, SizeGiB: volume.SizeGiB,
 			Filesystem: volume.Filesystem, MountPath: volume.Attachment.MountPath, Subpath: volume.Attachment.Subpath,
 			ReadOnly: volume.Attachment.ReadOnly, Generation: volume.Attachment.Generation,
