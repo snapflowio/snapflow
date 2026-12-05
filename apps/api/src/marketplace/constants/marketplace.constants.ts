@@ -36,11 +36,12 @@ export const MACHINE_BROWSE_CANDIDATE_LIMIT = 1_000;
 
 export const MACHINE_BENCHMARK_HISTORY_LIMIT = 5;
 
-export const MACHINE_BROWSE_PAGE_LIMIT = { DEFAULT: 25, MAXIMUM: 100 } as const;
+export const MACHINE_BROWSE_PAGE_LIMIT = {
+	defaultLimit: 25,
+	maximumLimit: 100,
+} as const;
 
 export const MACHINE_BROWSE_CURSOR_SEPARATOR = ':';
-
-export const MACHINE_BROWSE_SEARCH_MAX_LENGTH = 128;
 
 export const MARKETPLACE_ROUTE = {
 	HOST_MACHINES: 'host/machines',

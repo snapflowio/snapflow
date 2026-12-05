@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import type { MachineMarketplaceStatusDto } from '../../../marketplace/dto/machine-marketplace-status.dto';
 import { ListingState } from '../../../marketplace/enums/listing-state.enum';
 import { BenchmarkState } from '../../../verification/enums/benchmark-state.enum';
 import type { Machine } from '../../entities/machine.entity';
@@ -18,11 +19,10 @@ export type MachineEnrollmentMachine = Pick<
 	'state' | 'lastChecked' | 'restrictedAt'
 >;
 
-export interface MachineEnrollmentMarketplace {
-	listingState: ListingState;
-	latestBenchmark: { state: BenchmarkState } | null;
-	benchmarkExpiresAt: Date | null;
-}
+export type MachineEnrollmentMarketplace = Pick<
+	MachineMarketplaceStatusDto,
+	'listingState' | 'latestBenchmark' | 'benchmarkExpiresAt'
+>;
 
 const FAILED_MACHINE_STATES: ReadonlySet<MachineState> = new Set([
 	MachineState.FAILED,

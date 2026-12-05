@@ -8,12 +8,7 @@
  */
 
 import type { HostProfile, UpdateHostProfile } from '@snapflow/api-client';
-
-export const HOST_PROFILE_LIMITS = {
-	DISPLAY_NAME_MIN_LENGTH: 2,
-	DISPLAY_NAME_MAX_LENGTH: 64,
-	DESCRIPTION_MAX_LENGTH: 280,
-} as const;
+import { HOST_PROFILE_LIMITS } from '@snapflow/schemas/marketplace/constants/host-profile.constants';
 
 export type HostProfileValues = Record<keyof UpdateHostProfile, string>;
 

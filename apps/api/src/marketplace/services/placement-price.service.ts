@@ -24,7 +24,10 @@ import { ResourceShape } from '../../common/values/resource-shape.value';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
 import { PaymentChannelService } from '../../settlement/services/channels/payment-channel.service';
-import { SandboxPriceDto } from '../dto/sandbox-price.dto';
+import {
+	type SandboxPriceDto,
+	toSandboxPriceDto,
+} from '../dto/sandbox-price.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
 import { MachinePriceCard } from '../entities/machine-price-card.entity';
 import { PlacementPrice } from '../entities/placement-price.entity';
@@ -158,7 +161,7 @@ export class PlacementPriceService {
 				})
 			: null;
 		const terms = recordedPriceTerms(placementPrice, card);
-		return SandboxPriceDto.from(placementPrice, {
+		return toSandboxPriceDto(placementPrice, {
 			hourly: runningHourlyPrice(terms, shape),
 			stopped: stoppedHourlyPrice(terms, shape),
 			diskGibMonthMicroUsd: terms.diskGibMonthMicroUsd,

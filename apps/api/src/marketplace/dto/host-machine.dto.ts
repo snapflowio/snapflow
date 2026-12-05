@@ -7,85 +7,124 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsInt, IsOptional, Min } from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { LocationBridgeDto } from '../../location/dto/location.bridge';
-import {
-	type LocationDto,
-	toLocationDto,
-} from '../../location/dto/location.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { flag } from '../../common/dto/fields/boolean.field';
+import { nullableInteger } from '../../common/dto/fields/number.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
+import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
 import type { Machine } from '../../machine/entities/machine.entity';
-import { GpuType } from '../../machine/enums/gpu-type.enum';
-import { BenchmarkState } from '../../verification/enums/benchmark-state.enum';
+import { gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
+import {
+	type BenchmarkState,
+	benchmarkStateSchema,
+} from '../../verification/enums/benchmark-state.enum';
 import type { MachineListing } from '../entities/machine-listing.entity';
-import { ListingState } from '../enums/listing-state.enum';
-import { ListingVisibility } from '../enums/listing-visibility.enum';
-import { MachineCategory } from '../enums/machine-category.enum';
-import { MachineTier } from '../enums/machine-tier.enum';
+import { listingStateSchema } from '../enums/listing-state.enum';
+import { listingVisibilitySchema } from '../enums/listing-visibility.enum';
+import { machineCategorySchema } from '../enums/machine-category.enum';
+import { machineTierSchema } from '../enums/machine-tier.enum';
 import type { MachineUtilization } from '../queries/machine-utilization.query';
-import { PriceCardDto } from './price-card.dto';
+import { type PriceCardDto, priceCardSchema } from './price-card.dto';
 
 const MONTHLY_TRAFFIC_CAP_MINIMUM_GB = 1;
 
-@ApiSchema({ name: 'HostMachineListing' })
-export class HostMachineListingDto {
-	@ApiProperty({ enum: ListingState, enumName: 'ListingState' })
-	state: ListingState;
-	@ApiProperty({ enum: ListingVisibility, enumName: 'ListingVisibility' })
-	visibility: ListingVisibility;
-	@ApiProperty({ description: 'Send as If-Match to change the listing' })
-	version: number;
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	currentPriceCardId: string | null;
-	@ApiProperty({ description: 'Rent the machine only to GPU sandboxes' })
-	gpuOnly: boolean;
-	@ApiProperty({
-		description:
-			'Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it',
-	})
-	interruptibleEnabled: boolean;
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description:
-			'Monthly traffic cap, GB, after which the machine takes no new sandboxes',
-	})
-	monthlyTrafficCapGb: number | null;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	trafficCapReachedAt: Date | null;
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description:
-			'Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against',
-	})
-	trafficMonth: string | null;
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description:
-			'Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB',
-	})
-	trafficBytes: string | null;
-	@ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
+const INTERRUPTIBLE_ENABLED_DESCRIPTION =
+	'Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it';
 
-	static from(listing: MachineListing): HostMachineListingDto {
-		return {
-			state: listing.state,
-			visibility: listing.visibility,
-			version: listing.version,
-			currentPriceCardId: listing.currentPriceCardId,
-			gpuOnly: listing.gpuOnly,
-			interruptibleEnabled: listing.interruptibleEnabled,
-			monthlyTrafficCapGb: listing.monthlyTrafficCapGb,
-			trafficCapReachedAt: listing.trafficCapReachedAt,
-			trafficMonth: listing.trafficMonth,
-			trafficBytes: listing.trafficBytes,
-			updatedAt: listing.updatedAt,
-		};
-	}
+export const hostMachineListingSchema = contract(
+	'HostMachineListing',
+	z.object({
+		state: listingStateSchema,
+		visibility: listingVisibilitySchema,
+		version: z
+			.int()
+			.meta({ description: 'Send as If-Match to change the listing' }),
+		currentPriceCardId: z.uuid().nullable(),
+		gpuOnly: flag('Rent the machine only to GPU sandboxes'),
+		interruptibleEnabled: flag(INTERRUPTIBLE_ENABLED_DESCRIPTION),
+		monthlyTrafficCapGb: nullableInteger.meta({
+			description:
+				'Monthly traffic cap, GB, after which the machine takes no new sandboxes',
+		}),
+		trafficCapReachedAt: nullableTimestamp,
+		trafficMonth: z.string().nullable().meta({
+			description:
+				'Calendar month, YYYY-MM in UTC, of the traffic counter the cap is checked against',
+		}),
+		trafficBytes: z.string().nullable().meta({
+			description:
+				'Bytes the machine reported for trafficMonth; the cap compares it with monthlyTrafficCapGb in decimal GB',
+		}),
+		updatedAt: z.iso.datetime(),
+	})
+);
+
+export type HostMachineListingDto = z.input<typeof hostMachineListingSchema>;
+
+export function toHostMachineListingDto(
+	listing: MachineListing
+): HostMachineListingDto {
+	return {
+		state: listing.state,
+		visibility: listing.visibility,
+		version: listing.version,
+		currentPriceCardId: listing.currentPriceCardId,
+		gpuOnly: listing.gpuOnly,
+		interruptibleEnabled: listing.interruptibleEnabled,
+		monthlyTrafficCapGb: listing.monthlyTrafficCapGb,
+		trafficCapReachedAt: toIsoStringOrNull(listing.trafficCapReachedAt),
+		trafficMonth: listing.trafficMonth,
+		trafficBytes: listing.trafficBytes,
+		updatedAt: listing.updatedAt.toISOString(),
+	};
 }
+
+export const machineUtilizationSchema = contract(
+	'MachineUtilization',
+	z.object({
+		lastWeekBasisPoints: nullableInteger.meta({
+			description:
+				'Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed',
+		}),
+		lastMonthBasisPoints: nullableInteger.meta({
+			description:
+				'Share of listed capacity rented in the last 30 days, basis points; null when not listed',
+		}),
+	})
+);
+
+export const hostMachineSchema = contract(
+	'HostMachine',
+	z.object({
+		machineId: z.uuid(),
+		name: z.string(),
+		location: locationSchema.nullable(),
+		tier: machineTierSchema,
+		tierReasons: z.array(z.string()),
+		category: machineCategorySchema.nullable(),
+		cpuModel: z.string().nullable(),
+		vcpu: nullableInteger,
+		memoryGiB: nullableInteger,
+		diskGiB: nullableInteger,
+		gpuType: gpuTypeSchema.nullable(),
+		gpuCount: z.int(),
+		gpuMemoryGiB: z.int(),
+		measuredAt: nullableTimestamp,
+		latestBenchmarkState: benchmarkStateSchema.nullable(),
+		fingerprintConflict: z.boolean(),
+		listedSince: nullableTimestamp,
+		restrictedAt: nullableTimestamp,
+		restrictionReason: z.string().nullable(),
+		listing: hostMachineListingSchema,
+		currentPriceCard: priceCardSchema.nullable(),
+		utilization: machineUtilizationSchema,
+	})
+);
+
+export type HostMachineDto = z.input<typeof hostMachineSchema>;
 
 interface HostMachineParts {
 	machine: Machine;
@@ -95,139 +134,65 @@ interface HostMachineParts {
 	utilization: MachineUtilization;
 }
 
-@ApiSchema({ name: 'MachineUtilization' })
-export class MachineUtilizationDto {
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description:
-			'Share of listed capacity rented in the last 7 days (GPUs for GPU machines, vCPUs otherwise), basis points; null when not listed',
-	})
-	lastWeekBasisPoints: number | null;
-
-	@ApiProperty({
-		type: Number,
-		nullable: true,
-		description:
-			'Share of listed capacity rented in the last 30 days, basis points; null when not listed',
-	})
-	lastMonthBasisPoints: number | null;
+export function toHostMachineDto(parts: HostMachineParts): HostMachineDto {
+	const { machine } = parts;
+	return {
+		machineId: machine.id,
+		name: machine.name,
+		location: toLocationDto(machine),
+		tier: machine.tier,
+		tierReasons: machine.tierReasons,
+		category: machine.category,
+		cpuModel: machine.cpuModel,
+		vcpu: machine.measuredVcpu,
+		memoryGiB: machine.measuredMemoryGib,
+		diskGiB: machine.measuredDiskGib,
+		gpuType: machine.gpuType,
+		gpuCount: machine.gpuCount,
+		gpuMemoryGiB: machine.gpuMemoryGib,
+		measuredAt: toIsoStringOrNull(machine.measuredAt),
+		latestBenchmarkState: parts.latestBenchmarkState,
+		fingerprintConflict: machine.fingerprintConflict,
+		listedSince: toIsoStringOrNull(machine.listedSince),
+		restrictedAt: toIsoStringOrNull(machine.restrictedAt),
+		restrictionReason: machine.restrictionReason,
+		listing: toHostMachineListingDto(parts.listing),
+		currentPriceCard: parts.currentPriceCard,
+		utilization: parts.utilization,
+	};
 }
 
-@ApiSchema({ name: 'HostMachine' })
-export class HostMachineDto {
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty() name: string;
-	@ApiProperty({ type: LocationBridgeDto, nullable: true })
-	location: LocationDto | null;
-	@ApiProperty({ enum: MachineTier, enumName: 'MachineTier' })
-	tier: MachineTier;
-	@ApiProperty({ type: [String] }) tierReasons: string[];
-	@ApiProperty({
-		enum: MachineCategory,
-		enumName: 'MachineCategory',
-		nullable: true,
+export const hostMachinePageSchema = cursorPage(
+	'HostMachinePage',
+	hostMachineSchema
+);
+
+export type HostMachinePageDto = z.input<typeof hostMachinePageSchema>;
+
+export const updateMachineListingSchema = contract(
+	'UpdateMachineListing',
+	z.strictObject({
+		state: listingStateSchema,
+		visibility: listingVisibilitySchema,
+		gpuOnly: z.boolean().optional().meta({
+			description: 'Rent the machine only to sandboxes that use its GPUs',
+		}),
+		interruptibleEnabled: z
+			.boolean()
+			.optional()
+			.meta({ description: INTERRUPTIBLE_ENABLED_DESCRIPTION }),
+		monthlyTrafficCapGb: z
+			.int()
+			.min(MONTHLY_TRAFFIC_CAP_MINIMUM_GB)
+			.nullable()
+			.optional()
+			.meta({
+				description:
+					'Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it',
+			}),
 	})
-	category: MachineCategory | null;
-	@ApiProperty({ type: String, nullable: true }) cpuModel: string | null;
-	@ApiProperty({ type: Number, nullable: true }) vcpu: number | null;
-	@ApiProperty({ type: Number, nullable: true }) memoryGiB: number | null;
-	@ApiProperty({ type: Number, nullable: true }) diskGiB: number | null;
-	@ApiProperty({ enum: GpuType, enumName: 'GpuType', nullable: true })
-	gpuType: GpuType | null;
-	@ApiProperty() gpuCount: number;
-	@ApiProperty() gpuMemoryGiB: number;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	measuredAt: Date | null;
-	@ApiProperty({
-		enum: BenchmarkState,
-		enumName: 'BenchmarkState',
-		nullable: true,
-	})
-	latestBenchmarkState: BenchmarkState | null;
-	@ApiProperty() fingerprintConflict: boolean;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	listedSince: Date | null;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	restrictedAt: Date | null;
-	@ApiProperty({ type: String, nullable: true })
-	restrictionReason: string | null;
-	@ApiProperty({ type: HostMachineListingDto })
-	listing: HostMachineListingDto;
-	@ApiProperty({ type: PriceCardDto, nullable: true })
-	currentPriceCard: PriceCardDto | null;
-	@ApiProperty({ type: MachineUtilizationDto })
-	utilization: MachineUtilizationDto;
+);
 
-	static from(parts: HostMachineParts): HostMachineDto {
-		const { machine } = parts;
-		return {
-			machineId: machine.id,
-			name: machine.name,
-			location: toLocationDto(machine),
-			tier: machine.tier,
-			tierReasons: machine.tierReasons,
-			category: machine.category,
-			cpuModel: machine.cpuModel,
-			vcpu: machine.measuredVcpu,
-			memoryGiB: machine.measuredMemoryGib,
-			diskGiB: machine.measuredDiskGib,
-			gpuType: machine.gpuType,
-			gpuCount: machine.gpuCount,
-			gpuMemoryGiB: machine.gpuMemoryGib,
-			measuredAt: machine.measuredAt,
-			latestBenchmarkState: parts.latestBenchmarkState,
-			fingerprintConflict: machine.fingerprintConflict,
-			listedSince: machine.listedSince,
-			restrictedAt: machine.restrictedAt,
-			restrictionReason: machine.restrictionReason,
-			listing: HostMachineListingDto.from(parts.listing),
-			currentPriceCard: parts.currentPriceCard,
-			utilization: parts.utilization,
-		};
-	}
-}
-
-@ApiSchema({ name: 'HostMachinePage' })
-export class HostMachinePageDto extends CursorPageDto<HostMachineDto> {
-	@ApiProperty({ type: HostMachineDto, isArray: true })
-	declare items: HostMachineDto[];
-}
-
-@ApiSchema({ name: 'UpdateMachineListing' })
-export class UpdateMachineListingDto {
-	@ApiProperty({ enum: ListingState, enumName: 'ListingState' })
-	@IsEnum(ListingState)
-	state: ListingState;
-
-	@ApiProperty({ enum: ListingVisibility, enumName: 'ListingVisibility' })
-	@IsEnum(ListingVisibility)
-	visibility: ListingVisibility;
-
-	@ApiPropertyOptional({
-		description: 'Rent the machine only to sandboxes that use its GPUs',
-	})
-	@IsOptional()
-	@IsBoolean()
-	gpuOnly?: boolean;
-
-	@ApiPropertyOptional({
-		description:
-			'Let interruptible sandboxes use idle capacity; they stop when on-demand sandboxes need it',
-	})
-	@IsOptional()
-	@IsBoolean()
-	interruptibleEnabled?: boolean;
-
-	@ApiPropertyOptional({
-		type: Number,
-		nullable: true,
-		minimum: MONTHLY_TRAFFIC_CAP_MINIMUM_GB,
-		description:
-			'Monthly traffic cap, GB, after which the machine takes no new sandboxes; null removes it',
-	})
-	@IsOptional()
-	@IsInt()
-	@Min(MONTHLY_TRAFFIC_CAP_MINIMUM_GB)
-	monthlyTrafficCapGb?: number | null;
-}
+export type UpdateMachineListingDto = z.output<
+	typeof updateMachineListingSchema
+>;

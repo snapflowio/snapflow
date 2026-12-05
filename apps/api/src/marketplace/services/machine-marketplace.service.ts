@@ -10,11 +10,15 @@
 import { LockMode } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { Machine } from '../../machine/entities/machine.entity';
-import { MachineBenchmarkDto } from '../../verification/dto/machine-verification.dto';
+import {
+	type MachineBenchmarkDto,
+	toMachineBenchmarkDto,
+} from '../../verification/dto/machine-verification.dto';
 import type { MachineBenchmark } from '../../verification/entities/machine-benchmark.entity';
-import { MachineMarketplaceStatusDto } from '../dto/machine.dto';
+import type { MachineMarketplaceStatusDto } from '../dto/machine-marketplace-status.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
 import type { MachineTier } from '../enums/machine-tier.enum';
 import { MarketplaceErrorCode } from '../enums/marketplace-error-code.enum';
@@ -31,7 +35,7 @@ import { machineCategory } from '../utils/listings/machine-category.util';
 function latestBenchmarkDto(
 	benchmark: MachineBenchmark | undefined
 ): MachineBenchmarkDto | null {
-	return benchmark ? MachineBenchmarkDto.from(benchmark) : null;
+	return benchmark ? toMachineBenchmarkDto(benchmark) : null;
 }
 
 @Injectable()
@@ -115,7 +119,7 @@ export class MachineMarketplaceService {
 							? [...machine.tierReasons, machine.restrictionReason]
 							: machine.tierReasons,
 						latestBenchmark: latestBenchmarkDto(benchmarks.get(machine.id)),
-						benchmarkExpiresAt: expiries.get(machine.id) ?? null,
+						benchmarkExpiresAt: toIsoStringOrNull(expiries.get(machine.id)),
 					},
 				];
 			})

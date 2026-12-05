@@ -7,22 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import {
-	IsInt,
-	IsOptional,
-	Matches,
-	Max,
-	MaxLength,
-	Min,
-} from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
+import * as z from 'zod';
+import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { integer } from '../../common/dto/fields/number.field';
 import {
 	MARKETPLACE_MONEY_PRECISION,
 	POSITIVE_MICRO_USD_PATTERN,
 } from '../constants/marketplace.constants';
-import { INTERRUPTIBLE_PRICE } from '../constants/pricing.constants';
 import type { MachinePriceCard } from '../entities/machine-price-card.entity';
 import { machineHourMicroUsd } from '../utils/pricing/slice-pricing.util';
 
@@ -35,101 +29,87 @@ const RATE_DESCRIPTIONS = {
 		'Share of the rates charged for interruptible sandboxes, basis points',
 } as const;
 
-const RateInput = (description: string) =>
-	applyDecorators(
-		ApiProperty({ type: String, description }),
-		MaxLength(MARKETPLACE_MONEY_PRECISION),
-		Matches(POSITIVE_MICRO_USD_PATTERN)
-	);
+const interruptibleBasisPoints = z
+	.int()
+	.min(INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS)
+	.max(BASIS_POINTS_SCALE);
 
-@ApiSchema({ name: 'PriceCard' })
-export class PriceCardDto {
-	@ApiProperty({ format: 'uuid' }) id: string;
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty() version: number;
-	@ApiProperty({ description: RATE_DESCRIPTIONS.vcpu })
-	vcpuHourMicroUsd: string;
-	@ApiProperty({ description: RATE_DESCRIPTIONS.memory })
-	memoryGibHourMicroUsd: string;
-	@ApiProperty({ description: RATE_DESCRIPTIONS.gpu })
-	gpuHourMicroUsd: string;
-	@ApiProperty({ description: RATE_DESCRIPTIONS.disk })
-	diskGibMonthMicroUsd: string;
-	@ApiProperty({
-		description:
-			'Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it',
-	})
-	machineHourMicroUsd: string;
-	@ApiProperty({ description: 'Benchmarked vCPUs the card prices' })
-	vcpu: number;
-	@ApiProperty({ description: 'Benchmarked GiB of memory the card prices' })
-	memoryGib: number;
-	@ApiProperty({ description: 'Benchmarked GPUs the card prices' })
-	gpuCount: number;
-	@ApiProperty({
-		description: RATE_DESCRIPTIONS.interruptible,
-		minimum: INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS,
-		maximum: INTERRUPTIBLE_PRICE.MAXIMUM_BASIS_POINTS,
-	})
-	interruptibleBasisPoints: number;
-	@ApiProperty({ type: String, format: 'date-time' }) createdAt: Date;
-	@ApiProperty({ type: String, format: 'uuid', nullable: true })
-	createdBy: string | null;
+const rateInput = z
+	.string()
+	.max(MARKETPLACE_MONEY_PRECISION)
+	.regex(POSITIVE_MICRO_USD_PATTERN);
 
-	static from(card: MachinePriceCard): PriceCardDto {
-		return {
-			id: card.id,
-			machineId: card.machineId,
-			version: card.version,
-			vcpuHourMicroUsd: card.vcpuHourMicroUsd,
-			memoryGibHourMicroUsd: card.memoryGibHourMicroUsd,
-			gpuHourMicroUsd: card.gpuHourMicroUsd,
-			diskGibMonthMicroUsd: card.diskGibMonthMicroUsd,
-			machineHourMicroUsd: machineHourMicroUsd(card).toString(),
-			vcpu: card.vcpu,
-			memoryGib: card.memoryGib,
-			gpuCount: card.gpuCount,
-			interruptibleBasisPoints: card.interruptibleBasisPoints,
-			createdAt: card.createdAt,
-			createdBy: card.createdBy,
-		};
-	}
+export const priceCardSchema = contract(
+	'PriceCard',
+	z.object({
+		id: z.uuid(),
+		machineId: z.uuid(),
+		version: z.int(),
+		vcpuHourMicroUsd: z.string().meta({ description: RATE_DESCRIPTIONS.vcpu }),
+		memoryGibHourMicroUsd: z
+			.string()
+			.meta({ description: RATE_DESCRIPTIONS.memory }),
+		gpuHourMicroUsd: z.string().meta({ description: RATE_DESCRIPTIONS.gpu }),
+		diskGibMonthMicroUsd: z
+			.string()
+			.meta({ description: RATE_DESCRIPTIONS.disk }),
+		machineHourMicroUsd: z.string().meta({
+			description:
+				'Host price of the whole machine for an hour at these rates, micro-USD; the host keeps all of it',
+		}),
+		vcpu: integer('Benchmarked vCPUs the card prices'),
+		memoryGib: integer('Benchmarked GiB of memory the card prices'),
+		gpuCount: integer('Benchmarked GPUs the card prices'),
+		interruptibleBasisPoints: interruptibleBasisPoints.meta({
+			description: RATE_DESCRIPTIONS.interruptible,
+		}),
+		createdAt: z.iso.datetime(),
+		createdBy: z.uuid().nullable(),
+	})
+);
+
+export type PriceCardDto = z.input<typeof priceCardSchema>;
+
+export function toPriceCardDto(card: MachinePriceCard): PriceCardDto {
+	return {
+		id: card.id,
+		machineId: card.machineId,
+		version: card.version,
+		vcpuHourMicroUsd: card.vcpuHourMicroUsd,
+		memoryGibHourMicroUsd: card.memoryGibHourMicroUsd,
+		gpuHourMicroUsd: card.gpuHourMicroUsd,
+		diskGibMonthMicroUsd: card.diskGibMonthMicroUsd,
+		machineHourMicroUsd: machineHourMicroUsd(card).toString(),
+		vcpu: card.vcpu,
+		memoryGib: card.memoryGib,
+		gpuCount: card.gpuCount,
+		interruptibleBasisPoints: card.interruptibleBasisPoints,
+		createdAt: card.createdAt.toISOString(),
+		createdBy: card.createdBy,
+	};
 }
 
-@ApiSchema({ name: 'PriceCardPage' })
-export class PriceCardPageDto extends CursorPageDto<PriceCardDto> {
-	@ApiProperty({ type: PriceCardDto, isArray: true })
-	declare items: PriceCardDto[];
-}
+export const priceCardPageSchema = cursorPage('PriceCardPage', priceCardSchema);
 
-@ApiSchema({ name: 'CreatePriceCard' })
-export class CreatePriceCardDto {
-	@RateInput(RATE_DESCRIPTIONS.vcpu)
-	vcpuHourMicroUsd: string;
+export type PriceCardPageDto = z.input<typeof priceCardPageSchema>;
 
-	@RateInput(RATE_DESCRIPTIONS.memory)
-	memoryGibHourMicroUsd: string;
-
-	@ApiPropertyOptional({
-		type: String,
-		description: `${RATE_DESCRIPTIONS.gpu}; required exactly when the machine has GPUs`,
+export const createPriceCardSchema = contract(
+	'CreatePriceCard',
+	z.strictObject({
+		vcpuHourMicroUsd: rateInput.meta({ description: RATE_DESCRIPTIONS.vcpu }),
+		memoryGibHourMicroUsd: rateInput.meta({
+			description: RATE_DESCRIPTIONS.memory,
+		}),
+		gpuHourMicroUsd: rateInput.optional().meta({
+			description: `${RATE_DESCRIPTIONS.gpu}; required exactly when the machine has GPUs`,
+		}),
+		diskGibMonthMicroUsd: rateInput.meta({
+			description: RATE_DESCRIPTIONS.disk,
+		}),
+		interruptibleBasisPoints: interruptibleBasisPoints.optional().meta({
+			description: `${RATE_DESCRIPTIONS.interruptible}; omitted keeps the current share`,
+		}),
 	})
-	@IsOptional()
-	@MaxLength(MARKETPLACE_MONEY_PRECISION)
-	@Matches(POSITIVE_MICRO_USD_PATTERN)
-	gpuHourMicroUsd?: string;
+);
 
-	@RateInput(RATE_DESCRIPTIONS.disk)
-	diskGibMonthMicroUsd: string;
-
-	@ApiPropertyOptional({
-		description: `${RATE_DESCRIPTIONS.interruptible}; omitted keeps the current share`,
-		minimum: INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS,
-		maximum: INTERRUPTIBLE_PRICE.MAXIMUM_BASIS_POINTS,
-	})
-	@IsOptional()
-	@IsInt()
-	@Min(INTERRUPTIBLE_PRICE.MINIMUM_BASIS_POINTS)
-	@Max(INTERRUPTIBLE_PRICE.MAXIMUM_BASIS_POINTS)
-	interruptibleBasisPoints?: number;
-}
+export type CreatePriceCardDto = z.output<typeof createPriceCardSchema>;

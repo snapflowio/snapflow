@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { NULLABLE_DATE } from '../../common/dto/api-property.bridge';
 import {
 	EVM_ADDRESS_API_PROPERTY,
 	EVM_HASH_PATTERN,
@@ -21,12 +22,6 @@ import type {
 	MachineSignedVoucherDto,
 	MachineVoucherSignerDto,
 } from './machine-settlement.dto';
-
-export const NULLABLE_DATE = {
-	type: String,
-	format: 'date-time',
-	nullable: true,
-} as const;
 
 const BYTES32_PROPERTY = {
 	type: String,

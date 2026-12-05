@@ -11,13 +11,13 @@ import { randomUUID } from 'node:crypto';
 import { LockMode, QueryOrder } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { INTERRUPTIBLE_PRICE } from '@snapflow/schemas/marketplace/constants/pricing.constants';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
 import { Machine } from '../../machine/entities/machine.entity';
-import { INTERRUPTIBLE_PRICE } from '../constants/pricing.constants';
 import {
 	type CreatePriceCardDto,
-	PriceCardDto,
 	type PriceCardPageDto,
+	toPriceCardDto,
 } from '../dto/price-card.dto';
 import { MachineListing } from '../entities/machine-listing.entity';
 import { MachinePriceCard } from '../entities/machine-price-card.entity';
@@ -68,7 +68,7 @@ export class PriceCardService {
 			limit,
 			cursor,
 		});
-		return { ...page, items: page.items.map(PriceCardDto.from) };
+		return { ...page, items: page.items.map(toPriceCardDto) };
 	}
 
 	async create(

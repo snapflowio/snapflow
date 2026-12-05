@@ -21,8 +21,11 @@ import {
 	ValidateNested,
 } from 'class-validator';
 import { BillingRestriction } from '../../billing/enums/billing-restriction.enum';
-import { LocationBridgeDto } from '../../location/dto/location.bridge';
-import type { LocationDto } from '../../location/dto/location.dto';
+import { componentRef } from '../../common/dto/api-property.bridge';
+import {
+	type LocationDto,
+	locationSchema,
+} from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
 import { MARKUP_BASIS_POINTS_DESCRIPTION } from '../../marketplace/constants/marketplace.constants';
 import { MachineUnavailableReason } from '../../marketplace/enums/machine-unavailable-reason.enum';
@@ -89,7 +92,7 @@ export class SandboxQuoteRequestDto {
 @ApiSchema({ name: 'SandboxPlacementAlternative' })
 export class SandboxPlacementAlternativeDto {
 	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty({ type: LocationBridgeDto, nullable: true })
+	@ApiProperty({ ...componentRef(locationSchema), nullable: true })
 	location: LocationDto | null;
 	@ApiPropertyOptional({ format: 'uuid' }) priceCardId?: string;
 	@ApiProperty() hourlyPriceMicroUsd: string;

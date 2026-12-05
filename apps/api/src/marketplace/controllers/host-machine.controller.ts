@@ -28,6 +28,10 @@ import {
 	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
+import {
+	type CursorPageQuery,
+	cursorPageQuerySchema,
+} from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import type { Request, Response } from 'express';
 import {
 	Audit,
@@ -37,24 +41,36 @@ import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
-import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { ApiIdempotentRequestService } from '../../idempotency/services/api-idempotent-request.service';
 import { parseRequiredResourceVersion } from '../../infra/database/utils/resource-version.util';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { MARKETPLACE_ROUTE } from '../constants/marketplace.constants';
 import {
-	HostMachineDto,
-	HostMachineListingDto,
-	HostMachinePageDto,
-	UpdateMachineListingDto,
+	type HostMachineDto,
+	type HostMachineListingDto,
+	type HostMachinePageDto,
+	hostMachineListingSchema,
+	hostMachinePageSchema,
+	hostMachineSchema,
+	toHostMachineListingDto,
+	type UpdateMachineListingDto,
+	updateMachineListingSchema,
 } from '../dto/host-machine.dto';
-import { MachineMarketDto } from '../dto/machine-market.dto';
 import {
-	CreatePriceCardDto,
-	PriceCardDto,
-	PriceCardPageDto,
+	type MachineMarketDto,
+	machineMarketSchema,
+} from '../dto/machine-market.dto';
+import {
+	type CreatePriceCardDto,
+	createPriceCardSchema,
+	type PriceCardDto,
+	type PriceCardPageDto,
+	priceCardPageSchema,
+	priceCardSchema,
+	toPriceCardDto,
 } from '../dto/price-card.dto';
 import { HostMachineService } from '../services/host-machine.service';
 import { MachineListingService } from '../services/machine-listing.service';
@@ -79,11 +95,14 @@ export class HostMachineController {
 		summary: 'List the machines the organization hosts',
 		operationId: 'listHostMachines',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostMachinePageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: hostMachinePageSchema,
+	})
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	listHostMachines(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<HostMachinePageDto> {
 		return this.hostMachines.list(
 			context.organizationId,
@@ -97,7 +116,7 @@ export class HostMachineController {
 		summary: 'Get a machine the organization hosts',
 		operationId: 'getHostMachine',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostMachineDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostMachineSchema })
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	getHostMachine(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -116,7 +135,10 @@ export class HostMachineController {
 		description: 'The listing version the change is based on',
 		required: true,
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostMachineListingDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: hostMachineListingSchema,
+	})
 	@RequiredOrganizationPermissions({ listings: ['write'] })
 	@Audit({
 		action: AuditAction.UPDATE,
@@ -133,7 +155,7 @@ export class HostMachineController {
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
 		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Body() input: UpdateMachineListingDto
+		@Body({ schema: updateMachineListingSchema }) input: UpdateMachineListingDto
 	): Promise<HostMachineListingDto> {
 		const listing = await this.listings.update(
 			context.organizationId,
@@ -141,7 +163,7 @@ export class HostMachineController {
 			parseRequiredResourceVersion(ifMatch),
 			input
 		);
-		return HostMachineListingDto.from(listing);
+		return toHostMachineListingDto(listing);
 	}
 
 	@Get(':machineId/price-cards')
@@ -149,12 +171,15 @@ export class HostMachineController {
 		summary: 'List the immutable price cards of a machine',
 		operationId: 'listMachinePriceCards',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: PriceCardPageDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: priceCardPageSchema,
+	})
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	listMachinePriceCards(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
-		@Query() query: CursorPageQueryDto
+		@Query({ schema: cursorPageQuerySchema }) query: CursorPageQuery
 	): Promise<PriceCardPageDto> {
 		return this.priceCards.list(
 			context.organizationId,
@@ -171,7 +196,10 @@ export class HostMachineController {
 		summary: 'Publish a new machine price and make it current',
 		operationId: 'createMachinePriceCard',
 	})
-	@ApiResponse({ status: HttpStatus.CREATED, type: PriceCardDto })
+	@ApiContractResponse({
+		status: HttpStatus.CREATED,
+		schema: priceCardSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.BAD_REQUEST,
 		description: 'The GPU rate does not match whether the machine has GPUs',
@@ -195,7 +223,7 @@ export class HostMachineController {
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
 		@Headers(CustomHeaders.IDEMPOTENCY_KEY.name) key: string,
-		@Body() input: CreatePriceCardDto,
+		@Body({ schema: createPriceCardSchema }) input: CreatePriceCardDto,
 		@Res({ passthrough: true }) response: Response
 	): Promise<PriceCardDto> {
 		const result = await this.idempotency.execute(
@@ -208,7 +236,7 @@ export class HostMachineController {
 				fingerprintInput: { machineId, ...input },
 			},
 			async (manager) => ({
-				body: PriceCardDto.from(
+				body: toPriceCardDto(
 					await this.priceCards.create(
 						manager,
 						context.organizationId,
@@ -236,7 +264,7 @@ export class HostMachineController {
 			'Get what comparable public listings ask for each rate, how full the machine class is and the Snapflow markup',
 		operationId: 'getMachineMarket',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineMarketDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineMarketSchema })
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	getMachineMarket(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,

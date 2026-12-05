@@ -24,13 +24,24 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { HostProfileDto } from '../dto/host-profile.dto';
-import { ListingPageDto, MachineDetailDto } from '../dto/machine.dto';
 import {
-	ListListingsQueryDto,
-	MachineShapeQueryDto,
+	type HostProfileDto,
+	hostProfileSchema,
+} from '../dto/host-profile.dto';
+import {
+	type ListingPageDto,
+	listingPageSchema,
+	type MachineDetailDto,
+	machineDetailSchema,
+} from '../dto/machine.dto';
+import {
+	type ListListingsQueryDto,
+	listListingsQuerySchema,
+	type MachineShapeQueryDto,
+	machineShapeQuerySchema,
 } from '../dto/machine-browse-query.dto';
 import { HostProfileService } from '../services/host-profile.service';
 import { MachineBrowseService } from '../services/machine-browse.service';
@@ -49,10 +60,10 @@ export class ListingController {
 		summary: 'Browse machines priced all-in for a sandbox shape',
 		operationId: 'listListings',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: ListingPageDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: listingPageSchema })
 	listListings(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Query() query: ListListingsQueryDto,
+		@Query({ schema: listListingsQuerySchema }) query: ListListingsQueryDto,
 		@Req() request: Request
 	): Promise<ListingPageDto> {
 		return this.browse.list(query, context.organizationId, request.ip);
@@ -63,11 +74,11 @@ export class ListingController {
 		summary: 'Get a machine with its measured specs and price breakdown',
 		operationId: 'getListing',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineDetailDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: machineDetailSchema })
 	getListing(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Param('machineId', ParseUUIDPipe) machineId: string,
-		@Query() query: MachineShapeQueryDto
+		@Query({ schema: machineShapeQuerySchema }) query: MachineShapeQueryDto
 	): Promise<MachineDetailDto> {
 		return this.browse.get(machineId, query, context.organizationId);
 	}
@@ -78,7 +89,7 @@ export class ListingController {
 			'Get the profile of the host of a listing, with the stats of its publicly listed machines',
 		operationId: 'getListingHost',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: HostProfileDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: hostProfileSchema })
 	@ApiResponse({
 		status: HttpStatus.NOT_FOUND,
 		description: 'There is no such listing for the organization',

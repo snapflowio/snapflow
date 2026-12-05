@@ -7,10 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { MAX_MARKUP_BPS } from '@snapflow/contracts';
-import { contractId } from '@snapflow/schemas/common/utils/contract.util';
-import type * as z from 'zod';
+import {
+	componentRef,
+	NULLABLE_DATE,
+} from '../../common/dto/api-property.bridge';
 import {
 	EVM_ADDRESS_API_PROPERTY,
 	UINT_STRING_API_PROPERTY,
@@ -33,19 +35,12 @@ import type {
 	MachineSettlementDocumentDto,
 	MachineSettlementRelayerDto,
 } from './machine-settlement.dto';
-import {
-	MachineSettlementChannelBridgeDto,
-	NULLABLE_DATE,
-} from './machine-settlement-channel.bridge';
+import { MachineSettlementChannelBridgeDto } from './machine-settlement-channel.bridge';
 
 const NULLABLE_ADDRESS = {
 	...EVM_ADDRESS_API_PROPERTY,
 	nullable: true,
 } as const;
-
-function componentRef(schema: z.ZodType) {
-	return { allOf: [{ $ref: getSchemaPath(contractId(schema)) }] };
-}
 
 @ApiSchema({ name: 'MachineRelayFeeQuote' })
 class MachineRelayFeeQuoteBridgeDto implements MachineRelayFeeQuoteDto {

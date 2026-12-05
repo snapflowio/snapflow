@@ -9,9 +9,10 @@
 
 import { wrap } from '@mikro-orm/core';
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { LocationBridgeDto } from '../../location/dto/location.bridge';
+import { componentRef } from '../../common/dto/api-property.bridge';
 import {
 	type LocationDto,
+	locationSchema,
 	toLocationDto,
 } from '../../location/dto/location.dto';
 import { GpuType } from '../../machine/enums/gpu-type.enum';
@@ -173,7 +174,7 @@ export class SandboxDto {
 	@ApiProperty({
 		description:
 			'Where the machine the sandbox is placed on is; null before placement or while the machine location is unknown',
-		type: LocationBridgeDto,
+		...componentRef(locationSchema),
 		nullable: true,
 	})
 	location: LocationDto | null;

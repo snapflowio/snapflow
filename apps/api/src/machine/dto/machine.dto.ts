@@ -9,10 +9,11 @@
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { componentRef } from '../../common/dto/api-property.bridge';
 import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
-import { LocationBridgeDto } from '../../location/dto/location.bridge';
 import {
 	type LocationDto,
+	locationSchema,
 	toLocationDto,
 } from '../../location/dto/location.dto';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
@@ -137,7 +138,7 @@ export class MachineDto {
 	@ApiProperty({
 		description:
 			'Where the machine is, from IP geolocation of its connections; null until it is known',
-		type: LocationBridgeDto,
+		...componentRef(locationSchema),
 		nullable: true,
 	})
 	location: LocationDto | null;

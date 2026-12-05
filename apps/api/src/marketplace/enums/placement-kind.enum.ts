@@ -7,7 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum PlacementKind {
 	PINNED = 'pinned',
 	FLEXIBLE = 'flexible',
 }
+
+export const placementKindSchema = contract(
+	'PlacementKind',
+	z.enum(PlacementKind)
+);

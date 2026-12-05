@@ -85,7 +85,7 @@ export interface BrowseSelection {
 	limit: number;
 }
 
-interface BrowsePage {
+export interface BrowsePage {
 	items: BrowseMachine[];
 	nextCursor: string | null;
 	total: number;

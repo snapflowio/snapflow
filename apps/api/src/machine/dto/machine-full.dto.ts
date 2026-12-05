@@ -9,7 +9,8 @@
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import { MachineMarketplaceStatusDto } from '../../marketplace/dto/machine.dto';
+import { MachineMarketplaceStatusBridgeDto } from '../../marketplace/dto/machine-marketplace-status.bridge';
+import type { MachineMarketplaceStatusDto } from '../../marketplace/dto/machine-marketplace-status.dto';
 import { Machine } from '../entities/machine.entity';
 import { MachineEnrollmentPhase } from '../enums/machine-enrollment-phase.enum';
 import { machineEnrollmentPhase } from '../utils/enrollment/machine-enrollment-phase.util';
@@ -20,7 +21,7 @@ export class MachineFullDto extends MachineDto {
 	@ApiProperty({
 		description:
 			'Marketplace tier and listing state of the machine; null before the machine exists',
-		type: MachineMarketplaceStatusDto,
+		type: MachineMarketplaceStatusBridgeDto,
 		nullable: true,
 	})
 	marketplace: MachineMarketplaceStatusDto | null;

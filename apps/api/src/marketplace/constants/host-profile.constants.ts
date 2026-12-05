@@ -7,12 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const HOST_PROFILE_LIMITS = {
-	DISPLAY_NAME_MIN_LENGTH: 2,
-	DISPLAY_NAME_MAX_LENGTH: 64,
-	DESCRIPTION_MAX_LENGTH: 280,
-} as const;
-
 export const HostProfileErrorCode = {
 	HOST_NOT_FOUND: 'host_not_found',
 } as const;

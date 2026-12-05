@@ -7,7 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { BasisPoints } from '../../common/values/basis-points.value';
 
 export const HOURS_PER_BILLING_MONTH = 730n;
@@ -15,12 +14,6 @@ export const HOURS_PER_BILLING_MONTH = 730n;
 export const BYTES_PER_GIBIBYTE = 1_073_741_824n;
 
 export const HIGH_MEMORY_GIB_PER_VCPU = 8;
-
-export const INTERRUPTIBLE_PRICE = {
-	DEFAULT_BASIS_POINTS: 5_000,
-	MINIMUM_BASIS_POINTS: 1,
-	MAXIMUM_BASIS_POINTS: BASIS_POINTS_SCALE,
-} as const;
 
 export const MINIMUM_RELIABILITY_FOR_RANKING = BasisPoints.of(5_000);
 

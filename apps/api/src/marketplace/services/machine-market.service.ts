@@ -11,7 +11,10 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { Machine } from '../../machine/entities/machine.entity';
 import { EscrowTermsService } from '../../settlement/services/chain/escrow-terms.service';
-import { MachineMarketDto } from '../dto/machine-market.dto';
+import {
+	type MachineMarketDto,
+	toMachineMarketRatesDto,
+} from '../dto/machine-market.dto';
 import { priceClassFillBasisPoints } from '../queries/price-class-fill.query';
 import { priceClassRatePercentiles } from '../queries/price-class-market.query';
 import { requirePriceClass } from '../utils/pricing/price-class.util';
@@ -34,7 +37,7 @@ export class MachineMarketService {
 			comparableListings: percentiles?.listings ?? 0,
 			fillBasisPoints,
 			markupBasisPoints: this.escrowTerms.platformMarkupBps,
-			rates: MachineMarketDto.ratesFrom(percentiles),
+			rates: toMachineMarketRatesDto(percentiles),
 		};
 	}
 }

@@ -28,10 +28,14 @@ import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { ApiErrorResponse } from '../../common/decorators/api-error-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
-import { SandboxPriceDto } from '../../marketplace/dto/sandbox-price.dto';
+import {
+	type SandboxPriceDto,
+	sandboxPriceSchema,
+} from '../../marketplace/dto/sandbox-price.dto';
 import {
 	RequiredAnyOrganizationPermissions,
 	RequiredOrganizationPermissions,
@@ -103,7 +107,7 @@ export class SandboxPlacementController {
 		operationId: 'getSandboxPrice',
 	})
 	@ApiParam(SANDBOX_PARAMETER)
-	@ApiResponse({ status: HttpStatus.OK, type: SandboxPriceDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: sandboxPriceSchema })
 	@UseGuards(SandboxAccessGuard)
 	@RequiredAnyOrganizationPermissions({
 		sandboxes: ['read', 'write', 'delete'],

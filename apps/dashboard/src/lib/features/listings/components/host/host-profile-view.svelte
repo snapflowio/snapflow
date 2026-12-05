@@ -9,6 +9,7 @@
 
 <script lang="ts">
 import Eye from '@lucide/svelte/icons/eye';
+import { HOST_PROFILE_LIMITS } from '@snapflow/schemas/marketplace/constants/host-profile.constants';
 import FeedbackState from '#lib/components/feedback-state.svelte';
 import type { HeaderAction } from '#lib/components/page/header-actions.ts';
 import SettingsPage from '#lib/components/settings/settings-page.svelte';
@@ -24,7 +25,6 @@ import Skeleton, {
 	SKELETON_SECTION_ROWS,
 } from '#lib/components/ui/skeleton/skeleton.svelte';
 import HostProfileCard from '#lib/features/listings/components/host/host-profile-card.svelte';
-import { HOST_PROFILE_LIMITS } from '#lib/features/listings/lib/host-profile.ts';
 import { HostProfileEditor } from '#lib/features/listings/state/host-profile-editor.svelte.ts';
 
 const editor = new HostProfileEditor();
