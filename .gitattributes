@@ -1,5 +1,6 @@
 * text=auto eol=lf
 
+apps/api/openapi.json linguist-generated=true
 apps/guest/internal/toolbox/docs/** linguist-generated=true
 libs/api-client/** linguist-generated=true
 libs/api-client-go/client.gen.go linguist-generated=true

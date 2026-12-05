@@ -8,13 +8,13 @@
  */
 
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { ApiAppModule } from './app.module';
 import { HOSTED_API_SERVER_URL } from './common/constants/openapi.constants';
 import { createOpenApiDocument } from './http/openapi.config';
 
 const GENERATION_TIMEOUT_MILLISECONDS = 30_000;
+const OPENAPI_DOCUMENT_PATH = './apps/api/openapi.json';
 
 async function generateOpenAPI() {
 	try {
@@ -26,9 +26,10 @@ async function generateOpenAPI() {
 		const document = createOpenApiDocument(app, {
 			serverUrl: HOSTED_API_SERVER_URL,
 		});
-		const openapiPath = './dist/apps/api/openapi.json';
-		fs.mkdirSync(path.dirname(openapiPath), { recursive: true });
-		fs.writeFileSync(openapiPath, JSON.stringify(document, null, 2));
+		fs.writeFileSync(
+			OPENAPI_DOCUMENT_PATH,
+			`${JSON.stringify(document, null, 2)}\n`
+		);
 
 		await app.close();
 		console.log('OpenAPI specification generated successfully!');

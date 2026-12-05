@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_call:
   workflow_dispatch:
 
@@ -99,11 +100,22 @@ jobs:
         run: pnpm exec moon run marketing:build
       - name: Build the documentation
         run: pnpm exec moon run docs:build
-      - name: Verify generated API clients are current
+      - name: Verify the API contract and generated clients are current
+        run: pnpm exec moon run workspace:api-contract-check
+      - name: Report API contract changes
+        if: github.event_name == 'pull_request'
         run: |
-          pnpm exec moon run api-client:generate-api-client api-client-go:generate-api-client --concurrency=2
-          changes="$(git status --porcelain --untracked-files=all -- libs/api-client/src libs/api-client-go)"
-          test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
+          base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
+          if git cat-file -e "${base}:apps/api/openapi.json" 2>/dev/null; then
+            go -C libs/api-client-go tool oasdiff changelog "${base}:apps/api/openapi.json" ../../apps/api/openapi.json --format githubactions
+          fi
+      - name: Reject breaking API contract changes
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'contract-change')
+        run: |
+          base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
+          if git cat-file -e "${base}:apps/api/openapi.json" 2>/dev/null; then
+            go -C libs/api-client-go tool oasdiff breaking --fail-on ERR "${base}:apps/api/openapi.json" ../../apps/api/openapi.json
+          fi
       - name: Verify generated guest API documents are current
         run: |
           pnpm exec moon run guest:openapi

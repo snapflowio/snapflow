@@ -5,7 +5,8 @@
 		"includes": [
 			"**",
 			"!src/migrations/*-migration.ts",
-			"!src/migrations/snapflow.json"
+			"!src/migrations/snapflow.json",
+			"!openapi.json"
 		]
 	},
 	"javascript": {
