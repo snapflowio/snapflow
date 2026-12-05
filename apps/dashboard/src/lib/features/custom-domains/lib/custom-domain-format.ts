@@ -8,6 +8,7 @@
  */
 
 import { CustomDomainState } from '@snapflow/api-client';
+import { MINIMUM_HOSTNAME_LENGTH } from '@snapflow/schemas/custom-domain/constants/custom-domain.constants';
 import * as z from 'zod';
 import type { SandboxCustomDomain } from '#lib/api/sandboxes/custom-domains.ts';
 import type { StatusBadge } from '#lib/components/ui/status-badge.ts';
@@ -17,7 +18,6 @@ import {
 } from '#lib/features/sandboxes/lib/sandbox-port-preview.ts';
 import { formatDateTime } from '#lib/utils/format.ts';
 
-const MINIMUM_HOSTNAME_LENGTH = 4;
 const SUMMARY_SEPARATOR = ' · ';
 
 export const CUSTOM_DOMAIN_STATE_BADGE = {

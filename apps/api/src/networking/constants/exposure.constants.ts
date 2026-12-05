@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const EXPOSURE_TARGET_HOST = {
 	RUNTIME: 'runtime',
 	MACHINE_BUILD_LOGS: 'machine-build-logs',
@@ -75,6 +78,11 @@ export const CUSTOM_DOMAIN_STATE = {
 } as const;
 export type CustomDomainState =
 	(typeof CUSTOM_DOMAIN_STATE)[keyof typeof CUSTOM_DOMAIN_STATE];
+
+export const customDomainStateSchema = contract(
+	'CustomDomainState',
+	z.enum(CUSTOM_DOMAIN_STATE)
+);
 
 export const SYSTEM_EXPOSURE_SERVICE = {
 	TOOLBOX: 'toolbox',

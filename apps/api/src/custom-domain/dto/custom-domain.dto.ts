@@ -7,101 +7,70 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
-import {
-	CUSTOM_DOMAIN_STATE,
-	type CustomDomainState,
-} from '../../networking/constants/exposure.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { MINIMUM_HOSTNAME_LENGTH } from '@snapflow/schemas/custom-domain/constants/custom-domain.constants';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { customDomainStateSchema } from '../../networking/constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
-import type { DomainVerificationRecord } from '../../networking/types/networking.types';
-
-const MINIMUM_HOSTNAME_LENGTH = 4;
-
-export class CreateCustomDomainDto {
-	@ApiProperty({ example: 'app.example.com' })
-	@IsString()
-	@MinLength(MINIMUM_HOSTNAME_LENGTH)
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	hostname: string;
-}
 
 const VERIFICATION_RECORD_TYPES = ['CNAME', 'TXT'] as const;
 
-@ApiSchema({ name: 'CustomDomainVerificationRecord' })
-export class CustomDomainVerificationRecordDto {
-	@ApiProperty({ enum: VERIFICATION_RECORD_TYPES })
-	type: DomainVerificationRecord['type'];
-
-	@ApiProperty({ description: 'DNS record name to create' })
-	name: string;
-
-	@ApiProperty({ description: 'DNS record value' })
-	value: string;
-}
-
-export class CustomDomainDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
-
-	@ApiProperty({ format: 'uuid' })
-	exposureId: string;
-
-	@ApiProperty()
-	hostname: string;
-
-	@ApiProperty({
-		nullable: true,
-		type: String,
-		description:
-			'Hostname the domain must CNAME to; null while the ingress provider cannot be reached',
+export const createCustomDomainSchema = contract(
+	'CreateCustomDomainDto',
+	z.strictObject({
+		hostname: z
+			.string()
+			.min(MINIMUM_HOSTNAME_LENGTH)
+			.max(NETWORKING_LIMITS.maximumHostnameLength)
+			.meta({ example: 'app.example.com' }),
 	})
-	cnameTarget: string | null;
+);
 
-	@ApiProperty({ enum: CUSTOM_DOMAIN_STATE, enumName: 'CustomDomainState' })
-	state: CustomDomainState;
+export type CreateCustomDomainDto = z.output<typeof createCustomDomainSchema>;
 
-	@ApiProperty()
-	desiredGeneration: number;
-
-	@ApiProperty()
-	observedGeneration: number;
-
-	@ApiPropertyOptional({ nullable: true, type: String })
-	providerHostnameStatus: string | null;
-
-	@ApiPropertyOptional({ nullable: true, type: String })
-	certificateStatus: string | null;
-
-	@ApiProperty({ type: [CustomDomainVerificationRecordDto] })
-	verificationRecords: CustomDomainVerificationRecordDto[];
-
-	@ApiPropertyOptional({ nullable: true, type: String })
-	activatedAt: string | null;
-
-	@ApiPropertyOptional({
-		nullable: true,
-		type: String,
-		description:
-			'When an unverified domain is released; null once the domain has been verified',
+const customDomainVerificationRecordSchema = contract(
+	'CustomDomainVerificationRecord',
+	z.object({
+		type: z.enum(VERIFICATION_RECORD_TYPES),
+		name: z.string().meta({ description: 'DNS record name to create' }),
+		value: z.string().meta({ description: 'DNS record value' }),
 	})
-	verificationExpiresAt: string | null;
+);
 
-	@ApiPropertyOptional({ nullable: true, type: String })
-	lastSynchronizedAt: string | null;
+export const customDomainSchema = contract(
+	'CustomDomainDto',
+	z.object({
+		id: z.uuid(),
+		exposureId: z.uuid(),
+		hostname: z.string(),
+		cnameTarget: z.string().nullable().meta({
+			description:
+				'Hostname the domain must CNAME to; null while the ingress provider cannot be reached',
+		}),
+		state: customDomainStateSchema,
+		desiredGeneration: z.int(),
+		observedGeneration: z.int(),
+		providerHostnameStatus: z.string().nullable().optional(),
+		certificateStatus: z.string().nullable().optional(),
+		verificationRecords: z.array(customDomainVerificationRecordSchema),
+		activatedAt: z.iso.datetime().nullable().optional(),
+		verificationExpiresAt: z.iso.datetime().nullable().optional().meta({
+			description:
+				'When an unverified domain is released; null once the domain has been verified',
+		}),
+		lastSynchronizedAt: z.iso.datetime().nullable().optional(),
+		lastError: z.string().nullable().optional(),
+		createdAt: z.iso.datetime(),
+		updatedAt: z.iso.datetime(),
+	})
+);
 
-	@ApiPropertyOptional({ nullable: true, type: String })
-	lastError: string | null;
+export type CustomDomainDto = z.input<typeof customDomainSchema>;
 
-	@ApiProperty()
-	createdAt: string;
+export const customDomainPageSchema = cursorPage(
+	'CustomDomainPageDto',
+	customDomainSchema
+);
 
-	@ApiProperty()
-	updatedAt: string;
-}
-
-export class CustomDomainPageDto extends CursorPageDto<CustomDomainDto> {
-	@ApiProperty({ type: CustomDomainDto, isArray: true })
-	declare items: CustomDomainDto[];
-}
+export type CustomDomainPageDto = z.input<typeof customDomainPageSchema>;

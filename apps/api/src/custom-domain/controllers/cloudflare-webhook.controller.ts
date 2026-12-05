@@ -20,7 +20,10 @@ import { Throttle } from '@nestjs/throttler';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { NETWORKING_THROTTLE } from '../../networking/constants/networking.constants';
 import { CLOUDFLARE_WEBHOOK_AUTH_HEADER } from '../constants/custom-domain.constants';
-import { CloudflareCustomHostnameWebhookDto } from '../dto/cloudflare-webhook.dto';
+import {
+	type CloudflareCustomHostnameWebhookDto,
+	cloudflareCustomHostnameWebhookSchema,
+} from '../dto/cloudflare-webhook.dto';
 import { CloudflareWebhookService } from '../services/cloudflare-webhook.service';
 
 @Controller('webhooks/cloudflare/custom-hostnames')
@@ -35,7 +38,8 @@ export class CloudflareWebhookController {
 	accept(
 		@Headers(CLOUDFLARE_WEBHOOK_AUTH_HEADER)
 		providedSecret: string | undefined,
-		@Body() payload: CloudflareCustomHostnameWebhookDto
+		@Body({ schema: cloudflareCustomHostnameWebhookSchema })
+		payload: CloudflareCustomHostnameWebhookDto
 	): Promise<void> {
 		return this.webhooks.accept(providedSecret, payload);
 	}

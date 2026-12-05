@@ -7,56 +7,29 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	IsOptional,
-	IsString,
-	MaxLength,
-	ValidateNested,
-} from 'class-validator';
+import * as z from 'zod';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 
-class CloudflareWebhookZoneDto {
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumVersionLength)
-	id?: string;
-}
+const cloudflareIdentifier = z
+	.string()
+	.max(NETWORKING_LIMITS.maximumVersionLength)
+	.optional();
 
-class CloudflareWebhookMetadataDto {
-	@ApiPropertyOptional({ type: CloudflareWebhookZoneDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => CloudflareWebhookZoneDto)
-	zone?: CloudflareWebhookZoneDto;
-}
+export const cloudflareCustomHostnameWebhookSchema = z.object({
+	metadata: z
+		.object({ zone: z.object({ id: cloudflareIdentifier }).optional() })
+		.optional(),
+	data: z
+		.object({
+			id: cloudflareIdentifier,
+			hostname: z
+				.string()
+				.max(NETWORKING_LIMITS.maximumHostnameLength)
+				.optional(),
+		})
+		.optional(),
+});
 
-class CloudflareWebhookDataDto {
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumVersionLength)
-	id?: string;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumHostnameLength)
-	hostname?: string;
-}
-
-export class CloudflareCustomHostnameWebhookDto {
-	@ApiPropertyOptional({ type: CloudflareWebhookMetadataDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => CloudflareWebhookMetadataDto)
-	metadata?: CloudflareWebhookMetadataDto;
-
-	@ApiPropertyOptional({ type: CloudflareWebhookDataDto })
-	@IsOptional()
-	@ValidateNested()
-	@Type(() => CloudflareWebhookDataDto)
-	data?: CloudflareWebhookDataDto;
-}
+export type CloudflareCustomHostnameWebhookDto = z.output<
+	typeof cloudflareCustomHostnameWebhookSchema
+>;
