@@ -14,7 +14,10 @@ import {
 	discriminatedContract,
 } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
-import { nonnegativeInteger } from '../../common/dto/fields/number.field';
+import {
+	nonnegativeInteger,
+	positiveInteger,
+} from '../../common/dto/fields/number.field';
 import { HTTP_EXPOSURE_PATH_PATTERN } from '../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { exposureVisibilitySchema } from '../enums/exposure-visibility.enum';
@@ -32,15 +35,13 @@ const timeoutSeconds = nonnegativeInteger.max(
 	NETWORKING_LIMITS.maximumTimeoutSeconds
 );
 
-const positiveTimeoutSeconds = z
-	.int()
-	.positive()
-	.max(NETWORKING_LIMITS.maximumTimeoutSeconds);
+const positiveTimeoutSeconds = positiveInteger.max(
+	NETWORKING_LIMITS.maximumTimeoutSeconds
+);
 
-const connectionOrFlowLimit = z
-	.int()
-	.positive()
-	.max(NETWORKING_LIMITS.maximumConnectionOrFlowLimit);
+const connectionOrFlowLimit = positiveInteger.max(
+	NETWORKING_LIMITS.maximumConnectionOrFlowLimit
+);
 
 const httpExposurePolicySchema = contract(
 	'HttpExposurePolicyDto',
@@ -92,10 +93,9 @@ const udpExposurePolicySchema = contract(
 		idleTimeoutSeconds: positiveTimeoutSeconds,
 		flowLimit: connectionOrFlowLimit,
 		packetsPerSecond: connectionOrFlowLimit,
-		maximumDatagramPayloadBytes: z
-			.int()
-			.positive()
-			.max(NETWORKING_LIMITS.maximumDatagramPayloadBytes),
+		maximumDatagramPayloadBytes: positiveInteger.max(
+			NETWORKING_LIMITS.maximumDatagramPayloadBytes
+		),
 	})
 );
 

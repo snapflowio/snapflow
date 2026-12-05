@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { int32 } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import { MACHINE_TUNNEL_CERTIFICATE_REQUEST } from '../constants/machine-tunnel.constants';
@@ -18,7 +19,7 @@ export const issueMachineTunnelCertificateSchema = contract(
 	z.strictObject({
 		edgeId: z.uuid(),
 		bindingId: z.uuid(),
-		bindingRevision: int32.positive(),
+		bindingRevision: int32.min(MINIMUM_POSITIVE_INTEGER),
 		bindingDigest: sha256Hex,
 		csr: z
 			.string()

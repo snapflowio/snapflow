@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 import {
 	EXPOSURE_NAME_PATTERN,
 	SYSTEM_EXPOSURE_LEASE,
@@ -72,7 +73,7 @@ export const exposureSchema = contract(
 		policy: exposurePolicySchema,
 		desiredState: exposureDesiredStateSchema,
 		observedState: exposureObservedStateSchema,
-		generation: z.int().positive(),
+		generation: positiveInteger,
 		platformHostname: z.string().optional(),
 		originHostname: z.string().optional(),
 		endpoint: exposureEndpointSchema.optional().meta({

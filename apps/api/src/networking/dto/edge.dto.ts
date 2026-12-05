@@ -10,11 +10,13 @@
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
 	int32,
 	int64,
 	nonnegativeInteger,
+	positiveInteger,
 } from '../../common/dto/fields/number.field';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import type { Edge } from '../entities/edge.entity';
@@ -69,7 +71,7 @@ export const edgePortInventorySchema = contract(
 );
 
 export const edgeCapacityProfileFields = z.strictObject({
-	version: int32.positive(),
+	version: int32.min(MINIMUM_POSITIVE_INTEGER),
 	tunnels: int32.nonnegative(),
 	httpRequests: int32.nonnegative(),
 	httpConnections: int32.nonnegative(),
@@ -115,7 +117,7 @@ const edgeFields = z.object({
 	portInventory: edgePortInventorySchema,
 	capacityProfile: edgeCapacityProfileSchema,
 	supportedProtocols: z.array(networkProtocolSchema),
-	credentialGeneration: z.int().positive(),
+	credentialGeneration: positiveInteger,
 	sessionGeneration: nonnegativeInteger,
 	sessionExpiresAt: z.iso.datetime().optional(),
 	lastHeartbeatAt: z.iso.datetime().optional(),

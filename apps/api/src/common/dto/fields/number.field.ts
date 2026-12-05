@@ -8,9 +8,12 @@
  */
 
 import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../constants/integer.constants';
 import { BASIS_POINTS_SCALE } from '../../constants/money.constants';
 
 export const nonnegativeInteger = z.int().nonnegative();
+
+export const positiveInteger = z.int().min(MINIMUM_POSITIVE_INTEGER);
 
 export const nullableInteger = z.int().nullable();
 

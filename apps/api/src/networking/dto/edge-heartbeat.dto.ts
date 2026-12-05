@@ -13,6 +13,7 @@ import * as z from 'zod';
 import {
 	int64,
 	nonnegativeInteger,
+	positiveInteger,
 } from '../../common/dto/fields/number.field';
 import {
 	sha256Hex,
@@ -61,7 +62,7 @@ const edgeBindingAcknowledgementSchema = contract(
 		machineId: z.uuid(),
 		bindingId: z.uuid(),
 		connectionId: z.uuid(),
-		bindingRevision: z.int().positive(),
+		bindingRevision: positiveInteger,
 		bindingDigest: sha256Hex,
 	})
 );

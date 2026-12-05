@@ -9,11 +9,12 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { int32 } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import { tunnelCarrierSchema } from '../enums/tunnel-carrier.enum';
 
-const revision = int32.positive();
+const revision = int32.min(MINIMUM_POSITIVE_INTEGER);
 
 export const machineTunnelBindingAcknowledgementSchema = contract(
 	'MachineTunnelBindingAcknowledgementDto',

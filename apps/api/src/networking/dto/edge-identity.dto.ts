@@ -10,6 +10,7 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
+import { positiveInteger } from '../../common/dto/fields/number.field';
 import {
 	BASE64_URL_PATTERN,
 	EDGE_IDENTITY,
@@ -61,7 +62,7 @@ export const edgeEnrollmentSchema = contract(
 	z.object({
 		edgeId: z.uuid(),
 		enrolledAt: z.iso.datetime(),
-		credentialGeneration: z.int().positive(),
+		credentialGeneration: positiveInteger,
 	})
 );
 
@@ -82,7 +83,7 @@ export const edgeSessionSchema = contract(
 			.string()
 			.meta({ description: 'One-time bearer token for this Edge session' }),
 		expiresAt: z.iso.datetime(),
-		generation: z.int().positive(),
+		generation: positiveInteger,
 	})
 );
 

@@ -12,6 +12,7 @@ import * as z from 'zod';
 import {
 	int64,
 	nonnegativeInteger,
+	positiveInteger,
 } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import { EDGE_CONTROL_LIMITS } from '../constants/edge.constants';
@@ -22,7 +23,7 @@ import { NETWORK_PROTOCOL } from '../enums/network-protocol.enum';
 import { proxyProtocolSchema } from '../enums/proxy-protocol.enum';
 import { networkPort } from './fields/network-port.field';
 
-const generation = z.int().positive();
+const generation = positiveInteger;
 
 const edgeMachineBindingSchema = contract(
 	'EdgeMachineBindingDto',
@@ -100,8 +101,8 @@ const edgeTcpRoutePolicySchema = contract(
 	'EdgeTcpRoutePolicyDto',
 	z.object({
 		proxyProtocol: proxyProtocolSchema,
-		idleTimeoutSeconds: z.int().positive(),
-		connectionLimit: z.int().positive(),
+		idleTimeoutSeconds: positiveInteger,
+		connectionLimit: positiveInteger,
 	})
 );
 
@@ -119,10 +120,10 @@ export type EdgeTcpRouteDto = z.input<typeof edgeTcpRouteSchema>;
 const edgeUdpRoutePolicySchema = contract(
 	'EdgeUdpRoutePolicyDto',
 	z.object({
-		idleTimeoutSeconds: z.int().positive(),
-		flowLimit: z.int().positive(),
-		packetsPerSecond: z.int().positive(),
-		maximumDatagramPayloadBytes: z.int().positive(),
+		idleTimeoutSeconds: positiveInteger,
+		flowLimit: positiveInteger,
+		packetsPerSecond: positiveInteger,
+		maximumDatagramPayloadBytes: positiveInteger,
 	})
 );
 

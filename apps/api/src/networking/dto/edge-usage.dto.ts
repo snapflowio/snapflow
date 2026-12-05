@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
 import { int32 } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import {
@@ -26,7 +27,7 @@ const edgeUsageSampleSchema = contract(
 	'EdgeUsageSampleDto',
 	z.strictObject({
 		backendId: z.uuid(),
-		assignmentGeneration: int32.positive(),
+		assignmentGeneration: int32.min(MINIMUM_POSITIVE_INTEGER),
 		protocol: networkProtocolSchema,
 		bytesIn: counter,
 		bytesOut: counter,
@@ -46,7 +47,7 @@ const edgeUsageSampleSchema = contract(
 export const edgeUsageCheckpointSchema = contract(
 	'EdgeUsageCheckpointDto',
 	z.strictObject({
-		usageEpoch: int32.positive().meta({
+		usageEpoch: int32.min(MINIMUM_POSITIVE_INTEGER).meta({
 			description:
 				'Usage epoch opened by the Edge through POST /edge/usage-epochs; the sequence restarts at 1 in each epoch',
 		}),
@@ -55,7 +56,7 @@ export const edgeUsageCheckpointSchema = contract(
 		}),
 		previousDigest: sha256Hex.optional(),
 		digest: sha256Hex,
-		edgeSessionGeneration: int32.positive(),
+		edgeSessionGeneration: int32.min(MINIMUM_POSITIVE_INTEGER),
 		intervalStartedAt: z.iso.datetime({ offset: true }),
 		intervalEndedAt: z.iso.datetime({ offset: true }),
 		samples: z
@@ -93,7 +94,7 @@ export function toEdgeUsageCheckpointAcknowledgementDto(
 export const edgeUsageEpochSchema = contract(
 	'EdgeUsageEpochDto',
 	z.object({
-		usageEpoch: int32.positive().meta({
+		usageEpoch: int32.min(MINIMUM_POSITIVE_INTEGER).meta({
 			description:
 				'Newly opened usage epoch; every earlier epoch of this Edge is closed',
 		}),

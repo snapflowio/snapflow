@@ -17096,8 +17096,7 @@
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "sessionGeneration": {
@@ -18499,8 +18498,7 @@
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "bindingDigest": {
@@ -18522,8 +18520,7 @@
         "properties": {
           "version": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -18601,8 +18598,7 @@
         "properties": {
           "version": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -18821,8 +18817,7 @@
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "sessionGeneration": {
@@ -18883,8 +18878,7 @@
           },
           "credentialGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           }
         },
@@ -19043,14 +19037,12 @@
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "sandboxId": {
@@ -19218,8 +19210,7 @@
           },
           "machineSessionGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "bindingId": {
@@ -19229,8 +19220,7 @@
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "bindingDigest": {
@@ -19365,8 +19355,7 @@
           },
           "edgeSessionGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "version": {
@@ -19452,8 +19441,7 @@
           },
           "generation": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           }
         },
@@ -19505,14 +19493,12 @@
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "sandboxId": {
@@ -19587,14 +19573,12 @@
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "connectionLimit": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           }
         },
@@ -19689,14 +19673,12 @@
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "exposureGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "sandboxId": {
@@ -19768,26 +19750,22 @@
         "properties": {
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "flowLimit": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "packetsPerSecond": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "maximumDatagramPayloadBytes": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           }
         },
@@ -19828,8 +19806,7 @@
         "properties": {
           "usageEpoch": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32",
             "description": "Usage epoch opened by the Edge through POST /edge/usage-epochs; the sequence restarts at 1 in each epoch"
@@ -19849,8 +19826,7 @@
           },
           "edgeSessionGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -19895,8 +19871,7 @@
         "properties": {
           "usageEpoch": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32",
             "description": "Newly opened usage epoch; every earlier epoch of this Edge is closed"
@@ -19922,8 +19897,7 @@
           },
           "assignmentGeneration": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -20689,8 +20663,7 @@
           },
           "generation": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "platformHostname": {
@@ -21920,8 +21893,7 @@
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -26216,8 +26188,7 @@
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -26508,8 +26479,7 @@
           },
           "bindingRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -26519,8 +26489,7 @@
           },
           "targetRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -26548,8 +26517,7 @@
           },
           "targetRevision": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 2147483647,
             "format": "int32"
           },
@@ -31668,14 +31636,12 @@
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 3600
           },
           "connectionLimit": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 1000000
           }
         },
@@ -31705,26 +31671,22 @@
           },
           "idleTimeoutSeconds": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 3600
           },
           "flowLimit": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 1000000
           },
           "packetsPerSecond": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 1000000
           },
           "maximumDatagramPayloadBytes": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "minimum": 1,
             "maximum": 32768
           }
         },
