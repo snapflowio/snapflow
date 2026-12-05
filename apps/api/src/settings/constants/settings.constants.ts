@@ -7,34 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { contract } from '@snapflow/schemas/common/utils/contract.util';
-import * as z from 'zod';
 import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { DEFAULT_QUOTA_TIERS } from '../../organization/constants/organization-quota-tier.constants';
+import { AbuseEnforcementMode } from '../enums/abuse-enforcement-mode.enum';
+import { DrainingMode } from '../enums/draining-mode.enum';
+import { SignupMode } from '../enums/signup-mode.enum';
 
 export const SETTINGS_ID = 1;
 export const SETTINGS_RESOURCE_VERSION_INITIAL = 1;
-
-export const DrainingMode = {
-	MIGRATE: 'migrate',
-	ARCHIVE: 'archive',
-} as const;
-export type DrainingMode = (typeof DrainingMode)[keyof typeof DrainingMode];
-
-export const SignupMode = {
-	OPEN: 'open',
-	WAITLIST: 'waitlist',
-	CLOSED: 'closed',
-} as const;
-export type SignupMode = (typeof SignupMode)[keyof typeof SignupMode];
-
-export const signupModeSchema = contract(
-	'SignupMode',
-	z.enum(SignupMode).meta({
-		description:
-			'Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.',
-	})
-);
 
 export const SETTINGS_WAKE = {
 	topic: 'settings',
@@ -54,21 +34,12 @@ export const SETTINGS_PROBLEM_CODE = {
 	MAINTENANCE: 'MAINTENANCE_MODE',
 } as const;
 
-export const EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM = 64;
-
 export const SETTINGS_POSITIVE_MINIMUM = 1;
 
 const DEFAULT_PRICING_SETTINGS = {
 	storageMicroUsdPerGibMonth: 45_000,
 	storageCapGibDefault: 1_000,
 } as const;
-
-export const AbuseEnforcementMode = {
-	OBSERVE: 'observe',
-	ENFORCE: 'enforce',
-} as const;
-export type AbuseEnforcementMode =
-	(typeof AbuseEnforcementMode)[keyof typeof AbuseEnforcementMode];
 
 const DEFAULT_TRAFFIC_SETTINGS = {
 	sandboxUploadBandwidthLimitMbps: 20,
@@ -112,8 +83,6 @@ const DEFAULT_ARCHIVE_SETTINGS = {
 	archiveAfterStoppedDaysDefault: 7,
 	archiveAfterMachineOfflineMinutes: 60,
 } as const;
-
-export const ARCHIVE_AFTER_STOPPED_DAYS = { MINIMUM: 0, MAXIMUM: 30 } as const;
 
 const DEFAULT_RELAY_FEE_SETTINGS = {
 	relayFeeMarginBasisPoints: 2_000,

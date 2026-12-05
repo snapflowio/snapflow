@@ -14,13 +14,11 @@ import {
 	PrimaryKey,
 	Property,
 } from '@mikro-orm/decorators/legacy';
+import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { Organization } from '../../organization/entities/organization.entity';
 import type { QuotaTier } from '../../organization/types/quota-tier.types';
 import {
-	AbuseEnforcementMode,
-	ARCHIVE_AFTER_STOPPED_DAYS,
-	DrainingMode,
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
 	SANDBOX_HOST_LINK_SHARE_BASIS_POINTS,
@@ -30,8 +28,10 @@ import {
 	SETTINGS_ID,
 	SETTINGS_POSITIVE_MINIMUM,
 	SETTINGS_RESOURCE_VERSION_INITIAL,
-	SignupMode,
 } from '../constants/settings.constants';
+import { AbuseEnforcementMode } from '../enums/abuse-enforcement-mode.enum';
+import { DrainingMode } from '../enums/draining-mode.enum';
+import { SignupMode } from '../enums/signup-mode.enum';
 
 const sqlList = (values: readonly string[]) =>
 	values.map((value) => `'${value}'`).join(', ');

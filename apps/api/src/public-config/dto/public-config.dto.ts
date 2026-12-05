@@ -12,7 +12,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { socialProviderSchema } from '../../auth/constants/social-provider.constants';
 import { SETTLEMENT_CHAIN_IDS } from '../../config/constants/settlement-chain.constants';
-import { signupModeSchema } from '../../settings/constants/settings.constants';
+import { signupModeSchema } from '../../settings/enums/signup-mode.enum';
 
 const publicSettlementConfigSchema = contract(
 	'PublicSettlementConfig',

@@ -19,6 +19,7 @@ import {
 	DECIMAL_STRING_PATTERN,
 	ETHEREUM_ADDRESS_PATTERN,
 	HEX_PREFIX,
+	SEMVER_PATTERN,
 } from '../constants/string-patterns.constants.js';
 import { isSafeDisplayString } from '../utils/safe-display-string.util.js';
 
@@ -35,6 +36,8 @@ export function hexString(pattern: RegExp) {
 export const ethereumAddress = hexString(ETHEREUM_ADDRESS_PATTERN);
 
 export const decimalString = z.string().regex(DECIMAL_STRING_PATTERN);
+
+export const semver = z.string().regex(SEMVER_PATTERN);
 
 export const safeDisplayString = z.string().refine(isSafeDisplayString, {
 	message: 'Must not contain HTML tags, URLs, or control characters',

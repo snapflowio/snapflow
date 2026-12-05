@@ -20,7 +20,6 @@ import {
 	ApiBearerAuth,
 	ApiHeader,
 	ApiOperation,
-	ApiResponse,
 	ApiTags,
 } from '@nestjs/swagger';
 import {
@@ -35,17 +34,25 @@ import {
 } from '../../auth/decorators/allow-auth-methods.decorator';
 import { CustomHeaders } from '../../common/constants/header.constants';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { parseRequiredResourceVersion } from '../../infra/database/utils/resource-version.util';
 import { RequiredSystemRole } from '../../user/decorators/required-system-role.decorator';
 import { SystemRole } from '../../user/enums/system-role.enum';
 import { SETTINGS_ID } from '../constants/settings.constants';
-import { SettingsDto } from '../dto/settings.dto';
 import {
-	SetDrainingPolicyDto,
-	SetMaintenanceModeDto,
-	UpdateSettingsDto,
+	type SettingsDto,
+	settingsSchema,
+	toSettingsDto,
+} from '../dto/settings.dto';
+import {
+	type SetDrainingPolicyDto,
+	type SetMaintenanceModeDto,
+	setDrainingPolicySchema,
+	setMaintenanceModeSchema,
+	type UpdateSettingsDto,
+	updateSettingsSchema,
 } from '../dto/update-settings.dto';
 import { SettingsService } from '../services/settings.service';
 
@@ -67,9 +74,9 @@ export class AdminSettingsController {
 		summary: 'Get the settings',
 		operationId: 'adminGetSettings',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SettingsDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: settingsSchema })
 	async get(): Promise<SettingsDto> {
-		return SettingsDto.from(await this.settings.get());
+		return toSettingsDto(await this.settings.get());
 	}
 
 	@Patch()
@@ -82,7 +89,7 @@ export class AdminSettingsController {
 		description: 'The resourceVersion the change is based on',
 		required: true,
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SettingsDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: settingsSchema })
 	@Audit({
 		action: AuditAction.UPDATE,
 		targetType: AuditTarget.SETTINGS,
@@ -99,9 +106,9 @@ export class AdminSettingsController {
 	async update(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
 		@Headers(CustomHeaders.IF_MATCH.name) ifMatch: string | undefined,
-		@Body() changes: UpdateSettingsDto
+		@Body({ schema: updateSettingsSchema }) changes: UpdateSettingsDto
 	): Promise<SettingsDto> {
-		return SettingsDto.from(
+		return toSettingsDto(
 			await this.settings.update(
 				parseRequiredResourceVersion(ifMatch),
 				changes,
@@ -115,7 +122,7 @@ export class AdminSettingsController {
 		summary: 'Turn maintenance mode on or off',
 		operationId: 'adminSetMaintenanceMode',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SettingsDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: settingsSchema })
 	@Audit({
 		action: AuditAction.SET_MAINTENANCE_MODE,
 		targetType: AuditTarget.SETTINGS,
@@ -129,9 +136,9 @@ export class AdminSettingsController {
 	})
 	async setMaintenanceMode(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: SetMaintenanceModeDto
+		@Body({ schema: setMaintenanceModeSchema }) input: SetMaintenanceModeDto
 	): Promise<SettingsDto> {
-		return SettingsDto.from(
+		return toSettingsDto(
 			await this.settings.set(
 				{ maintenanceMode: input.enabled },
 				context.userId
@@ -144,7 +151,7 @@ export class AdminSettingsController {
 		summary: 'Set how draining machines move their sandboxes',
 		operationId: 'adminSetDrainingPolicy',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: SettingsDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: settingsSchema })
 	@Audit({
 		action: AuditAction.SET_DRAINING_POLICY,
 		targetType: AuditTarget.SETTINGS,
@@ -159,9 +166,9 @@ export class AdminSettingsController {
 	})
 	async setDrainingPolicy(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: SetDrainingPolicyDto
+		@Body({ schema: setDrainingPolicySchema }) input: SetDrainingPolicyDto
 	): Promise<SettingsDto> {
-		return SettingsDto.from(
+		return toSettingsDto(
 			await this.settings.set(
 				{ drainingMode: input.mode, drainingForce: input.force },
 				context.userId

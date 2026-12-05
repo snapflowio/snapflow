@@ -23,7 +23,7 @@ import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
-import { signupModeSchema } from '../../settings/constants/settings.constants';
+import { signupModeSchema } from '../../settings/enums/signup-mode.enum';
 import type { User } from '../entities/user.entity';
 import {
 	AdminUserSortField,

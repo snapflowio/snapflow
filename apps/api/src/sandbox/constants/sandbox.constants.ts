@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { ARCHIVE_AFTER_STOPPED_DAYS } from '@snapflow/schemas/settings/constants/settings.constants';
 import {
 	MILLISECONDS_PER_MINUTE,
 	MINUTES_PER_DAY,
@@ -15,7 +16,6 @@ import {
 	type BoundedRecordLimits,
 	isStringOfMaxLength,
 } from '../../common/validators/is-bounded-record.validator';
-import { ARCHIVE_AFTER_STOPPED_DAYS } from '../../settings/constants/settings.constants';
 
 export const DEFAULT_SANDBOX_OS_USER = 'root';
 export const SANDBOX_OS_USER_DESCRIPTION =

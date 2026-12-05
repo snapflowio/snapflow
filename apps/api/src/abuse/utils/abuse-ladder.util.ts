@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { AbuseEnforcementMode } from '../../settings/constants/settings.constants';
+import { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
 import {
 	ABUSE_LADDER,
 	HARD_CAPABLE_ABUSE_SIGNALS,

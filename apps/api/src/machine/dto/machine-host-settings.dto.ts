@@ -20,13 +20,13 @@ import {
 	ValidateNested,
 } from 'class-validator';
 import {
-	AbuseEnforcementMode,
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
 	SANDBOX_MAX_CONNECTIONS,
 	SANDBOX_NEW_CONNECTIONS_PER_SECOND,
 	SANDBOX_PACKETS_PER_SECOND,
 } from '../../settings/constants/settings.constants';
+import { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
 import {
 	MACHINE_DEFAULT_UNCLAIMED_FLOAT_USDC,
 	MACHINE_MAINTENANCE_WINDOW,

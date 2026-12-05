@@ -29,7 +29,7 @@ import {
 	SandboxNetworkControlService,
 	throttleControls,
 } from '../../sandbox/services/sandbox/sandbox-network-control.service';
-import type { AbuseEnforcementMode } from '../../settings/constants/settings.constants';
+import type { AbuseEnforcementMode } from '../../settings/enums/abuse-enforcement-mode.enum';
 import {
 	ABUSE_LADDER,
 	ABUSE_THROTTLE,

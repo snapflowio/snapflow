@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '../../settings/constants/settings.constants';
+import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
 
 export const EDGE_STATUS = {
 	ENROLLING: 'enrolling',

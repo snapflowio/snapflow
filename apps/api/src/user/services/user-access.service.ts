@@ -21,7 +21,7 @@ import {
 	Invitation,
 	PENDING_INVITATION_STATUS,
 } from '../../organization/entities/invitation.entity';
-import { SignupMode } from '../../settings/constants/settings.constants';
+import { SignupMode } from '../../settings/enums/signup-mode.enum';
 import { SettingsService } from '../../settings/services/settings.service';
 import { USER_ACCESS_EMAIL } from '../constants/user-access.constants';
 import { User } from '../entities/user.entity';

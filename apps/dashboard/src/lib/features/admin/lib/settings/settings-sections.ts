@@ -8,6 +8,7 @@
  */
 
 import { AbuseEnforcementMode, SignupMode } from '@snapflow/api-client';
+import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
 import { quantitySetting, type SettingsSection } from './setting-fields.ts';
 import { SETTING_UNITS } from './setting-units.ts';
 import {
@@ -16,8 +17,6 @@ import {
 	RELEASE_VERSION_PATTERN,
 	UUID_PATTERN,
 } from './settings-validators.ts';
-
-const EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM = 64;
 
 const SIGNUP_MODE_LABEL = {
 	[SignupMode.Open]: 'Open',

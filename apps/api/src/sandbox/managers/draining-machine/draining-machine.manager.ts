@@ -16,7 +16,7 @@ import { settleSequentially } from '../../../common/utils/concurrency/sequential
 import { RedisLockProvider } from '../../../infra/redis/providers/redis-lock.provider';
 import type { Machine } from '../../../machine/entities/machine.entity';
 import { MachineService } from '../../../machine/services/machine.service';
-import { DrainingMode } from '../../../settings/constants/settings.constants';
+import { DrainingMode } from '../../../settings/enums/draining-mode.enum';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { SANDBOX_WORKER_LIMITS } from '../../constants/sandbox.constants';
 import { DrainingMachineEvictionService } from '../../services/draining-machine/draining-machine-eviction.service';
