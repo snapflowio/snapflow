@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package config
+package main
 
 import (
 	"errors"
@@ -19,25 +19,21 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 )
 
-type Config struct {
+type config struct {
 	BindAddress           string
 	ComputerUsePluginPath string
 }
 
-func Load() (Config, error) {
-	return load(guest.ServiceCredentialPath(guestspec.DesktopService))
-}
-
-func load(desktopCredentialFile string) (Config, error) {
+func loadConfig() (config, error) {
 	bindAddress := strings.TrimSpace(os.Getenv(guestspec.BindAddressEnvironment))
 	if net.ParseIP(bindAddress) == nil {
-		return Config{}, fmt.Errorf("%s must be an IP address, got %q", guestspec.BindAddressEnvironment, bindAddress)
+		return config{}, fmt.Errorf("%s must be an IP address, got %q", guestspec.BindAddressEnvironment, bindAddress)
 	}
-	desktop, err := desktopEnabled(desktopCredentialFile)
+	desktop, err := desktopEnabled(guest.ServiceCredentialPath(guestspec.DesktopService))
 	if err != nil {
-		return Config{}, err
+		return config{}, err
 	}
-	cfg := Config{BindAddress: bindAddress}
+	cfg := config{BindAddress: bindAddress}
 	if desktop {
 		cfg.ComputerUsePluginPath = guestspec.ComputerUsePluginPath
 	}

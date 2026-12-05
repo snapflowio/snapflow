@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package initrd
+package main
 
 import (
 	"compress/gzip"

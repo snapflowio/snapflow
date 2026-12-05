@@ -14,7 +14,7 @@ app_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly app_root
 workspace_root="$(cd -- "${app_root}/../.." && pwd -P)"
 readonly workspace_root
-readonly unit_file="${app_root}/internal/foundation/system/files/snapflow.service"
+readonly unit_file="${app_root}/internal/foundation/systemd/files/snapflow.service"
 readonly unit_name="snapflow-development.service"
 readonly snapflow="/opt/snapflow-development/current/bin/snapflow"
 readonly edge_ca="${workspace_root}/.tmp/edge/tls/edge-server-ca.pem"

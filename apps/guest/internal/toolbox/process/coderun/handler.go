@@ -15,6 +15,7 @@ import (
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 	"github.com/snapflowio/guest/internal/toolbox/process"
 )
 
@@ -44,7 +45,7 @@ func CodeRun(c *echo.Context) error {
 	if err != nil {
 		return httperror.NewBadRequest(err)
 	}
-	result, err := process.RunScript(c.Request().Context(), common.ShellScript{
+	result, err := process.RunScript(c.Request().Context(), shell.Script{
 		Script: command,
 		Dir:    sandbox.WorkDir(""),
 		Envs:   request.Envs,

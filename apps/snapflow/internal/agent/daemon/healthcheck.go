@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package health
+package daemon
 
 import (
 	"context"
@@ -18,7 +18,6 @@ import (
 	"github.com/snapflowio/snapflow/internal/agent/readiness"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
-	machinev1alpha1 "github.com/snapflowio/snapflow/libs/machine-proto/gen/go/machine/v1alpha1"
 )
 
 const (
@@ -27,41 +26,38 @@ const (
 	agentServiceName     = "snapflow"
 )
 
-type Config struct {
+type healthReporterConfig struct {
 	Version          string
 	SSHHostPublicKey string
+	Client           *control.Client
+	Collector        readiness.Collector
+	Runtime          readiness.Runtime
+	Inventory        MachineInventory
 }
 
-type Dependencies struct {
-	Client    *control.Client
-	Collector readiness.Collector
-	Runtime   readiness.Runtime
-	Inventory func(context.Context) (*machinev1alpha1.HostInventory, error)
-}
-
-type Reporter struct {
+type healthReporter struct {
 	log              *slog.Logger
 	collector        readiness.Collector
 	client           *control.Client
 	runtime          readiness.Runtime
 	sshHostPublicKey string
 	version          string
-	inventory        func(context.Context) (*machinev1alpha1.HostInventory, error)
+	inventory        MachineInventory
 }
 
-func New(cfg Config, deps Dependencies) *Reporter {
-	return &Reporter{
+func newHealthReporter(cfg healthReporterConfig) *healthReporter {
+	return &healthReporter{
 		log:              slog.Default().With(slog.String("component", "healthcheck")),
-		client:           deps.Client,
-		collector:        deps.Collector,
-		runtime:          deps.Runtime,
+		client:           cfg.Client,
+		collector:        cfg.Collector,
+		runtime:          cfg.Runtime,
 		sshHostPublicKey: cfg.SSHHostPublicKey,
 		version:          cfg.Version,
-		inventory:        deps.Inventory,
+		inventory:        cfg.Inventory,
 	}
 }
 
-func (s *Reporter) Run(ctx context.Context) error {
+func (s *healthReporter) Run(ctx context.Context) error {
 	ticker := time.NewTicker(control.ReportInterval)
 	defer ticker.Stop()
 	for {
@@ -77,7 +73,7 @@ func (s *Reporter) Run(ctx context.Context) error {
 	}
 }
 
-func (s *Reporter) ReportReady(ctx context.Context) error {
+func (s *healthReporter) ReportReady(ctx context.Context) error {
 	requestContext, cancel := context.WithTimeout(ctx, control.ReportInterval)
 	defer cancel()
 	healthcheck, collectErr := s.collect(requestContext)
@@ -95,19 +91,19 @@ func (s *Reporter) ReportReady(ctx context.Context) error {
 	return nil
 }
 
-func (s *Reporter) collect(ctx context.Context) (apiclient.MachineHealthcheck, error) {
-	hostInventory, err := s.inventory(ctx)
+func (s *healthReporter) collect(ctx context.Context) (apiclient.MachineHealthcheck, error) {
+	machineInventory, err := s.inventory(ctx)
 	if err != nil {
-		return apiclient.MachineHealthcheck{}, fmt.Errorf("collect the host inventory: %w", err)
+		return apiclient.MachineHealthcheck{}, fmt.Errorf("collect the machine inventory: %w", err)
 	}
 	return readiness.BuildPayload(ctx, readiness.PayloadConfig{
 		State: apiclient.MachineReadinessStateReady, Version: s.version,
 		Runtime: s.runtime, Collector: s.collector, SSHHostPublicKey: s.sshHostPublicKey,
-		InventoryDigest: hostInventory.GetInventoryDigest(),
+		InventoryDigest: machineInventory.GetInventoryDigest(),
 	})
 }
 
-func ReportReadiness(
+func reportReadiness(
 	ctx context.Context,
 	client *control.Client,
 	version string,

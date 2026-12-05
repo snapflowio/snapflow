@@ -156,7 +156,7 @@ linters:
               desc: "leaf packages must not depend on telemetry"
             -
               pkg: "github.com/snapflowio/snapflow/internal/agent/inventory"
-              desc: "host inventory is wired by the daemon"
+              desc: "machine inventory is wired by the daemon"
             - &snapflow-microvm
               pkg: "github.com/snapflowio/snapflow/internal/workloads/sandboxruntime$"
               desc: "foundation, supply-chain, network and UI packages declare the runtime methods they need instead of importing the sandbox runtime"
@@ -177,9 +177,6 @@ linters:
               desc: "daemon components are composed only by the daemon"
             - &snapflow-localapi
               pkg: "github.com/snapflowio/snapflow/internal/agent/localapi$"
-              desc: "daemon components are composed only by the daemon"
-            - &snapflow-health
-              pkg: "github.com/snapflowio/snapflow/internal/agent/health$"
               desc: "daemon components are composed only by the daemon"
             - &snapflow-machinereport
               pkg: "github.com/snapflowio/snapflow/internal/agent/machinereport$"
@@ -212,7 +209,6 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
             - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
@@ -230,7 +226,6 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
             - *snapflow-machinereport
             - *snapflow-jobs
             - *snapflow-daemon
@@ -248,7 +243,6 @@ linters:
             - "**/apps/snapflow/internal/network/tunnel/**"
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
-            - "**/apps/snapflow/internal/agent/health/**"
             - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-install
@@ -264,7 +258,6 @@ linters:
             - "**/apps/snapflow/internal/network/tunnel/**"
             - "**/apps/snapflow/internal/network/sshgateway/**"
             - "**/apps/snapflow/internal/agent/localapi/**"
-            - "**/apps/snapflow/internal/agent/health/**"
             - "**/apps/snapflow/internal/agent/machinereport/**"
           deny:
             - *snapflow-sandbox
@@ -273,7 +266,6 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
             - *snapflow-machinereport
             - *snapflow-jobs
         snapflow-jobs:
@@ -286,7 +278,6 @@ linters:
             - *snapflow-tunnel
             - *snapflow-sshgateway
             - *snapflow-localapi
-            - *snapflow-health
         snapflow-microvm-engine:
           list-mode: lax
           files:
@@ -563,8 +554,6 @@ linters:
               desc: "only the command composes the SSH server"
             - pkg: "github.com/snapflowio/guest/internal/terminal$"
               desc: "only the command composes the terminal server"
-            - pkg: "github.com/snapflowio/guest/internal/lifecycle$"
-              desc: "only the command composes the lifecycle server"
         guest-toolbox-handlers:
           list-mode: lax
           files:
@@ -687,9 +676,6 @@ linters:
             - "**/libs/microvm-go/internal/datadir/**"
             - "**/libs/microvm-go/internal/fileio/**"
             - "**/libs/microvm-go/internal/guestlog/**"
-            - "**/libs/microvm-go/internal/machinetool/**"
-            - "**/libs/microvm-go/internal/pci/**"
-            - "**/libs/microvm-go/internal/retry/**"
             - "**/libs/microvm-go/internal/vmsocket/**"
           deny:
             - pkg: "github.com/snapflowio/microvm-go/internal/"
@@ -723,15 +709,9 @@ linters:
             - &microvm-guestcontrol
               pkg: "github.com/snapflowio/microvm-go/internal/guestcontrol$"
               desc: "VMM and guest-channel packages are imported only by higher layers"
-            - &microvm-configdrive
-              pkg: "github.com/snapflowio/microvm-go/internal/configdrive$"
-              desc: "VMM and guest-channel packages are imported only by higher layers"
             - &microvm-guestinit
               pkg: "github.com/snapflowio/microvm-go/internal/guestinit$"
               desc: "the in-VM init is composed only by cmd/guest-init"
-            - &microvm-initrd
-              pkg: "github.com/snapflowio/microvm-go/internal/initrd$"
-              desc: "the initrd builder is composed only by cmd/build-initrd"
             - &microvm-rootfsexport
               pkg: "github.com/snapflowio/microvm-go/internal/rootfsexport$"
               desc: "VMM and guest-channel packages are imported only by higher layers"
@@ -800,9 +780,7 @@ linters:
           files:
             - "**/libs/microvm-go/internal/cloudhypervisor/**"
             - "**/libs/microvm-go/internal/guestcontrol/**"
-            - "**/libs/microvm-go/internal/configdrive/**"
             - "**/libs/microvm-go/internal/guestinit/**"
-            - "**/libs/microvm-go/internal/initrd/**"
             - "**/libs/microvm-go/internal/rootfsexport/**"
           deny:
             - *microvm-preflight
@@ -820,16 +798,12 @@ linters:
           files:
             - "**/libs/microvm-go/internal/cloudhypervisor/**"
             - "**/libs/microvm-go/internal/guestcontrol/**"
-            - "**/libs/microvm-go/internal/configdrive/**"
-            - "**/libs/microvm-go/internal/initrd/**"
             - "**/libs/microvm-go/internal/rootfsexport/**"
           deny:
             - pkg: "github.com/snapflowio/microvm-go/internal/cloudhypervisor$"
               desc: "VMM and guest-channel packages are siblings and do not import each other"
             - *microvm-guestcontrol
-            - *microvm-configdrive
             - *microvm-guestinit
-            - *microvm-initrd
             - *microvm-rootfsexport
         microvm-go-guestinit:
           list-mode: lax
@@ -848,7 +822,6 @@ linters:
           deny:
             - *microvm-preflight
             - *microvm-guestinit
-            - *microvm-initrd
             - *microvm-vm
             - *microvm-images
             - *microvm-volumes
@@ -882,7 +855,6 @@ linters:
             - "**/libs/microvm-go/internal/builds/**"
           deny:
             - *microvm-guestinit
-            - *microvm-initrd
             - *microvm-templates
             - *microvm-forks
             - *microvm-builds
@@ -917,7 +889,6 @@ linters:
             - "**/apps/snapflow/internal/ui/console/**"
           deny:
             - *snapflow-localapi
-            - *snapflow-health
             - *snapflow-telemetry
         snapflow-cli:
           list-mode: lax

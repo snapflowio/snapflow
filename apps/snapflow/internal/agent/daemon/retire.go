@@ -13,7 +13,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/system"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
@@ -28,7 +27,7 @@ func (daemon *Daemon) disableServices(ctx context.Context) error {
 	if daemon.cfg.Profile.Name == config.Development {
 		return nil
 	}
-	units := []string{system.UpdateTimerUnit, system.ServiceUnit}
+	units := []string{systemd.UpdateTimerUnit, systemd.ServiceUnit}
 	if err := systemd.Disable(ctx, units...); err != nil {
 		return fmt.Errorf("disable the Snapflow services: %w", err)
 	}

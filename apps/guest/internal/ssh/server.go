@@ -25,6 +25,7 @@ import (
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 	"golang.org/x/sys/unix"
 )
 
@@ -173,9 +174,9 @@ func (s *Server) handlePty(session ssh.Session, user sandbox.User, ptyRequest ss
 	defer closeAgent()
 
 	ctx := session.Context()
-	sizes := make(chan common.TTYSize)
+	sizes := make(chan shell.TTYSize)
 	go forwardWindowSizes(ctx, windows, sizes)
-	exitCode, err := common.SpawnTTY(ctx, common.SpawnTTYOptions{
+	exitCode, err := shell.SpawnTTY(ctx, shell.SpawnTTYOptions{
 		Dir:    sandbox.WorkDir(s.cfg.WorkDir),
 		StdIn:  session,
 		StdOut: session,
@@ -190,7 +191,7 @@ func (s *Server) handlePty(session ssh.Session, user sandbox.User, ptyRequest ss
 	s.reportExit(session, exitCode)
 }
 
-func forwardWindowSizes(ctx context.Context, windows <-chan ssh.Window, sizes chan<- common.TTYSize) {
+func forwardWindowSizes(ctx context.Context, windows <-chan ssh.Window, sizes chan<- shell.TTYSize) {
 	defer close(sizes)
 	for {
 		select {
@@ -201,7 +202,7 @@ func forwardWindowSizes(ctx context.Context, windows <-chan ssh.Window, sizes ch
 				return
 			}
 			select {
-			case sizes <- common.TTYSize{Height: dimension(window.Height), Width: dimension(window.Width)}:
+			case sizes <- shell.TTYSize{Height: dimension(window.Height), Width: dimension(window.Width)}:
 			case <-ctx.Done():
 				return
 			}
@@ -235,7 +236,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 	if len(session.Command()) > 0 {
 		args = []string{commandFlag, session.RawCommand()}
 	}
-	cmd := exec.CommandContext(session.Context(), common.LoginShell(user), args...)
+	cmd := exec.CommandContext(session.Context(), shell.Login(user), args...)
 	cmd.Dir = sandbox.WorkDir(s.cfg.WorkDir)
 	user.Configure(cmd)
 	cmd.Env = append(cmd.Env, env...)

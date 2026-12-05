@@ -19,7 +19,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/retry"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
@@ -30,15 +30,12 @@ const (
 	transferRetryJitter  = 0.2
 )
 
-func transferSchedule() retry.Schedule {
-	return retry.Exponential(transferRetryInitial, transferRetryMaximum, transferRetryFactor, transferRetryJitter)
-}
-
 func retryTransfer[T any](ctx context.Context, operation func() (T, error)) (T, error) {
-	return retry.Do(ctx, transferAttempts, transferSchedule(), func() (T, error) {
+	schedule := reconnect.Backoff{Minimum: transferRetryInitial, Maximum: transferRetryMaximum, Factor: transferRetryFactor, Jitter: transferRetryJitter}
+	return reconnect.Retry(ctx, transferAttempts, schedule.Next, func() (T, error) {
 		result, err := operation()
 		if err != nil && ctx.Err() != nil {
-			return result, retry.Permanent(err)
+			return result, reconnect.Permanent(err)
 		}
 		return result, err
 	})
@@ -54,5 +51,5 @@ func classifyStatus(statusCode int, err error) error {
 	if retryableStatus(statusCode) {
 		return err
 	}
-	return retry.Permanent(err)
+	return reconnect.Permanent(err)
 }

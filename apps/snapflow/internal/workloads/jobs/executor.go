@@ -43,15 +43,15 @@ type ExecutorConfig struct {
 }
 
 type ExecutorDependencies struct {
-	Client        *control.Client
-	Runtime       Runtime
-	Outbox        *Outbox
-	LocalRuntimes *sandbox.LocalRuntimes
-	Converger     canary.Converger
-	Snapshots     Snapshots
-	Session       control.SessionCredentials
-	Identity      *state.Identity
-	HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	Client           *control.Client
+	Runtime          Runtime
+	Outbox           *Outbox
+	LocalRuntimes    *sandbox.LocalRuntimes
+	Converger        canary.Converger
+	Snapshots        Snapshots
+	Session          control.SessionCredentials
+	Identity         *state.Identity
+	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 }
 
 type Executor struct {
@@ -67,7 +67,7 @@ type Executor struct {
 	releaseIdentity        string
 	identity               *state.Identity
 	qualificationDirectory string
-	hostInventory          func(context.Context) (*machinev1alpha1.HostInventory, error)
+	machineInventory       func(context.Context) (*machinev1alpha1.HostInventory, error)
 	inFlightMu             sync.Mutex
 	inFlight               map[string]*execution
 }
@@ -92,7 +92,7 @@ func NewExecutor(cfg ExecutorConfig, deps ExecutorDependencies) (*Executor, erro
 		releaseIdentity:        strings.TrimSpace(cfg.ReleaseIdentity),
 		identity:               deps.Identity,
 		qualificationDirectory: cfg.QualificationDirectory,
-		hostInventory:          deps.HostInventory,
+		machineInventory:       deps.MachineInventory,
 		inFlight:               make(map[string]*execution),
 	}, nil
 }

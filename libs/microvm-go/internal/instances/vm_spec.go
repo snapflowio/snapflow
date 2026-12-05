@@ -16,7 +16,7 @@ package instances
 
 import (
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -55,7 +55,7 @@ func vmSpec(metadata instancestore.Record) vm.Spec {
 		WorkloadInitialized: metadata.WorkloadInitialized,
 	}
 	if metadata.LinkedPeer != nil {
-		spec.Hosts = []configdrive.HostsEntry{{
+		spec.Hosts = []guestconfig.HostsEntry{{
 			Address: metadata.LinkedPeer.TransitAddress,
 			Aliases: append([]string(nil), metadata.LinkedPeer.Aliases...),
 		}}
@@ -64,7 +64,7 @@ func vmSpec(metadata instancestore.Record) vm.Spec {
 		spec.Volumes = append(spec.Volumes, vm.Volume{MountPath: volume.MountPath, Subpath: volume.Subpath, ReadOnly: volume.ReadOnly})
 	}
 	for _, bundle := range metadata.PlatformBundles {
-		spec.PlatformBundles = append(spec.PlatformBundles, configdrive.PlatformBundle{
+		spec.PlatformBundles = append(spec.PlatformBundles, guestconfig.PlatformBundle{
 			Name: bundle.Name, Version: bundle.Version, ReleaseDigest: bundle.ReleaseDigest,
 			Required: bundle.Required, Reference: bundle.Reference,
 			Digest: bundle.Digest, Platform: bundle.Platform, Device: bundle.Device,

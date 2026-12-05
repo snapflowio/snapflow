@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
@@ -58,8 +58,8 @@ func uploadBuildLog(ctx context.Context, transfers transfer.Policy, value string
 			return errors.New("build log upload redirects are not allowed")
 		},
 	}
-	schedule := retry.Exponential(buildLogUploadRetryInitial, buildLogUploadRetryMaximum, buildLogUploadRetryFactor, buildLogUploadRetryJitter)
-	_, err = retry.Do(ctx, buildLogUploadAttempts, schedule, func() (struct{}, error) {
+	schedule := reconnect.Backoff{Minimum: buildLogUploadRetryInitial, Maximum: buildLogUploadRetryMaximum, Factor: buildLogUploadRetryFactor, Jitter: buildLogUploadRetryJitter}
+	_, err = reconnect.Retry(ctx, buildLogUploadAttempts, schedule.Next, func() (struct{}, error) {
 		return struct{}{}, putBuildLog(ctx, client, target, content)
 	})
 	return err
@@ -68,7 +68,7 @@ func uploadBuildLog(ctx context.Context, transfers transfer.Policy, value string
 func putBuildLog(ctx context.Context, client *http.Client, target *url.URL, content []byte) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPut, target.String(), bytes.NewReader(content))
 	if err != nil {
-		return retry.Permanent(fmt.Errorf("create build log upload request: %w", err))
+		return reconnect.Permanent(fmt.Errorf("create build log upload request: %w", err))
 	}
 	request.Header.Set(contentTypeHeader, buildLogContentType)
 	response, err := client.Do(request)
@@ -90,7 +90,7 @@ func putBuildLog(ctx context.Context, client *http.Client, target *url.URL, cont
 	if retryableUploadStatus(response.StatusCode) {
 		return failure
 	}
-	return retry.Permanent(failure)
+	return reconnect.Permanent(failure)
 }
 
 func retryableUploadStatus(status int) bool {

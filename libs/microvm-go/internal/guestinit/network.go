@@ -26,14 +26,14 @@ import (
 	"time"
 
 	"github.com/insomniacslk/dhcp/dhcpv4/nclient4"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/vishvananda/netlink"
 )
 
 const dhcpLeaseTimeout = 15 * time.Second
 
-func configureNetwork(cfg *configdrive.Config) error {
+func configureNetwork(cfg *guestconfig.Boot) error {
 	loopback, err := netlink.LinkByName("lo")
 	if err != nil {
 		return fmt.Errorf("find guest loopback: %w", err)
@@ -57,16 +57,16 @@ func configureNetwork(cfg *configdrive.Config) error {
 	}
 
 	switch cfg.NetworkMode {
-	case configdrive.NetworkModeStatic:
+	case guestconfig.NetworkModeStatic:
 		return configureStaticNetwork(link, cfg)
-	case configdrive.NetworkModeDHCP:
+	case guestconfig.NetworkModeDHCP:
 		return configureDHCPNetwork(link)
 	default:
 		return fmt.Errorf("unsupported guest network mode %q", cfg.NetworkMode)
 	}
 }
 
-func configureStaticNetwork(link netlink.Link, cfg *configdrive.Config) error {
+func configureStaticNetwork(link netlink.Link, cfg *guestconfig.Boot) error {
 	if cfg.GuestIP == "" || cfg.GuestGW == "" || cfg.GuestCIDR <= 0 {
 		return fmt.Errorf("static network configuration is incomplete")
 	}

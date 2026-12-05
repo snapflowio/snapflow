@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package wsstream
+package httpx
 
 import (
 	"errors"
@@ -17,12 +17,12 @@ import (
 
 const controlWriteTimeout = time.Second
 
-func Upgrade(writer http.ResponseWriter, request *http.Request) (*websocket.Conn, error) {
+func UpgradeWebSocket(writer http.ResponseWriter, request *http.Request) (*websocket.Conn, error) {
 	upgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
 	return upgrader.Upgrade(writer, request, nil)
 }
 
-func ReadInbound(conn *websocket.Conn, ignore func(messageType int, payload []byte)) <-chan error {
+func ReadWebSocket(conn *websocket.Conn, ignore func(messageType int, payload []byte)) <-chan error {
 	closed := make(chan error, 1)
 	go func() {
 		for {
@@ -37,7 +37,7 @@ func ReadInbound(conn *websocket.Conn, ignore func(messageType int, payload []by
 	return closed
 }
 
-func Close(conn *websocket.Conn, code int, reason string) error {
+func CloseWebSocket(conn *websocket.Conn, code int, reason string) error {
 	message := websocket.FormatCloseMessage(code, reason)
 	writeErr := conn.WriteControl(websocket.CloseMessage, message, time.Now().Add(controlWriteTimeout))
 	if errors.Is(writeErr, websocket.ErrCloseSent) {

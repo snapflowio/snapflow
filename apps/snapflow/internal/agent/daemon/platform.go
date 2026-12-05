@@ -21,13 +21,13 @@ import (
 
 const machineRootDirectory = "/"
 
-type HostInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+type MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
 
 func loadActiveRelease(installationRoot string) (release.VerifiedRelease, error) {
 	return release.LoadActive(installationRoot, true)
 }
 
-func probeMachine(ctx context.Context, logger *slog.Logger) (microvm.GPUInventory, HostInventory) {
+func probeMachine(ctx context.Context, logger *slog.Logger) (microvm.GPUInventory, MachineInventory) {
 	gpus := preflight.DetectGPUs(ctx, logger)
 	uuids := make([]string, 0, len(gpus.Devices))
 	for _, device := range gpus.Devices {

@@ -29,7 +29,6 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
@@ -37,7 +36,7 @@ import (
 
 const platformComponentSocketTimeout = 5 * time.Second
 
-func installInjectedFile(cfg *configdrive.Config, content []byte) error {
+func installInjectedFile(cfg *guestconfig.Boot, content []byte) error {
 	if cfg.InjectedFilePath == "" {
 		return nil
 	}
@@ -54,7 +53,7 @@ func installInjectedFile(cfg *configdrive.Config, content []byte) error {
 	return nil
 }
 
-func writeGuestInitConfig(cfg *configdrive.Config) error {
+func writeGuestInitConfig(cfg *guestconfig.Boot) error {
 	if cfg.GuestInit.ProjectDir == "" {
 		cfg.GuestInit.ProjectDir = cfg.Workdir
 	}
@@ -91,7 +90,7 @@ type runningPlatformComponents struct {
 	components []*runningPlatformComponent
 }
 
-func startPlatformComponents(cfg *configdrive.Config, children *childReaper) (*runningPlatformComponents, error) {
+func startPlatformComponents(cfg *guestconfig.Boot, children *childReaper) (*runningPlatformComponents, error) {
 	manifests := platformComponents(cfg)
 	running := &runningPlatformComponents{components: make([]*runningPlatformComponent, 0, len(manifests))}
 	for _, manifest := range manifests {
@@ -138,7 +137,7 @@ func (r *runningPlatformComponents) WaitForLifecycleSockets(timeout time.Duratio
 	return nil
 }
 
-func (r *runningPlatformComponents) DeliverWorkload(ctx context.Context, cfg *configdrive.Config, secretEnv map[string]string) error {
+func (r *runningPlatformComponents) DeliverWorkload(ctx context.Context, cfg *guestconfig.Boot, secretEnv map[string]string) error {
 	for _, component := range r.components {
 		workload, err := platformComponentWorkload(cfg, secretEnv, component.manifest)
 		if err != nil {
@@ -192,7 +191,7 @@ func (c *runningPlatformComponent) notifyWorkload(ctx context.Context, workload 
 	return nil
 }
 
-func platformComponentWorkload(cfg *configdrive.Config, secretEnv map[string]string, manifest guest.Manifest) (guest.Workload, error) {
+func platformComponentWorkload(cfg *guestconfig.Boot, secretEnv map[string]string, manifest guest.Manifest) (guest.Workload, error) {
 	env := make(map[string]string, len(cfg.Env)+len(secretEnv)+len(manifest.EnvSources))
 	for key, value := range cfg.Env {
 		if strings.TrimSpace(key) == "" || strings.Contains(key, "=") {
@@ -214,7 +213,7 @@ func platformComponentWorkload(cfg *configdrive.Config, secretEnv map[string]str
 	return guest.Workload{Env: env}, nil
 }
 
-func writeServiceCredentials(cfg *configdrive.Config, manifest guest.Manifest) error {
+func writeServiceCredentials(cfg *guestconfig.Boot, manifest guest.Manifest) error {
 	if err := os.MkdirAll(guest.ServiceCredentialRoot, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create guest service credential directory: %w", err)
 	}
@@ -233,7 +232,7 @@ func writeServiceCredentials(cfg *configdrive.Config, manifest guest.Manifest) e
 	return nil
 }
 
-func platformComponents(cfg *configdrive.Config) []guest.Manifest {
+func platformComponents(cfg *guestconfig.Boot) []guest.Manifest {
 	var components []guest.Manifest
 	for _, bundle := range cfg.PlatformBundles {
 		components = append(components, bundle.Components...)

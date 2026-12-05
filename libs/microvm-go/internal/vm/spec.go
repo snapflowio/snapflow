@@ -24,7 +24,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/network"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
@@ -45,8 +45,8 @@ type Spec struct {
 	ConfigDisk          string
 	AdditionalDisks     []cloudhypervisor.Disk
 	Volumes             []Volume
-	PlatformBundles     []configdrive.PlatformBundle
-	Hosts               []configdrive.HostsEntry
+	PlatformBundles     []guestconfig.PlatformBundle
+	Hosts               []guestconfig.HostsEntry
 	Network             *network.Allocation
 	PCIDevices          []string
 	SocketPath          string

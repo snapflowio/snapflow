@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package pci
+package gpu
 
 import (
 	"errors"
@@ -28,8 +28,8 @@ import (
 )
 
 const (
-	DevicesPath     = "/sys/bus/pci/devices"
-	DriversPath     = "/sys/bus/pci/drivers"
+	pciDevicesPath  = "/sys/bus/pci/devices"
+	pciDriversPath  = "/sys/bus/pci/drivers"
 	iommuGroupsPath = "/sys/kernel/iommu_groups"
 	NoIOMMUGroup    = -1
 	NvidiaVendorID  = "10de"
@@ -60,33 +60,33 @@ const (
 	displayDeviceName   = "Display controller"
 )
 
-var AddressPattern = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
+var PCIAddressPattern = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
 
 var errNotGPU = errors.New("the PCI device is not a GPU")
 
-func GPUs() ([]microvm.GPU, error) {
-	entries, err := os.ReadDir(DevicesPath)
+func Discover() ([]microvm.GPU, error) {
+	entries, err := os.ReadDir(pciDevicesPath)
 	if err != nil {
 		return nil, fmt.Errorf("read PCI devices: %w", err)
 	}
 	devices := make([]microvm.GPU, 0)
 	for _, entry := range entries {
-		if !AddressPattern.MatchString(entry.Name()) {
+		if !PCIAddressPattern.MatchString(entry.Name()) {
 			continue
 		}
-		if device, err := ReadGPU(entry.Name()); err == nil {
+		if device, err := ReadDevice(entry.Name()); err == nil {
 			devices = append(devices, device)
 		}
 	}
 	return devices, nil
 }
 
-func ReadGPU(address string) (microvm.GPU, error) {
+func ReadDevice(address string) (microvm.GPU, error) {
 	class := classPrefix(address)
 	if class != vgaClass && class != display3DClass {
 		return microvm.GPU{}, fmt.Errorf("%s: %w", address, errNotGPU)
 	}
-	vendorID, err := readSysfs(filepath.Join(DevicesPath, address, vendorFile))
+	vendorID, err := readSysfs(filepath.Join(pciDevicesPath, address, vendorFile))
 	if err != nil {
 		return microvm.GPU{}, fmt.Errorf("read vendor for %s: %w", address, err)
 	}
@@ -97,16 +97,16 @@ func ReadGPU(address string) (microvm.GPU, error) {
 		Vendor:     vendorName(vendorID),
 		Name:       deviceName(vendorID, class),
 		IOMMUGroup: IOMMUGroup(address),
-		Driver:     Driver(address),
+		Driver:     boundDriver(address),
 	}, nil
 }
 
-func IsBridge(address string) bool {
+func isBridge(address string) bool {
 	return classPrefix(address) == bridgeClass
 }
 
 func IOMMUGroup(address string) int {
-	target, err := os.Readlink(filepath.Join(DevicesPath, address, iommuGroupLink))
+	target, err := os.Readlink(filepath.Join(pciDevicesPath, address, iommuGroupLink))
 	if err != nil {
 		return NoIOMMUGroup
 	}
@@ -124,7 +124,7 @@ func IOMMUGroupEndpoints(group int) ([]string, error) {
 	}
 	addresses := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		if !entry.IsDir() && entry.Type()&os.ModeSymlink == 0 || IsBridge(entry.Name()) {
+		if !entry.IsDir() && entry.Type()&os.ModeSymlink == 0 || isBridge(entry.Name()) {
 			continue
 		}
 		addresses = append(addresses, entry.Name())
@@ -133,8 +133,8 @@ func IOMMUGroupEndpoints(group int) ([]string, error) {
 	return addresses, nil
 }
 
-func Driver(address string) string {
-	target, err := os.Readlink(filepath.Join(DevicesPath, address, driverLink))
+func boundDriver(address string) string {
+	target, err := os.Readlink(filepath.Join(pciDevicesPath, address, driverLink))
 	if err != nil {
 		return ""
 	}
@@ -142,7 +142,7 @@ func Driver(address string) string {
 }
 
 func classPrefix(address string) string {
-	class, err := readSysfs(filepath.Join(DevicesPath, address, classFile))
+	class, err := readSysfs(filepath.Join(pciDevicesPath, address, classFile))
 	if err != nil {
 		return ""
 	}

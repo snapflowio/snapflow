@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package lifecycle
+package main
 
 import (
 	"context"
@@ -32,22 +32,22 @@ const (
 	socketNetwork       = "unix"
 )
 
-type Server struct {
+type lifecycleServer struct {
 	logger     *slog.Logger
 	socketPath string
 	mu         sync.Mutex
 	applied    map[string]struct{}
 }
 
-func New(logger *slog.Logger, socketPath string) *Server {
-	return &Server{
+func newLifecycleServer(logger *slog.Logger, socketPath string) *lifecycleServer {
+	return &lifecycleServer{
 		logger:     logger.With(slog.String("component", "lifecycle")),
 		socketPath: socketPath,
 		applied:    make(map[string]struct{}),
 	}
 }
 
-func (s *Server) Run(ctx context.Context) error {
+func (s *lifecycleServer) Run(ctx context.Context) error {
 	listener, err := s.listen(ctx)
 	if err != nil {
 		return err
@@ -55,7 +55,7 @@ func (s *Server) Run(ctx context.Context) error {
 	return s.serve(ctx, listener)
 }
 
-func (s *Server) serve(ctx context.Context, listener net.Listener) error {
+func (s *lifecycleServer) serve(ctx context.Context, listener net.Listener) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+guest.LifecycleOperationPath(guest.LifecycleOperationWorkload), s.applyWorkload)
 	if err := httpserver.Serve(ctx, &http.Server{Handler: mux}, listener); err != nil {
@@ -64,7 +64,7 @@ func (s *Server) serve(ctx context.Context, listener net.Listener) error {
 	return nil
 }
 
-func (s *Server) listen(ctx context.Context) (net.Listener, error) {
+func (s *lifecycleServer) listen(ctx context.Context) (net.Listener, error) {
 	if err := os.MkdirAll(filepath.Dir(s.socketPath), socketDirectoryMode); err != nil {
 		return nil, fmt.Errorf("create lifecycle socket directory: %w", err)
 	}
@@ -81,7 +81,7 @@ func (s *Server) listen(ctx context.Context) (net.Listener, error) {
 	return listener, nil
 }
 
-func (s *Server) applyWorkload(writer http.ResponseWriter, request *http.Request) {
+func (s *lifecycleServer) applyWorkload(writer http.ResponseWriter, request *http.Request) {
 	var workload guest.Workload
 	decoder := json.NewDecoder(http.MaxBytesReader(writer, request.Body, maxWorkloadBytes))
 	decoder.DisallowUnknownFields()
@@ -102,7 +102,7 @@ func (s *Server) applyWorkload(writer http.ResponseWriter, request *http.Request
 	writer.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Server) apply(env map[string]string) error {
+func (s *lifecycleServer) apply(env map[string]string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for name := range s.applied {

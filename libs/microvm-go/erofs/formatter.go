@@ -27,9 +27,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -113,7 +113,7 @@ func (builder machineBuilder) Build(ctx context.Context, build BuildRequest) (in
 		cancel()
 	}
 	if waitErr := command.Wait(); waitErr != nil {
-		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", machinetool.Failure(waitErr, diagnostics.String())))
+		err = errors.Join(err, fmt.Errorf("mkfs.erofs: %w", ext4.MkfsFailure(waitErr, diagnostics.String())))
 	}
 	if err != nil {
 		return 0, err

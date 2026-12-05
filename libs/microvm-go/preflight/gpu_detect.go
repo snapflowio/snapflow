@@ -25,7 +25,7 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/pci"
+	"github.com/snapflowio/microvm-go/internal/gpu"
 )
 
 const (
@@ -134,7 +134,7 @@ func parseGPURow(line string) (microvm.GPU, error) {
 		Index:             index,
 		UUID:              strings.TrimSpace(parts[1]),
 		PCIAddress:        address,
-		IOMMUGroup:        pci.IOMMUGroup(address),
+		IOMMUGroup:        gpu.IOMMUGroup(address),
 		Name:              strings.TrimSpace(parts[3]),
 		VramGiB:           memoryMiB / mebibytesPerGibibyte,
 		DriverVersion:     strings.TrimSpace(parts[5]),

@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package initrd
+package main
 
 import (
 	"errors"
@@ -27,12 +27,12 @@ import (
 
 const initrdEntryMode = 0o755
 
-type Tool struct {
+type guestTool struct {
 	Name       string
 	Executable []byte
 }
 
-func WriteArchive(output io.Writer, guestInit []byte, tools []Tool) error {
+func writeInitrd(output io.Writer, guestInit []byte, tools []guestTool) error {
 	if len(guestInit) == 0 {
 		return errors.New("guest init executable is empty")
 	}
@@ -49,7 +49,7 @@ func WriteArchive(output io.Writer, guestInit []byte, tools []Tool) error {
 	return nil
 }
 
-func validateTools(tools []Tool) error {
+func validateTools(tools []guestTool) error {
 	names := make([]string, 0, len(tools))
 	for _, tool := range tools {
 		if len(tool.Executable) == 0 {
@@ -66,7 +66,7 @@ func validateTools(tools []Tool) error {
 	return nil
 }
 
-func writeArchive(cpio *cpioWriter, guestInit []byte, tools []Tool) error {
+func writeArchive(cpio *cpioWriter, guestInit []byte, tools []guestTool) error {
 	toolsDirectory := strings.TrimPrefix(fsmaintenance.ToolsDirectory, "/")
 	for _, directory := range []string{
 		toolsDirectory, "dev", "dev/pts", "dev/shm", "lower", "mnt", "mnt/config",

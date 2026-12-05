@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package common
+package shell
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -24,7 +25,7 @@ const (
 	scriptDescriptorPath = "/proc/self/fd/3"
 )
 
-type ShellScript struct {
+type Script struct {
 	Script  string
 	Dir     string
 	Envs    map[string]string
@@ -32,7 +33,7 @@ type ShellScript struct {
 	User    sandbox.User
 }
 
-type ShellResult struct {
+type Result struct {
 	Output    []byte
 	Stdout    []byte
 	Stderr    []byte
@@ -41,7 +42,7 @@ type ShellResult struct {
 	Truncated bool
 }
 
-func RunShellScript(ctx context.Context, script ShellScript) (ShellResult, error) {
+func Run(ctx context.Context, script Script) (Result, error) {
 	if script.Timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, script.Timeout)
@@ -49,38 +50,38 @@ func RunShellScript(ctx context.Context, script ShellScript) (ShellResult, error
 	}
 	scriptReader, scriptWriter, err := os.Pipe()
 	if err != nil {
-		return ShellResult{}, fmt.Errorf("open the script pipe: %w", err)
+		return Result{}, fmt.Errorf("open the script pipe: %w", err)
 	}
 	if err := script.User.OwnFile(scriptReader); err != nil {
-		return ShellResult{}, errors.Join(err, scriptReader.Close(), scriptWriter.Close())
+		return Result{}, errors.Join(err, scriptReader.Close(), scriptWriter.Close())
 	}
 	output := &capturedOutput{}
-	cmd := exec.CommandContext(ctx, GetScriptShell(), scriptDescriptorPath)
+	cmd := exec.CommandContext(ctx, scriptShell(), scriptDescriptorPath)
 	cmd.ExtraFiles = []*os.File{scriptReader}
 	cmd.Dir = script.Dir
 	cmd.Stdout = output.writer(&output.stdout)
 	cmd.Stderr = output.writer(&output.stderr)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = PipeDrainTimeout
+	cmd.WaitDelay = common.PipeDrainTimeout
 	script.User.Configure(cmd)
-	ApplyEnvs(cmd, script.Envs)
+	common.ApplyEnvs(cmd, script.Envs)
 	startErr := cmd.Start()
 	closeErr := scriptReader.Close()
 	if startErr != nil {
-		return ShellResult{}, errors.Join(startErr, closeErr, scriptWriter.Close())
+		return Result{}, errors.Join(startErr, closeErr, scriptWriter.Close())
 	}
 	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	written := make(chan error, 1)
 	go func() { written <- writeScript(scriptWriter, script.Script) }()
-	exitCode, waitErr := ExitCode(cmd.Wait())
+	exitCode, waitErr := common.ExitCode(cmd.Wait())
 	if waitErr != nil {
-		exitCode = failedExitCode
+		exitCode = common.FailedExitCode
 	}
 	if err := errors.Join(closeErr, <-written); err != nil {
-		return ShellResult{}, err
+		return Result{}, err
 	}
-	return ShellResult{
+	return Result{
 		Output:    output.combined.Bytes(),
 		Stdout:    output.stdout.Bytes(),
 		Stderr:    output.stderr.Bytes(),

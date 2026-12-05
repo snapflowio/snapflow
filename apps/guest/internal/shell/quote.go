@@ -5,18 +5,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package util
+package shell
 
 import "strings"
 
-func ShellQuote(value string) string {
+func Quote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
 
-func ShellQuoteJoin(args []string) string {
+func QuoteJoin(args []string) string {
 	quoted := make([]string, len(args))
 	for index, arg := range args {
-		quoted[index] = ShellQuote(arg)
+		quoted[index] = Quote(arg)
 	}
 	return strings.Join(quoted, " ")
 }

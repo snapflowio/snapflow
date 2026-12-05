@@ -26,7 +26,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/retry"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const maxRangeBytes = 256 << 20
@@ -180,14 +180,14 @@ func restoreEntries(
 	sealed := make([]byte, maxChunkBytes)
 	for _, entry := range span.entries[from:] {
 		if err := ctx.Err(); err != nil {
-			return restored, retry.Permanent(err)
+			return restored, reconnect.Permanent(err)
 		}
 		chunk := sealed[:entry.Length]
 		if _, err := io.ReadFull(body, chunk); err != nil {
 			return restored, fmt.Errorf("read block %d from pack %s: %w", entry.Index, span.artifactID, err)
 		}
 		if err := writeRestoredBlock(destination, decoder, manifest, pack.aead, entry, chunk); err != nil {
-			return restored, retry.Permanent(err)
+			return restored, reconnect.Permanent(err)
 		}
 		restored++
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/system"
+	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -85,7 +85,7 @@ func (inputs earningInputs) serviceFix() string {
 
 func (inputs earningInputs) service() EarningCheck {
 	if status := inputs.result.Service; status != nil && !status.Active {
-		return blocked(EarningService, text.ServiceState(system.ServiceUnit, status.ActiveState, status.SubState),
+		return blocked(EarningService, text.ServiceState(systemd.ServiceUnit, status.ActiveState, status.SubState),
 			inputs.serviceFix(), "")
 	}
 	daemon := inputs.result.Daemon

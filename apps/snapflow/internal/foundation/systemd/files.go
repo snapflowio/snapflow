@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package system
+package systemd
 
 import (
 	"bytes"
@@ -21,7 +21,6 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/atomicfile"
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
 const (
@@ -36,10 +35,12 @@ const (
 	directoryMode = 0o755
 	sysctlFile    = "/etc/sysctl.d/60-snapflow.conf"
 	tmpfilesFile  = "/etc/tmpfiles.d/snapflow.conf"
+
+	embeddedFilesDirectory = "files"
 )
 
 //go:embed files
-var files embed.FS
+var embeddedFiles embed.FS
 
 type installedFile struct {
 	source      string
@@ -57,7 +58,7 @@ func installedFiles() []installedFile {
 	}
 }
 
-func Run(ctx context.Context, stdout, stderr io.Writer, name string, arguments ...string) error {
+func run(ctx context.Context, stdout, stderr io.Writer, name string, arguments ...string) error {
 	command := exec.CommandContext(ctx, name, arguments...)
 	command.Stdout = stdout
 	command.Stderr = stderr
@@ -67,13 +68,13 @@ func Run(ctx context.Context, stdout, stderr io.Writer, name string, arguments .
 	return nil
 }
 
-func Install(ctx context.Context, stdout, stderr io.Writer) error {
+func InstallFiles(ctx context.Context, stdout, stderr io.Writer) error {
 	for _, file := range installedFiles() {
 		if err := installFile(file); err != nil {
 			return err
 		}
 	}
-	if err := systemd.Reload(ctx); err != nil {
+	if err := Reload(ctx); err != nil {
 		return fmt.Errorf("apply Snapflow system files: %w", err)
 	}
 	commands := [][]string{
@@ -81,14 +82,14 @@ func Install(ctx context.Context, stdout, stderr io.Writer) error {
 		{"sysctl", "--load=" + sysctlFile},
 	}
 	for _, command := range commands {
-		if err := Run(ctx, stdout, stderr, command[0], command[1:]...); err != nil {
+		if err := run(ctx, stdout, stderr, command[0], command[1:]...); err != nil {
 			return fmt.Errorf("apply Snapflow system files: %w", err)
 		}
 	}
 	return nil
 }
 
-func Remove(ctx context.Context) ([]string, error) {
+func RemoveFiles(ctx context.Context) ([]string, error) {
 	removed := []string{}
 	for _, file := range installedFiles() {
 		destination := file.destination
@@ -101,14 +102,14 @@ func Remove(ctx context.Context) ([]string, error) {
 		}
 		removed = append(removed, destination)
 	}
-	if err := systemd.Reload(ctx); err != nil {
+	if err := Reload(ctx); err != nil {
 		return removed, fmt.Errorf("reload systemd after removing Snapflow units: %w", err)
 	}
 	return removed, nil
 }
 
 func installFile(file installedFile) error {
-	contents, err := files.ReadFile(path.Join("files", file.source))
+	contents, err := embeddedFiles.ReadFile(path.Join(embeddedFilesDirectory, file.source))
 	if err != nil {
 		return fmt.Errorf("read embedded %s: %w", file.source, err)
 	}

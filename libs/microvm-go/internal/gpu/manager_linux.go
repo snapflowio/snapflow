@@ -28,7 +28,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/pci"
 )
 
 const (
@@ -37,7 +36,6 @@ const (
 	vfioGroupDeviceTimeout      = 2 * time.Second
 	vfioGroupDevicePollInterval = 25 * time.Millisecond
 	modprobeBinary              = "modprobe"
-	driverLink                  = "driver"
 	driverUnbindFile            = "unbind"
 	driverBindFile              = "bind"
 	driverOverrideFile          = "driver_override"
@@ -69,7 +67,7 @@ func (m Manager) Assign(ctx context.Context, request Request, excluded map[strin
 	if err := prepareVFIO(ctx); err != nil {
 		return nil, err
 	}
-	discovered, err := pci.GPUs()
+	discovered, err := Discover()
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +121,7 @@ func (m Manager) eligibleDevices(
 		if _, seen := seenGroups[device.IOMMUGroup]; seen || device.IOMMUGroup < 0 {
 			continue
 		}
-		sysfsPath := filepath.Join(pci.DevicesPath, device.PCIAddress)
+		sysfsPath := filepath.Join(pciDevicesPath, device.PCIAddress)
 		if _, held := quarantined[normalizePCIAddress(device.PCIAddress)]; held || gpuExcluded(excluded, device.PCIAddress, sysfsPath) {
 			continue
 		}
@@ -202,7 +200,7 @@ func restoreGroup(ctx context.Context, assignment Assignment) error {
 }
 
 func planIOMMUGroup(device Assignment) (Assignment, error) {
-	addresses, err := pci.IOMMUGroupEndpoints(device.IOMMUGroup)
+	addresses, err := IOMMUGroupEndpoints(device.IOMMUGroup)
 	if err != nil {
 		return Assignment{}, err
 	}
@@ -211,7 +209,7 @@ func planIOMMUGroup(device Assignment) (Assignment, error) {
 	}
 	bindings := make([]Binding, 0, len(addresses))
 	for _, address := range addresses {
-		bindings = append(bindings, Binding{PCIAddress: address, OriginalDriver: pci.Driver(address)})
+		bindings = append(bindings, Binding{PCIAddress: address, OriginalDriver: boundDriver(address)})
 	}
 	device.Bindings = bindings
 	return device, nil
@@ -266,8 +264,8 @@ func bindPCIDevice(ctx context.Context, binding Binding, targetDriver string) er
 		return err
 	}
 	address := binding.PCIAddress
-	devicePath := filepath.Join(pci.DevicesPath, address)
-	current := pci.Driver(address)
+	devicePath := filepath.Join(pciDevicesPath, address)
+	current := boundDriver(address)
 	if current == targetDriver {
 		if targetDriver == vfioPCIDriver {
 			return nil
@@ -285,7 +283,7 @@ func bindPCIDevice(ctx context.Context, binding Binding, targetDriver string) er
 	if err := os.WriteFile(filepath.Join(devicePath, driverOverrideFile), []byte(targetDriver), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("set driver override: %w", err)
 	}
-	bindPath := filepath.Join(pci.DriversPath, targetDriver, driverBindFile)
+	bindPath := filepath.Join(pciDriversPath, targetDriver, driverBindFile)
 	if err := os.WriteFile(bindPath, []byte(address), fileio.WriteOnlyFile); err != nil {
 		return fmt.Errorf("bind to %s: %w", targetDriver, err)
 	}

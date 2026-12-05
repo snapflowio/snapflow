@@ -28,7 +28,7 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/deployment"
 
-	"github.com/snapflowio/computer-use/pkg/desktopenv"
+	"github.com/snapflowio/common-go/pkg/guestspec"
 	"golang.org/x/sys/unix"
 )
 
@@ -62,16 +62,16 @@ func runWorkloadShell() error {
 	if !filepath.IsAbs(projectDirectory) {
 		return errors.New("workload project directory must be absolute")
 	}
-	projectOnHost := filepath.Join(desktopenv.SandboxRoot, strings.TrimPrefix(projectDirectory, "/"))
+	projectOnHost := filepath.Join(guestspec.DesktopSandboxRoot, strings.TrimPrefix(projectDirectory, "/"))
 	if err := requireDirectory(projectOnHost); err != nil {
 		return fmt.Errorf("inspect workload project directory: %w", err)
 	}
 	userName := deployment.EnvironmentOr(desktopSandboxUserEnvironment, defaultDesktopUser)
-	identity, err := loadWorkloadIdentity(filepath.Join(desktopenv.SandboxRoot, passwdPath), userName)
+	identity, err := loadWorkloadIdentity(filepath.Join(guestspec.DesktopSandboxRoot, passwdPath), userName)
 	if err != nil {
 		return err
 	}
-	if err := unix.Chroot(desktopenv.SandboxRoot); err != nil {
+	if err := unix.Chroot(guestspec.DesktopSandboxRoot); err != nil {
 		return fmt.Errorf("enter workload root: %w", err)
 	}
 	if err := os.Chdir(projectDirectory); err != nil {

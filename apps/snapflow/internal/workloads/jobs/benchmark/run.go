@@ -47,12 +47,12 @@ type Runtime interface {
 }
 
 type Config struct {
-	Runtime        Runtime
-	LocalRuntimes  *sandbox.LocalRuntimes
-	Converger      canary.Converger
-	Identity       *state.Identity
-	HostInventory  func(context.Context) (*machinev1alpha1.HostInventory, error)
-	BenchmarkImage string
+	Runtime          Runtime
+	LocalRuntimes    *sandbox.LocalRuntimes
+	Converger        canary.Converger
+	Identity         *state.Identity
+	MachineInventory func(context.Context) (*machinev1alpha1.HostInventory, error)
+	BenchmarkImage   string
 }
 
 func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
@@ -66,7 +66,7 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 	if err := assertIdle(ctx, cfg.Runtime); err != nil {
 		return nil, err
 	}
-	hostInventory, err := cfg.HostInventory(ctx)
+	machineInventory, err := cfg.MachineInventory(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("collect the host inventory: %w", err)
 	}
@@ -76,7 +76,7 @@ func Run(ctx context.Context, cfg Config, job Job) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return sign(cfg.Identity, challenge, cfg.BenchmarkImage, measurements, hostInventory, time.Now())
+	return sign(cfg.Identity, challenge, cfg.BenchmarkImage, measurements, machineInventory, time.Now())
 }
 
 func (cfg Config) validate() error {

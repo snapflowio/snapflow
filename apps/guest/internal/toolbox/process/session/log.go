@@ -14,8 +14,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
 const (
@@ -75,14 +75,14 @@ func (s *Controller) streamLogs(c *echo.Context, sessionID, commandID string) er
 	if err != nil {
 		return err
 	}
-	conn, err := wsstream.Upgrade(c.Response(), c.Request())
+	conn, err := httpx.UpgradeWebSocket(c.Response(), c.Request())
 	if err != nil {
 		s.logger.Debug("Failed to upgrade the log stream", "error", err)
 		return stream.Close()
 	}
 	ctx, cancel := context.WithCancel(c.Request().Context())
 	defer cancel()
-	inbound := wsstream.ReadInbound(conn, func(messageType int, payload []byte) {
+	inbound := httpx.ReadWebSocket(conn, func(messageType int, payload []byte) {
 		s.logger.Debug("Ignored inbound log stream message", "messageType", messageType, "bytes", len(payload))
 	})
 	go func() {
@@ -100,7 +100,7 @@ func (s *Controller) streamLogs(c *echo.Context, sessionID, commandID string) er
 		s.logger.Debug("Command log stream ended with an error", "error", err)
 		closeCode = websocket.CloseInternalServerErr
 	}
-	if err := wsstream.Close(conn, closeCode, ""); err != nil {
+	if err := httpx.CloseWebSocket(conn, closeCode, ""); err != nil {
 		s.logger.Debug("Failed to close the log stream", "error", err)
 	}
 	return nil

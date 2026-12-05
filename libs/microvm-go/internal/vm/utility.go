@@ -21,7 +21,7 @@ import (
 	"net"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
@@ -36,7 +36,7 @@ type UtilitySpec struct {
 }
 
 func WriteUtilityConfig(spec UtilitySpec) error {
-	if err := configdrive.Write(spec.ConfigDisk, configdrive.Config{
+	if err := guestconfig.WriteDrive(spec.ConfigDisk, guestconfig.Boot{
 		InitMode:  spec.InitMode,
 		Hostname:  Hostname(spec.ID),
 		MachineID: MachineID(spec.ID),

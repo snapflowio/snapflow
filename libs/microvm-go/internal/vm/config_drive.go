@@ -17,10 +17,10 @@ package vm
 import (
 	"fmt"
 
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
-func WriteConfigDrive(spec Spec, image configdrive.Image) error {
+func WriteConfigDrive(spec Spec, image guestconfig.Image) error {
 	if err := spec.validateIdentity(); err != nil {
 		return fmt.Errorf("validate instance identity before writing config drive: %w", err)
 	}
@@ -28,7 +28,7 @@ func WriteConfigDrive(spec Spec, image configdrive.Image) error {
 	if err != nil {
 		return fmt.Errorf("configure persistent volume mounts: %w", err)
 	}
-	configRequest := configdrive.BuildRequest{
+	configRequest := guestconfig.BootRequest{
 		OSUser:             spec.OSUser,
 		Image:              image,
 		RuntimeEnv:         spec.Request.Env,
@@ -47,19 +47,19 @@ func WriteConfigDrive(spec Spec, image configdrive.Image) error {
 		VolumeMounts:       volumeMounts,
 	}
 	if allocation := spec.Network; allocation != nil {
-		configRequest.Network = &configdrive.Network{
-			Mode:    configdrive.NetworkModeStatic,
+		configRequest.Network = &guestconfig.Network{
+			Mode:    guestconfig.NetworkModeStatic,
 			IP:      allocation.IP,
 			Netmask: allocation.Netmask,
 			Gateway: allocation.Gateway,
 			DNS:     allocation.DNS,
 		}
 	}
-	return configdrive.Write(spec.ConfigDisk, configdrive.Build(configRequest))
+	return guestconfig.WriteDrive(spec.ConfigDisk, guestconfig.NewBoot(configRequest))
 }
 
-func (s Spec) volumeMounts() ([]configdrive.VolumeMount, error) {
-	mounts := make([]configdrive.VolumeMount, 0, len(s.Volumes))
+func (s Spec) volumeMounts() ([]guestconfig.VolumeMount, error) {
+	mounts := make([]guestconfig.VolumeMount, 0, len(s.Volumes))
 	for index, volume := range s.Volumes {
 		device, err := VirtioBlockDevice(index + ReservedVirtioDisks)
 		if err != nil {
@@ -69,7 +69,7 @@ func (s Spec) volumeMounts() ([]configdrive.VolumeMount, error) {
 		if volume.ReadOnly {
 			mode = mountReadOnly
 		}
-		mounts = append(mounts, configdrive.VolumeMount{
+		mounts = append(mounts, guestconfig.VolumeMount{
 			Device: device, Path: volume.MountPath, Subpath: volume.Subpath, Mode: mode,
 		})
 	}

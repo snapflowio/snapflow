@@ -21,7 +21,6 @@ import (
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
 func NewInterpreterController(logger *slog.Logger, workDir string) *Controller {
@@ -87,7 +86,7 @@ func (c *Controller) CreateContext(ctx *echo.Context) error {
 // @Header			101	{string}	Connection	"Upgrade"
 // @id				ExecuteInterpreterCode
 func (c *Controller) Execute(ctx *echo.Context) error {
-	ws, err := wsstream.Upgrade(ctx.Response(), ctx.Request())
+	ws, err := httpx.UpgradeWebSocket(ctx.Response(), ctx.Request())
 	if err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "websocket upgrade failed").Wrap(err)
 	}
@@ -95,7 +94,7 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	if rejection != nil {
 		return writeWSError(ws, rejection.message, rejection.code)
 	}
-	inbound := wsstream.ReadInbound(ws, func(messageType int, payload []byte) {
+	inbound := httpx.ReadWebSocket(ws, func(messageType int, payload []byte) {
 		c.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
 	})
 	timeout, rejection := executeTimeout(request)
@@ -167,7 +166,7 @@ func (c *Controller) resolveContext(ctx context.Context, request ExecuteRequest)
 }
 
 func writeWSError(ws *websocket.Conn, value string, closeCode int) error {
-	return wsstream.Close(ws, closeCode, value)
+	return httpx.CloseWebSocket(ws, closeCode, value)
 }
 
 // @Summary		Delete an interpreter context

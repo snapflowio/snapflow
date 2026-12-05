@@ -27,12 +27,12 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
-func mountPlatformBundles(cfg *configdrive.Config) error {
+func mountPlatformBundles(cfg *guestconfig.Boot) error {
 	for index := range cfg.PlatformBundles {
 		if err := mountPlatformBundle(&cfg.PlatformBundles[index]); err != nil {
 			return err
@@ -41,7 +41,7 @@ func mountPlatformBundles(cfg *configdrive.Config) error {
 	return nil
 }
 
-func mountPlatformBundle(bundle *configdrive.PlatformBundle) error {
+func mountPlatformBundle(bundle *guestconfig.PlatformBundle) error {
 	if !platformMountPathValid(bundle.MountPath) {
 		return platformMountFailure(
 			fmt.Errorf("mount path %q must be beneath %s", bundle.MountPath, guest.PlatformMountPath),

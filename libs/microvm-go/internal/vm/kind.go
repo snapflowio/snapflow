@@ -14,7 +14,7 @@
 
 package vm
 
-import "github.com/snapflowio/microvm-go/internal/configdrive"
+import "github.com/snapflowio/microvm-go/internal/guestconfig"
 
 type Kind uint8
 
@@ -35,7 +35,7 @@ func (k Kind) Internal() bool {
 
 func (k Kind) configDevicePath() string {
 	if k == KindFilesystemMaintainer {
-		return configdrive.MaintenanceDevice
+		return guestconfig.MaintenanceDevice
 	}
-	return configdrive.InstanceDevice
+	return guestconfig.InstanceDevice
 }

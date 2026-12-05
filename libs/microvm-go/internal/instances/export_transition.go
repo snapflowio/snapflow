@@ -28,8 +28,8 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/images"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
@@ -299,7 +299,7 @@ func (m *Manager) prepareImageExporter(ctx context.Context, id string, source in
 	if err := filecopy.File(ctx, source.OverlayDisk, metadata.OverlayDisk); err != nil {
 		return instancestore.Record{}, fmt.Errorf("clone overlay disk for the image exporter: %w", err)
 	}
-	if err := m.writeUtilityConfig(metadata, configdrive.InitModeImageExport); err != nil {
+	if err := m.writeUtilityConfig(metadata, guestconfig.InitModeImageExport); err != nil {
 		return instancestore.Record{}, err
 	}
 	return metadata, nil

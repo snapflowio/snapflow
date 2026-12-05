@@ -21,7 +21,7 @@ import (
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/util"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -124,13 +124,13 @@ func wrapCommand(created *command, async bool) string {
 	}
 	return fmt.Sprintf(
 		wrapperFormat,
-		util.ShellQuote(created.inputPath()),
+		shell.Quote(created.inputPath()),
 		inputOpen,
-		util.ShellQuote(created.scriptPath()),
-		util.ShellQuote(created.stdoutPath()),
-		util.ShellQuote(created.stderrPath()),
+		shell.Quote(created.scriptPath()),
+		shell.Quote(created.stdoutPath()),
+		shell.Quote(created.stderrPath()),
 		inputClose,
-		util.ShellQuote(created.statusPath()),
+		shell.Quote(created.statusPath()),
 	)
 }
 

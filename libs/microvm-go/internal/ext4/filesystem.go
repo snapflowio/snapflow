@@ -21,10 +21,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -56,8 +56,9 @@ func Format(ctx context.Context, path string, sizeBytes int64) error {
 	if err != nil {
 		return err
 	}
-	if err := machinetool.Run(context.WithoutCancel(ctx), mkfsPath, "-q", "-b", blockSizeArgument, "-F", path); err != nil {
-		return fmt.Errorf("format ext4 disk: %w", err)
+	output, err := exec.CommandContext(context.WithoutCancel(ctx), mkfsPath, "-q", "-b", blockSizeArgument, "-F", path).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("format ext4 disk: %w", MkfsFailure(err, string(output)))
 	}
 	return nil
 }

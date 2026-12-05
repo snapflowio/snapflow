@@ -20,19 +20,19 @@ import (
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/pci"
+	"github.com/snapflowio/microvm-go/internal/gpu"
 )
 
 const pciFunctionSeparator = "."
 
 func NvidiaGPUs() ([]microvm.GPU, error) {
-	devices, err := pci.GPUs()
+	devices, err := gpu.Discover()
 	if err != nil {
 		return nil, err
 	}
 	nvidia := make([]microvm.GPU, 0, len(devices))
 	for _, device := range devices {
-		if strings.EqualFold(device.VendorID, pci.NvidiaVendorID) {
+		if strings.EqualFold(device.VendorID, gpu.NvidiaVendorID) {
 			nvidia = append(nvidia, device)
 		}
 	}
@@ -42,11 +42,11 @@ func NvidiaGPUs() ([]microvm.GPU, error) {
 func CheckIOMMUGroups(gpus []microvm.GPU) error {
 	var failures []error
 	for _, device := range gpus {
-		if device.IOMMUGroup == pci.NoIOMMUGroup {
+		if device.IOMMUGroup == gpu.NoIOMMUGroup {
 			failures = append(failures, fmt.Errorf("GPU %s has no IOMMU group; the IOMMU is off", device.PCIAddress))
 			continue
 		}
-		endpoints, err := pci.IOMMUGroupEndpoints(device.IOMMUGroup)
+		endpoints, err := gpu.IOMMUGroupEndpoints(device.IOMMUGroup)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("GPU %s: %w", device.PCIAddress, err))
 			continue
@@ -75,7 +75,7 @@ func pciSlot(address string) string {
 func passthroughCapableCount(info microvm.GPUInventory, discovered []microvm.GPU) int {
 	capable := make(map[string]struct{}, len(discovered))
 	for _, device := range discovered {
-		if device.IOMMUGroup != pci.NoIOMMUGroup {
+		if device.IOMMUGroup != gpu.NoIOMMUGroup {
 			capable[normalizePCIBusID(device.PCIAddress)] = struct{}{}
 		}
 	}

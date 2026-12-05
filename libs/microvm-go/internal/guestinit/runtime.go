@@ -25,7 +25,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
@@ -40,9 +39,9 @@ func Run() error {
 		return err
 	}
 	switch cfg.InitMode {
-	case configdrive.InitModeImageExport:
+	case guestconfig.InitModeImageExport:
 		return runImageExport(bootStarted)
-	case configdrive.InitModeFilesystemMaintenance:
+	case guestconfig.InitModeFilesystemMaintenance:
 		return runFilesystemMaintenance(bootStarted)
 	}
 	if err := prepareRoot(bootStarted, cfg, injectedFile); err != nil {
@@ -75,7 +74,7 @@ func Run() error {
 	return nil
 }
 
-func readBootConfiguration(bootStarted time.Time) (*configdrive.Config, []byte, error) {
+func readBootConfiguration(bootStarted time.Time) (*guestconfig.Boot, []byte, error) {
 	if err := runBootPhase(bootStarted, bootPhaseEssentialMounts, mountEssentials); err != nil {
 		return nil, nil, err
 	}
@@ -88,7 +87,7 @@ func readBootConfiguration(bootStarted time.Time) (*configdrive.Config, []byte, 
 	return cfg, injectedFile, nil
 }
 
-func prepareRoot(bootStarted time.Time, cfg *configdrive.Config, injectedFile []byte) error {
+func prepareRoot(bootStarted time.Time, cfg *guestconfig.Boot, injectedFile []byte) error {
 	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, setupRootfs); err != nil {
 		return err
 	}
@@ -107,7 +106,7 @@ func prepareRoot(bootStarted time.Time, cfg *configdrive.Config, injectedFile []
 	return runBootPhase(bootStarted, bootPhaseChroot, func() error { return enterRoot(cfg) })
 }
 
-func mountGuestFilesystems(bootStarted time.Time, cfg *configdrive.Config) error {
+func mountGuestFilesystems(bootStarted time.Time, cfg *guestconfig.Boot) error {
 	if err := runBootPhase(bootStarted, bootPhaseManagedHosts, func() error { return configureManagedHosts(cfg) }); err != nil {
 		return err
 	}
@@ -129,7 +128,7 @@ func bindRootFilesystems() error {
 	return bindRootOverlayForQuiescing()
 }
 
-func enterRoot(cfg *configdrive.Config) error {
+func enterRoot(cfg *guestconfig.Boot) error {
 	if err := syscall.Chroot(newRoot); err != nil {
 		return fmt.Errorf("chroot: %w", err)
 	}
@@ -154,7 +153,7 @@ type guestServices struct {
 	relays     *platformServiceRelays
 }
 
-func startGuestServices(bootStarted time.Time, cfg *configdrive.Config, store *guestconfig.Store, children *childReaper) (*guestServices, error) {
+func startGuestServices(bootStarted time.Time, cfg *guestconfig.Boot, store *guestconfig.Store, children *childReaper) (*guestServices, error) {
 	phaseStarted := time.Now()
 	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort, newControlLogger())
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseControl, err)
@@ -198,7 +197,7 @@ func (services *guestServices) watch(failures <-chan error) {
 
 func (services *guestServices) prepareWorkload(
 	bootStarted time.Time,
-	cfg *configdrive.Config,
+	cfg *guestconfig.Boot,
 	store *guestconfig.Store,
 ) (preparedWorkload, error) {
 	var prepared preparedWorkload
@@ -249,7 +248,7 @@ func (services *guestServices) close(runErr error) error {
 
 func runSandboxLifecycle(
 	ctx context.Context,
-	cfg *configdrive.Config,
+	cfg *guestconfig.Boot,
 	prepared preparedWorkload,
 	children *childReaper,
 	bootStarted time.Time,
@@ -267,7 +266,7 @@ func runSandboxLifecycle(
 
 func runDeferredWorkload(
 	ctx context.Context,
-	cfg *configdrive.Config,
+	cfg *guestconfig.Boot,
 	pendingInitialization *pendingWorkloadInitialization,
 	workloadEnv []string,
 	children *childReaper,
@@ -292,7 +291,7 @@ func runDeferredWorkload(
 }
 
 func applyDeferredWorkloadConfiguration(
-	cfg *configdrive.Config,
+	cfg *guestconfig.Boot,
 	initialization guestcontrol.InitializeWorkloadRequest,
 	restoredGuest guestconfig.Config,
 ) {

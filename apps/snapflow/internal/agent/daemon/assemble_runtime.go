@@ -28,8 +28,8 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 	if err != nil {
 		return fmt.Errorf("initialize build log storage: %w", err)
 	}
-	gpus, hostInventory := probeMachine(ctx, daemon.logger)
-	prepared.hostInventory = hostInventory
+	gpus, machineInventory := probeMachine(ctx, daemon.logger)
+	prepared.machineInventory = machineInventory
 	sandboxRuntime, err := sandboxruntime.Open(ctx, sandboxruntime.Config{
 		DataDir: runtimeConfig.DataDirectory, Release: ready.release,
 		GuestRegistryURL:     ready.policy.GuestRegistryURL,

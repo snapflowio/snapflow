@@ -15,7 +15,7 @@ import (
 
 const (
 	PipeDrainTimeout = 30 * time.Second
-	failedExitCode   = -1
+	FailedExitCode   = -1
 )
 
 func ExitCode(waitErr error) (int, error) {
@@ -26,6 +26,6 @@ func ExitCode(waitErr error) (int, error) {
 	case errors.As(waitErr, &exitErr):
 		return exitErr.ExitCode(), nil
 	default:
-		return failedExitCode, waitErr
+		return FailedExitCode, waitErr
 	}
 }

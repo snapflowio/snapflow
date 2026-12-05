@@ -17,7 +17,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
-	"github.com/snapflowio/snapflow/internal/foundation/system"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
 )
 
@@ -57,23 +56,23 @@ func (manager *ServiceManager) InstallSystemFiles(ctx context.Context, profile c
 }
 
 func (manager *ServiceManager) EnableAndStart(ctx context.Context) error {
-	return manager.enableNow(ctx, system.ServiceUnit)
+	return manager.enableNow(ctx, systemd.ServiceUnit)
 }
 
 func (manager *ServiceManager) Start(ctx context.Context) error {
-	return systemd.Start(ctx, system.ServiceUnit)
+	return systemd.Start(ctx, systemd.ServiceUnit)
 }
 
 func (manager *ServiceManager) EnableUpdates(ctx context.Context) error {
-	return manager.enableNow(ctx, system.UpdateTimerUnit)
+	return manager.enableNow(ctx, systemd.UpdateTimerUnit)
 }
 
 func (manager *ServiceManager) Stop(ctx context.Context) error {
-	return systemd.Stop(ctx, system.ServiceUnit)
+	return systemd.Stop(ctx, systemd.ServiceUnit)
 }
 
 func (manager *ServiceManager) Disable(ctx context.Context) error {
-	for _, unit := range []string{system.UpdateTimerUnit, system.ServiceUnit} {
+	for _, unit := range []string{systemd.UpdateTimerUnit, systemd.ServiceUnit} {
 		if err := systemd.Disable(ctx, unit); err != nil {
 			return err
 		}
@@ -92,7 +91,7 @@ func (manager *ServiceManager) enableNow(ctx context.Context, unit string) error
 }
 
 func (manager *ServiceManager) Status(ctx context.Context) (ServiceStatus, error) {
-	state, err := systemd.State(ctx, system.ServiceUnit)
+	state, err := systemd.State(ctx, systemd.ServiceUnit)
 	if err != nil {
 		return ServiceStatus{}, fmt.Errorf("read the Snapflow service state: %w", err)
 	}
@@ -103,7 +102,7 @@ func (manager *ServiceManager) Status(ctx context.Context) (ServiceStatus, error
 }
 
 func (manager *ServiceManager) RecentErrors(ctx context.Context, limit int) ([]string, error) {
-	output, err := commandOutput(ctx, "journalctl", "--unit", system.ServiceUnit, "--no-pager",
+	output, err := commandOutput(ctx, "journalctl", "--unit", systemd.ServiceUnit, "--no-pager",
 		"--priority", journalErrorPriority, "--lines", strconv.Itoa(limit), "--output", "cat")
 	if err != nil {
 		return nil, fmt.Errorf("read Snapflow service errors: %w", err)

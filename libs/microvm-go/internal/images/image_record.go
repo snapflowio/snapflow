@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
 const digestSeparator = "@"
@@ -73,8 +73,8 @@ func (r Record) Info() microvm.ImageInfo {
 	}
 }
 
-func (r Record) ConfigDriveImage() configdrive.Image {
-	return configdrive.Image{Entrypoint: r.Entrypoint, Cmd: r.Cmd, WorkingDir: r.WorkingDir, Env: r.Env}
+func (r Record) ConfigDriveImage() guestconfig.Image {
+	return guestconfig.Image{Entrypoint: r.Entrypoint, Cmd: r.Cmd, WorkingDir: r.WorkingDir, Env: r.Env}
 }
 
 func (r Record) DigestHex() string {

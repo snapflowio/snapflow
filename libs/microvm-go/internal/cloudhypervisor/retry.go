@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/retry"
+	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
 const (
@@ -31,7 +31,7 @@ const (
 
 var ErrProcessExited = errors.New("the microVM process exited")
 
-func pollSchedule() retry.Schedule {
+func pollSchedule() func() time.Duration {
 	startedAt := time.Now()
 	return func() time.Duration {
 		if time.Since(startedAt) < pollFastWindow {
@@ -42,16 +42,16 @@ func pollSchedule() retry.Schedule {
 }
 
 func (process Process) RetryWhileRunning(ctx context.Context, operation func() error, retryable func(error) bool) error {
-	_, err := retry.Do(ctx, retry.Unlimited, pollSchedule(), func() (struct{}, error) {
+	_, err := reconnect.Retry(ctx, reconnect.UnlimitedAttempts, pollSchedule(), func() (struct{}, error) {
 		operationErr := operation()
 		if operationErr == nil {
 			return struct{}{}, nil
 		}
 		if !process.Running() {
-			return struct{}{}, retry.Permanent(fmt.Errorf("%w: %w", ErrProcessExited, operationErr))
+			return struct{}{}, reconnect.Permanent(fmt.Errorf("%w: %w", ErrProcessExited, operationErr))
 		}
 		if !retryable(operationErr) {
-			return struct{}{}, retry.Permanent(operationErr)
+			return struct{}{}, reconnect.Permanent(operationErr)
 		}
 		return struct{}{}, operationErr
 	})

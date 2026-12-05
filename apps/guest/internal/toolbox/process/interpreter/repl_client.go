@@ -16,8 +16,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/httperror"
+	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
 func (c *Context) Info() ContextInfo {
@@ -33,7 +33,7 @@ func (c *Context) enqueue(job execJob) {
 	select {
 	case queue <- job:
 	case <-done:
-		if err := wsstream.Close(job.ws, websocket.CloseGoingAway, "context is not active"); err != nil {
+		if err := httpx.CloseWebSocket(job.ws, websocket.CloseGoingAway, "context is not active"); err != nil {
 			c.logger.Debug("Failed to reject an interpreter job", "error", err)
 		}
 	}
@@ -55,7 +55,7 @@ func (c *Context) rejectQueued(queue <-chan execJob) {
 	for {
 		select {
 		case job := <-queue:
-			if err := wsstream.Close(job.ws, websocket.CloseGoingAway, "worker process ended"); err != nil {
+			if err := httpx.CloseWebSocket(job.ws, websocket.CloseGoingAway, "worker process ended"); err != nil {
 				c.logger.Debug("Failed to reject a queued interpreter job", "error", err)
 			}
 		default:

@@ -21,9 +21,8 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strings"
 	"time"
-
-	"github.com/snapflowio/microvm-go/internal/machinetool"
 )
 
 const (
@@ -121,5 +120,9 @@ func iptables(ctx context.Context, arguments ...string) error {
 func run(ctx context.Context, name string, arguments ...string) error {
 	commandCtx, cancel := context.WithTimeout(ctx, firewallCommandTimeout)
 	defer cancel()
-	return machinetool.Run(commandCtx, name, arguments...)
+	output, err := exec.CommandContext(commandCtx, name, arguments...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, strings.TrimSpace(string(output)))
+	}
+	return nil
 }

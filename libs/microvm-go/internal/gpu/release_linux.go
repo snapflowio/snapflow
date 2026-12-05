@@ -25,7 +25,6 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/pci"
 )
 
 const (
@@ -56,7 +55,7 @@ func cleanseGPU(ctx context.Context, assignment Assignment) error {
 	if err := restoreGroup(ctx, assignment); err != nil {
 		return err
 	}
-	if driver := pci.Driver(assignment.PCIAddress); driver != nvidiaDriver {
+	if driver := boundDriver(assignment.PCIAddress); driver != nvidiaDriver {
 		return fmt.Errorf("gpu %s came back on driver %q; the scrub needs %q", assignment.PCIAddress, driver, nvidiaDriver)
 	}
 	return scrubGPU(ctx, assignment.PCIAddress)
@@ -75,7 +74,7 @@ func resetIOMMUGroup(device Assignment) error {
 
 func resetFunctions(bindings []Binding) error {
 	for _, binding := range bindings {
-		path := filepath.Join(pci.DevicesPath, binding.PCIAddress, functionResetFile)
+		path := filepath.Join(pciDevicesPath, binding.PCIAddress, functionResetFile)
 		if err := os.WriteFile(path, []byte(resetTrigger), fileio.WriteOnlyFile); err != nil {
 			return fmt.Errorf("function reset of %s: %w", binding.PCIAddress, err)
 		}
@@ -84,7 +83,7 @@ func resetFunctions(bindings []Binding) error {
 }
 
 func resetBelowBridge(device Assignment) error {
-	resolved, err := filepath.EvalSymlinks(filepath.Join(pci.DevicesPath, device.PCIAddress))
+	resolved, err := filepath.EvalSymlinks(filepath.Join(pciDevicesPath, device.PCIAddress))
 	if err != nil {
 		return fmt.Errorf("resolve %s: %w", device.PCIAddress, err)
 	}
@@ -97,10 +96,10 @@ func resetBelowBridge(device Assignment) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		if path == bridge || !entry.IsDir() || !pci.AddressPattern.MatchString(entry.Name()) {
+		if path == bridge || !entry.IsDir() || !PCIAddressPattern.MatchString(entry.Name()) {
 			return nil
 		}
-		if _, member := inGroup[entry.Name()]; !member && !pci.IsBridge(entry.Name()) {
+		if _, member := inGroup[entry.Name()]; !member && !isBridge(entry.Name()) {
 			return fmt.Errorf("bridge %s also serves %s outside IOMMU group %d", filepath.Base(bridge), entry.Name(), device.IOMMUGroup)
 		}
 		return nil

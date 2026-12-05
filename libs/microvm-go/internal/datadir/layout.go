@@ -126,6 +126,8 @@ const ImageCacheFormat = "v1"
 
 const ImageDiskName = "rootfs.erofs"
 
+const snapshotsDirName = "snapshots"
+
 func (p Layout) ImagesDir() string {
 	return filepath.Join(p.dataDir, "images", ImageCacheFormat)
 }
@@ -225,7 +227,7 @@ func (p Layout) InstanceVsock(id string) string {
 }
 
 func (p Layout) InstanceSnapshotsDir(id string) string {
-	return filepath.Join(p.InstanceDir(id), "snapshots")
+	return filepath.Join(p.InstanceDir(id), snapshotsDirName)
 }
 
 func (p Layout) InstanceLatestSnapshot(id string) string {
@@ -241,7 +243,7 @@ func (p Layout) InstanceDiscardedSnapshot(id, token string) string {
 }
 
 func (p Layout) SnapshotsDir() string {
-	return filepath.Join(p.dataDir, "snapshots")
+	return filepath.Join(p.dataDir, snapshotsDirName)
 }
 
 func (p Layout) SnapshotDir(id string) string {

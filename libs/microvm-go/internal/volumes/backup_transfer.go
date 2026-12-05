@@ -23,8 +23,8 @@ import (
 	"net/url"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/retry"
 	"github.com/snapflowio/microvm-go/internal/transfer"
+	"github.com/snapflowio/tunnel-go/reconnect"
 	"github.com/snapflowio/tunnel-go/stallwatch"
 )
 
@@ -66,7 +66,7 @@ func (r backupRemote) Put(ctx context.Context, rawURL string, body io.ReaderAt, 
 func (r backupRemote) putOnce(ctx context.Context, target *url.URL, body io.Reader, sizeBytes int64) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPut, target.String(), io.NopCloser(body))
 	if err != nil {
-		return retry.Permanent(fmt.Errorf("create backup upload request: %w", err))
+		return reconnect.Permanent(fmt.Errorf("create backup upload request: %w", err))
 	}
 	request.ContentLength = sizeBytes
 	if sizeBytes == 0 {
@@ -96,7 +96,7 @@ func (r backupRemote) Get(ctx context.Context, rawURL string, limitBytes int64) 
 func (r backupRemote) getOnce(ctx context.Context, target *url.URL, limitBytes int64) (_ []byte, returnErr error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
-		return nil, retry.Permanent(fmt.Errorf("create backup download request: %w", err))
+		return nil, reconnect.Permanent(fmt.Errorf("create backup download request: %w", err))
 	}
 	response, err := r.client.Do(request)
 	if err != nil {
@@ -109,14 +109,14 @@ func (r backupRemote) getOnce(ctx context.Context, target *url.URL, limitBytes i
 		returnErr = errors.Join(returnErr, fileio.Close(response.Body, "backup download"))
 	}()
 	if response.ContentLength > limitBytes {
-		return nil, retry.Permanent(fmt.Errorf("download backup object: %d bytes exceeds the %d byte limit", response.ContentLength, limitBytes))
+		return nil, reconnect.Permanent(fmt.Errorf("download backup object: %d bytes exceeds the %d byte limit", response.ContentLength, limitBytes))
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, limitBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("download backup object: %w", err)
 	}
 	if int64(len(data)) > limitBytes {
-		return nil, retry.Permanent(fmt.Errorf("download backup object: exceeds the %d byte limit", limitBytes))
+		return nil, reconnect.Permanent(fmt.Errorf("download backup object: exceeds the %d byte limit", limitBytes))
 	}
 	return data, nil
 }
@@ -136,11 +136,11 @@ type remoteRanges struct {
 
 func (r remoteRanges) ReadRange(ctx context.Context, offset, length int64) (io.ReadCloser, error) {
 	if offset < 0 || length <= 0 {
-		return nil, retry.Permanent(fmt.Errorf("invalid pack range %d+%d", offset, length))
+		return nil, reconnect.Permanent(fmt.Errorf("invalid pack range %d+%d", offset, length))
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, r.target.String(), nil)
 	if err != nil {
-		return nil, retry.Permanent(fmt.Errorf("create pack range request: %w", err))
+		return nil, reconnect.Permanent(fmt.Errorf("create pack range request: %w", err))
 	}
 	request.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", offset, offset+length-1))
 	response, err := r.client.Do(request)
@@ -151,7 +151,7 @@ func (r remoteRanges) ReadRange(ctx context.Context, offset, length int64) (io.R
 		return nil, statusError(response, "download pack range")
 	}
 	if response.ContentLength >= 0 && response.ContentLength != length {
-		return nil, retry.Permanent(errors.Join(
+		return nil, reconnect.Permanent(errors.Join(
 			fmt.Errorf("download pack range: expected %d bytes, got %d", length, response.ContentLength),
 			fileio.Close(response.Body, "pack range"),
 		))

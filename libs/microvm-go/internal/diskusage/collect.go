@@ -57,22 +57,22 @@ func Collect(paths datadir.Layout, support SupportInstances) (Breakdown, error) 
 		return Breakdown{}, fmt.Errorf("measure image disks: %w", err)
 	}
 
-	ociCache, err := sumTreeAllocatedBytes(paths.SystemOCICache())
+	ociCache, err := TreeAllocatedBytes(paths.SystemOCICache())
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure OCI cache: %w", err)
 	}
 
-	instanceSnapshots, err := sumDirectChildTreeAllocatedBytes(paths.InstancesDir(), "snapshots")
+	instanceSnapshots, err := sumChildTreesAllocatedBytes(paths.InstancesDir(), paths.InstanceSnapshotsDir)
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure instance standby snapshots: %w", err)
 	}
 
-	snapshots, err := sumTreeAllocatedBytes(paths.SnapshotsDir())
+	snapshots, err := TreeAllocatedBytes(paths.SnapshotsDir())
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure snapshots: %w", err)
 	}
 
-	builderState, err := sumTreeAllocatedBytes(paths.SystemBuildersDir())
+	builderState, err := TreeAllocatedBytes(paths.SystemBuildersDir())
 	if err != nil {
 		return Breakdown{}, fmt.Errorf("measure organization builder state: %w", err)
 	}
@@ -115,7 +115,7 @@ func FilesAllocatedBytes(files []string) int64 {
 	return total
 }
 
-func sumDirectChildTreeAllocatedBytes(root, childDir string) (int64, error) {
+func sumChildTreesAllocatedBytes(root string, childTree func(name string) string) (int64, error) {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -129,7 +129,7 @@ func sumDirectChildTreeAllocatedBytes(root, childDir string) (int64, error) {
 		if !entry.IsDir() {
 			continue
 		}
-		allocated, err := sumTreeAllocatedBytesWithSeen(filepath.Join(root, entry.Name(), childDir), seen)
+		allocated, err := sumTreeAllocatedBytesWithSeen(childTree(entry.Name()), seen)
 		if err != nil {
 			return 0, err
 		}
@@ -163,10 +163,6 @@ func sumMatchingFilesAllocatedBytes(root string, match func(fs.DirEntry) bool) (
 }
 
 func TreeAllocatedBytes(root string) (int64, error) {
-	return sumTreeAllocatedBytes(root)
-}
-
-func sumTreeAllocatedBytes(root string) (int64, error) {
 	return sumTreeAllocatedBytesWithSeen(root, make(map[fileIdentity]struct{}))
 }
 

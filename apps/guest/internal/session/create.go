@@ -16,8 +16,8 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 	"github.com/snapflowio/guest/internal/syncmap"
 )
 
@@ -70,7 +70,7 @@ func (s *Service) start(ctx context.Context, reserved *session) error {
 	if err := user.MkdirAll(reserved.dir, sessionDirectoryMode); err != nil {
 		return fmt.Errorf("create session directory: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, common.GetShell())
+	cmd := exec.CommandContext(ctx, shell.Interactive())
 	cmd.Dir = sandbox.WorkDir("")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	user.Configure(cmd)

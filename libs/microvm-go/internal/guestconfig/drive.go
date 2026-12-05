@@ -12,7 +12,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package configdrive
+package guestconfig
 
 import (
 	"bytes"
@@ -47,7 +47,7 @@ type header struct {
 	PayloadSHA  [sha256.Size]byte
 }
 
-func Write(path string, cfg Config) error {
+func WriteDrive(path string, cfg Boot) error {
 	encoded, err := json.Marshal(cfg)
 	if err != nil {
 		return fmt.Errorf("encode guest config: %w", err)
@@ -68,31 +68,31 @@ func Write(path string, cfg Config) error {
 	return nil
 }
 
-func Read(reader io.ReaderAt) (Config, []byte, error) {
+func ReadDrive(reader io.ReaderAt) (Boot, []byte, error) {
 	raw := make([]byte, headerBytes)
 	if _, err := reader.ReadAt(raw, 0); err != nil {
-		return Config{}, nil, fmt.Errorf("read config drive header: %w", err)
+		return Boot{}, nil, fmt.Errorf("read config drive header: %w", err)
 	}
 	var decoded header
 	if err := binary.Read(bytes.NewReader(raw), binary.BigEndian, &decoded); err != nil {
-		return Config{}, nil, fmt.Errorf("decode config drive header: %w", err)
+		return Boot{}, nil, fmt.Errorf("decode config drive header: %w", err)
 	}
 	if string(decoded.Magic[:]) != payloadMagic || decoded.Version != payloadVersion {
-		return Config{}, nil, fmt.Errorf("%w: unsupported header", ErrInvalidPayload)
+		return Boot{}, nil, fmt.Errorf("%w: unsupported header", ErrInvalidPayload)
 	}
 	if decoded.ConfigBytes == 0 || decoded.ConfigBytes > maxSectionBytes || decoded.FileBytes > maxSectionBytes {
-		return Config{}, nil, fmt.Errorf("%w: section sizes out of range", ErrInvalidPayload)
+		return Boot{}, nil, fmt.Errorf("%w: section sizes out of range", ErrInvalidPayload)
 	}
 	payload := make([]byte, int(decoded.ConfigBytes)+int(decoded.FileBytes))
 	if _, err := reader.ReadAt(payload, int64(headerBytes)); err != nil {
-		return Config{}, nil, fmt.Errorf("read config drive payload: %w", err)
+		return Boot{}, nil, fmt.Errorf("read config drive payload: %w", err)
 	}
 	if sha256.Sum256(payload) != decoded.PayloadSHA {
-		return Config{}, nil, fmt.Errorf("%w: checksum mismatch", ErrInvalidPayload)
+		return Boot{}, nil, fmt.Errorf("%w: checksum mismatch", ErrInvalidPayload)
 	}
-	var cfg Config
+	var cfg Boot
 	if err := json.Unmarshal(payload[:decoded.ConfigBytes], &cfg); err != nil {
-		return Config{}, nil, fmt.Errorf("decode guest config: %w", err)
+		return Boot{}, nil, fmt.Errorf("decode guest config: %w", err)
 	}
 	return cfg, payload[decoded.ConfigBytes:], nil
 }

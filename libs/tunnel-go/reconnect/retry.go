@@ -12,18 +12,16 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package retry
+package reconnect
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"time"
-
-	"github.com/snapflowio/tunnel-go/reconnect"
 )
 
-const Unlimited = 0
+const UnlimitedAttempts = 0
 
 type permanentError struct {
 	err error
@@ -41,26 +39,19 @@ func Permanent(err error) error {
 	return &permanentError{err: err}
 }
 
-type afterError struct {
+type retryAfterError struct {
 	delay time.Duration
 }
 
-func (e *afterError) Error() string {
+func (e *retryAfterError) Error() string {
 	return fmt.Sprintf("retry after %s", e.delay)
 }
 
-func After(delay time.Duration) error {
-	return &afterError{delay: delay}
+func RetryAfter(delay time.Duration) error {
+	return &retryAfterError{delay: delay}
 }
 
-type Schedule func() time.Duration
-
-func Exponential(initial, maximum time.Duration, factor, jitter float64) Schedule {
-	backoff := reconnect.Backoff{Minimum: initial, Maximum: maximum, Factor: factor, Jitter: jitter}
-	return backoff.Next
-}
-
-func Do[T any](ctx context.Context, attempts int, schedule Schedule, operation func() (T, error)) (T, error) {
+func Retry[T any](ctx context.Context, attempts int, next func() time.Duration, operation func() (T, error)) (T, error) {
 	for attempt := 1; ; attempt++ {
 		result, err := operation()
 		if err == nil {
@@ -70,30 +61,16 @@ func Do[T any](ctx context.Context, attempts int, schedule Schedule, operation f
 		if errors.As(err, &permanent) {
 			return result, permanent.err
 		}
-		if attempts != Unlimited && attempt >= attempts {
+		if attempts != UnlimitedAttempts && attempt >= attempts {
 			return result, err
 		}
-		delay := schedule()
-		var after *afterError
+		delay := next()
+		var after *retryAfterError
 		if errors.As(err, &after) {
 			delay = after.delay
 		}
-		if waitErr := wait(ctx, delay); waitErr != nil {
-			return result, errors.Join(waitErr, err)
+		if !Wait(ctx, delay) {
+			return result, errors.Join(context.Cause(ctx), err)
 		}
-	}
-}
-
-func wait(ctx context.Context, delay time.Duration) error {
-	if err := context.Cause(ctx); err != nil {
-		return err
-	}
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return context.Cause(ctx)
-	case <-timer.C:
-		return nil
 	}
 }

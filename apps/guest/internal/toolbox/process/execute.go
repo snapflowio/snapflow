@@ -19,6 +19,7 @@ import (
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 // @Summary		Execute a command
@@ -46,7 +47,7 @@ func ExecuteCommand(c *echo.Context) error {
 	if err != nil {
 		return httperror.NewBadRequest(err)
 	}
-	result, err := RunScript(c.Request().Context(), common.ShellScript{
+	result, err := RunScript(c.Request().Context(), shell.Script{
 		Script: request.Command,
 		Dir:    sandbox.CommandDir(request.Cwd, ""),
 		Envs:   request.Envs,

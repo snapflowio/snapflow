@@ -20,10 +20,10 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/httpserver"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
+	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/wsstream"
+	"github.com/snapflowio/guest/internal/shell"
 	"github.com/snapflowio/tunnel-go/canonicaljson"
 )
 
@@ -89,7 +89,7 @@ func (s *Server) handler() (http.Handler, error) {
 }
 
 func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Request) {
-	conn, err := wsstream.Upgrade(writer, request)
+	conn, err := httpx.UpgradeWebSocket(writer, request)
 	if err != nil {
 		s.logger.Error("Failed to upgrade terminal WebSocket connection", "error", err)
 		return
@@ -102,7 +102,7 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 
 	ctx, cancel := context.WithCancel(request.Context())
 	defer cancel()
-	sizes := make(chan common.TTYSize)
+	sizes := make(chan shell.TTYSize)
 	input, inputWriter := io.Pipe()
 	defer func() {
 		if err := input.Close(); err != nil {
@@ -116,7 +116,7 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 		s.logger.Error("Failed to resolve the sandbox user", "error", err)
 		return
 	}
-	exitCode, err := common.SpawnTTY(ctx, common.SpawnTTYOptions{
+	exitCode, err := shell.SpawnTTY(ctx, shell.SpawnTTYOptions{
 		Dir:    sandbox.WorkDir(shellDirectory),
 		StdIn:  input,
 		StdOut: &textWriter{conn: conn, decoder: NewUTF8Decoder()},
@@ -131,7 +131,7 @@ func (s *Server) handleWebSocket(writer http.ResponseWriter, request *http.Reque
 	s.logger.Debug("Terminal shell exited", "exitCode", exitCode)
 }
 
-func (s *Server) pumpInput(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, input *io.PipeWriter, sizes chan<- common.TTYSize) {
+func (s *Server) pumpInput(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, input *io.PipeWriter, sizes chan<- shell.TTYSize) {
 	defer cancel()
 	defer close(sizes)
 	for {
@@ -153,15 +153,15 @@ func (s *Server) pumpInput(ctx context.Context, cancel context.CancelFunc, conn 
 	}
 }
 
-func parseResize(messageType int, payload []byte) (common.TTYSize, bool) {
+func parseResize(messageType int, payload []byte) (shell.TTYSize, bool) {
 	if messageType != websocket.TextMessage {
-		return common.TTYSize{}, false
+		return shell.TTYSize{}, false
 	}
 	var size windowSize
 	if err := canonicaljson.DecodeStrict(payload, &size); err != nil || size.Rows == 0 || size.Cols == 0 {
-		return common.TTYSize{}, false
+		return shell.TTYSize{}, false
 	}
-	return common.TTYSize{Height: size.Rows, Width: size.Cols}, true
+	return shell.TTYSize{Height: size.Rows, Width: size.Cols}, true
 }
 
 type textWriter struct {

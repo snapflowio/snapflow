@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package common
+package shell
 
 import (
 	"os"
@@ -30,7 +30,7 @@ func scriptShells() []string {
 	return []string{"/usr/bin/bash", "/bin/bash"}
 }
 
-func GetShell() string {
+func Interactive() string {
 	if shell, found := installedShell(interactiveShells()); found {
 		return shell
 	}
@@ -40,7 +40,7 @@ func GetShell() string {
 	return fallbackShell
 }
 
-func GetScriptShell() string {
+func scriptShell() string {
 	if shell, found := installedShell(scriptShells()); found {
 		return shell
 	}
@@ -61,13 +61,13 @@ func installedShell(candidates []string) (string, bool) {
 	return "", false
 }
 
-func LoginShell(user sandbox.User) string {
+func Login(user sandbox.User) string {
 	if user.Shell != "" && !slices.Contains(disabledShells(), filepath.Base(user.Shell)) {
 		if info, err := os.Stat(user.Shell); err == nil && info.Mode().IsRegular() {
 			return user.Shell
 		}
 	}
-	return GetShell()
+	return Interactive()
 }
 
 func disabledShells() []string {

@@ -25,7 +25,6 @@ import (
 
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/pci"
 )
 
 const operationAssign = "assign GPUs"
@@ -158,7 +157,7 @@ func excludeHolder(excluded map[string]struct{}, holder Holder) {
 func appendExclusions(paths []string, assignment Assignment) []string {
 	paths = append(paths, assignment.PCIAddress, assignment.SysfsPath)
 	for _, binding := range assignment.Bindings {
-		paths = append(paths, binding.PCIAddress, filepath.Join(pci.DevicesPath, binding.PCIAddress))
+		paths = append(paths, binding.PCIAddress, filepath.Join(pciDevicesPath, binding.PCIAddress))
 	}
 	return paths
 }
@@ -170,6 +169,6 @@ func exclude(excluded map[string]struct{}, device string) {
 	excluded[device] = struct{}{}
 	if base := filepath.Base(device); base != "." && base != string(filepath.Separator) {
 		excluded[base] = struct{}{}
-		excluded[filepath.Join(pci.DevicesPath, base)] = struct{}{}
+		excluded[filepath.Join(pciDevicesPath, base)] = struct{}{}
 	}
 }

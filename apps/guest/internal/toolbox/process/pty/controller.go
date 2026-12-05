@@ -19,7 +19,6 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
-	"github.com/snapflowio/guest/internal/wsstream"
 )
 
 func NewPTYController(logger *slog.Logger, workDir string) *Controller {
@@ -166,7 +165,7 @@ func (p *Controller) ConnectPTYSession(c *echo.Context) error {
 		return c.JSON(http.StatusBadRequest, map[string]any{"error": "session ID is required"})
 	}
 
-	ws, err := wsstream.Upgrade(c.Response(), c.Request())
+	ws, err := httpx.UpgradeWebSocket(c.Response(), c.Request())
 	if err != nil {
 		p.logger.Error("ws upgrade failed", "error", err)
 		return echo.NewHTTPError(http.StatusBadRequest, "websocket upgrade failed").Wrap(err)

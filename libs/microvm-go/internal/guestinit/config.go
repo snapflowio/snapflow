@@ -24,7 +24,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
@@ -39,7 +38,7 @@ func configDevicePath() (string, error) {
 		return "", fmt.Errorf("read the kernel command line: %w", err)
 	}
 	for _, field := range strings.Fields(string(commandLine)) {
-		device, found := strings.CutPrefix(field, configdrive.KernelParameter+"=")
+		device, found := strings.CutPrefix(field, guestconfig.KernelParameter+"=")
 		if !found {
 			continue
 		}
@@ -49,10 +48,10 @@ func configDevicePath() (string, error) {
 		}
 		return device, nil
 	}
-	return "", fmt.Errorf("the kernel command line does not name the config disk with %s", configdrive.KernelParameter)
+	return "", fmt.Errorf("the kernel command line does not name the config disk with %s", guestconfig.KernelParameter)
 }
 
-func readConfig() (*configdrive.Config, []byte, error) {
+func readConfig() (*guestconfig.Boot, []byte, error) {
 	configDevice, err := configDevicePath()
 	if err != nil {
 		return nil, nil, err
@@ -64,7 +63,7 @@ func readConfig() (*configdrive.Config, []byte, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("open config disk: %w", err)
 	}
-	cfg, injectedFile, readErr := configdrive.Read(device)
+	cfg, injectedFile, readErr := guestconfig.ReadDrive(device)
 	if err := errors.Join(readErr, device.Close()); err != nil {
 		return nil, nil, fmt.Errorf("read config: %w", err)
 	}
@@ -78,7 +77,7 @@ func readConfig() (*configdrive.Config, []byte, error) {
 	return &cfg, injectedFile, nil
 }
 
-func normalizeGuestInitConfig(cfg *configdrive.Config) {
+func normalizeGuestInitConfig(cfg *guestconfig.Boot) {
 	defaults := guestconfig.Defaults()
 	if cfg.GuestInit.ProjectDir == "" {
 		cfg.GuestInit.ProjectDir = cfg.Workdir

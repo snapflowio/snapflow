@@ -22,7 +22,7 @@ import (
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
 type Assets struct {
@@ -100,7 +100,7 @@ func kernelArgs(spec Spec, policy BootPolicy) string {
 		"root=/dev/vda",
 		"rootfstype=" + string(guest.FilesystemEROFS),
 		"rootflags=ro",
-		configdrive.KernelParameter + "=" + spec.Kind.configDevicePath(),
+		guestconfig.KernelParameter + "=" + spec.Kind.configDevicePath(),
 		"i8042.noaux",
 		"i8042.nomux",
 		"i8042.dumbkbd",

@@ -13,7 +13,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/snapflowio/snapflow/internal/agent/abuse"
-	"github.com/snapflowio/snapflow/internal/agent/health"
 	"github.com/snapflowio/snapflow/internal/agent/localapi"
 	"github.com/snapflowio/snapflow/internal/agent/machinereport"
 	"github.com/snapflowio/snapflow/internal/agent/telemetry"
@@ -29,32 +28,32 @@ import (
 )
 
 type services struct {
-	runtime         *sandboxruntime.Runtime
-	buildLogs       *telemetry.BuildLogStore
-	metrics         *telemetry.Collector
-	registry        *prometheus.Registry
-	sshGateway      *sshgateway.Service
-	desiredState    *control.DesiredState
-	tunnels         *tunnel.Manager
-	api             *localapi.Server
-	usage           *meter.Reporter
-	snapshots       *snapshot.Store
-	convergence     *sandbox.Manager
-	converger       *sandbox.Converger
-	jobResults      *jobs.Outbox
-	localRuntimes   *sandbox.LocalRuntimes
-	paymentHolds    *sandbox.PaymentHolds
-	settlement      *settlement.Service
-	machineReports  *machinereport.Reporter
-	abuseMonitor    *abuse.Monitor
-	hostSettings    *hostSettingsWatcher
-	updateStatus    updateStatusReporter
-	runtimeIdentity string
-	health          *health.Reporter
-	poller          *jobs.Poller
-	hostInventory   HostInventory
-	dataplane       componentSet
-	intake          componentSet
+	runtime          *sandboxruntime.Runtime
+	buildLogs        *telemetry.BuildLogStore
+	metrics          *telemetry.Collector
+	registry         *prometheus.Registry
+	sshGateway       *sshgateway.Service
+	desiredState     *control.DesiredState
+	tunnels          *tunnel.Manager
+	api              *localapi.Server
+	usage            *meter.Reporter
+	snapshots        *snapshot.Store
+	convergence      *sandbox.Manager
+	converger        *sandbox.Converger
+	jobResults       *jobs.Outbox
+	localRuntimes    *sandbox.LocalRuntimes
+	paymentHolds     *sandbox.PaymentHolds
+	settlement       *settlement.Service
+	machineReports   *machinereport.Reporter
+	abuseMonitor     *abuse.Monitor
+	hostSettings     *hostSettingsWatcher
+	updateStatus     updateStatusReporter
+	runtimeIdentity  string
+	health           *healthReporter
+	poller           *jobs.Poller
+	machineInventory MachineInventory
+	dataplane        componentSet
+	intake           componentSet
 }
 
 func (daemon *Daemon) assemble(

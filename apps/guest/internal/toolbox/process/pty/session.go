@@ -18,6 +18,7 @@ import (
 	"github.com/creack/pty"
 	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -65,11 +66,11 @@ func (s *Session) start() error {
 	if err != nil {
 		return err
 	}
-	shell := common.LoginShell(user)
+	loginShell := shell.Login(user)
 	ctx, cancel := context.WithCancel(context.Background())
-	cmd := exec.CommandContext(ctx, shell, shellInteractive, shellLogin)
+	cmd := exec.CommandContext(ctx, loginShell, shellInteractive, shellLogin)
 	cmd.Dir = s.info.Cwd
-	cmd.Env = append(os.Environ(), "SHELL="+shell)
+	cmd.Env = append(os.Environ(), "SHELL="+loginShell)
 	user.Configure(cmd)
 	for key, value := range s.info.Envs {
 		cmd.Env = append(cmd.Env, key+"="+value)

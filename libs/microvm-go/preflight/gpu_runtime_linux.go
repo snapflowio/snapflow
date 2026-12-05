@@ -22,14 +22,14 @@ import (
 	"slices"
 
 	"github.com/snapflowio/microvm-go"
-	"github.com/snapflowio/microvm-go/internal/pci"
+	"github.com/snapflowio/microvm-go/internal/gpu"
 )
 
 func PassthroughGPUCount(info microvm.GPUInventory) (int, error) {
 	if len(info.Devices) == 0 {
 		return 0, nil
 	}
-	discovered, err := pci.GPUs()
+	discovered, err := gpu.Discover()
 	if err != nil {
 		return 0, fmt.Errorf("discover passthrough GPUs: %w", err)
 	}
@@ -48,11 +48,11 @@ func IncludeLeasedGPUs(info microvm.GPUInventory, leased []microvm.GPU, logger *
 		if _, seen := known[address]; seen {
 			continue
 		}
-		if !pci.AddressPattern.MatchString(address) {
+		if !gpu.PCIAddressPattern.MatchString(address) {
 			logger.Warn("a GPU lease names an invalid PCI address", "pci_address", lease.PCIAddress)
 			continue
 		}
-		device, err := pci.ReadGPU(address)
+		device, err := gpu.ReadDevice(address)
 		if err != nil {
 			logger.Warn("a leased GPU is no longer a GPU on this machine", "pci_address", address, "error", err)
 			continue

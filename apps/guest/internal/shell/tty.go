@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0
 
-package common
+package shell
 
 import (
 	"context"
@@ -18,6 +18,7 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
+	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -40,16 +41,16 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	shell := LoginShell(opts.User)
-	cmd := exec.CommandContext(ctx, shell)
+	loginShell := Login(opts.User)
+	cmd := exec.CommandContext(ctx, loginShell)
 	cmd.Dir = opts.Dir
-	cmd.Env = append(os.Environ(), "TERM="+opts.Term, "SHELL="+shell)
+	cmd.Env = append(os.Environ(), "TERM="+opts.Term, "SHELL="+loginShell)
 	opts.User.Configure(cmd)
 	cmd.Env = append(cmd.Env, opts.Env...)
 
 	terminal, err := pty.Start(cmd)
 	if err != nil {
-		return -1, err
+		return common.FailedExitCode, err
 	}
 	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	go resizeTTY(ctx, terminal, opts.SizeCh)
@@ -68,7 +69,7 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 	if err := terminal.Close(); err != nil {
 		closeErr = fmt.Errorf("close terminal: %w", err)
 	}
-	exitCode, reapErr := ExitCode(cmd.Wait())
+	exitCode, reapErr := common.ExitCode(cmd.Wait())
 	return exitCode, errors.Join(outputErr, closeErr, reapErr)
 }
 

@@ -21,8 +21,8 @@ import (
 	"net"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 	"github.com/snapflowio/microvm-go/internal/guestlog"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
 	"github.com/snapflowio/microvm-go/internal/vm"
@@ -78,16 +78,16 @@ func (spec Spec) WriteConfigDrive(metadata instancestore.Record, imageEnv map[st
 	maps.Copy(env, imageEnv)
 	env["HOME"] = builderHome
 	env["PATH"] = builderPath
-	cfg := configdrive.Config{
+	cfg := guestconfig.Boot{
 		OSUser:         builderOSUser,
 		Entrypoint:     append([]string(nil), spec.Command...),
 		Workdir:        builderWorkdir,
 		Env:            env,
-		InitMode:       configdrive.InitModeExec,
+		InitMode:       guestconfig.InitModeExec,
 		Hostname:       vm.Hostname(metadata.ID),
 		MachineID:      vm.MachineID(metadata.ID),
 		RequireCgroups: true,
-		VolumeMounts: []configdrive.VolumeMount{
+		VolumeMounts: []guestconfig.VolumeMount{
 			{Device: builderStateDevice, Path: spec.StateMount, Mode: builderStateMountMode},
 		},
 		InjectedFilePath: spec.ConfigFile.Path,
@@ -97,13 +97,13 @@ func (spec Spec) WriteConfigDrive(metadata instancestore.Record, imageEnv map[st
 	cfg.GuestInit.GenerationID = metadata.GenerationID
 	cfg.GuestInit.ControlAuthToken = metadata.ControlAuthToken
 	if allocation := metadata.Network; allocation != nil {
-		cfg.NetworkMode = configdrive.NetworkModeStatic
+		cfg.NetworkMode = guestconfig.NetworkModeStatic
 		cfg.GuestIP = allocation.IP
-		cfg.GuestCIDR = configdrive.CIDRFromNetmask(allocation.Netmask)
+		cfg.GuestCIDR = guestconfig.CIDRFromNetmask(allocation.Netmask)
 		cfg.GuestGW = allocation.Gateway
 		cfg.GuestDNS = allocation.DNS
 	}
-	if err := configdrive.Write(metadata.ConfigDisk, cfg); err != nil {
+	if err := guestconfig.WriteDrive(metadata.ConfigDisk, cfg); err != nil {
 		return fmt.Errorf("create builder config drive: %w", err)
 	}
 	return nil

@@ -12,13 +12,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package configdrive
+package guestconfig
 
 import (
 	"maps"
 
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
 const (
@@ -59,28 +58,28 @@ type PlatformBundle struct {
 	Components    []guest.Manifest          `json:"components"`
 }
 
-type Config struct {
-	OSUser           string             `json:"osUser"`
-	Entrypoint       []string           `json:"entrypoint,omitempty"`
-	Cmd              []string           `json:"cmd,omitempty"`
-	Workdir          string             `json:"workdir"`
-	Env              map[string]string  `json:"env,omitempty"`
-	InitMode         string             `json:"initMode"`
-	Hostname         string             `json:"hostname"`
-	MachineID        string             `json:"machineId"`
-	NetworkMode      NetworkMode        `json:"networkMode,omitempty"`
-	GuestIP          string             `json:"guestIp,omitempty"`
-	GuestCIDR        int                `json:"guestCidr,omitempty"`
-	GuestGW          string             `json:"guestGateway,omitempty"`
-	GuestDNS         string             `json:"guestDns,omitempty"`
-	Hosts            []HostsEntry       `json:"hosts,omitempty"`
-	GuestInit        guestconfig.Config `json:"guestInit"`
-	RequireCgroups   bool               `json:"requireCgroups,omitempty"`
-	RequireSecretEnv bool               `json:"requireSecretEnv,omitempty"`
-	DeferredWorkload bool               `json:"deferredWorkload,omitempty"`
-	VolumeMounts     []VolumeMount      `json:"volumeMounts,omitempty"`
-	PlatformBundles  []PlatformBundle   `json:"platformBundles,omitempty"`
-	InjectedFilePath string             `json:"injectedFilePath,omitempty"`
+type Boot struct {
+	OSUser           string            `json:"osUser"`
+	Entrypoint       []string          `json:"entrypoint,omitempty"`
+	Cmd              []string          `json:"cmd,omitempty"`
+	Workdir          string            `json:"workdir"`
+	Env              map[string]string `json:"env,omitempty"`
+	InitMode         string            `json:"initMode"`
+	Hostname         string            `json:"hostname"`
+	MachineID        string            `json:"machineId"`
+	NetworkMode      NetworkMode       `json:"networkMode,omitempty"`
+	GuestIP          string            `json:"guestIp,omitempty"`
+	GuestCIDR        int               `json:"guestCidr,omitempty"`
+	GuestGW          string            `json:"guestGateway,omitempty"`
+	GuestDNS         string            `json:"guestDns,omitempty"`
+	Hosts            []HostsEntry      `json:"hosts,omitempty"`
+	GuestInit        Config            `json:"guestInit"`
+	RequireCgroups   bool              `json:"requireCgroups,omitempty"`
+	RequireSecretEnv bool              `json:"requireSecretEnv,omitempty"`
+	DeferredWorkload bool              `json:"deferredWorkload,omitempty"`
+	VolumeMounts     []VolumeMount     `json:"volumeMounts,omitempty"`
+	PlatformBundles  []PlatformBundle  `json:"platformBundles,omitempty"`
+	InjectedFilePath string            `json:"injectedFilePath,omitempty"`
 
 	InjectedFile []byte `json:"-"`
 }
@@ -105,7 +104,7 @@ type Image struct {
 	Env        map[string]string
 }
 
-type BuildRequest struct {
+type BootRequest struct {
 	OSUser             string
 	Image              Image
 	RuntimeEnv         map[string]string
@@ -125,7 +124,7 @@ type BuildRequest struct {
 	PlatformBundles    []PlatformBundle
 }
 
-func Build(req BuildRequest) Config {
+func NewBoot(req BootRequest) Boot {
 	entrypoint := append([]string(nil), req.Image.Entrypoint...)
 	command := append([]string(nil), req.Image.Cmd...)
 	if req.ManagedWorkload {
@@ -138,7 +137,7 @@ func Build(req BuildRequest) Config {
 	if workdir == "" {
 		workdir = "/"
 	}
-	guestConfig := guestconfig.Defaults()
+	guestConfig := Defaults()
 	guestConfig.ProjectDir = workdir
 	guestConfig.OSUser = req.OSUser
 	guestConfig.InstanceID = req.InstanceID
@@ -153,7 +152,7 @@ func Build(req BuildRequest) Config {
 		}
 	}
 
-	cfg := Config{
+	cfg := Boot{
 		OSUser:           req.OSUser,
 		Entrypoint:       entrypoint,
 		Cmd:              command,

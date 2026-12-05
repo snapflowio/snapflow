@@ -17,6 +17,8 @@ package ext4
 import (
 	"fmt"
 	"os/exec"
+	"strings"
+	"syscall"
 )
 
 const mkfsBinary = "mkfs.ext4"
@@ -27,4 +29,12 @@ func MkfsPath() (string, error) {
 		return "", fmt.Errorf("mkfs.ext4 was not found; install e2fsprogs to format overlay, config and data disks: %w", err)
 	}
 	return path, nil
+}
+
+func MkfsFailure(err error, output string) error {
+	output = strings.TrimSpace(output)
+	if strings.Contains(strings.ToLower(output), syscall.ENOSPC.Error()) {
+		return fmt.Errorf("%w: %w: %s", err, syscall.ENOSPC, output)
+	}
+	return fmt.Errorf("%w: %s", err, output)
 }
