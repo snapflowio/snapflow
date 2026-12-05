@@ -4,7 +4,6 @@ resources:
   - snapflow-namespace.yaml
   - secret-store.yaml
   - cluster-issuers.yaml
-  - notifications.yaml
   - webhook-receiver.yaml
   - cloudflare-ddns.yaml
   - image-policy.yaml
