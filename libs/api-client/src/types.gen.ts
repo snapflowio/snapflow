@@ -7644,9 +7644,6 @@ export type SetUserAccess = {
 };
 
 export type Settings = {
-    /**
-     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
-     */
     signupMode: SignupMode;
     /**
      * Image every installation imports as its default snapshot
@@ -7840,9 +7837,6 @@ export type Settings = {
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
     sandboxHostLinkShareBasisPoints: number;
-    /**
-     * Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes
-     */
     abuseEnforcementMode: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own
@@ -8511,9 +8505,6 @@ export type UpdateSecretDto = {
 };
 
 export type UpdateSettings = {
-    /**
-     * Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
-     */
     signupMode?: SignupMode;
     /**
      * Image imported as the default snapshot
@@ -8707,9 +8698,6 @@ export type UpdateSettings = {
      * Share of a machine's measured links all of its sandboxes may use together, in basis points
      */
     sandboxHostLinkShareBasisPoints?: number;
-    /**
-     * Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes
-     */
     abuseEnforcementMode?: AbuseEnforcementMode;
     /**
      * Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own

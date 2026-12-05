@@ -1961,7 +1961,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -1970,10 +1972,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -1981,7 +1984,11 @@
             "required": false,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
+                }
+              ]
             }
           }
         ],
@@ -14152,68 +14159,80 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "requestedCpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs requested in total"
           },
           "requestedMemory": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of memory requested in total"
           },
           "requestedDisk": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of disk requested in total"
           },
           "requestedGpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GPUs requested in total"
           },
           "useCase": {
             "type": "string"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
           },
           "requestedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reviewedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reviewedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "decisionReason": {
-            "type": "string",
             "nullable": true,
-            "description": "Why the request was denied, or the note left on approval"
+            "description": "Why the request was denied, or the note left on approval",
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "organizationName": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "organizationTier": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Quota tier the organization holds"
           }
         },
@@ -14233,7 +14252,8 @@
           "createdAt",
           "organizationName",
           "organizationTier"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminQuotaIncreaseRequestPage": {
         "type": "object",
@@ -14245,14 +14265,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminUpdateDockerRegistry": {
         "type": "object",
@@ -14927,11 +14948,12 @@
         "type": "object",
         "properties": {
           "note": {
+            "description": "Note recorded with the approval",
             "type": "string",
-            "maxLength": 1000,
-            "description": "Note recorded with the approval"
+            "maxLength": 1000
           }
-        }
+        },
+        "additionalProperties": false
       },
       "AuditActorType": {
         "type": "string",
@@ -17201,60 +17223,83 @@
         "type": "object",
         "properties": {
           "totalCpuQuota": {
-            "type": "number",
+            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit",
             "nullable": true,
-            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalMemoryQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalDiskQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalGpuQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "allowedGpuTypes": {
-            "type": "array",
             "nullable": true,
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
             }
           },
           "maxCpuPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerNonEphemeralSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxCpuPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "totalMemoryQuota",
           "totalDiskQuota",
           "totalGpuQuota"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreatePriceCard": {
         "type": "object",
@@ -17305,24 +17350,28 @@
         "type": "object",
         "properties": {
           "requestedCpu": {
-            "type": "number",
-            "description": "vCPUs the organization needs in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "vCPUs the organization needs in total"
           },
           "requestedMemory": {
-            "type": "number",
-            "description": "GiB of memory the organization needs in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of memory the organization needs in total"
           },
           "requestedDisk": {
-            "type": "number",
-            "description": "GiB of disk the organization needs in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of disk the organization needs in total"
           },
           "requestedGpu": {
-            "type": "number",
-            "description": "GPUs the organization needs in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GPUs the organization needs in total"
           },
           "useCase": {
             "type": "string",
@@ -17337,7 +17386,8 @@
           "requestedDisk",
           "requestedGpu",
           "useCase"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSandbox": {
         "type": "object",
@@ -18081,13 +18131,15 @@
         "properties": {
           "reason": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 1000,
             "description": "Why the request is denied; emailed to the requester"
           }
         },
         "required": [
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DmcaCounterNotice": {
         "type": "object",
@@ -26676,50 +26728,73 @@
         "properties": {
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "maxCpuPerSandbox": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "storageCapGib": {
-            "type": "number",
             "nullable": true,
-            "description": "GiB of Snapflow storage the organization may keep; null keeps the platform default"
+            "description": "GiB of Snapflow storage the organization may keep; null keeps the platform default",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "archiveAfterStoppedDays": {
-            "type": "number",
             "nullable": true,
-            "description": "Days a stopped sandbox stays on its machine before it is archived; null keeps the platform default"
+            "description": "Days a stopped sandbox stays on its machine before it is archived; null keeps the platform default",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "authenticatedRateLimit": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxCreateRateLimit": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxLifecycleRateLimit": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "authenticatedRateLimitTtlSeconds": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxCreateRateLimitTtlSeconds": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxLifecycleRateLimitTtlSeconds": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "sandboxLimitedNetworkEgress": {
             "type": "boolean"
@@ -26739,7 +26814,8 @@
           "sandboxCreateRateLimitTtlSeconds",
           "sandboxLifecycleRateLimitTtlSeconds",
           "sandboxLimitedNetworkEgress"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationQuota": {
         "type": "object",
@@ -26748,18 +26824,26 @@
             "type": "string"
           },
           "totalCpuQuota": {
-            "type": "number",
             "nullable": true,
-            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit"
+            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalMemoryQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalDiskQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalGpuQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "allowedGpuTypes": {
             "type": "array",
@@ -26768,32 +26852,46 @@
             }
           },
           "maxCpuPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerNonEphemeralSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxCpuPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -26809,19 +26907,24 @@
           "maxCpuPerGpuSandbox",
           "maxMemoryPerGpuSandbox",
           "maxDiskPerGpuSandbox"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationQuotaTier": {
         "type": "object",
         "properties": {
           "tier": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Tier the organization holds; 0 until an owner verifies their email address"
           },
           "nextTier": {
-            "type": "number",
             "nullable": true,
-            "description": "Tier above the current one; null at the highest tier"
+            "description": "Tier above the current one; null at the highest tier",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "verifiedEmail": {
             "type": "boolean",
@@ -26836,7 +26939,9 @@
             "description": "Confirmed USDC deposits of the organization in the trailing window, micro-USD, as a decimal string"
           },
           "trailingWindowDays": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Days the trailing deposit window covers"
           },
           "tiers": {
@@ -26854,7 +26959,8 @@
           "trailingDepositMicroUsd",
           "trailingWindowDays",
           "tiers"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationSettings": {
         "type": "object",
@@ -26877,26 +26983,31 @@
           "telemetryEnabled",
           "sandboxLimitedNetworkEgress",
           "archiveAfterStoppedDays"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationSuspension": {
         "type": "object",
         "properties": {
           "reason": {
+            "description": "Suspension reason shown to members",
             "type": "string",
-            "description": "Suspension reason shown to members"
+            "maxLength": 500
           },
           "until": {
-            "type": "string",
             "description": "Time the suspension ends; omit for an indefinite suspension",
-            "format": "date-time"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "cleanupGracePeriodHours": {
-            "type": "number",
             "description": "Hours before the sandboxes and snapshots of the organization are stopped",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
-        }
+        },
+        "additionalProperties": false
       },
       "OrganizationUsageOverview": {
         "type": "object",
@@ -26905,10 +27016,14 @@
             "$ref": "#/components/schemas/QuotaUsageOverview"
           },
           "currentSnapshotUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentVolumeUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "storedBytes": {
             "type": "string",
@@ -26925,7 +27040,8 @@
           "currentVolumeUsage",
           "storedBytes",
           "storageCapBytes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PaymentChannel": {
         "type": "object",
@@ -28029,61 +28145,71 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "requestedCpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs requested in total"
           },
           "requestedMemory": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of memory requested in total"
           },
           "requestedDisk": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of disk requested in total"
           },
           "requestedGpu": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GPUs requested in total"
           },
           "useCase": {
             "type": "string"
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/QuotaIncreaseRequestStatus"
           },
           "requestedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reviewedBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "reviewedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "decisionReason": {
-            "type": "string",
             "nullable": true,
-            "description": "Why the request was denied, or the note left on approval"
+            "description": "Why the request was denied, or the note left on approval",
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -28100,7 +28226,8 @@
           "reviewedAt",
           "decisionReason",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "QuotaIncreaseRequestStatus": {
         "type": "string",
@@ -28114,22 +28241,25 @@
         "type": "object",
         "properties": {
           "tier": {
-            "type": "number",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "requiresVerifiedEmail": {
             "type": "boolean",
             "description": "An owner of the organization must have a verified email address"
           },
           "lifetimeDepositCents": {
-            "type": "number",
-            "description": "Confirmed USDC deposits, cents, the organization made in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Confirmed USDC deposits, cents, the organization made in total"
           },
           "trailingDepositCents": {
-            "type": "number",
-            "description": "Confirmed USDC deposits, cents, the organization made in the trailing window; 0 needs none",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Confirmed USDC deposits, cents, the organization made in the trailing window; 0 needs none"
           },
           "limits": {
             "$ref": "#/components/schemas/QuotaTierLimits"
@@ -28141,45 +28271,53 @@
           "lifetimeDepositCents",
           "trailingDepositCents",
           "limits"
-        ]
+        ],
+        "additionalProperties": false
       },
       "QuotaTierLimits": {
         "type": "object",
         "properties": {
           "totalCpu": {
-            "type": "number",
-            "description": "vCPUs the sandboxes of the organization may use in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "vCPUs the sandboxes of the organization may use in total"
           },
           "totalMemory": {
-            "type": "number",
-            "description": "GiB of memory the sandboxes of the organization may use in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of memory the sandboxes of the organization may use in total"
           },
           "totalDisk": {
-            "type": "number",
-            "description": "GiB of disk the sandboxes of the organization may use in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of disk the sandboxes of the organization may use in total"
           },
           "totalGpu": {
-            "type": "number",
-            "description": "GPUs the sandboxes of the organization may use in total",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GPUs the sandboxes of the organization may use in total"
           },
           "maxCpuPerSandbox": {
-            "type": "number",
-            "description": "vCPUs one sandbox may use",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "vCPUs one sandbox may use"
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
-            "description": "GiB of memory one sandbox may use",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of memory one sandbox may use"
           },
           "maxDiskPerSandbox": {
-            "type": "number",
-            "description": "GiB of disk one sandbox may use",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "GiB of disk one sandbox may use"
           }
         },
         "required": [
@@ -28190,35 +28328,52 @@
           "maxCpuPerSandbox",
           "maxMemoryPerSandbox",
           "maxDiskPerSandbox"
-        ]
+        ],
+        "additionalProperties": false
       },
       "QuotaUsageOverview": {
         "type": "object",
         "properties": {
           "totalCpuQuota": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs the organization may run at once: the larger of its quota tier and its custom limit"
           },
           "currentCpuUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalMemoryQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentMemoryUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalDiskQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentDiskUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "totalGpuQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "currentGpuUsage": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "allowedGpuTypes": {
             "type": "array",
@@ -28227,32 +28382,46 @@
             }
           },
           "maxCpuPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerNonEphemeralSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxCpuPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "maxDiskPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -28271,7 +28440,8 @@
           "maxCpuPerGpuSandbox",
           "maxMemoryPerGpuSandbox",
           "maxDiskPerGpuSandbox"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RatePercentiles": {
         "type": "object",
@@ -29976,11 +30146,7 @@
         "type": "object",
         "properties": {
           "mode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DrainingMode"
-              }
-            ]
+            "$ref": "#/components/schemas/DrainingMode"
           },
           "force": {
             "type": "boolean",
@@ -29990,7 +30156,8 @@
         "required": [
           "mode",
           "force"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SetMaintenanceMode": {
         "type": "object",
@@ -30002,7 +30169,8 @@
         },
         "required": [
           "enabled"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SetRestrictedEvidenceAccess": {
         "type": "object",
@@ -30063,38 +30231,39 @@
         "type": "object",
         "properties": {
           "signupMode": {
-            "description": "Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SignupMode"
-              }
-            ]
+            "$ref": "#/components/schemas/SignupMode"
           },
           "defaultSnapshot": {
-            "type": "string",
             "nullable": true,
-            "description": "Image every installation imports as its default snapshot"
+            "description": "Image every installation imports as its default snapshot",
+            "type": "string"
           },
           "sandboxDefaultLimitedNetworkEgress": {
             "type": "boolean",
             "description": "Limit network egress of new organizations"
           },
           "maxCpuPerSandbox": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "vCPUs per sandbox"
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of memory per sandbox"
           },
           "maxDiskPerSandbox": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "GiB of disk per sandbox"
           },
           "machineGuestRegistryUrl": {
-            "type": "string",
             "nullable": true,
-            "description": "Registry machines pull guest images from"
+            "description": "Registry machines pull guest images from",
+            "type": "string"
           },
           "machineDesktopEnabled": {
             "type": "boolean",
@@ -30105,224 +30274,294 @@
             "description": "Let hosts attach to serial consoles"
           },
           "minimumMachineReleaseVersion": {
-            "type": "string",
             "nullable": true,
-            "description": "Oldest Snapflow release machines may run; older machines stop taking sandboxes until they update"
+            "description": "Oldest Snapflow release machines may run; older machines stop taking sandboxes until they update",
+            "type": "string"
           },
           "publicIngressEnabled": {
             "type": "boolean",
             "description": "Allow public (unauthenticated) exposures"
           },
           "priceLockDays": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Days before a price increase reaches a running sandbox that does not start again"
           },
           "startWaitMinutes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minutes a sandbox start waits for its machine before it is withdrawn"
           },
           "exposureCeilingProbationaryCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Exposure ceiling of a probationary machine, cents"
           },
           "exposureCeilingEstablishedCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Exposure ceiling of an established machine, cents"
           },
           "exposureCeilingHostCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Exposure ceiling of a host, cents"
           },
           "listingMinimumDownlinkMbps": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minimum downlink to list a machine, Mbps"
           },
           "listingMinimumUplinkMbps": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minimum uplink to list a machine, Mbps"
           },
           "listingMinimumDiskRandomReadIops": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minimum 4 KiB random read IOPS to list a machine"
           },
           "listingMinimumDiskSequentialMibps": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minimum sequential disk throughput to list a machine, MiB/s"
           },
           "verifiedMinimumListedDays": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Days listed before a machine can be Verified"
           },
           "verifiedMinimumUptimeBasisPoints": {
-            "type": "number",
-            "description": "30-day uptime a Verified machine needs, in basis points",
-            "maximum": 10000
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 10000,
+            "description": "30-day uptime a Verified machine needs, in basis points"
           },
           "verifiedMinimumSpotChecks": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Passed spot checks in 30 days a Verified machine needs"
           },
           "spotCheckIntervalHoursCommunity": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Mean hours between Community spot checks"
           },
           "spotCheckIntervalHoursVerified": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Mean hours between Verified spot checks"
           },
           "spotCheckMonthlyBudgetCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Monthly spot-check spend limit, cents"
           },
           "spotCheckToleranceBasisPoints": {
-            "type": "number",
-            "description": "Allowed spot-check deviation from the benchmark, in basis points",
-            "maximum": 10000
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 10000,
+            "description": "Allowed spot-check deviation from the benchmark, in basis points"
           },
           "spotCheckOrganizationId": {
-            "type": "string",
             "nullable": true,
+            "description": "Organization that runs and pays for spot checks",
+            "type": "string",
             "format": "uuid",
-            "description": "Organization that runs and pays for spot checks"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "settlementConfirmations": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Blocks the settlement chain must build on an escrow event before Snapflow indexes it"
           },
           "largeDepositConfirmations": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Blocks the settlement chain must build on a large deposit before it counts as credit; deep enough for L1 finality"
           },
           "largeDepositThresholdCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit"
           },
           "voucherIntervalSeconds": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Seconds between the escrow vouchers issued for each payment channel"
           },
           "voucherGraceIntervals": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded"
           },
           "hostPayoutMinimumCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline"
           },
           "minimumDepositCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Smallest escrow deposit a customer makes, cents"
           },
           "delegatedSignerMinimumHourlyCapCents": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom"
           },
           "fundsStopMarginMinutes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin"
           },
           "quotaTiers": {
-            "description": "Quota tiers organizations earn from a verified email and confirmed USDC deposits; the highest tier needs deposits in the trailing window",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QuotaTier"
-            }
+            },
+            "description": "Quota tiers organizations earn from a verified email and confirmed USDC deposits; the highest tier needs deposits in the trailing window"
           },
           "relayFeeMarginBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost"
           },
           "walletFeeCapBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; a lower fee than that cost is always refused"
           },
           "storageMicroUsdPerGibMonth": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD"
           },
           "storageCapGibDefault": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap"
           },
           "sandboxUploadBandwidthLimitMbps": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Upload limit of every sandbox, Mbps, pushed to machines"
           },
           "sandboxDownloadBandwidthLimitMbps": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Download limit of every sandbox, Mbps, pushed to machines"
           },
           "sandboxBurstMib": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB"
           },
           "sandboxPacketsPerSecondLimit": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Packets per second a sandbox may send"
           },
           "sandboxNewConnectionsPerSecond": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "New outbound connections per second a sandbox may open"
           },
           "sandboxMaxConnections": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Open connections a sandbox may hold"
           },
           "sandboxHostLinkShareBasisPoints": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Share of a machine's measured links all of its sandboxes may use together, in basis points"
           },
           "abuseEnforcementMode": {
-            "description": "Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AbuseEnforcementMode"
-              }
-            ]
+            "$ref": "#/components/schemas/AbuseEnforcementMode"
           },
           "archiveAfterStoppedDaysDefault": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own"
           },
           "archiveAfterMachineOfflineMinutes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Minutes a machine may stay offline before its stopped sandboxes are archived"
           },
           "edgeTrustedHttpProxyCidrs": {
             "maxItems": 64,
-            "description": "Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable"
           },
           "maintenanceMode": {
             "type": "boolean",
             "description": "API requests answer 503 and scheduled jobs stop"
           },
           "drainingMode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DrainingMode"
-              }
-            ]
+            "$ref": "#/components/schemas/DrainingMode"
           },
           "drainingForce": {
             "type": "boolean",
             "description": "Drain machines even when sandboxes cannot move"
           },
           "resourceVersion": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Send as If-Match when updating the settings"
           },
           "updatedBy": {
-            "type": "string",
             "nullable": true,
-            "format": "uuid"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "updatedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -30385,7 +30624,8 @@
           "resourceVersion",
           "updatedBy",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SettleMachineChannels": {
         "type": "object",
@@ -31468,122 +31708,166 @@
         "type": "object",
         "properties": {
           "maxCpuPerSandbox": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "storageCapGib": {
-            "type": "number",
+            "description": "GiB of Snapflow storage the organization may keep; null restores the platform default",
             "nullable": true,
-            "description": "GiB of Snapflow storage the organization may keep; null restores the platform default"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "archiveAfterStoppedDays": {
-            "type": "integer",
+            "description": "Days a stopped sandbox stays on its machine before it is archived; 0 archives it once its stop backup completed, null restores the platform default",
             "nullable": true,
+            "type": "integer",
             "minimum": 0,
-            "maximum": 30,
-            "description": "Days a stopped sandbox stays on its machine before it is archived; 0 archives it once its stop backup completed, null restores the platform default"
+            "maximum": 30
           },
           "authenticatedRateLimit": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxCreateRateLimit": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxLifecycleRateLimit": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "authenticatedRateLimitTtlSeconds": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxCreateRateLimitTtlSeconds": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxLifecycleRateLimitTtlSeconds": {
-            "type": "number",
+            "description": "null restores the platform default",
             "nullable": true,
-            "description": "null restores the platform default"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxLimitedNetworkEgress": {
-            "type": "boolean",
+            "description": "Limit network egress of new sandboxes by default; null restores the platform default",
             "nullable": true,
-            "description": "Limit network egress of new sandboxes by default; null restores the platform default"
+            "type": "boolean"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateOrganizationQuota": {
         "type": "object",
         "properties": {
           "totalCpuQuota": {
-            "type": "number",
+            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit",
             "nullable": true,
-            "description": "vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalMemoryQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalDiskQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "totalGpuQuota": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "allowedGpuTypes": {
-            "type": "array",
             "nullable": true,
+            "type": "array",
             "items": {
               "$ref": "#/components/schemas/GpuType"
             }
           },
           "maxCpuPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerNonEphemeralSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxCpuPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerGpuSandbox": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateOrganizationSettings": {
         "type": "object",
@@ -31592,16 +31876,17 @@
             "type": "boolean"
           },
           "sandboxLimitedNetworkEgress": {
-            "type": "boolean",
-            "description": "Limit network egress of new sandboxes"
+            "description": "Limit network egress of new sandboxes",
+            "type": "boolean"
           },
           "archiveAfterStoppedDays": {
+            "description": "Days a stopped sandbox stays on its machine before it is archived to Snapflow storage; 0 archives it once its stop backup completed",
             "type": "integer",
             "minimum": 0,
-            "maximum": 30,
-            "description": "Days a stopped sandbox stays on its machine before it is archived to Snapflow storage; 0 archives it once its stop backup completed"
+            "maximum": 30
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateSandboxNetworkSettings": {
         "type": "object",
@@ -31650,7 +31935,6 @@
         "type": "object",
         "properties": {
           "signupMode": {
-            "description": "Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/SignupMode"
@@ -31658,255 +31942,290 @@
             ]
           },
           "defaultSnapshot": {
-            "type": "string",
             "description": "Image imported as the default snapshot",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "minLength": 1
           },
           "sandboxDefaultLimitedNetworkEgress": {
-            "type": "boolean",
-            "description": "Limit network egress of new organizations"
+            "description": "Limit network egress of new organizations",
+            "type": "boolean"
           },
           "maxCpuPerSandbox": {
-            "type": "number",
             "description": "vCPUs per sandbox",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxMemoryPerSandbox": {
-            "type": "number",
             "description": "GiB of memory per sandbox",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "maxDiskPerSandbox": {
-            "type": "number",
             "description": "GiB of disk per sandbox",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "machineGuestRegistryUrl": {
-            "type": "string",
             "description": "Registry machines pull guest images from",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "format": "uri"
           },
           "machineDesktopEnabled": {
-            "type": "boolean",
-            "description": "Let sandboxes run the computer-use desktop"
+            "description": "Let sandboxes run the computer-use desktop",
+            "type": "boolean"
           },
           "machineSerialConsoleEnabled": {
-            "type": "boolean",
-            "description": "Let hosts attach to serial consoles"
+            "description": "Let hosts attach to serial consoles",
+            "type": "boolean"
           },
           "minimumMachineReleaseVersion": {
-            "type": "string",
             "description": "Oldest Snapflow release machines may run",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
           },
           "publicIngressEnabled": {
-            "type": "boolean",
-            "description": "Allow public (unauthenticated) exposures"
+            "description": "Allow public (unauthenticated) exposures",
+            "type": "boolean"
           },
           "priceLockDays": {
-            "type": "number",
             "description": "Days before a price increase reaches a running sandbox that does not start again",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "startWaitMinutes": {
-            "type": "number",
             "description": "Minutes a sandbox start waits for its machine before it is withdrawn",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "exposureCeilingProbationaryCents": {
-            "type": "number",
             "description": "Exposure ceiling of a probationary machine, cents",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "exposureCeilingEstablishedCents": {
-            "type": "number",
             "description": "Exposure ceiling of an established machine, cents",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "exposureCeilingHostCents": {
-            "type": "number",
             "description": "Exposure ceiling of a host, cents",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "listingMinimumDownlinkMbps": {
-            "type": "number",
             "description": "Minimum downlink to list a machine, Mbps",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "listingMinimumUplinkMbps": {
-            "type": "number",
             "description": "Minimum uplink to list a machine, Mbps",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "listingMinimumDiskRandomReadIops": {
-            "type": "number",
             "description": "Minimum 4 KiB random read IOPS to list a machine",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "listingMinimumDiskSequentialMibps": {
-            "type": "number",
             "description": "Minimum sequential disk throughput to list a machine, MiB/s",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "verifiedMinimumListedDays": {
-            "type": "number",
             "description": "Days listed before a machine can be Verified",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "verifiedMinimumUptimeBasisPoints": {
-            "type": "number",
             "description": "30-day uptime a Verified machine needs, in basis points",
+            "type": "integer",
             "minimum": 0,
             "maximum": 10000
           },
           "verifiedMinimumSpotChecks": {
-            "type": "number",
             "description": "Passed spot checks in 30 days a Verified machine needs",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "spotCheckIntervalHoursCommunity": {
-            "type": "number",
             "description": "Mean hours between Community spot checks",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "spotCheckIntervalHoursVerified": {
-            "type": "number",
             "description": "Mean hours between Verified spot checks",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "spotCheckMonthlyBudgetCents": {
-            "type": "number",
             "description": "Monthly spot-check spend limit, cents",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "spotCheckToleranceBasisPoints": {
-            "type": "number",
             "description": "Allowed spot-check deviation from the benchmark, in basis points",
+            "type": "integer",
             "minimum": 0,
             "maximum": 10000
           },
           "spotCheckOrganizationId": {
-            "type": "string",
             "description": "Organization that runs and pays for spot checks",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "settlementConfirmations": {
-            "type": "number",
             "description": "Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "largeDepositConfirmations": {
-            "type": "number",
             "description": "Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "largeDepositThresholdCents": {
-            "type": "number",
             "description": "Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "voucherIntervalSeconds": {
-            "type": "number",
             "description": "Seconds between the escrow vouchers issued for each payment channel",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "voucherGraceIntervals": {
-            "type": "number",
             "description": "Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "hostPayoutMinimumCents": {
-            "type": "number",
             "description": "Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "minimumDepositCents": {
-            "type": "number",
             "description": "Smallest escrow deposit a customer makes, cents",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "delegatedSignerMinimumHourlyCapCents": {
-            "type": "number",
             "description": "Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "fundsStopMarginMinutes": {
-            "type": "number",
             "description": "Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "quotaTiers": {
-            "maxItems": 16,
             "description": "Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep",
+            "minItems": 1,
+            "maxItems": 16,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QuotaTier"
             }
           },
           "relayFeeMarginBasisPoints": {
-            "type": "number",
             "description": "What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "walletFeeCapBasisPoints": {
-            "type": "number",
             "description": "The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least 10000 plus the margin",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "storageMicroUsdPerGibMonth": {
-            "type": "number",
             "description": "Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD",
-            "minimum": 0
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "storageCapGibDefault": {
-            "type": "number",
             "description": "Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "sandboxUploadBandwidthLimitMbps": {
-            "type": "number",
             "description": "Upload limit of every sandbox, Mbps, pushed to machines",
+            "type": "integer",
             "minimum": 1,
             "maximum": 32000
           },
           "sandboxDownloadBandwidthLimitMbps": {
-            "type": "number",
             "description": "Download limit of every sandbox, Mbps, pushed to machines",
+            "type": "integer",
             "minimum": 1,
             "maximum": 32000
           },
           "sandboxBurstMib": {
-            "type": "number",
             "description": "Traffic a sandbox may send or receive at full speed before its limits apply, MiB",
+            "type": "integer",
             "minimum": 0,
             "maximum": 1024
           },
           "sandboxPacketsPerSecondLimit": {
-            "type": "number",
             "description": "Packets per second a sandbox may send",
+            "type": "integer",
             "minimum": 1000,
             "maximum": 1000000
           },
           "sandboxNewConnectionsPerSecond": {
-            "type": "number",
             "description": "New outbound connections per second a sandbox may open",
+            "type": "integer",
             "minimum": 1,
             "maximum": 10000
           },
           "sandboxMaxConnections": {
-            "type": "number",
             "description": "Open connections a sandbox may hold",
+            "type": "integer",
             "minimum": 64,
             "maximum": 262144
           },
           "sandboxHostLinkShareBasisPoints": {
-            "type": "number",
             "description": "Share of a machine's measured links all of its sandboxes may use together, in basis points",
+            "type": "integer",
             "minimum": 1000,
             "maximum": 10000
           },
           "abuseEnforcementMode": {
-            "description": "Observe only counts abuse signals; enforce drops over-limit traffic and throttles or suspends abusive sandboxes",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AbuseEnforcementMode"
@@ -31914,25 +32233,27 @@
             ]
           },
           "archiveAfterStoppedDaysDefault": {
-            "type": "number",
             "description": "Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own",
+            "type": "integer",
             "minimum": 0,
             "maximum": 30
           },
           "archiveAfterMachineOfflineMinutes": {
-            "type": "number",
             "description": "Minutes a machine may stay offline before its stopped sandboxes are archived",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "edgeTrustedHttpProxyCidrs": {
-            "maxItems": 64,
             "description": "Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable; an empty list trusts none",
+            "maxItems": 64,
             "type": "array",
             "items": {
               "type": "string"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateWebhookEndpoint": {
         "type": "object",
