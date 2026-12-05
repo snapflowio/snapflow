@@ -29,6 +29,8 @@ export function basisPoints(description: string) {
 	return nonnegativeInteger.max(BASIS_POINTS_SCALE).meta({ description });
 }
 
+export const ratio = z.number().nonnegative().max(1);
+
 export const int32 = z.int32().meta({ format: 'int32' });
 
 export const int64 = z.int().meta({ format: 'int64' });

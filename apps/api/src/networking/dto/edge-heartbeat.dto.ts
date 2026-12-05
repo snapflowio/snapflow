@@ -14,6 +14,7 @@ import {
 	int64,
 	nonnegativeInteger,
 	positiveInteger,
+	ratio,
 } from '../../common/dto/fields/number.field';
 import {
 	sha256Hex,
@@ -29,8 +30,6 @@ import {
 } from './edge.dto';
 import { networkPort } from './fields/network-port.field';
 
-const utilization = z.number().nonnegative().max(1);
-
 export const edgeCapacitySnapshotSchema = contract(
 	'EdgeCapacitySnapshotDto',
 	edgeCapacityProfileFields.extend({
@@ -42,8 +41,8 @@ export const edgeCapacitySnapshotSchema = contract(
 		httpStreamHeadroom: nonnegativeInteger,
 		tcpConnectionHeadroom: nonnegativeInteger,
 		udpFlowHeadroom: nonnegativeInteger,
-		cpuUtilization: utilization,
-		memoryUtilization: utilization,
+		cpuUtilization: ratio,
+		memoryUtilization: ratio,
 		packetDrops: int64.nonnegative(),
 		admissionRateRejections: unsignedIntegerString,
 		admissionCapacityRejections: unsignedIntegerString,

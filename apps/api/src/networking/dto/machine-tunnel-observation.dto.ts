@@ -10,7 +10,7 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { MINIMUM_POSITIVE_INTEGER } from '../../common/constants/integer.constants';
-import { int32 } from '../../common/dto/fields/number.field';
+import { int32, ratio } from '../../common/dto/fields/number.field';
 import { sha256Hex } from '../../usage/schemas/machine-usage-envelope.schema';
 import { tunnelCarrierSchema } from '../enums/tunnel-carrier.enum';
 
@@ -25,7 +25,7 @@ export const machineTunnelBindingAcknowledgementSchema = contract(
 		connectionId: z.uuid(),
 		carrier: tunnelCarrierSchema,
 		smoothedRttMilliseconds: z.number().nonnegative(),
-		lossRatio: z.number().nonnegative().max(1),
+		lossRatio: ratio,
 	})
 );
 
