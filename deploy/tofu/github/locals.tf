@@ -27,6 +27,7 @@ locals {
   }
 
   actions_variables = merge(local.imported_actions_variables, {
-    PUBLIC_SITE_URL = "https://${local.settings.PUBLIC_DOMAIN}"
+    PUBLIC_SITE_URL       = "https://${local.settings.PUBLIC_DOMAIN}"
+    UPTIME_ISSUE_ASSIGNEE = local.release_reviewer
   })
 }

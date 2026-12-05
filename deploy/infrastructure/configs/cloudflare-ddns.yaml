@@ -16,23 +16,11 @@ spec:
   target:
     name: cloudflare-ddns
     creationPolicy: Owner
-    template:
-      data:
-        api-token: "{{ .apiToken }}"
-        notification-url: '{{ printf "pushover://shoutrrr:%s@%s/" .pushoverToken .pushoverUserKey }}'
   data:
-    - secretKey: apiToken
+    - secretKey: api-token
       remoteRef:
         key: snapflow/cloudflare-dns
         property: api-token
-    - secretKey: pushoverToken
-      remoteRef:
-        key: snapflow/alerts
-        property: pushover-token
-    - secretKey: pushoverUserKey
-      remoteRef:
-        key: snapflow/alerts
-        property: pushover-user-key
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -68,8 +56,6 @@ spec:
           env:
             - name: CLOUDFLARE_API_TOKEN_FILE
               value: /run/secrets/cloudflare-ddns/api-token
-            - name: SHOUTRRR_FILE
-              value: /run/secrets/cloudflare-ddns/notification-url
             - name: DOMAINS
               value: ${PUBLIC_DOMAIN},${REGISTRY_DOMAIN},${EDGE_HOSTS}
             - name: PROXIED
