@@ -22,10 +22,11 @@ import (
 )
 
 const (
-	snapflowdUnit       = "snapflow.service"
-	activeStateProperty = "ActiveState"
-	inactiveState       = "inactive"
-	failedState         = "failed"
+	snapflowdUnit            = "snapflow.service"
+	snapflowdDevelopmentUnit = "snapflow-development.service"
+	activeStateProperty      = "ActiveState"
+	inactiveState            = "inactive"
+	failedState              = "failed"
 )
 
 func refuseActiveSnapflowd(ctx context.Context) error {
@@ -34,16 +35,25 @@ func refuseActiveSnapflowd(ctx context.Context) error {
 		return fmt.Errorf("connect to systemd: %w", err)
 	}
 	defer connection.Close()
-	property, err := connection.GetUnitPropertyContext(ctx, snapflowdUnit, activeStateProperty)
+	for _, unit := range []string{snapflowdUnit, snapflowdDevelopmentUnit} {
+		if err := refuseActiveUnit(ctx, connection, unit); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func refuseActiveUnit(ctx context.Context, connection *sdbus.Conn, unit string) error {
+	property, err := connection.GetUnitPropertyContext(ctx, unit, activeStateProperty)
 	if err != nil {
-		return fmt.Errorf("read the %s state: %w", snapflowdUnit, err)
+		return fmt.Errorf("read the %s state: %w", unit, err)
 	}
 	state, ok := property.Value.Value().(string)
 	if !ok {
-		return fmt.Errorf("read the %s state: unexpected %s value %v", snapflowdUnit, activeStateProperty, property.Value)
+		return fmt.Errorf("read the %s state: unexpected %s value %v", unit, activeStateProperty, property.Value)
 	}
 	if state != inactiveState && state != failedState {
-		return fmt.Errorf("refusing to run while %s is %s: both would share the systemd slice, nftables tables and network slots; stop it first", snapflowdUnit, state)
+		return fmt.Errorf("refusing to run while %s is %s: both would share the systemd slice, nftables tables and network slots; stop it first", unit, state)
 	}
 	return nil
 }
