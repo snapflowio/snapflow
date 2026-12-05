@@ -11,6 +11,7 @@ import { refillSignerBudget, signerBudgetCapacity } from '@snapflow/contracts';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { EscrowSigner } from '../entities/escrow-signer.entity';
 import { escrowSignerStatusSchema } from '../enums/escrow-signer-status.enum';
@@ -67,7 +68,7 @@ const escrowSignerGrantSchema = contract(
 			description:
 				'The lower hourly cap lowerSignerLimit scheduled, micro-USD; null when none is pending',
 		}),
-		pendingEffectiveAt: z.iso.datetime().nullable().meta({
+		pendingEffectiveAt: nullableTimestamp.meta({
 			description:
 				'When the pending lower hourly cap takes effect, on the escrow unfrozen clock',
 		}),
@@ -83,7 +84,7 @@ const escrowSignerGrantSchema = contract(
 		hostAddress: evmAddress.nullable().meta({
 			description: 'The only host the key may sign for; null for any host',
 		}),
-		thawEndsAt: z.iso.datetime().nullable().meta({
+		thawEndsAt: nullableTimestamp.meta({
 			description:
 				'When the thaw ends and the key may be revoked; Snapflow stops signing with a thawing key',
 		}),
@@ -91,7 +92,7 @@ const escrowSignerGrantSchema = contract(
 			description:
 				'Seconds until the thaw ends and the key may be revoked, on the escrow unfrozen clock; 0 once it ended, null when not thawing',
 		}),
-		revokedAt: z.iso.datetime().nullable(),
+		revokedAt: nullableTimestamp,
 		status: escrowSignerStatusSchema.meta({
 			description:
 				"Where the grant stands now on the escrow's clocks: active until it expires, thawing, revocable once the thaw ended, revoked or expired",

@@ -13,6 +13,7 @@ import {
 } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { FIRST_VOUCHER_SEQUENCE } from '../constants/payment-channel.constants';
 import {
@@ -70,7 +71,7 @@ export const paymentVoucherSchema = contract(
 		issuedAt: z.iso.datetime(),
 		signerAddress: evmAddress.nullable(),
 		signature: z.string().nullable(),
-		signedAt: z.iso.datetime().nullable(),
+		signedAt: nullableTimestamp,
 	})
 );
 

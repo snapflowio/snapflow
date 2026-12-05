@@ -10,6 +10,7 @@
 import { hexString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	PAYMENT_WALLET_LIMITS,
@@ -105,7 +106,7 @@ export const paymentWalletSchema = contract(
 		address: evmAddress.meta({ example: ADDRESS_EXAMPLE }),
 		verifiedAt: z.iso.datetime(),
 		sanctionsStatus: sanctionsStatusSchema,
-		sanctionsCheckedAt: z.iso.datetime().nullable(),
+		sanctionsCheckedAt: nullableTimestamp,
 		createdAt: z.iso.datetime(),
 		updatedAt: z.iso.datetime(),
 	})

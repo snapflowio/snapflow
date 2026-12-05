@@ -15,6 +15,7 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { ESCROW_EVENT_QUERY } from '../constants/escrow.constants';
 import type { EscrowEvent } from '../entities/escrow-event.entity';
 import { escrowEventKindSchema } from '../enums/escrow-event-kind.enum';
@@ -69,7 +70,7 @@ export const escrowAccountSchema = contract(
 			description:
 				'Requested for withdrawal and not paid out yet, in micro-USD; hosts can still claim it until it unlocks',
 		}),
-		withdrawalUnlockAt: z.iso.datetime().nullable().meta({
+		withdrawalUnlockAt: nullableTimestamp.meta({
 			description:
 				'When the pending withdrawal can be completed, on the escrow unfrozen clock',
 		}),
@@ -77,11 +78,11 @@ export const escrowAccountSchema = contract(
 			description:
 				'Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal',
 		}),
-		withdrawalRequestedAt: z.iso.datetime().nullable().meta({
+		withdrawalRequestedAt: nullableTimestamp.meta({
 			description:
 				'Block time of the latest withdrawal request while one is pending; null without a pending withdrawal',
 		}),
-		withdrawalAvailableAt: z.iso.datetime().nullable().meta({
+		withdrawalAvailableAt: nullableTimestamp.meta({
 			description:
 				'Wall-clock estimate of when the pending withdrawal can be completed; null without a pending withdrawal, and while escrow claims are frozen or the funding wallet is blocked, since the unlock clock is paused then',
 		}),
@@ -108,11 +109,11 @@ export const escrowAccountSchema = contract(
 		frozenMicroUsd: decimalString.meta({
 			description: 'Value frozen while the address was blocked, in micro-USD',
 		}),
-		blockedAt: z.iso.datetime().nullable().meta({
+		blockedAt: nullableTimestamp.meta({
 			description:
 				'When the block in force on the funding wallet began; null when it is not blocked',
 		}),
-		blockedUntil: z.iso.datetime().nullable().meta({
+		blockedUntil: nullableTimestamp.meta({
 			description:
 				'When the block in force lapses by itself; null when the funding wallet is not blocked',
 		}),

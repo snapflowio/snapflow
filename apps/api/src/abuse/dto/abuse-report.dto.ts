@@ -12,6 +12,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	ABUSE_REPORT_DECISIONS,
@@ -30,7 +31,7 @@ import {
 	counterNoticeForwardDueAt,
 	counterNoticeForwardedLate,
 } from '../utils/dmca-restoration.util';
-import { abuseCaseSchema, nullableTimestamp } from './abuse-case.dto';
+import { abuseCaseSchema } from './abuse-case.dto';
 import {
 	dmcaCounterNoticeSchema,
 	dmcaNoticeSchema,

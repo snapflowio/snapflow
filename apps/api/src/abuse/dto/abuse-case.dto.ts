@@ -11,13 +11,12 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { AbuseCase } from '../entities/abuse-case.entity';
 import { abuseCaseStatusSchema } from '../enums/abuse-case-status.enum';
 import { AbuseSignalKind } from '../enums/abuse-signal-kind.enum';
 import { machineAbuseFindingSchema } from './machine-abuse-report.dto';
-
-export const nullableTimestamp = z.iso.datetime().nullable();
 
 const abuseFindingSchema = contract(
 	'AbuseFinding',

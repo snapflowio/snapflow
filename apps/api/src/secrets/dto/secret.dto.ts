@@ -10,6 +10,7 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	SECRET_ENVIRONMENT_NAME_PATTERN,
@@ -112,7 +113,7 @@ export const secretVersionSchema = contract(
 		version: z.int(),
 		resourceVersion: z.int(),
 		createdAt: z.iso.datetime(),
-		revokedAt: z.iso.datetime().nullable(),
+		revokedAt: nullableTimestamp,
 	})
 );
 

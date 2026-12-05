@@ -11,6 +11,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { MINIMUM_HOSTNAME_LENGTH } from '@snapflow/schemas/custom-domain/constants/custom-domain.constants';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { customDomainStateSchema } from '../../networking/constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 
@@ -54,12 +55,12 @@ export const customDomainSchema = contract(
 		providerHostnameStatus: z.string().nullable().optional(),
 		certificateStatus: z.string().nullable().optional(),
 		verificationRecords: z.array(customDomainVerificationRecordSchema),
-		activatedAt: z.iso.datetime().nullable().optional(),
-		verificationExpiresAt: z.iso.datetime().nullable().optional().meta({
+		activatedAt: nullableTimestamp.optional(),
+		verificationExpiresAt: nullableTimestamp.optional().meta({
 			description:
 				'When an unverified domain is released; null once the domain has been verified',
 		}),
-		lastSynchronizedAt: z.iso.datetime().nullable().optional(),
+		lastSynchronizedAt: nullableTimestamp.optional(),
 		lastError: z.string().nullable().optional(),
 		createdAt: z.iso.datetime(),
 		updatedAt: z.iso.datetime(),

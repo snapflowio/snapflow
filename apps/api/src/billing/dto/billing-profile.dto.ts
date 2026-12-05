@@ -14,17 +14,18 @@ import {
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { requiredText } from '../../common/dto/fields/text.field';
 import { isCountryCode } from '../../location/utils/location-constraint.util';
 import type { BillingProfile } from '../entities/billing-profile.entity';
 
 const COUNTRY_DESCRIPTION = 'ISO 3166-1 alpha-2 country code';
 
-function requiredText(maxLength: number, description: string) {
-	return safeDisplayString.nonempty().max(maxLength).meta({ description });
+function displayText(maxLength: number, description: string) {
+	return requiredText(maxLength, description, safeDisplayString);
 }
 
 function optionalText(maxLength: number, description: string) {
-	return requiredText(maxLength, `${description}; null or omitted clears it`)
+	return displayText(maxLength, `${description}; null or omitted clears it`)
 		.nullable()
 		.optional();
 }
@@ -32,11 +33,11 @@ function optionalText(maxLength: number, description: string) {
 export const updateBillingProfileSchema = contract(
 	'UpdateBillingProfile',
 	z.strictObject({
-		legalName: requiredText(
+		legalName: displayText(
 			BILLING_PROFILE_LIMITS.LEGAL_NAME,
 			'Legal or company name printed on receipts'
 		),
-		addressLine1: requiredText(
+		addressLine1: displayText(
 			BILLING_PROFILE_LIMITS.ADDRESS_LINE,
 			'Street address'
 		),
@@ -44,7 +45,7 @@ export const updateBillingProfileSchema = contract(
 			BILLING_PROFILE_LIMITS.ADDRESS_LINE,
 			'Apartment, suite or building'
 		),
-		city: requiredText(BILLING_PROFILE_LIMITS.CITY, 'City or town'),
+		city: displayText(BILLING_PROFILE_LIMITS.CITY, 'City or town'),
 		region: optionalText(
 			BILLING_PROFILE_LIMITS.REGION,
 			'State, province or region'

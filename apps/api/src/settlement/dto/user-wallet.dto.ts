@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { UserWallet } from '../entities/user-wallet.entity';
 import {
@@ -64,7 +65,7 @@ export const userWalletSchema = contract(
 				'The Safe account; it receives funds before it is deployed, which happens with its first transaction',
 		}),
 		deployed: z.boolean(),
-		deployedAt: z.iso.datetime().nullable(),
+		deployedAt: nullableTimestamp,
 		recoveryStatus: recoveryStatusSchema.meta({
 			description:
 				'Outgoing USDC transfers are refused until a recovery owner is active',

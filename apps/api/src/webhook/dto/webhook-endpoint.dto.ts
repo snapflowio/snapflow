@@ -11,6 +11,7 @@ import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.r
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { WEBHOOK_LIMITS } from '../constants/webhook.constants';
 import type { WebhookEndpoint } from '../entities/webhook-endpoint.entity';
@@ -56,10 +57,10 @@ export const webhookEndpointSchema = contract(
 		eventTypes: z.array(webhookSubscribableEventTypeSchema),
 		enabled: z.boolean(),
 		disabledReason: webhookEndpointDisabledReasonSchema.nullable(),
-		disabledAt: z.iso.datetime().nullable(),
-		failingSince: z.iso.datetime().nullable(),
-		lastSucceededAt: z.iso.datetime().nullable(),
-		previousSecretExpiresAt: z.iso.datetime().nullable(),
+		disabledAt: nullableTimestamp,
+		failingSince: nullableTimestamp,
+		lastSucceededAt: nullableTimestamp,
+		previousSecretExpiresAt: nullableTimestamp,
 		createdAt: z.iso.datetime(),
 		updatedAt: z.iso.datetime(),
 	})

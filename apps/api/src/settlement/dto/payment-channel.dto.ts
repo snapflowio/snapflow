@@ -13,6 +13,7 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { PAYMENT_CHANNEL_QUERY } from '../constants/payment-channel.constants';
 import type { PaymentChannel } from '../entities/payment-channel.entity';
@@ -39,7 +40,7 @@ const paymentChannelChargeSchema = contract(
 		chargedMicroUsd: decimalString.meta({
 			description: 'What the placement price was charged so far, micro-USD',
 		}),
-		endedAt: z.iso.datetime().nullable(),
+		endedAt: nullableTimestamp,
 	})
 );
 
@@ -103,7 +104,7 @@ export const paymentChannelSchema = contract(
 		voucherError: voucherLimitSchema.nullable().meta({
 			description: 'What held the latest voucher below the charges',
 		}),
-		lastClaimedAt: z.iso.datetime().nullable(),
+		lastClaimedAt: nullableTimestamp,
 		charges: z.array(paymentChannelChargeSchema).meta({
 			description:
 				'The placement prices of the channel whose charges are still being metered',

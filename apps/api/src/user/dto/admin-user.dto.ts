@@ -21,6 +21,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { USER_ACCESS_DECISION_MAXIMUM } from '@snapflow/schemas/user/constants/user-access.constants';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { signupModeSchema } from '../../settings/constants/settings.constants';
 import type { User } from '../entities/user.entity';
@@ -77,13 +78,13 @@ export const adminUserSchema = contract(
 			description:
 				'Pending accounts are on the waitlist and cannot sign in until approved',
 		}),
-		accessDecidedAt: z.iso.datetime().nullable().meta({
+		accessDecidedAt: nullableTimestamp.meta({
 			description:
 				'When an administrator last approved or rejected the account',
 		}),
 		banned: z.boolean(),
 		banReason: z.string().nullable(),
-		banExpires: z.iso.datetime().nullable(),
+		banExpires: nullableTimestamp,
 		createdAt: z.iso.datetime(),
 	})
 );

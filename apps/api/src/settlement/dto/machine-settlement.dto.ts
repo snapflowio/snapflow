@@ -9,6 +9,7 @@
 
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { machinePayoutStateSchema } from '../enums/machine-payout-state.enum';
 import { voucherLimitSchema } from '../enums/voucher-limit.enum';
@@ -34,9 +35,9 @@ export type MachineSignedVoucherDto = z.input<
 
 const machineVoucherSignerSchema = z.object({
 	signerAddress: evmAddress,
-	expiresAt: z.iso.datetime().nullable(),
-	thawEndsAt: z.iso.datetime().nullable(),
-	revokedAt: z.iso.datetime().nullable(),
+	expiresAt: nullableTimestamp,
+	thawEndsAt: nullableTimestamp,
+	revokedAt: nullableTimestamp,
 });
 
 export type MachineVoucherSignerDto = z.input<
@@ -46,7 +47,7 @@ export type MachineVoucherSignerDto = z.input<
 const machineChannelSandboxSchema = z.object({
 	sandboxId: z.string(),
 	placementPriceId: z.uuid(),
-	endedAt: z.iso.datetime().nullable(),
+	endedAt: nullableTimestamp,
 });
 
 export type MachineChannelSandboxDto = z.input<
@@ -68,7 +69,7 @@ const machineSettlementChannelSchema = z.object({
 	voucher: machineSignedVoucherSchema.nullable(),
 	signer: machineVoucherSignerSchema.nullable(),
 	customerPendingAmount: decimalString,
-	customerWithdrawalUnlockAt: z.iso.datetime().nullable(),
+	customerWithdrawalUnlockAt: nullableTimestamp,
 });
 
 export type MachineSettlementChannelDto = z.input<
@@ -101,7 +102,7 @@ export type MachineSettlementRelayerDto = z.input<
 const machinePayoutPinSchema = z.object({
 	current: evmAddress.nullable(),
 	pending: evmAddress.nullable(),
-	effectiveAt: z.iso.datetime().nullable(),
+	effectiveAt: nullableTimestamp,
 });
 
 export type MachinePayoutPinDto = z.input<typeof machinePayoutPinSchema>;
@@ -109,7 +110,7 @@ export type MachinePayoutPinDto = z.input<typeof machinePayoutPinSchema>;
 const machineHostEarningsSchema = z.object({
 	availableAmount: decimalString,
 	lockedAmount: decimalString,
-	nextUnlockAt: z.iso.datetime().nullable(),
+	nextUnlockAt: nullableTimestamp,
 });
 
 export type MachineHostEarningsDto = z.input<typeof machineHostEarningsSchema>;
@@ -137,7 +138,7 @@ const machineSettlementDocumentSchema = z.object({
 	payoutState: machinePayoutStateSchema,
 	payoutRegistration: hostPayoutRegistrationSchema.nullable(),
 	payoutNonce: decimalString.nullable(),
-	claimDeadline: z.iso.datetime().nullable(),
+	claimDeadline: nullableTimestamp,
 	platformMarkupBps: z.int(),
 	payoutMinimumMicroUsd: decimalString,
 	earnings: machineHostEarningsSchema.nullable(),

@@ -19,6 +19,7 @@ import {
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import type { Address, Hash } from 'viem';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import {
 	HEX_DATA_PATTERN,
@@ -168,7 +169,7 @@ export const walletTransactionSchema = contract(
 			description: 'Set when the transaction adds the recovery owner',
 		}),
 		createdAt: z.iso.datetime(),
-		settledAt: z.iso.datetime().nullable(),
+		settledAt: nullableTimestamp,
 	})
 );
 

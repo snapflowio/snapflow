@@ -15,6 +15,7 @@ import {
 import { uniqueItemsBy } from '@snapflow/schemas/common/refinements/unique-items.refinement';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MACHINE_HOST_SIGNATURE_PATTERN } from '../../machine/constants/machine-registration.constants';
 import type { HostSettlement } from '../entities/host-settlement.entity';
@@ -52,7 +53,7 @@ export const hostSettlementSchema = contract(
 		transactionHash: z.string().nullable(),
 		error: z.string().nullable(),
 		createdAt: z.iso.datetime(),
-		settledAt: z.iso.datetime().nullable(),
+		settledAt: nullableTimestamp,
 	})
 );
 

@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import type { AbuseCaseActionRecord } from '../entities/abuse-case-action.entity';
 import { abuseReportCategorySchema } from '../enums/abuse-report-category.enum';
 import { abuseCaseActionRecordFields } from './abuse-report.dto';
@@ -45,8 +46,8 @@ export const abuseAppealSchema = contract(
 			description:
 				'Whether the appeal must include a DMCA counter-notice (17 USC 512(g)(3))',
 		}),
-		appealedAt: z.iso.datetime().nullable(),
-		resolvedAt: z.iso.datetime().nullable(),
+		appealedAt: nullableTimestamp,
+		resolvedAt: nullableTimestamp,
 	})
 );
 

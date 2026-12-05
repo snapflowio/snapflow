@@ -10,6 +10,7 @@
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { SettlementErrorCode } from '../constants/payment-channel.constants';
 import { admissionVoucherLimitSchema } from '../enums/voucher-limit.enum';
@@ -31,7 +32,7 @@ const automaticPaymentsGapFields = z.object({
 	hourlySpendMicroUsd: decimalString.meta({
 		description: 'What the running sandboxes cost per hour now, micro-USD',
 	}),
-	expiresAt: z.iso.datetime().nullable().meta({
+	expiresAt: nullableTimestamp.meta({
 		description: 'When the delegated signer expired; set when it expired',
 	}),
 });

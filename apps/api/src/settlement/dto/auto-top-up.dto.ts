@@ -14,6 +14,7 @@ import {
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { EscrowAutoTopUp } from '../entities/escrow-auto-top-up.entity';
 import { autoTopUpFailureSchema } from '../enums/auto-top-up-failure.enum';
@@ -87,16 +88,16 @@ export const autoTopUpSchema = contract(
 		defaultTerms: autoTopUpTermsSchema.meta({
 			description: 'Suggested limits for a first setup',
 		}),
-		lastTopUpAt: z.iso.datetime().nullable(),
-		nextTopUpAt: z.iso.datetime().nullable().meta({
+		lastTopUpAt: nullableTimestamp,
+		nextTopUpAt: nullableTimestamp.meta({
 			description: 'Earliest the next top-up may run',
 		}),
-		pausedAt: z.iso.datetime().nullable().meta({
+		pausedAt: nullableTimestamp.meta({
 			description: 'When the organization paused auto top-up',
 		}),
-		lastAttemptAt: z.iso.datetime().nullable(),
+		lastAttemptAt: nullableTimestamp,
 		lastTransactionHash: z.string().nullable(),
-		lastFailedAt: z.iso.datetime().nullable(),
+		lastFailedAt: nullableTimestamp,
 		failure: autoTopUpFailureSchema.nullable().meta({
 			description: 'Why the last attempt failed while status is failing',
 		}),

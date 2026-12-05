@@ -10,6 +10,7 @@
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { machinePayoutStateSchema } from '../enums/machine-payout-state.enum';
 import { evmAddress } from './fields/evm.field';
 
@@ -36,7 +37,7 @@ const hostMachineEarningsSchema = contract(
 			description:
 				'A scheduled change of the payout address, as indexed; the current payout address can cancel it until it takes effect',
 		}),
-		payoutEffectiveAt: z.iso.datetime().nullable().meta({
+		payoutEffectiveAt: nullableTimestamp.meta({
 			description: 'When the pending payout address change takes effect',
 		}),
 		payoutState: machinePayoutStateSchema.meta({
@@ -59,7 +60,7 @@ const hostMachineEarningsSchema = contract(
 			description:
 				"The credited earnings still inside the escrow's withdrawal delay, in micro-USD; null while the chain is unreachable",
 		}),
-		unlocksAt: z.iso.datetime().nullable().meta({
+		unlocksAt: nullableTimestamp.meta({
 			description:
 				'When the next locked earnings become available; null while none are locked or the chain is unreachable',
 		}),
@@ -69,7 +70,7 @@ const hostMachineEarningsSchema = contract(
 		frozenMicroUsd: decimalString.meta({
 			description: 'Value frozen while the key was blocked, in micro-USD',
 		}),
-		blockedAt: z.iso.datetime().nullable(),
+		blockedAt: nullableTimestamp,
 		pendingMicroUsd: decimalString.meta({
 			description:
 				'Unclaimed plus credited: everything not paid out yet, in micro-USD',
@@ -90,11 +91,11 @@ const hostMachineEarningsSchema = contract(
 			description:
 				'True when the machine settles on its next check: the net payout reached the payout minimum, or the machine drains or a signer cap holds its vouchers and the payout still exceeds its fee',
 		}),
-		nextPayoutAt: z.iso.datetime().nullable().meta({
+		nextPayoutAt: nullableTimestamp.meta({
 			description:
 				"When the machine's next payout is expected: its next settlement check while the payout is due; null while it is not",
 		}),
-		claimDeadlineAt: z.iso.datetime().nullable().meta({
+		claimDeadlineAt: nullableTimestamp.meta({
 			description:
 				"The earliest deadline among the key's unclaimed vouchers: a paying customer's withdrawal unlocking or a signing key expiring or ending its thaw. Snapflow claims them into the credited balance at its own gas before it, so they are never lost to a fee",
 		}),
@@ -126,7 +127,7 @@ export const hostEscrowBalanceSchema = contract(
 			description:
 				"Credited earnings still inside the escrow's withdrawal delay across all machines, in micro-USD; null while the chain is unreachable",
 		}),
-		nextUnlockAt: z.iso.datetime().nullable().meta({
+		nextUnlockAt: nullableTimestamp.meta({
 			description:
 				'When the next locked earnings of any machine become available; null while none are locked or the chain is unreachable',
 		}),
@@ -152,7 +153,7 @@ export const hostEscrowBalanceSchema = contract(
 			description:
 				'How long before a claim deadline Snapflow claims the unclaimed value into the credited balance at its own gas, in seconds',
 		}),
-		nextPayoutAt: z.iso.datetime().nullable().meta({
+		nextPayoutAt: nullableTimestamp.meta({
 			description:
 				'The soonest expected payout over all machines; null while no machine is due',
 		}),

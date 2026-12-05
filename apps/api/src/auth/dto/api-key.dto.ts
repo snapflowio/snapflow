@@ -13,6 +13,7 @@ import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field'
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { SECONDS_PER_DAY } from '../../common/constants/time.constants';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { isCredentialPermissions } from '../../organization/utils/organization-permissions.util';
 import {
 	API_KEY_MAX_EXPIRATION_DAYS,
@@ -70,7 +71,7 @@ export const createdApiKeySchema = contract(
 			description: 'First characters of the key, for display',
 		}),
 		permissions: permissionsRecord,
-		expiresAt: z.iso.datetime().nullable(),
+		expiresAt: nullableTimestamp,
 		createdAt: z.iso.datetime(),
 	})
 );

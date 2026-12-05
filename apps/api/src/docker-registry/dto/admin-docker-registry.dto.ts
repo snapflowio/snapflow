@@ -37,8 +37,7 @@ export type AdminCreateDockerRegistryDto = z.output<
 export const adminUpdateDockerRegistrySchema = contract(
 	'AdminUpdateDockerRegistry',
 	adminDockerRegistryFields.extend({
-		password: z
-			.string()
+		password: registryPassword
 			.nonempty()
 			.optional()
 			.meta({ description: 'New password; omit to keep it' }),

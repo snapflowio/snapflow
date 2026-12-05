@@ -19,6 +19,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
 import type { Organization } from '../../organization/entities/organization.entity';
@@ -60,11 +61,11 @@ export const adminOrganizationSchema = contract(
 		createdBy: z.uuid().nullable(),
 		memberCount: z.int(),
 		suspended: z.boolean(),
-		suspendedAt: z.iso.datetime().nullable(),
+		suspendedAt: nullableTimestamp,
 		suspensionReason: z.string().nullable(),
-		suspendedUntil: z.iso.datetime().nullable(),
+		suspendedUntil: nullableTimestamp,
 		suspensionCleanupGracePeriodHours: z.int(),
-		deletedAt: z.iso.datetime().nullable(),
+		deletedAt: nullableTimestamp,
 		createdAt: z.iso.datetime(),
 		creditBalanceMicroUsd: z.string(),
 	})

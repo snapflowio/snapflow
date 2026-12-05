@@ -13,6 +13,7 @@ import {
 } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import { MACHINE_HOST_SIGNATURE_PATTERN } from '../../machine/constants/machine-registration.constants';
 import type { HostPayoutRegistration } from '../entities/host-payout-registration.entity';
@@ -53,7 +54,7 @@ export const hostPayoutRegistrationSchema = contract(
 		status: hostPayoutRegistrationStatusSchema,
 		error: z.string().nullable(),
 		createdAt: z.iso.datetime(),
-		settledAt: z.iso.datetime().nullable(),
+		settledAt: nullableTimestamp,
 	})
 );
 

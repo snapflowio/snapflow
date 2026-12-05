@@ -11,6 +11,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import type { Volume } from '../entities/volume.entity';
 import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
 import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
@@ -62,9 +63,7 @@ export const volumeSchema = contract(
 			description: 'Last update timestamp',
 			example: EXAMPLE_TIMESTAMP,
 		}),
-		lastUsedAt: z.iso
-			.datetime()
-			.nullable()
+		lastUsedAt: nullableTimestamp
 			.optional()
 			.meta({ description: 'Last used timestamp', example: EXAMPLE_TIMESTAMP }),
 		errorReason: z.string().nullable().optional().meta({

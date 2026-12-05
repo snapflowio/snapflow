@@ -11,13 +11,10 @@ import { ABUSE_INTAKE_LIMITS } from '@snapflow/schemas/abuse/constants/abuse-int
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { ipAddress } from '../../common/dto/fields/ip-address.field';
+import { requiredText } from '../../common/dto/fields/text.field';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
 import { abuseReportCategorySchema } from '../enums/abuse-report-category.enum';
 import { ispComplaintProtocolSchema } from '../enums/isp-complaint-protocol.enum';
-
-function requiredText(maxLength: number, description: string) {
-	return z.string().nonempty().max(maxLength).meta({ description });
-}
 
 function attestation(description: string) {
 	return z.literal(true).meta({ description });
