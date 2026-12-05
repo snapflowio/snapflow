@@ -38,61 +38,68 @@ spec:
       config:
         global:
           resolve_timeout: 5m
+          smtp_smarthost: smtp.resend.com:587
+          smtp_require_tls: true
+          smtp_from: "Snapflow alerts <alerts@${EMAIL_DOMAIN}>"
+          smtp_auth_username: resend
+          smtp_auth_password_file: /etc/alertmanager/secrets/alertmanager-notifications/resend-smtp-password
         route:
-          receiver: pushover
+          receiver: email-digest
           group_by: ["namespace", "alertname"]
-          group_wait: 30s
-          group_interval: 5m
-          repeat_interval: 12h
+          group_wait: 5m
+          group_interval: 30m
+          repeat_interval: 24h
           routes:
             - receiver: "null"
               matchers:
-                - alertname = "Watchdog"
+                - alertname =~ "Watchdog|InfoInhibitor|SnapflowRolloutInProgress"
             - receiver: "null"
               matchers:
-                - severity = "info"
-            - receiver: pushover-emergency
+                - severity =~ "info|none"
+            - receiver: email-urgent
               matchers:
                 - severity = "critical"
-              repeat_interval: 1h
-        templates:
-          - /etc/alertmanager/config/*.tmpl
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 6h
+        inhibit_rules:
+          - source_matchers:
+              - severity = "critical"
+            target_matchers:
+              - severity =~ "warning|info"
+            equal: ["namespace", "alertname"]
+          - source_matchers:
+              - severity = "warning"
+            target_matchers:
+              - severity = "info"
+            equal: ["namespace", "alertname"]
+          - source_matchers:
+              - alertname = "InfoInhibitor"
+            target_matchers:
+              - severity = "info"
+            equal: ["namespace"]
+          - source_matchers:
+              - alertname = "SnapflowPublicSiteDown"
+            target_matchers:
+              - alertname =~ "SnapflowWorkloadUnavailable|SnapflowApiHighErrorRate|SnapflowApiMetricsMissing|SnapflowApiSlowResponses|SnapflowEdgeDown"
+          - source_matchers:
+              - alertname = "SnapflowRolloutInProgress"
+            target_matchers:
+              - rollout_sensitive = "true"
         receivers:
           - name: "null"
-          - name: pushover
-            pushover_configs:
-              - user_key_file: /etc/alertmanager/secrets/alertmanager-notifications/pushover-user-key
-                token_file: /etc/alertmanager/secrets/alertmanager-notifications/pushover-token
-                title: '{{ template "snapflow.pushover.title" . }}'
-                message: '{{ template "snapflow.pushover.message" . }}'
-                url: ""
-                priority: '{{ if eq .Status "firing" }}0{{ else }}-1{{ end }}'
+          - name: email-urgent
+            email_configs:
+              - to: "${ALERT_EMAIL_TO}"
                 send_resolved: true
-          - name: pushover-emergency
-            pushover_configs:
-              - user_key_file: /etc/alertmanager/secrets/alertmanager-notifications/pushover-user-key
-                token_file: /etc/alertmanager/secrets/alertmanager-notifications/pushover-token
-                title: '{{ template "snapflow.pushover.title" . }}'
-                message: '{{ template "snapflow.pushover.message" . }}'
-                url: ""
-                priority: '{{ if eq .Status "firing" }}2{{ else }}-1{{ end }}'
-                retry: 1m
-                expire: 1h
-                send_resolved: true
-      templateFiles:
-        pushover.tmpl: |-
-          {{ define "snapflow.pushover.title" -}}
-          {{ $alerts := .Alerts.Firing }}{{ if eq .Status "resolved" }}{{ $alerts = .Alerts.Resolved }}✅ Resolved: {{ end -}}
-          {{ if eq (len $alerts) 1 }}{{ with index $alerts 0 }}{{ or .Annotations.summary .Labels.alertname }}{{ end -}}
-          {{ else }}{{ .CommonLabels.alertname }}: {{ len $alerts }} alerts{{ end }}
-          {{- end }}
-          {{ define "snapflow.pushover.message" -}}
-          {{ $alerts := .Alerts.Firing }}{{ if eq .Status "resolved" }}{{ $alerts = .Alerts.Resolved }}{{ end -}}
-          {{ if eq (len $alerts) 1 }}{{ with index $alerts 0 }}{{ or .Annotations.description .Annotations.message .Annotations.summary .Labels.alertname }}{{ end -}}
-          {{ else }}{{ range $alerts }}- {{ or .Annotations.summary .Annotations.message .Labels.alertname }}
-          {{ end }}{{ with .CommonAnnotations.description }}
-          {{ . }}{{ end }}{{ end }}
-          {{- end }}
+                headers:
+                  Subject: '[Snapflow {{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .Alerts.Firing | len }})'
+          - name: email-digest
+            email_configs:
+              - to: "${ALERT_EMAIL_TO}"
+                send_resolved: false
+                headers:
+                  Subject: '[Snapflow warning] {{ .CommonLabels.alertname }} ({{ .Alerts.Firing | len }})'
       alertmanagerSpec:
         secrets:
           - alertmanager-notifications

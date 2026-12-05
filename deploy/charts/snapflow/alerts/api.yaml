@@ -7,6 +7,7 @@ groups:
         for: 10m
         labels:
           severity: warning
+          rollout_sensitive: "true"
         annotations:
           summary: "Prometheus is not scraping any Snapflow api or worker process"
           description: "No api or worker pod has answered a metrics scrape for 10 minutes, so the API alerts below cannot fire. Check the snapflow-api PodMonitor, METRICS_PORT and the api network policy."

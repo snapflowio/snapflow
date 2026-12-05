@@ -9,3 +9,7 @@ spec:
   interval: 1h
   timeout: 15m
   path: ./deploy/monitoring
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings

@@ -3,6 +3,8 @@ kind: HelmRelease
 metadata:
   name: alloy
   namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
   interval: 1h
   dependsOn:

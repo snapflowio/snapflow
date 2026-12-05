@@ -1,73 +1,50 @@
-apiVersion: notification.toolkit.fluxcd.io/v1beta3
-kind: Provider
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: alertmanager
+  name: github-status
   namespace: flux-system
 spec:
-  type: alertmanager
-  address: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093/api/v2/alerts/
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: github-status
+    creationPolicy: Owner
+  data:
+    - secretKey: githubAppID
+      remoteRef:
+        key: snapflow/platform/github-app
+        property: app-id
+    - secretKey: githubAppInstallationID
+      remoteRef:
+        key: snapflow/platform/github-app
+        property: installation-id
+    - secretKey: githubAppPrivateKey
+      remoteRef:
+        key: snapflow/platform/github-app
+        property: private-key
 ---
-apiVersion: notification.toolkit.fluxcd.io/v1beta3
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: github-status
+  namespace: flux-system
+spec:
+  type: github
+  address: https://github.com/snapflowio/snapflow
+  secretRef:
+    name: github-status
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
 kind: Alert
 metadata:
-  name: flux-errors
+  name: github-status
   namespace: flux-system
 spec:
   providerRef:
-    name: alertmanager
-  eventSeverity: error
+    name: github-status
+  eventSeverity: info
   eventSources:
-    - kind: OCIRepository
-      name: "*"
-    - kind: OCIRepository
-      name: "*"
-      namespace: snapflow
     - kind: Kustomization
       name: "*"
-    - kind: HelmRelease
-      name: "*"
-    - kind: HelmRelease
-      name: "*"
-      namespace: cert-manager
-    - kind: HelmRelease
-      name: "*"
-      namespace: cnpg-system
-    - kind: HelmRelease
-      name: "*"
-      namespace: external-secrets
-    - kind: HelmRelease
-      name: "*"
-      namespace: kube-system
-    - kind: HelmRelease
-      name: "*"
-      namespace: monitoring
-    - kind: HelmRelease
-      name: "*"
-      namespace: openbao
-    - kind: HelmRelease
-      name: "*"
-      namespace: reloader
-    - kind: HelmRelease
-      name: "*"
-      namespace: snapflow
-    - kind: HelmRepository
-      name: "*"
-      namespace: cert-manager
-    - kind: HelmRepository
-      name: "*"
-      namespace: cnpg-system
-    - kind: HelmRepository
-      name: "*"
-      namespace: external-secrets
-    - kind: HelmRepository
-      name: "*"
-      namespace: kube-system
-    - kind: HelmRepository
-      name: "*"
-      namespace: monitoring
-    - kind: HelmRepository
-      name: "*"
-      namespace: openbao
-    - kind: HelmRepository
-      name: "*"
-      namespace: reloader
