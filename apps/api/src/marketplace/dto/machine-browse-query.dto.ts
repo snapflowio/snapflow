@@ -8,6 +8,7 @@
  */
 
 import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { Transform, Type } from 'class-transformer';
 import {
 	IsArray,
@@ -22,10 +23,7 @@ import {
 	MaxLength,
 	Min,
 } from 'class-validator';
-import {
-	BASIS_POINTS_SCALE,
-	MICRO_USD_PATTERN,
-} from '../../common/constants/money.constants';
+import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { PageLimit } from '../../common/decorators/page-limit.decorator';
 import { ToArray } from '../../common/decorators/to-array.decorator';
 import { IsLocationCode } from '../../location/validators/is-location-code.validator';
@@ -164,7 +162,7 @@ export class ListListingsQueryDto extends MachineShapeQueryDto {
 		description: 'Highest all-in hourly price for the shape',
 	})
 	@IsOptional()
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	maxHourlyPriceMicroUsd?: string;
 
 	@ApiPropertyOptional({

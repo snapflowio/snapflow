@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	IsIn,
 	IsInt,
@@ -19,10 +20,7 @@ import {
 	MaxLength,
 	Min,
 } from 'class-validator';
-import {
-	BASIS_POINTS_SCALE,
-	MICRO_USD_PATTERN,
-} from '../../common/constants/money.constants';
+import { BASIS_POINTS_SCALE } from '../../common/constants/money.constants';
 import { PageLimit } from '../../common/decorators/page-limit.decorator';
 import { TimeBound } from '../../common/decorators/time-bound.decorator';
 import {
@@ -307,7 +305,7 @@ export class BillingBudgetDto {
 
 export class UpdateBillingBudgetDto {
 	@ApiProperty({ type: String })
-	@Matches(MICRO_USD_PATTERN)
+	@Matches(DECIMAL_STRING_PATTERN)
 	monthlyLimitMicroUsd: string;
 
 	@ApiProperty({ enum: BillingBudgetMode })

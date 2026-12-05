@@ -9,12 +9,12 @@
 
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import {
 	DEFAULT_PAGE_LIMIT,
 	MAXIMUM_PAGE_LIMIT,
-} from '../constants/query.constants';
+} from '@snapflow/schemas/common/constants/query-limits.constants';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export function PageLimit(
 	defaultValue = DEFAULT_PAGE_LIMIT,

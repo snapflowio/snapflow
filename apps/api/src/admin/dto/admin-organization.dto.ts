@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { EnumArrayQuery } from '../../common/decorators/enum-array-query.decorator';
 import { SearchQuery } from '../../common/decorators/search-query.decorator';
 import {
@@ -18,7 +19,6 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
-import { SortDirection } from '../../common/enums/sort-direction.enum';
 import type { MicroUsd } from '../../common/values/micro-usd.value';
 import type { Organization } from '../../organization/entities/organization.entity';
 import { AdminOrganizationSortField } from '../enums/admin-organization-sort-field.enum';

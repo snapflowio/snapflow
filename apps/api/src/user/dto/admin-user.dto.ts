@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import {
 	ArrayMaxSize,
 	ArrayMinSize,
@@ -27,7 +28,6 @@ import {
 	CursorPageDto,
 	CursorPageQueryDto,
 } from '../../common/dto/cursor-page.dto';
-import { SortDirection } from '../../common/enums/sort-direction.enum';
 import { SignupMode } from '../../settings/constants/settings.constants';
 import { USER_ACCESS_DECISION_MAXIMUM } from '../constants/user-access.constants';
 import type { User } from '../entities/user.entity';

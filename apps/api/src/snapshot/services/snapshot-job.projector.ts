@@ -14,8 +14,8 @@ import {
 	SnapshotDigestResultSchema,
 	SnapshotInfoResultSchema,
 } from '@snapflow/machine-proto';
-import { isUUID } from 'class-validator';
 import { errorMessage } from '../../common/utils/error/error.util';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { Machine } from '../../machine/entities/machine.entity';
 import { JobProjector } from '../../machine-job/decorators/job-projector.decorator';
 import { Job } from '../../machine-job/entities/job.entity';
@@ -64,7 +64,7 @@ export class SnapshotJobProjector implements JobTypeProjector {
 	) {}
 
 	async projectInspect(job: Job): Promise<void> {
-		if (!isUUID(job.resourceId)) return;
+		if (!isValidUuid(job.resourceId)) return;
 		const snapshot = await this.entityManager.findOne(Snapshot, {
 			id: job.resourceId,
 			initialMachineId: job.machineId,

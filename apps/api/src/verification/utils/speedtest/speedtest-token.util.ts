@@ -13,8 +13,8 @@ import {
 	type KeyObject,
 	sign,
 } from 'node:crypto';
-import { isUUID } from 'class-validator';
 import { MILLISECONDS_PER_SECOND } from '../../../common/constants/time.constants';
+import { isValidUuid } from '../../../common/utils/uuid.util';
 import { SPEEDTEST_TOKEN } from '../../constants/benchmark-policy.constants';
 import { uint64BigEndian } from '../nonce-stream.util';
 
@@ -50,7 +50,7 @@ export function speedtestSigningKey(
 }
 
 function uuidBytes(uuid: string): Buffer {
-	if (!isUUID(uuid)) {
+	if (!isValidUuid(uuid)) {
 		throw new Error('A speedtest benchmark id must be a UUID');
 	}
 	return Buffer.from(uuid.replace(UUID_HYPHENS, ''), 'hex');

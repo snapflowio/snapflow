@@ -8,6 +8,3 @@
  */
 
 export const ID_OR_NAME_MATCH_LIMIT = 2;
-export const DEFAULT_PAGE_LIMIT = 100;
-export const MAXIMUM_PAGE_LIMIT = 200;
-export const MAXIMUM_SEARCH_QUERY_LENGTH = 256;

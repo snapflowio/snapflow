@@ -9,7 +9,6 @@
 
 import { USDC_UNIT } from '@snapflow/contracts';
 
-export const MICRO_USD_PATTERN = /^\d+$/;
 export const MICRO_USD_DECIMALS = 6;
 export const MICRO_USD_PER_USD = USDC_UNIT;
 export const MICRO_USD_PER_CENT = 10_000n;

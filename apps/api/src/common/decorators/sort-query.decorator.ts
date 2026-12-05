@@ -9,8 +9,8 @@
 
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { IsEnum, IsOptional } from 'class-validator';
-import { SortDirection } from '../enums/sort-direction.enum';
 
 interface SortFieldQueryOptions {
 	enum: object;

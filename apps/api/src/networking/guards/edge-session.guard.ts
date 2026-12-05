@@ -12,10 +12,10 @@ import {
 	Injectable,
 	UnauthorizedException,
 } from '@nestjs/common';
-import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import type { EdgeAuthContext } from '../../common/types/edge-auth-context.types';
 import { apiError } from '../../common/utils/error/api-error.util';
+import { isValidUuid } from '../../common/utils/uuid.util';
 import { FailedAuthenticationLimiter } from '../../infra/rate-limit/services/failed-authentication-limiter.service';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import type { EdgeSession } from '../entities/edge-session.entity';
@@ -51,7 +51,7 @@ export class EdgeSessionGuard {
 
 	private readSessionId(request: Request): string {
 		const id = this.readHeader(request, EDGE_SESSION_HEADER.id);
-		if (!isUUID(id)) {
+		if (!isValidUuid(id)) {
 			throw new UnauthorizedException(
 				apiError(
 					NetworkingErrorCode.EDGE_SESSION_INVALID,
