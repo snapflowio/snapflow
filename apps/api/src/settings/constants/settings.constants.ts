@@ -7,6 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { MILLISECONDS_PER_MINUTE } from '../../common/constants/time.constants';
 import { DEFAULT_QUOTA_TIERS } from '../../organization/constants/organization-quota-tier.constants';
 
@@ -25,6 +27,14 @@ export const SignupMode = {
 	CLOSED: 'closed',
 } as const;
 export type SignupMode = (typeof SignupMode)[keyof typeof SignupMode];
+
+export const signupModeSchema = contract(
+	'SignupMode',
+	z.enum(SignupMode).meta({
+		description:
+			'Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.',
+	})
+);
 
 export const SETTINGS_WAKE = {
 	topic: 'settings',

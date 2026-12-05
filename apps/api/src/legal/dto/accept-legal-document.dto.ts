@@ -7,16 +7,18 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'AcceptLegalDocument' })
-export class AcceptLegalDocumentDto {
-	@ApiProperty({
-		description:
-			'The version being accepted; it must be the current one from the public configuration',
-		example: '2026-11-12',
+export const acceptLegalDocumentSchema = contract(
+	'AcceptLegalDocument',
+	z.strictObject({
+		version: z.string().meta({
+			description:
+				'The version being accepted; it must be the current one from the public configuration',
+			example: '2026-11-12',
+		}),
 	})
-	@IsString()
-	version: string;
-}
+);
+
+export type AcceptLegalDocumentDto = z.output<typeof acceptLegalDocumentSchema>;

@@ -35,7 +35,10 @@ import {
 	isOrganizationAuthContext,
 	type OrganizationAuthContext,
 } from '../../common/types/organization-auth-context.types';
-import { AcceptLegalDocumentDto } from '../../legal/dto/accept-legal-document.dto';
+import {
+	type AcceptLegalDocumentDto,
+	acceptLegalDocumentSchema,
+} from '../../legal/dto/accept-legal-document.dto';
 import { assertAcceptedBySelf } from '../../legal/utils/legal-version.util';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import { MARKETPLACE_ROUTE } from '../constants/marketplace.constants';
@@ -110,7 +113,7 @@ export class HostProfileController {
 	})
 	acceptHostTerms(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
-		@Body() input: AcceptLegalDocumentDto
+		@Body({ schema: acceptLegalDocumentSchema }) input: AcceptLegalDocumentDto
 	): Promise<HostProfileDto> {
 		assertAcceptedBySelf(context.credential);
 		return this.profiles.acceptHostTerms(

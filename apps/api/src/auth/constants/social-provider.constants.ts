@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const SocialProvider = {
 	GOOGLE: 'google',
 	GITHUB: 'github',
@@ -14,3 +17,8 @@ export const SocialProvider = {
 
 export type SocialProvider =
 	(typeof SocialProvider)[keyof typeof SocialProvider];
+
+export const socialProviderSchema = contract(
+	'SocialProvider',
+	z.enum(SocialProvider)
+);
