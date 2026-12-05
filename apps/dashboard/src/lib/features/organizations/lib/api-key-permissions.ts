@@ -14,8 +14,6 @@ import {
 } from './organization-permission.ts';
 import { permissionKey, resourceLabel } from './organization-resources.ts';
 
-export const API_KEY_NAME_MAX_LENGTH = 64;
-
 export interface ApiKeyScopeOption {
 	label: string;
 	permission: OrganizationPermission;

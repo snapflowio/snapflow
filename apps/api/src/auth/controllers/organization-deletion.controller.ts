@@ -14,6 +14,7 @@ import { Audit } from '../../audit/decorators/audit.decorator';
 import { AuditAction } from '../../audit/enums/audit-action.enum';
 import { AuditTarget } from '../../audit/enums/audit-target.enum';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import {
 	isOrganizationAuthContext,
@@ -26,7 +27,10 @@ import {
 	AuthMethod,
 } from '../decorators/allow-auth-methods.decorator';
 import { RequireFreshSession } from '../decorators/require-fresh-session.decorator';
-import { OrganizationDeletionBlockersDto } from '../dto/deletion-blockers.dto';
+import {
+	type OrganizationDeletionBlockersDto,
+	organizationDeletionBlockersSchema,
+} from '../dto/deletion-blockers.dto';
 import { OrganizationDeletionService } from '../services/organization-deletion.service';
 
 const activeOrganizationId = (request: Request): string | null =>
@@ -43,11 +47,11 @@ export class OrganizationDeletionController {
 		summary: 'List what blocks deleting the active organization',
 		operationId: 'getActiveOrganizationDeletionBlockers',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
 		description:
 			'Resources to delete and funds to withdraw before the organization can be deleted',
-		type: OrganizationDeletionBlockersDto,
+		schema: organizationDeletionBlockersSchema,
 	})
 	@RequiredOrganizationPermissions({ organization: ['delete'] })
 	getDeletionBlockers(

@@ -7,39 +7,39 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import {
-	LIVE_ORGANIZATION_RESOURCE,
-	type LiveOrganizationResource,
-} from '../../organization/constants/live-organization-resource.constants';
-import {
-	HELD_FUND,
-	type HeldFund,
-} from '../../settlement/constants/held-funds.constants';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { liveOrganizationResourceSchema } from '../../organization/constants/live-organization-resource.constants';
+import { heldFundSchema } from '../../settlement/constants/held-funds.constants';
 
-export class OrganizationDeletionBlockersDto {
-	@ApiProperty({
-		enum: Object.values(LIVE_ORGANIZATION_RESOURCE),
-		enumName: 'LiveOrganizationResource',
-		isArray: true,
+const organizationDeletionBlockersFields = z.object({
+	liveResources: z.array(liveOrganizationResourceSchema).meta({
 		description: 'Resource kinds that must be deleted first',
-	})
-	liveResources: LiveOrganizationResource[];
+	}),
+	heldFunds: z
+		.array(heldFundSchema)
+		.meta({ description: 'Funds that must be withdrawn first' }),
+});
 
-	@ApiProperty({
-		enum: Object.values(HELD_FUND),
-		enumName: 'HeldFund',
-		isArray: true,
-		description: 'Funds that must be withdrawn first',
-	})
-	heldFunds: HeldFund[];
-}
+export const organizationDeletionBlockersSchema = contract(
+	'OrganizationDeletionBlockersDto',
+	organizationDeletionBlockersFields
+);
 
-export class AccountDeletionBlockersDto extends OrganizationDeletionBlockersDto {
-	@ApiProperty({
-		type: [String],
-		description:
-			'Shared organizations the account solely owns; transfer or delete them first',
+export type OrganizationDeletionBlockersDto = z.input<
+	typeof organizationDeletionBlockersSchema
+>;
+
+export const accountDeletionBlockersSchema = contract(
+	'AccountDeletionBlockersDto',
+	organizationDeletionBlockersFields.extend({
+		sharedOrganizations: z.array(z.string()).meta({
+			description:
+				'Shared organizations the account solely owns; transfer or delete them first',
+		}),
 	})
-	sharedOrganizations: string[];
-}
+);
+
+export type AccountDeletionBlockersDto = z.input<
+	typeof accountDeletionBlockersSchema
+>;

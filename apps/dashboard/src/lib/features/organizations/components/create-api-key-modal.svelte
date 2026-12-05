@@ -10,12 +10,10 @@
 <script lang="ts" module>
 import type { CreateApiKeyDto } from '@snapflow/api-client';
 import { CREDENTIAL_ASSIGNABLE_STATEMENT } from '@snapflow/organization-access';
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import * as z from 'zod';
 import type { ChipRadioCard } from '#lib/components/ui/chip/chip-radio-cards.svelte';
-import {
-	API_KEY_NAME_MAX_LENGTH,
-	type ApiKeyScopeOption,
-} from '#lib/features/organizations/lib/api-key-permissions.ts';
+import type { ApiKeyScopeOption } from '#lib/features/organizations/lib/api-key-permissions.ts';
 import {
 	permissionKey,
 	permissionKeysToRecord,

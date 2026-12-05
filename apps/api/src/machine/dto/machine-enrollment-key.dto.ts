@@ -8,6 +8,7 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { API_KEY_NAME_MAX_LENGTH } from '@snapflow/schemas/auth/constants/api-key.constants';
 import {
 	IsBoolean,
 	IsInt,
@@ -18,7 +19,6 @@ import {
 	Min,
 	MinLength,
 } from 'class-validator';
-import { API_KEY_NAME_MAX_LENGTH } from '../../auth/constants/api-key.constants';
 import { MACHINE_ENROLLMENT_KEY_LIFETIME_SECONDS } from '../../auth/constants/machine-enrollment-key.constants';
 import type { ApiKey } from '../../auth/entities/api-key.entity';
 import {

@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export const LIVE_ORGANIZATION_RESOURCE = {
 	SANDBOXES: 'sandboxes',
 	SNAPSHOTS: 'snapshots',
@@ -19,6 +22,11 @@ export const LIVE_ORGANIZATION_RESOURCE = {
 
 export type LiveOrganizationResource =
 	(typeof LIVE_ORGANIZATION_RESOURCE)[keyof typeof LIVE_ORGANIZATION_RESOURCE];
+
+export const liveOrganizationResourceSchema = contract(
+	'LiveOrganizationResource',
+	z.enum(LIVE_ORGANIZATION_RESOURCE)
+);
 
 export const ACCOUNT_HAS_LIVE_RESOURCES_CODE = 'ACCOUNT_HAS_LIVE_RESOURCES';
 export const ACCOUNT_OWNS_SHARED_ORGANIZATIONS_CODE =
