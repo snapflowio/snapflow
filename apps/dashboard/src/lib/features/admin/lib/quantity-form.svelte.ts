@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { revalidateLogic } from '@tanstack/svelte-form';
 import * as z from 'zod';
 import { createAppForm } from '#lib/components/form/create-app-form.ts';
@@ -19,17 +20,16 @@ export interface QuantityField<TName extends string> {
 	unit: string;
 }
 
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 const NOT_A_WHOLE_NUMBER = 'Enter a whole number';
 const requiredQuantity = z
 	.string()
 	.trim()
-	.regex(WHOLE_NUMBER_PATTERN, NOT_A_WHOLE_NUMBER);
+	.regex(DECIMAL_STRING_PATTERN, NOT_A_WHOLE_NUMBER);
 const optionalQuantity = z
 	.string()
 	.trim()
 	.refine(
-		(value) => value === '' || WHOLE_NUMBER_PATTERN.test(value),
+		(value) => value === '' || DECIMAL_STRING_PATTERN.test(value),
 		NOT_A_WHOLE_NUMBER
 	);
 

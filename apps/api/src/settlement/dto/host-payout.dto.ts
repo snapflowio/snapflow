@@ -7,10 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	pageLimit,
-	queryDateTime,
-} from '@snapflow/schemas/common/fields/query.field';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
+import { pageLimit } from '@snapflow/schemas/common/fields/query.field';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
@@ -81,10 +79,10 @@ export const listHostPayoutsQuerySchema = z.strictObject({
 	machineId: z.uuid().optional().meta({
 		description: "Only payouts of this machine's host keys",
 	}),
-	from: queryDateTime
+	from: dateTimeCodec
 		.optional()
 		.meta({ description: 'Only payouts at or after this time' }),
-	to: queryDateTime
+	to: dateTimeCodec
 		.optional()
 		.meta({ description: 'Only payouts at or before this time' }),
 });

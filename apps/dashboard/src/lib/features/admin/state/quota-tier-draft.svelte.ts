@@ -8,14 +8,13 @@
  */
 
 import type { QuotaTier } from '@snapflow/api-client';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	QUOTA_TIER_DEPOSIT_FIELDS,
 	QUOTA_TIER_LIMIT_FIELDS,
 	type QuotaTierDepositKey,
 	type QuotaTierLimitKey,
 } from '#lib/features/admin/lib/settings/quota-tier-fields.ts';
-
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 const QUOTA_TIER_INPUT_ERROR = 'Enter a whole number';
 
@@ -25,7 +24,7 @@ interface NamedField<TName extends string> {
 
 function parseQuantity(text: string): number | null {
 	const trimmed = text.trim();
-	if (!WHOLE_NUMBER_PATTERN.test(trimmed)) return null;
+	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
 	const value = Number(trimmed);
 	return Number.isSafeInteger(value) ? value : null;
 }

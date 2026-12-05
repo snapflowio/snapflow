@@ -12,6 +12,7 @@ import type {
 	MachineMaintenanceWindow,
 	MachineOffer,
 } from '@snapflow/api-client';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { formatTimeLabel } from '#lib/components/ui/chip/chip-time-picker.svelte';
 import {
 	formatCount,
@@ -78,7 +79,6 @@ export const OFFER_FIELDS = [
 
 const CLOCK_DIGITS = 2;
 const CLOCK_PATTERN = /^(\d{2}):(\d{2})$/;
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 function pad(value: number): string {
 	return value.toString().padStart(CLOCK_DIGITS, '0');
@@ -97,7 +97,7 @@ function clockToMinutes(clock: string): number | null {
 
 function wholeNumber(value: string): number | null {
 	const trimmed = value.trim();
-	return WHOLE_NUMBER_PATTERN.test(trimmed) ? Number(trimmed) : null;
+	return DECIMAL_STRING_PATTERN.test(trimmed) ? Number(trimmed) : null;
 }
 
 function inRange(value: number | null, minimum: number, maximum: number) {

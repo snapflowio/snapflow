@@ -11,16 +11,13 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM } from '@snapflow/schemas/settings/constants/settings.constants';
 import * as z from 'zod';
 import { flag } from '../../common/dto/fields/boolean.field';
-import { basisPoints } from '../../common/dto/fields/number.field';
+import { basisPoints, integer } from '../../common/dto/fields/number.field';
 import { quotaTierSchema } from '../../organization/dto/quota-tier.dto';
+import { SETTING_DESCRIPTIONS } from '../constants/setting-descriptions.constants';
 import { abuseEnforcementModeSchema } from '../enums/abuse-enforcement-mode.enum';
 import { drainingModeSchema } from '../enums/draining-mode.enum';
 import { signupModeSchema } from '../enums/signup-mode.enum';
 import type { SettingsSnapshot } from '../types/settings.types';
-
-function integer(description: string) {
-	return z.int().meta({ description });
-}
 
 function nullableText(description: string) {
 	return z.string().nullable().meta({ description });
@@ -34,66 +31,68 @@ export const settingsSchema = contract(
 			'Image every installation imports as its default snapshot'
 		),
 		sandboxDefaultLimitedNetworkEgress: flag(
-			'Limit network egress of new organizations'
+			SETTING_DESCRIPTIONS.sandboxDefaultLimitedNetworkEgress
 		),
-		maxCpuPerSandbox: integer('vCPUs per sandbox'),
-		maxMemoryPerSandbox: integer('GiB of memory per sandbox'),
-		maxDiskPerSandbox: integer('GiB of disk per sandbox'),
+		maxCpuPerSandbox: integer(SETTING_DESCRIPTIONS.maxCpuPerSandbox),
+		maxMemoryPerSandbox: integer(SETTING_DESCRIPTIONS.maxMemoryPerSandbox),
+		maxDiskPerSandbox: integer(SETTING_DESCRIPTIONS.maxDiskPerSandbox),
 		machineGuestRegistryUrl: nullableText(
-			'Registry machines pull guest images from'
+			SETTING_DESCRIPTIONS.machineGuestRegistryUrl
 		),
-		machineDesktopEnabled: flag('Let sandboxes run the computer-use desktop'),
-		machineSerialConsoleEnabled: flag('Let hosts attach to serial consoles'),
+		machineDesktopEnabled: flag(SETTING_DESCRIPTIONS.machineDesktopEnabled),
+		machineSerialConsoleEnabled: flag(
+			SETTING_DESCRIPTIONS.machineSerialConsoleEnabled
+		),
 		minimumMachineReleaseVersion: nullableText(
-			'Oldest Snapflow release machines may run; older machines stop taking sandboxes until they update'
+			`${SETTING_DESCRIPTIONS.minimumMachineReleaseVersion}; older machines stop taking sandboxes until they update`
 		),
-		publicIngressEnabled: flag('Allow public (unauthenticated) exposures'),
-		priceLockDays: integer(
-			'Days before a price increase reaches a running sandbox that does not start again'
-		),
-		startWaitMinutes: integer(
-			'Minutes a sandbox start waits for its machine before it is withdrawn'
-		),
+		publicIngressEnabled: flag(SETTING_DESCRIPTIONS.publicIngressEnabled),
+		priceLockDays: integer(SETTING_DESCRIPTIONS.priceLockDays),
+		startWaitMinutes: integer(SETTING_DESCRIPTIONS.startWaitMinutes),
 		exposureCeilingProbationaryCents: integer(
-			'Exposure ceiling of a probationary machine, cents'
+			SETTING_DESCRIPTIONS.exposureCeilingProbationaryCents
 		),
 		exposureCeilingEstablishedCents: integer(
-			'Exposure ceiling of an established machine, cents'
+			SETTING_DESCRIPTIONS.exposureCeilingEstablishedCents
 		),
-		exposureCeilingHostCents: integer('Exposure ceiling of a host, cents'),
+		exposureCeilingHostCents: integer(
+			SETTING_DESCRIPTIONS.exposureCeilingHostCents
+		),
 		listingMinimumDownlinkMbps: integer(
-			'Minimum downlink to list a machine, Mbps'
+			SETTING_DESCRIPTIONS.listingMinimumDownlinkMbps
 		),
-		listingMinimumUplinkMbps: integer('Minimum uplink to list a machine, Mbps'),
+		listingMinimumUplinkMbps: integer(
+			SETTING_DESCRIPTIONS.listingMinimumUplinkMbps
+		),
 		listingMinimumDiskRandomReadIops: integer(
-			'Minimum 4 KiB random read IOPS to list a machine'
+			SETTING_DESCRIPTIONS.listingMinimumDiskRandomReadIops
 		),
 		listingMinimumDiskSequentialMibps: integer(
-			'Minimum sequential disk throughput to list a machine, MiB/s'
+			SETTING_DESCRIPTIONS.listingMinimumDiskSequentialMibps
 		),
 		verifiedMinimumListedDays: integer(
-			'Days listed before a machine can be Verified'
+			SETTING_DESCRIPTIONS.verifiedMinimumListedDays
 		),
 		verifiedMinimumUptimeBasisPoints: basisPoints(
-			'30-day uptime a Verified machine needs, in basis points'
+			SETTING_DESCRIPTIONS.verifiedMinimumUptimeBasisPoints
 		),
 		verifiedMinimumSpotChecks: integer(
-			'Passed spot checks in 30 days a Verified machine needs'
+			SETTING_DESCRIPTIONS.verifiedMinimumSpotChecks
 		),
 		spotCheckIntervalHoursCommunity: integer(
-			'Mean hours between Community spot checks'
+			SETTING_DESCRIPTIONS.spotCheckIntervalHoursCommunity
 		),
 		spotCheckIntervalHoursVerified: integer(
-			'Mean hours between Verified spot checks'
+			SETTING_DESCRIPTIONS.spotCheckIntervalHoursVerified
 		),
 		spotCheckMonthlyBudgetCents: integer(
-			'Monthly spot-check spend limit, cents'
+			SETTING_DESCRIPTIONS.spotCheckMonthlyBudgetCents
 		),
 		spotCheckToleranceBasisPoints: basisPoints(
-			'Allowed spot-check deviation from the benchmark, in basis points'
+			SETTING_DESCRIPTIONS.spotCheckToleranceBasisPoints
 		),
 		spotCheckOrganizationId: z.uuid().nullable().meta({
-			description: 'Organization that runs and pays for spot checks',
+			description: SETTING_DESCRIPTIONS.spotCheckOrganizationId,
 		}),
 		settlementConfirmations: integer(
 			'Blocks the settlement chain must build on an escrow event before Snapflow indexes it'
@@ -102,74 +101,65 @@ export const settingsSchema = contract(
 			'Blocks the settlement chain must build on a large deposit before it counts as credit; deep enough for L1 finality'
 		),
 		largeDepositThresholdCents: integer(
-			'Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit'
+			SETTING_DESCRIPTIONS.largeDepositThresholdCents
 		),
 		voucherIntervalSeconds: integer(
-			'Seconds between the escrow vouchers issued for each payment channel'
+			SETTING_DESCRIPTIONS.voucherIntervalSeconds
 		),
-		voucherGraceIntervals: integer(
-			'Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded'
-		),
+		voucherGraceIntervals: integer(SETTING_DESCRIPTIONS.voucherGraceIntervals),
 		hostPayoutMinimumCents: integer(
-			'Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline'
+			SETTING_DESCRIPTIONS.hostPayoutMinimumCents
 		),
-		minimumDepositCents: integer(
-			'Smallest escrow deposit a customer makes, cents'
-		),
+		minimumDepositCents: integer(SETTING_DESCRIPTIONS.minimumDepositCents),
 		delegatedSignerMinimumHourlyCapCents: integer(
-			"Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom"
+			SETTING_DESCRIPTIONS.delegatedSignerMinimumHourlyCapCents
 		),
 		fundsStopMarginMinutes: integer(
-			"Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin"
+			SETTING_DESCRIPTIONS.fundsStopMarginMinutes
 		),
 		quotaTiers: z.array(quotaTierSchema).meta({
 			description:
 				'Quota tiers organizations earn from a verified email and confirmed USDC deposits; the highest tier needs deposits in the trailing window',
 		}),
 		relayFeeMarginBasisPoints: integer(
-			'What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost'
+			SETTING_DESCRIPTIONS.relayFeeMarginBasisPoints
 		),
 		walletFeeCapBasisPoints: integer(
 			'The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; a lower fee than that cost is always refused'
 		),
 		storageMicroUsdPerGibMonth: integer(
-			'Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD'
+			SETTING_DESCRIPTIONS.storageMicroUsdPerGibMonth
 		),
-		storageCapGibDefault: integer(
-			'Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap'
-		),
+		storageCapGibDefault: integer(SETTING_DESCRIPTIONS.storageCapGibDefault),
 		sandboxUploadBandwidthLimitMbps: integer(
-			'Upload limit of every sandbox, Mbps, pushed to machines'
+			SETTING_DESCRIPTIONS.sandboxUploadBandwidthLimitMbps
 		),
 		sandboxDownloadBandwidthLimitMbps: integer(
-			'Download limit of every sandbox, Mbps, pushed to machines'
+			SETTING_DESCRIPTIONS.sandboxDownloadBandwidthLimitMbps
 		),
-		sandboxBurstMib: integer(
-			'Traffic a sandbox may send or receive at full speed before its limits apply, MiB'
-		),
+		sandboxBurstMib: integer(SETTING_DESCRIPTIONS.sandboxBurstMib),
 		sandboxPacketsPerSecondLimit: integer(
-			'Packets per second a sandbox may send'
+			SETTING_DESCRIPTIONS.sandboxPacketsPerSecondLimit
 		),
 		sandboxNewConnectionsPerSecond: integer(
-			'New outbound connections per second a sandbox may open'
+			SETTING_DESCRIPTIONS.sandboxNewConnectionsPerSecond
 		),
-		sandboxMaxConnections: integer('Open connections a sandbox may hold'),
+		sandboxMaxConnections: integer(SETTING_DESCRIPTIONS.sandboxMaxConnections),
 		sandboxHostLinkShareBasisPoints: integer(
-			"Share of a machine's measured links all of its sandboxes may use together, in basis points"
+			SETTING_DESCRIPTIONS.sandboxHostLinkShareBasisPoints
 		),
 		abuseEnforcementMode: abuseEnforcementModeSchema,
 		archiveAfterStoppedDaysDefault: integer(
-			'Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own'
+			SETTING_DESCRIPTIONS.archiveAfterStoppedDaysDefault
 		),
 		archiveAfterMachineOfflineMinutes: integer(
-			'Minutes a machine may stay offline before its stopped sandboxes are archived'
+			SETTING_DESCRIPTIONS.archiveAfterMachineOfflineMinutes
 		),
 		edgeTrustedHttpProxyCidrs: z
 			.array(z.string())
 			.max(EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM)
 			.meta({
-				description:
-					"Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable",
+				description: SETTING_DESCRIPTIONS.edgeTrustedHttpProxyCidrs,
 			}),
 		maintenanceMode: flag('API requests answer 503 and scheduled jobs stop'),
 		drainingMode: drainingModeSchema,

@@ -15,13 +15,13 @@ import type {
 	SandboxPrice,
 } from '@snapflow/api-client';
 import { BPS_DENOMINATOR } from '@snapflow/contracts';
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { BASIS_POINTS_PER_PERCENT } from '#lib/utils/format.ts';
 import { formatMicroUsdAmount, usdInputToMicroUsd } from '#lib/utils/usd.ts';
 
 const BASIS_POINTS = BigInt(BPS_DENOMINATOR);
 const RESOURCE_SCALE = 1_000_000;
 const RESOURCE_FACTOR = BigInt(RESOURCE_SCALE);
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 export type HostRateKey = keyof MachineMarketRates;
 export type HostRates = Pick<PriceCard, HostRateKey>;
@@ -189,7 +189,7 @@ export function parseWholeNumber(
 	maximum: number
 ): number | null {
 	const trimmed = text.trim();
-	if (!WHOLE_NUMBER_PATTERN.test(trimmed)) return null;
+	if (!DECIMAL_STRING_PATTERN.test(trimmed)) return null;
 	const value = Number(trimmed);
 	return value >= minimum && value <= maximum ? value : null;
 }

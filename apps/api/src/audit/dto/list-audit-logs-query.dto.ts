@@ -7,16 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { queryDateTime } from '@snapflow/schemas/common/fields/query.field';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import * as z from 'zod';
 
 export const listAuditLogsQuerySchema = z.strictObject({
 	...cursorPageQueryShape,
-	from: queryDateTime
+	from: dateTimeCodec
 		.optional()
 		.meta({ description: 'From date (ISO 8601 format)' }),
-	to: queryDateTime
+	to: dateTimeCodec
 		.optional()
 		.meta({ description: 'To date (ISO 8601 format)' }),
 });

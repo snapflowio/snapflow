@@ -10,10 +10,18 @@
 import * as z from 'zod';
 import { BASIS_POINTS_SCALE } from '../../constants/money.constants';
 
+export const nonnegativeInteger = z.int().nonnegative();
+
+export const nullableInteger = z.int().nullable();
+
+export function integer(description: string) {
+	return z.int().meta({ description });
+}
+
 export function quantity(description: string) {
-	return z.int().nonnegative().meta({ description });
+	return nonnegativeInteger.meta({ description });
 }
 
 export function basisPoints(description: string) {
-	return z.int().nonnegative().max(BASIS_POINTS_SCALE).meta({ description });
+	return nonnegativeInteger.max(BASIS_POINTS_SCALE).meta({ description });
 }

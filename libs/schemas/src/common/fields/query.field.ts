@@ -22,15 +22,6 @@ import {
 	MINIMUM_PAGE_LIMIT,
 } from '../constants/query-limits.constants.js';
 
-export const queryDateTime = z.codec(
-	z.iso.datetime({ offset: true }),
-	z.date(),
-	{
-		decode: (value) => new Date(value),
-		encode: (date) => date.toISOString(),
-	}
-);
-
 export function queryArray<Item extends z.ZodType>(item: Item) {
 	return z.preprocess((value) => {
 		if (value === undefined || value === '') return undefined;

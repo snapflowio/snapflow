@@ -8,17 +8,17 @@
 -->
 
 <script lang="ts" module>
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import { QUOTA_INCREASE_REQUEST_LIMITS } from '@snapflow/schemas/organization/constants/quota-increase-request.constants';
 import * as z from 'zod';
 
 const USE_CASE_ROWS = 5;
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 const NOT_A_WHOLE_NUMBER = 'Enter a whole number';
 
 const quantity = z
 	.string()
 	.trim()
-	.regex(WHOLE_NUMBER_PATTERN, NOT_A_WHOLE_NUMBER);
+	.regex(DECIMAL_STRING_PATTERN, NOT_A_WHOLE_NUMBER);
 
 const requestSchema = z.object({
 	requestedCpu: quantity,

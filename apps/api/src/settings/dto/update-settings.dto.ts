@@ -20,6 +20,7 @@ import { basisPoints, quantity } from '../../common/dto/fields/number.field';
 import { QUOTA_TIERS_MAXIMUM } from '../../organization/constants/organization-quota-tier.constants';
 import { archiveAfterStoppedDays } from '../../organization/dto/fields/archive-after-stopped-days.field';
 import { quotaTierSchema } from '../../organization/dto/quota-tier.dto';
+import { SETTING_DESCRIPTIONS } from '../constants/setting-descriptions.constants';
 import {
 	SANDBOX_BANDWIDTH_LIMIT_MBPS,
 	SANDBOX_BURST_MIB,
@@ -63,73 +64,71 @@ export const updateSettingsSchema = contract(
 				'Image imported as the default snapshot'
 			),
 			sandboxDefaultLimitedNetworkEgress: flag(
-				'Limit network egress of new organizations'
+				SETTING_DESCRIPTIONS.sandboxDefaultLimitedNetworkEgress
 			),
-			maxCpuPerSandbox: quantity('vCPUs per sandbox'),
-			maxMemoryPerSandbox: quantity('GiB of memory per sandbox'),
-			maxDiskPerSandbox: quantity('GiB of disk per sandbox'),
+			maxCpuPerSandbox: quantity(SETTING_DESCRIPTIONS.maxCpuPerSandbox),
+			maxMemoryPerSandbox: quantity(SETTING_DESCRIPTIONS.maxMemoryPerSandbox),
+			maxDiskPerSandbox: quantity(SETTING_DESCRIPTIONS.maxDiskPerSandbox),
 			machineGuestRegistryUrl: clearable(
 				httpProtocolUrl,
-				'Registry machines pull guest images from'
+				SETTING_DESCRIPTIONS.machineGuestRegistryUrl
 			),
-			machineDesktopEnabled: flag('Let sandboxes run the computer-use desktop'),
-			machineSerialConsoleEnabled: flag('Let hosts attach to serial consoles'),
+			machineDesktopEnabled: flag(SETTING_DESCRIPTIONS.machineDesktopEnabled),
+			machineSerialConsoleEnabled: flag(
+				SETTING_DESCRIPTIONS.machineSerialConsoleEnabled
+			),
 			minimumMachineReleaseVersion: clearable(
 				semver,
-				'Oldest Snapflow release machines may run'
+				SETTING_DESCRIPTIONS.minimumMachineReleaseVersion
 			),
-			publicIngressEnabled: flag('Allow public (unauthenticated) exposures'),
-			priceLockDays: positiveQuantity(
-				'Days before a price increase reaches a running sandbox that does not start again'
-			),
-			startWaitMinutes: positiveQuantity(
-				'Minutes a sandbox start waits for its machine before it is withdrawn'
-			),
+			publicIngressEnabled: flag(SETTING_DESCRIPTIONS.publicIngressEnabled),
+			priceLockDays: positiveQuantity(SETTING_DESCRIPTIONS.priceLockDays),
+			startWaitMinutes: positiveQuantity(SETTING_DESCRIPTIONS.startWaitMinutes),
 			exposureCeilingProbationaryCents: positiveQuantity(
-				'Exposure ceiling of a probationary machine, cents'
+				SETTING_DESCRIPTIONS.exposureCeilingProbationaryCents
 			),
 			exposureCeilingEstablishedCents: positiveQuantity(
-				'Exposure ceiling of an established machine, cents'
+				SETTING_DESCRIPTIONS.exposureCeilingEstablishedCents
 			),
 			exposureCeilingHostCents: positiveQuantity(
-				'Exposure ceiling of a host, cents'
+				SETTING_DESCRIPTIONS.exposureCeilingHostCents
 			),
 			listingMinimumDownlinkMbps: quantity(
-				'Minimum downlink to list a machine, Mbps'
+				SETTING_DESCRIPTIONS.listingMinimumDownlinkMbps
 			),
 			listingMinimumUplinkMbps: quantity(
-				'Minimum uplink to list a machine, Mbps'
+				SETTING_DESCRIPTIONS.listingMinimumUplinkMbps
 			),
 			listingMinimumDiskRandomReadIops: quantity(
-				'Minimum 4 KiB random read IOPS to list a machine'
+				SETTING_DESCRIPTIONS.listingMinimumDiskRandomReadIops
 			),
 			listingMinimumDiskSequentialMibps: quantity(
-				'Minimum sequential disk throughput to list a machine, MiB/s'
+				SETTING_DESCRIPTIONS.listingMinimumDiskSequentialMibps
 			),
 			verifiedMinimumListedDays: quantity(
-				'Days listed before a machine can be Verified'
+				SETTING_DESCRIPTIONS.verifiedMinimumListedDays
 			),
 			verifiedMinimumUptimeBasisPoints: basisPoints(
-				'30-day uptime a Verified machine needs, in basis points'
+				SETTING_DESCRIPTIONS.verifiedMinimumUptimeBasisPoints
 			),
 			verifiedMinimumSpotChecks: quantity(
-				'Passed spot checks in 30 days a Verified machine needs'
+				SETTING_DESCRIPTIONS.verifiedMinimumSpotChecks
 			),
 			spotCheckIntervalHoursCommunity: quantity(
-				'Mean hours between Community spot checks'
+				SETTING_DESCRIPTIONS.spotCheckIntervalHoursCommunity
 			),
 			spotCheckIntervalHoursVerified: quantity(
-				'Mean hours between Verified spot checks'
+				SETTING_DESCRIPTIONS.spotCheckIntervalHoursVerified
 			),
 			spotCheckMonthlyBudgetCents: quantity(
-				'Monthly spot-check spend limit, cents'
+				SETTING_DESCRIPTIONS.spotCheckMonthlyBudgetCents
 			),
 			spotCheckToleranceBasisPoints: basisPoints(
-				'Allowed spot-check deviation from the benchmark, in basis points'
+				SETTING_DESCRIPTIONS.spotCheckToleranceBasisPoints
 			),
 			spotCheckOrganizationId: clearable(
 				z.uuid(),
-				'Organization that runs and pays for spot checks'
+				SETTING_DESCRIPTIONS.spotCheckOrganizationId
 			),
 			settlementConfirmations: positiveQuantity(
 				"Blocks the settlement chain must build on an escrow event before Snapflow indexes it; events also wait for the chain's safe block"
@@ -138,25 +137,23 @@ export const updateSettingsSchema = contract(
 				"Blocks the settlement chain must build on a large deposit before it counts as credit; large deposits also wait for the chain's finalized block"
 			),
 			largeDepositThresholdCents: quantity(
-				'Deposits of at least this many cents wait for largeDepositConfirmations before they count as credit'
+				SETTING_DESCRIPTIONS.largeDepositThresholdCents
 			),
 			voucherIntervalSeconds: positiveQuantity(
-				'Seconds between the escrow vouchers issued for each payment channel'
+				SETTING_DESCRIPTIONS.voucherIntervalSeconds
 			),
 			voucherGraceIntervals: positiveQuantity(
-				'Voucher intervals a payment channel may go without a signed voucher covering its charges before its sandboxes count as unfunded'
+				SETTING_DESCRIPTIONS.voucherGraceIntervals
 			),
 			hostPayoutMinimumCents: quantity(
-				'Net earnings, in cents, after the relay fee, from which a machine is paid out; smaller amounts carry over and Snapflow claims them before any deadline'
+				SETTING_DESCRIPTIONS.hostPayoutMinimumCents
 			),
-			minimumDepositCents: quantity(
-				'Smallest escrow deposit a customer makes, cents'
-			),
+			minimumDepositCents: quantity(SETTING_DESCRIPTIONS.minimumDepositCents),
 			delegatedSignerMinimumHourlyCapCents: positiveQuantity(
-				"Lowest hourly spending limit suggested for a delegated voucher signer, cents; the suggestion is the larger of this and the running sandboxes' hourly price with headroom"
+				SETTING_DESCRIPTIONS.delegatedSignerMinimumHourlyCapCents
 			),
 			fundsStopMarginMinutes: positiveQuantity(
-				"Minutes of usage kept in reserve: an organization's compute stops when its balance would not cover one accounting window plus this margin, and an API key's sandboxes stop when its remaining budget would not cover one funding check plus this margin"
+				SETTING_DESCRIPTIONS.fundsStopMarginMinutes
 			),
 			quotaTiers: z
 				.array(quotaTierSchema)
@@ -167,59 +164,57 @@ export const updateSettingsSchema = contract(
 						'Quota tiers numbered from 1 without gaps; existing organizations are re-evaluated on the next sweep',
 				}),
 			relayFeeMarginBasisPoints: quantity(
-				'What every USDC relay fee (passkey wallet transactions, host payouts, auto top-ups) adds to the gas it is estimated to cost at live prices, in basis points of that cost'
+				SETTING_DESCRIPTIONS.relayFeeMarginBasisPoints
 			),
 			walletFeeCapBasisPoints: positiveQuantity(
 				`The highest fee the relayer accepts for a passkey wallet transaction, in basis points of what its gas costs at live prices; at least ${BASIS_POINTS_SCALE} plus the margin`
 			),
 			storageMicroUsdPerGibMonth: quantity(
-				'Snapflow storage rate per GiB-month of compressed stored bytes, micro-USD'
+				SETTING_DESCRIPTIONS.storageMicroUsdPerGibMonth
 			),
 			storageCapGibDefault: positiveQuantity(
-				'Stored GiB an organization may keep in Snapflow storage unless an administrator set its own cap'
+				SETTING_DESCRIPTIONS.storageCapGibDefault
 			),
 			sandboxUploadBandwidthLimitMbps: boundedInteger(
-				'Upload limit of every sandbox, Mbps, pushed to machines',
+				SETTING_DESCRIPTIONS.sandboxUploadBandwidthLimitMbps,
 				SANDBOX_BANDWIDTH_LIMIT_MBPS
 			),
 			sandboxDownloadBandwidthLimitMbps: boundedInteger(
-				'Download limit of every sandbox, Mbps, pushed to machines',
+				SETTING_DESCRIPTIONS.sandboxDownloadBandwidthLimitMbps,
 				SANDBOX_BANDWIDTH_LIMIT_MBPS
 			),
 			sandboxBurstMib: boundedInteger(
-				'Traffic a sandbox may send or receive at full speed before its limits apply, MiB',
+				SETTING_DESCRIPTIONS.sandboxBurstMib,
 				SANDBOX_BURST_MIB
 			),
 			sandboxPacketsPerSecondLimit: boundedInteger(
-				'Packets per second a sandbox may send',
+				SETTING_DESCRIPTIONS.sandboxPacketsPerSecondLimit,
 				SANDBOX_PACKETS_PER_SECOND
 			),
 			sandboxNewConnectionsPerSecond: boundedInteger(
-				'New outbound connections per second a sandbox may open',
+				SETTING_DESCRIPTIONS.sandboxNewConnectionsPerSecond,
 				SANDBOX_NEW_CONNECTIONS_PER_SECOND
 			),
 			sandboxMaxConnections: boundedInteger(
-				'Open connections a sandbox may hold',
+				SETTING_DESCRIPTIONS.sandboxMaxConnections,
 				SANDBOX_MAX_CONNECTIONS
 			),
 			sandboxHostLinkShareBasisPoints: boundedInteger(
-				"Share of a machine's measured links all of its sandboxes may use together, in basis points",
+				SETTING_DESCRIPTIONS.sandboxHostLinkShareBasisPoints,
 				SANDBOX_HOST_LINK_SHARE_BASIS_POINTS
 			),
 			abuseEnforcementMode: abuseEnforcementModeSchema,
 			archiveAfterStoppedDaysDefault: archiveAfterStoppedDays.meta({
-				description:
-					'Days a sandbox stays stopped on its machine before it is archived, unless its organization set its own',
+				description: SETTING_DESCRIPTIONS.archiveAfterStoppedDaysDefault,
 			}),
 			archiveAfterMachineOfflineMinutes: positiveQuantity(
-				'Minutes a machine may stay offline before its stopped sandboxes are archived'
+				SETTING_DESCRIPTIONS.archiveAfterMachineOfflineMinutes
 			),
 			edgeTrustedHttpProxyCidrs: z
 				.array(z.string())
 				.max(EDGE_TRUSTED_HTTP_PROXY_CIDRS_MAXIMUM)
 				.meta({
-					description:
-						"Proxy networks (address/prefix) in front of the edges whose forwarded client addresses the edges trust while Cloudflare's published networks are unavailable; an empty list trusts none",
+					description: `${SETTING_DESCRIPTIONS.edgeTrustedHttpProxyCidrs}; an empty list trusts none`,
 				}),
 		})
 		.partial()

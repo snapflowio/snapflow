@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import {
 	DurationStyle,
 	formatBasisPointsPercent,
@@ -19,8 +20,6 @@ export interface SettingUnit {
 	readonly label: string;
 	readonly format?: (value: number) => string;
 }
-
-const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 function usdcFromCents(cents: number): string {
 	return `${formatUsd(centsToMicroUsd(cents))} USDC`;
@@ -88,6 +87,6 @@ export function settingUnitPreview(
 	value: string
 ): string | undefined {
 	const trimmed = value.trim();
-	if (!(unit.format && WHOLE_NUMBER_PATTERN.test(trimmed))) return undefined;
+	if (!(unit.format && DECIMAL_STRING_PATTERN.test(trimmed))) return undefined;
 	return unit.format(Number(trimmed));
 }

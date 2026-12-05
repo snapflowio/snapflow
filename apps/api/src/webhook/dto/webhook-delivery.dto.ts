@@ -11,6 +11,7 @@ import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-pa
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { WebhookDelivery } from '../entities/webhook-delivery.entity';
@@ -43,7 +44,7 @@ export const webhookDeliverySchema = contract(
 		attempts: z.int(),
 		nextAttemptAt: nullableTimestamp,
 		lastAttemptAt: nullableTimestamp,
-		lastResponseStatus: z.int().nullable(),
+		lastResponseStatus: nullableInteger,
 		createdAt: z.iso.datetime(),
 	})
 );
@@ -82,7 +83,7 @@ export const webhookDeliveryAttemptSchema = contract(
 		id: z.string(),
 		trigger: webhookAttemptTriggerSchema,
 		succeeded: z.boolean(),
-		responseStatus: z.int().nullable(),
+		responseStatus: nullableInteger,
 		responseBody: z.string().nullable().meta({
 			description: 'Response body truncated to the first 4 KiB',
 		}),

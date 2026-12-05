@@ -9,23 +9,25 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import {
+	nonnegativeInteger,
+	nullableInteger,
+} from '../../common/dto/fields/number.field';
 import { gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
 import type { OrganizationQuota } from '../entities/organization-quota.entity';
 
 const TOTAL_CPU_QUOTA_DESCRIPTION =
 	'vCPUs the organization may run at once; the larger of this and its quota tier applies, and null leaves the tier limit';
 
-const quota = z.int().nonnegative();
-
-const optionalQuota = quota.nullable().optional();
+const optionalQuota = nonnegativeInteger.nullable().optional();
 
 const organizationQuotaFields = z.strictObject({
 	totalCpuQuota: optionalQuota.meta({
 		description: TOTAL_CPU_QUOTA_DESCRIPTION,
 	}),
-	totalMemoryQuota: quota,
-	totalDiskQuota: quota,
-	totalGpuQuota: quota,
+	totalMemoryQuota: nonnegativeInteger,
+	totalDiskQuota: nonnegativeInteger,
+	totalGpuQuota: nonnegativeInteger,
 	allowedGpuTypes: z.array(gpuTypeSchema).nullable().optional(),
 	maxCpuPerSandbox: optionalQuota,
 	maxMemoryPerSandbox: optionalQuota,
@@ -54,26 +56,24 @@ export type UpdateOrganizationQuotaDto = z.output<
 	typeof updateOrganizationQuotaSchema
 >;
 
-const nullableQuota = z.int().nullable();
-
 export const organizationQuotaSchema = contract(
 	'OrganizationQuota',
 	z.object({
 		organizationId: z.string(),
-		totalCpuQuota: nullableQuota.meta({
+		totalCpuQuota: nullableInteger.meta({
 			description: TOTAL_CPU_QUOTA_DESCRIPTION,
 		}),
 		totalMemoryQuota: z.int(),
 		totalDiskQuota: z.int(),
 		totalGpuQuota: z.int(),
 		allowedGpuTypes: z.array(gpuTypeSchema).optional(),
-		maxCpuPerSandbox: nullableQuota,
-		maxMemoryPerSandbox: nullableQuota,
-		maxDiskPerSandbox: nullableQuota,
-		maxDiskPerNonEphemeralSandbox: nullableQuota,
-		maxCpuPerGpuSandbox: nullableQuota,
-		maxMemoryPerGpuSandbox: nullableQuota,
-		maxDiskPerGpuSandbox: nullableQuota,
+		maxCpuPerSandbox: nullableInteger,
+		maxMemoryPerSandbox: nullableInteger,
+		maxDiskPerSandbox: nullableInteger,
+		maxDiskPerNonEphemeralSandbox: nullableInteger,
+		maxCpuPerGpuSandbox: nullableInteger,
+		maxMemoryPerGpuSandbox: nullableInteger,
+		maxDiskPerGpuSandbox: nullableInteger,
 	})
 );
 

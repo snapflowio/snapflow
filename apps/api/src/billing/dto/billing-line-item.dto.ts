@@ -7,10 +7,8 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	pageLimit,
-	queryDateTime,
-} from '@snapflow/schemas/common/fields/query.field';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
+import { pageLimit } from '@snapflow/schemas/common/fields/query.field';
 import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
@@ -24,10 +22,10 @@ import {
 import { billingLineQuantitiesSchema } from '../schemas/billing-line-quantities.schema';
 
 export const serviceWindowShape = {
-	from: queryDateTime.optional().meta({
+	from: dateTimeCodec.optional().meta({
 		description: 'Includes lines whose service ends at or after this instant',
 	}),
-	to: queryDateTime.optional().meta({
+	to: dateTimeCodec.optional().meta({
 		description: 'Includes lines whose service ends before this instant',
 	}),
 };

@@ -9,11 +9,13 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import {
+	nonnegativeInteger,
+	nullableInteger,
+} from '../../common/dto/fields/number.field';
 import { ORGANIZATION_LIMIT_MINIMUM } from '../constants/organization-limits.constants';
 import type { EffectiveOrganizationLimits } from '../types/organization-limits.types';
 import { archiveAfterStoppedDays } from './fields/archive-after-stopped-days.field';
-
-const nullableInteger = z.int().nullable();
 
 export const organizationLimitsSchema = contract(
 	'OrganizationLimits',
@@ -76,7 +78,7 @@ export const updateOrganizationLimitsSchema = contract(
 		maxCpuPerSandbox: inheritedOrganizationLimit,
 		maxMemoryPerSandbox: inheritedOrganizationLimit,
 		maxDiskPerSandbox: inheritedOrganizationLimit,
-		storageCapGib: z.int().nonnegative().nullable().optional().meta({
+		storageCapGib: nonnegativeInteger.nullable().optional().meta({
 			description:
 				'GiB of Snapflow storage the organization may keep; null restores the platform default',
 		}),

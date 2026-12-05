@@ -7,11 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { queryDateTime } from '@snapflow/schemas/common/fields/query.field';
+import { dateTimeCodec } from '@snapflow/schemas/common/fields/date-time.field';
 import { safeDisplayString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import { ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH } from '@snapflow/schemas/organization/constants/organization-suspension.constants';
 import * as z from 'zod';
-import { ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH } from '../constants/organization-suspension.constants';
+import { nonnegativeInteger } from '../../common/dto/fields/number.field';
 
 export const organizationSuspensionSchema = contract(
 	'OrganizationSuspension',
@@ -20,11 +21,11 @@ export const organizationSuspensionSchema = contract(
 			.max(ORGANIZATION_SUSPENSION_REASON_MAX_LENGTH)
 			.optional()
 			.meta({ description: 'Suspension reason shown to members' }),
-		until: queryDateTime.optional().meta({
+		until: dateTimeCodec.optional().meta({
 			description:
 				'Time the suspension ends; omit for an indefinite suspension',
 		}),
-		cleanupGracePeriodHours: z.int().nonnegative().optional().meta({
+		cleanupGracePeriodHours: nonnegativeInteger.optional().meta({
 			description:
 				'Hours before the sandboxes and snapshots of the organization are stopped',
 		}),

@@ -9,6 +9,7 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { quotaTierSchema } from './quota-tier.dto';
 
 export const organizationQuotaTierSchema = contract(
@@ -18,7 +19,7 @@ export const organizationQuotaTierSchema = contract(
 			description:
 				'Tier the organization holds; 0 until an owner verifies their email address',
 		}),
-		nextTier: z.int().nullable().meta({
+		nextTier: nullableInteger.meta({
 			description: 'Tier above the current one; null at the highest tier',
 		}),
 		verifiedEmail: z.boolean().meta({

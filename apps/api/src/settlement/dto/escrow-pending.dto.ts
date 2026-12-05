@@ -10,6 +10,7 @@
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { pendingAutoTopUpChangeKindSchema } from '../enums/pending-auto-top-up-change-kind.enum';
 import { pendingDepositKindSchema } from '../enums/pending-deposit-kind.enum';
 import { pendingDepositStageSchema } from '../enums/pending-deposit-stage.enum';
@@ -86,7 +87,7 @@ export const escrowPendingChangesSchema = contract(
 	z.object({
 		latestBlock: z.int(),
 		safeBlock: z.int(),
-		indexedThroughBlock: z.int().nullable().meta({
+		indexedThroughBlock: nullableInteger.meta({
 			description: 'Last chain block whose escrow events are indexed',
 		}),
 		observedAt: z.iso.datetime(),

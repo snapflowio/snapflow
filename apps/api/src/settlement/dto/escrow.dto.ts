@@ -15,6 +15,7 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { ESCROW_EVENT_QUERY } from '../constants/escrow.constants';
 import type { EscrowEvent } from '../entities/escrow-event.entity';
@@ -74,7 +75,7 @@ export const escrowAccountSchema = contract(
 			description:
 				'When the pending withdrawal can be completed, on the escrow unfrozen clock',
 		}),
-		withdrawalUnlocksInSeconds: z.int().nullable().meta({
+		withdrawalUnlocksInSeconds: nullableInteger.meta({
 			description:
 				'Seconds until the pending withdrawal can be completed, on the escrow unfrozen clock; 0 once it can, null without a pending withdrawal',
 		}),
@@ -122,7 +123,7 @@ export const escrowAccountSchema = contract(
 				'Micro-USD the funding wallet can still deposit under the escrow deposit caps; 0 while deposits are closed, paused or the escrow is insolvent',
 		}),
 		windows: escrowWindowsSchema,
-		indexedThroughBlock: z.int().nullable().meta({
+		indexedThroughBlock: nullableInteger.meta({
 			description: 'Last chain block whose escrow events are indexed',
 		}),
 	})

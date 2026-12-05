@@ -9,9 +9,8 @@
 
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
-
-const nullableLimit = z.int().nullable();
 
 export const quotaUsageOverviewSchema = contract(
 	'QuotaUsageOverview',
@@ -28,13 +27,13 @@ export const quotaUsageOverviewSchema = contract(
 		totalGpuQuota: z.int(),
 		currentGpuUsage: z.int(),
 		allowedGpuTypes: z.array(gpuTypeSchema).optional(),
-		maxCpuPerSandbox: nullableLimit,
-		maxMemoryPerSandbox: nullableLimit,
-		maxDiskPerSandbox: nullableLimit,
-		maxDiskPerNonEphemeralSandbox: nullableLimit,
-		maxCpuPerGpuSandbox: nullableLimit,
-		maxMemoryPerGpuSandbox: nullableLimit,
-		maxDiskPerGpuSandbox: nullableLimit,
+		maxCpuPerSandbox: nullableInteger,
+		maxMemoryPerSandbox: nullableInteger,
+		maxDiskPerSandbox: nullableInteger,
+		maxDiskPerNonEphemeralSandbox: nullableInteger,
+		maxCpuPerGpuSandbox: nullableInteger,
+		maxMemoryPerGpuSandbox: nullableInteger,
+		maxDiskPerGpuSandbox: nullableInteger,
 	})
 );
 

@@ -11,6 +11,7 @@ import { refillSignerBudget, signerBudgetCapacity } from '@snapflow/contracts';
 import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
+import { nullableInteger } from '../../common/dto/fields/number.field';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
 import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { EscrowSigner } from '../entities/escrow-signer.entity';
@@ -88,7 +89,7 @@ const escrowSignerGrantSchema = contract(
 			description:
 				'When the thaw ends and the key may be revoked; Snapflow stops signing with a thawing key',
 		}),
-		thawEndsInSeconds: z.int().nullable().meta({
+		thawEndsInSeconds: nullableInteger.meta({
 			description:
 				'Seconds until the thaw ends and the key may be revoked, on the escrow unfrozen clock; 0 once it ended, null when not thawing',
 		}),
