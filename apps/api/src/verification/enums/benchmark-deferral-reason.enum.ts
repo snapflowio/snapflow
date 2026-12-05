@@ -7,6 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum BenchmarkDeferralReason {
 	MACHINE_BUSY = 'machine_busy',
 	INSUFFICIENT_CAPACITY = 'insufficient_capacity',
@@ -15,3 +18,8 @@ export enum BenchmarkDeferralReason {
 	CHALLENGE_EXPIRED = 'challenge_expired',
 	RETRYABLE_FAILURE = 'retryable_failure',
 }
+
+export const benchmarkDeferralReasonSchema = contract(
+	'BenchmarkDeferralReason',
+	z.enum(BenchmarkDeferralReason)
+);

@@ -9,11 +9,11 @@
 
 import { BenchmarkBlocker } from '../enums/benchmark-blocker.enum';
 import { BenchmarkDeferralReason } from '../enums/benchmark-deferral-reason.enum';
-import type { BenchmarkGuidance } from '../types/benchmark.types';
 import {
 	BENCHMARK_FAILURE,
 	type BenchmarkFailure,
-} from './benchmark-policy.constants';
+} from '../enums/benchmark-failure-code.enum';
+import type { BenchmarkGuidance } from '../types/benchmark.types';
 
 const REINSTALL_FIX =
 	'Reinstall Snapflow with `sudo snapflow enroll` so the verified release runs the benchmark, then run it again. Contact support if it keeps failing.';

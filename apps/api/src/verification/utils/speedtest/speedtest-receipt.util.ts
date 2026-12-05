@@ -14,12 +14,14 @@ import {
 } from '@snapflow/machine-proto';
 import { MICROSECONDS_PER_MILLISECOND } from '../../../common/constants/time.constants';
 import {
-	BENCHMARK_FAILURE,
 	BENCHMARK_POLICY,
 	BENCHMARK_PROTOCOL,
-	type BenchmarkFailure,
 	SPEEDTEST_TOKEN,
 } from '../../constants/benchmark-policy.constants';
+import {
+	BENCHMARK_FAILURE,
+	type BenchmarkFailure,
+} from '../../enums/benchmark-failure-code.enum';
 import type { EdgeIdentityKey } from '../../types/benchmark.types';
 import { verifyEd25519 } from '../benchmark/benchmark-signature.util';
 

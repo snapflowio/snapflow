@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum AdminListingFlag {
 	FINGERPRINT_CONFLICT = 'conflict',
 	RESTRICTED = 'restricted',
 	CLEAN = 'clean',
 }
+
+export const adminListingFlagSchema = contract(
+	'AdminListingFlag',
+	z.enum(AdminListingFlag)
+);

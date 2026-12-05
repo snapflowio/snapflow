@@ -7,13 +7,19 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 
-@ApiSchema({ name: 'SpeedtestTokenKey' })
-export class SpeedtestTokenKeyDto {
-	@ApiProperty({ description: 'Key ID prefixing every token it signed' })
-	keyId: string;
+export const speedtestTokenKeySchema = contract(
+	'SpeedtestTokenKey',
+	z.object({
+		keyId: z
+			.string()
+			.meta({ description: 'Key ID prefixing every token it signed' }),
+		publicKey: z
+			.string()
+			.meta({ description: 'Ed25519 public key as SPKI PEM' }),
+	})
+);
 
-	@ApiProperty({ description: 'Ed25519 public key as SPKI PEM' })
-	publicKey: string;
-}
+export type SpeedtestTokenKeyDto = z.input<typeof speedtestTokenKeySchema>;

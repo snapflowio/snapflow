@@ -8,11 +8,11 @@
  */
 
 import type { BenchmarkMeasurements } from '@snapflow/machine-proto';
-import type { BenchmarkFailure } from '../../constants/benchmark-policy.constants';
 import type {
 	SpotCheckAbort,
 	SpotCheckFailure,
 } from '../../constants/spot-check.constants';
+import type { BenchmarkFailure } from '../../enums/benchmark-failure-code.enum';
 import { SpotCheckState } from '../../enums/spot-check-state.enum';
 
 export type SpotCheckOutcome =

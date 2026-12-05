@@ -7,127 +7,104 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import {
-	IsBoolean,
-	IsEnum,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	MaxLength,
-} from 'class-validator';
-import { EnumArrayQuery } from '../../common/decorators/enum-array-query.decorator';
-import { SearchQuery } from '../../common/decorators/search-query.decorator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
+	queryArray,
+	searchQuery,
+} from '@snapflow/schemas/common/fields/query.field';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
+import { requiredText } from '../../common/dto/fields/text.field';
+import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrNull } from '../../common/utils/time.util';
 import type { Machine } from '../../machine/entities/machine.entity';
-import { MachineUtilizationDto } from '../../marketplace/dto/host-machine.dto';
-import { MachineCategory } from '../../marketplace/enums/machine-category.enum';
-import { MachineTier } from '../../marketplace/enums/machine-tier.enum';
+import { machineUtilizationSchema } from '../../marketplace/dto/host-machine.dto';
+import { machineCategorySchema } from '../../marketplace/enums/machine-category.enum';
+import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
 import type { MachineUtilization } from '../../marketplace/queries/machine-utilization.query';
-import { AdminListingFlag } from '../enums/admin-listing-flag.enum';
+import { adminListingFlagSchema } from '../enums/admin-listing-flag.enum';
 
 const TIER_REASON_MAXIMUM_LENGTH = 255;
 
-@ApiSchema({ name: 'AdminListing' })
-export class AdminListingDto {
-	@ApiProperty({ format: 'uuid' }) machineId: string;
-	@ApiProperty({ format: 'uuid' }) organizationId: string;
-	@ApiProperty({ enum: MachineTier, enumName: 'MachineTier' })
-	tier: MachineTier;
-	@ApiProperty({ type: [String] }) tierReasons: string[];
-	@ApiProperty({ enum: MachineTier, enumName: 'MachineTier', nullable: true })
-	adminTierCap: MachineTier | null;
-	@ApiProperty({ type: String, nullable: true })
-	adminTierCapReason: string | null;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	datacenterApprovedAt: Date | null;
-	@ApiProperty({
-		enum: MachineCategory,
-		enumName: 'MachineCategory',
-		nullable: true,
+export const adminListingSchema = contract(
+	'AdminListing',
+	z.object({
+		machineId: z.uuid(),
+		organizationId: z.uuid(),
+		tier: machineTierSchema,
+		tierReasons: z.array(z.string()),
+		adminTierCap: machineTierSchema.nullable(),
+		adminTierCapReason: z.string().nullable(),
+		datacenterApprovedAt: nullableTimestamp,
+		category: machineCategorySchema.nullable(),
+		fingerprintConflict: z.boolean(),
+		restrictedAt: nullableTimestamp,
+		restrictionReason: z.string().nullable(),
+		measuredAt: nullableTimestamp,
+		utilization: machineUtilizationSchema,
 	})
-	category: MachineCategory | null;
-	@ApiProperty() fingerprintConflict: boolean;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	restrictedAt: Date | null;
-	@ApiProperty({ type: String, nullable: true })
-	restrictionReason: string | null;
-	@ApiProperty({ type: String, format: 'date-time', nullable: true })
-	measuredAt: Date | null;
-	@ApiProperty({ type: MachineUtilizationDto })
-	utilization: MachineUtilizationDto;
+);
 
-	static from(
-		machine: Machine,
-		utilization: MachineUtilization
-	): AdminListingDto {
-		return {
-			machineId: machine.id,
-			organizationId: machine.organizationId,
-			tier: machine.tier,
-			tierReasons: machine.tierReasons,
-			adminTierCap: machine.adminTierCap,
-			adminTierCapReason: machine.adminTierCapReason,
-			datacenterApprovedAt: machine.datacenterApprovedAt,
-			category: machine.category,
-			fingerprintConflict: machine.fingerprintConflict,
-			restrictedAt: machine.restrictedAt,
-			restrictionReason: machine.restrictionReason,
-			measuredAt: machine.measuredAt,
-			utilization,
-		};
-	}
+export type AdminListingDto = z.input<typeof adminListingSchema>;
+
+export function toAdminListingDto(
+	machine: Machine,
+	utilization: MachineUtilization
+): AdminListingDto {
+	return {
+		machineId: machine.id,
+		organizationId: machine.organizationId,
+		tier: machine.tier,
+		tierReasons: machine.tierReasons,
+		adminTierCap: machine.adminTierCap,
+		adminTierCapReason: machine.adminTierCapReason,
+		datacenterApprovedAt: toIsoStringOrNull(machine.datacenterApprovedAt),
+		category: machine.category,
+		fingerprintConflict: machine.fingerprintConflict,
+		restrictedAt: toIsoStringOrNull(machine.restrictedAt),
+		restrictionReason: machine.restrictionReason,
+		measuredAt: toIsoStringOrNull(machine.measuredAt),
+		utilization,
+	};
 }
 
-@ApiSchema({ name: 'AdminListingPage' })
-export class AdminListingPageDto extends CursorPageDto<AdminListingDto> {
-	@ApiProperty({ type: AdminListingDto, isArray: true })
-	declare items: AdminListingDto[];
-}
+export const adminListingPageSchema = cursorPage(
+	'AdminListingPage',
+	adminListingSchema
+);
 
-@ApiSchema({ name: 'ListAdminListingsQuery' })
-export class ListAdminListingsQueryDto extends CursorPageQueryDto {
-	@SearchQuery('Machine or organization ID fragment')
-	query?: string;
+export type AdminListingPageDto = z.input<typeof adminListingPageSchema>;
 
-	@EnumArrayQuery({
-		enum: MachineTier,
-		enumName: 'MachineTier',
+export const listAdminListingsQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	query: searchQuery('Machine or organization ID fragment'),
+	tiers: queryArray(machineTierSchema).meta({
 		description: 'Tiers to include',
-	})
-	tiers?: MachineTier[];
-
-	@EnumArrayQuery({
-		enum: AdminListingFlag,
-		enumName: 'AdminListingFlag',
+	}),
+	flags: queryArray(adminListingFlagSchema).meta({
 		description: 'Include listings raising any of these flags',
+	}),
+});
+
+export type ListAdminListingsQueryDto = z.output<
+	typeof listAdminListingsQuerySchema
+>;
+
+export const updateAdminMachineTierSchema = contract(
+	'UpdateAdminMachineTier',
+	z.strictObject({
+		tierCap: machineTierSchema.nullable().optional().meta({
+			description: 'Highest tier the machine may hold; null removes the cap',
+		}),
+		datacenterApproved: z.boolean().optional(),
+		reason: requiredText(
+			TIER_REASON_MAXIMUM_LENGTH,
+			'Why the change is made; kept as the reason of a new tier cap and in the audit log'
+		),
 	})
-	flags?: AdminListingFlag[];
-}
+);
 
-@ApiSchema({ name: 'UpdateAdminMachineTier' })
-export class UpdateAdminMachineTierDto {
-	@ApiPropertyOptional({
-		enum: MachineTier,
-		enumName: 'MachineTier',
-		nullable: true,
-		description: 'Highest tier the machine may hold; null removes the cap',
-	})
-	@IsOptional()
-	@IsEnum(MachineTier)
-	tierCap?: MachineTier | null;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsBoolean()
-	datacenterApproved?: boolean;
-
-	@ApiProperty({ maxLength: TIER_REASON_MAXIMUM_LENGTH })
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(TIER_REASON_MAXIMUM_LENGTH)
-	reason: string;
-}
+export type UpdateAdminMachineTierDto = z.output<
+	typeof updateAdminMachineTierSchema
+>;

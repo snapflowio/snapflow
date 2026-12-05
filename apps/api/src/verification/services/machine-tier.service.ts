@@ -12,7 +12,11 @@ import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable, Logger } from '@nestjs/common';
 import { MILLISECONDS_PER_DAY } from '../../common/constants/time.constants';
 import { findCursorPage } from '../../common/utils/pagination/cursor-page.util';
-import { addDays, millisecondsBetween } from '../../common/utils/time.util';
+import {
+	addDays,
+	millisecondsBetween,
+	toIsoStringOrNull,
+} from '../../common/utils/time.util';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { MachineCheck } from '../../machine/constants/machine-check.constants';
 import { MachineEvents } from '../../machine/constants/machine-events.constants';
@@ -36,15 +40,16 @@ import { PayoutReadiness } from '../../settlement/enums/payout-readiness.enum';
 import { PayoutReadinessService } from '../../settlement/services/payouts/payout-readiness.service';
 import { MACHINE_TIER_POLICY } from '../constants/machine-tier.constants';
 import {
-	AdminListingDto,
+	type AdminListingDto,
 	type AdminListingPageDto,
 	type ListAdminListingsQueryDto,
+	toAdminListingDto,
 	type UpdateAdminMachineTierDto,
 } from '../dto/admin-machine-tier.dto';
 import {
-	BenchmarkRequestAvailabilityDto,
-	MachineBenchmarkDto,
 	type MachineVerificationDto,
+	toBenchmarkRequestAvailabilityDto,
+	toMachineBenchmarkDto,
 } from '../dto/machine-verification.dto';
 import { MachineBenchmark } from '../entities/machine-benchmark.entity';
 import { MachineSpotCheck } from '../entities/machine-spot-check.entity';
@@ -152,10 +157,10 @@ export class MachineTierService {
 				spotChecksPassed30d: facts.input.spotChecksPassed,
 			},
 			latestBenchmark: facts.latestBenchmark
-				? MachineBenchmarkDto.from(facts.latestBenchmark)
+				? toMachineBenchmarkDto(facts.latestBenchmark)
 				: null,
-			benchmarkExpiresAt: facts.passedBenchmark?.validUntil ?? null,
-			benchmarkRequest: BenchmarkRequestAvailabilityDto.from(blocker),
+			benchmarkExpiresAt: toIsoStringOrNull(facts.passedBenchmark?.validUntil),
+			benchmarkRequest: toBenchmarkRequestAvailabilityDto(blocker),
 		};
 	}
 
@@ -179,7 +184,7 @@ export class MachineTierService {
 			machines.map(({ id }) => id)
 		);
 		return machines.map((machine) =>
-			AdminListingDto.from(machine, utilizationOf(utilization, machine.id))
+			toAdminListingDto(machine, utilizationOf(utilization, machine.id))
 		);
 	}
 

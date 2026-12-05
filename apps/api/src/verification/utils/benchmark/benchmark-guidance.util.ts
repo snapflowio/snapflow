@@ -11,7 +11,7 @@ import { BENCHMARK_FAILURE_GUIDANCE } from '../../constants/benchmark-guidance.c
 import {
 	BENCHMARK_FAILURE,
 	type BenchmarkFailure,
-} from '../../constants/benchmark-policy.constants';
+} from '../../enums/benchmark-failure-code.enum';
 import type { BenchmarkGuidance } from '../../types/benchmark.types';
 
 function isBenchmarkFailure(code: string): code is BenchmarkFailure {

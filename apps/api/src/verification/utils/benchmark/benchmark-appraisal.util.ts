@@ -24,7 +24,7 @@ import type {
 import {
 	BENCHMARK_FAILURE,
 	type BenchmarkFailure,
-} from '../../constants/benchmark-policy.constants';
+} from '../../enums/benchmark-failure-code.enum';
 import { FingerprintKind } from '../../enums/fingerprint-kind.enum';
 import type {
 	BenchmarkParameters,

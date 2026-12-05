@@ -17,21 +17,20 @@ import {
 	ParseUUIDPipe,
 	Post,
 } from '@nestjs/common';
-import {
-	ApiBearerAuth,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsOrganizationAuthContext } from '../../common/decorators/auth-context.decorator';
 import type { OrganizationAuthContext } from '../../common/types/organization-auth-context.types';
 import { MARKETPLACE_ROUTE } from '../../marketplace/constants/marketplace.constants';
 import { MachineMarketplaceService } from '../../marketplace/services/machine-marketplace.service';
 import { RequiredOrganizationPermissions } from '../../organization/decorators/required-organization-permissions.decorator';
 import {
-	MachineBenchmarkDto,
-	MachineVerificationDto,
+	type MachineBenchmarkDto,
+	type MachineVerificationDto,
+	machineBenchmarkSchema,
+	machineVerificationSchema,
+	toMachineBenchmarkDto,
 } from '../dto/machine-verification.dto';
 import { BenchmarkTrigger } from '../enums/benchmark-trigger.enum';
 import { MachineBenchmarkService } from '../services/benchmark/machine-benchmark.service';
@@ -53,7 +52,10 @@ export class HostVerificationController {
 		summary: 'Get the verification status of a hosted machine',
 		operationId: 'getMachineVerification',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineVerificationDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineVerificationSchema,
+	})
 	@RequiredOrganizationPermissions({ listings: ['read'] })
 	getMachineVerification(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -68,7 +70,10 @@ export class HostVerificationController {
 		summary: 'Benchmark an idle hosted machine',
 		operationId: 'requestMachineBenchmark',
 	})
-	@ApiResponse({ status: HttpStatus.ACCEPTED, type: MachineBenchmarkDto })
+	@ApiContractResponse({
+		status: HttpStatus.ACCEPTED,
+		schema: machineBenchmarkSchema,
+	})
 	@RequiredOrganizationPermissions({ listings: ['write'] })
 	async requestMachineBenchmark(
 		@IsOrganizationAuthContext() context: OrganizationAuthContext,
@@ -79,7 +84,7 @@ export class HostVerificationController {
 			context.organizationId,
 			machineId
 		);
-		return MachineBenchmarkDto.from(
+		return toMachineBenchmarkDto(
 			await this.benchmarks.issue(machineId, BenchmarkTrigger.HOST_REQUEST)
 		);
 	}

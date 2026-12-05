@@ -25,14 +25,14 @@ import {
 	enqueueMachineCheckFailed,
 	noticeKey,
 } from '../../../notification/utils/notice-outbox.util';
-import {
-	BENCHMARK_FAILURE,
-	BENCHMARK_PARAMETERS,
-	type BenchmarkFailure,
-} from '../../constants/benchmark-policy.constants';
+import { BENCHMARK_PARAMETERS } from '../../constants/benchmark-policy.constants';
 import { VerificationEvents } from '../../constants/verification-events.constants';
 import { MachineBenchmark } from '../../entities/machine-benchmark.entity';
 import { BenchmarkDeferralReason } from '../../enums/benchmark-deferral-reason.enum';
+import {
+	BENCHMARK_FAILURE,
+	type BenchmarkFailure,
+} from '../../enums/benchmark-failure-code.enum';
 import { BenchmarkState } from '../../enums/benchmark-state.enum';
 import { VerificationReviewKind } from '../../enums/verification-review-kind.enum';
 import { BenchmarkPassedEvent } from '../../events/benchmark-passed.event';
