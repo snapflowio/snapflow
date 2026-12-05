@@ -32,10 +32,10 @@ export const queryDateTime = z.codec(
 );
 
 export function queryArray<Item extends z.ZodType>(item: Item) {
-	return z.preprocess(
-		(value) => (value === undefined || Array.isArray(value) ? value : [value]),
-		z.array(item)
-	);
+	return z.preprocess((value) => {
+		if (value === undefined || value === '') return undefined;
+		return Array.isArray(value) ? value : [value];
+	}, z.array(item).optional());
 }
 
 export function pageLimit(
