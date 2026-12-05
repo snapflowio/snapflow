@@ -8,6 +8,7 @@
  */
 
 import { CronExpression } from '@nestjs/schedule';
+import { WEBHOOK_ENDPOINT_LIMITS } from '@snapflow/schemas/webhook/constants/webhook.constants';
 import {
 	SECONDS_PER_DAY,
 	SECONDS_PER_HOUR,
@@ -15,8 +16,7 @@ import {
 } from '../../common/constants/time.constants';
 
 export const WEBHOOK_LIMITS = {
-	URL_MAX_LENGTH: 2_048,
-	DESCRIPTION_MAX_LENGTH: 512,
+	...WEBHOOK_ENDPOINT_LIMITS,
 	ENDPOINTS_PER_ORGANIZATION: 50,
 	RESPONSE_BODY_MAX_BYTES: 4 * 1_024,
 	ERROR_MAX_LENGTH: 2_000,
@@ -58,6 +58,8 @@ export const WEBHOOK_CONTENT_TYPE = 'application/json';
 export const WEBHOOK_USER_AGENT = 'Snapflow-Webhooks/1.0';
 export const WEBHOOK_HTTP_METHOD = 'POST';
 export const WEBHOOK_SUCCESS_STATUS = { MINIMUM: 200, MAXIMUM: 299 } as const;
+
+export const WEBHOOK_URL_PROTOCOL_PATTERN = /^https?$/;
 
 export const WEBHOOK_PROTOCOL = {
 	HTTPS: 'https:',

@@ -7,8 +7,16 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum WebhookDeliveryStatus {
 	PENDING = 'pending',
 	SUCCEEDED = 'succeeded',
 	FAILED = 'failed',
 }
+
+export const webhookDeliveryStatusSchema = contract(
+	'WebhookDeliveryStatus',
+	z.enum(WebhookDeliveryStatus)
+);

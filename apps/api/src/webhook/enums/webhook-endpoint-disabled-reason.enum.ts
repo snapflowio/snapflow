@@ -7,7 +7,15 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+
 export enum WebhookEndpointDisabledReason {
 	MANUAL = 'manual',
 	FAILING = 'failing',
 }
+
+export const webhookEndpointDisabledReasonSchema = contract(
+	'WebhookEndpointDisabledReason',
+	z.enum(WebhookEndpointDisabledReason)
+);

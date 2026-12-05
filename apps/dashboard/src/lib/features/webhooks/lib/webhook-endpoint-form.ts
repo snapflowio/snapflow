@@ -12,11 +12,9 @@ import {
 	type WebhookEndpoint,
 	WebhookSubscribableEventType,
 } from '@snapflow/api-client';
+import { WEBHOOK_ENDPOINT_LIMITS } from '@snapflow/schemas/webhook/constants/webhook.constants';
 import * as z from 'zod';
 import { WEBHOOK_EVENT_TYPES } from './webhook-events.ts';
-
-export const WEBHOOK_URL_MAX_LENGTH = 2_048;
-export const WEBHOOK_DESCRIPTION_MAX_LENGTH = 512;
 
 export const webhookEndpointFormSchema = z.object({
 	url: z
@@ -24,16 +22,16 @@ export const webhookEndpointFormSchema = z.object({
 		.trim()
 		.min(1, 'URL is required')
 		.max(
-			WEBHOOK_URL_MAX_LENGTH,
-			`URL must be ${WEBHOOK_URL_MAX_LENGTH} characters or fewer`
+			WEBHOOK_ENDPOINT_LIMITS.URL_MAX_LENGTH,
+			`URL must be ${WEBHOOK_ENDPOINT_LIMITS.URL_MAX_LENGTH} characters or fewer`
 		)
 		.pipe(z.url({ message: 'Enter a valid URL' })),
 	description: z
 		.string()
 		.trim()
 		.max(
-			WEBHOOK_DESCRIPTION_MAX_LENGTH,
-			`Description must be ${WEBHOOK_DESCRIPTION_MAX_LENGTH} characters or fewer`
+			WEBHOOK_ENDPOINT_LIMITS.DESCRIPTION_MAX_LENGTH,
+			`Description must be ${WEBHOOK_ENDPOINT_LIMITS.DESCRIPTION_MAX_LENGTH} characters or fewer`
 		),
 	eventTypes: z
 		.array(z.enum(WebhookSubscribableEventType))

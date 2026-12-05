@@ -7,107 +7,104 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
-import {
-	CursorPageDto,
-	CursorPageQueryDto,
-} from '../../common/dto/cursor-page.dto';
+import { cursorPageQueryShape } from '@snapflow/schemas/common/schemas/cursor-page-query.schema';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import type { WebhookDelivery } from '../entities/webhook-delivery.entity';
 import type { WebhookDeliveryAttempt } from '../entities/webhook-delivery-attempt.entity';
 import type { WebhookMessage } from '../entities/webhook-message.entity';
-import { WebhookAttemptTrigger } from '../enums/webhook-attempt-trigger.enum';
-import { WebhookDeliveryStatus } from '../enums/webhook-delivery-status.enum';
-import { WebhookEventType } from '../enums/webhook-event-type.enum';
-import type { WebhookPayload } from '../types/webhook-payload.types';
+import { webhookAttemptTriggerSchema } from '../enums/webhook-attempt-trigger.enum';
+import { webhookDeliveryStatusSchema } from '../enums/webhook-delivery-status.enum';
+import { webhookEventTypeSchema } from '../enums/webhook-event-type.enum';
 
-const DELIVERY_STATUS_SCHEMA = {
-	enum: WebhookDeliveryStatus,
-	enumName: 'WebhookDeliveryStatus',
-} as const;
+export const webhookDeliveryQuerySchema = z.strictObject({
+	...cursorPageQueryShape,
+	status: webhookDeliveryStatusSchema.optional(),
+});
 
-@ApiSchema({ name: 'WebhookDeliveryQuery' })
-export class WebhookDeliveryQueryDto extends CursorPageQueryDto {
-	@ApiPropertyOptional(DELIVERY_STATUS_SCHEMA)
-	@IsOptional()
-	@IsEnum(WebhookDeliveryStatus)
-	status?: WebhookDeliveryStatus;
-}
+export type WebhookDeliveryQueryDto = z.output<
+	typeof webhookDeliveryQuerySchema
+>;
 
-@ApiSchema({ name: 'WebhookDelivery' })
-export class WebhookDeliveryDto {
-	@ApiProperty() id: string;
-	@ApiProperty() endpointId: string;
-	@ApiProperty({ description: 'Value of the webhook-id header' })
-	messageId: string;
-	@ApiProperty({ enum: WebhookEventType, enumName: 'WebhookEventType' })
-	eventType: WebhookEventType;
-	@ApiProperty({ type: 'object', additionalProperties: true })
-	payload: WebhookPayload;
-	@ApiProperty(DELIVERY_STATUS_SCHEMA) status: WebhookDeliveryStatus;
-	@ApiProperty() attempts: number;
-	@ApiProperty({ type: Date, nullable: true }) nextAttemptAt: Date | null;
-	@ApiProperty({ type: Date, nullable: true }) lastAttemptAt: Date | null;
-	@ApiProperty({ type: Number, nullable: true })
-	lastResponseStatus: number | null;
-	@ApiProperty() createdAt: Date;
-
-	static from(
-		delivery: WebhookDelivery,
-		message: WebhookMessage
-	): WebhookDeliveryDto {
-		return {
-			id: delivery.id,
-			endpointId: delivery.endpointId,
-			messageId: message.id,
-			eventType: message.eventType,
-			payload: message.payload,
-			status: delivery.status,
-			attempts: delivery.attempts,
-			nextAttemptAt: delivery.nextAttemptAt,
-			lastAttemptAt: delivery.lastAttemptAt,
-			lastResponseStatus: delivery.lastResponseStatus,
-			createdAt: delivery.createdAt,
-		};
-	}
-}
-
-@ApiSchema({ name: 'WebhookDeliveryPage' })
-export class WebhookDeliveryPageDto extends CursorPageDto<WebhookDeliveryDto> {
-	@ApiProperty({ type: WebhookDeliveryDto, isArray: true })
-	declare items: WebhookDeliveryDto[];
-}
-
-@ApiSchema({ name: 'WebhookDeliveryAttempt' })
-export class WebhookDeliveryAttemptDto {
-	@ApiProperty() id: string;
-	@ApiProperty({
-		enum: WebhookAttemptTrigger,
-		enumName: 'WebhookAttemptTrigger',
+export const webhookDeliverySchema = contract(
+	'WebhookDelivery',
+	z.object({
+		id: z.string(),
+		endpointId: z.string(),
+		messageId: z
+			.string()
+			.meta({ description: 'Value of the webhook-id header' }),
+		eventType: webhookEventTypeSchema,
+		payload: z.record(z.string(), z.unknown()),
+		status: webhookDeliveryStatusSchema,
+		attempts: z.int(),
+		nextAttemptAt: z.iso.datetime().nullable(),
+		lastAttemptAt: z.iso.datetime().nullable(),
+		lastResponseStatus: z.int().nullable(),
+		createdAt: z.iso.datetime(),
 	})
-	trigger: WebhookAttemptTrigger;
-	@ApiProperty() succeeded: boolean;
-	@ApiProperty({ type: Number, nullable: true }) responseStatus: number | null;
-	@ApiProperty({
-		type: String,
-		nullable: true,
-		description: 'Response body truncated to the first 4 KiB',
-	})
-	responseBody: string | null;
-	@ApiProperty({ type: String, nullable: true }) error: string | null;
-	@ApiProperty() durationMilliseconds: number;
-	@ApiProperty() createdAt: Date;
+);
 
-	static from(entity: WebhookDeliveryAttempt): WebhookDeliveryAttemptDto {
-		return {
-			id: entity.id,
-			trigger: entity.trigger,
-			succeeded: entity.succeeded,
-			responseStatus: entity.responseStatus,
-			responseBody: entity.responseBody,
-			error: entity.error,
-			durationMilliseconds: entity.durationMilliseconds,
-			createdAt: entity.createdAt,
-		};
-	}
+export type WebhookDeliveryDto = z.input<typeof webhookDeliverySchema>;
+
+export function toWebhookDeliveryDto(
+	delivery: WebhookDelivery,
+	message: WebhookMessage
+): WebhookDeliveryDto {
+	return {
+		id: delivery.id,
+		endpointId: delivery.endpointId,
+		messageId: message.id,
+		eventType: message.eventType,
+		payload: { ...message.payload },
+		status: delivery.status,
+		attempts: delivery.attempts,
+		nextAttemptAt: delivery.nextAttemptAt?.toISOString() ?? null,
+		lastAttemptAt: delivery.lastAttemptAt?.toISOString() ?? null,
+		lastResponseStatus: delivery.lastResponseStatus,
+		createdAt: delivery.createdAt.toISOString(),
+	};
+}
+
+export const webhookDeliveryPageSchema = cursorPage(
+	'WebhookDeliveryPage',
+	webhookDeliverySchema
+);
+
+export type WebhookDeliveryPageDto = z.input<typeof webhookDeliveryPageSchema>;
+
+export const webhookDeliveryAttemptSchema = contract(
+	'WebhookDeliveryAttempt',
+	z.object({
+		id: z.string(),
+		trigger: webhookAttemptTriggerSchema,
+		succeeded: z.boolean(),
+		responseStatus: z.int().nullable(),
+		responseBody: z.string().nullable().meta({
+			description: 'Response body truncated to the first 4 KiB',
+		}),
+		error: z.string().nullable(),
+		durationMilliseconds: z.int(),
+		createdAt: z.iso.datetime(),
+	})
+);
+
+export type WebhookDeliveryAttemptDto = z.input<
+	typeof webhookDeliveryAttemptSchema
+>;
+
+export function toWebhookDeliveryAttemptDto(
+	entity: WebhookDeliveryAttempt
+): WebhookDeliveryAttemptDto {
+	return {
+		id: entity.id,
+		trigger: entity.trigger,
+		succeeded: entity.succeeded,
+		responseStatus: entity.responseStatus,
+		responseBody: entity.responseBody,
+		error: entity.error,
+		durationMilliseconds: entity.durationMilliseconds,
+		createdAt: entity.createdAt.toISOString(),
+	};
 }

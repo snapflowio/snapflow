@@ -20,8 +20,10 @@ import { tenantScopedRelationKey } from '../../infra/database/utils/composite-re
 import { databaseNow } from '../../infra/database/utils/database-time.util';
 import { WEBHOOK_PROBLEM_CODE } from '../constants/webhook.constants';
 import {
-	WebhookDeliveryAttemptDto,
-	WebhookDeliveryDto,
+	toWebhookDeliveryAttemptDto,
+	toWebhookDeliveryDto,
+	type WebhookDeliveryAttemptDto,
+	type WebhookDeliveryDto,
 	type WebhookDeliveryQueryDto,
 } from '../dto/webhook-delivery.dto';
 import { WebhookDelivery } from '../entities/webhook-delivery.entity';
@@ -70,7 +72,7 @@ export class WebhookDeliveryService {
 			...page,
 			items: page.items.flatMap((delivery) => {
 				const message = messages.get(delivery.messageId);
-				return message ? [WebhookDeliveryDto.from(delivery, message)] : [];
+				return message ? [toWebhookDeliveryDto(delivery, message)] : [];
 			}),
 		};
 	}
@@ -91,7 +93,7 @@ export class WebhookDeliveryService {
 			{ organizationId, deliveryId },
 			{ orderBy: { createdAt: 'DESC', id: 'DESC' } }
 		);
-		return attempts.map(WebhookDeliveryAttemptDto.from);
+		return attempts.map(toWebhookDeliveryAttemptDto);
 	}
 
 	resend(
@@ -124,7 +126,7 @@ export class WebhookDeliveryService {
 				id: delivery.messageId,
 				organizationId,
 			});
-			return WebhookDeliveryDto.from(delivery, message);
+			return toWebhookDeliveryDto(delivery, message);
 		});
 	}
 
