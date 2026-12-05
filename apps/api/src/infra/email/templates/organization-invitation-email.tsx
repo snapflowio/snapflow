@@ -7,9 +7,10 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { Button, Link, Section, Text } from 'react-email';
+import { Text } from 'react-email';
 import { EMAIL_PRODUCT_NAME } from '../constants/email.constants';
 import type { EmailBrand } from '../types/email.types';
+import { EmailButton, EmailFallbackLink } from './_components/email-action';
 import {
 	EMAIL_CLASS,
 	EmailLayout,
@@ -25,11 +26,6 @@ export interface OrganizationInvitationEmailProps {
 	expiresAt: string;
 }
 
-const fallbackLinkStyle = {
-	...emailStyles.note,
-	wordBreak: 'break-all' as const,
-};
-
 export function OrganizationInvitationEmail({
 	brand,
 	organizationName,
@@ -42,34 +38,15 @@ export function OrganizationInvitationEmail({
 			brand={brand}
 			preview={`${invitedBy} invited you to join ${organizationName} on ${EMAIL_PRODUCT_NAME}.`}
 			heading={`Join ${organizationName}`}
+			qualifier={`${invitedBy} invited you.`}
 			footerNote={`You received this email because ${invitedBy} invited this address. If you were not expecting it, you can ignore it.`}
 		>
 			<Text className={EMAIL_CLASS.body} style={emailStyles.paragraph}>
-				{invitedBy} invited you to join the {organizationName} organization on{' '}
-				{EMAIL_PRODUCT_NAME}.
+				Accept to work with the {organizationName} organization on{' '}
+				{EMAIL_PRODUCT_NAME}. The invitation expires on {expiresAt}.
 			</Text>
-			<Section style={emailStyles.buttonRow}>
-				<Button href={invitationUrl} style={emailStyles.button}>
-					Accept invitation
-				</Button>
-			</Section>
-			<Text className={EMAIL_CLASS.muted} style={emailStyles.note}>
-				This invitation expires on {expiresAt}.
-			</Text>
-			<Text
-				className={EMAIL_CLASS.muted}
-				style={fallbackLinkStyle}
-				data-skip-in-text
-			>
-				If the button does not work, paste this link into your browser:{' '}
-				<Link
-					href={invitationUrl}
-					className={EMAIL_CLASS.muted}
-					style={emailStyles.footerLink}
-				>
-					{invitationUrl}
-				</Link>
-			</Text>
+			<EmailButton href={invitationUrl} label="Accept invitation" />
+			<EmailFallbackLink href={invitationUrl} />
 		</EmailLayout>
 	);
 }
@@ -78,8 +55,9 @@ OrganizationInvitationEmail.PreviewProps = {
 	brand: EMAIL_PREVIEW_BRAND,
 	organizationName: 'Acme Robotics',
 	invitedBy: 'Ada Lovelace',
-	invitationUrl: 'http://localhost:3000/dashboard/invitations/preview',
-	expiresAt: 'October 28, 2026 at 4:00 PM UTC',
+	invitationUrl:
+		'http://localhost:3000/dashboard/invitations/8f14e45f-ceea-467a-9575-2a4b1f0c3d7e',
+	expiresAt: 'December 10, 2026 at 4:00 PM UTC',
 } satisfies OrganizationInvitationEmailProps;
 
 export default OrganizationInvitationEmail;

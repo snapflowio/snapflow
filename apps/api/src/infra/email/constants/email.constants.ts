@@ -14,35 +14,52 @@ export const EMAIL_DELIVERY = Symbol('EMAIL_DELIVERY');
 export const EMAIL_PRODUCT_NAME = 'Snapflow';
 
 export const EMAIL_WEBSITE_PATHS = {
-	logo: '/email/snapflow-logo.png',
-	font: '/fonts/InstrumentSans-latin.woff2',
+	mark: '/email/snapflow-mark.png',
+	dither: '/email/dither-band.png',
+	docs: '/docs',
 	terms: '/terms',
 	privacy: '/privacy',
 } as const;
 
-export const EMAIL_LOGO_SIZE_PIXELS = 48;
+export const EMAIL_FONTS = [
+	{
+		family: 'Funnel Display',
+		path: '/email/fonts/FunnelDisplay-latin.woff2',
+		weight: '300 800',
+	},
+	{
+		family: 'Instrument Sans',
+		path: '/email/fonts/InstrumentSans-latin.woff2',
+		weight: '400 700',
+	},
+	{
+		family: 'Chivo Mono',
+		path: '/email/fonts/ChivoMono-latin.woff2',
+		weight: '400 800',
+	},
+] as const;
+
+export const EMAIL_MARK_SIZE_PIXELS = 24;
+
+export const EMAIL_DITHER_SIZE_PIXELS = { width: 558, height: 36 } as const;
 
 export const EMAIL_COLORS = {
-	page: '#f0ede6',
-	card: '#ffffff',
-	border: '#e2ddd3',
-	heading: '#151413',
-	body: '#3f3e3c',
-	muted: '#6b6966',
-	codeSurface: '#f0ede6',
-	primary: '#8b5cf6',
+	page: '#0a0a0a',
+	card: '#121211',
+	codeSurface: '#1b1b1a',
+	border: '#242423',
+	heading: '#f0ede6',
+	qualifier: '#9a9893',
+	body: '#cfccc6',
+	muted: '#9a9893',
+	subtle: '#8f8d89',
+	link: '#b385ef',
+	primary: '#8b4fd6',
 	onPrimary: '#ffffff',
 } as const;
 
-export const EMAIL_DARK_COLORS = {
-	page: '#151413',
-	card: '#1d1c1b',
-	border: '#302f2d',
-	heading: '#f0ede6',
-	body: '#d6d3cc',
-	muted: '#9c9993',
-	codeSurface: '#232221',
-} as const;
+export const EMAIL_HEADING_FONT_STACK =
+	'"Funnel Display", "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
 
 export const EMAIL_FONT_STACK =
 	'"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -116,7 +133,7 @@ export const ONE_TIME_CODE_COPY: Record<
 		subject: string;
 		preview: string;
 		heading: string;
-		instruction: string;
+		qualifier: string;
 		ignoreNote: string;
 	}
 > = {
@@ -124,8 +141,7 @@ export const ONE_TIME_CODE_COPY: Record<
 		subject: 'Your Snapflow sign-in code',
 		preview: 'Use this code to sign in to Snapflow.',
 		heading: 'Sign in to Snapflow',
-		instruction:
-			'Enter this code on the sign-in page to continue. It works once.',
+		qualifier: 'Enter this code on the sign-in page.',
 		ignoreNote:
 			'If you did not try to sign in, you can ignore this email. Nobody can sign in without the code.',
 	},
@@ -133,7 +149,7 @@ export const ONE_TIME_CODE_COPY: Record<
 		subject: 'Verify your email for Snapflow',
 		preview: 'Use this code to verify your email address.',
 		heading: 'Verify your email',
-		instruction: 'Enter this code in Snapflow to confirm this email address.',
+		qualifier: 'Enter this code in Snapflow.',
 		ignoreNote:
 			'If you did not request this, you can ignore this email and the address stays unverified.',
 	},
