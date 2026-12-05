@@ -47,7 +47,7 @@ export const createApiKeySchema = contract(
 			}),
 		permissions: permissionsRecord.pipe(
 			z.custom<CredentialPermissions>(isCredentialPermissions, {
-				message:
+				error:
 					'Must grant at least one assignable action per listed resource, without duplicates',
 			})
 		),

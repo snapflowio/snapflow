@@ -11,8 +11,12 @@ import { getSchemaPath } from '@nestjs/swagger';
 import { contractId } from '@snapflow/schemas/common/utils/contract.util';
 import type * as z from 'zod';
 
+export function schemaRef(schema: z.ZodType) {
+	return { $ref: getSchemaPath(contractId(schema)) };
+}
+
 export function componentRef(schema: z.ZodType) {
-	return { allOf: [{ $ref: getSchemaPath(contractId(schema)) }] };
+	return { allOf: [schemaRef(schema)] };
 }
 
 export const NULLABLE_DATE = {

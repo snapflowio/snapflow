@@ -57,7 +57,7 @@ export const updateBillingProfileSchema = contract(
 		country: z
 			.string()
 			.length(COUNTRY_CODE_LENGTH)
-			.refine(isCountryCode, { message: 'Must be an ISO 3166-1 alpha-2 code' })
+			.refine(isCountryCode, { error: 'Must be an ISO 3166-1 alpha-2 code' })
 			.meta({ description: COUNTRY_DESCRIPTION, example: 'US' }),
 		taxId: optionalText(
 			BILLING_PROFILE_LIMITS.TAX_ID,

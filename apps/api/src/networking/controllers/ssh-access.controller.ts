@@ -55,6 +55,7 @@ import {
 	type SshAccessGrantDto,
 	sshAccessGrantSchema,
 	sshAccessSchema,
+	toIssuedSshAccessDto,
 	toSshAccessDto,
 	toSshAccessGrantDto,
 } from '../../sandbox/dto/ssh-access.dto';
@@ -146,7 +147,7 @@ export class SshAccessController {
 					manager
 				);
 				return {
-					body: access,
+					body: toIssuedSshAccessDto(access),
 					status: HttpStatus.OK,
 					sensitive: true,
 					resource: { type: AuditTarget.SANDBOX, id: access.sandboxId },

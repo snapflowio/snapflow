@@ -13,6 +13,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import type { Volume } from '../entities/volume.entity';
 import { volumeBackupStateSchema } from '../enums/volume-backup-state.enum';
 import { VolumeState, volumeStateSchema } from '../enums/volume-state.enum';
@@ -86,12 +87,12 @@ export function toVolumeDto(volume: Volume): VolumeDto {
 		backupArtifactId: volume.backupArtifactId ?? undefined,
 		backupGeneration: volume.backupGeneration ?? undefined,
 		backupState: volume.backupState,
-		lastBackupAt: volume.lastBackupAt?.toISOString(),
+		lastBackupAt: toIsoStringOrUndefined(volume.lastBackupAt),
 		organizationId: volume.organizationId,
 		state: volume.state,
 		createdAt: volume.createdAt.toISOString(),
 		updatedAt: volume.updatedAt.toISOString(),
-		lastUsedAt: volume.lastUsedAt?.toISOString(),
+		lastUsedAt: toIsoStringOrUndefined(volume.lastUsedAt),
 		errorReason: volume.errorReason ?? undefined,
 	};
 }

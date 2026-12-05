@@ -9,6 +9,9 @@
 
 import * as z from 'zod';
 
+const tooManyEntriesMessage = (maxEntries: number): string =>
+	`Must have at most ${maxEntries} entries`;
+
 export interface RecordLimits {
 	readonly maxEntries: number;
 	readonly maxKeyLength: number;
@@ -22,6 +25,6 @@ export function boundedRecord<Value extends z.ZodType>(
 	return z
 		.record(z.string().max(maxKeyLength).regex(keyPattern), value)
 		.refine((record) => Object.keys(record).length <= maxEntries, {
-			message: `Must have at most ${maxEntries} entries`,
+			error: tooManyEntriesMessage(maxEntries),
 		});
 }

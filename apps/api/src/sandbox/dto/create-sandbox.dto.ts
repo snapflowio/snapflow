@@ -54,11 +54,7 @@ export const createSandboxSchema = contract(
 				'The name of the sandbox. If not provided, the sandbox ID will be used as the name',
 			example: 'MySandbox',
 		}),
-		mode: sandboxModeSchema.meta({
-			description:
-				'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
-			example: SandboxMode.EPHEMERAL,
-		}),
+		mode: sandboxModeSchema.meta({ example: SandboxMode.EPHEMERAL }),
 		capabilities: z
 			.array(sandboxCapabilitySchema)
 			.optional()

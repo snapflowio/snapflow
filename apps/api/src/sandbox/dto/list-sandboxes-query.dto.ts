@@ -27,6 +27,7 @@ import {
 } from '../enums/sandbox-list-sort-field.enum';
 import { SandboxState, sandboxStateSchema } from '../enums/sandbox-state.enum';
 
+const DESTROYED_STATE_FILTER_MESSAGE = 'Destroyed sandboxes are not listed';
 const RANGE_START_EXAMPLE = '2024-01-01T00:00:00Z';
 const RANGE_END_EXAMPLE = '2024-12-31T23:59:59Z';
 
@@ -58,7 +59,7 @@ export const listSandboxesQuerySchema = z.strictObject({
 	}),
 	states: queryArray(sandboxStateSchema)
 		.refine((states) => !states?.includes(SandboxState.DESTROYED), {
-			message: 'Destroyed sandboxes are not listed',
+			error: DESTROYED_STATE_FILTER_MESSAGE,
 		})
 		.meta({ description: 'List of states to filter by.' }),
 	snapshots: queryArray(z.string()).meta({

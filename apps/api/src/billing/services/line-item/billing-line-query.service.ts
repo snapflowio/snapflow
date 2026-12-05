@@ -13,6 +13,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { SortDirection } from '@snapflow/schemas/common/enums/sort-direction.enum';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
+import { toIsoStringOrUndefined } from '../../../common/utils/time.util';
 import { MicroUsd } from '../../../common/values/micro-usd.value';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { Sandbox } from '../../../sandbox/entities/sandbox.entity';
@@ -256,7 +257,7 @@ function toLineDto(
 		evidenceStatus: line.evidenceStatus,
 		contentDigest: line.contentDigest,
 		reconciliationReason: line.reconciliationReason ?? undefined,
-		reconciledAt: line.reconciledAt?.toISOString(),
+		reconciledAt: toIsoStringOrUndefined(line.reconciledAt),
 		sourceType: line.sourceType,
 		sourceId: line.sourceId,
 		schemaVersion: line.schemaVersion,

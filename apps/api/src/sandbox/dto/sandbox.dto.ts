@@ -12,6 +12,7 @@ import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { flag } from '../../common/dto/fields/boolean.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { locationSchema, toLocationDto } from '../../location/dto/location.dto';
 import { GpuType, gpuTypeSchema } from '../../machine/enums/gpu-type.enum';
 import { voucherLimitSchema } from '../../settlement/enums/voucher-limit.enum';
@@ -70,11 +71,7 @@ export const sandboxFields = z.object({
 		description: 'The name of the sandbox',
 		example: 'MySandbox',
 	}),
-	mode: sandboxModeSchema.meta({
-		description:
-			'Immutable workload mode. Ephemeral sandboxes are deleted when they stop; standard sandboxes are kept and backed up.',
-		example: SandboxMode.EPHEMERAL,
-	}),
+	mode: sandboxModeSchema.meta({ example: SandboxMode.EPHEMERAL }),
 	capabilities: z.array(sandboxCapabilitySchema).meta({
 		description: 'Guest platform capabilities enabled for the sandbox.',
 	}),
@@ -224,10 +221,6 @@ export const sandboxSchema = contract('Sandbox', sandboxFields);
 
 export type SandboxDto = z.input<typeof sandboxSchema>;
 
-function isoTimestamp(value: Date | null | undefined): string | undefined {
-	return value?.toISOString();
-}
-
 function buildInfoSummary(sandbox: Sandbox): BuildInfoDto | undefined {
 	const { buildInfo } = sandbox;
 	if (!buildInfo || !wrap(buildInfo).isInitialized()) {
@@ -268,18 +261,20 @@ export function toSandboxDto(sandbox: Sandbox): SandboxDto {
 		pauseReason: sandbox.paymentHoldLimit,
 		errorReason: sandbox.errorReason ?? undefined,
 		stopReason: sandbox.stopReason ?? undefined,
-		preemptedAt: isoTimestamp(sandbox.preemptedAt),
+		preemptedAt: toIsoStringOrUndefined(sandbox.preemptedAt),
 		recoverable: sandbox.recoverable,
 		backupState: sandbox.backupState,
 		backupErrorReason: sandbox.backupErrorReason ?? undefined,
-		backupCreatedAt: isoTimestamp(sandbox.lastBackupAt),
+		backupCreatedAt: toIsoStringOrUndefined(sandbox.lastBackupAt),
 		autoStopInterval: sandbox.autoStopInterval,
 		autoArchiveInterval: sandbox.autoArchiveInterval,
 		autoDeleteInterval: sandbox.autoDeleteInterval,
 		expectedStartSeconds: expectedStartSeconds(sandbox.state, sandbox.disk),
-		createdAt: isoTimestamp(sandbox.createdAt),
-		updatedAt: isoTimestamp(sandbox.updatedAt),
-		lastActivityAt: isoTimestamp(sandbox.lastActivityAt?.lastActivityAt),
+		createdAt: sandbox.createdAt.toISOString(),
+		updatedAt: sandbox.updatedAt.toISOString(),
+		lastActivityAt: toIsoStringOrUndefined(
+			sandbox.lastActivityAt?.lastActivityAt
+		),
 		buildInfo: buildInfoSummary(sandbox),
 		daemonVersion: sandbox.daemonVersion ?? undefined,
 		machineId: sandbox.machineId ?? undefined,

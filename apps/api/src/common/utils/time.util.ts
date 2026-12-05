@@ -38,3 +38,9 @@ export function toIsoStringOrNull(
 ): string | null {
 	return date?.toISOString() ?? null;
 }
+
+export function toIsoStringOrUndefined(
+	date: Date | null | undefined
+): string | undefined {
+	return date?.toISOString();
+}

@@ -23,6 +23,7 @@ import {
 	ValidateNested,
 } from 'class-validator';
 import type { TraceContext } from '../../common/types/trace-context.types';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { CONTROL_LONG_POLL_MAXIMUM_WAIT_SECONDS } from '../../infra/control-wake/constants/control-wake.constants';
 import {
 	JOB_ERROR_MESSAGE_MAX_LENGTH,
@@ -159,9 +160,9 @@ export class JobDto {
 		this.attempt = job.attempt;
 		this.maxAttempts = job.maxAttempts;
 		this.leaseToken = job.leaseToken ?? undefined;
-		this.leaseExpiresAt = job.leaseExpiresAt?.toISOString();
+		this.leaseExpiresAt = toIsoStringOrUndefined(job.leaseExpiresAt);
 		this.createdAt = job.createdAt.toISOString();
-		this.updatedAt = job.updatedAt?.toISOString();
+		this.updatedAt = toIsoStringOrUndefined(job.updatedAt);
 	}
 }
 

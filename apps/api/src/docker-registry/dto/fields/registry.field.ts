@@ -23,7 +23,7 @@ export const registryUrl = httpProtocolUrl.meta({
 });
 
 export const publicRegistryUrl = registryUrl.refine(isPublicUrl, {
-	message:
+	error:
 		'Must point at a public host, not localhost, a private network or a link-local address',
 });
 

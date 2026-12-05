@@ -11,6 +11,6 @@ import * as z from 'zod';
 import { isLocationCode } from '../../utils/location-constraint.util';
 
 export const locationCode = z.string().refine(isLocationCode, {
-	message:
+	error:
 		'Must name a continent (e.g. europe) or an ISO 3166-1 alpha-2 country code (e.g. DE)',
 });

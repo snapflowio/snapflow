@@ -19,7 +19,7 @@ import * as z from 'zod';
 export function uniqueItemsBy<Item>(key: (item: Item) => unknown) {
 	return z.refine<readonly Item[]>(
 		(items) => new Set(items.map(key)).size === items.length,
-		{ message: 'Items must be unique' }
+		{ error: 'Items must be unique' }
 	);
 }
 

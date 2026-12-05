@@ -8,7 +8,10 @@
  */
 
 import { MILLISECONDS_PER_HOUR } from '../../../common/constants/time.constants';
-import { millisecondsBetween } from '../../../common/utils/time.util';
+import {
+	millisecondsBetween,
+	toIsoStringOrUndefined,
+} from '../../../common/utils/time.util';
 import type { MicroUsd } from '../../../common/values/micro-usd.value';
 import { toAutomaticPaymentsGapDto } from '../../../settlement/dto/automatic-payments.dto';
 import type { AutomaticPaymentsGap } from '../../../settlement/types/automatic-payments.types';
@@ -128,7 +131,7 @@ function funding(
 		currentBurnMicroUsdPerHour: runway.burnMicroUsdPerHour.toString(),
 		runwaySeconds: runway.runwaySeconds?.toString(),
 		state: fundingState(inputs, blockers),
-		computeStoppedAt: inputs.state?.computeStoppedAt?.toISOString(),
-		archivesDeleteAt: inputs.archivesDeleteAt?.toISOString(),
+		computeStoppedAt: toIsoStringOrUndefined(inputs.state?.computeStoppedAt),
+		archivesDeleteAt: toIsoStringOrUndefined(inputs.archivesDeleteAt),
 	};
 }

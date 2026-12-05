@@ -10,6 +10,7 @@
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import * as z from 'zod';
 import { positiveInteger } from '../../common/dto/fields/number.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import {
 	EXPOSURE_NAME_PATTERN,
 	SYSTEM_EXPOSURE_LEASE,
@@ -111,8 +112,7 @@ export function toExposureDto(
 		originHostname: exposure.originHostname ?? undefined,
 		endpoint,
 		lastError: exposure.lastError ?? undefined,
-		systemRequestedUntil:
-			exposure.systemRequestedUntil?.toISOString() ?? undefined,
+		systemRequestedUntil: toIsoStringOrUndefined(exposure.systemRequestedUntil),
 		createdAt: exposure.createdAt.toISOString(),
 		updatedAt: exposure.updatedAt.toISOString(),
 	};

@@ -11,6 +11,7 @@ import { decimalString } from '@snapflow/schemas/common/fields/string.field';
 import { contract } from '@snapflow/schemas/common/utils/contract.util';
 import { PLACEMENT_LOCATION_LIMIT } from '@snapflow/schemas/location/constants/location.constants';
 import * as z from 'zod';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { locationCode } from '../../location/dto/fields/location-code.field';
 import { machineCategorySchema } from '../../marketplace/enums/machine-category.enum';
 import { machineTierSchema } from '../../marketplace/enums/machine-tier.enum';
@@ -158,23 +159,7 @@ export const sandboxPlacementSchema = contract(
 
 export type SandboxPlacementDto = z.input<typeof sandboxPlacementSchema>;
 
-type PlacementColumns = Pick<
-	Sandbox,
-	| 'placementKind'
-	| 'pinnedMachineId'
-	| 'placementCategory'
-	| 'placementLocations'
-	| 'placementOwnMachinesOnly'
-	| 'placementWholeMachine'
-	| 'placementInterruptible'
-	| 'placementMinimumTier'
-	| 'maxHourlyPriceMicroUsd'
-	| 'startWaitUntil'
->;
-
-export function toSandboxPlacementDto(
-	sandbox: PlacementColumns
-): SandboxPlacementDto {
+export function toSandboxPlacementDto(sandbox: Sandbox): SandboxPlacementDto {
 	return {
 		kind: sandbox.placementKind,
 		machineId: sandbox.pinnedMachineId ?? undefined,
@@ -185,7 +170,7 @@ export function toSandboxPlacementDto(
 		interruptible: sandbox.placementInterruptible,
 		minimumTier: sandbox.placementMinimumTier ?? undefined,
 		maxHourlyPriceMicroUsd: sandbox.maxHourlyPriceMicroUsd ?? undefined,
-		startWaitUntil: sandbox.startWaitUntil?.toISOString(),
+		startWaitUntil: toIsoStringOrUndefined(sandbox.startWaitUntil),
 	};
 }
 

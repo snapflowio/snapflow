@@ -73,31 +73,40 @@ export type IssuedSshAccess = SshAccessGrant &
 	Pick<SshAccess, 'updatedAt'> &
 	Pick<SshAccessDto, 'token'>;
 
-function isoTimestamp(value: Date): string {
-	return new Date(value).toISOString();
-}
+export type IssuedSshAccessDto = Omit<
+	SshAccessDto,
+	'sshCommand' | 'hostPublicKey'
+>;
 
 export function toSshAccessGrantDto(grant: SshAccessGrant): SshAccessGrantDto {
 	return {
 		id: grant.id,
 		sandboxId: grant.sandboxId,
-		expiresAt: isoTimestamp(grant.expiresAt),
-		createdAt: isoTimestamp(grant.createdAt),
+		expiresAt: grant.expiresAt.toISOString(),
+		createdAt: grant.createdAt.toISOString(),
+	};
+}
+
+export function toIssuedSshAccessDto(
+	sshAccess: IssuedSshAccess
+): IssuedSshAccessDto {
+	return {
+		...toSshAccessGrantDto(sshAccess),
+		token: sshAccess.token,
+		updatedAt: sshAccess.updatedAt.toISOString(),
 	};
 }
 
 export function toSshAccessDto(
-	sshAccess: IssuedSshAccess,
+	issued: IssuedSshAccessDto,
 	host: string,
 	port: number,
 	hostPublicKey: string
 ): SshAccessDto {
 	const portOption = port === SSH_ACCESS.standardPort ? '' : `-p ${port} `;
 	return {
-		...toSshAccessGrantDto(sshAccess),
-		token: sshAccess.token,
-		updatedAt: isoTimestamp(sshAccess.updatedAt),
-		sshCommand: `ssh ${portOption}${sshAccess.token}@${host}`,
+		...issued,
+		sshCommand: `ssh ${portOption}${issued.token}@${host}`,
 		hostPublicKey,
 	};
 }

@@ -11,6 +11,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { componentRef } from '../../common/dto/api-property.bridge';
 import { CursorPageQueryDto } from '../../common/dto/cursor-page.dto';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import {
 	type LocationDto,
 	locationSchema,
@@ -291,7 +292,7 @@ export class MachineDto {
 			name: machine.name,
 			state: machine.state,
 			readinessReason: machine.readinessReason ?? undefined,
-			lastChecked: machine.lastChecked?.toISOString(),
+			lastChecked: toIsoStringOrUndefined(machine.lastChecked),
 			unschedulable: machine.unschedulable,
 			draining: machine.draining,
 			serviceHealth: machine.serviceHealth ?? undefined,

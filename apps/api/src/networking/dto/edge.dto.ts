@@ -18,6 +18,7 @@ import {
 	nonnegativeInteger,
 	positiveInteger,
 } from '../../common/dto/fields/number.field';
+import { toIsoStringOrUndefined } from '../../common/utils/time.util';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import type { Edge } from '../entities/edge.entity';
 import { edgeStatusSchema } from '../enums/edge-status.enum';
@@ -149,8 +150,8 @@ export function toEdgeDto(edge: Edge): EdgeDto {
 		supportedProtocols: edge.supportedProtocols,
 		credentialGeneration: edge.credentialGeneration,
 		sessionGeneration: edge.sessionGeneration,
-		sessionExpiresAt: edge.sessionExpiresAt?.toISOString(),
-		lastHeartbeatAt: edge.lastHeartbeatAt?.toISOString(),
+		sessionExpiresAt: toIsoStringOrUndefined(edge.sessionExpiresAt),
+		lastHeartbeatAt: toIsoStringOrUndefined(edge.lastHeartbeatAt),
 		createdAt: edge.createdAt.toISOString(),
 		updatedAt: edge.updatedAt.toISOString(),
 	};

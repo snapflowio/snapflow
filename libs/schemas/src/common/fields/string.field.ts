@@ -43,5 +43,5 @@ export const semver = z.string().regex(SEMVER_PATTERN);
 export const httpProtocolUrl = z.url({ protocol: HTTP_PROTOCOL_PATTERN });
 
 export const safeDisplayString = z.string().refine(isSafeDisplayString, {
-	message: 'Must not contain HTML tags, URLs, or control characters',
+	error: 'Must not contain HTML tags, URLs, or control characters',
 });

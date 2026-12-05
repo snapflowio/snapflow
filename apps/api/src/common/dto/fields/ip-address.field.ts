@@ -13,5 +13,5 @@ import { ipFamily } from '../../utils/ip-address.util';
 export const ipAddress = z
 	.string()
 	.refine((value) => ipFamily(value) !== undefined, {
-		message: 'Must be an IPv4 or IPv6 address',
+		error: 'Must be an IPv4 or IPv6 address',
 	});
