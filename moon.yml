@@ -17,6 +17,28 @@ tasks:
       - "contracts-ts:generate"
       - "contracts-go:generate"
 
+  api-contract-check:
+    description: "Regenerates the OpenAPI document and both API clients, then fails when any of them differs from the commit"
+    script: |
+      changes="$(git status --porcelain --untracked-files=all -- apps/api/openapi.json libs/api-client/src libs/api-client-go)"
+      test -z "$changes" || { printf '%s\n' "$changes"; exit 1; }
+    deps:
+      - "api-client:generate-api-client"
+      - "api-client-go:generate-api-client"
+    options:
+      cache: false
+
+  api-contract-diff:
+    description: "Prints the OpenAPI changelog against origin/main and fails on breaking changes"
+    script: |
+      base="$(git merge-base origin/main HEAD):apps/api/openapi.json"
+      go -C libs/api-client-go tool oasdiff changelog "$base" ../../apps/api/openapi.json
+      go -C libs/api-client-go tool oasdiff breaking --fail-on ERR "$base" ../../apps/api/openapi.json
+    deps:
+      - "api:openapi"
+    options:
+      cache: false
+
   clean:
     description: "Lists local dependencies, build outputs, caches and OS junk, then deletes them after confirmation"
     script: |

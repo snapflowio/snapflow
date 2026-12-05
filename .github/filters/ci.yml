@@ -10,6 +10,7 @@ go:
   - ".devcontainer/scripts/build-erofs-utils.sh"
   - ".devcontainer/scripts/build-e2fsprogs.sh"
   - "apps/guest/tools/**"
+  - "apps/api/openapi.json"
 
 typescript:
   - ".github/**"
