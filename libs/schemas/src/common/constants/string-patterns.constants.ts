@@ -18,7 +18,11 @@ export const DECIMAL_STRING_PATTERN = /^\d+$/;
 
 export const HEX_PREFIX = '0x';
 
-export const ETHEREUM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+const ETHEREUM_ADDRESS_HEX_DIGITS = 40;
+
+export const ETHEREUM_ADDRESS_PATTERN = new RegExp(
+	`^${HEX_PREFIX}[0-9a-fA-F]{${ETHEREUM_ADDRESS_HEX_DIGITS}}$`
+);
 
 export const HTML_TAG_PATTERN = /<[a-zA-Z/][^>]*>?/;
 
