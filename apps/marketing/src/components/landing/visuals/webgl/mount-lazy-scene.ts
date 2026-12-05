@@ -61,7 +61,12 @@ function controlScene(
 
 	async function load() {
 		loading = true;
-		player = await loadPlayer(root);
+		try {
+			player = await loadPlayer(root);
+		} catch (error) {
+			reportError(error);
+			return;
+		}
 		update();
 	}
 
