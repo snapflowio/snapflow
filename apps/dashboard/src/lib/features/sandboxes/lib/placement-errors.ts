@@ -15,17 +15,18 @@ import {
 	type MachineUnavailableError,
 	type PriceAboveMaximumError,
 	type PriceChangedError,
-	SandboxPlacementErrorCode,
 } from '@snapflow/api-client';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 
 export const BILLING_RESTRICTED_KIND = 'billing_restricted';
 
 interface PlacementErrorBodies {
-	[SandboxPlacementErrorCode.MachineUnavailable]: MachineUnavailableError;
-	[SandboxPlacementErrorCode.PriceChanged]: PriceChangedError;
-	[SandboxPlacementErrorCode.PriceAboveMaximum]: PriceAboveMaximumError;
+	[ApiErrorCode.MachineUnavailable]: MachineUnavailableError;
+	[ApiErrorCode.PriceChanged]: PriceChangedError;
+	[ApiErrorCode.PriceAboveMaximum]: PriceAboveMaximumError;
 }
+
+type SandboxPlacementErrorCode = keyof PlacementErrorBodies;
 
 type SandboxPlacementError = {
 	[Code in SandboxPlacementErrorCode]: {
@@ -80,14 +81,14 @@ function isAutomaticPaymentsRequired(
 
 export function placementError(error: unknown): PlacementError | null {
 	const { details } = SnapflowError.fromUnknown(error);
-	if (hasPlacementCode(details, SandboxPlacementErrorCode.MachineUnavailable)) {
-		return { kind: SandboxPlacementErrorCode.MachineUnavailable, ...details };
+	if (hasPlacementCode(details, ApiErrorCode.MachineUnavailable)) {
+		return { kind: ApiErrorCode.MachineUnavailable, ...details };
 	}
-	if (hasPlacementCode(details, SandboxPlacementErrorCode.PriceChanged)) {
-		return { kind: SandboxPlacementErrorCode.PriceChanged, ...details };
+	if (hasPlacementCode(details, ApiErrorCode.PriceChanged)) {
+		return { kind: ApiErrorCode.PriceChanged, ...details };
 	}
-	if (hasPlacementCode(details, SandboxPlacementErrorCode.PriceAboveMaximum)) {
-		return { kind: SandboxPlacementErrorCode.PriceAboveMaximum, ...details };
+	if (hasPlacementCode(details, ApiErrorCode.PriceAboveMaximum)) {
+		return { kind: ApiErrorCode.PriceAboveMaximum, ...details };
 	}
 	if (isBillingRestricted(details)) {
 		return { kind: BILLING_RESTRICTED_KIND, ...details };

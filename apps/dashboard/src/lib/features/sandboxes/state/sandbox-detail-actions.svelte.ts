@@ -19,9 +19,9 @@ import Pause from '@lucide/svelte/icons/pause';
 import Square from '@lucide/svelte/icons/square';
 import SquareArrowUpRight from '@lucide/svelte/icons/square-arrow-up-right';
 import {
+	ApiErrorCode,
 	type MoveSandbox,
 	type Sandbox,
-	SandboxPlacementErrorCode,
 	SandboxState,
 	SystemExposureService,
 } from '@snapflow/api-client';
@@ -82,7 +82,7 @@ function machineUnavailable(
 	failureMessage: string
 ): PlacementError | null {
 	const placement = placementError(error);
-	if (placement?.kind === SandboxPlacementErrorCode.MachineUnavailable) {
+	if (placement?.kind === ApiErrorCode.MachineUnavailable) {
 		return placement;
 	}
 	showApiError(error, failureMessage);

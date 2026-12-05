@@ -7,10 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	type SandboxListItem,
-	SandboxListSortDirection,
-} from '@snapflow/api-client';
+import { type SandboxListItem, SortDirection } from '@snapflow/api-client';
 import { createMutation, createQuery } from '@tanstack/svelte-query';
 import { toastSettled } from '#lib/api/errors/show-api-error.ts';
 import { machineLocationsQueryOptions } from '#lib/api/locations.ts';
@@ -166,9 +163,7 @@ export class SandboxesList {
 			active: {
 				column: this.#params.current.sort,
 				direction:
-					this.#params.current.order === SandboxListSortDirection.Asc
-						? 'asc'
-						: 'desc',
+					this.#params.current.order === SortDirection.Asc ? 'asc' : 'desc',
 			},
 			onSort: this.#changeSort,
 		})
@@ -343,10 +338,7 @@ export class SandboxesList {
 		if (!isSandboxSortField(column)) return;
 		void this.#params.update({
 			sort: column,
-			order:
-				direction === 'asc'
-					? SandboxListSortDirection.Asc
-					: SandboxListSortDirection.Desc,
+			order: direction === 'asc' ? SortDirection.Asc : SortDirection.Desc,
 			cursor: undefined,
 		});
 	};

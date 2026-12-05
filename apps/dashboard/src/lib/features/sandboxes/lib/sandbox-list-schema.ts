@@ -9,9 +9,9 @@
 
 import {
 	type ListSandboxesData,
-	SandboxListSortDirection,
 	SandboxListSortField,
 	SandboxState,
+	SortDirection,
 } from '@snapflow/api-client';
 import * as z from 'zod';
 import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
@@ -96,7 +96,7 @@ export const sandboxListSchema = z.object({
 	labels: textParam,
 	includeErroredDeleted: z.stringbool().catch(false),
 	sort: z.enum(SANDBOX_SORT_FIELDS).catch(SandboxListSortField.LastActivityAt),
-	order: z.enum(SandboxListSortDirection).catch(SandboxListSortDirection.Desc),
+	order: z.enum(SortDirection).catch(SortDirection.Desc),
 	cursor: searchParamArray(z.string()).catch([]),
 	machine: z.string().min(1).optional().catch(undefined),
 	preset: z.string().min(1).optional().catch(undefined),
@@ -322,7 +322,9 @@ export function listSandboxesQuery(
 		limit: SANDBOX_PAGE_SIZE,
 		name: values.search.trim() || undefined,
 		labels: labelFilterJson(values.labels),
-		includeErroredDeleted: values.includeErroredDeleted || undefined,
+		includeErroredDeleted: values.includeErroredDeleted
+			? String(values.includeErroredDeleted)
+			: undefined,
 		states: viewStates(values),
 		snapshots: nonEmpty(values.snapshot),
 		locations: nonEmpty(values.location),
@@ -332,7 +334,8 @@ export function listSandboxesQuery(
 		maxMemoryGiB: numberFilter(values.maxMemory),
 		minDiskGiB: numberFilter(values.minDisk),
 		maxDiskGiB: numberFilter(values.maxDisk),
-		isRecoverable: values.recoverable,
+		isRecoverable:
+			values.recoverable === undefined ? undefined : String(values.recoverable),
 		createdAtAfter: dateFilter(values.createdAtAfter),
 		createdAtBefore: dateFilter(values.createdAtBefore),
 		lastEventAfter: dateFilter(values.lastEventAfter),

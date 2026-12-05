@@ -8,13 +8,13 @@
  */
 
 import {
+	ApiErrorCode,
 	type CreateSandbox,
 	type MachineLocations,
 	type OrganizationLimits,
 	type OrganizationUsageOverview,
 	PlacementKind,
 	type SandboxPlacementAlternative,
-	SandboxPlacementErrorCode,
 	type SandboxQuote,
 	type SandboxQuoteRequest,
 	type SnapshotDto,
@@ -214,12 +214,12 @@ export class CreateSandboxWizard {
 		const failure = this.#placementFailure;
 		if (!failure) return null;
 		const superseded =
-			failure.error.kind === SandboxPlacementErrorCode.PriceChanged &&
+			failure.error.kind === ApiErrorCode.PriceChanged &&
 			this.#quote.data !== failure.quote;
 		return superseded ? null : failure.error;
 	});
 	readonly shownQuote = $derived.by(() =>
-		this.placementFailure?.kind === SandboxPlacementErrorCode.PriceChanged
+		this.placementFailure?.kind === ApiErrorCode.PriceChanged
 			? { data: this.placementFailure.quote, isError: false, isPending: false }
 			: this.#quote
 	);
@@ -426,7 +426,7 @@ export class CreateSandboxWizard {
 		this.#placementFailure = failure
 			? { error: failure, quote: this.#quote.data }
 			: null;
-		if (failure?.kind === SandboxPlacementErrorCode.PriceChanged) {
+		if (failure?.kind === ApiErrorCode.PriceChanged) {
 			this.#acceptedPriceCardId = failure.quote.priceCardId;
 		}
 	}

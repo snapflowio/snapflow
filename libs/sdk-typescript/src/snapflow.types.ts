@@ -67,8 +67,17 @@ type FlexibleOnlyField =
 	| 'minimumTier'
 	| 'interruptible';
 
-export type PinnedPlacement = Omit<PlacementFields, FlexibleOnlyField> &
-	Required<Pick<PlacementFields, 'machineId'>>;
+type WholeMachineOnlyField = 'maxHourlyPriceMicroUsd';
+
+export type PinnedPlacement = Omit<
+	PlacementFields,
+	FlexibleOnlyField | WholeMachineOnlyField | 'wholeMachine'
+> &
+	Required<Pick<PlacementFields, 'machineId'>> &
+	(
+		| { wholeMachine?: false; maxHourlyPriceMicroUsd?: never }
+		| (Pick<PlacementFields, WholeMachineOnlyField> & { wholeMachine: true })
+	);
 
 export type FlexiblePlacement = Omit<
 	PlacementFields,
