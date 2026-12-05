@@ -13,11 +13,11 @@ tasks:
       - "oapi-codegen"
       - "-config"
       - "oapi-codegen.yaml"
-      - "../../dist/apps/api/openapi.json"
+      - "../../apps/api/openapi.json"
     deps:
       - "api:openapi"
     inputs:
-      - "/dist/apps/api/openapi.json"
+      - "/apps/api/openapi.json"
       - "oapi-codegen.yaml"
     outputs:
       - "client.gen.go"

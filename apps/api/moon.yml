@@ -53,7 +53,7 @@ tasks:
     inputs:
       - "@group(production)"
     outputs:
-      - "/dist/apps/api/openapi.json"
+      - "openapi.json"
     options:
       runFromWorkspaceRoot: true
 
