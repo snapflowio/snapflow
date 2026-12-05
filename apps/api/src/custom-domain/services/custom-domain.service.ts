@@ -27,13 +27,11 @@ import { registrableDomain } from '../../common/utils/registrable-domain.util';
 import { addDays, toIsoStringOrNull } from '../../common/utils/time.util';
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { databaseNow } from '../../infra/database/utils/database-time.util';
-import {
-	CUSTOM_DOMAIN_STATE,
-	EXPOSURE_DESIRED_STATE,
-} from '../../networking/constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constants';
 import { CustomDomain } from '../../networking/entities/custom-domain.entity';
 import { Exposure } from '../../networking/entities/exposure.entity';
+import { CUSTOM_DOMAIN_STATE } from '../../networking/enums/custom-domain-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../networking/enums/exposure-desired-state.enum';
+import { NETWORK_PROTOCOL } from '../../networking/enums/network-protocol.enum';
 import { Organization } from '../../organization/entities/organization.entity';
 import { SandboxService } from '../../sandbox/services/sandbox/sandbox.service';
 import {

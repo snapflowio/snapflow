@@ -25,6 +25,7 @@ import {
 import type { Response } from 'express';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { ControlWakeService } from '../../infra/control-wake/services/control-wake.service';
 import {
@@ -34,7 +35,7 @@ import {
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import { NETWORK_WAKE_TOPIC } from '../constants/networking.constants';
 import { ActiveEdgeSession } from '../decorators/edge-session.decorator';
-import { EdgeRouteSnapshotDto } from '../dto/edge-route-snapshot.dto';
+import { edgeRouteSnapshotSchema } from '../dto/edge-route-snapshot.dto';
 import type { EdgeSession } from '../entities/edge-session.entity';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
 import { EdgeRouteSnapshotService } from '../services/edge/edge-route-snapshot.service';
@@ -71,7 +72,10 @@ export class EdgeRouteController {
 		summary: 'Read the complete immutable Edge route snapshot',
 		operationId: 'getEdgeRouteSnapshot',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeRouteSnapshotDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: edgeRouteSnapshotSchema,
+	})
 	@ApiResponse({
 		status: HttpStatus.NOT_MODIFIED,
 		description: 'Route snapshot is unchanged',

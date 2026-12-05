@@ -7,13 +7,13 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import {
-	SYSTEM_EXPOSURE_SERVICE,
-	type SystemExposureService,
-} from '../../constants/exposure.constants';
 import type { MachineTunnelTargetDto } from '../../dto/machine-tunnel-plan.dto';
 import type { Exposure } from '../../entities/exposure.entity';
 import type { ExposureBackend } from '../../entities/exposure-backend.entity';
+import {
+	SYSTEM_EXPOSURE_SERVICE,
+	type SystemExposureService,
+} from '../../enums/system-exposure-service.enum';
 
 const GUEST_RELAYED_SYSTEM_SERVICES: ReadonlySet<SystemExposureService> =
 	new Set([

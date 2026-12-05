@@ -7,28 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const NETWORK_PROTOCOL = {
-	HTTP: 'http',
-	TCP: 'tcp',
-	UDP: 'udp',
-} as const;
-export type NetworkProtocol =
-	(typeof NETWORK_PROTOCOL)[keyof typeof NETWORK_PROTOCOL];
-export const NETWORK_PROTOCOLS = Object.values(NETWORK_PROTOCOL);
-
-export const HTTP_UPSTREAM_PROTOCOL = {
-	HTTP: 'http',
-	H2C: 'h2c',
-} as const;
-export type HttpUpstreamProtocol =
-	(typeof HTTP_UPSTREAM_PROTOCOL)[keyof typeof HTTP_UPSTREAM_PROTOCOL];
-
-export const PROXY_PROTOCOL = {
-	DISABLED: 'disabled',
-	V2: 'v2',
-} as const;
-export type ProxyProtocol =
-	(typeof PROXY_PROTOCOL)[keyof typeof PROXY_PROTOCOL];
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 
 export const NETWORK_WAKE_TOPIC = {
 	EDGE_ROUTES: 'edge-routes',
@@ -40,14 +19,12 @@ export const ORIGIN_HOSTNAME_PREFIX = 'origin-';
 const MAXIMUM_DNS_LABEL_LENGTH = 63;
 
 export const NETWORKING_LIMITS = {
-	maximumNameLength: 64,
+	...NETWORKING_INPUT_LIMITS,
 	maximumHostnameLength: 253,
 	maximumTargetReferenceLength: 512,
 	maximumVersionLength: 128,
 	maximumErrorLength: 1_000,
 	maximumIdentityKeyIdLength: 128,
-	minimumPort: 1,
-	maximumPort: 65_535,
 	sha256HexLength: 64,
 	routingKeyBytes:
 		(MAXIMUM_DNS_LABEL_LENGTH - ORIGIN_HOSTNAME_PREFIX.length) / 2,
@@ -61,6 +38,8 @@ export const NETWORKING_LIMITS = {
 	maximumConnectionOrFlowLimit: 1_000_000,
 	maximumDatagramPayloadBytes: 32_768,
 } as const;
+
+export const SSH_ACCESS_TOKEN_MAX_LENGTH = 128;
 
 export const NETWORKING_RECONCILIATION = {
 	pollIntervalMilliseconds: 5 * 1_000,

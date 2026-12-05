@@ -18,12 +18,12 @@ import {
 } from '@mikro-orm/decorators/legacy';
 import { Organization } from '../../organization/entities/organization.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
 import {
 	CUSTOM_DOMAIN_STATE,
 	type CustomDomainState,
-} from '../constants/exposure.constants';
-import { NETWORKING_LIMITS } from '../constants/networking.constants';
-import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
+} from '../enums/custom-domain-state.enum';
 import type { DomainVerificationRecord } from '../types/networking.types';
 import { Exposure } from './exposure.entity';
 

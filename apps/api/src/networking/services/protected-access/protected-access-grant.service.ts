@@ -23,11 +23,6 @@ import { addSeconds } from '../../../common/utils/time.util';
 import { TypedConfigService } from '../../../config/services/typed-config.service';
 import { ControlWakeService } from '../../../infra/control-wake/services/control-wake.service';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_VISIBILITY,
-	SYSTEM_EXPOSURE_SERVICE,
-} from '../../constants/exposure.constants';
 import { PROTECTED_ACCESS } from '../../constants/protected-access.constants';
 import {
 	CreateProtectedAccessGrantDto,
@@ -38,7 +33,10 @@ import {
 import { EdgeSession } from '../../entities/edge-session.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_VISIBILITY } from '../../enums/exposure-visibility.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
+import { SYSTEM_EXPOSURE_SERVICE } from '../../enums/system-exposure-service.enum';
 import { waitForExposureActivation } from '../../utils/exposure/exposure-activation-wait.util';
 import { buildPlatformExposureUrl } from '../../utils/exposure/platform-exposure-url.util';
 import {
@@ -145,9 +143,7 @@ export class ProtectedAccessGrantService {
 			now,
 			PROTECTED_ACCESS.grantLifetimeSeconds
 		);
-		const sessionLifetimeSeconds =
-			input.sessionLifetimeSeconds ??
-			PROTECTED_ACCESS.defaultSessionLifetimeSeconds;
+		const { sessionLifetimeSeconds } = input;
 		const sessionExpiresAt = addSeconds(now, sessionLifetimeSeconds);
 		const absoluteExpiresAt = addSeconds(
 			now,

@@ -9,10 +9,10 @@
 
 import {
 	EXPOSURE_KIND,
-	EXPOSURE_VISIBILITY,
 	type ExposureKind,
-} from '../../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
+} from '../../enums/exposure-kind.enum';
+import { EXPOSURE_VISIBILITY } from '../../enums/exposure-visibility.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import type { ExposurePolicy } from '../../types/networking.types';
 
 interface ExposurePublicationPolicy {

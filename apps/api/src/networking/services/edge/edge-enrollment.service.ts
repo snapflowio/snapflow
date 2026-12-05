@@ -19,11 +19,12 @@ import { apiError } from '../../../common/utils/error/api-error.util';
 import { isUniqueViolation } from '../../../common/utils/error/database-error.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import { EDGE_IDENTITY, EDGE_STATUS } from '../../constants/edge.constants';
+import { EDGE_IDENTITY } from '../../constants/edge.constants';
 import type {
 	CompleteEdgeEnrollmentDto,
 	EdgeEnrollmentDto,
 } from '../../dto/edge-identity.dto';
+import { EDGE_STATUS } from '../../enums/edge-status.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	canonicalizeEdgeIdentity,

@@ -10,15 +10,17 @@
 import { RequestContext } from '@mikro-orm/core';
 import { MikroORM } from '@mikro-orm/postgresql';
 import { NestFactory } from '@nestjs/core';
-import { plainToInstance } from 'class-transformer';
-import { type ValidationError, validate } from 'class-validator';
 import { Command, CommandRunner, Option } from 'nest-commander';
+import * as z from 'zod';
 import { EDGE_DEFAULTS } from '../../networking/constants/edge.constants';
+import {
+	type CreateEdgeDto,
+	createEdgeSchema,
+} from '../../networking/dto/edge.dto';
 import {
 	NETWORK_PROTOCOL,
 	type NetworkProtocol,
-} from '../../networking/constants/networking.constants';
-import { CreateEdgeDto } from '../../networking/dto/edge.dto';
+} from '../../networking/enums/network-protocol.enum';
 import { EdgeService } from '../../networking/services/edge/edge.service';
 import { writeLine } from '../cli-output.util';
 
@@ -106,7 +108,7 @@ export class CreateEdgeCommand extends CommandRunner {
 	}
 
 	public async run(): Promise<void> {
-		const input = await this.input(this.command.opts<CreateEdgeOptions>());
+		const input = this.input(this.command.opts<CreateEdgeOptions>());
 		const { CliAppModule } = await import('../../app.module');
 		const app = await NestFactory.createApplicationContext(CliAppModule, {
 			logger: [...CLI_LOG_LEVELS],
@@ -129,7 +131,7 @@ export class CreateEdgeCommand extends CommandRunner {
 		}
 	}
 
-	private async input(options: CreateEdgeOptions): Promise<CreateEdgeDto> {
+	private input(options: CreateEdgeOptions): CreateEdgeDto {
 		const { name, publicHost, publicAddress } = options;
 		if (!name || !publicHost || !publicAddress) {
 			throw new Error(
@@ -137,7 +139,7 @@ export class CreateEdgeCommand extends CommandRunner {
 			);
 		}
 		const protocols = options.protocols ?? [NETWORK_PROTOCOL.HTTP];
-		const input = plainToInstance(CreateEdgeDto, {
+		const result = createEdgeSchema.safeParse({
 			name,
 			publicHost,
 			tunnelAddress: {
@@ -153,14 +155,10 @@ export class CreateEdgeCommand extends CommandRunner {
 			},
 			supportedProtocols: protocols,
 		});
-		const errors = await validate(input, {
-			whitelist: true,
-			forbidNonWhitelisted: true,
-		});
-		if (errors.length > 0) {
-			throw new Error(validationMessages(errors).join('; '));
+		if (!result.success) {
+			throw new Error(z.prettifyError(result.error));
 		}
-		return input;
+		return result.data;
 	}
 }
 
@@ -183,20 +181,5 @@ function parsePortRanges(value: string): PortRange[] {
 	return splitList(value).map((range) => {
 		const [from, to = from] = range.split(RANGE_SEPARATOR);
 		return { from: parsePort(from), to: parsePort(to) };
-	});
-}
-
-function validationMessages(
-	errors: readonly ValidationError[],
-	path = ''
-): string[] {
-	return errors.flatMap((error) => {
-		const property = path ? `${path}.${error.property}` : error.property;
-		return [
-			...Object.values(error.constraints ?? {}).map(
-				(message) => `${property}: ${message}`
-			),
-			...validationMessages(error.children ?? [], property),
-		];
 	});
 }

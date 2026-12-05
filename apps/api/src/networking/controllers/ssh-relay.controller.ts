@@ -8,14 +8,20 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
-import { MachineSshAccessDto, ResolveSshRelayDto } from '../dto/ssh-relay.dto';
+import {
+	type MachineSshAccessDto,
+	machineSshAccessSchema,
+	type ResolveSshRelayDto,
+	resolveSshRelaySchema,
+} from '../dto/ssh-relay.dto';
 import { SshRelayService } from '../services/ssh-relay.service';
 
 @Controller('sandbox/ssh-access')
@@ -31,10 +37,13 @@ export class SshRelayController {
 		summary: 'Validate an Edge SSH access grant for its assigned machine',
 		operationId: 'resolveSshAccessRelay',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: MachineSshAccessDto })
+	@ApiContractResponse({
+		status: HttpStatus.OK,
+		schema: machineSshAccessSchema,
+	})
 	resolve(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
-		@Body() input: ResolveSshRelayDto
+		@Body({ schema: resolveSshRelaySchema }) input: ResolveSshRelayDto
 	): Promise<MachineSshAccessDto> {
 		return this.relays.resolveForMachine(input.token, machineContext.machineId);
 	}

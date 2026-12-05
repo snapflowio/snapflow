@@ -19,21 +19,23 @@ import {
 import { Organization } from '../../organization/entities/organization.entity';
 import { Sandbox } from '../../sandbox/entities/sandbox.entity';
 import {
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_OBSERVED_STATE,
 	EXPOSURE_TARGET_HOST,
-	type ExposureDesiredState,
-	type ExposureKind,
-	type ExposureObservedState,
 	type ExposureTargetHost,
-	type ExposureVisibility,
-	type SystemExposureService,
 } from '../constants/exposure.constants';
-import {
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
+import {
+	EXPOSURE_DESIRED_STATE,
+	type ExposureDesiredState,
+} from '../enums/exposure-desired-state.enum';
+import { type ExposureKind } from '../enums/exposure-kind.enum';
+import {
+	EXPOSURE_OBSERVED_STATE,
+	type ExposureObservedState,
+} from '../enums/exposure-observed-state.enum';
+import { type ExposureVisibility } from '../enums/exposure-visibility.enum';
+import { type NetworkProtocol } from '../enums/network-protocol.enum';
+import { type SystemExposureService } from '../enums/system-exposure-service.enum';
 import type { ExposurePolicy } from '../types/networking.types';
 
 @Entity({ tableName: 'sandbox_exposure' })

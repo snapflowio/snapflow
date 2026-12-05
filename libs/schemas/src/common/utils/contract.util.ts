@@ -16,6 +16,8 @@
 
 import * as z from 'zod';
 
+const COMPONENT_REF_PREFIX = '#/components/schemas/';
+
 export function contract<Schema extends z.ZodType>(
 	id: string,
 	schema: Schema
@@ -29,4 +31,28 @@ export function contractId(schema: z.ZodType): string {
 		throw new Error('Schema has no contract id');
 	}
 	return id;
+}
+
+type DiscriminatedMember<Key extends string> = z.ZodObject<
+	Record<Key, z.ZodLiteral<string>>
+>;
+
+export function discriminatedContract<
+	const Key extends string,
+	const Members extends readonly [
+		DiscriminatedMember<Key>,
+		...DiscriminatedMember<Key>[],
+	],
+>(key: Key, members: Members) {
+	const mapping = Object.fromEntries(
+		members.flatMap((member) =>
+			[...member.shape[key].values].map((value) => [
+				value,
+				`${COMPONENT_REF_PREFIX}${contractId(member)}`,
+			])
+		)
+	);
+	return z
+		.discriminatedUnion(key, members)
+		.meta({ discriminator: { propertyName: key, mapping } });
 }

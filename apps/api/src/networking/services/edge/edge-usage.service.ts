@@ -28,9 +28,10 @@ import {
 	EDGE_USAGE_CHAIN_POSITION,
 } from '../../constants/edge.constants';
 import {
-	EdgeUsageCheckpointAcknowledgementDto,
+	type EdgeUsageCheckpointAcknowledgementDto,
 	type EdgeUsageCheckpointDto,
 	type EdgeUsageEpochDto,
+	toEdgeUsageCheckpointAcknowledgementDto,
 } from '../../dto/edge-usage.dto';
 import { Edge } from '../../entities/edge.entity';
 import { EdgeSession } from '../../entities/edge-session.entity';
@@ -88,8 +89,7 @@ export class EdgeUsageService {
 						);
 					}
 					return {
-						acknowledgement:
-							EdgeUsageCheckpointAcknowledgementDto.from(duplicate),
+						acknowledgement: toEdgeUsageCheckpointAcknowledgementDto(duplicate),
 						observedAt,
 						sandboxIds: [],
 						servedPlacementIds: [],
@@ -122,8 +122,7 @@ export class EdgeUsageService {
 				checkpoint.acceptedAt = observedAt;
 				manager.persist(checkpoint);
 				return {
-					acknowledgement:
-						EdgeUsageCheckpointAcknowledgementDto.from(checkpoint),
+					acknowledgement: toEdgeUsageCheckpointAcknowledgementDto(checkpoint),
 					observedAt,
 					sandboxIds,
 					servedPlacementIds,

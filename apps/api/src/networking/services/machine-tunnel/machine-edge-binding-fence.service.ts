@@ -11,15 +11,13 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { Machine } from '../../../machine/entities/machine.entity';
-import {
-	MACHINE_EDGE_BINDING_DESIRED_STATE,
-	MACHINE_EDGE_BINDING_STATE,
-} from '../../constants/machine-tunnel.constants';
+import { MACHINE_EDGE_BINDING_STATE } from '../../constants/machine-tunnel.constants';
 import { NETWORKING_LIMITS } from '../../constants/networking.constants';
 import type { Edge } from '../../entities/edge.entity';
 import type { Exposure } from '../../entities/exposure.entity';
 import type { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
+import { MACHINE_EDGE_BINDING_DESIRED_STATE } from '../../enums/machine-edge-binding-desired-state.enum';
 import {
 	machineBindingDigest,
 	machineTargetPlanDigest,

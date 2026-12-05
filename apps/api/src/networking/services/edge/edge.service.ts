@@ -22,20 +22,18 @@ import { isUniqueViolation } from '../../../common/utils/error/database-error.ut
 import { findCursorPage } from '../../../common/utils/pagination/cursor-page.util';
 import { addMilliseconds } from '../../../common/utils/time.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
+import { EDGE_DEFAULTS, EDGE_IDENTITY } from '../../constants/edge.constants';
 import {
-	EDGE_DEFAULTS,
-	EDGE_IDENTITY,
-	EDGE_STATUS,
-} from '../../constants/edge.constants';
-import type {
-	CreateEdgeDto,
-	CreateEdgeResponseDto,
-	EdgeDto,
-	EdgeEnrollmentSecretDto,
-	UpdateEdgeStatusDto,
+	type CreateEdgeDto,
+	type CreateEdgeResponseDto,
+	type EdgeDto,
+	type EdgeEnrollmentSecretDto,
+	toEdgeDto,
+	type UpdateEdgeStatusDto,
 } from '../../dto/edge.dto';
 import { Edge } from '../../entities/edge.entity';
 import { EdgeSession } from '../../entities/edge-session.entity';
+import { EDGE_STATUS } from '../../enums/edge-status.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import { hashEdgeSecret } from '../../utils/edge/edge-identity.util';
 import { lockEdges } from '../../utils/network-lock.util';
@@ -88,7 +86,7 @@ export class EdgeService {
 			this.entityManager.persist(edge);
 			await this.entityManager.flush();
 			return {
-				...this.toDto(edge),
+				...toEdgeDto(edge),
 				enrollmentSecret: enrollment.secret,
 				enrollmentSecretExpiresAt: enrollment.expiresAt.toISOString(),
 			};
@@ -170,7 +168,7 @@ export class EdgeService {
 			limit,
 			cursor,
 		});
-		return { ...page, items: page.items.map((edge) => this.toDto(edge)) };
+		return { ...page, items: page.items.map(toEdgeDto) };
 	}
 
 	async updateStatus(id: string, input: UpdateEdgeStatusDto): Promise<EdgeDto> {
@@ -198,7 +196,7 @@ export class EdgeService {
 					);
 				}
 				edge.status = input.status;
-				return this.toDto(edge);
+				return toEdgeDto(edge);
 			},
 			{ propagation: TransactionPropagation.REQUIRED }
 		);
@@ -236,26 +234,6 @@ export class EdgeService {
 	async remove(id: string): Promise<void> {
 		const affected = await this.entityManager.nativeDelete(Edge, { id });
 		if (affected === 0) throw new NotFoundException(EDGE_NOT_FOUND);
-	}
-
-	toDto(edge: Edge): EdgeDto {
-		return {
-			id: edge.id,
-			name: edge.name,
-			status: edge.status,
-			publicHost: edge.publicHost,
-			tunnelAddress: edge.tunnelAddress,
-			publicAddresses: edge.publicAddresses,
-			portInventory: edge.portInventory,
-			capacityProfile: edge.capacityProfile,
-			supportedProtocols: edge.supportedProtocols,
-			credentialGeneration: edge.credentialGeneration,
-			sessionGeneration: edge.sessionGeneration,
-			sessionExpiresAt: edge.sessionExpiresAt?.toISOString(),
-			lastHeartbeatAt: edge.lastHeartbeatAt?.toISOString(),
-			createdAt: edge.createdAt.toISOString(),
-			updatedAt: edge.updatedAt.toISOString(),
-		};
 	}
 
 	private createEnrollmentSecret(now: Date): {

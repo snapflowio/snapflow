@@ -27,7 +27,7 @@ import {
 	PLATFORM_PRINCIPAL_TYPE,
 } from '../../../common/types/platform-principal.types';
 import { withScopedAbortSignal } from '../../../common/utils/concurrency/abort-scope.util';
-import { SYSTEM_EXPOSURE_SERVICE } from '../../../networking/constants/exposure.constants';
+import { SYSTEM_EXPOSURE_SERVICE } from '../../../networking/enums/system-exposure-service.enum';
 import { ProtectedAccessGrantService } from '../../../networking/services/protected-access/protected-access-grant.service';
 import { SystemExposureLeaseService } from '../../../networking/services/system-exposure/system-exposure-lease.service';
 import { SANDBOX_WRITE_PERMISSION } from '../../../networking/utils/exposure/system-exposure-access-policy.util';

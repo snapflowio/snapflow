@@ -20,12 +20,10 @@ import { toCredentialPermissions } from '../../../organization/utils/organizatio
 import { isSuspensionActive } from '../../../organization/utils/organization-suspension.util';
 import { User } from '../../../user/entities/user.entity';
 import { isBanActive } from '../../../user/utils/user-ban.util';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-} from '../../constants/exposure.constants';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
 import {
 	accessCredentialKey,
 	findLiveAccessCredentials,

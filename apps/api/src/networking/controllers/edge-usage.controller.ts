@@ -8,16 +8,20 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import { ActiveEdgeSession } from '../decorators/edge-session.decorator';
 import {
-	EdgeUsageCheckpointAcknowledgementDto,
-	EdgeUsageCheckpointDto,
-	EdgeUsageEpochDto,
+	type EdgeUsageCheckpointAcknowledgementDto,
+	type EdgeUsageCheckpointDto,
+	type EdgeUsageEpochDto,
+	edgeUsageCheckpointAcknowledgementSchema,
+	edgeUsageCheckpointSchema,
+	edgeUsageEpochSchema,
 } from '../dto/edge-usage.dto';
 import type { EdgeSession } from '../entities/edge-session.entity';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
@@ -39,7 +43,7 @@ export class EdgeUsageController {
 			'Open a new usage epoch, closing earlier epochs and returning the digest the epoch chains to',
 		operationId: 'openEdgeUsageEpoch',
 	})
-	@ApiResponse({ status: HttpStatus.OK, type: EdgeUsageEpochDto })
+	@ApiContractResponse({ status: HttpStatus.OK, schema: edgeUsageEpochSchema })
 	openEpoch(
 		@ActiveEdgeSession() session: EdgeSession
 	): Promise<EdgeUsageEpochDto> {
@@ -56,13 +60,13 @@ export class EdgeUsageController {
 		summary: 'Ingest a signed, digest-chained Edge usage checkpoint',
 		operationId: 'ingestEdgeUsageCheckpoint',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: EdgeUsageCheckpointAcknowledgementDto,
+		schema: edgeUsageCheckpointAcknowledgementSchema,
 	})
 	ingest(
 		@ActiveEdgeSession() session: EdgeSession,
-		@Body() input: EdgeUsageCheckpointDto
+		@Body({ schema: edgeUsageCheckpointSchema }) input: EdgeUsageCheckpointDto
 	): Promise<EdgeUsageCheckpointAcknowledgementDto> {
 		return this.usage.ingest(session, input);
 	}

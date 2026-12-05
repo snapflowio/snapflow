@@ -8,12 +8,10 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
-import {
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_OBSERVED_STATE,
-} from '../constants/exposure.constants';
 import { NETWORKING_RECONCILIATION } from '../constants/networking.constants';
+import { EXPOSURE_BACKEND_STATE } from '../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../enums/exposure-desired-state.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../enums/exposure-observed-state.enum';
 
 const LEASE_RENEWAL_FRACTION_DIVISOR = 2;
 

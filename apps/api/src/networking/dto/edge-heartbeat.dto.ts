@@ -7,249 +7,132 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { uniqueItems } from '@snapflow/schemas/common/refinements/unique-items.refinement';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import {
-	ArrayMaxSize,
-	ArrayUnique,
-	IsArray,
-	IsBoolean,
-	IsDateString,
-	IsEnum,
-	IsInt,
-	IsNumber,
-	IsOptional,
-	IsString,
-	IsUUID,
-	Matches,
-	Max,
-	MaxLength,
-	Min,
-	ValidateNested,
-} from 'class-validator';
+	int64,
+	nonnegativeInteger,
+} from '../../common/dto/fields/number.field';
 import {
-	EDGE_CONTROL_LIMITS,
-	EDGE_STATUS,
-	type EdgeStatus,
-} from '../constants/edge.constants';
+	sha256Hex,
+	unsignedIntegerString,
+} from '../../usage/schemas/machine-usage-envelope.schema';
+import { EDGE_CONTROL_LIMITS } from '../constants/edge.constants';
+import { NETWORKING_LIMITS } from '../constants/networking.constants';
+import { edgeStatusSchema } from '../enums/edge-status.enum';
+import { networkProtocolSchema } from '../enums/network-protocol.enum';
 import {
-	NETWORK_PROTOCOL,
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../constants/networking.constants';
-import { EdgeCapacityProfileDto } from './edge.dto';
+	edgeCapacityProfileFields,
+	edgeCapacityProfileSchema,
+} from './edge.dto';
+import { networkPort } from './fields/network-port.field';
 
-const NONNEGATIVE_INTEGER_PATTERN = /^(0|[1-9][0-9]*)$/;
-const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
+const utilization = z.number().nonnegative().max(1);
 
-export class EdgeCapacitySnapshotDto extends EdgeCapacityProfileDto {
-	@ApiProperty()
-	@IsBoolean()
-	placementEligible: boolean;
+export const edgeCapacitySnapshotSchema = contract(
+	'EdgeCapacitySnapshotDto',
+	edgeCapacityProfileFields.extend({
+		placementEligible: z.boolean(),
+		routeCount: nonnegativeInteger,
+		tunnelHeadroom: nonnegativeInteger,
+		httpRequestHeadroom: nonnegativeInteger,
+		httpConnectionHeadroom: nonnegativeInteger,
+		httpStreamHeadroom: nonnegativeInteger,
+		tcpConnectionHeadroom: nonnegativeInteger,
+		udpFlowHeadroom: nonnegativeInteger,
+		cpuUtilization: utilization,
+		memoryUtilization: utilization,
+		packetDrops: int64.nonnegative(),
+		admissionRateRejections: unsignedIntegerString,
+		admissionCapacityRejections: unsignedIntegerString,
+		admissionDrainRejections: unsignedIntegerString,
+		sourceAdmissionEntries: nonnegativeInteger,
+		sourceAdmissionEvictions: unsignedIntegerString,
+		datagramsDelivered: unsignedIntegerString,
+		datagramsDropped: unsignedIntegerString,
+		datagramsFailed: unsignedIntegerString,
+	})
+);
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	routeCount: number;
+const edgeBindingAcknowledgementSchema = contract(
+	'EdgeBindingAcknowledgementDto',
+	z.strictObject({
+		machineId: z.uuid(),
+		bindingId: z.uuid(),
+		connectionId: z.uuid(),
+		bindingRevision: z.int().positive(),
+		bindingDigest: sha256Hex,
+	})
+);
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	tunnelHeadroom: number;
+export type EdgeBindingAcknowledgementDto = z.output<
+	typeof edgeBindingAcknowledgementSchema
+>;
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpRequestHeadroom: number;
+const edgeRouteListenerStatusSchema = contract(
+	'EdgeRouteListenerStatusDto',
+	z.strictObject({
+		backendId: z.uuid(),
+		protocol: networkProtocolSchema,
+		publicPort: networkPort,
+		listening: z.boolean(),
+		failureReason: z
+			.string()
+			.max(NETWORKING_LIMITS.maximumErrorLength)
+			.optional(),
+	})
+);
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpConnectionHeadroom: number;
+export type EdgeRouteListenerStatusDto = z.output<
+	typeof edgeRouteListenerStatusSchema
+>;
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	httpStreamHeadroom: number;
+const edgeVersion = z.string().max(NETWORKING_LIMITS.maximumVersionLength);
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	tcpConnectionHeadroom: number;
+export const edgeHeartbeatSchema = contract(
+	'EdgeHeartbeatDto',
+	z.strictObject({
+		startedAt: z.iso.datetime({ offset: true }),
+		version: edgeVersion,
+		routeTableVersion: edgeVersion,
+		capacity: edgeCapacitySnapshotSchema,
+		activeAccessSessionIds: z
+			.array(z.uuid())
+			.max(EDGE_CONTROL_LIMITS.maximumAccessSessionsPerHeartbeat)
+			.check(uniqueItems)
+			.optional(),
+		bindingAcknowledgements: z
+			.array(edgeBindingAcknowledgementSchema)
+			.max(EDGE_CONTROL_LIMITS.maximumBindingAcknowledgementsPerHeartbeat)
+			.optional(),
+		routeListeners: z
+			.array(edgeRouteListenerStatusSchema)
+			.max(EDGE_CONTROL_LIMITS.maximumListenerStatusesPerHeartbeat),
+	})
+);
 
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	udpFlowHeadroom: number;
+export type EdgeHeartbeatDto = z.output<typeof edgeHeartbeatSchema>;
 
-	@ApiProperty({ minimum: 0, maximum: 1 })
-	@IsNumber()
-	@Min(0)
-	@Max(1)
-	cpuUtilization: number;
+const edgeAccessSessionSchema = contract(
+	'EdgeAccessSessionDto',
+	z.object({ sessionId: z.uuid(), expiresAt: z.iso.datetime() })
+);
 
-	@ApiProperty({ minimum: 0, maximum: 1 })
-	@IsNumber()
-	@Min(0)
-	@Max(1)
-	memoryUtilization: number;
+export type EdgeAccessSessionDto = z.input<typeof edgeAccessSessionSchema>;
 
-	@ApiProperty({ type: 'integer', format: 'int64', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	packetDrops: number;
+export const edgeHeartbeatResponseSchema = contract(
+	'EdgeHeartbeatResponseDto',
+	z.object({
+		edgeId: z.uuid(),
+		status: edgeStatusSchema,
+		capacityProfile: edgeCapacityProfileSchema,
+		routeTableVersion: z.string(),
+		accessSessions: z.array(edgeAccessSessionSchema),
+		revokedAccessSessionIds: z.array(z.string()),
+	})
+);
 
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	admissionRateRejections: string;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	admissionCapacityRejections: string;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	admissionDrainRejections: string;
-
-	@ApiProperty({ type: 'integer', minimum: 0 })
-	@IsInt()
-	@Min(0)
-	sourceAdmissionEntries: number;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	sourceAdmissionEvictions: string;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	datagramsDelivered: string;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	datagramsDropped: string;
-
-	@ApiProperty()
-	@Matches(NONNEGATIVE_INTEGER_PATTERN)
-	datagramsFailed: string;
-}
-
-export class EdgeBindingAcknowledgementDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	machineId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	bindingId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	connectionId: string;
-
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	@IsInt()
-	@Min(1)
-	bindingRevision: number;
-
-	@ApiProperty({ minLength: 64, maxLength: 64 })
-	@Matches(SHA256_HEX_PATTERN)
-	bindingDigest: string;
-}
-
-export class EdgeRouteListenerStatusDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	backendId: string;
-
-	@ApiProperty({ enum: NETWORK_PROTOCOL, enumName: 'NetworkProtocol' })
-	@IsEnum(NETWORK_PROTOCOL)
-	protocol: NetworkProtocol;
-
-	@ApiProperty({ type: 'integer', minimum: 1, maximum: 65_535 })
-	@IsInt()
-	@Min(NETWORKING_LIMITS.minimumPort)
-	@Max(NETWORKING_LIMITS.maximumPort)
-	publicPort: number;
-
-	@ApiProperty()
-	@IsBoolean()
-	listening: boolean;
-
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumErrorLength)
-	failureReason?: string;
-}
-
-export class EdgeAccessSessionDto {
-	@ApiProperty({ format: 'uuid' })
-	sessionId: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-}
-
-export class EdgeHeartbeatDto {
-	@ApiProperty({ format: 'date-time' })
-	@IsDateString({ strict: true })
-	startedAt: string;
-
-	@ApiProperty()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumVersionLength)
-	version: string;
-
-	@ApiProperty()
-	@IsString()
-	@MaxLength(NETWORKING_LIMITS.maximumVersionLength)
-	routeTableVersion: string;
-
-	@ApiProperty({ type: EdgeCapacitySnapshotDto })
-	@ValidateNested()
-	@Type(() => EdgeCapacitySnapshotDto)
-	capacity: EdgeCapacitySnapshotDto;
-
-	@ApiPropertyOptional({ type: [String] })
-	@IsOptional()
-	@IsArray()
-	@ArrayUnique()
-	@ArrayMaxSize(EDGE_CONTROL_LIMITS.maximumAccessSessionsPerHeartbeat)
-	@IsUUID(undefined, { each: true })
-	activeAccessSessionIds?: string[];
-
-	@ApiPropertyOptional({ type: [EdgeBindingAcknowledgementDto] })
-	@IsOptional()
-	@IsArray()
-	@ArrayMaxSize(EDGE_CONTROL_LIMITS.maximumBindingAcknowledgementsPerHeartbeat)
-	@ValidateNested({ each: true })
-	@Type(() => EdgeBindingAcknowledgementDto)
-	bindingAcknowledgements?: EdgeBindingAcknowledgementDto[];
-
-	@ApiProperty({ type: [EdgeRouteListenerStatusDto] })
-	@IsArray()
-	@ArrayMaxSize(EDGE_CONTROL_LIMITS.maximumListenerStatusesPerHeartbeat)
-	@ValidateNested({ each: true })
-	@Type(() => EdgeRouteListenerStatusDto)
-	routeListeners: EdgeRouteListenerStatusDto[];
-}
-
-export class EdgeHeartbeatResponseDto {
-	@ApiProperty({ format: 'uuid' })
-	edgeId: string;
-
-	@ApiProperty({ enum: EDGE_STATUS, enumName: 'EdgeStatus' })
-	status: EdgeStatus;
-
-	@ApiProperty({ type: EdgeCapacityProfileDto })
-	capacityProfile: EdgeCapacityProfileDto;
-
-	@ApiProperty()
-	routeTableVersion: string;
-
-	@ApiProperty({ type: [EdgeAccessSessionDto] })
-	accessSessions: EdgeAccessSessionDto[];
-
-	@ApiProperty({ type: [String] })
-	revokedAccessSessionIds: string[];
-}
+export type EdgeHeartbeatResponseDto = z.input<
+	typeof edgeHeartbeatResponseSchema
+>;

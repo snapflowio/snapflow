@@ -12,8 +12,8 @@ import { MINIMUM_HOSTNAME_LENGTH } from '@snapflow/schemas/custom-domain/constan
 import * as z from 'zod';
 import { cursorPage } from '../../common/dto/cursor-page.dto';
 import { nullableTimestamp } from '../../common/dto/fields/timestamp.field';
-import { customDomainStateSchema } from '../../networking/constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../../networking/constants/networking.constants';
+import { customDomainStateSchema } from '../../networking/enums/custom-domain-state.enum';
 
 const VERIFICATION_RECORD_TYPES = ['CNAME', 'TXT'] as const;
 

@@ -8,15 +8,18 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import { EDGE_SESSION_HEADER } from '../constants/edge.constants';
 import { ActiveEdgeSession } from '../decorators/edge-session.decorator';
 import {
-	ProtectedAccessGrantRedemptionDto,
-	RedeemProtectedAccessGrantDto,
+	type ProtectedAccessGrantRedemptionDto,
+	protectedAccessGrantRedemptionSchema,
+	type RedeemProtectedAccessGrantDto,
+	redeemProtectedAccessGrantSchema,
 } from '../dto/protected-access.dto';
 import type { EdgeSession } from '../entities/edge-session.entity';
 import { EdgeSessionGuard } from '../guards/edge-session.guard';
@@ -37,13 +40,14 @@ export class EdgeProtectedAccessController {
 		summary: 'Atomically redeem a single-use protected exposure grant',
 		operationId: 'redeemProtectedAccessGrant',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: ProtectedAccessGrantRedemptionDto,
+		schema: protectedAccessGrantRedemptionSchema,
 	})
 	redeem(
 		@ActiveEdgeSession() session: EdgeSession,
-		@Body() input: RedeemProtectedAccessGrantDto
+		@Body({ schema: redeemProtectedAccessGrantSchema })
+		input: RedeemProtectedAccessGrantDto
 	): Promise<ProtectedAccessGrantRedemptionDto> {
 		return this.grants.redeem(session, input);
 	}

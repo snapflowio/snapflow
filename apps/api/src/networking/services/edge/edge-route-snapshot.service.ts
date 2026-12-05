@@ -24,10 +24,7 @@ import { observeOperation } from '../../../infra/logging/utils/operation-observa
 import { Machine } from '../../../machine/entities/machine.entity';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
-import {
-	ACTIVE_BACKEND_STATES,
-	CUSTOM_DOMAIN_STATE,
-} from '../../constants/exposure.constants';
+import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import { LIVE_BINDING_STATES } from '../../constants/machine-tunnel.constants';
 import type { EdgeRouteSnapshotDto } from '../../dto/edge-route-snapshot.dto';
 import { CustomDomain } from '../../entities/custom-domain.entity';
@@ -36,6 +33,7 @@ import type { EdgeSession } from '../../entities/edge-session.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
+import { CUSTOM_DOMAIN_STATE } from '../../enums/custom-domain-state.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 import {
 	type EdgeRouteSource,

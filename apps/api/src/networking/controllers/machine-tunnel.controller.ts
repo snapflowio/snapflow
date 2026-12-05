@@ -8,9 +8,10 @@
  */
 
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PublicEndpoint } from '../../auth/decorators/public-endpoint.decorator';
 import { OpenApiTag } from '../../common/constants/openapi.constants';
+import { ApiContractResponse } from '../../common/decorators/api-contract-response.decorator';
 import { IsMachineAuthContext } from '../../common/decorators/auth-context.decorator';
 import { SessionGuarded } from '../../common/decorators/session-guarded.decorator';
 import type { MachineAuthContext } from '../../common/types/machine-auth-context.types';
@@ -18,14 +19,20 @@ import { ActiveMachineSession } from '../../machine/decorators/machine-session.d
 import type { MachineSession } from '../../machine/entities/machine-session.entity';
 import { MachineSessionGuard } from '../../machine/guards/machine-session.guard';
 import {
-	IssueMachineTunnelCertificateDto,
-	MachineTunnelCertificateDto,
+	type IssueMachineTunnelCertificateDto,
+	issueMachineTunnelCertificateSchema,
+	type MachineTunnelCertificateDto,
+	machineTunnelCertificateSchema,
 } from '../dto/machine-tunnel-certificate.dto';
 import {
-	MachineTunnelBindingAcknowledgementDto,
-	MachineTunnelBindingAcknowledgementResponseDto,
-	MachineTunnelTargetPlanAcknowledgementDto,
-	MachineTunnelTargetPlanAcknowledgementResponseDto,
+	type MachineTunnelBindingAcknowledgementDto,
+	type MachineTunnelBindingAcknowledgementResponseDto,
+	type MachineTunnelTargetPlanAcknowledgementDto,
+	type MachineTunnelTargetPlanAcknowledgementResponseDto,
+	machineTunnelBindingAcknowledgementResponseSchema,
+	machineTunnelBindingAcknowledgementSchema,
+	machineTunnelTargetPlanAcknowledgementResponseSchema,
+	machineTunnelTargetPlanAcknowledgementSchema,
 } from '../dto/machine-tunnel-observation.dto';
 import { MachineTunnelCertificateService } from '../services/machine-tunnel/machine-tunnel-certificate.service';
 import { MachineTunnelObservationService } from '../services/machine-tunnel/machine-tunnel-observation.service';
@@ -46,14 +53,15 @@ export class MachineTunnelController {
 		summary: 'Issue a binding-fenced machine tunnel workload certificate',
 		operationId: 'issueMachineTunnelCertificate',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.CREATED,
-		type: MachineTunnelCertificateDto,
+		schema: machineTunnelCertificateSchema,
 	})
 	issueCertificate(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: IssueMachineTunnelCertificateDto
+		@Body({ schema: issueMachineTunnelCertificateSchema })
+		input: IssueMachineTunnelCertificateDto
 	): Promise<MachineTunnelCertificateDto> {
 		return this.certificates.issue(machineContext.machineId, session, input);
 	}
@@ -64,14 +72,15 @@ export class MachineTunnelController {
 		summary: 'Acknowledge an established binding-fenced tunnel connection',
 		operationId: 'acknowledgeMachineTunnelBinding',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: MachineTunnelBindingAcknowledgementResponseDto,
+		schema: machineTunnelBindingAcknowledgementResponseSchema,
 	})
 	acknowledge(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: MachineTunnelBindingAcknowledgementDto
+		@Body({ schema: machineTunnelBindingAcknowledgementSchema })
+		input: MachineTunnelBindingAcknowledgementDto
 	): Promise<MachineTunnelBindingAcknowledgementResponseDto> {
 		return this.observations.acknowledge(
 			machineContext.machineId,
@@ -86,14 +95,15 @@ export class MachineTunnelController {
 		summary: 'Acknowledge an atomically installed machine tunnel target plan',
 		operationId: 'acknowledgeMachineTunnelTargetPlan',
 	})
-	@ApiResponse({
+	@ApiContractResponse({
 		status: HttpStatus.OK,
-		type: MachineTunnelTargetPlanAcknowledgementResponseDto,
+		schema: machineTunnelTargetPlanAcknowledgementResponseSchema,
 	})
 	acknowledgeTargetPlan(
 		@IsMachineAuthContext() machineContext: MachineAuthContext,
 		@ActiveMachineSession() session: MachineSession,
-		@Body() input: MachineTunnelTargetPlanAcknowledgementDto
+		@Body({ schema: machineTunnelTargetPlanAcknowledgementSchema })
+		input: MachineTunnelTargetPlanAcknowledgementDto
 	): Promise<MachineTunnelTargetPlanAcknowledgementResponseDto> {
 		return this.observations.acknowledgeTargetPlan(
 			machineContext.machineId,

@@ -13,7 +13,7 @@ import { AdministratorBootstrapService } from '../../auth/services/administrator
 import { TypedConfigService } from '../../config/services/typed-config.service';
 import { DockerRegistryService } from '../../docker-registry/services/docker-registry.service';
 import { LEGAL_DOCUMENT_VERSION } from '../../legal/constants/legal-documents.constants';
-import { NETWORK_PROTOCOL } from '../../networking/constants/networking.constants';
+import { NETWORK_PROTOCOL } from '../../networking/enums/network-protocol.enum';
 import { EdgeService } from '../../networking/services/edge/edge.service';
 import { SettingsService } from '../../settings/services/settings.service';
 import { UserService } from '../../user/services/user.service';

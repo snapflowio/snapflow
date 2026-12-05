@@ -11,13 +11,13 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { apiError } from '../../../common/utils/error/api-error.util';
 import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
-import {
-	NETWORK_PROTOCOL,
-	NETWORKING_LIMITS,
-	type NetworkProtocol,
-} from '../../constants/networking.constants';
+import { NETWORKING_LIMITS } from '../../constants/networking.constants';
 import type { Edge } from '../../entities/edge.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import {
+	NETWORK_PROTOCOL,
+	type NetworkProtocol,
+} from '../../enums/network-protocol.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
 
 @Injectable()

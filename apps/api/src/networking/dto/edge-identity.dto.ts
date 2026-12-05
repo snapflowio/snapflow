@@ -7,93 +7,90 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty } from '@nestjs/swagger';
-import {
-	IsDateString,
-	IsString,
-	IsUUID,
-	Matches,
-	MaxLength,
-} from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
 import { SHA256_HEX_LENGTH } from '../../common/constants/digest.constants';
-import { EDGE_IDENTITY } from '../constants/edge.constants';
+import {
+	BASE64_URL_PATTERN,
+	EDGE_IDENTITY,
+	EDGE_KEY_ID_PATTERN,
+	MAXIMUM_EDGE_IDENTITY_PUBLIC_KEY_LENGTH,
+} from '../constants/edge.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 
-const MAXIMUM_IDENTITY_PUBLIC_KEY_LENGTH = 1_024;
+const edgeIdentityProofShape = {
+	issuedAt: z.iso.datetime({ offset: true }),
+	nonce: z
+		.string()
+		.regex(BASE64_URL_PATTERN)
+		.meta({ description: 'Unique unpadded base64url nonce' }),
+	signature: z
+		.string()
+		.regex(BASE64_URL_PATTERN)
+		.meta({ description: 'Unpadded base64url Ed25519 signature' }),
+	edgeId: z.uuid(),
+};
 
-const BASE64_URL_PATTERN = /^[A-Za-z0-9_-]+$/;
-const EDGE_KEY_ID_PATTERN = /^ed25519:[a-f0-9]{64}$/;
-
-class EdgeIdentityProofDto {
-	@ApiProperty({ format: 'date-time' })
-	@IsDateString({ strict: true })
-	issuedAt: string;
-
-	@ApiProperty({ description: 'Unique unpadded base64url nonce' })
-	@IsString()
-	@Matches(BASE64_URL_PATTERN)
-	nonce: string;
-
-	@ApiProperty({ description: 'Unpadded base64url Ed25519 signature' })
-	@IsString()
-	@Matches(BASE64_URL_PATTERN)
-	signature: string;
-}
-
-export class CompleteEdgeEnrollmentDto extends EdgeIdentityProofDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	edgeId: string;
-
-	@ApiProperty({ description: 'One-time enrollment secret' })
-	@IsString()
-	enrollmentSecret: string;
-
-	@ApiProperty({ description: 'PEM-encoded Ed25519 public identity key' })
-	@IsString()
-	@MaxLength(MAXIMUM_IDENTITY_PUBLIC_KEY_LENGTH)
-	identityPublicKey: string;
-
-	@ApiProperty({
-		example: `${EDGE_IDENTITY.keyIdPrefix}${'0'.repeat(SHA256_HEX_LENGTH)}`,
+export const completeEdgeEnrollmentSchema = contract(
+	'CompleteEdgeEnrollmentDto',
+	z.strictObject({
+		...edgeIdentityProofShape,
+		enrollmentSecret: z
+			.string()
+			.meta({ description: 'One-time enrollment secret' }),
+		identityPublicKey: z
+			.string()
+			.max(MAXIMUM_EDGE_IDENTITY_PUBLIC_KEY_LENGTH)
+			.meta({ description: 'PEM-encoded Ed25519 public identity key' }),
+		identityKeyId: z
+			.string()
+			.max(NETWORKING_LIMITS.maximumIdentityKeyIdLength)
+			.regex(EDGE_KEY_ID_PATTERN)
+			.meta({
+				example: `${EDGE_IDENTITY.keyIdPrefix}${'0'.repeat(SHA256_HEX_LENGTH)}`,
+			}),
 	})
-	@Matches(EDGE_KEY_ID_PATTERN)
-	@MaxLength(NETWORKING_LIMITS.maximumIdentityKeyIdLength)
-	identityKeyId: string;
-}
+);
 
-export class EdgeEnrollmentDto {
-	@ApiProperty({ format: 'uuid' })
-	edgeId: string;
+export type CompleteEdgeEnrollmentDto = z.output<
+	typeof completeEdgeEnrollmentSchema
+>;
 
-	@ApiProperty({ format: 'date-time' })
-	enrolledAt: string;
+export const edgeEnrollmentSchema = contract(
+	'EdgeEnrollmentDto',
+	z.object({
+		edgeId: z.uuid(),
+		enrolledAt: z.iso.datetime(),
+		credentialGeneration: z.int().positive(),
+	})
+);
 
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	credentialGeneration: number;
-}
+export type EdgeEnrollmentDto = z.input<typeof edgeEnrollmentSchema>;
 
-export class CreateEdgeSessionDto extends EdgeIdentityProofDto {
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	edgeId: string;
-}
+export const createEdgeSessionSchema = contract(
+	'CreateEdgeSessionDto',
+	z.strictObject(edgeIdentityProofShape)
+);
 
-export class EdgeSessionDto {
-	@ApiProperty({ format: 'uuid' })
-	id: string;
+export type CreateEdgeSessionDto = z.output<typeof createEdgeSessionSchema>;
 
-	@ApiProperty({ description: 'One-time bearer token for this Edge session' })
-	token: string;
+export const edgeSessionSchema = contract(
+	'EdgeSessionDto',
+	z.object({
+		id: z.uuid(),
+		token: z
+			.string()
+			.meta({ description: 'One-time bearer token for this Edge session' }),
+		expiresAt: z.iso.datetime(),
+		generation: z.int().positive(),
+	})
+);
 
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
+export type EdgeSessionDto = z.input<typeof edgeSessionSchema>;
 
-	@ApiProperty({ type: 'integer', minimum: 1 })
-	generation: number;
-}
+export const renewEdgeSessionSchema = contract(
+	'RenewEdgeSessionDto',
+	z.object({ expiresAt: z.iso.datetime() })
+);
 
-export class RenewEdgeSessionDto {
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-}
+export type RenewEdgeSessionDto = z.input<typeof renewEdgeSessionSchema>;

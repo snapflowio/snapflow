@@ -7,98 +7,28 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type ExposureVisibility } from '../constants/exposure.constants';
-import {
-	type HttpUpstreamProtocol,
-	NETWORK_PROTOCOL,
-	type NetworkProtocol,
-	type ProxyProtocol,
-} from '../constants/networking.constants';
+import type * as z from 'zod';
+import type {
+	edgeCapacityProfileSchema,
+	edgePortInventorySchema,
+	edgePublicAddressSchema,
+	edgeTunnelAddressSchema,
+} from '../dto/edge.dto';
+import type { edgeCapacitySnapshotSchema } from '../dto/edge-heartbeat.dto';
+import type { EdgeUsageCheckpointDto } from '../dto/edge-usage.dto';
+import type { exposurePolicySchema } from '../dto/exposure-policy.dto';
 
-interface NetworkPortRange {
-	from: number;
-	to: number;
-}
+export type EdgeTunnelAddress = z.output<typeof edgeTunnelAddressSchema>;
 
-export interface EdgeTunnelAddress {
-	host: string;
-	port: number;
-}
+export type EdgePublicAddress = z.output<typeof edgePublicAddressSchema>;
 
-export interface EdgePublicAddress {
-	host: string;
-	address: string;
-	protocols: NetworkProtocol[];
-}
+export type EdgePortInventory = z.output<typeof edgePortInventorySchema>;
 
-export interface EdgePortInventory {
-	tcp: NetworkPortRange[];
-	udp: NetworkPortRange[];
-}
+export type EdgeCapacityProfile = z.output<typeof edgeCapacityProfileSchema>;
 
-export interface EdgeCapacityProfile {
-	version: number;
-	tunnels: number;
-	httpRequests: number;
-	httpConnections: number;
-	httpStreams: number;
-	tcpConnections: number;
-	udpFlows: number;
-	bytesPerSecondIn: number;
-	bytesPerSecondOut: number;
-	packetsPerSecond: number;
-}
+export type EdgeCapacitySnapshot = z.output<typeof edgeCapacitySnapshotSchema>;
 
-export interface EdgeCapacitySnapshot extends EdgeCapacityProfile {
-	placementEligible: boolean;
-	routeCount: number;
-	tunnelHeadroom: number;
-	httpRequestHeadroom: number;
-	httpConnectionHeadroom: number;
-	httpStreamHeadroom: number;
-	tcpConnectionHeadroom: number;
-	udpFlowHeadroom: number;
-	cpuUtilization: number;
-	memoryUtilization: number;
-	packetDrops: number;
-}
-
-interface HttpExposurePolicy {
-	protocol: typeof NETWORK_PROTOCOL.HTTP;
-	visibility: ExposureVisibility;
-	path: string;
-	stripPath: boolean;
-	forceHttps: boolean;
-	maxBodyBytes: number;
-	readTimeoutSeconds: number;
-	sendTimeoutSeconds: number;
-	retries: number;
-	streaming: boolean;
-	upstreamProtocol: HttpUpstreamProtocol;
-	allowedOrigins: string[];
-	allowCredentials: boolean;
-	showBrowserWarning: boolean;
-}
-
-interface TcpExposurePolicy {
-	protocol: typeof NETWORK_PROTOCOL.TCP;
-	proxyProtocol: ProxyProtocol;
-	idleTimeoutSeconds: number;
-	connectionLimit: number;
-}
-
-interface UdpExposurePolicy {
-	protocol: typeof NETWORK_PROTOCOL.UDP;
-	idleTimeoutSeconds: number;
-	flowLimit: number;
-	packetsPerSecond: number;
-	maximumDatagramPayloadBytes: number;
-}
-
-export type ExposurePolicy =
-	| HttpExposurePolicy
-	| TcpExposurePolicy
-	| UdpExposurePolicy;
+export type ExposurePolicy = z.output<typeof exposurePolicySchema>;
 
 export interface DomainVerificationRecord {
 	type: 'CNAME' | 'TXT';
@@ -114,18 +44,7 @@ export interface ManagedCustomHostname {
 	errors: string[];
 }
 
-export interface EdgeUsageCheckpointPayload {
-	intervalStartedAt: string;
-	intervalEndedAt: string;
-	samples: Array<{
-		backendId: string;
-		assignmentGeneration: number;
-		protocol: NetworkProtocol;
-		bytesIn: string;
-		bytesOut: string;
-		packetsIn: string;
-		packetsOut: string;
-		tcpConnections: number;
-		udpFlows: number;
-	}>;
-}
+export type EdgeUsageCheckpointPayload = Pick<
+	EdgeUsageCheckpointDto,
+	'intervalStartedAt' | 'intervalEndedAt' | 'samples'
+>;

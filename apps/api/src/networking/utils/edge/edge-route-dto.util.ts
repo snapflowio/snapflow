@@ -9,8 +9,6 @@
 
 import { InternalServerErrorException } from '@nestjs/common';
 import { EDGE_CONTROL_LIMITS } from '../../constants/edge.constants';
-import { SYSTEM_EXPOSURE_SERVICE } from '../../constants/exposure.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
 import type {
 	EdgeHttpRouteDto,
 	EdgeMachineBindingDto,
@@ -21,6 +19,8 @@ import type {
 import type { Exposure } from '../../entities/exposure.entity';
 import type { ExposureBackend } from '../../entities/exposure-backend.entity';
 import type { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
+import { SYSTEM_EXPOSURE_SERVICE } from '../../enums/system-exposure-service.enum';
 
 export interface EdgeRouteSource {
 	backend: ExposureBackend;

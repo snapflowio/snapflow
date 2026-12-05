@@ -7,13 +7,6 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-export const TUNNEL_CARRIER = {
-	QUIC: 'quic',
-	HTTP2: 'http2',
-} as const;
-export type TunnelCarrier =
-	(typeof TUNNEL_CARRIER)[keyof typeof TUNNEL_CARRIER];
-
 export const MACHINE_EDGE_BINDING_STATE = {
 	PENDING: 'pending',
 	ACTIVE: 'active',
@@ -24,14 +17,6 @@ export const MACHINE_EDGE_BINDING_STATE = {
 } as const;
 export type MachineEdgeBindingState =
 	(typeof MACHINE_EDGE_BINDING_STATE)[keyof typeof MACHINE_EDGE_BINDING_STATE];
-
-export const MACHINE_EDGE_BINDING_DESIRED_STATE = {
-	ACTIVE: 'active',
-	DRAINING: 'draining',
-	RELEASED: 'released',
-} as const;
-export type MachineEdgeBindingDesiredState =
-	(typeof MACHINE_EDGE_BINDING_DESIRED_STATE)[keyof typeof MACHINE_EDGE_BINDING_DESIRED_STATE];
 
 export const LIVE_BINDING_STATES = [
 	MACHINE_EDGE_BINDING_STATE.PENDING,
@@ -44,4 +29,10 @@ export const TUNNEL_CERTIFICATE_AUTHORITY = {
 	MOUNT: 'pki',
 	ROLE: 'snapflow-tunnel-machine',
 	CERTIFICATE_TTL_SECONDS: 600,
+} as const;
+
+export const MACHINE_TUNNEL_CERTIFICATE_REQUEST = {
+	PATTERN:
+		/^-----BEGIN CERTIFICATE REQUEST-----\r?\n(?:[A-Za-z0-9+/]{1,64}={0,2}\r?\n)+-----END CERTIFICATE REQUEST-----\r?\n?$/,
+	MAXIMUM_LENGTH: 16_384,
 } as const;

@@ -12,9 +12,9 @@ import { z } from 'zod';
 import { MILLISECONDS_PER_SECOND } from '../../common/constants/time.constants';
 import { AUTH_CREDENTIAL_TYPES } from '../../common/types/organization-auth-context.types';
 import { millisecondsBetween } from '../../common/utils/time.util';
-import { SYSTEM_EXPOSURE_SERVICE } from '../constants/exposure.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
+import { SYSTEM_EXPOSURE_SERVICE } from '../enums/system-exposure-service.enum';
 
 const STORED_RECORD_VERSION = 1;
 const EDGE_AUDIENCE = 'snapflow-edge';

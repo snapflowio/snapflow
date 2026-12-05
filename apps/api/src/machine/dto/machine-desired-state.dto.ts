@@ -8,7 +8,8 @@
  */
 
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { MachineTunnelPlanDto } from '../../networking/dto/machine-tunnel-plan.dto';
+import { MachineTunnelPlanBridgeDto } from '../../networking/dto/machine-tunnel-plan.bridge';
+import type { MachineTunnelPlanDto } from '../../networking/dto/machine-tunnel-plan.dto';
 import { MachineSettlementDocumentBridgeDto } from '../../settlement/dto/machine-settlement.bridge';
 import type { MachineSettlementDocumentDto } from '../../settlement/dto/machine-settlement.dto';
 import { MachineHostSettingsDocumentDto } from './machine-host-settings.dto';
@@ -38,7 +39,7 @@ export class MachineDesiredStateDto {
 	settlement?: MachineSettlementDocumentDto;
 
 	@ApiPropertyOptional({
-		type: MachineTunnelPlanDto,
+		type: MachineTunnelPlanBridgeDto,
 		description: `The immutable machine tunnel plan${UNCHANGED_SECTION}`,
 	})
 	tunnelPlan?: MachineTunnelPlanDto;

@@ -11,13 +11,9 @@ import { TransactionPropagation } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import {
-	ACTIVE_BACKEND_STATES,
-	EXPOSURE_BACKEND_STATE,
-} from '../../constants/exposure.constants';
+import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
 import {
 	LIVE_BINDING_STATES,
-	MACHINE_EDGE_BINDING_DESIRED_STATE,
 	MACHINE_EDGE_BINDING_STATE,
 } from '../../constants/machine-tunnel.constants';
 import { NETWORKING_LIMITS } from '../../constants/networking.constants';
@@ -25,6 +21,8 @@ import type { MachineTunnelTargetDto } from '../../dto/machine-tunnel-plan.dto';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
 import type { MachineEdgeBinding } from '../../entities/machine-edge-binding.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { MACHINE_EDGE_BINDING_DESIRED_STATE } from '../../enums/machine-edge-binding-desired-state.enum';
 import { machineTargetPlanDigest } from '../../utils/machine-tunnel/machine-binding-digest.util';
 import { machineTunnelTargetDto } from '../../utils/machine-tunnel/machine-tunnel-target.util';
 import {

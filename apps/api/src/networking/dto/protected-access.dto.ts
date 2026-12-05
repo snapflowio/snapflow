@@ -7,99 +7,79 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-	IsInt,
-	IsOptional,
-	IsString,
-	IsUUID,
-	Max,
-	MaxLength,
-	Min,
-} from 'class-validator';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { int32 } from '../../common/dto/fields/number.field';
 import { PROTECTED_ACCESS } from '../constants/protected-access.constants';
 
-export class CreateProtectedAccessGrantDto {
-	@ApiPropertyOptional({
-		type: 'integer',
-		format: 'int32',
-		description:
-			'Idle lifetime of the access session. The session slides by this much while it carries requests, up to a fixed absolute lifetime.',
-		minimum: PROTECTED_ACCESS.minimumSessionLifetimeSeconds,
-		maximum: PROTECTED_ACCESS.maximumSessionLifetimeSeconds,
-		default: PROTECTED_ACCESS.defaultSessionLifetimeSeconds,
+export const createProtectedAccessGrantSchema = contract(
+	'CreateProtectedAccessGrantDto',
+	z.strictObject({
+		sessionLifetimeSeconds: int32
+			.min(PROTECTED_ACCESS.minimumSessionLifetimeSeconds)
+			.max(PROTECTED_ACCESS.maximumSessionLifetimeSeconds)
+			.default(PROTECTED_ACCESS.defaultSessionLifetimeSeconds)
+			.meta({
+				description:
+					'Idle lifetime of the access session. The session slides by this much while it carries requests, up to a fixed absolute lifetime.',
+			}),
 	})
-	@IsOptional()
-	@IsInt()
-	@Min(PROTECTED_ACCESS.minimumSessionLifetimeSeconds)
-	@Max(PROTECTED_ACCESS.maximumSessionLifetimeSeconds)
-	sessionLifetimeSeconds?: number;
-}
+);
 
-export class ProtectedAccessGrantDto {
-	@ApiProperty()
-	token: string;
+export type CreateProtectedAccessGrantDto = z.output<
+	typeof createProtectedAccessGrantSchema
+>;
 
-	@ApiProperty({ format: 'uuid' })
-	backendId: string;
-
-	@ApiProperty({ format: 'date-time' })
-	expiresAt: string;
-
-	@ApiProperty({ format: 'date-time' })
-	sessionExpiresAt: string;
-
-	@ApiProperty({ format: 'uri' })
-	url: string;
-}
-
-export class RedeemProtectedAccessGrantDto {
-	@ApiProperty()
-	@IsString()
-	@MaxLength(PROTECTED_ACCESS.maximumGrantLength)
-	token: string;
-
-	@ApiProperty({ format: 'uuid' })
-	@IsUUID()
-	backendId: string;
-}
-
-export class ProtectedAccessGrantRedemptionDto {
-	@ApiProperty({ format: 'uuid' })
-	backendId: string;
-
-	@ApiProperty()
-	sandboxId: string;
-
-	@ApiProperty({ format: 'uuid' })
-	exposureId: string;
-
-	@ApiProperty()
-	exposureName: string;
-
-	@ApiProperty({ type: 'integer', format: 'int32' })
-	targetPort: number;
-
-	@ApiProperty()
-	interactive: boolean;
-
-	@ApiProperty({
-		format: 'uuid',
-		description:
-			'Session the Edge reports while it carries requests, so the control plane can renew or revoke it',
+export const protectedAccessGrantSchema = contract(
+	'ProtectedAccessGrantDto',
+	z.object({
+		token: z.string(),
+		backendId: z.uuid(),
+		expiresAt: z.iso.datetime(),
+		sessionExpiresAt: z.iso.datetime(),
+		url: z.url(),
 	})
-	sessionId: string;
+);
 
-	@ApiProperty({
-		format: 'date-time',
-		description:
-			'Current idle expiry; renewed while the session is in use and authorized',
-	})
-	expiresAt: string;
+export type ProtectedAccessGrantDto = z.input<
+	typeof protectedAccessGrantSchema
+>;
 
-	@ApiProperty({
-		format: 'date-time',
-		description: 'Hard expiry the session can never be renewed beyond',
+export const redeemProtectedAccessGrantSchema = contract(
+	'RedeemProtectedAccessGrantDto',
+	z.strictObject({
+		token: z.string().max(PROTECTED_ACCESS.maximumGrantLength),
+		backendId: z.uuid(),
 	})
-	absoluteExpiresAt: string;
-}
+);
+
+export type RedeemProtectedAccessGrantDto = z.output<
+	typeof redeemProtectedAccessGrantSchema
+>;
+
+export const protectedAccessGrantRedemptionSchema = contract(
+	'ProtectedAccessGrantRedemptionDto',
+	z.object({
+		backendId: z.uuid(),
+		sandboxId: z.string(),
+		exposureId: z.uuid(),
+		exposureName: z.string(),
+		targetPort: int32,
+		interactive: z.boolean(),
+		sessionId: z.uuid().meta({
+			description:
+				'Session the Edge reports while it carries requests, so the control plane can renew or revoke it',
+		}),
+		expiresAt: z.iso.datetime().meta({
+			description:
+				'Current idle expiry; renewed while the session is in use and authorized',
+		}),
+		absoluteExpiresAt: z.iso.datetime().meta({
+			description: 'Hard expiry the session can never be renewed beyond',
+		}),
+	})
+);
+
+export type ProtectedAccessGrantRedemptionDto = z.input<
+	typeof protectedAccessGrantRedemptionSchema
+>;

@@ -12,11 +12,9 @@ import {
 	type NetworkPortRangeDto,
 	NetworkProtocol,
 } from '@snapflow/api-client';
+import { NETWORKING_INPUT_LIMITS } from '@snapflow/schemas/networking/constants/networking.constants';
 import * as z from 'zod';
 
-const MINIMUM_PORT = 1;
-const MAXIMUM_PORT = 65_535;
-const MAXIMUM_NAME_LENGTH = 64;
 const DEFAULT_TUNNEL_PORT = '8443';
 const LIST_SEPARATOR = ',';
 const RANGE_SEPARATOR = '-';
@@ -29,7 +27,10 @@ export const EDGE_PROTOCOL_OPTIONS = Object.values(NetworkProtocol).map(
 function parsePort(value: string): number | null {
 	if (!PORT_PATTERN.test(value)) return null;
 	const port = Number(value);
-	return port >= MINIMUM_PORT && port <= MAXIMUM_PORT ? port : null;
+	return port >= NETWORKING_INPUT_LIMITS.minimumPort &&
+		port <= NETWORKING_INPUT_LIMITS.maximumPort
+		? port
+		: null;
 }
 
 function parsePortRanges(value: string): NetworkPortRangeDto[] | null {
@@ -61,7 +62,10 @@ export const createEdgeSchema = z.object({
 		.string()
 		.trim()
 		.min(1, 'Name is required')
-		.max(MAXIMUM_NAME_LENGTH, `Use at most ${MAXIMUM_NAME_LENGTH} characters`),
+		.max(
+			NETWORKING_INPUT_LIMITS.maximumNameLength,
+			`Use at most ${NETWORKING_INPUT_LIMITS.maximumNameLength} characters`
+		),
 	publicHost: z.string().trim().toLowerCase().min(1, 'Public host is required'),
 	publicAddress: z
 		.string()
@@ -76,7 +80,7 @@ export const createEdgeSchema = z.object({
 		.trim()
 		.refine(
 			(value) => parsePort(value) !== null,
-			`Enter a port from ${MINIMUM_PORT} to ${MAXIMUM_PORT}`
+			`Enter a port from ${NETWORKING_INPUT_LIMITS.minimumPort} to ${NETWORKING_INPUT_LIMITS.maximumPort}`
 		),
 	protocols: z
 		.array(z.enum(NetworkProtocol))

@@ -21,7 +21,6 @@ import {
 	LIVE_BINDING_STATES,
 	MACHINE_EDGE_BINDING_STATE,
 } from '../../constants/machine-tunnel.constants';
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
 import type {
 	EdgeBindingAcknowledgementDto,
 	EdgeHeartbeatDto,
@@ -31,6 +30,7 @@ import type {
 import type { Edge } from '../../entities/edge.entity';
 import type { EdgeSession } from '../../entities/edge-session.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import {
 	bindingAcknowledgementIsCurrent,
 	listenerObservationIsCurrent,

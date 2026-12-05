@@ -14,19 +14,15 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { CoalescingRunner } from '../../../common/utils/concurrency/coalescing-runner.util';
 import { errorMessage } from '../../../common/utils/error/error.util';
 import { databaseNow } from '../../../infra/database/utils/database-time.util';
-import {
-	ACTIVE_BACKEND_STATES,
-	EXPOSURE_BACKEND_STATE,
-	EXPOSURE_DESIRED_STATE,
-} from '../../constants/exposure.constants';
-import {
-	NETWORK_PROTOCOL,
-	NETWORKING_RECONCILIATION,
-} from '../../constants/networking.constants';
+import { ACTIVE_BACKEND_STATES } from '../../constants/exposure.constants';
+import { NETWORKING_RECONCILIATION } from '../../constants/networking.constants';
 import { NetworkingEvents } from '../../constants/networking-events.constants';
 import { Edge } from '../../entities/edge.entity';
 import { Exposure } from '../../entities/exposure.entity';
 import { ExposureBackend } from '../../entities/exposure-backend.entity';
+import { EXPOSURE_BACKEND_STATE } from '../../enums/exposure-backend-state.enum';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { deletingExposureIdsWithDns } from '../../queries/exposure-dns.query';
 import { requiresExposureCutover } from '../../utils/exposure/exposure-cutover.util';
 import {

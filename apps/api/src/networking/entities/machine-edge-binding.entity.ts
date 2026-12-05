@@ -18,14 +18,16 @@ import {
 import { Machine } from '../../machine/entities/machine.entity';
 import {
 	LIVE_BINDING_STATES,
-	MACHINE_EDGE_BINDING_DESIRED_STATE,
 	MACHINE_EDGE_BINDING_STATE,
-	type MachineEdgeBindingDesiredState,
 	type MachineEdgeBindingState,
-	type TunnelCarrier,
 } from '../constants/machine-tunnel.constants';
 import { NETWORKING_LIMITS } from '../constants/networking.constants';
 import { NETWORKING_DATABASE_CHECK } from '../constants/networking-database-check.constants';
+import {
+	MACHINE_EDGE_BINDING_DESIRED_STATE,
+	type MachineEdgeBindingDesiredState,
+} from '../enums/machine-edge-binding-desired-state.enum';
+import { type TunnelCarrier } from '../enums/tunnel-carrier.enum';
 import { Edge } from './edge.entity';
 
 const liveBindingStates = LIVE_BINDING_STATES.map((state) => `'${state}'`).join(

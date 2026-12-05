@@ -24,25 +24,32 @@ import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { SandboxService } from '../../../sandbox/services/sandbox/sandbox.service';
 import { SettingsService } from '../../../settings/services/settings.service';
 import {
-	EXPOSURE_DESIRED_STATE,
-	EXPOSURE_KIND,
-	EXPOSURE_OBSERVED_STATE,
 	EXPOSURE_TARGET_HOST,
-	EXPOSURE_VISIBILITY,
-	type ExposureKind,
 	PREVIEW_EXPOSURE,
 } from '../../constants/exposure.constants';
 import {
-	HTTP_UPSTREAM_PROTOCOL,
-	NETWORK_PROTOCOL,
 	NETWORKING_LIMITS,
-	type NetworkProtocol,
 	ORIGIN_HOSTNAME_PREFIX,
 } from '../../constants/networking.constants';
-import type { CreateExposureDto, ExposureDto } from '../../dto/exposure.dto';
+import {
+	type CreateExposureDto,
+	type ExposureDto,
+	toExposureDto,
+} from '../../dto/exposure.dto';
 import { Exposure } from '../../entities/exposure.entity';
+import { EXPOSURE_DESIRED_STATE } from '../../enums/exposure-desired-state.enum';
+import {
+	EXPOSURE_KIND,
+	type ExposureKind,
+} from '../../enums/exposure-kind.enum';
+import { EXPOSURE_OBSERVED_STATE } from '../../enums/exposure-observed-state.enum';
+import { EXPOSURE_VISIBILITY } from '../../enums/exposure-visibility.enum';
+import { HTTP_UPSTREAM_PROTOCOL } from '../../enums/http-upstream-protocol.enum';
+import {
+	NETWORK_PROTOCOL,
+	type NetworkProtocol,
+} from '../../enums/network-protocol.enum';
 import { NetworkingErrorCode } from '../../enums/networking-error-code.enum';
-import { toExposureDto } from '../../utils/exposure/exposure-dto.util';
 import {
 	assertPublicIngressAllowed,
 	normalizeExposurePolicy,

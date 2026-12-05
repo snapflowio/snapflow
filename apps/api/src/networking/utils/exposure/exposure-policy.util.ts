@@ -7,14 +7,14 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { NETWORK_PROTOCOL } from '../../constants/networking.constants';
-import type { ExposurePolicyDto } from '../../dto/exposure.dto';
+import { NETWORK_PROTOCOL } from '../../enums/network-protocol.enum';
 import { PublicIngressDisabledException } from '../../exceptions/public-ingress-disabled.exception';
+import type { ExposurePolicy } from '../../types/networking.types';
 import { isPublicExposurePolicy } from './public-ingress-policy.util';
 
 export function normalizeExposurePolicy(
-	policy: ExposurePolicyDto
-): ExposurePolicyDto {
+	policy: ExposurePolicy
+): ExposurePolicy {
 	if (policy.protocol !== NETWORK_PROTOCOL.HTTP) return { ...policy };
 	return {
 		...policy,
@@ -25,7 +25,7 @@ export function normalizeExposurePolicy(
 }
 
 export function assertPublicIngressAllowed(
-	policy: ExposurePolicyDto,
+	policy: ExposurePolicy,
 	publicIngressEnabled: boolean
 ): void {
 	if (isPublicExposurePolicy(policy) && !publicIngressEnabled) {

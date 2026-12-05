@@ -11,7 +11,7 @@ import type { PermissionPair } from '../../../organization/utils/organization-pe
 import {
 	SYSTEM_EXPOSURE_SERVICE,
 	type SystemExposureService,
-} from '../../constants/exposure.constants';
+} from '../../enums/system-exposure-service.enum';
 
 const SYSTEM_EXPOSURE_SERVICES_REQUIRING_SANDBOX_WRITE =
 	new Set<SystemExposureService>([
