@@ -17,6 +17,7 @@ import {
 	type VolumeDto,
 	VolumeState,
 } from '@snapflow/api-client';
+import { MAXIMUM_SANDBOX_GPUS } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { normalizeAllowList } from '#lib/features/sandboxes/lib/sandbox-network-policy.ts';
 import { toOptionalNumber } from '#lib/utils/format.ts';
 import { usdInputToMicroUsd } from '#lib/utils/usd.ts';
@@ -25,8 +26,6 @@ import {
 	nonEmptyLines,
 	SOURCE,
 } from './create-sandbox-schema.ts';
-
-const SINGLE_GPU_COUNT = 1;
 
 export function toCreateSandbox(
 	value: CreateSandboxValues,
@@ -74,7 +73,7 @@ function toSandboxSource(
 		cpu: toOptionalNumber(value.cpu),
 		memory: toOptionalNumber(value.memory),
 		disk: toOptionalNumber(value.disk),
-		gpu: value.gpu ? SINGLE_GPU_COUNT : undefined,
+		gpu: value.gpu ? MAXIMUM_SANDBOX_GPUS : undefined,
 		gpuType: gpuType ? [gpuType] : undefined,
 	};
 }

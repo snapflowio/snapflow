@@ -13,6 +13,7 @@ import {
 	SandboxState,
 	SortDirection,
 } from '@snapflow/api-client';
+import { MINIMUM_SANDBOX_RESOURCE_FILTER } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
 import type { ResourceSegment } from '#lib/components/resource/resource-options.ts';
 import { locationCodeLabel } from '#lib/features/locations/lib/location-format.ts';
@@ -21,7 +22,6 @@ import { formatDate } from '#lib/utils/format.ts';
 import { sandboxStateLabel } from './sandbox-state.ts';
 
 const SANDBOX_PAGE_SIZE = 100;
-const MINIMUM_RESOURCE_FILTER = 1;
 
 const SANDBOX_SORT_FIELDS = [
 	SandboxListSortField.Name,
@@ -124,7 +124,7 @@ function nonEmpty<T>(values: readonly T[]): T[] | undefined {
 function numberFilter(value: string): number | undefined {
 	if (!value.trim()) return undefined;
 	const parsed = Number(value);
-	return Number.isFinite(parsed) && parsed >= MINIMUM_RESOURCE_FILTER
+	return Number.isFinite(parsed) && parsed >= MINIMUM_SANDBOX_RESOURCE_FILTER
 		? parsed
 		: undefined;
 }

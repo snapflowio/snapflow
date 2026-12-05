@@ -9,6 +9,7 @@
 
 <script lang="ts" module>
 import { SandboxState } from '@snapflow/api-client';
+import { MINIMUM_SANDBOX_RESOURCE_FILTER } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import { sandboxStateLabel } from '#lib/features/sandboxes/lib/sandbox-state.ts';
 
 const FILTERABLE_STATES = Object.values(SandboxState).filter(
@@ -26,7 +27,6 @@ const BOOLEAN_OPTIONS = [
 	{ value: 'false', label: 'No' },
 ];
 const LABELS_PLACEHOLDER = 'environment=development\nteam=platform';
-const MINIMUM_RESOURCE_FILTER = 1;
 
 const RESOURCE_RANGE_FIELDS = [
 	{ key: 'minCpu', label: 'Minimum vCPU', placeholder: 'Min vCPU' },
@@ -214,7 +214,7 @@ function filter(patch: Partial<SandboxListValues>): void {
 					{#each RESOURCE_RANGE_FIELDS as field (field.key)}
 						<ChipInput
 							aria-label={field.label}
-							min={MINIMUM_RESOURCE_FILTER}
+							min={MINIMUM_SANDBOX_RESOURCE_FILTER}
 							type="number"
 							placeholder={field.placeholder}
 							bind:value={texts[field.key].value}

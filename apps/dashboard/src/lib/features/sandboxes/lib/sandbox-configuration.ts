@@ -8,6 +8,7 @@
  */
 
 import type { Sandbox } from '@snapflow/api-client';
+import { ORGANIZATION_ARCHIVE_INTERVAL_MINUTES } from '@snapflow/schemas/sandbox/constants/sandbox.constants';
 import * as z from 'zod';
 import { SnapflowError } from '#lib/api/errors/snapflow-error.ts';
 import {
@@ -21,7 +22,6 @@ export type ConfigurationMode = 'labels' | 'lifecycle' | 'resources';
 
 const AUTO_STOP_DEFAULT_MINUTES = 0;
 const INTERVAL_DEFAULT_MINUTES = -1;
-const ORGANIZATION_ARCHIVE_MINUTES = 0;
 const SEVEN_DAYS_IN_MINUTES = 10_080;
 const UNSET_OPTION_VALUE = '';
 
@@ -46,7 +46,7 @@ export const EDIT_AUTO_STOP_OPTIONS = withUnsetOption(AUTO_STOP_OPTIONS, {
 export const EDIT_AUTO_ARCHIVE_OPTIONS = [
 	...withUnsetOption(AUTO_ARCHIVE_OPTIONS, {
 		label: 'Organization setting',
-		value: String(ORGANIZATION_ARCHIVE_MINUTES),
+		value: String(ORGANIZATION_ARCHIVE_INTERVAL_MINUTES),
 	}),
 	{ label: '7 days', value: String(SEVEN_DAYS_IN_MINUTES) },
 ].sort((left, right) => Number(left.value) - Number(right.value));
