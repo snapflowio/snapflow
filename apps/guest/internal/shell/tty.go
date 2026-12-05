@@ -18,7 +18,6 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -50,7 +49,7 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 
 	terminal, err := pty.Start(cmd)
 	if err != nil {
-		return common.FailedExitCode, err
+		return FailedExitCode, err
 	}
 	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	go resizeTTY(ctx, terminal, opts.SizeCh)
@@ -69,7 +68,7 @@ func SpawnTTY(ctx context.Context, opts SpawnTTYOptions) (int, error) {
 	if err := terminal.Close(); err != nil {
 		closeErr = fmt.Errorf("close terminal: %w", err)
 	}
-	exitCode, reapErr := common.ExitCode(cmd.Wait())
+	exitCode, reapErr := ExitCode(cmd.Wait())
 	return exitCode, errors.Join(outputErr, closeErr, reapErr)
 }
 

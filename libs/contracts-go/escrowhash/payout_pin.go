@@ -20,13 +20,11 @@ import (
 	"github.com/snapflowio/contracts-go/escrow"
 )
 
-type PayoutPin = escrow.PayoutPin
-
-func PayoutChangeMatured(pin PayoutPin, now uint64) bool {
+func PayoutChangeMatured(pin escrow.PayoutPin, now uint64) bool {
 	return pin.EffectiveAt != 0 && pin.EffectiveAt <= now
 }
 
-func EffectivePayout(pin PayoutPin, now uint64) (common.Address, bool) {
+func EffectivePayout(pin escrow.PayoutPin, now uint64) (common.Address, bool) {
 	payout := pin.Current
 	if PayoutChangeMatured(pin, now) {
 		payout = pin.Pending
@@ -34,7 +32,7 @@ func EffectivePayout(pin PayoutPin, now uint64) (common.Address, bool) {
 	return payout, payout != common.Address{}
 }
 
-func PendingPayoutChange(pin PayoutPin, now uint64) (common.Address, uint64, bool) {
+func PendingPayoutChange(pin escrow.PayoutPin, now uint64) (common.Address, uint64, bool) {
 	if pin.EffectiveAt == 0 || PayoutChangeMatured(pin, now) {
 		return common.Address{}, 0, false
 	}

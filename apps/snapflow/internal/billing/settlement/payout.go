@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -35,7 +36,7 @@ type payoutView struct {
 	changing    bool
 }
 
-func viewPayout(pinned common.Address, pin escrowhash.PayoutPin, now uint64) payoutView {
+func viewPayout(pinned common.Address, pin escrow.PayoutPin, now uint64) payoutView {
 	view := payoutView{pinned: pinned}
 	view.effective, view.registered = escrowhash.EffectivePayout(pin, now)
 	view.pending, view.effectiveAt, view.changing = escrowhash.PendingPayoutChange(pin, now)

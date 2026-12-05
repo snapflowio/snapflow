@@ -14,13 +14,14 @@ import (
 	"os"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/network/control"
 )
 
 func (daemon *Daemon) developmentEnrollmentSecret() string {
-	if daemon.cfg.Profile.Name != config.Development {
+	if daemon.cfg.Profile.Name != deployment.Development {
 		return ""
 	}
 	return strings.TrimSpace(os.Getenv(config.DevelopmentEnrollmentSecretEnvironment))

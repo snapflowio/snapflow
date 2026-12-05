@@ -86,8 +86,8 @@ type Manager struct {
 	released       releasedConnections
 }
 
-func NewManager(config Config, compose func(Hooks) (Subsystems, error)) (*Manager, error) {
-	manager := &Manager{
+func NewManager(config Config) *Manager {
+	return &Manager{
 		paths:          config.Paths,
 		logger:         config.Logger,
 		launcher:       config.Launcher,
@@ -97,26 +97,28 @@ func NewManager(config Config, compose func(Hooks) (Subsystems, error)) (*Manage
 		lifecycle:      newLockCoordinator(),
 		supervising:    make(map[string]struct{}),
 	}
-	subsystems, err := compose(Hooks{
-		Instances:   manager,
-		TemplateVMs: TemplateVMs{manager: manager},
-		BuilderVMs:  BuilderVMs{manager: manager},
-		Background:  &manager.background,
-	})
-	if err != nil {
-		return nil, err
+}
+
+func (m *Manager) Hooks() Hooks {
+	return Hooks{
+		Instances:   m,
+		TemplateVMs: TemplateVMs{manager: m},
+		BuilderVMs:  BuilderVMs{manager: m},
+		Background:  &m.background,
 	}
-	manager.networks = subsystems.Networks
-	manager.admission = subsystems.Admission
-	manager.images = subsystems.Images
-	manager.volumes = subsystems.Volumes
-	manager.filesystems = subsystems.Filesystems
-	manager.templates = subsystems.Templates
-	manager.templatePool = subsystems.Templates.Pool()
-	manager.builds = subsystems.Builds
-	manager.snapshots = subsystems.Snapshots
-	manager.forks = subsystems.Forks
-	return manager, nil
+}
+
+func (m *Manager) Attach(subsystems Subsystems) {
+	m.networks = subsystems.Networks
+	m.admission = subsystems.Admission
+	m.images = subsystems.Images
+	m.volumes = subsystems.Volumes
+	m.filesystems = subsystems.Filesystems
+	m.templates = subsystems.Templates
+	m.templatePool = subsystems.Templates.Pool()
+	m.builds = subsystems.Builds
+	m.snapshots = subsystems.Snapshots
+	m.forks = subsystems.Forks
 }
 
 func (m *Manager) Recover(ctx context.Context) error {

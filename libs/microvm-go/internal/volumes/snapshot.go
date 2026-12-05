@@ -20,7 +20,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go"
+	"github.com/docker/go-units"
 )
 
 func (m *Manager) snapshot(ctx context.Context, volumeID, destination string) error {
@@ -80,7 +80,7 @@ func (m *Manager) restore(ctx context.Context, volumeID string, request restoreR
 	if err != nil {
 		return fmt.Errorf("stat restored volume: %w", err)
 	}
-	volumeSize := volume.SizeGiB * microvm.BytesPerGiB
+	volumeSize := volume.SizeGiB * units.GiB
 	if info.Size() > volumeSize {
 		return fmt.Errorf("restored volume has size %d, larger than the volume size %d", info.Size(), volumeSize)
 	}

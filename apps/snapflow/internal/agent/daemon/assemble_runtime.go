@@ -35,7 +35,7 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		GuestRegistryURL:     ready.policy.GuestRegistryURL,
 		DesktopEnabled:       ready.policy.DesktopEnabled,
 		SerialConsoleEnabled: ready.policy.SerialConsoleEnabled,
-		MachineServicePorts:  runtimeConfig.HostServicePorts,
+		MachineServicePorts:  runtimeConfig.MachineServicePorts,
 		TemplateCacheEntries: templateCacheEntries,
 		TemplateCacheBytes:   templateCacheBytes,
 		TemplateMaxUnusedAge: runtimeConfig.TemplateMaxUnusedAge,
@@ -57,7 +57,7 @@ func (daemon *Daemon) prepareRuntime(ctx context.Context, ready *foundation, pre
 		return fmt.Errorf("initialize microVM workload runtime: %w", err)
 	}
 	prepared.runtime, prepared.buildLogs = sandboxRuntime, buildLogs
-	if err := daemon.bindHostNetwork(ctx, sandboxRuntime); err != nil {
+	if err := daemon.bindMachineNetwork(ctx, sandboxRuntime); err != nil {
 		return err
 	}
 	prepared.metrics = telemetry.NewCollector(runtimeConfig.DataDirectory, prepared.runtime)

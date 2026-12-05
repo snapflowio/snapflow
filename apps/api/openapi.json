@@ -25099,7 +25099,7 @@
             "minimum": 1,
             "maximum": 32000
           },
-          "hostUploadLimitMbps": {
+          "machineUploadLimitMbps": {
             "type": "integer",
             "nullable": true,
             "minimum": 1,
@@ -25146,7 +25146,7 @@
         "required": [
           "uploadBandwidthLimitMbps",
           "downloadBandwidthLimitMbps",
-          "hostUploadLimitMbps",
+          "machineUploadLimitMbps",
           "burstMib",
           "packetsPerSecond",
           "newConnectionsPerSecond",

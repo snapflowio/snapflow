@@ -21,6 +21,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
@@ -73,7 +75,7 @@ func (s Spec) Slot() string {
 }
 
 func (s Spec) MemoryBytes() int64 {
-	return max(1, s.MemoryQuota) * microvm.BytesPerGiB
+	return max(1, s.MemoryQuota) * units.GiB
 }
 
 func (l *Launcher) Start(ctx context.Context, spec Spec, assets Assets) (cloudhypervisor.Process, error) {

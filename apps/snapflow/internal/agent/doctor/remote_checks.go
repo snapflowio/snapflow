@@ -19,6 +19,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
 )
@@ -58,7 +59,7 @@ func registry(ctx context.Context, selectedProfile config.Profile, verified rele
 		return err
 	}
 	options := []name.Option{name.StrictValidation}
-	if selectedProfile.Name == config.Development {
+	if selectedProfile.Name == deployment.Development {
 		options = append(options, name.Insecure)
 	}
 	reference, err := name.ParseReference(verified.Manifest.Guest.Reference, options...)

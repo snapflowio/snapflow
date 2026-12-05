@@ -55,7 +55,6 @@ type Assets struct {
 }
 
 type GuestConfig struct {
-	Platform            string
 	Capabilities        []guest.SandboxCapability
 	Bundles             []guest.Bundle
 	RegistryURL         string
@@ -114,11 +113,6 @@ type validatedConfig struct {
 	dataDir   string
 	registry  *microvm.Registry
 	transfers transfer.Policy
-}
-
-func (c Config) Validate() error {
-	_, err := c.validated()
-	return err
 }
 
 func (c Config) validated() (validatedConfig, error) {

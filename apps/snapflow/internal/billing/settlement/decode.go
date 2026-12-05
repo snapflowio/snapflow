@@ -15,6 +15,7 @@ import (
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
@@ -27,7 +28,7 @@ const (
 )
 
 type signedVoucher struct {
-	voucher   escrowhash.Voucher
+	voucher   escrow.Voucher
 	signer    common.Address
 	signature []byte
 }
@@ -53,19 +54,19 @@ func decodeMarkup(value int) (uint16, error) {
 	return uint16(value), nil
 }
 
-func decodeTerms(channel apiclient.MachineSettlementChannel) (escrowhash.Voucher, error) {
+func decodeTerms(channel apiclient.MachineSettlementChannel) (escrow.Voucher, error) {
 	var (
-		terms escrowhash.Voucher
+		terms escrow.Voucher
 		err   error
 	)
 	if terms.Customer, err = decodeAddress("customer", channel.CustomerAddress); err != nil {
-		return escrowhash.Voucher{}, err
+		return escrow.Voucher{}, err
 	}
 	if terms.Host, err = decodeAddress("host", channel.HostAddress); err != nil {
-		return escrowhash.Voucher{}, err
+		return escrow.Voucher{}, err
 	}
 	if terms.Salt, err = decodeHash("salt", channel.Salt); err != nil {
-		return escrowhash.Voucher{}, err
+		return escrow.Voucher{}, err
 	}
 	return terms, nil
 }
@@ -103,22 +104,22 @@ func decodeSigned(signed apiclient.MachineSignedVoucher) (signedVoucher, error) 
 	return decoded, nil
 }
 
-func decodePayoutPin(listed apiclient.MachinePayoutPin) (escrowhash.PayoutPin, error) {
+func decodePayoutPin(listed apiclient.MachinePayoutPin) (escrow.PayoutPin, error) {
 	var (
-		pin escrowhash.PayoutPin
+		pin escrow.PayoutPin
 		err error
 	)
 	if pin.Current, err = decodeOptionalAddress("current payout", listed.Current); err != nil {
-		return escrowhash.PayoutPin{}, err
+		return escrow.PayoutPin{}, err
 	}
 	if pin.Pending, err = decodeOptionalAddress("pending payout", listed.Pending); err != nil {
-		return escrowhash.PayoutPin{}, err
+		return escrow.PayoutPin{}, err
 	}
 	if listed.EffectiveAt != nil {
 		pin.EffectiveAt = uint64(listed.EffectiveAt.Unix())
 	}
 	if (pin.Pending == common.Address{}) != (pin.EffectiveAt == 0) {
-		return escrowhash.PayoutPin{}, errors.New("the payout pin lists a pending change without its effective time")
+		return escrow.PayoutPin{}, errors.New("the payout pin lists a pending change without its effective time")
 	}
 	return pin, nil
 }

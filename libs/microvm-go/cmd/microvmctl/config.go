@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/snapflowio/microvm-go"
@@ -31,30 +30,11 @@ import (
 const (
 	envGuestRegistryURL = "MICROVMCTL_GUEST_REGISTRY_URL"
 	envGuestBundles     = "MICROVMCTL_GUEST_BUNDLES"
-	builderWorkspaceGiB = 8
 	buildLogDirectory   = "build-logs"
 	buildLogSuffix      = ".log"
-	releaseManifestName = "manifest.json"
-	roleCloudHypervisor = "cloud-hypervisor"
-	roleKernel          = "kernel"
-	roleInitrd          = "initrd"
 )
 
-type releaseFile struct {
-	Role    string `json:"role"`
-	Path    string `json:"path"`
-	Version string `json:"version"`
-}
-
-func platform() string {
-	return runtime.GOOS + "/" + runtime.GOARCH
-}
-
-func engineConfig(dataDir, release string) (engine.Config, error) {
-	assets, err := releaseAssets(release)
-	if err != nil {
-		return engine.Config{}, err
-	}
+func engineConfig(dataDir string, flags sessionFlags) (engine.Config, error) {
 	registryURL := strings.TrimSpace(os.Getenv(envGuestRegistryURL))
 	if registryURL == "" {
 		return engine.Config{}, fmt.Errorf("set %s", envGuestRegistryURL)
@@ -65,49 +45,19 @@ func engineConfig(dataDir, release string) (engine.Config, error) {
 	}
 	return engine.Config{
 		DataDir: dataDir,
-		Assets:  assets,
+		Assets:  flags.assets,
 		Guest: engine.GuestConfig{
-			Platform:    platform(),
 			Bundles:     bundles,
 			RegistryURL: registryURL,
 		},
 		Builds: engine.BuildConfig{
 			Image:        microvm.DefaultBuilderImage,
-			WorkspaceGiB: builderWorkspaceGiB,
+			WorkspaceGiB: flags.builderWorkspaceGiB,
 			LogPath: func(buildID string) (string, error) {
 				return filepath.Join(dataDir, buildLogDirectory, buildID+buildLogSuffix), nil
 			},
 		},
 		Offer: microvm.Offer{CPUVCPUs: microvm.AllAdmittable, MemoryGiB: microvm.AllAdmittable, DiskGiB: microvm.AllAdmittable},
-	}, nil
-}
-
-func releaseAssets(release string) (engine.Assets, error) {
-	manifestPath := filepath.Join(release, releaseManifestName)
-	encoded, err := os.ReadFile(manifestPath)
-	if err != nil {
-		return engine.Assets{}, fmt.Errorf("read the Snapflow release manifest: %w", err)
-	}
-	var manifest struct {
-		Files []releaseFile `json:"files"`
-	}
-	if err := json.Unmarshal(encoded, &manifest); err != nil {
-		return engine.Assets{}, fmt.Errorf("decode %s: %w", manifestPath, err)
-	}
-	files := make(map[string]releaseFile, len(manifest.Files))
-	for _, file := range manifest.Files {
-		files[file.Role] = file
-	}
-	for _, role := range []string{roleCloudHypervisor, roleKernel, roleInitrd} {
-		if _, found := files[role]; !found {
-			return engine.Assets{}, fmt.Errorf("%s has no %s file", manifestPath, role)
-		}
-	}
-	return engine.Assets{
-		CloudHypervisor:        filepath.Join(release, files[roleCloudHypervisor].Path),
-		CloudHypervisorVersion: files[roleCloudHypervisor].Version,
-		Kernel:                 filepath.Join(release, files[roleKernel].Path),
-		Initrd:                 filepath.Join(release, files[roleInitrd].Path),
 	}, nil
 }
 

@@ -14,6 +14,7 @@ import (
 
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -45,7 +46,7 @@ func relayRequest(
 		}
 		fee = new(big.Int)
 	}
-	withdrawal := escrowhash.HostWithdrawal{
+	withdrawal := escrow.HostWithdrawal{
 		Host: host.Address(), Relayer: relayer, RelayFee: fee, Nonce: terms.nonce, Deadline: terms.deadline,
 	}
 	signature, err := signHostWithdrawal(domain, host, withdrawal)

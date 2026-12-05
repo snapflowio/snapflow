@@ -13,9 +13,9 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -61,7 +61,7 @@ func (s *Controller) respondWithLogs(c *echo.Context, sessionID, commandID strin
 	if err != nil {
 		return err
 	}
-	common.MarkTruncated(c.Response().Header(), truncated)
+	shell.MarkTruncated(c.Response().Header(), truncated)
 	combined, stdout, stderr := session.Demux(output)
 	return c.JSON(http.StatusOK, CommandLogsResponse{
 		Output: string(combined),

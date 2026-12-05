@@ -21,6 +21,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/fileio"
@@ -205,7 +207,7 @@ func (m *Manager) prepareBackupWork(ctx context.Context, items []microvm.VolumeB
 			attachmentGeneration: item.AttachmentGeneration,
 			fencingToken:         item.FencingToken,
 			backupGeneration:     item.BackupGeneration,
-			volumeSizeBytes:      volume.SizeGiB * microvm.BytesPerGiB,
+			volumeSizeBytes:      volume.SizeGiB * units.GiB,
 			workDir:              workDir, rawPath: filepath.Join(workDir, imageFileName),
 		})
 	}

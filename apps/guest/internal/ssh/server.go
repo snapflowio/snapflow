@@ -22,7 +22,6 @@ import (
 
 	"github.com/gliderlabs/ssh"
 	"github.com/snapflowio/common-go/pkg/guestspec"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/credentials"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/shell"
@@ -240,7 +239,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 	cmd.Dir = sandbox.WorkDir(s.cfg.WorkDir)
 	user.Configure(cmd)
 	cmd.Env = append(cmd.Env, env...)
-	cmd.WaitDelay = common.PipeDrainTimeout
+	cmd.WaitDelay = shell.PipeDrainTimeout
 	cmd.Stdout = session
 	cmd.Stderr = session.Stderr()
 	stdin, err := cmd.StdinPipe()
@@ -255,7 +254,7 @@ func (s *Server) handleNonPty(session ssh.Session, user sandbox.User) {
 	}
 	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	stopSignals := s.relaySignals(session, cmd)
-	exitCode, waitErr := common.ExitCode(cmd.Wait())
+	exitCode, waitErr := shell.ExitCode(cmd.Wait())
 	stopSignals()
 	if waitErr != nil || exitCode != 0 {
 		s.logger.Info("Command exited", "command", session.RawCommand(), "exitCode", exitCode, "error", waitErr)

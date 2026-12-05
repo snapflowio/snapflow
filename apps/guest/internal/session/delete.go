@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 func (s *Service) Delete(ctx context.Context, sessionID string) error {
@@ -37,11 +37,11 @@ func (s *Service) Delete(ctx context.Context, sessionID string) error {
 }
 
 func (s *Service) terminate(ctx context.Context, found *session) error {
-	shell := found.process()
-	if shell == nil || shell.Process == nil {
+	command := found.process()
+	if command == nil || command.Process == nil {
 		return nil
 	}
-	pid := shell.Process.Pid
+	pid := command.Process.Pid
 	s.signalSession(ctx, found.id, pid, syscall.SIGTERM)
 	if s.waitForTermination(ctx, found) {
 		s.logger.DebugContext(ctx, "Session terminated gracefully", "sessionId", found.id)
@@ -49,7 +49,7 @@ func (s *Service) terminate(ctx context.Context, found *session) error {
 	}
 	s.logger.DebugContext(ctx, "Session timeout, sending SIGKILL to process group", "sessionId", found.id)
 	s.signalSession(ctx, found.id, pid, syscall.SIGKILL)
-	err := shell.Process.Kill()
+	err := command.Process.Kill()
 	if errors.Is(err, os.ErrProcessDone) {
 		return nil
 	}
@@ -60,12 +60,12 @@ func (s *Service) signalSession(ctx context.Context, sessionID string, pid int, 
 	if err := syscall.Kill(-pid, signal); err != nil && !errors.Is(err, syscall.ESRCH) {
 		s.logger.DebugContext(ctx, "Failed to signal session process group", "sessionId", sessionID, "signal", signal, "error", err)
 	}
-	common.SignalProcessTree(ctx, s.logger, pid, signal)
+	shell.SignalProcessTree(ctx, s.logger, pid, signal)
 }
 
-func (s *Service) reap(found *session, shell *exec.Cmd) {
+func (s *Service) reap(found *session, command *exec.Cmd) {
 	defer found.cancel()
-	exitCode, err := common.ExitCode(shell.Wait())
+	exitCode, err := shell.ExitCode(command.Wait())
 	if err != nil {
 		s.logger.Debug("Failed to reap session process", "sessionId", found.id, "error", err)
 		return

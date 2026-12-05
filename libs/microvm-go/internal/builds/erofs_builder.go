@@ -23,7 +23,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go"
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go/erofs"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/ext4"
@@ -51,7 +52,7 @@ func NewErofsBuilder(controller *admission.Controller, maintain volumes.Maintain
 }
 
 func (builder ErofsBuilder) ContentCapacity() int64 {
-	diskBytes := builder.admission.Available().DiskGiB * microvm.BytesPerGiB / erofsBuildDisks
+	diskBytes := builder.admission.Available().DiskGiB * units.GiB / erofsBuildDisks
 	return max(0, (diskBytes-erofsDiskSlack)*(1<<erofsDiskSlackBits)/(1<<erofsDiskSlackBits+1))
 }
 

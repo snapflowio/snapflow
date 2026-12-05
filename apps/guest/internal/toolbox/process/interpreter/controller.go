@@ -92,18 +92,18 @@ func (c *Controller) Execute(ctx *echo.Context) error {
 	}
 	request, rejection := readExecuteRequest(ws)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
 	inbound := httpx.ReadWebSocket(ws, func(messageType int, payload []byte) {
 		c.logger.Debug("Ignored inbound interpreter WebSocket message", "messageType", messageType, "bytes", len(payload))
 	})
 	timeout, rejection := executeTimeout(request)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
 	target, rejection := c.resolveContext(ctx.Request().Context(), request)
 	if rejection != nil {
-		return writeWSError(ws, rejection.message, rejection.code)
+		return httpx.CloseWebSocket(ws, rejection.code, rejection.message)
 	}
 	var envs map[string]string
 	if request.Envs != nil {
@@ -163,10 +163,6 @@ func (c *Controller) resolveContext(ctx context.Context, request ExecuteRequest)
 		return nil, &wsRejection{code: websocket.ClosePolicyViolation, message: "context is not active"}
 	}
 	return target, nil
-}
-
-func writeWSError(ws *websocket.Conn, value string, closeCode int) error {
-	return httpx.CloseWebSocket(ws, closeCode, value)
 }
 
 // @Summary		Delete an interpreter context

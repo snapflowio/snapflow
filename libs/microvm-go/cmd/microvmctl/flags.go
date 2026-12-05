@@ -21,16 +21,23 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/snapflowio/microvm-go/engine"
 )
 
 const (
-	envImage                   = "MICROVMCTL_IMAGE"
-	developmentRelease         = "/opt/snapflow-development/current"
-	snapflowdStatePrefix       = "/var/lib/snapflow"
-	defaultCPUs          int64 = 1
-	defaultMemoryGiB     int64 = 1
-	defaultStorageGiB    int64 = 4
-	defaultOSUser              = "root"
+	envImage                            = "MICROVMCTL_IMAGE"
+	envCloudHypervisor                  = "MICROVMCTL_CLOUD_HYPERVISOR"
+	envCloudHypervisorVersion           = "MICROVMCTL_CLOUD_HYPERVISOR_VERSION"
+	envKernel                           = "MICROVMCTL_KERNEL"
+	envInitrd                           = "MICROVMCTL_INITRD"
+	defaultCPUs                   int64 = 1
+	defaultMemoryGiB              int64 = 1
+	defaultStorageGiB             int64 = 4
+	defaultBuilderWorkspaceGiB    int64 = 8
+	defaultOSUser                       = "root"
+	snapflowdStateRoot                  = "/var/lib/snapflow"
+	snapflowdDevelopmentStateRoot       = "/var/lib/snapflow-development"
 )
 
 type commonFlags struct {
@@ -39,7 +46,8 @@ type commonFlags struct {
 
 type sessionFlags struct {
 	commonFlags
-	release string
+	assets              engine.Assets
+	builderWorkspaceGiB int64
 }
 
 type instanceFlags struct {
@@ -69,15 +77,21 @@ func (common *commonFlags) absoluteDataDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve the data directory: %w", err)
 	}
-	if strings.HasPrefix(dataDir, snapflowdStatePrefix) {
-		return "", fmt.Errorf("refusing %s: snapflowd owns data under %s", dataDir, snapflowdStatePrefix)
+	for _, root := range []string{snapflowdStateRoot, snapflowdDevelopmentStateRoot} {
+		if dataDir == root || strings.HasPrefix(dataDir, root+string(filepath.Separator)) {
+			return "", fmt.Errorf("refusing %s: snapflowd owns data under %s", dataDir, root)
+		}
 	}
 	return dataDir, nil
 }
 
 func (session *sessionFlags) register(flags *flag.FlagSet) {
 	session.commonFlags.register(flags)
-	flags.StringVar(&session.release, "release", developmentRelease, "Snapflow release that provides Cloud Hypervisor, the kernel and the initrd")
+	flags.StringVar(&session.assets.CloudHypervisor, "cloud-hypervisor", os.Getenv(envCloudHypervisor), "Cloud Hypervisor binary")
+	flags.StringVar(&session.assets.CloudHypervisorVersion, "cloud-hypervisor-version", os.Getenv(envCloudHypervisorVersion), "Cloud Hypervisor version")
+	flags.StringVar(&session.assets.Kernel, "kernel", os.Getenv(envKernel), "guest kernel")
+	flags.StringVar(&session.assets.Initrd, "initrd", os.Getenv(envInitrd), "guest initrd")
+	flags.Int64Var(&session.builderWorkspaceGiB, "builder-workspace-gib", defaultBuilderWorkspaceGiB, "builder VM workspace in GiB")
 }
 
 func (instance *instanceFlags) register(flags *flag.FlagSet) {

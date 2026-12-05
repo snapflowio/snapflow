@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ethereum/go-ethereum/common"
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
 )
@@ -62,7 +63,7 @@ func verify(check verification) (signedVoucher, error) {
 	return received, nil
 }
 
-func verifyTerms(check verification, terms escrowhash.Voucher) error {
+func verifyTerms(check verification, terms escrow.Voucher) error {
 	if terms.Host != check.host {
 		return fmt.Errorf("the channel pays host %s, not this machine's host key %s", terms.Host, check.host)
 	}
@@ -83,11 +84,11 @@ func verifyTerms(check verification, terms escrowhash.Voucher) error {
 	return nil
 }
 
-func sameTerms(voucher, terms escrowhash.Voucher) bool {
+func sameTerms(voucher, terms escrow.Voucher) bool {
 	return voucher.Customer == terms.Customer && voucher.Host == terms.Host && voucher.Salt == terms.Salt
 }
 
-func verifySignature(check verification, terms escrowhash.Voucher, received signedVoucher) error {
+func verifySignature(check verification, terms escrow.Voucher, received signedVoucher) error {
 	recovered, err := escrowhash.RecoverVoucherSigner(check.domain, received.voucher, received.signature)
 	if err != nil {
 		return fmt.Errorf("recover the voucher signer: %w", err)

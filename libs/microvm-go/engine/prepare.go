@@ -31,16 +31,13 @@ func (e *Engine) prepare(ctx context.Context, guestConfig GuestConfig) (microvm.
 		return e.launcher.VerifyBinary(groupContext)
 	})
 	group.Go(func() error {
-		if _, err := images.ResolvePlatform(guestConfig.Platform); err != nil {
-			return err
-		}
 		var err error
 		prepared, err = e.launcher.PrepareBootAssets(groupContext)
 		return err
 	})
 	group.Go(func() error {
 		var err error
-		bundles, err = e.images.PrepareBundles(groupContext, guestConfig.Platform, guestConfig.Capabilities)
+		bundles, err = e.images.PrepareBundles(groupContext, images.MachinePlatform().String(), guestConfig.Capabilities)
 		return err
 	})
 	if err := group.Wait(); err != nil {

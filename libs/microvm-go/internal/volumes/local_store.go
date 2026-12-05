@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"golang.org/x/sys/unix"
 
@@ -50,7 +52,7 @@ func (store *localBlockStore) Ensure(ctx context.Context, request microvm.Ensure
 		return err
 	}
 	diskPath := store.paths.VolumeData(request.ID)
-	expectedBytes := request.SizeGiB * microvm.BytesPerGiB
+	expectedBytes := request.SizeGiB * units.GiB
 	info, err := os.Stat(diskPath)
 	if err == nil {
 		if info.Size() != expectedBytes {

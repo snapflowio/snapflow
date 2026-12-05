@@ -80,7 +80,7 @@ type RuntimeConfig struct {
 	DataDirectory         string
 	ReleaseRoot           string
 	ManagementRuntimeRoot string
-	HostServicePorts      []uint16
+	MachineServicePorts   []uint16
 	OfferedVCPUs          int64
 	OfferedMemoryGiB      int64
 	OfferedDiskGiB        int64
@@ -94,19 +94,19 @@ type SSHConfig struct {
 	HostKeyFile string
 }
 
-func Load(name ProfileName) (*Config, error) {
+func Load(name deployment.Profile) (*Config, error) {
 	selectedProfile, err := RuntimeProfile(name)
 	if err != nil {
 		return nil, err
 	}
 	configuration := defaults(selectedProfile)
 	switch name {
-	case Development:
+	case deployment.Development:
 		configuration.Machine.StateDirectory = developmentMachineState
 		configuration.Runtime.DataDirectory = developmentWorkloadData
-		configuration.Runtime.HostServicePorts = []uint16{developmentSnapshotManagerPort, developmentEdgeHTTPPort}
+		configuration.Runtime.MachineServicePorts = []uint16{developmentSnapshotManagerPort, developmentEdgeHTTPPort}
 		configuration.SSH.HostKeyFile = developmentSSHHostKeyFile
-	case Production:
+	case deployment.Production:
 	default:
 		return nil, fmt.Errorf("unsupported Snapflow profile %q", name)
 	}
@@ -187,8 +187,8 @@ func (cfg RuntimeConfig) validate(productionSecurity bool) error {
 	); err != nil {
 		return err
 	}
-	if productionSecurity && len(cfg.HostServicePorts) > 0 {
-		return errors.New("guests may only reach host services in development")
+	if productionSecurity && len(cfg.MachineServicePorts) > 0 {
+		return errors.New("guests may only reach machine services in development")
 	}
 	if cfg.TemplateMaxUnusedAge <= 0 {
 		return errors.New("the template maximum unused age must be positive")

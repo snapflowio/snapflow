@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -44,8 +45,8 @@ type ServiceStatus struct {
 	UnitFileState string `json:"unitFileState"`
 }
 
-func NewServiceManager(profile config.ProfileName) (*ServiceManager, error) {
-	if profile != config.Production {
+func NewServiceManager(profile deployment.Profile) (*ServiceManager, error) {
+	if profile != deployment.Production {
 		return nil, fmt.Errorf("system service does not support Snapflow profile %q", profile)
 	}
 	return &ServiceManager{}, nil

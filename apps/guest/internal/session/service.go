@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/syncmap"
 )
 
@@ -71,7 +71,7 @@ func invalidIDCharacter(character rune) bool {
 
 func (s *Service) directory(elements ...string) (string, error) {
 	path := filepath.Join(append([]string{s.root}, elements...)...)
-	if !common.Within(s.root, path) {
+	if !sandbox.Within(s.root, path) {
 		return "", httperror.NewBadRequest(fmt.Errorf("path %q escapes the sessions directory", path))
 	}
 	return path, nil

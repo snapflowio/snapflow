@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/guest/internal/httpx"
 )
 
@@ -97,7 +97,7 @@ func writeFilePart(mw *multipart.Writer, path string, r io.Reader, size int64) e
 	return nil
 }
 
-func writeErrorPart(mw *multipart.Writer, path string, errorResponse common.ErrorResponse) error {
+func writeErrorPart(mw *multipart.Writer, path string, errorResponse httperror.Response) error {
 	payload, err := json.Marshal(errorResponse)
 	if err != nil {
 		return err
@@ -117,7 +117,7 @@ func writeErrorPart(mw *multipart.Writer, path string, errorResponse common.Erro
 	return nil
 }
 
-func openDownloadFile(ctx *echo.Context, path string) (*os.File, os.FileInfo, *common.ErrorResponse) {
+func openDownloadFile(ctx *echo.Context, path string) (*os.File, os.FileInfo, *httperror.Response) {
 	if path == "" {
 		errorResponse := newFileDownloadErrorResponse(
 			ctx,
@@ -184,7 +184,7 @@ func classifyPathStatError(path string, err error) (int, string, string) {
 	return http.StatusInternalServerError, "FILE_READ_FAILED", fmt.Sprintf("failed to access file: %v", err)
 }
 
-func classifyOpenFileError(ctx *echo.Context, path string, err error) common.ErrorResponse {
+func classifyOpenFileError(ctx *echo.Context, path string, err error) httperror.Response {
 	statusCode, errorCode, message := classifyPathStatError(path, err)
 	if errorCode == "FILE_READ_FAILED" {
 		message = fmt.Sprintf("failed to open file: %v", err)
@@ -198,8 +198,8 @@ func newFileDownloadErrorResponse(
 	statusCode int,
 	code string,
 	message string,
-) common.ErrorResponse {
-	return common.ErrorResponse{
+) httperror.Response {
+	return httperror.Response{
 		StatusCode: statusCode,
 		Message:    message,
 		Code:       code,

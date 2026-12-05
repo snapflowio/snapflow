@@ -12,7 +12,6 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/shell"
@@ -38,7 +37,7 @@ func CodeRun(c *echo.Context) error {
 	if err != nil {
 		return httperror.NewBadRequest(err)
 	}
-	if err := common.ValidateEnvKeys(request.Envs); err != nil {
+	if err := shell.ValidateEnvKeys(request.Envs); err != nil {
 		return httperror.NewBadRequest(err)
 	}
 	user, err := sandbox.DefaultUser()
@@ -56,7 +55,7 @@ func CodeRun(c *echo.Context) error {
 	}
 	output, artifacts := ParseArtifacts(string(result.Output))
 	stdout, _ := ParseArtifacts(string(result.Stdout))
-	common.MarkTruncated(c.Response().Header(), result.Truncated)
+	shell.MarkTruncated(c.Response().Header(), result.Truncated)
 	return c.JSON(http.StatusOK, Response{
 		ExitCode:  result.ExitCode,
 		Result:    output,

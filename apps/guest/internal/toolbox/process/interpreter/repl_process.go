@@ -20,8 +20,8 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/snapflowio/common-go/pkg/atomicfile"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const workerScriptName = "snapflow_repl_worker.py"
@@ -83,7 +83,7 @@ func (c *Context) start(ctx context.Context) error {
 }
 
 func ensureWorkerScript() (string, error) {
-	workerPath := filepath.Join(common.StateDirectory, workerScriptName)
+	workerPath := filepath.Join(sandbox.StateDirectory, workerScriptName)
 	if err := atomicfile.WriteFile(workerPath, []byte(pythonWorkerScript), workerScriptPerms); err != nil {
 		return "", fmt.Errorf("failed to create worker script: %w", err)
 	}
@@ -101,7 +101,7 @@ func detectPythonCommand() string {
 }
 
 func (c *Context) monitorProcess(cmd *exec.Cmd, done chan struct{}) {
-	exitCode, err := common.ExitCode(cmd.Wait())
+	exitCode, err := shell.ExitCode(cmd.Wait())
 
 	c.mu.Lock()
 	c.info.Active = false

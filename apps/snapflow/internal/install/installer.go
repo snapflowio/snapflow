@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/opencontainers/go-digest"
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
@@ -105,7 +106,7 @@ func installCandidate(ctx context.Context, profile config.Profile, candidate Can
 }
 
 func Local(ctx context.Context, profile config.Profile, bundlePath string) (ReleaseRecord, error) {
-	if profile.Name != config.Development {
+	if profile.Name != deployment.Development {
 		return ReleaseRecord{}, errors.New("only the development profile installs a local Snapflow bundle")
 	}
 	bundlePath = filepath.Clean(strings.TrimSpace(bundlePath))

@@ -14,8 +14,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
-	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/network/control"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
@@ -74,7 +74,7 @@ func runEnroll(ctx context.Context, console *cli.Console, options enrollOptions)
 		Profile: profile, Channel: channel, APIURL: options.apiURL, Name: options.name,
 		Token: options.token, Version: options.version, Log: console.Err, DiscardUnclaimed: options.discard,
 	}
-	if profile != config.Development {
+	if profile != deployment.Development {
 		if cfg.Service, err = local.NewServiceManager(profile); err != nil {
 			return err
 		}

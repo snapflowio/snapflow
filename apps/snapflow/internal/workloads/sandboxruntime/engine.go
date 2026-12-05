@@ -65,7 +65,7 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 		return nil, errors.New("microVM desktop support is enabled but the signed guest release has no desktop extension")
 	}
 	supported := supportedCapabilities(cfg.DesktopEnabled)
-	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, platform, supported), engine.WithLogger(cfg.Logger))
+	opened, err := engine.Open(ctx, engineConfig(cfg, guestRelease, supported), engine.WithLogger(cfg.Logger))
 	if err != nil {
 		return nil, fmt.Errorf("open microVM engine: %w", err)
 	}
@@ -103,7 +103,6 @@ func Open(ctx context.Context, cfg Config) (*Runtime, error) {
 func engineConfig(
 	cfg Config,
 	guestRelease *guestrelease.Release,
-	platform string,
 	capabilities []guest.SandboxCapability,
 ) engine.Config {
 	return engine.Config{
@@ -115,7 +114,6 @@ func engineConfig(
 			Initrd:                 cfg.Release.Assets.Initrd,
 		},
 		Guest: engine.GuestConfig{
-			Platform:            platform,
 			Capabilities:        capabilities,
 			Bundles:             guestRelease.Bundles,
 			RegistryURL:         cfg.GuestRegistryURL,

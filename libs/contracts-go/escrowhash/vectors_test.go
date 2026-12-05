@@ -26,6 +26,7 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/common/hexutil"
 
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 )
 
@@ -171,9 +172,9 @@ func expectSigned(t *testing.T, digest, wantDigest common.Hash, recovered, wantS
 	}
 }
 
-func (v voucherVector) voucher(t *testing.T) escrowhash.Voucher {
+func (v voucherVector) voucher(t *testing.T) escrow.Voucher {
 	t.Helper()
-	return escrowhash.Voucher{
+	return escrow.Voucher{
 		Customer:         v.Customer,
 		Host:             v.Host,
 		Salt:             v.Salt,
@@ -238,7 +239,7 @@ func TestHostWithdrawalsMatchContractVectors(t *testing.T) {
 	vectors, domain := loadVectors(t)
 	for _, entry := range vectors.HostWithdrawals {
 		t.Run(entry.Name, func(t *testing.T) {
-			withdrawal := escrowhash.HostWithdrawal{
+			withdrawal := escrow.HostWithdrawal{
 				Host:     entry.Host,
 				Relayer:  entry.Relayer,
 				RelayFee: decimal(t, entry.RelayFee),

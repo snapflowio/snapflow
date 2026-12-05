@@ -27,9 +27,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/docker/go-units"
+
 	"github.com/google/uuid"
 	"github.com/moby/buildkit/client"
-	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/images"
 )
@@ -280,7 +281,7 @@ func (pool *builderPool) ensureStateDisk(ctx context.Context, key string) (strin
 	if !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("record organization builder state use: %w", err)
 	}
-	if err := ext4.Create(ctx, path, pool.config.WorkspaceGiB*microvm.BytesPerGiB, nil); err != nil {
+	if err := ext4.Create(ctx, path, pool.config.WorkspaceGiB*units.GiB, nil); err != nil {
 		return "", fmt.Errorf("create organization builder state disk: %w", err)
 	}
 	return path, nil

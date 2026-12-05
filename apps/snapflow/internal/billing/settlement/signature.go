@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/snapflowio/contracts-go/escrow"
 	"github.com/snapflowio/contracts-go/escrowhash"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/libs/api-client-go/apiclient"
@@ -42,7 +43,7 @@ func seconds(value int) time.Duration {
 	return time.Duration(value) * time.Second
 }
 
-func signHostWithdrawal(domain escrowhash.Domain, host *state.HostKey, withdrawal escrowhash.HostWithdrawal) ([]byte, error) {
+func signHostWithdrawal(domain escrowhash.Domain, host *state.HostKey, withdrawal escrow.HostWithdrawal) ([]byte, error) {
 	digest, err := escrowhash.HostWithdrawalDigest(domain, withdrawal)
 	if err != nil {
 		return nil, fmt.Errorf("digest the host withdrawal: %w", err)

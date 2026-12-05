@@ -21,6 +21,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/docker/go-units"
+
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
@@ -29,7 +31,7 @@ import (
 const (
 	exportWorkspacePrefix      = "export-"
 	exportCompressionSlackBits = 10
-	exportArchiveSlack         = 16 * microvm.BytesPerMiB
+	exportArchiveSlack         = 16 * units.MiB
 )
 
 func ParseExportReference(value string) (Reference, error) {

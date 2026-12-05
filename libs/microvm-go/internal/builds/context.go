@@ -30,6 +30,8 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/network/nftrules"
@@ -152,7 +154,7 @@ func downloadAndExtractContext(
 	if actualHash != expectedHash {
 		return fmt.Errorf("build context checksum mismatch: expected %s got %s", expectedHash, actualHash)
 	}
-	return extractTarArchive(archivePath, root, config.WorkspaceGiB*microvm.BytesPerGiB, config.MaxContextEntries)
+	return extractTarArchive(archivePath, root, config.WorkspaceGiB*units.GiB, config.MaxContextEntries)
 }
 
 func fetchContextArchive(ctx context.Context, target *url.URL, transfers transfer.Policy) (*http.Response, error) {

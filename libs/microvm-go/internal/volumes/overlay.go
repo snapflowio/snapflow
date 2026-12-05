@@ -21,19 +21,20 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go"
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 
 const (
-	defaultOverlayBytes int64 = 10 * microvm.BytesPerGiB
-	minOverlayBytes     int64 = 64 * microvm.BytesPerMiB
+	defaultOverlayBytes int64 = 10 * units.GiB
+	minOverlayBytes     int64 = 64 * units.MiB
 )
 
 func (m *Manager) CreateOverlay(ctx context.Context, path string, sizeGiB int64) error {
-	sizeBytes := sizeGiB * microvm.BytesPerGiB
+	sizeBytes := sizeGiB * units.GiB
 	if sizeBytes <= 0 {
 		sizeBytes = defaultOverlayBytes
 	}
@@ -71,7 +72,7 @@ func (m *Manager) GrowOverlay(ctx context.Context, path string, targetGiB int64)
 	if path == "" {
 		return errors.New("overlay disk path is required")
 	}
-	if err := m.filesystems.grow(ctx, path, ext4.AlignToBlock(targetGiB*microvm.BytesPerGiB), nil); err != nil {
+	if err := m.filesystems.grow(ctx, path, ext4.AlignToBlock(targetGiB*units.GiB), nil); err != nil {
 		return fmt.Errorf("grow overlay disk: %w", err)
 	}
 	return nil

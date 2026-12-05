@@ -19,7 +19,6 @@ import (
 	"sync"
 
 	"github.com/gliderlabs/ssh"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -229,7 +228,7 @@ func allowedSocketPath(socketPath string, user sandbox.User) error {
 	}
 	cleaned := filepath.Clean(socketPath)
 	for _, root := range []string{user.Home, os.TempDir()} {
-		if common.Within(root, cleaned) {
+		if sandbox.Within(root, cleaned) {
 			return nil
 		}
 	}

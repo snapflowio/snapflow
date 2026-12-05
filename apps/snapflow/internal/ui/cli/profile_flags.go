@@ -10,6 +10,7 @@ package cli
 import (
 	"fmt"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/ui/cli/text"
 	"github.com/spf13/cobra"
@@ -22,13 +23,13 @@ type ProfileFlags struct {
 }
 
 func (selection *ProfileFlags) Register(command *cobra.Command) {
-	command.Flags().StringVar(&selection.name, ProfileFlag, string(config.Production), text.FlagProfile)
+	command.Flags().StringVar(&selection.name, ProfileFlag, string(deployment.Production), text.FlagProfile)
 	if err := command.Flags().MarkHidden(ProfileFlag); err != nil {
 		panic(err)
 	}
 }
 
-func (selection ProfileFlags) Name() (config.ProfileName, error) {
+func (selection ProfileFlags) Name() (deployment.Profile, error) {
 	name, err := config.ParseProfile(selection.name)
 	if err != nil {
 		return "", ConfigurationFailure(err)

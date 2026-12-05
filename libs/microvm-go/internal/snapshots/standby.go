@@ -17,6 +17,8 @@ package snapshots
 import (
 	"fmt"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/instancestore"
@@ -30,7 +32,7 @@ func (m *Manager) PreflightDisk(metadata instancestore.Record) error {
 	if err != nil {
 		return fmt.Errorf("measure free disk for the memory snapshot: %w", err)
 	}
-	required := uint64(metadata.MemoryQuota*microvm.BytesPerGiB) + diskMargin
+	required := uint64(metadata.MemoryQuota*units.GiB) + diskMargin
 	if available >= required {
 		return nil
 	}

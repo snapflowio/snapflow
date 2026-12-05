@@ -14,12 +14,15 @@
 
 package admission
 
-import "github.com/snapflowio/microvm-go"
+import (
+	"github.com/docker/go-units"
+	"github.com/snapflowio/microvm-go"
+)
 
 const (
-	VMMemoryOverheadBytes = 256 * microvm.BytesPerMiB
-	VMMemoryOverheadMiB   = VMMemoryOverheadBytes / microvm.BytesPerMiB
-	mebibytesPerGiB       = microvm.BytesPerGiB / microvm.BytesPerMiB
+	VMMemoryOverheadBytes = 256 * units.MiB
+	VMMemoryOverheadMiB   = VMMemoryOverheadBytes / units.MiB
+	mebibytesPerGiB       = units.GiB / units.MiB
 	networkSlot           = 1
 )
 
@@ -55,7 +58,7 @@ func DiskGiB(bytes int64) int64 {
 	if bytes <= 0 {
 		return 0
 	}
-	return (bytes + microvm.BytesPerGiB - 1) / microvm.BytesPerGiB
+	return (bytes + units.GiB - 1) / units.GiB
 }
 
 func MemoryFootprintMiB(guestGiB int64) int64 {

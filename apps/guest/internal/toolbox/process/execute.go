@@ -16,7 +16,6 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/common-go/pkg/httperror"
 	"github.com/snapflowio/common-go/pkg/toolboxapi"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/shell"
@@ -40,7 +39,7 @@ func ExecuteCommand(c *echo.Context) error {
 	if strings.TrimSpace(request.Command) == "" {
 		return httperror.NewBadRequest(errors.New("command cannot be empty or whitespace-only"))
 	}
-	if err := common.ValidateEnvKeys(request.Envs); err != nil {
+	if err := shell.ValidateEnvKeys(request.Envs); err != nil {
 		return httperror.NewBadRequest(err)
 	}
 	user, err := sandbox.ResolveUser(request.User)
@@ -56,7 +55,7 @@ func ExecuteCommand(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	common.MarkTruncated(c.Response().Header(), result.Truncated)
+	shell.MarkTruncated(c.Response().Header(), result.Truncated)
 	return c.JSON(http.StatusOK, toolboxapi.ExecuteResponse{
 		ExitCode: result.ExitCode,
 		Result:   string(result.Output),

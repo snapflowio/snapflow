@@ -19,7 +19,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/shell"
 )
@@ -158,7 +157,7 @@ func (s *Service) awaitExecution(ctx context.Context, found *session, created *c
 }
 
 func collectExecution(created *command, exitCode int) (*Execution, error) {
-	log, truncated, err := common.ReadTail(created.outputPath(), common.MaxCapturedOutputBytes)
+	log, truncated, err := shell.ReadTail(created.outputPath(), shell.MaxCapturedOutputBytes)
 	if err != nil {
 		return nil, httperror.NewBadRequest(fmt.Errorf("read command log: %w", err))
 	}

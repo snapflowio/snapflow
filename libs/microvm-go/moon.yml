@@ -77,7 +77,7 @@ tasks:
   smoke:
     command: "sudo"
     args:
-      - "--preserve-env=MICROVMCTL_GUEST_REGISTRY_URL,MICROVMCTL_GUEST_BUNDLES,MICROVMCTL_IMAGE"
+      - "--preserve-env=MICROVMCTL_CLOUD_HYPERVISOR,MICROVMCTL_CLOUD_HYPERVISOR_VERSION,MICROVMCTL_KERNEL,MICROVMCTL_INITRD,MICROVMCTL_GUEST_REGISTRY_URL,MICROVMCTL_GUEST_BUNDLES,MICROVMCTL_IMAGE"
       - "../../dist/libs/microvm-go/microvmctl"
       - "smoke"
       - "--data-dir"

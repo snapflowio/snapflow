@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
 	"github.com/snapflowio/snapflow/internal/supplychain/release"
@@ -47,7 +48,7 @@ type DiagnosticCheck struct {
 }
 
 type Diagnosis struct {
-	Profile   config.ProfileName `json:"profile"`
+	Profile   deployment.Profile `json:"profile"`
 	Ready     bool               `json:"ready"`
 	Checks    []DiagnosticCheck  `json:"checks"`
 	Benchmark *BenchmarkReport   `json:"benchmark,omitempty"`
@@ -141,14 +142,14 @@ func (report *Diagnosis) checkRegistration(ctx context.Context, cfg *config.Conf
 		profileAPIRemediation)
 	apiErr := endpointStatus(ctx, inspection.APIURL, healthEndpoint)
 	apiFix := fixes.api
-	if cfg.Profile.Name != config.Development {
+	if cfg.Profile.Name != deployment.Development {
 		apiFix = productionNetworkFix + inspection.APIURL
 	}
 	report.add(CheckAPI, true, apiErr, inspection.APIURL, apiFix)
 }
 
 func profileRemediations(selected config.Profile) remediations {
-	if selected.Name == config.Development {
+	if selected.Name == deployment.Development {
 		return remediations{
 			release:      text.Run(text.DevelopmentBootstrapTask),
 			registration: text.Run(text.DevelopmentServeTask),

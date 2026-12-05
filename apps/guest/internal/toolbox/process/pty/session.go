@@ -16,7 +16,6 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/shell"
 )
@@ -96,7 +95,7 @@ func (s *Session) start() error {
 }
 
 func (s *Session) awaitExit(cmd *exec.Cmd) {
-	exitCode, err := common.ExitCode(cmd.Wait())
+	exitCode, err := shell.ExitCode(cmd.Wait())
 	if err != nil {
 		exitCode = processFailure
 	}
@@ -123,7 +122,7 @@ func (s *Session) kill() {
 	}
 	sessionID := s.info.ID
 	if s.cmd.Process != nil {
-		common.SignalProcessTree(context.Background(), s.logger, s.cmd.Process.Pid, syscall.SIGKILL)
+		shell.SignalProcessTree(context.Background(), s.logger, s.cmd.Process.Pid, syscall.SIGKILL)
 	}
 	s.cancel()
 	if err := s.ptmx.Close(); err != nil {

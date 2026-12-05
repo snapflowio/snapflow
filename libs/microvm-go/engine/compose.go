@@ -65,22 +65,21 @@ func (e *Engine) compose(cfg Config, valid validatedConfig, paths datadir.Layout
 		capacity: capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), cfg.Offer),
 		logger:   logger,
 	}
-	e.manager, err = instances.NewManager(instances.Config{
+	e.manager = instances.NewManager(instances.Config{
 		Paths:    paths,
 		Launcher: e.launcher,
 		Records:  plan.records,
 		GPUs:     gpu.NewAllocator(gpu.NewManager(gpus, quarantine), paths, plan.records),
 		Logger:   logger,
-	}, func(hooks instances.Hooks) (instances.Subsystems, error) {
-		subsystems, err := e.subsystems(plan, hooks)
-		if err != nil {
-			return instances.Subsystems{}, err
-		}
-		e.networks, e.admission, e.images = subsystems.Networks, subsystems.Admission, subsystems.Images
-		e.volumes, e.templates, e.builds = subsystems.Volumes, subsystems.Templates, subsystems.Builds
-		return subsystems, nil
 	})
-	return err
+	subsystems, err := e.subsystems(plan, e.manager.Hooks())
+	if err != nil {
+		return err
+	}
+	e.manager.Attach(subsystems)
+	e.networks, e.admission, e.images = subsystems.Networks, subsystems.Admission, subsystems.Images
+	e.volumes, e.templates, e.builds = subsystems.Volumes, subsystems.Templates, subsystems.Builds
+	return nil
 }
 
 func machineGPUs(configured microvm.GPUInventory, paths datadir.Layout, logger *slog.Logger) (microvm.GPUInventory, error) {

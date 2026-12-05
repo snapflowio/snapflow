@@ -15,9 +15,9 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/httpx"
 	"github.com/snapflowio/guest/internal/session"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 // @Summary		Execute command in session
@@ -59,7 +59,7 @@ func (s *Controller) SessionExecuteCommand(c *echo.Context) error {
 		})
 	}
 
-	common.MarkTruncated(c.Response().Header(), executeResult.Truncated)
+	shell.MarkTruncated(c.Response().Header(), executeResult.Truncated)
 	return c.JSON(http.StatusOK, &ExecuteResponse{
 		CommandID: executeResult.CommandID,
 		Output:    &executeResult.Output,

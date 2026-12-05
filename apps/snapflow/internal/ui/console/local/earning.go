@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/systemd"
@@ -77,7 +78,7 @@ func blocked(name, detail, fix, fixURL string) EarningCheck {
 }
 
 func (inputs earningInputs) serviceFix() string {
-	if inputs.profile.Name == config.Development {
+	if inputs.profile.Name == deployment.Development {
 		return text.DevelopmentServiceFix
 	}
 	return text.ServiceFix

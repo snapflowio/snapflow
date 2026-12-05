@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/common-go/pkg/httperror"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
 const (
@@ -30,7 +30,7 @@ func (s *Service) CommandLog(sessionID, commandID string) ([]byte, bool, error) 
 	if err != nil {
 		return nil, false, err
 	}
-	output, truncated, err := common.ReadTail(target.outputPath(), common.MaxCapturedOutputBytes)
+	output, truncated, err := shell.ReadTail(target.outputPath(), shell.MaxCapturedOutputBytes)
 	if err != nil {
 		return nil, false, logFileError(err)
 	}

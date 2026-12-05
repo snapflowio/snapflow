@@ -17,17 +17,17 @@ package admission
 import (
 	"math"
 
-	"github.com/snapflowio/microvm-go"
+	"github.com/docker/go-units"
 )
 
 const (
-	evictionThresholdBytes = 100 * microvm.BytesPerMiB
+	evictionThresholdBytes = 100 * units.MiB
 	percent                = 100
 
-	firstTierBytes     = 4 * microvm.BytesPerGiB
-	secondTierBytes    = 8 * microvm.BytesPerGiB
-	thirdTierBytes     = 16 * microvm.BytesPerGiB
-	fourthTierBytes    = 128 * microvm.BytesPerGiB
+	firstTierBytes     = 4 * units.GiB
+	secondTierBytes    = 8 * units.GiB
+	thirdTierBytes     = 16 * units.GiB
+	fourthTierBytes    = 128 * units.GiB
 	firstTierShare     = 25
 	secondTierShare    = 20
 	thirdTierShare     = 10
@@ -73,5 +73,5 @@ func AdmittableMemory(totalBytes uint64) uint64 {
 }
 
 func admittableMemoryMiB(totalBytes uint64) int64 {
-	return max(minimumAdmittableMemoryMiB, int64(AdmittableMemory(totalBytes)/microvm.BytesPerMiB))
+	return max(minimumAdmittableMemoryMiB, int64(AdmittableMemory(totalBytes)/units.MiB))
 }

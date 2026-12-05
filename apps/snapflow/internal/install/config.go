@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/supplychain/updates"
 )
@@ -39,7 +40,7 @@ func ProfileConfig(selected config.Profile) Config {
 		CommandLink:      selected.CommandLink,
 		Channel:          selected.Channel,
 		RequireRoot:      true,
-		AllowReset:       selected.Name == config.Development,
+		AllowReset:       selected.Name == deployment.Development,
 	}
 }
 

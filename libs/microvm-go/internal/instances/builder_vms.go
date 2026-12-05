@@ -22,6 +22,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/builds"
@@ -104,7 +106,7 @@ func (vms BuilderVMs) DiskHeadroom(id string) (int64, error) {
 	for _, disk := range metadata.AdditionalDisks {
 		disks = append(disks, disk.Path)
 	}
-	usedGiB := diskusage.FilesAllocatedBytes(disks) / microvm.BytesPerGiB
+	usedGiB := diskusage.FilesAllocatedBytes(disks) / units.GiB
 	return max(0, metadata.StorageQuota+metadata.AdditionalDiskQuota-usedGiB), nil
 }
 

@@ -10,8 +10,6 @@ package shell
 import (
 	"bytes"
 	"sync"
-
-	"github.com/snapflowio/guest/internal/common"
 )
 
 type capturedOutput struct {
@@ -35,7 +33,7 @@ func (w streamWriter) Write(data []byte) (int, error) {
 	w.output.mu.Lock()
 	defer w.output.mu.Unlock()
 	kept := data
-	if room := max(common.MaxCapturedOutputBytes-w.output.combined.Len(), 0); len(kept) > room {
+	if room := max(MaxCapturedOutputBytes-w.output.combined.Len(), 0); len(kept) > room {
 		kept = kept[:room]
 		w.output.truncated = true
 	}

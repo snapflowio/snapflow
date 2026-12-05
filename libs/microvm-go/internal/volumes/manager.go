@@ -24,6 +24,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/docker/go-units"
+
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
@@ -34,7 +36,7 @@ import (
 )
 
 const (
-	maxVolumeSizeGiB    = (1<<63 - 1) / microvm.BytesPerGiB
+	maxVolumeSizeGiB    = (1<<63 - 1) / units.GiB
 	volumeDirectoryMode = 0o700
 )
 
@@ -304,7 +306,7 @@ func (m *Manager) resize(ctx context.Context, volumeID string, targetSizeGiB int
 	if targetSizeGiB == volume.SizeGiB {
 		return volume, nil
 	}
-	if err := m.store.Resize(ctx, volumeID, targetSizeGiB*microvm.BytesPerGiB); err != nil {
+	if err := m.store.Resize(ctx, volumeID, targetSizeGiB*units.GiB); err != nil {
 		return Volume{}, fmt.Errorf("resize %s volume: %w", m.store.Kind(), err)
 	}
 	volume.SizeGiB = targetSizeGiB

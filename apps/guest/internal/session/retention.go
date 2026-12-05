@@ -11,10 +11,10 @@ import (
 	"os"
 	"sync"
 
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/shell"
 )
 
-const maximumRetainedLogBytes = 4 * common.MaxCapturedOutputBytes
+const maximumRetainedLogBytes = 4 * shell.MaxCapturedOutputBytes
 
 type retainedCommand struct {
 	command *command

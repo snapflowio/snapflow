@@ -818,7 +818,6 @@ linters:
             - "**/libs/microvm-go/internal/images/**"
             - "**/libs/microvm-go/internal/volumes/**"
             - "**/libs/microvm-go/internal/snapshots/**"
-            - "**/libs/microvm-go/internal/instancestore/**"
           deny:
             - *microvm-preflight
             - *microvm-guestinit

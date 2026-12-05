@@ -123,7 +123,7 @@ func (watcher *hostSettingsWatcher) apply(
 		return fmt.Errorf("%w: the host settings changed", control.ErrRestartRequired), nil
 	}
 	daemon.setHostSettings(settings)
-	if err := daemon.applyHostNetwork(ctx); err != nil {
+	if err := daemon.applyMachineNetwork(ctx); err != nil {
 		return nil, err
 	}
 	return nil, nil

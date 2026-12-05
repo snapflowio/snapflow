@@ -15,6 +15,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/agent/doctor"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/foundation/state"
@@ -36,8 +37,8 @@ const (
 	EnrollPhaseService    EnrollPhase = "service"
 )
 
-func EnrollPhases(profile config.ProfileName) []EnrollPhase {
-	if profile == config.Development {
+func EnrollPhases(profile deployment.Profile) []EnrollPhase {
+	if profile == deployment.Development {
 		return []EnrollPhase{EnrollPhaseInspection, EnrollPhaseEnrollment}
 	}
 	return []EnrollPhase{
@@ -72,7 +73,7 @@ type EnrollObserver interface {
 }
 
 type EnrollConfig struct {
-	Profile config.ProfileName
+	Profile deployment.Profile
 	Channel updates.Channel
 	APIURL  string
 	Name    string
@@ -85,7 +86,7 @@ type EnrollConfig struct {
 }
 
 type EnrollResult struct {
-	Profile        config.ProfileName `json:"profile"`
+	Profile        deployment.Profile `json:"profile"`
 	MachineID      string             `json:"machineId,omitempty"`
 	OrganizationID string             `json:"organizationId,omitempty"`
 	HostAddress    string             `json:"hostAddress,omitempty"`

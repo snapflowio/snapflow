@@ -46,7 +46,7 @@ func (report *Diagnosis) checkIsolationProbe(ctx context.Context, cfg *config.Co
 		return
 	}
 	outcomes, err := preflight.ProbeIsolation(ctx, preflight.IsolationConfig{
-		MachineServicePorts: cfg.Runtime.HostServicePorts,
+		MachineServicePorts: cfg.Runtime.MachineServicePorts,
 		PublicAddresses:     settings.PublicAddresses,
 		Logger:              slog.Default(),
 	})

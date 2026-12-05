@@ -17,7 +17,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
 )
 
@@ -63,9 +62,9 @@ func Run(ctx context.Context, script Script) (Result, error) {
 	cmd.Stderr = output.writer(&output.stderr)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
-	cmd.WaitDelay = common.PipeDrainTimeout
+	cmd.WaitDelay = PipeDrainTimeout
 	script.User.Configure(cmd)
-	common.ApplyEnvs(cmd, script.Envs)
+	ApplyEnvs(cmd, script.Envs)
 	startErr := cmd.Start()
 	closeErr := scriptReader.Close()
 	if startErr != nil {
@@ -74,9 +73,9 @@ func Run(ctx context.Context, script Script) (Result, error) {
 	sandbox.ReleaseOOMProtection(cmd.Process.Pid)
 	written := make(chan error, 1)
 	go func() { written <- writeScript(scriptWriter, script.Script) }()
-	exitCode, waitErr := common.ExitCode(cmd.Wait())
+	exitCode, waitErr := ExitCode(cmd.Wait())
 	if waitErr != nil {
-		exitCode = common.FailedExitCode
+		exitCode = FailedExitCode
 	}
 	if err := errors.Join(closeErr, <-written); err != nil {
 		return Result{}, err

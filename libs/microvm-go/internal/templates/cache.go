@@ -21,6 +21,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/docker/go-units"
+
 	"github.com/snapflowio/microvm-go"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/datadir"
@@ -32,7 +34,7 @@ import (
 
 const (
 	defaultCacheEntries       = 32
-	defaultCacheBytes         = 64 * microvm.BytesPerGiB
+	defaultCacheBytes         = 64 * units.GiB
 	defaultBuildConcurrency   = 2
 	defaultMaxUnusedAge       = 24 * time.Hour
 	buildTimeout              = 5 * time.Minute

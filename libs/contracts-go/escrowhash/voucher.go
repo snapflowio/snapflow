@@ -26,9 +26,7 @@ import (
 const voucherType = "Voucher(address customer,address host,bytes32 salt,uint128 cumulativeAmount,uint64 timestamp," +
 	"bytes32 metadata)"
 
-type Voucher = escrow.Voucher
-
-func VoucherDigest(domain Domain, voucher Voucher) (common.Hash, error) {
+func VoucherDigest(domain Domain, voucher escrow.Voucher) (common.Hash, error) {
 	encoded, err := encode(
 		[]string{"bytes32", "address", "address", "bytes32", "uint128", "uint64", "bytes32"},
 		typeHash(voucherType), voucher.Customer, voucher.Host, voucher.Salt, voucher.CumulativeAmount,
@@ -40,7 +38,7 @@ func VoucherDigest(domain Domain, voucher Voucher) (common.Hash, error) {
 	return domain.typedDataDigest(crypto.Keccak256Hash(encoded))
 }
 
-func ChannelID(domain Domain, voucher Voucher) (common.Hash, error) {
+func ChannelID(domain Domain, voucher escrow.Voucher) (common.Hash, error) {
 	encoded, err := encode(
 		[]string{"uint256", "address", "address", "address", "bytes32"},
 		domain.ChainID, domain.VerifyingContract, voucher.Customer, voucher.Host, voucher.Salt,
@@ -51,7 +49,7 @@ func ChannelID(domain Domain, voucher Voucher) (common.Hash, error) {
 	return crypto.Keccak256Hash(encoded), nil
 }
 
-func RecoverVoucherSigner(domain Domain, voucher Voucher, signature []byte) (common.Address, error) {
+func RecoverVoucherSigner(domain Domain, voucher escrow.Voucher, signature []byte) (common.Address, error) {
 	digest, err := VoucherDigest(domain, voucher)
 	if err != nil {
 		return common.Address{}, err

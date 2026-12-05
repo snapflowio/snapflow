@@ -52,7 +52,7 @@ func openSession(ctx context.Context, flags sessionFlags) (*session, error) {
 	if err := refuseActiveSnapflowd(ctx); err != nil {
 		return nil, err
 	}
-	cfg, err := engineConfig(dataDir, flags.release)
+	cfg, err := engineConfig(dataDir, flags)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +70,7 @@ func openSession(ctx context.Context, flags sessionFlags) (*session, error) {
 }
 
 func (s *session) create(ctx context.Context, flags instanceFlags) (string, error) {
-	if err := s.engine.Images().Pull(ctx, flags.image, nil, platform()); err != nil {
+	if err := s.engine.Images().Pull(ctx, flags.image, nil, ""); err != nil {
 		return "", fmt.Errorf("pull %s: %w", flags.image, err)
 	}
 	id := uuid.NewString()

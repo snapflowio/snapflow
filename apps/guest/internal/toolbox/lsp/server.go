@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/sandbox"
+	"github.com/snapflowio/guest/internal/shell"
 	"github.com/sourcegraph/jsonrpc2"
 )
 
@@ -138,7 +138,7 @@ func (s *languageServer) Initialize(ctx context.Context, pathToProject string) e
 }
 
 func (s *languageServer) awaitExit(cmd *exec.Cmd, conn *jsonrpc2.Conn) {
-	exitCode, err := common.ExitCode(cmd.Wait())
+	exitCode, err := shell.ExitCode(cmd.Wait())
 	s.logger.Debug("Language server exited", "exitCode", exitCode, "error", err)
 	s.mu.Lock()
 	defer s.mu.Unlock()

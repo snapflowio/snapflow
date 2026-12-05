@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/snapflowio/common-go/pkg/deployment"
 	"github.com/snapflowio/snapflow/internal/foundation/config"
 	"github.com/snapflowio/snapflow/internal/install"
 	"github.com/snapflowio/snapflow/internal/ui/cli"
@@ -88,7 +89,7 @@ func requireDevelopmentReset(console *cli.Console, selection cli.ProfileFlags, y
 	if err != nil {
 		return err
 	}
-	if profile != config.Development {
+	if profile != deployment.Development {
 		return cli.Fail(cli.ExitConfigurationError, errors.New(text.ReleaseResetDevelopmentOnly), "")
 	}
 	return confirm(console, yes, text.ResetConfirm)
@@ -124,7 +125,7 @@ func newReleaseInstallCommand(application *App) *cobra.Command {
 
 func installRelease(ctx context.Context, profile config.Profile, bundlePath string) (install.ReleaseRecord, error) {
 	bundlePath = strings.TrimSpace(bundlePath)
-	if profile.Name == config.Development {
+	if profile.Name == deployment.Development {
 		if bundlePath == "" {
 			return install.ReleaseRecord{}, cli.ConfigurationFailure(errors.New(text.ReleaseBundleRequired))
 		}
@@ -144,7 +145,7 @@ func newSystemFilesCommand(application *App) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if profile != config.Production {
+		if profile != deployment.Production {
 			return cli.Fail(cli.ExitConfigurationError, errors.New(text.SystemFilesProductionOnly), "")
 		}
 		return local.InstallSystemFiles(command.Context(), console.Err, console.Err)

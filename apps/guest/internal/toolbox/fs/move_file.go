@@ -16,7 +16,7 @@ import (
 	"syscall"
 
 	"github.com/labstack/echo/v5"
-	"github.com/snapflowio/guest/internal/common"
+	"github.com/snapflowio/guest/internal/sandbox"
 )
 
 const destinationInsideSourceMessage = "destination is inside the source"
@@ -71,7 +71,7 @@ func moveTargets(sourcePath, destinationPath string) (string, string, error) {
 	if _, err := os.Lstat(source); err != nil {
 		return "", "", pathError(err)
 	}
-	if common.Within(source, destination) {
+	if sandbox.Within(source, destination) {
 		return "", "", badRequest(destinationInsideSourceMessage)
 	}
 	if err := requireFreeDestination(destination); err != nil {

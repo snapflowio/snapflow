@@ -19,7 +19,6 @@ import (
 
 	"github.com/snapflowio/common-go/pkg/guestspec"
 	"github.com/snapflowio/common-go/pkg/logging"
-	"github.com/snapflowio/guest/internal/common"
 	"github.com/snapflowio/guest/internal/gitrepo"
 	"github.com/snapflowio/guest/internal/sandbox"
 	"github.com/snapflowio/guest/internal/session"
@@ -86,8 +85,8 @@ func run() int {
 	if len(args) == 2 && args[0] == entrypointCommand && args[1] == entrypointLogsCommand {
 		return printEntrypointLogs(ctx, logger)
 	}
-	if err := os.MkdirAll(common.StateDirectory, stateDirectoryMode); err != nil {
-		logger.Error("Failed to prepare the state directory", "path", common.StateDirectory, "error", err)
+	if err := os.MkdirAll(sandbox.StateDirectory, stateDirectoryMode); err != nil {
+		logger.Error("Failed to prepare the state directory", "path", sandbox.StateDirectory, "error", err)
 		return exitConfigurationError
 	}
 
@@ -144,7 +143,7 @@ func serve(ctx context.Context, logger *slog.Logger, cfg config) error {
 		return fmt.Errorf("resolve the working directory: %w", err)
 	}
 	sessions := session.New(session.Config{
-		ConfigDir:              common.StateDirectory,
+		ConfigDir:              sandbox.StateDirectory,
 		TerminationGracePeriod: terminationGracePeriod,
 	}, session.Dependencies{Logger: logger})
 	if err := sessions.Prepare(); err != nil {

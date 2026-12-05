@@ -26,9 +26,7 @@ import (
 const hostWithdrawalType = "HostWithdrawal(address host,address relayer,uint256 relayFee,uint256 nonce," +
 	"uint256 deadline)"
 
-type HostWithdrawal = escrow.HostWithdrawal
-
-func HostWithdrawalDigest(domain Domain, withdrawal HostWithdrawal) (common.Hash, error) {
+func HostWithdrawalDigest(domain Domain, withdrawal escrow.HostWithdrawal) (common.Hash, error) {
 	encoded, err := encode(
 		[]string{"bytes32", "address", "address", "uint256", "uint256", "uint256"},
 		typeHash(hostWithdrawalType), withdrawal.Host, withdrawal.Relayer, withdrawal.RelayFee, withdrawal.Nonce,
@@ -41,7 +39,7 @@ func HostWithdrawalDigest(domain Domain, withdrawal HostWithdrawal) (common.Hash
 }
 
 func RecoverHostWithdrawalSigner(
-	domain Domain, withdrawal HostWithdrawal, signature []byte,
+	domain Domain, withdrawal escrow.HostWithdrawal, signature []byte,
 ) (common.Address, error) {
 	digest, err := HostWithdrawalDigest(domain, withdrawal)
 	if err != nil {
