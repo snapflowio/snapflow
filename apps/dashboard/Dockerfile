@@ -25,7 +25,6 @@ COPY libs/consent/package.json libs/consent/package.json
 COPY libs/theme/package.json libs/theme/package.json
 COPY libs/contracts/package.json libs/contracts/package.json
 COPY libs/organization-access/package.json libs/organization-access/package.json
-COPY libs/schemas/package.json libs/schemas/package.json
 COPY libs/sdk-typescript/package.json libs/sdk-typescript/package.json
 COPY libs/toolbox-api-client/package.json libs/toolbox-api-client/package.json
 
@@ -39,7 +38,6 @@ COPY libs/consent libs/consent
 COPY libs/theme libs/theme
 COPY libs/contracts libs/contracts
 COPY libs/organization-access libs/organization-access
-COPY libs/schemas libs/schemas
 COPY libs/sdk-typescript libs/sdk-typescript
 COPY libs/toolbox-api-client libs/toolbox-api-client
 

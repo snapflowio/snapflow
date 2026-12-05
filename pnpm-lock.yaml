@@ -939,9 +939,6 @@ importers:
       '@snapflow/organization-access':
         specifier: workspace:*
         version: link:../../libs/organization-access
-      '@snapflow/schemas':
-        specifier: workspace:*
-        version: link:../../libs/schemas
       '@snapflow/sdk':
         specifier: workspace:*
         version: link:../../libs/sdk-typescript

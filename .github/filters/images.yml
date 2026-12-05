@@ -45,7 +45,6 @@ dashboard:
   - "libs/api-client/**"
   - "libs/contracts/**"
   - "libs/organization-access/**"
-  - "libs/schemas/**"
   - "libs/sdk-typescript/**"
   - "libs/toolbox-api-client/**"
   - "biome.json"

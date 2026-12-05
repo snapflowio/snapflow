@@ -18,7 +18,6 @@
 		"@snapflow/consent": "workspace:*",
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/organization-access": "workspace:*",
-		"@snapflow/schemas": "workspace:*",
 		"@snapflow/sdk": "workspace:*",
 		"@snapflow/theme": "workspace:*",
 		"@snapflow/toolbox-api-client": "workspace:*",
