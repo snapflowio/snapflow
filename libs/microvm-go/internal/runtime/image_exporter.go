@@ -22,7 +22,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -103,7 +103,7 @@ func (b *Backend) prepareImageExporter(ctx context.Context, id string, source st
 	metadata.RootfsDisk = source.RootfsDisk
 	metadata.OverlayDisk = b.paths.InstanceOverlay(id)
 	metadata.AdditionalDiskQuota = overlayGiB
-	if err := forkvm.CopyFile(ctx, source.OverlayDisk, metadata.OverlayDisk); err != nil {
+	if err := filecopy.File(ctx, source.OverlayDisk, metadata.OverlayDisk); err != nil {
 		return state.InstanceMetadata{}, fmt.Errorf("clone overlay disk for the image exporter: %w", err)
 	}
 	if err := b.writeUtilityConfig(metadata, configdrive.InitModeImageExport); err != nil {

@@ -24,7 +24,7 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 )
 
@@ -152,14 +152,14 @@ func (m *Manager) allowResolved(instanceID string, request, response *dns.Msg) e
 		return fmt.Errorf("open network namespace %s: %w", binding.Namespace, err)
 	}
 	defer ns.Close()
-	return netrules.AllowResolved(int(ns), entries)
+	return nftrules.AllowResolved(int(ns), entries)
 }
 
 func (m *Manager) extendResolved(
 	instanceID, domain string,
 	addresses []netip.Addr,
 	ttl time.Duration,
-) ([]netrules.ResolvedAddress, error) {
+) ([]nftrules.ResolvedAddress, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	state, known := m.resolved[instanceID]
@@ -174,12 +174,12 @@ func (m *Manager) extendResolved(
 			untracked++
 		}
 	}
-	if len(state.entries)+untracked > netrules.ResolvedAllowedCapacity {
+	if len(state.entries)+untracked > nftrules.ResolvedAllowedCapacity {
 		return nil, fmt.Errorf("instance %s already holds %d resolved allowed addresses", instanceID, len(state.entries))
 	}
 	lifetime := ttl + resolvedAddressGrace
 	covered := now.Add(lifetime - resolvedRefreshMargin)
-	allowed := make([]netrules.ResolvedAddress, 0, len(addresses))
+	allowed := make([]nftrules.ResolvedAddress, 0, len(addresses))
 	for _, address := range addresses {
 		entry, tracked := state.entries[address]
 		if !tracked {
@@ -193,7 +193,7 @@ func (m *Manager) extendResolved(
 			continue
 		}
 		entry.expiry = now.Add(lifetime)
-		allowed = append(allowed, netrules.ResolvedAddress{Address: address, Timeout: lifetime})
+		allowed = append(allowed, nftrules.ResolvedAddress{Address: address, Timeout: lifetime})
 	}
 	return allowed, nil
 }

@@ -23,8 +23,8 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/jail"
 )
 
 func (b *Backend) pauseVM(ctx context.Context, metadata state.InstanceMetadata) error {
@@ -128,7 +128,7 @@ func (b *Backend) prepareSnapshotDirectory(instanceID, path string) error {
 	if err != nil {
 		return fmt.Errorf("resolve VMM identity: %w", err)
 	}
-	if err := jailidentity.GrantTree(path, identity.UID, identity.GID); err != nil {
+	if err := jail.GrantTree(path, identity.UID, identity.GID); err != nil {
 		return fmt.Errorf("give the VMM its snapshot directory: %w", err)
 	}
 	return nil

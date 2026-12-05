@@ -26,7 +26,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/retry"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -42,7 +42,7 @@ const (
 	buildLogUploadRetryJitter  = 0.5
 )
 
-func uploadBuildLog(ctx context.Context, transfers transferpolicy.Policy, value string, content []byte) error {
+func uploadBuildLog(ctx context.Context, transfers transfer.Policy, value string, content []byte) error {
 	if strings.TrimSpace(value) == "" {
 		return nil
 	}

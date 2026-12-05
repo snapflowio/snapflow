@@ -20,7 +20,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/ext4"
+	"github.com/snapflowio/microvm-go/internal/ext4"
 )
 
 const (

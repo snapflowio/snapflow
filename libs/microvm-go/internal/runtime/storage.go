@@ -21,9 +21,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/snapflowio/microvm-go/ext4"
+	"github.com/snapflowio/microvm-go/internal/ext4"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
 )
 
 const (
@@ -47,7 +47,7 @@ func (b *Backend) createOverlayDisk(ctx context.Context, path string, sizeGiB in
 	if err := os.MkdirAll(filepath.Dir(path), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create overlay directory: %w", err)
 	}
-	if err := forkvm.CopyFile(ctx, template, path); err != nil {
+	if err := filecopy.File(ctx, template, path); err != nil {
 		return fmt.Errorf("clone empty overlay disk: %w", err)
 	}
 	return nil

@@ -22,7 +22,7 @@ import (
 	"os"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/objectupload"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 )
 
 type Object struct {
@@ -35,7 +35,7 @@ type PublishRequest struct {
 	VolumeID          string
 	ArtifactID        string
 	DataKey           string
-	PackUpload        objectupload.Target
+	PackUpload        transfer.UploadTarget
 	ManifestUploadURL string
 	Base              *Object
 	SourcePath        string

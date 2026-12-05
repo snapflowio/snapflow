@@ -29,7 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -45,7 +45,7 @@ type Manager struct {
 	paths     datadir.Layout
 	images    *imagecache.ImageStore
 	config    Config
-	transfers transferpolicy.Policy
+	transfers transfer.Policy
 	machine   BuilderMachine
 	builders  *builderPool
 	slots     chan struct{}
@@ -56,7 +56,7 @@ func NewManager(
 	images *imagecache.ImageStore,
 	machine BuilderMachine,
 	config Config,
-	transfers transferpolicy.Policy,
+	transfers transfer.Policy,
 ) (*Manager, error) {
 	if machine == nil {
 		return nil, errors.New("isolated build machine is required")

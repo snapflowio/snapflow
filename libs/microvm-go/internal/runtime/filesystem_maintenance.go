@@ -22,11 +22,11 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/ext4"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -106,7 +106,7 @@ func (b *Backend) maintainCopy(ctx context.Context, path string, stagedBytes int
 	if _, err := b.maintainFilesystem(ctx, filesystemMaintenance{
 		operation: operation, target: staging, diskGiB: bytesToGiBCeil(max(info.Size(), stagedBytes)),
 		stage: func() error {
-			if err := forkvm.CopyFile(ctx, path, staging); err != nil {
+			if err := filecopy.File(ctx, path, staging); err != nil {
 				return fmt.Errorf("stage the filesystem for maintenance: %w", err)
 			}
 			if prepare == nil {

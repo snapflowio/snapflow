@@ -25,9 +25,9 @@ import (
 	"syscall"
 	"time"
 
-	guestconfig "github.com/snapflowio/microvm-go/guest/config"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const workdirMode = 0o755
@@ -52,7 +52,7 @@ func Run() error {
 		return err
 	}
 	children := startChildReaper()
-	configurationStore, err := guestconfig.OpenStore(guestconfig.DefaultConfigPath)
+	configurationStore, err := guestconfig.OpenStore(guestconfig.DefaultPath)
 	if err != nil {
 		return fmt.Errorf("open guest init configuration: %w", err)
 	}
@@ -139,8 +139,8 @@ func enterRoot(cfg *Config) error {
 	if err := os.MkdirAll(cfg.Workdir, workdirMode); err != nil {
 		return fmt.Errorf("create workdir: %w", err)
 	}
-	if err := control.ApplyHostIdentity(cfg.Hostname, cfg.MachineID); err != nil {
-		return fmt.Errorf("apply instance host identity: %w", err)
+	if err := guestcontrol.ApplyIdentity(cfg.Hostname, cfg.MachineID); err != nil {
+		return fmt.Errorf("apply instance identity: %w", err)
 	}
 	return writeGuestInitConfig(cfg)
 }
@@ -149,14 +149,14 @@ type guestServices struct {
 	ctx        context.Context
 	cancel     context.CancelCauseFunc
 	failures   chan error
-	control    *control.Service
+	control    *guestcontrol.Service
 	components *runningPlatformComponents
 	relays     *platformServiceRelays
 }
 
 func startGuestServices(bootStarted time.Time, cfg *Config, store *guestconfig.Store, children *childReaper) (*guestServices, error) {
 	phaseStarted := time.Now()
-	controlService, err := control.StartService(store, control.ListenVSock)
+	controlService, err := guestcontrol.StartService(store, guestcontrol.ListenServicePort)
 	logBootMilestone(bootStarted, phaseStarted, bootPhaseControl, err)
 	if err != nil {
 		return nil, err
@@ -293,7 +293,7 @@ func runDeferredWorkload(
 
 func applyDeferredWorkloadConfiguration(
 	cfg *Config,
-	initialization control.InitializeWorkloadRequest,
+	initialization guestcontrol.InitializeWorkloadRequest,
 	restoredGuest guestconfig.Config,
 ) {
 	cfg.Env = mergeEnvironment(cfg.Env, initialization.Env)

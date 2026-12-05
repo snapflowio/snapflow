@@ -31,7 +31,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
 	microvmruntime "github.com/snapflowio/microvm-go/internal/runtime"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -104,7 +104,7 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	if err != nil {
 		return microvmruntime.Config{}, err
 	}
-	transfers, err := transferpolicy.New(config.TrustedTransferOrigins)
+	transfers, err := transfer.NewPolicy(config.TrustedTransferOrigins)
 	if err != nil {
 		return microvmruntime.Config{}, err
 	}
@@ -116,10 +116,10 @@ func runtimeConfiguration(config Config, dependencies Dependencies) (microvmrunt
 	hostGPU := host.IncludeLeasedGPUs(config.HostGPU, leased)
 	passthroughGPUs, err := host.PassthroughGPUCount(hostGPU)
 	if err != nil {
-		return microvmruntime.Config{}, fmt.Errorf("detect host GPU capacity: %w", err)
+		return microvmruntime.Config{}, fmt.Errorf("detect machine GPU capacity: %w", err)
 	}
 	quarantine := devices.NewGPUQuarantine(paths.SystemGPUQuarantineDir())
-	detect := func() (Capacity, error) { return defaultCapacity(dataDir) }
+	detect := func() (Capacity, error) { return admission.DetectCapacity(dataDir) }
 	capacity := capacityProbe(detect, listableGPUs(int64(passthroughGPUs), quarantine), config.Offered)
 	return microvmruntime.Config{
 		Paths:         paths,

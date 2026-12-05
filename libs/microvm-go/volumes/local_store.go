@@ -22,10 +22,10 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/ext4"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
 )
 
 const (
@@ -105,7 +105,7 @@ func (store *LocalBlockStore) Snapshot(ctx context.Context, volumeID, destinatio
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := forkvm.CopyFile(ctx, store.paths.VolumeData(volumeID), destination); err != nil {
+	if err := filecopy.File(ctx, store.paths.VolumeData(volumeID), destination); err != nil {
 		return fmt.Errorf("snapshot local volume %s: %w", volumeID, err)
 	}
 	return nil
@@ -150,7 +150,7 @@ func moveFile(ctx context.Context, source, destination string) error {
 	if !errors.Is(err, unix.EXDEV) {
 		return err
 	}
-	if err := forkvm.CopyFile(ctx, source, destination); err != nil {
+	if err := filecopy.File(ctx, source, destination); err != nil {
 		return err
 	}
 	return fileio.Remove(source, "restored local volume source")

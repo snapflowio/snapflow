@@ -26,7 +26,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
@@ -173,18 +172,18 @@ func (b *Backend) restoreGuest(
 		return nil, err
 	}
 	defer client.Close()
-	randomSeed := make([]byte, control.RandomSeedBytes)
+	randomSeed := make([]byte, guestcontrol.RandomSeedBytes)
 	if _, err := rand.Read(randomSeed); err != nil {
 		return nil, fmt.Errorf("generate guest random seed: %w", err)
 	}
-	identity := control.RestoredIdentity{
+	identity := guestcontrol.RestoredIdentity{
 		InstanceID:         metadata.ID,
 		GenerationID:       metadata.GenerationID,
 		GuestServiceTokens: metadata.GuestServiceTokens,
-		ControlAuthToken:   metadata.ControlAuthToken,
+		AuthToken:          metadata.ControlAuthToken,
 		Hostname:           instanceHostname(metadata.ID),
 		MachineID:          instanceMachineID(metadata.ID),
-		HostUnixNano:       time.Now().UnixNano(),
+		MachineUnixNano:    time.Now().UnixNano(),
 		RandomSeed:         randomSeed,
 	}
 	workload, err := restoredWorkloadRequest(*metadata, initialization)

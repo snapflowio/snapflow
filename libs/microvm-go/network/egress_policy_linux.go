@@ -24,7 +24,7 @@ import (
 	"net/netip"
 	"slices"
 
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 )
@@ -112,34 +112,34 @@ func (m *Manager) applySandboxRules(ns netns.NsHandle, binding PolicyBinding, bo
 		return err
 	}
 	if !bound {
-		return netrules.ApplySandbox(int(ns), sandbox)
+		return nftrules.ApplyInstance(int(ns), sandbox)
 	}
 	revocation := m.updateResolvedPolicy(binding, sandbox.Policy.Allowed)
 	sandbox.Policy.WithdrawnResolved = revocation.addresses
-	if err := netrules.ApplySandbox(int(ns), sandbox); err != nil {
+	if err := nftrules.ApplyInstance(int(ns), sandbox); err != nil {
 		return err
 	}
-	if err := netrules.RevokeFlows(int(ns), sandbox, revocation.resolved, revocation.withdrawn); err != nil {
+	if err := nftrules.RevokeFlows(int(ns), sandbox, revocation.resolved, revocation.withdrawn); err != nil {
 		return err
 	}
 	m.settleRevocation(binding.InstanceID)
 	return nil
 }
 
-func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netrules.Sandbox, error) {
+func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (nftrules.Instance, error) {
 	mac, err := net.ParseMAC(GuestMAC)
 	if err != nil {
-		return netrules.Sandbox{}, fmt.Errorf("parse guest MAC: %w", err)
+		return nftrules.Instance{}, fmt.Errorf("parse guest MAC: %w", err)
 	}
 	transit, err := netip.ParseAddr(binding.TransitSandbox)
 	if err != nil {
-		return netrules.Sandbox{}, fmt.Errorf("parse transit address %q: %w", binding.TransitSandbox, err)
+		return nftrules.Instance{}, fmt.Errorf("parse transit address %q: %w", binding.TransitSandbox, err)
 	}
 	peers := make([]netip.Addr, 0, len(binding.PeerTransits))
 	for _, peer := range binding.PeerTransits {
 		address, err := netip.ParseAddr(peer)
 		if err != nil || !m.transit.Contains(address) {
-			return netrules.Sandbox{}, fmt.Errorf("linked peer address %q is not a sandbox transit address", peer)
+			return nftrules.Instance{}, fmt.Errorf("linked peer address %q is not a sandbox transit address", peer)
 		}
 		peers = append(peers, address)
 	}
@@ -147,17 +147,17 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netru
 	for _, cidr := range binding.Policy.AllowedCIDRs {
 		prefix, err := netip.ParsePrefix(cidr)
 		if err != nil {
-			return netrules.Sandbox{}, fmt.Errorf("parse allowed destination %q: %w", cidr, err)
+			return nftrules.Instance{}, fmt.Errorf("parse allowed destination %q: %w", cidr, err)
 		}
 		allowed = append(allowed, prefix)
 	}
 	denied, err := m.currentDenied()
 	if err != nil {
-		return netrules.Sandbox{}, err
+		return nftrules.Instance{}, err
 	}
 	hostTransit, err := netip.ParseAddr(binding.TransitHost)
 	if err != nil {
-		return netrules.Sandbox{}, fmt.Errorf("parse host transit address %q: %w", binding.TransitHost, err)
+		return nftrules.Instance{}, fmt.Errorf("parse host transit address %q: %w", binding.TransitHost, err)
 	}
 	m.mu.Lock()
 	traffic := m.traffic.forSandbox(binding.Policy)
@@ -165,8 +165,8 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netru
 	resolvers := slices.Clone(m.resolvers)
 	resolverPort := m.resolverPort()
 	m.mu.Unlock()
-	return netrules.Sandbox{
-		Limits: netrules.Limits{
+	return nftrules.Instance{
+		Limits: nftrules.Limits{
 			Enforce:                 traffic.enforce,
 			PacketsPerSecond:        traffic.packetsPerSecond,
 			NewConnectionsPerSecond: traffic.newConnectionsPerSecond,
@@ -179,10 +179,10 @@ func (m *Manager) sandboxRules(binding PolicyBinding, resetResolved bool) (netru
 		TAP:           TAPName, Uplink: namespaceUplink, GuestMAC: mac,
 		GuestIP: netip.MustParseAddr(GuestIP), TransitIP: transit,
 		Denied: denied, Peers: peers,
-		HostServices: m.config.HostServicePorts,
-		Gateway:      netip.MustParseAddr(GatewayIP),
-		HostTransit:  hostTransit,
-		Policy: netrules.Policy{
+		ServicePorts:   m.config.HostServicePorts,
+		Gateway:        netip.MustParseAddr(GatewayIP),
+		MachineTransit: hostTransit,
+		Policy: nftrules.Policy{
 			BlockAll:      binding.Policy.BlockAll,
 			Allowed:       allowed,
 			Restricted:    len(binding.Policy.AllowedDomains) > 0,

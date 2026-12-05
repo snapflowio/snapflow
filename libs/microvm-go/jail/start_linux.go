@@ -31,7 +31,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
 	"github.com/vishvananda/netns"
 )
 
@@ -49,7 +48,7 @@ func Command(ctx context.Context, spec Spec, output *os.File) (*exec.Cmd, error)
 	if err := spec.Validate(); err != nil {
 		return nil, err
 	}
-	if err := prepareHostPaths(spec); err != nil {
+	if err := prepareMachinePaths(spec); err != nil {
 		return nil, err
 	}
 	command := exec.CommandContext(context.WithoutCancel(ctx), selfExecPath)
@@ -154,12 +153,12 @@ func startInNamespace(command *exec.Cmd, namespacePath string) error {
 	return startErr
 }
 
-func prepareHostPaths(spec Spec) error {
+func prepareMachinePaths(spec Spec) error {
 	if err := os.MkdirAll(spec.Root, rootDirMode); err != nil {
 		return fmt.Errorf("create jail root: %w", err)
 	}
 	for _, path := range spec.Writable {
-		if err := jailidentity.GrantTree(path, spec.UID, spec.GID); err != nil {
+		if err := GrantTree(path, spec.UID, spec.GID); err != nil {
 			return fmt.Errorf("give jailed VMM %s: %w", path, err)
 		}
 	}

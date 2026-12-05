@@ -26,8 +26,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 )
 

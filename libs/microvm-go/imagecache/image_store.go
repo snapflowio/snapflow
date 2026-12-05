@@ -22,8 +22,7 @@ import (
 	"sync"
 
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/objectupload"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/types"
 	"golang.org/x/sync/singleflight"
 )
@@ -34,14 +33,14 @@ type ImageStoreConfig struct {
 	Paths     datadir.Layout
 	Formatter *ErofsFormatter
 	Guard     *RegistryGuard
-	Transfers transferpolicy.Policy
+	Transfers transfer.Policy
 }
 
 type ImageStore struct {
 	paths     datadir.Layout
 	formatter *ErofsFormatter
 	guard     *RegistryGuard
-	uploader  objectupload.Uploader
+	uploader  transfer.Uploader
 	layout    *OCILayoutCache
 	slots     chan struct{}
 	flights   singleflight.Group
@@ -73,7 +72,7 @@ func NewImageStore(cfg ImageStoreConfig) (*ImageStore, error) {
 		paths:     cfg.Paths,
 		formatter: cfg.Formatter,
 		guard:     cfg.Guard,
-		uploader:  objectupload.New(cfg.Transfers),
+		uploader:  transfer.NewUploader(cfg.Transfers),
 		layout:    layoutCache,
 		slots:     make(chan struct{}, imagePreparationConcurrency),
 		preparing: make(map[string]int),

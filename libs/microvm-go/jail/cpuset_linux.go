@@ -23,8 +23,6 @@ import (
 	"sync"
 
 	systemd "github.com/coreos/go-systemd/v22/dbus"
-
-	"github.com/snapflowio/microvm-go/cputopology"
 )
 
 const (
@@ -36,10 +34,10 @@ const (
 	activeUnitState     = "active"
 )
 
-var pinning sync.Mutex //nolint:gochecknoglobals // the cores belong to the host, so every Place in the process must share one lock
+var pinning sync.Mutex //nolint:gochecknoglobals // the cores belong to the machine, so every Place in the process must share one lock
 
 func wholeCores(ctx context.Context, connection *systemd.Conn, vcpus int) ([]int, error) {
-	cores, err := cputopology.Cores()
+	cores, err := Cores()
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +45,7 @@ func wholeCores(ctx context.Context, connection *systemd.Conn, vcpus int) ([]int
 	if err != nil {
 		return nil, err
 	}
-	granularity := cputopology.ThreadsPerCore(cores)
+	granularity := ThreadsPerCore(cores)
 	limit := (vcpus + granularity - 1) / granularity * granularity
 	var chosen []int
 	for _, core := range cores {

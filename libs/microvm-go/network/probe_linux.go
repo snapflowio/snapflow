@@ -27,7 +27,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 )
 
@@ -49,7 +49,7 @@ func ProbeIsolation(ctx context.Context, config Config, public []netip.Addr) (ou
 		return nil, err
 	}
 	manager := newManager(config, probeNamespacePrefix)
-	cleanup := cleanupStack{netrules.RemoveHost, releasedProbeNetworks(manager)}
+	cleanup := cleanupStack{nftrules.RemoveMachine, releasedProbeNetworks(manager)}
 	defer func() { err = errors.Join(err, cleanup.run()) }()
 
 	setup, err := buildProbe(ctx, manager, &cleanup)

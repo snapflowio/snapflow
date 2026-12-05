@@ -30,8 +30,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	gcr "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/retry"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -65,7 +65,7 @@ type directBlobClient struct {
 	client   *http.Client
 	base     *url.URL
 	registry *types.Registry
-	uploader objectupload.Uploader
+	uploader transfer.Uploader
 }
 
 type directBlobRequest struct {
@@ -93,8 +93,8 @@ type directBlobTarget struct {
 	PartSizeBytes   int64     `json:"partSizeBytes"`
 }
 
-func (target directBlobTarget) objectTarget() objectupload.Target {
-	return objectupload.Target{
+func (target directBlobTarget) objectTarget() transfer.UploadTarget {
+	return transfer.UploadTarget{
 		Endpoint: target.Endpoint, Region: target.Region, Bucket: target.Bucket, Key: target.Key,
 		AccessKeyID: target.AccessKeyID, SecretAccessKey: target.SecretAccessKey, SessionToken: target.SessionToken,
 		ExpiresAt: target.ExpiresAt, PartSizeBytes: target.PartSizeBytes,

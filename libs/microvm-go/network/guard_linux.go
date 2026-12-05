@@ -29,7 +29,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/types"
 
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 )
 
@@ -221,7 +221,7 @@ func (m *Manager) ReadConnections(_ context.Context, allocation *Allocation) ([]
 		return nil, err
 	}
 	defer ns.Close()
-	return netrules.ReadConnectionRecords(int(ns))
+	return nftrules.ReadConnectionRecords(int(ns))
 }
 
 func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.GuardReading, error) {
@@ -230,19 +230,19 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.Gu
 		return types.GuardReading{}, err
 	}
 	defer ns.Close()
-	counters, err := netrules.ReadSandboxCounters(int(ns))
+	counters, err := nftrules.ReadInstanceCounters(int(ns))
 	if err != nil {
 		return types.GuardReading{}, err
 	}
-	endpoints, err := netrules.ReadEndpoints(int(ns), netrules.SetRecentEndpoints)
+	endpoints, err := nftrules.ReadEndpoints(int(ns), nftrules.SetRecentEndpoints)
 	if err != nil {
 		return types.GuardReading{}, err
 	}
-	miningFlows, err := netrules.ReadEndpoints(int(ns), netrules.SetMiningFlows)
+	miningFlows, err := nftrules.ReadEndpoints(int(ns), nftrules.SetMiningFlows)
 	if err != nil {
 		return types.GuardReading{}, err
 	}
-	connections, err := netrules.ReadConnectionRecords(int(ns))
+	connections, err := nftrules.ReadConnectionRecords(int(ns))
 	if err != nil {
 		return types.GuardReading{}, err
 	}
@@ -263,26 +263,26 @@ func (m *Manager) ReadGuard(_ context.Context, allocation *Allocation) (types.Gu
 	return reading, nil
 }
 
-func guardCounters(counters map[string]netrules.CounterReading) types.GuardCounters {
+func guardCounters(counters map[string]nftrules.CounterReading) types.GuardCounters {
 	packets := func(name string) uint64 { return counters[name].Packets }
 	return types.GuardCounters{
-		PacketsLimited:       packets(netrules.CounterPacketsLimited),
-		NewConnectionLimited: packets(netrules.CounterNewConnectionLimited),
-		DestinationLimited:   packets(netrules.CounterDestinationLimited),
-		ConnectionCapped:     packets(netrules.CounterConnectionCapped),
-		UDPLimited:           packets(netrules.CounterUDPLimited),
-		ICMPLimited:          packets(netrules.CounterICMPLimited),
-		SMTPBlocked:          packets(netrules.CounterSMTPBlocked),
-		DoTBlocked:           packets(netrules.CounterDoTBlocked),
-		PoolBlocked:          packets(netrules.CounterPoolBlocked),
-		ReflectionBlocked:    packets(netrules.CounterReflectionBlocked),
-		BruteForce:           packets(netrules.CounterBruteForce),
-		TCPAttempts:          packets(netrules.CounterTCPAttempts),
-		TCPRefused:           packets(netrules.CounterTCPRefused),
+		PacketsLimited:       packets(nftrules.CounterPacketsLimited),
+		NewConnectionLimited: packets(nftrules.CounterNewConnectionLimited),
+		DestinationLimited:   packets(nftrules.CounterDestinationLimited),
+		ConnectionCapped:     packets(nftrules.CounterConnectionCapped),
+		UDPLimited:           packets(nftrules.CounterUDPLimited),
+		ICMPLimited:          packets(nftrules.CounterICMPLimited),
+		SMTPBlocked:          packets(nftrules.CounterSMTPBlocked),
+		DoTBlocked:           packets(nftrules.CounterDoTBlocked),
+		PoolBlocked:          packets(nftrules.CounterPoolBlocked),
+		ReflectionBlocked:    packets(nftrules.CounterReflectionBlocked),
+		BruteForce:           packets(nftrules.CounterBruteForce),
+		TCPAttempts:          packets(nftrules.CounterTCPAttempts),
+		TCPRefused:           packets(nftrules.CounterTCPRefused),
 	}
 }
 
-func summarizeEndpoints(endpoints []netrules.Endpoint) types.EndpointSummary {
+func summarizeEndpoints(endpoints []nftrules.Endpoint) types.EndpointSummary {
 	ports := make(map[netip.Addr]int)
 	nonWeb := make(map[netip.Addr]struct{})
 	for _, endpoint := range endpoints {
@@ -295,7 +295,7 @@ func summarizeEndpoints(endpoints []netrules.Endpoint) types.EndpointSummary {
 		Endpoints:          len(endpoints),
 		Destinations:       len(ports),
 		NonWebDestinations: len(nonWeb),
-		Saturated:          len(endpoints) >= netrules.RecentEndpointsCapacity,
+		Saturated:          len(endpoints) >= nftrules.RecentEndpointsCapacity,
 	}
 	for _, count := range ports {
 		summary.MaxPortsPerDestination = max(summary.MaxPortsPerDestination, count)

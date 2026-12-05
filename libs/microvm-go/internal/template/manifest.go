@@ -26,7 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
+	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -217,7 +217,7 @@ func (c *Cache) captureArtifacts(seedID string) (artifacts, error) {
 
 func (c *Cache) shareSnapshot(seedID string) error {
 	for _, name := range sharedSnapshotFiles() {
-		if err := forkvm.ShareSnapshotFile(c.seedSnapshotPath(seedID, name)); err != nil {
+		if err := snapshot.ShareFile(c.seedSnapshotPath(seedID, name)); err != nil {
 			return fmt.Errorf("share runtime template snapshot %s: %w", name, err)
 		}
 	}
@@ -291,7 +291,7 @@ func (c *Cache) validateSeedState(metadata state.InstanceMetadata, key Key, plat
 		return errors.New("template seed snapshot is not a directory")
 	}
 	for _, name := range sharedSnapshotFiles() {
-		shared, err := forkvm.IsSharedSnapshotFile(c.seedSnapshotPath(metadata.ID, name))
+		shared, err := snapshot.IsSharedFile(c.seedSnapshotPath(metadata.ID, name))
 		if err != nil {
 			return fmt.Errorf("inspect template seed snapshot %s: %w", name, err)
 		}

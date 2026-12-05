@@ -28,7 +28,7 @@ import (
 	"time"
 
 	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -73,11 +73,11 @@ func (g *RegistryGuard) trusts(address string) bool {
 
 func (g *RegistryGuard) refuses(address netip.Addr) bool {
 	address = address.Unmap()
-	if !netrules.PublicAddress(address) {
+	if !nftrules.PublicAddress(address) {
 		return true
 	}
 	candidates := []netip.Addr{address}
-	if embedded, found := netrules.EmbeddedIPv4(address); found {
+	if embedded, found := nftrules.EmbeddedIPv4(address); found {
 		candidates = append(candidates, embedded)
 	}
 	g.mu.RLock()

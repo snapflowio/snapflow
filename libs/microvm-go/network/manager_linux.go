@@ -30,7 +30,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
@@ -66,7 +66,7 @@ type Manager struct {
 	blockedHostAddresses   map[string][]netip.Addr
 	inspectors             map[string]*stratumInspector
 	firewallReady          bool
-	appliedHost            netrules.Host
+	appliedHost            nftrules.Machine
 	hostApplied            bool
 	appliedTraffic         TrafficPolicy
 	trafficApplied         bool
@@ -356,13 +356,13 @@ func (m *Manager) applyHost(force bool) error {
 	m.applyMu.Lock()
 	defer m.applyMu.Unlock()
 	m.mu.Lock()
-	var peers []netrules.PeerLink
+	var peers []nftrules.PeerLink
 	for _, binding := range m.bindings {
 		own, ownErr := netip.ParseAddr(binding.TransitSandbox)
 		for _, peer := range binding.PeerTransits {
 			address, err := netip.ParseAddr(peer)
 			if ownErr == nil && err == nil && own.Less(address) {
-				peers = append(peers, netrules.PeerLink{Left: own, Right: address})
+				peers = append(peers, nftrules.PeerLink{Left: own, Right: address})
 			}
 		}
 	}
@@ -378,20 +378,20 @@ func (m *Manager) applyHost(force bool) error {
 	if err != nil {
 		return err
 	}
-	host := netrules.Host{
+	host := nftrules.Machine{
 		VethPrefix: VethPrefix, Transit: m.transit, Peers: peers,
-		HostServices: m.config.HostServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
+		ServicePorts: m.config.HostServicePorts, ResolverPort: resolverPort, Uplinks: uplinks,
 		Denied: denied,
 	}
 	return errors.Join(m.applyHostRulesLocked(host, force), m.applyHouseholdCapLocked(traffic, force))
 }
 
-func (m *Manager) applyHostRulesLocked(host netrules.Host, force bool) error {
+func (m *Manager) applyHostRulesLocked(host nftrules.Machine, force bool) error {
 	if !force && m.hostApplied && sameHostRules(m.appliedHost, host) {
 		return nil
 	}
 	m.hostApplied = false
-	if err := netrules.ApplyHost(host); err != nil {
+	if err := nftrules.ApplyMachine(host); err != nil {
 		return err
 	}
 	m.appliedHost, m.hostApplied = host, true
@@ -410,17 +410,17 @@ func (m *Manager) applyHouseholdCapLocked(traffic TrafficPolicy, force bool) err
 	return nil
 }
 
-func sameHostRules(left, right netrules.Host) bool {
+func sameHostRules(left, right nftrules.Machine) bool {
 	return left.VethPrefix == right.VethPrefix &&
 		left.Transit == right.Transit &&
 		left.ResolverPort == right.ResolverPort &&
 		slices.Equal(left.Peers, right.Peers) &&
-		slices.Equal(left.HostServices, right.HostServices) &&
+		slices.Equal(left.ServicePorts, right.ServicePorts) &&
 		slices.Equal(left.Uplinks, right.Uplinks) &&
 		slices.Equal(left.Denied, right.Denied)
 }
 
-func comparePeerLinks(left, right netrules.PeerLink) int {
+func comparePeerLinks(left, right nftrules.PeerLink) int {
 	if order := left.Left.Compare(right.Left); order != 0 {
 		return order
 	}
@@ -468,7 +468,7 @@ func deniedDestinations(public []netip.Addr) ([]netip.Prefix, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list host addresses: %w", err)
 	}
-	protected := netrules.ProtectedDestinations()
+	protected := nftrules.ProtectedDestinations()
 	candidates := make([]netip.Prefix, 0, len(public)+len(addresses))
 	for _, address := range public {
 		candidates = append(candidates, netip.PrefixFrom(address, address.BitLen()))
@@ -509,7 +509,7 @@ func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterRea
 		return MeterReading{}, fmt.Errorf("open network namespace %s: %w", allocation.Namespace, err)
 	}
 	defer ns.Close()
-	counters, err := netrules.ReadSandboxCounters(int(ns))
+	counters, err := nftrules.ReadInstanceCounters(int(ns))
 	if err != nil {
 		return MeterReading{}, err
 	}
@@ -531,10 +531,10 @@ func (m *Manager) ReadMeter(_ context.Context, allocation *Allocation) (MeterRea
 	}
 	statistics := tap.Attrs().Statistics
 	return MeterReading{
-		InternetEgressBytes:  byteCount(netrules.CounterInternetEgress),
-		InternetIngressBytes: byteCount(netrules.CounterInternetIngress),
-		HostEgressBytes:      byteCount(netrules.CounterHostEgress),
-		HostIngressBytes:     byteCount(netrules.CounterHostIngress),
+		InternetEgressBytes:  byteCount(nftrules.CounterInternetEgress),
+		InternetIngressBytes: byteCount(nftrules.CounterInternetIngress),
+		HostEgressBytes:      byteCount(nftrules.CounterMachineEgress),
+		HostIngressBytes:     byteCount(nftrules.CounterMachineIngress),
 		TapEgressBytes:       statistics.RxBytes,
 		TapIngressBytes:      statistics.TxBytes,
 		Available:            true,

@@ -25,7 +25,7 @@ import (
 	"sync/atomic"
 
 	"github.com/florianl/go-nfqueue/v2"
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 	"github.com/vishvananda/netns"
 	"golang.org/x/sys/unix"
 )
@@ -91,9 +91,9 @@ func (inspector *stratumInspector) inspect(attribute nfqueue.Attribute) int {
 	if attribute.PacketID == nil {
 		return hookContinue
 	}
-	verdict, mark := nfqueue.NfAccept, netrules.StratumMarkInspected
+	verdict, mark := nfqueue.NfAccept, nftrules.StratumMarkInspected
 	if attribute.Payload != nil && carriesStratum(*attribute.Payload) {
-		verdict, mark = nfqueue.NfDrop, netrules.StratumMarkInspected|netrules.StratumMarkMatched
+		verdict, mark = nfqueue.NfDrop, nftrules.StratumMarkInspected|nftrules.StratumMarkMatched
 		inspector.hits.Add(1)
 	}
 	if err := inspector.queue.SetVerdictWithOption(*attribute.PacketID, verdict, nfqueue.WithConnMark(mark)); err != nil {

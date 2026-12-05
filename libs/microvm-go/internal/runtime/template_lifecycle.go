@@ -26,7 +26,7 @@ import (
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	mvmerrors "github.com/snapflowio/microvm-go/internal/errors"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/template"
 	"github.com/snapflowio/microvm-go/restartpolicy"
@@ -343,7 +343,7 @@ func (b *Backend) forkTemplate(
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, forkvm.ErrHardlinkUnsupported) {
+	if errors.Is(err, filecopy.ErrHardlinkUnsupported) {
 		b.templates.MarkCloneUnavailable()
 	}
 	return templateUnavailable(fmt.Errorf("fork runtime template: %w", err))

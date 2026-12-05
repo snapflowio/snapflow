@@ -29,7 +29,7 @@ import (
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 func mountPlatformBundles(cfg *Config) error {
@@ -282,7 +282,7 @@ func bindHostFilesystems() error {
 }
 
 func bindRootOverlayForQuiescing() error {
-	target := filepath.Join(newRoot, strings.TrimPrefix(control.RootFilesystemQuiescePath, "/"))
+	target := filepath.Join(newRoot, strings.TrimPrefix(guestcontrol.RootFilesystemQuiescePath, "/"))
 	if err := os.MkdirAll(target, fileio.PrivateDirectory); err != nil {
 		return fmt.Errorf("create root filesystem quiesce mountpoint: %w", err)
 	}

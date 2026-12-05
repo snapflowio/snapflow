@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 )
 
 const (
@@ -156,7 +156,7 @@ func trustedDNSEndpoint(value string) (string, error) {
 }
 
 func addressIsProtected(address netip.Addr) bool {
-	for _, prefix := range netrules.ProtectedDestinations() {
+	for _, prefix := range nftrules.ProtectedDestinations() {
 		if prefix.Contains(address) {
 			return true
 		}

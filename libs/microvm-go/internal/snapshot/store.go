@@ -26,8 +26,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/filecopy"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/forkvm"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
 
@@ -118,7 +118,7 @@ func copySnapshotFile(ctx context.Context, source, destination string) error {
 	if _, err := os.Stat(source); err != nil {
 		return fmt.Errorf("snapshot source %s: %w", source, err)
 	}
-	return forkvm.CopyFile(ctx, source, destination)
+	return filecopy.File(ctx, source, destination)
 }
 
 func (s Store) SaveRecord(record Record) error {

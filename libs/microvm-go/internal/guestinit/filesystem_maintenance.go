@@ -31,7 +31,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/internal/fileio"
 	"github.com/snapflowio/microvm-go/internal/fsmaintenance"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const (
@@ -53,7 +53,7 @@ const (
 )
 
 func runFilesystemMaintenance(bootStarted time.Time) error {
-	listener, err := control.ListenHostVSock(fsmaintenance.Port)
+	listener, err := guestcontrol.Listen(fsmaintenance.Port)
 	if err != nil {
 		return err
 	}

@@ -29,9 +29,9 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/snapflowio/microvm-go/guest"
-	guestconfig "github.com/snapflowio/microvm-go/guest/config"
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 )
 
 const platformComponentSocketTimeout = 5 * time.Second
@@ -70,10 +70,10 @@ func writeGuestInitConfig(cfg *Config) error {
 	if err != nil {
 		return fmt.Errorf("encode guest init config: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(guestconfig.DefaultConfigPath), fileio.SharedDirectory); err != nil {
+	if err := os.MkdirAll(filepath.Dir(guestconfig.DefaultPath), fileio.SharedDirectory); err != nil {
 		return fmt.Errorf("create guest init config directory: %w", err)
 	}
-	if err := os.WriteFile(guestconfig.DefaultConfigPath, data, fileio.PrivateFile); err != nil {
+	if err := os.WriteFile(guestconfig.DefaultPath, data, fileio.PrivateFile); err != nil {
 		return fmt.Errorf("write guest init config: %w", err)
 	}
 	return nil
@@ -185,7 +185,7 @@ func (c *runningPlatformComponent) redeliverWorkload(ctx context.Context) error 
 
 func (c *runningPlatformComponent) notifyWorkload(ctx context.Context, workload guest.Workload) error {
 	hook := guest.LifecycleHook{Name: c.manifest.Name, SocketPath: c.manifest.LifecycleSocket, Operations: guest.LifecycleOperationsFor(c.manifest)}
-	if err := control.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
+	if err := guestcontrol.NotifyComponent(ctx, hook, guest.LifecycleOperationWorkload, workload); err != nil {
 		return fmt.Errorf("deliver workload to platform component %q: %w", c.manifest.Name, err)
 	}
 	return nil

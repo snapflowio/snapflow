@@ -29,9 +29,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/moby/buildkit/client"
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/datadir"
+	"github.com/snapflowio/microvm-go/internal/ext4"
 )
 
 var errBuilderReconfiguring = errors.New("the organization builder is busy with a different daemon configuration")

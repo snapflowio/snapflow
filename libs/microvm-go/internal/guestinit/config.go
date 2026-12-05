@@ -24,8 +24,8 @@ import (
 	"strings"
 	"time"
 
-	guestconfig "github.com/snapflowio/microvm-go/guest/config"
 	"github.com/snapflowio/microvm-go/internal/configdrive"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
 const (

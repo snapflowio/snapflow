@@ -25,7 +25,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/imagecache"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -242,9 +241,9 @@ func (b *Backend) applyGuestHosts(ctx context.Context, metadata state.InstanceMe
 		return err
 	}
 	defer client.Close()
-	var entries []control.HostEntry
+	var entries []guestcontrol.HostsEntry
 	if metadata.LinkedPeer != nil {
-		entries = []control.HostEntry{{
+		entries = []guestcontrol.HostsEntry{{
 			Address: metadata.LinkedPeer.TransitAddress,
 			Aliases: append([]string(nil), metadata.LinkedPeer.Aliases...),
 		}}

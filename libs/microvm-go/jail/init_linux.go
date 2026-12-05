@@ -219,7 +219,7 @@ func enterRoot(root string) error {
 	}
 	detached := string(filepath.Separator) + oldRootName
 	if err := unix.Unmount(detached, unix.MNT_DETACH); err != nil {
-		return fmt.Errorf("detach the host root: %w", err)
+		return fmt.Errorf("detach the machine root: %w", err)
 	}
 	if err := os.Remove(detached); err != nil {
 		return fmt.Errorf("remove old root mount point: %w", err)

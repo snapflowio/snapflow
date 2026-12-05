@@ -27,19 +27,17 @@ import (
 
 	"github.com/snapflowio/microvm-go/builds"
 	"github.com/snapflowio/microvm-go/devices"
-	"github.com/snapflowio/microvm-go/ext4"
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/host"
 	"github.com/snapflowio/microvm-go/imagecache"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
 	"github.com/snapflowio/microvm-go/internal/datadir"
-	"github.com/snapflowio/microvm-go/internal/hostmemory"
-	"github.com/snapflowio/microvm-go/internal/jailidentity"
+	"github.com/snapflowio/microvm-go/internal/ext4"
 	"github.com/snapflowio/microvm-go/internal/lifecycle"
 	"github.com/snapflowio/microvm-go/internal/snapshot"
 	"github.com/snapflowio/microvm-go/internal/template"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/network"
 	"github.com/snapflowio/microvm-go/types"
@@ -56,7 +54,7 @@ type Config struct {
 	InitrdPath           string
 	VMMBinary            cloudhypervisor.BinaryInfo
 	Builds               builds.Config
-	Transfers            transferpolicy.Policy
+	Transfers            transfer.Policy
 	GPUQuarantine        *devices.GPUQuarantine
 	Capacity             func() (admission.Resources, error)
 	GuestBundles         []guest.Bundle
@@ -84,13 +82,13 @@ type Backend struct {
 	vmmBinary            cloudhypervisor.BinaryInfo
 	networks             *network.Manager
 	networkConfig        network.Config
-	jailIdentities       *jailidentity.Registry
+	jailIdentities       *jail.IdentityRegistry
 	gpuDevices           devices.GPUManager
 	snapshots            snapshot.Store
 	volumes              *volumes.Manager
 	filesystems          ext4.Maintainer
 	builds               *builds.Manager
-	transfers            transferpolicy.Policy
+	transfers            transfer.Policy
 	memory               cloudhypervisor.MemoryPolicy
 	lifecycle            *lifecycle.Coordinator
 	admission            *admission.Controller
@@ -129,7 +127,7 @@ func NewBackend(ctx context.Context, config Config) (*Backend, error) {
 	networkConfig := network.DefaultConfig()
 	networkConfig.HostServicePorts = config.HostServicePorts
 	networkConfig.PoolSize = config.NetworkPoolSize
-	jailIdentities, err := jailidentity.OpenRegistry(config.Paths.SystemJailIdentitiesDir())
+	jailIdentities, err := jail.OpenIdentityRegistry(config.Paths.SystemJailIdentitiesDir())
 	if err != nil {
 		return nil, err
 	}
@@ -225,12 +223,12 @@ func (b *Backend) Recover(ctx context.Context) error {
 }
 
 func limitVMMemory(ctx context.Context) error {
-	total, err := hostmemory.Total()
+	total, err := admission.TotalMemory()
 	if err != nil {
 		return err
 	}
-	if err := jail.LimitSliceMemory(ctx, hostmemory.Admittable(total)); err != nil {
-		return fmt.Errorf("keep the host's memory reserve out of reach of microVMs: %w", err)
+	if err := jail.LimitSliceMemory(ctx, admission.AdmittableMemory(total)); err != nil {
+		return fmt.Errorf("keep the machine's memory reserve out of reach of microVMs: %w", err)
 	}
 	return nil
 }

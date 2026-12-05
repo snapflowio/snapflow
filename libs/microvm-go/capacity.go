@@ -20,15 +20,13 @@ import (
 
 	"github.com/snapflowio/microvm-go/devices"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/hostmemory"
 )
 
 const AllAdmittable int64 = 0
 
 const (
-	bytesPerMiB                = 1 << 20
-	mebibytesPerGibibyte       = 1 << 10
-	minimumAdmittableMemoryMiB = 1
+	bytesPerMiB          = 1 << 20
+	mebibytesPerGibibyte = 1 << 10
 )
 
 type Offer struct {
@@ -41,7 +39,7 @@ func capacityProbe(detect func() (Capacity, error), gpus func() (int64, error), 
 	return func() (Capacity, error) {
 		admittable, err := detect()
 		if err != nil {
-			return Capacity{}, fmt.Errorf("detect host capacity: %w", err)
+			return Capacity{}, fmt.Errorf("detect machine capacity: %w", err)
 		}
 		if admittable.GPUCount, err = gpus(); err != nil {
 			return Capacity{}, fmt.Errorf("count listable GPUs: %w", err)
@@ -65,10 +63,6 @@ func offeredMemoryFootprintMiB(offeredGiB int64) int64 {
 		return AllAdmittable
 	}
 	return offeredGiB*mebibytesPerGibibyte + cloudhypervisor.MemoryOverheadBytes/bytesPerMiB
-}
-
-func admittableMemoryMiB(totalBytes uint64) int64 {
-	return max(minimumAdmittableMemoryMiB, int64(hostmemory.Admittable(totalBytes)/bytesPerMiB))
 }
 
 func capped(admittable, offered int64) int64 {

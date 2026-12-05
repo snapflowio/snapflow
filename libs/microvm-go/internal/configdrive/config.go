@@ -18,7 +18,7 @@ import (
 	"maps"
 
 	"github.com/snapflowio/microvm-go/guest"
-	guestconfig "github.com/snapflowio/microvm-go/guest/config"
+	"github.com/snapflowio/microvm-go/internal/guestconfig"
 )
 
 const (
@@ -73,7 +73,7 @@ type Config struct {
 	GuestCIDR        int                `json:"guestCidr,omitempty"`
 	GuestGW          string             `json:"guestGateway,omitempty"`
 	GuestDNS         string             `json:"guestDns,omitempty"`
-	Hosts            []HostEntry        `json:"hosts,omitempty"`
+	Hosts            []HostsEntry       `json:"hosts,omitempty"`
 	GuestInit        guestconfig.Config `json:"guestInit"`
 	RequireCgroups   bool               `json:"requireCgroups,omitempty"`
 	RequireSecretEnv bool               `json:"requireSecretEnv,omitempty"`
@@ -85,7 +85,7 @@ type Config struct {
 	InjectedFile []byte `json:"-"`
 }
 
-type HostEntry struct {
+type HostsEntry struct {
 	Address string   `json:"address"`
 	Aliases []string `json:"aliases"`
 }
@@ -108,7 +108,7 @@ type BuildRequest struct {
 	Entrypoint         []string
 	ManagedWorkload    bool
 	Network            *Network
-	Hosts              []HostEntry
+	Hosts              []HostsEntry
 	InstanceID         string
 	GenerationID       string
 	Hostname           string
@@ -163,7 +163,7 @@ func Build(req BuildRequest) Config {
 		PlatformBundles:  clonePlatformBundles(req.PlatformBundles),
 		RequireSecretEnv: req.RequireSecretEnv,
 		DeferredWorkload: req.DeferredWorkload,
-		Hosts:            cloneHostEntries(req.Hosts),
+		Hosts:            cloneHostsEntries(req.Hosts),
 	}
 	if req.Network != nil {
 		cfg.NetworkMode = req.Network.Mode
@@ -178,10 +178,10 @@ func Build(req BuildRequest) Config {
 	return cfg
 }
 
-func cloneHostEntries(source []HostEntry) []HostEntry {
-	result := make([]HostEntry, len(source))
+func cloneHostsEntries(source []HostsEntry) []HostsEntry {
+	result := make([]HostsEntry, len(source))
 	for index, entry := range source {
-		result[index] = HostEntry{Address: entry.Address, Aliases: append([]string(nil), entry.Aliases...)}
+		result[index] = HostsEntry{Address: entry.Address, Aliases: append([]string(nil), entry.Aliases...)}
 	}
 	return result
 }

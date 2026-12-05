@@ -34,8 +34,8 @@ import (
 	"syscall"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/netrules"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/stallwatch"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -90,7 +90,7 @@ func PrepareContext(
 	root string,
 	request types.BuildRequest,
 	config Config,
-	transfers transferpolicy.Policy,
+	transfers transfer.Policy,
 ) error {
 	config = config.Normalize()
 	if err := os.MkdirAll(root, fileio.PrivateDirectory); err != nil {
@@ -134,7 +134,7 @@ func downloadAndExtractContext(
 	root string,
 	archive types.BuildContextArchive,
 	config Config,
-	transfers transferpolicy.Policy,
+	transfers transfer.Policy,
 ) error {
 	expectedHash, err := buildContextSHA256(archive.Hash)
 	if err != nil {
@@ -167,7 +167,7 @@ func downloadAndExtractContext(
 	return extractTarArchive(archivePath, root, config.WorkspaceGiB*bytesPerGiB, config.MaxContextEntries)
 }
 
-func fetchContextArchive(ctx context.Context, target *url.URL, transfers transferpolicy.Policy) (*http.Response, error) {
+func fetchContextArchive(ctx context.Context, target *url.URL, transfers transfer.Policy) (*http.Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 	if err != nil {
 		return nil, fmt.Errorf("create build context request: %w", err)
@@ -213,7 +213,7 @@ func storeContextArchive(body io.Reader, directory string, maxArchiveBytes, maxA
 	return temp.Name(), hex.EncodeToString(hasher.Sum(nil)), nil
 }
 
-func buildContextTransport(target *url.URL, transfers transferpolicy.Policy) http.RoundTripper {
+func buildContextTransport(target *url.URL, transfers transfer.Policy) http.RoundTripper {
 	dialContext := dialPublicContext
 	if transfers.Trusts(target) {
 		dialContext = stallwatch.Dialer().DialContext
@@ -244,7 +244,7 @@ func dialPublicContext(ctx context.Context, network, address string) (net.Conn, 
 	}
 	dialer := stallwatch.Dialer()
 	for _, candidate := range addresses {
-		if !netrules.PublicAddress(candidate) {
+		if !nftrules.PublicAddress(candidate) {
 			continue
 		}
 		connection, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(candidate.String(), port))

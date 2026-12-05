@@ -22,7 +22,7 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 	"github.com/snapflowio/microvm-go/types"
@@ -48,14 +48,14 @@ func restoreWorkloadInitialization(metadata state.InstanceMetadata, startOptions
 	return startOptions.Initialization, nil
 }
 
-func restoredWorkloadRequest(metadata state.InstanceMetadata, initialization *types.WorkloadInitialization) (*control.InitializeWorkloadRequest, error) {
+func restoredWorkloadRequest(metadata state.InstanceMetadata, initialization *types.WorkloadInitialization) (*guestcontrol.InitializeWorkloadRequest, error) {
 	if initialization == nil {
 		return nil, nil
 	}
 	if initialization.InstanceID != metadata.ID || initialization.GenerationID != metadata.GenerationID {
 		return nil, errors.New("workload initialization identity does not match runtime metadata")
 	}
-	return &control.InitializeWorkloadRequest{
+	return &guestcontrol.InitializeWorkloadRequest{
 		InstanceID:   initialization.InstanceID,
 		GenerationID: initialization.GenerationID,
 		OSUser:       initialization.OSUser,
@@ -74,7 +74,7 @@ func restoreReachedWorkload(err error) bool {
 	}
 	var problem *guest.ControlProblem
 	if errors.As(err, &problem) {
-		return problem.Details != nil && slices.Contains([]string{control.RestoreStepWorkload, control.RestoreStepSession}, problem.Details.Step)
+		return problem.Details != nil && slices.Contains([]string{guestcontrol.RestoreStepWorkload, guestcontrol.RestoreStepSession}, problem.Details.Step)
 	}
 	return true
 }

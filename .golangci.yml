@@ -577,11 +577,22 @@ linters:
         microvm-go-leaf:
           list-mode: lax
           files:
+            - "**/libs/microvm-go/internal/admission/**"
             - "**/libs/microvm-go/internal/datadir/**"
+            - "**/libs/microvm-go/internal/diskusage/**"
+            - "**/libs/microvm-go/internal/ext4/**"
+            - "**/libs/microvm-go/internal/filecopy/**"
             - "**/libs/microvm-go/internal/fileio/**"
+            - "**/libs/microvm-go/internal/fsmaintenance/**"
+            - "**/libs/microvm-go/internal/guestconfig/**"
+            - "**/libs/microvm-go/internal/guestcontrol/**"
             - "**/libs/microvm-go/internal/guestlog/**"
             - "**/libs/microvm-go/internal/machinetool/**"
+            - "**/libs/microvm-go/internal/network/nftrules/**"
+            - "**/libs/microvm-go/internal/rootfsexport/**"
+            - "**/libs/microvm-go/internal/transfer/**"
             - "**/libs/microvm-go/internal/vmsocket/**"
+            - "**/libs/microvm-go/jail/**"
             - "**/libs/microvm-go/types/**"
             - "**/libs/microvm-go/guest/**"
             - "**/libs/microvm-go/restartpolicy/**"

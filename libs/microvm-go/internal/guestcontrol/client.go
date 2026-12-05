@@ -29,29 +29,26 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/snapflowio/microvm-go/guest"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/vmsocket"
 )
 
-const hostSessionUUIDVersion = 8
+const machineSessionUUIDVersion = 8
 
 const (
-	requestTimeout            = 15 * time.Second
-	idleConnections           = 1
-	maxControlResponseBytes   = 64 * 1024
-	hostSessionIdentityDomain = "snapflow.guest-control.host-session.v1"
-	contentTypeHeader         = "Content-Type"
-	contentTypeJSON           = "application/json"
+	requestTimeout               = 15 * time.Second
+	idleConnections              = 1
+	maxControlResponseBytes      = 64 * 1024
+	machineSessionIdentityDomain = "snapflow.guest-control.host-session.v1"
 )
 
 type Client struct {
-	http          *http.Client
-	transport     *http.Transport
-	vsockSocket   string
-	token         string
-	hostSessionID string
-	sessionMu     sync.Mutex
-	session       *control.SessionResponse
+	http             *http.Client
+	transport        *http.Transport
+	vsockSocket      string
+	token            string
+	machineSessionID string
+	sessionMu        sync.Mutex
+	session          *SessionResponse
 }
 
 func NewClient(vsockSocket, token string) (*Client, error) {
@@ -61,26 +58,26 @@ func NewClient(vsockSocket, token string) (*Client, error) {
 	if token == "" {
 		return nil, fmt.Errorf("instance control credential is required")
 	}
-	transport := vmsocket.HTTPTransport(vmsocket.VSockEndpoint(vsockSocket, control.Port))
+	transport := vmsocket.HTTPTransport(vmsocket.VSockEndpoint(vsockSocket, Port))
 	transport.DisableKeepAlives = false
 	transport.MaxIdleConns = idleConnections
 	transport.MaxIdleConnsPerHost = idleConnections
 	transport.IdleConnTimeout = requestTimeout
 	return &Client{
-		http:          &http.Client{Transport: transport, Timeout: requestTimeout},
-		transport:     transport,
-		vsockSocket:   vsockSocket,
-		token:         token,
-		hostSessionID: stableHostSessionID(token),
+		http:             &http.Client{Transport: transport, Timeout: requestTimeout},
+		transport:        transport,
+		vsockSocket:      vsockSocket,
+		token:            token,
+		machineSessionID: stableMachineSessionID(token),
 	}, nil
 }
 
-func stableHostSessionID(token string) string {
+func stableMachineSessionID(token string) string {
 	return uuid.NewHash(
 		sha256.New(),
 		uuid.NameSpaceOID,
-		[]byte(hostSessionIdentityDomain+"\x00"+token),
-		hostSessionUUIDVersion,
+		[]byte(machineSessionIdentityDomain+"\x00"+token),
+		machineSessionUUIDVersion,
 	).String()
 }
 
@@ -89,36 +86,36 @@ func (c *Client) Close() {
 }
 
 func (c *Client) PrepareFork(ctx context.Context) error {
-	return c.post(ctx, control.ForkPreparePath, nil)
+	return c.post(ctx, ForkPreparePath, nil)
 }
 
-func (c *Client) Session(ctx context.Context) (control.SessionResponse, error) {
+func (c *Client) Session(ctx context.Context) (SessionResponse, error) {
 	return c.ensureSession(ctx)
 }
 
 func (c *Client) Ready(ctx context.Context) error {
-	return c.request(ctx, http.MethodGet, control.ReadyPath, nil)
+	return c.request(ctx, http.MethodGet, ReadyPath, nil)
 }
 
 func (c *Client) WorkloadReady(ctx context.Context) error {
-	return c.request(ctx, http.MethodGet, control.WorkloadReadyPath, nil)
+	return c.request(ctx, http.MethodGet, WorkloadReadyPath, nil)
 }
 
 func (c *Client) ResumeAfterFork(ctx context.Context) error {
-	return c.post(ctx, control.ForkResumePath, nil)
+	return c.post(ctx, ForkResumePath, nil)
 }
 
-func (c *Client) Restore(ctx context.Context, identity control.RestoredIdentity, workload *control.InitializeWorkloadRequest) (*Client, error) {
-	restored, err := NewClient(c.vsockSocket, identity.ControlAuthToken)
+func (c *Client) Restore(ctx context.Context, identity RestoredIdentity, workload *InitializeWorkloadRequest) (*Client, error) {
+	restored, err := NewClient(c.vsockSocket, identity.AuthToken)
 	if err != nil {
 		return nil, err
 	}
-	request := control.RestoreRequest{Identity: identity, Workload: workload, Session: restored.sessionRequest()}
+	request := RestoreRequest{Identity: identity, Workload: workload, Session: restored.sessionRequest()}
 	if err := request.Validate(); err != nil {
 		return nil, fmt.Errorf("validate restore request: %w", err)
 	}
-	var response control.RestoreResponse
-	if err := c.send(ctx, http.MethodPost, control.RestorePath, request, &response, ""); err != nil {
+	var response RestoreResponse
+	if err := c.send(ctx, http.MethodPost, RestorePath, request, &response, ""); err != nil {
 		return nil, err
 	}
 	if err := restored.adoptSession(response.Session); err != nil {
@@ -131,31 +128,31 @@ func (c *Client) Restore(ctx context.Context, identity control.RestoredIdentity,
 }
 
 func (c *Client) ApplySecrets(ctx context.Context, values map[string]string) error {
-	request := control.ApplySecretsRequest{Values: values}
+	request := ApplySecretsRequest{Values: values}
 	if err := request.Validate(); err != nil {
 		return fmt.Errorf("validate secret environment: %w", err)
 	}
-	return c.post(ctx, control.SecretsApplyPath, request)
+	return c.post(ctx, SecretsApplyPath, request)
 }
 
-func (c *Client) ApplyHosts(ctx context.Context, entries []control.HostEntry) error {
-	return c.post(ctx, control.HostsApplyPath, control.ApplyHostsRequest{Entries: entries})
+func (c *Client) ApplyHosts(ctx context.Context, entries []HostsEntry) error {
+	return c.post(ctx, HostsApplyPath, ApplyHostsRequest{Entries: entries})
 }
 
 func (c *Client) FreezeVolumes(ctx context.Context, mountPaths []string) error {
-	request := control.FreezeVolumesRequest{MountPaths: mountPaths}
+	request := FreezeVolumesRequest{MountPaths: mountPaths}
 	if err := request.Validate(); err != nil {
 		return fmt.Errorf("validate volume freeze: %w", err)
 	}
-	return c.post(ctx, control.VolumesFreezePath, request)
+	return c.post(ctx, VolumesFreezePath, request)
 }
 
 func (c *Client) ThawVolumes(ctx context.Context) error {
-	return c.post(ctx, control.VolumesThawPath, nil)
+	return c.post(ctx, VolumesThawPath, nil)
 }
 
 func (c *Client) RenewVolumeFreeze(ctx context.Context) error {
-	return c.post(ctx, control.VolumesFreezeRenewPath, nil)
+	return c.post(ctx, VolumesFreezeRenewPath, nil)
 }
 
 func (c *Client) post(ctx context.Context, path string, body any) error {
@@ -169,7 +166,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any) err
 	}
 	err = c.send(ctx, method, path, body, nil, session.GuestSessionID)
 	var problem *guest.ControlProblem
-	if !errors.As(err, &problem) || problem.Code != control.GuestSessionInvalidCode {
+	if !errors.As(err, &problem) || problem.Code != GuestSessionInvalidCode {
 		return err
 	}
 	c.dropSession(session.GuestSessionID)
@@ -179,22 +176,22 @@ func (c *Client) request(ctx context.Context, method, path string, body any) err
 	return c.send(ctx, method, path, body, nil, session.GuestSessionID)
 }
 
-func (c *Client) ensureSession(ctx context.Context) (control.SessionResponse, error) {
+func (c *Client) ensureSession(ctx context.Context) (SessionResponse, error) {
 	c.sessionMu.Lock()
 	defer c.sessionMu.Unlock()
 	if c.session != nil {
 		expiresAt, err := time.Parse(time.RFC3339Nano, c.session.ExpiresAt)
-		if err == nil && time.Until(expiresAt) > control.SessionRenewalMargin {
+		if err == nil && time.Until(expiresAt) > SessionRenewalMargin {
 			return *c.session, nil
 		}
 		c.session = nil
 	}
-	var response control.SessionResponse
-	if err := c.send(ctx, http.MethodPost, control.SessionPath, c.sessionRequest(), &response, ""); err != nil {
-		return control.SessionResponse{}, fmt.Errorf("negotiate guest control protocol: %w", err)
+	var response SessionResponse
+	if err := c.send(ctx, http.MethodPost, SessionPath, c.sessionRequest(), &response, ""); err != nil {
+		return SessionResponse{}, fmt.Errorf("negotiate guest control protocol: %w", err)
 	}
 	if err := c.verifySession(response); err != nil {
-		return control.SessionResponse{}, err
+		return SessionResponse{}, err
 	}
 	return response, nil
 }
@@ -207,32 +204,32 @@ func (c *Client) dropSession(guestSessionID string) {
 	}
 }
 
-func (c *Client) sessionRequest() control.SessionRequest {
-	return control.SessionRequest{
-		MinimumProtocolVersion: control.ProtocolVersion,
-		MaximumProtocolVersion: control.ProtocolVersion,
-		Features:               control.ProtocolFeatures(),
-		HostSessionID:          c.hostSessionID,
+func (c *Client) sessionRequest() SessionRequest {
+	return SessionRequest{
+		MinimumProtocolVersion: ProtocolVersion,
+		MaximumProtocolVersion: ProtocolVersion,
+		Features:               ProtocolFeatures(),
+		MachineSessionID:       c.machineSessionID,
 	}
 }
 
-func (c *Client) adoptSession(response control.SessionResponse) error {
+func (c *Client) adoptSession(response SessionResponse) error {
 	c.sessionMu.Lock()
 	defer c.sessionMu.Unlock()
 	return c.verifySession(response)
 }
 
-func (c *Client) verifySession(response control.SessionResponse) error {
-	if response.ProtocolVersion != control.ProtocolVersion ||
-		!slices.Equal(response.Features, control.ProtocolFeatures()) ||
-		response.HostSessionID != c.hostSessionID ||
+func (c *Client) verifySession(response SessionResponse) error {
+	if response.ProtocolVersion != ProtocolVersion ||
+		!slices.Equal(response.Features, ProtocolFeatures()) ||
+		response.MachineSessionID != c.machineSessionID ||
 		uuid.Validate(response.GuestSessionID) != nil ||
 		response.BuildDigest == "" || response.BootID == "" ||
 		response.InstanceID == "" || response.GenerationID == "" ||
 		response.GuestPublicKey == "" || response.GuestKeyID == "" {
 		return fmt.Errorf("guest control negotiation returned an invalid identity-bound session")
 	}
-	if err := control.VerifyGuestSessionResponse(response); err != nil {
+	if err := VerifyGuestSessionResponse(response); err != nil {
 		return fmt.Errorf("authenticate guest control session: %w", err)
 	}
 	c.session = &response
@@ -279,10 +276,10 @@ func (c *Client) newRequest(ctx context.Context, method, path string, body any, 
 	if body != nil {
 		request.Header.Set(contentTypeHeader, contentTypeJSON)
 	}
-	request.Header.Set(control.ControlTokenHeader, c.token)
+	request.Header.Set(TokenHeader, c.token)
 	if guestSessionID != "" {
-		request.Header.Set(control.GuestSessionHeader, guestSessionID)
-		request.Header.Set(control.GuestHostSessionHeader, c.hostSessionID)
+		request.Header.Set(GuestSessionHeader, guestSessionID)
+		request.Header.Set(MachineSessionHeader, c.machineSessionID)
 	}
 	return request, nil
 }
@@ -307,7 +304,7 @@ func readControlResponse(response *http.Response, path string) ([]byte, error) {
 }
 
 func controlProblem(data []byte, path string, status int) error {
-	var problem control.Problem
+	var problem Problem
 	if err := json.Unmarshal(data, &problem); err != nil || problem.Code == "" || problem.Message == "" {
 		return fmt.Errorf("instance control request %s returned %d with an invalid problem response", path, status)
 	}

@@ -22,10 +22,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/snapflowio/microvm-go/cputopology"
 	"github.com/snapflowio/microvm-go/internal/admission"
 	"github.com/snapflowio/microvm-go/internal/diskusage"
 	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/jail"
 	"github.com/snapflowio/microvm-go/types"
 )
 
@@ -191,7 +191,7 @@ func (b *Backend) detectCapacity() (admission.Resources, error) {
 
 func (b *Backend) newAdmission() (*admission.Controller, error) {
 	if b.capacity == nil {
-		return nil, errors.New("microvm host capacity probe is required")
+		return nil, errors.New("microvm machine capacity probe is required")
 	}
 	capacity, err := b.detectCapacity()
 	if err != nil {
@@ -201,11 +201,11 @@ func (b *Backend) newAdmission() (*admission.Controller, error) {
 	if err != nil {
 		return nil, fmt.Errorf("initialize resource admission: %w", err)
 	}
-	cores, err := cputopology.Cores()
+	cores, err := jail.Cores()
 	if err != nil {
 		return nil, fmt.Errorf("read CPU topology for whole-core admission: %w", err)
 	}
-	controller.RoundCPUsTo(int64(cputopology.ThreadsPerCore(cores)))
+	controller.RoundCPUsTo(int64(jail.ThreadsPerCore(cores)))
 	return controller, nil
 }
 

@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/snapflowio/microvm-go/ext4"
+	"github.com/snapflowio/microvm-go/internal/ext4"
 )
 
 func alignDiskFile(path string) (int64, error) {

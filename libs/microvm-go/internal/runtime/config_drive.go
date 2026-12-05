@@ -46,7 +46,7 @@ func (b *Backend) writeInstanceConfigDrive(metadata state.InstanceMetadata, reco
 		DeferredWorkload:   metadata.TemplateSeed,
 	}
 	if metadata.LinkedPeer != nil {
-		configRequest.Hosts = []configdrive.HostEntry{{
+		configRequest.Hosts = []configdrive.HostsEntry{{
 			Address: metadata.LinkedPeer.TransitAddress,
 			Aliases: append([]string(nil), metadata.LinkedPeer.Aliases...),
 		}}

@@ -28,7 +28,6 @@ import (
 
 	"github.com/snapflowio/microvm-go/guest"
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 	"github.com/snapflowio/microvm-go/types"
@@ -63,7 +62,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 	renewCtx, stopRenewing := context.WithCancel(ctx)
 	leaseEnd := make(chan time.Time, 1)
 	go func() {
-		leaseEnd <- renewGuestVolumeFreeze(renewCtx, client, frozenAt.Add(control.VolumeFreezeLease), cancelCopy)
+		leaseEnd <- renewGuestVolumeFreeze(renewCtx, client, frozenAt.Add(guestcontrol.VolumeFreezeLease), cancelCopy)
 	}()
 	return copyCtx, func() error {
 		defer client.Close()
@@ -83,7 +82,7 @@ func (b *Backend) freezeGuestVolumes(ctx context.Context, metadata state.Instanc
 }
 
 func renewGuestVolumeFreeze(ctx context.Context, client *guestcontrol.Client, heldUntil time.Time, lapse context.CancelCauseFunc) time.Time {
-	ticker := time.NewTicker(control.VolumeFreezeLease / volumeFreezeRenewalsPerLease)
+	ticker := time.NewTicker(guestcontrol.VolumeFreezeLease / volumeFreezeRenewalsPerLease)
 	defer ticker.Stop()
 	for {
 		select {
@@ -95,7 +94,7 @@ func renewGuestVolumeFreeze(ctx context.Context, client *guestcontrol.Client, he
 		err := client.RenewVolumeFreeze(ctx)
 		switch {
 		case err == nil:
-			heldUntil = sentAt.Add(control.VolumeFreezeLease)
+			heldUntil = sentAt.Add(guestcontrol.VolumeFreezeLease)
 		case ctx.Err() != nil:
 			return heldUntil
 		case volumeFreezeLapsed(err):
@@ -124,7 +123,7 @@ func thawGuestVolumesAfterSnapshot(ctx context.Context, client *guestcontrol.Cli
 
 func volumeFreezeLapsed(err error) bool {
 	var problem *guest.ControlProblem
-	return errors.As(err, &problem) && problem.Code == control.VolumeFreezeLapsedCode
+	return errors.As(err, &problem) && problem.Code == guestcontrol.VolumeFreezeLapsedCode
 }
 
 func (b *Backend) flushGuestVolumesBestEffort(ctx context.Context, metadata state.InstanceMetadata, runtimeState types.RuntimeState, operation string) {

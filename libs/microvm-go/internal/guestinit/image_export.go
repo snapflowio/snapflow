@@ -23,7 +23,7 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
+	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/rootfsexport"
 )
 
@@ -37,7 +37,7 @@ func runImageExport(bootStarted time.Time) error {
 	if err := runBootPhase(bootStarted, bootPhaseRootFilesystem, mountImageExportRoot); err != nil {
 		return err
 	}
-	listener, err := control.ListenHostVSock(rootfsexport.Port)
+	listener, err := guestcontrol.Listen(rootfsexport.Port)
 	if err != nil {
 		return err
 	}

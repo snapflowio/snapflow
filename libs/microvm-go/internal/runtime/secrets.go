@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/snapflowio/microvm-go/internal/cloudhypervisor"
-	"github.com/snapflowio/microvm-go/internal/guest/control"
 	"github.com/snapflowio/microvm-go/internal/guestcontrol"
 	"github.com/snapflowio/microvm-go/internal/state"
 )
@@ -44,7 +43,7 @@ func (b *Backend) injectRuntimeSecretsWithClient(
 	if len(values) == 0 {
 		return errors.New("instance requires secret environment values")
 	}
-	if err := (control.ApplySecretsRequest{Values: values}).Validate(); err != nil {
+	if err := (guestcontrol.ApplySecretsRequest{Values: values}).Validate(); err != nil {
 		return fmt.Errorf("validate instance secret environment: %w", err)
 	}
 	injectionCtx, cancel := context.WithTimeout(ctx, secretInjectionTimeout)

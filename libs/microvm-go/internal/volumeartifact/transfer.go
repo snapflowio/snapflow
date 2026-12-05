@@ -23,9 +23,8 @@ import (
 	"net/url"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/retry"
-	"github.com/snapflowio/microvm-go/internal/transferpolicy"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/stallwatch"
 )
 
@@ -35,13 +34,13 @@ const (
 )
 
 type Remote struct {
-	policy   transferpolicy.Policy
+	policy   transfer.Policy
 	client   *http.Client
-	uploader objectupload.Uploader
+	uploader transfer.Uploader
 }
 
-func NewRemote(policy transferpolicy.Policy) Remote {
-	return Remote{policy: policy, client: transferClient(), uploader: objectupload.New(policy)}
+func NewRemote(policy transfer.Policy) Remote {
+	return Remote{policy: policy, client: transferClient(), uploader: transfer.NewUploader(policy)}
 }
 
 func transferClient() *http.Client {

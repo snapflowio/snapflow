@@ -20,7 +20,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"github.com/snapflowio/microvm-go/internal/netrules"
+	"github.com/snapflowio/microvm-go/internal/network/nftrules"
 )
 
 const maxAllowedCIDRs = 64
@@ -121,7 +121,7 @@ func bandwidthLimit(bandwidthBPS *uint64) (uint64, error) {
 }
 
 func parseCIDRAllowList(allowList string) ([]string, error) {
-	protected := netrules.ProtectedDestinations()
+	protected := nftrules.ProtectedDestinations()
 	var cidrs []string
 	for _, value := range strings.Split(allowList, ",") {
 		value = strings.TrimSpace(value)

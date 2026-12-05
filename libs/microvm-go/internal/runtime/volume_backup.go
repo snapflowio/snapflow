@@ -22,8 +22,8 @@ import (
 	"path/filepath"
 
 	"github.com/snapflowio/microvm-go/internal/fileio"
-	"github.com/snapflowio/microvm-go/internal/objectupload"
 	"github.com/snapflowio/microvm-go/internal/state"
+	"github.com/snapflowio/microvm-go/internal/transfer"
 	"github.com/snapflowio/microvm-go/internal/volumeartifact"
 	"github.com/snapflowio/microvm-go/types"
 )
@@ -135,8 +135,8 @@ func backupObject(object types.VolumeBackupObject) volumeartifact.Object {
 	return volumeartifact.Object{ArtifactID: object.ArtifactID, URL: object.DownloadURL, DataKey: object.DataKey}
 }
 
-func objectUploadTarget(upload types.ObjectUpload) objectupload.Target {
-	return objectupload.Target{
+func objectUploadTarget(upload types.ObjectUpload) transfer.UploadTarget {
+	return transfer.UploadTarget{
 		Endpoint: upload.Endpoint, Region: upload.Region, Bucket: upload.Bucket, Key: upload.Key,
 		ContentType: upload.ContentType, AccessKeyID: upload.AccessKeyID,
 		SecretAccessKey: upload.SecretAccessKey, SessionToken: upload.SessionToken, ExpiresAt: upload.ExpiresAt,
