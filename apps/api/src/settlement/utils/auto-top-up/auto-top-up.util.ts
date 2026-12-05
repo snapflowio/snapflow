@@ -7,43 +7,53 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { type Address, isAddressEqual } from 'viem';
 import { SECONDS_PER_DAY } from '../../../common/constants/time.constants';
 import { addSeconds } from '../../../common/utils/time.util';
-import { AutoTopUpStatus } from '../../constants/auto-top-up.constants';
+import { AUTO_TOP_UP_TIMES_PER_DAY } from '../../constants/auto-top-up.constants';
 import type { AutoTopUp } from '../../entities/auto-top-up.entity';
 import type { EscrowAccount } from '../../entities/escrow-account.entity';
 import type { EscrowAutoTopUp } from '../../entities/escrow-auto-top-up.entity';
+import { AutoTopUpStatus } from '../../enums/auto-top-up-status.enum';
 import { microUsd } from '../escrow/escrow-amount.util';
 
 export type AutoTopUpLimits = Pick<
 	EscrowAutoTopUp,
-	| 'relayerAddress'
 	| 'amountMicroUsd'
 	| 'thresholdMicroUsd'
 	| 'maxRelayFeeMicroUsd'
 	| 'minIntervalSeconds'
 	| 'lastTopUpAt'
+	| 'termsSetAt'
 >;
 
-export function authorizesRelayer(
-	limits: Pick<AutoTopUpLimits, 'relayerAddress'> | null,
-	relayer: Address
-): limits is AutoTopUpLimits {
-	return limits !== null && isAddressEqual(limits.relayerAddress, relayer);
+type AutoTopUpOperation = Pick<
+	AutoTopUp,
+	'pausedAt' | 'lastFailedAt' | 'failure'
+>;
+
+function afterTerms(
+	at: Date | null,
+	limits: Pick<AutoTopUpLimits, 'termsSetAt'>
+): boolean {
+	return at !== null && at > limits.termsSetAt;
+}
+
+export function autoTopUpPaused(
+	operation: Pick<AutoTopUpOperation, 'pausedAt'> | null,
+	limits: Pick<AutoTopUpLimits, 'termsSetAt'>
+): boolean {
+	return afterTerms(operation?.pausedAt ?? null, limits);
 }
 
 export function autoTopUpStatus(
-	settings: Pick<AutoTopUp, 'enabled' | 'lastFailedAt'> | null,
-	limits: Pick<AutoTopUpLimits, 'relayerAddress'> | null,
-	relayer: Address
+	operation: AutoTopUpOperation | null,
+	limits: Pick<AutoTopUpLimits, 'termsSetAt'> | null
 ): AutoTopUpStatus {
-	if (!settings?.enabled) return AutoTopUpStatus.DISABLED;
-	if (!authorizesRelayer(limits, relayer))
-		return AutoTopUpStatus.NOT_AUTHORIZED;
-	return settings.lastFailedAt === null
-		? AutoTopUpStatus.ACTIVE
-		: AutoTopUpStatus.FAILING;
+	if (limits === null) return AutoTopUpStatus.OFF;
+	if (autoTopUpPaused(operation, limits)) return AutoTopUpStatus.PAUSED;
+	return operation?.failure && afterTerms(operation.lastFailedAt, limits)
+		? AutoTopUpStatus.FAILING
+		: AutoTopUpStatus.ON;
 }
 
 export function nextTopUpAt(limits: AutoTopUpLimits): Date | null {
@@ -69,24 +79,9 @@ export function autoTopUpMinInterval(timesPerDay: number): number {
 	return Math.floor(SECONDS_PER_DAY / timesPerDay);
 }
 
-export function autoTopUpInSync(
-	settings: Pick<
-		AutoTopUp,
-		| 'amountMicroUsd'
-		| 'thresholdMicroUsd'
-		| 'maxRelayFeeMicroUsd'
-		| 'timesPerDay'
-	>,
-	limits: AutoTopUpLimits,
-	relayer: Address
-): boolean {
-	return (
-		authorizesRelayer(limits, relayer) &&
-		microUsd(settings.amountMicroUsd) === microUsd(limits.amountMicroUsd) &&
-		microUsd(settings.maxRelayFeeMicroUsd) ===
-			microUsd(limits.maxRelayFeeMicroUsd) &&
-		microUsd(settings.thresholdMicroUsd) ===
-			microUsd(limits.thresholdMicroUsd) &&
-		autoTopUpMinInterval(settings.timesPerDay) === limits.minIntervalSeconds
+export function autoTopUpTimesPerDay(minIntervalSeconds: number): number {
+	return Math.max(
+		AUTO_TOP_UP_TIMES_PER_DAY.minimum,
+		Math.floor(SECONDS_PER_DAY / minIntervalSeconds)
 	);
 }

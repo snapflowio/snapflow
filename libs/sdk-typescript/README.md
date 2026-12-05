@@ -265,19 +265,24 @@ await escrow.depositWithAuthorization(signed);
 Auto top-up lets Snapflow's relayer pull exactly `amount` from the wallet's
 USDC allowance into its own balance while the available balance is below
 `threshold`, at most `timesPerDay` times a day (1 to 24) and for a capped
-relay fee. `enableAutoTopUp` saves the terms at Snapflow (amounts in micro-USD,
-which equal USDC base units), then approves the allowance and sets the same
-terms on-chain from the wallet:
+relay fee. The terms live only on the deposit router: `enableAutoTopUp`
+approves the allowance and sets them in one wallet request when the wallet
+supports EIP-5792 batching (amounts in USDC base units, which equal micro-USD),
+and changing them is the same call. Any Snapflow relayer may run a top-up
+within them, so a relayer change needs nothing from the wallet:
 
 ```ts
-await snapflow.settlement.enableAutoTopUp(escrow, {
-  amount: '50000000',
-  threshold: '20000000',
-  maxRelayFee: '50000',
-  timesPerDay: 4,
+await escrow.enableAutoTopUp({
+  limits: {
+    amount: 50_000_000n,
+    threshold: 20_000_000n,
+    maxRelayFee: 50_000n,
+    timesPerDay: 4,
+  },
   allowance: 500_000_000n,
 });
-await snapflow.settlement.disableAutoTopUp(escrow);
+await snapflow.settlement.updateAutoTopUp({ paused: true });
+await escrow.disableAutoTopUp();
 ```
 
 By default (`voucherSigning: 'delegated'`) the organization's delegated

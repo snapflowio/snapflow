@@ -16,3 +16,12 @@ export function configuredEscrow(config: TypedConfigService): EscrowIdentity {
 		contractAddress: config.get('settlement.escrowAddress'),
 	};
 }
+
+export function configuredDepositRouter(
+	config: TypedConfigService
+): EscrowIdentity {
+	return {
+		chainId: config.get('settlement.chainId'),
+		contractAddress: config.get('settlement.depositRouterAddress'),
+	};
+}

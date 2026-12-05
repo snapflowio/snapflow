@@ -143,9 +143,9 @@ function routerAction(call: RouterCall): WalletCallAction {
 		case 'depositWithAuthorization':
 			return action('Deposit to escrow', usd(call.args[2]));
 		case 'setAutoTopUp': {
-			const [, amount, threshold] = call.args;
+			const [amount, threshold] = call.args;
 			return action(
-				'Turn on auto top-up',
+				'Save auto top-up',
 				`${usd(amount)} when below ${usd(threshold)}`,
 				WalletCallDetail.Terms
 			);

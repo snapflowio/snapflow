@@ -10,15 +10,22 @@
 <script lang="ts" module>
 import {
 	type AutoTopUp,
-	AutoTopUpStatus,
 	type BillingBudgetDto,
 	type EscrowSignerGrant,
 	EscrowSignerStatus,
+	type PendingAutoTopUpChange,
 } from '@snapflow/api-client';
 import type {
 	StatusRingShape,
 	StatusRingTone,
 } from '#lib/components/ui/status/status-ring.svelte';
+import {
+	AUTO_TOP_UP_FAILURE_FIXES,
+	AUTO_TOP_UP_FAILURE_REASONS,
+	AutoTopUpState,
+	autoTopUpState,
+	pendingAutoTopUpLabel,
+} from '#lib/features/billing/lib/auto-top-up-state.ts';
 import {
 	DurationStyle,
 	formatDate,
@@ -30,6 +37,7 @@ interface RowStatus {
 	label: string;
 	shape: StatusRingShape;
 	tone: StatusRingTone;
+	live?: boolean;
 }
 
 const BUDGET_MODE_LABELS = {
@@ -44,34 +52,92 @@ const AUTOMATIC_PAYMENTS_DESCRIPTION =
 const SPEND_LIMIT_DESCRIPTION =
 	'Warns you or stops new sandboxes once the month reaches it.';
 
-function autoTopUpStatus(settings: AutoTopUp): RowStatus {
-	const terms = `${formatUsd(settings.amount)} when below ${formatUsd(settings.threshold)}`;
-	switch (settings.status) {
-		case AutoTopUpStatus.Active:
-			return { label: `On · ${terms}`, shape: 'check', tone: 'success' };
-		case AutoTopUpStatus.Failing:
-			return { label: `Failing · ${terms}`, shape: 'cross', tone: 'error' };
-		case AutoTopUpStatus.NotAuthorized:
+const NEW_CONTRACT_INFO =
+	'Snapflow moved to a new deposit router, so the funding wallet sets your last terms again.';
+const CONFIRMING_INFO = 'Waiting for the transaction to confirm.';
+
+function autoTopUpRowStatus(
+	autoTopUp: AutoTopUp,
+	state: AutoTopUpState,
+	pending: PendingAutoTopUpChange | null
+): RowStatus {
+	const terms = autoTopUp.terms;
+	switch (state) {
+		case AutoTopUpState.Confirming:
 			return {
-				label: 'Waiting for the wallet',
+				label: pendingAutoTopUpLabel(pending),
+				shape: 'dashed',
+				tone: 'neutral',
+				live: true,
+			};
+		case AutoTopUpState.On:
+			return {
+				label: terms
+					? `On · ${formatUsd(terms.amount)} when below ${formatUsd(terms.threshold)}`
+					: 'On',
+				shape: 'check',
+				tone: 'success',
+			};
+		case AutoTopUpState.Paused:
+			return { label: 'Paused by you', shape: 'paused', tone: 'warning' };
+		case AutoTopUpState.Failing:
+			return { label: 'Failing', shape: 'cross', tone: 'error' };
+		case AutoTopUpState.OffOnNewContract:
+			return {
+				label: 'Off on the new contract',
 				shape: 'alert',
 				tone: 'warning',
 			};
-		case AutoTopUpStatus.Disabled:
+		case AutoTopUpState.Off:
 			return { label: 'Off', shape: 'empty', tone: 'neutral' };
 	}
 }
 
-function autoTopUpInfo(settings: AutoTopUp): string | undefined {
-	const limits = settings.limits;
+function topUpTimes(autoTopUp: AutoTopUp): string | undefined {
 	const parts = [
-		limits?.lastTopUpAt
-			? `Last top-up ${formatDate(limits.lastTopUpAt)}`
+		autoTopUp.lastTopUpAt
+			? `Last top-up ${formatDate(autoTopUp.lastTopUpAt)}`
 			: null,
-		limits?.nextTopUpAt ? `next from ${formatDate(limits.nextTopUpAt)}` : null,
+		autoTopUp.nextTopUpAt
+			? `next from ${formatDate(autoTopUp.nextTopUpAt)}`
+			: null,
 	].filter((part) => part !== null);
 	return parts.length > 0 ? parts.join(' · ') : undefined;
 }
+
+function autoTopUpInfo(
+	autoTopUp: AutoTopUp,
+	state: AutoTopUpState,
+	pending: PendingAutoTopUpChange | null
+): string | undefined {
+	switch (state) {
+		case AutoTopUpState.Confirming:
+			return pending
+				? `${CONFIRMING_INFO} Transaction ${pending.transactionHash}.`
+				: CONFIRMING_INFO;
+		case AutoTopUpState.Failing:
+			return autoTopUp.failure
+				? `${AUTO_TOP_UP_FAILURE_REASONS[autoTopUp.failure]} ${AUTO_TOP_UP_FAILURE_FIXES[autoTopUp.failure]}`
+				: undefined;
+		case AutoTopUpState.Paused:
+			return autoTopUp.pausedAt
+				? `Paused ${formatDate(autoTopUp.pausedAt)}. Saving new terms also resumes it.`
+				: undefined;
+		case AutoTopUpState.OffOnNewContract:
+			return NEW_CONTRACT_INFO;
+		default:
+			return topUpTimes(autoTopUp);
+	}
+}
+
+const AUTO_TOP_UP_CHANGE_LABELS = {
+	[AutoTopUpState.Off]: 'Set up',
+	[AutoTopUpState.OffOnNewContract]: 'Set up again',
+	[AutoTopUpState.Confirming]: 'Change',
+	[AutoTopUpState.On]: 'Change',
+	[AutoTopUpState.Paused]: 'Change',
+	[AutoTopUpState.Failing]: 'Fix',
+} as const satisfies Record<AutoTopUpState, string>;
 
 function signerStatus(grant: EscrowSignerGrant | null): RowStatus {
 	if (!grant) return { label: 'Off', shape: 'empty', tone: 'neutral' };
@@ -95,14 +161,19 @@ function signerStatus(grant: EscrowSignerGrant | null): RowStatus {
 </script>
 
 <script lang="ts">
+import ExternalLink from '@lucide/svelte/icons/external-link';
+import Pause from '@lucide/svelte/icons/pause';
 import Power from '@lucide/svelte/icons/power';
 import { createMutation } from '@tanstack/svelte-query';
 import { getAddress } from 'viem';
+import { getPublicConfig } from '#lib/api/public-config.ts';
 import {
 	disableAutoTopUpMutationOptions,
+	pauseAutoTopUpMutationOptions,
 	revokeSignerMutationOptions,
 	thawSignerMutationOptions,
 } from '#lib/api/settlement/escrow-writes.ts';
+import Play from '#lib/components/icons/play.svelte';
 import Trash from '#lib/components/icons/trash.svelte';
 import {
 	hasVisibleRowActions,
@@ -117,6 +188,11 @@ import StatusLabel from '#lib/components/ui/status/status-label.svelte';
 import { signerSpentLabel } from '#lib/features/billing/lib/signer-budget.ts';
 import type { BillingFunding } from '#lib/features/billing/state/billing-funding.svelte.ts';
 import type { BillingDialogs } from '#lib/features/billing/state/funding-dialog-request.svelte.ts';
+import {
+	explorerName,
+	explorerTransactionUrl,
+	openExplorer,
+} from '#lib/features/wallet/lib/explorer.ts';
 import { FundingDialog } from '#lib/routing/funding-dialog.ts';
 
 type PaymentsConfirm = 'auto-top-up-off' | 'stop-payments' | 'revoke-key';
@@ -128,7 +204,9 @@ interface PaymentsSectionProps {
 
 let { funding, dialogs }: PaymentsSectionProps = $props();
 
+const { chainId } = getPublicConfig().settlement;
 const disable = createMutation(() => disableAutoTopUpMutationOptions());
+const pause = createMutation(() => pauseAutoTopUpMutationOptions());
 const thaw = createMutation(() => thawSignerMutationOptions());
 const revoke = createMutation(() => revokeSignerMutationOptions());
 let confirming = $state<PaymentsConfirm | null>(null);
@@ -138,6 +216,15 @@ const signReason = $derived(
 	funding.signing ? null : funding.source.hintFor(canManage)
 );
 const autoTopUp = $derived(funding.autoTopUp.data);
+const pendingAutoTopUp = $derived(funding.pending.autoTopUpChange);
+const topUpState = $derived(
+	autoTopUp ? autoTopUpState(autoTopUp, pendingAutoTopUp) : null
+);
+const pendingAutoTopUpHref = $derived(
+	pendingAutoTopUp
+		? explorerTransactionUrl(chainId, pendingAutoTopUp.transactionHash)
+		: null
+);
 const delegation = $derived(funding.delegation.data);
 const grant = $derived(delegation?.delegatedSigner ?? null);
 const budget = $derived(funding.budget.data);
@@ -165,10 +252,34 @@ const signerAddress = $derived(
 );
 const autoTopUpActions = $derived<ResourceRowAction[]>([
 	{
+		label: `View on ${explorerName(chainId)}`,
+		icon: ExternalLink,
+		visible: pendingAutoTopUpHref !== null,
+		onSelect: () => {
+			if (pendingAutoTopUpHref) openExplorer(pendingAutoTopUpHref);
+		},
+	},
+	{
+		label: 'Pause',
+		icon: Pause,
+		visible:
+			topUpState === AutoTopUpState.On || topUpState === AutoTopUpState.Failing,
+		disabledReason: pause.isPending ? 'Pausing' : undefined,
+		onSelect: () => pause.mutate(true),
+	},
+	{
+		label: 'Resume',
+		icon: Play,
+		visible: topUpState === AutoTopUpState.Paused,
+		disabledReason: pause.isPending ? 'Resuming' : undefined,
+		onSelect: () => pause.mutate(false),
+	},
+	{
 		label: 'Turn off',
 		icon: Power,
 		destructive: true,
-		visible: Boolean(autoTopUp?.enabled),
+		visible:
+			Boolean(autoTopUp?.terms) && topUpState !== AutoTopUpState.Confirming,
 		disabledReason: signReason ?? undefined,
 		onSelect: () => {
 			confirming = 'auto-top-up-off';
@@ -231,7 +342,7 @@ function changeSigner(event: SubmitEvent): void {
 }
 </script>
 
-{#snippet change(dialog: FundingDialog, ready: boolean)}
+{#snippet change(dialog: FundingDialog, ready: boolean, label = 'Change')}
 	{#if canManage}
 		<Chip
 			size="compact"
@@ -240,7 +351,7 @@ function changeSigner(event: SubmitEvent): void {
 			disabledReason={signReason}
 			onclick={() => dialogs.show(dialog)}
 		>
-			Change
+			{label}
 		</Chip>
 	{/if}
 {/snippet}
@@ -257,6 +368,7 @@ function changeSigner(event: SubmitEvent): void {
 		label={row.label}
 		shape={row.shape}
 		tone={row.tone}
+		live={row.live}
 	/>
 {/snippet}
 
@@ -267,14 +379,22 @@ function changeSigner(event: SubmitEvent): void {
 	<SettingsRow
 		label="Auto top-up"
 		description={AUTO_TOP_UP_DESCRIPTION}
-		info={autoTopUp ? autoTopUpInfo(autoTopUp) : undefined}
+		info={autoTopUp && topUpState
+			? autoTopUpInfo(autoTopUp, topUpState, pendingAutoTopUp)
+			: undefined}
 	>
 		<span class="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-			{#if autoTopUp}
-				{@render status(autoTopUpStatus(autoTopUp))}
+			{#if autoTopUp && topUpState}
+				{@render status(
+					autoTopUpRowStatus(autoTopUp, topUpState, pendingAutoTopUp)
+				)}
 			{/if}
 			{@render trailing('Auto top-up actions', autoTopUpActions)}
-			{@render change(FundingDialog.AutoTopUp, funding.autoTopUp.isSuccess)}
+			{@render change(
+				FundingDialog.AutoTopUp,
+				funding.autoTopUp.isSuccess,
+				topUpState ? AUTO_TOP_UP_CHANGE_LABELS[topUpState] : undefined
+			)}
 		</span>
 	</SettingsRow>
 	<SettingsRow

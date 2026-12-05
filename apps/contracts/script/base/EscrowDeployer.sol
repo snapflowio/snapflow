@@ -19,7 +19,9 @@ abstract contract EscrowDeployer is DeterministicDeployer {
     bytes11 internal constant ROUTER_SALT_LABEL = "router.v1";
 
     string private constant REGISTRY_DIRECTORY = "deployments/";
+    string private constant REGISTRY_EXTENSION = ".json";
     string private constant PENDING_REGISTRY_EXTENSION = ".pending.json";
+    string private constant ROUTER_REGISTRY_KEY = ".router";
 
     struct EscrowConfig {
         IERC20 token;
@@ -74,11 +76,32 @@ abstract contract EscrowDeployer is DeterministicDeployer {
             abi.encode(config.token, config.roles, config.windows, config.fees, config.depositCaps, config.claimLimits)
         );
         deployment.escrow = SnapflowEscrow(_deployCreate3(ESCROW_SALT_LABEL, escrowInitCode));
-        bytes memory routerInitCode =
-            abi.encodePacked(type(SnapflowDepositRouter).creationCode, abi.encode(deployment.escrow));
-        deployment.router = SnapflowDepositRouter(_deployCreate3(ROUTER_SALT_LABEL, routerInitCode));
+        deployment.router = _deployRouterContract(deployment.escrow);
         _assertEscrow(deployment, config);
         if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) _recordDeployment(deployment, config);
+    }
+
+    function _deployRouter(SnapflowEscrow escrow) internal returns (SnapflowDepositRouter router) {
+        router = _deployRouterContract(escrow);
+        _require(address(router.escrow()) == address(escrow), "router.escrow");
+        _require(address(router.token()) == address(escrow.token()), "router.token");
+        if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
+            vm.writeJson(_routerRecord(router), _registryPath(REGISTRY_EXTENSION), ROUTER_REGISTRY_KEY);
+        }
+    }
+
+    function _deployRouterContract(SnapflowEscrow escrow) private returns (SnapflowDepositRouter) {
+        bytes memory routerInitCode = abi.encodePacked(type(SnapflowDepositRouter).creationCode, abi.encode(escrow));
+        return SnapflowDepositRouter(_deployCreate3(ROUTER_SALT_LABEL, routerInitCode));
+    }
+
+    function _routerRecord(SnapflowDepositRouter router) private returns (string memory) {
+        vm.serializeAddress("router", "address", address(router));
+        return vm.serializeBytes32("router", "salt", deploymentSalt(msg.sender, ROUTER_SALT_LABEL));
+    }
+
+    function _registryPath(string memory extension) private view returns (string memory) {
+        return string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), extension);
     }
 
     function _recordDeployment(EscrowDeployment memory deployment, EscrowConfig memory config) private {
@@ -113,16 +136,13 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         vm.serializeUint("escrow", "blockNumber", block.number);
         string memory escrow = vm.serializeString("escrow", "constructorArgs", constructorArgs);
 
-        vm.serializeAddress("router", "address", address(deployment.router));
-        string memory router = vm.serializeBytes32("router", "salt", deploymentSalt(msg.sender, ROUTER_SALT_LABEL));
+        string memory router = _routerRecord(deployment.router);
 
         vm.serializeUint("registry", "chainId", block.chainid);
         vm.serializeAddress("registry", "createX", address(CREATEX));
         vm.serializeString("registry", "router", router);
         string memory registry = vm.serializeString("registry", "escrow", escrow);
-        vm.writeJson(
-            registry, string.concat(REGISTRY_DIRECTORY, vm.toString(block.chainid), PENDING_REGISTRY_EXTENSION)
-        );
+        vm.writeJson(registry, _registryPath(PENDING_REGISTRY_EXTENSION));
     }
 
     function _assertEscrow(EscrowDeployment memory deployment, EscrowConfig memory config) private view {
@@ -146,6 +166,7 @@ abstract contract EscrowDeployer is DeterministicDeployer {
         _require(escrow.hasRole(escrow.PAUSER_ROLE(), config.roles.guardian), "guardian PAUSER_ROLE");
         _require(address(deployment.router.escrow()) == address(escrow), "router.escrow");
         _require(address(deployment.router.token()) == address(config.token), "router.token");
+        _require(deployment.router.isRelayer(config.roles.guardian), "router.isRelayer");
     }
 
     function _require(bool holds, string memory field) internal pure {

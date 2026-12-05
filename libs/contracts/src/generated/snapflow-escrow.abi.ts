@@ -16,6 +16,13 @@ export const snapflowDepositRouterAbi = [
   },
   {
     type: 'function',
+    inputs: [],
+    name: 'PAUSER_ROLE',
+    outputs: [{ name: '', internalType: 'bytes32', type: 'bytes32' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     inputs: [
       { name: 'customer', internalType: 'address', type: 'address' },
       { name: 'relayFee', internalType: 'uint256', type: 'uint256' },
@@ -34,7 +41,6 @@ export const snapflowDepositRouterAbi = [
         internalType: 'struct AutoTopUp',
         type: 'tuple',
         components: [
-          { name: 'relayer', internalType: 'address', type: 'address' },
           { name: 'minInterval', internalType: 'uint32', type: 'uint32' },
           { name: 'lastTopUpAt', internalType: 'uint64', type: 'uint64' },
           { name: 'amount', internalType: 'uint128', type: 'uint128' },
@@ -92,8 +98,14 @@ export const snapflowDepositRouterAbi = [
   },
   {
     type: 'function',
+    inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
+    name: 'isRelayer',
+    outputs: [{ name: '', internalType: 'bool', type: 'bool' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     inputs: [
-      { name: 'relayer', internalType: 'address', type: 'address' },
       { name: 'amount', internalType: 'uint128', type: 'uint128' },
       { name: 'threshold', internalType: 'uint128', type: 'uint128' },
       { name: 'maxRelayFee', internalType: 'uint128', type: 'uint128' },
@@ -160,12 +172,6 @@ export const snapflowDepositRouterAbi = [
     inputs: [
       {
         name: 'customer',
-        internalType: 'address',
-        type: 'address',
-        indexed: true,
-      },
-      {
-        name: 'relayer',
         internalType: 'address',
         type: 'address',
         indexed: true,
@@ -280,11 +286,6 @@ export const snapflowDepositRouterAbi = [
     type: 'error',
     inputs: [{ name: 'account', internalType: 'address', type: 'address' }],
     name: 'Blocked',
-  },
-  {
-    type: 'error',
-    inputs: [{ name: 'relayer', internalType: 'address', type: 'address' }],
-    name: 'InvalidAutoTopUpRelayer',
   },
   {
     type: 'error',

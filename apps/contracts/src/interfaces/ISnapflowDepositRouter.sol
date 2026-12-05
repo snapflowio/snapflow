@@ -14,12 +14,7 @@ interface ISnapflowDepositRouter {
     event RoutedDeposit(address indexed customer, address indexed payer, uint256 amount);
     event RelayFeePaid(address indexed relayer, address indexed payer, uint256 amount);
     event AutoTopUpSet(
-        address indexed customer,
-        address indexed relayer,
-        uint128 amount,
-        uint128 threshold,
-        uint128 maxRelayFee,
-        uint32 minInterval
+        address indexed customer, uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval
     );
     event AutoTopUpDisabled(address indexed customer);
     event AutoTopUpExecuted(address indexed customer, address indexed relayer, uint256 amount, uint256 relayFee);
@@ -29,7 +24,6 @@ interface ISnapflowDepositRouter {
     error NotAuthorized(address caller);
     error Blocked(address account);
     error RelayFeeTooHigh(uint256 relayFee, uint256 maxRelayFee);
-    error InvalidAutoTopUpRelayer(address relayer);
     error AutoTopUpIntervalTooShort(uint32 interval, uint32 minInterval);
     error AutoTopUpNotEnabled(address customer);
     error AutoTopUpTooSoon(address customer, uint64 nextAt);
@@ -47,18 +41,12 @@ interface ISnapflowDepositRouter {
         bytes calldata signature
     )
         external;
-    function setAutoTopUp(
-        address relayer,
-        uint128 amount,
-        uint128 threshold,
-        uint128 maxRelayFee,
-        uint32 minInterval
-    )
-        external;
+    function setAutoTopUp(uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval) external;
     function disableAutoTopUp() external;
     function autoTopUp(address customer, uint256 relayFee) external;
 
     function escrow() external view returns (ISnapflowEscrow);
     function token() external view returns (IERC20);
     function autoTopUpOf(address customer) external view returns (AutoTopUp memory);
+    function isRelayer(address account) external view returns (bool);
 }

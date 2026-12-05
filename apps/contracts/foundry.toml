@@ -15,7 +15,7 @@
     { access = "read-write", path = "./test/vectors" },
     { access = "read", path = "./script/createx" },
     { access = "read", path = "./script/safe" },
-    { access = "write", path = "./deployments" },
+    { access = "read-write", path = "./deployments" },
   ]
 
 [fmt]

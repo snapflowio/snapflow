@@ -1,8 +1,8 @@
 import { Migration } from '@mikro-orm/migrations';
 
-export class Migration20261205060458 extends Migration {
+export class Migration20261205063431 extends Migration {
 
-  override name = 'Migration20261205060458';
+  override name = 'Migration20261205063431';
 
   override up(): void | Promise<void> {
     this.addSql(`create type "user_role_enum" as enum ('admin', 'user');`);
@@ -68,7 +68,7 @@ export class Migration20261205060458 extends Migration {
     this.addSql(`create table "escrow_account" ("id" uuid not null default gen_random_uuid(), "chainId" integer not null, "contractAddress" varchar(42) not null, "address" varchar(42) not null, "freeMicroUsd" numeric(40,0) not null, "pendingMicroUsd" numeric(40,0) not null, "withdrawalUnlockAt" timestamptz(3) null, "hostBalanceMicroUsd" numeric(40,0) not null, "hostWithdrawnMicroUsd" numeric(40,0) not null, "feesAccruedMicroUsd" numeric(40,0) not null, "frozenMicroUsd" numeric(40,0) not null, "blockedAt" timestamptz(3) null, "blockedUntil" timestamptz(3) null, "blockReason" varchar null, "payoutAddress" varchar(42) null, "pendingPayoutAddress" varchar(42) null, "payoutEffectiveAt" timestamptz(3) null, "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), constraint "escrow_account_id_pk" primary key ("id"));`);
     this.addSql(`alter table "escrow_account" add constraint "UQ_escrow_account_address" unique ("chainId", "contractAddress", "address");`);
 
-    this.addSql(`create table "escrow_auto_top_up" ("id" uuid not null default gen_random_uuid(), "chainId" integer not null, "contractAddress" varchar(42) not null, "customerAddress" varchar(42) not null, "relayerAddress" varchar(42) not null, "amountMicroUsd" numeric(40,0) not null, "thresholdMicroUsd" numeric(40,0) not null, "maxRelayFeeMicroUsd" numeric(40,0) not null, "minIntervalSeconds" integer not null, "lastTopUpAt" timestamptz(3) null, "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), constraint "escrow_auto_top_up_id_pk" primary key ("id"));`);
+    this.addSql(`create table "escrow_auto_top_up" ("id" uuid not null default gen_random_uuid(), "chainId" integer not null, "contractAddress" varchar(42) not null, "customerAddress" varchar(42) not null, "amountMicroUsd" numeric(40,0) not null, "thresholdMicroUsd" numeric(40,0) not null, "maxRelayFeeMicroUsd" numeric(40,0) not null, "minIntervalSeconds" integer not null, "lastTopUpAt" timestamptz(3) null, "termsSetAt" timestamptz(3) not null default now(), "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), constraint "escrow_auto_top_up_id_pk" primary key ("id"));`);
     this.addSql(`alter table "escrow_auto_top_up" add constraint "UQ_escrow_auto_top_up_customer" unique ("chainId", "contractAddress", "customerAddress");`);
 
     this.addSql(`create table "escrow_claims_freeze" ("chainId" integer not null, "contractAddress" varchar(42) not null, "frozenSince" timestamptz(3) not null, "frozenUntil" timestamptz(3) not null, "accumulatedSeconds" integer not null, "updatedAt" timestamptz(3) not null default now(), constraint "escrow_claims_freeze_chainId_contractAddress_pk" primary key ("chainId", "contractAddress"));`);
@@ -300,7 +300,7 @@ export class Migration20261205060458 extends Migration {
 
     this.addSql(`create table "billing_budget" ("organizationId" uuid not null, "resourceVersion" integer not null default 1, "monthlyLimitMicroUsd" numeric(40,0) not null, "mode" varchar not null default 'alert', "warningThresholdBasisPoints" integer not null default 8000, "updatedBy" varchar not null, "updatedAt" timestamptz(3) not null default now(), constraint "billing_budget_organizationId_pk" primary key ("organizationId"));`);
 
-    this.addSql(`create table "auto_top_up" ("organizationId" uuid not null, "enabled" boolean not null, "amountMicroUsd" numeric(40,0) not null, "thresholdMicroUsd" numeric(40,0) not null, "timesPerDay" integer not null, "maxRelayFeeMicroUsd" numeric(40,0) not null, "lastAttemptAt" timestamptz(3) null, "lastTransactionHash" varchar(66) null, "lastFailedAt" timestamptz(3) null, "lastError" text null, "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), constraint "auto_top_up_organizationId_pk" primary key ("organizationId"));`);
+    this.addSql(`create table "auto_top_up" ("organizationId" uuid not null, "pausedAt" timestamptz(3) null, "lastAttemptAt" timestamptz(3) null, "lastTransactionHash" varchar(66) null, "lastFailedAt" timestamptz(3) null, "failure" varchar null, "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), constraint "auto_top_up_organizationId_pk" primary key ("organizationId"));`);
 
     this.addSql(`create table "apikey" ("id" uuid not null default gen_random_uuid(), "configId" text not null default 'default', "name" text null, "start" text null, "referenceId" uuid not null, "prefix" text null, "key" text not null, "refillInterval" integer null, "refillAmount" integer null, "lastRefillAt" timestamptz(3) null, "enabled" boolean null default true, "rateLimitEnabled" boolean null default true, "rateLimitTimeWindow" integer null, "rateLimitMax" integer null, "requestCount" integer null default 0, "remaining" integer null, "lastRequest" timestamptz(3) null, "expiresAt" timestamptz(3) null, "createdAt" timestamptz(3) not null default now(), "updatedAt" timestamptz(3) not null default now(), "permissions" text null, "metadata" text null, constraint "apikey_id_pk" primary key ("id"));`);
     this.addSql(`create index "apikey_config_id_index" on "apikey" ("configId");`);
@@ -856,7 +856,7 @@ export class Migration20261205060458 extends Migration {
     this.addSql(`alter table "billing_budget" add constraint "CHK_billing_budget_version" check ("resourceVersion" > 0);`);
 
     this.addSql(`alter table "auto_top_up" add constraint "FK_auto_top_up_organization" foreign key ("organizationId") references "organization" ("id") on update no action on delete cascade;`);
-    this.addSql(`alter table "auto_top_up" add constraint "CHK_auto_top_up_settings" check ("thresholdMicroUsd" > 0 and "amountMicroUsd" > "maxRelayFeeMicroUsd" and "maxRelayFeeMicroUsd" >= 0 and "timesPerDay" > 0);`);
+    this.addSql(`alter table "auto_top_up" add constraint "CHK_auto_top_up_failure" check ("failure" in ('allowance_too_low', 'balance_too_low', 'relay_fee_above_cap', 'reverted', 'transaction_failed'));`);
 
     this.addSql(`alter table "apikey" add constraint "apikey_reference_id_fk" foreign key ("referenceId") references "organization" ("id") on delete cascade;`);
 

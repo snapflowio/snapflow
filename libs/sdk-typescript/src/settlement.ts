@@ -39,15 +39,10 @@ import type { SignerScope } from '@snapflow/contracts';
 import { getAddress, type Hash, type TransactionReceipt } from 'viem';
 import { SnapflowValidationError } from './errors/snapflow-error.js';
 import {
-	addressOf,
 	assertDelegationFor,
 	delegatedSignerAuthorizationFrom,
 } from './settlement/delegation.js';
-import {
-	type AutoTopUpSetup,
-	type AutoTopUpTerms,
-	Escrow,
-} from './settlement/escrow.js';
+import { Escrow } from './settlement/escrow.js';
 import type {
 	EscrowClients,
 	EscrowExecutorClients,
@@ -59,10 +54,6 @@ import {
 } from './settlement/voucher-signer.js';
 
 export type PaymentChannelQuery = NonNullable<ListPaymentChannelsData['query']>;
-
-export interface AutoTopUpOptions extends Omit<UpdateAutoTopUp, 'enabled'> {
-	allowance: bigint;
-}
 
 export interface DelegatedPaymentsSetup {
 	deposit?: bigint;
@@ -165,49 +156,6 @@ export class SettlementService {
 				await this.delegatedSignerAuthorization(escrow, setup.signerScope),
 			],
 		});
-	}
-
-	public async autoTopUpSetup(
-		limits: AutoTopUpTerms,
-		allowance: bigint
-	): Promise<AutoTopUpSetup> {
-		const { relayerAddress } = await this.autoTopUp();
-		return {
-			limits: { ...limits, relayer: addressOf(relayerAddress, 'relayer') },
-			allowance,
-		};
-	}
-
-	public async enableAutoTopUp(
-		escrow: Escrow,
-		options: AutoTopUpOptions
-	): Promise<AutoTopUp> {
-		const { allowance, ...terms } = options;
-		const settings = await this.updateAutoTopUp({ ...terms, enabled: true });
-		await escrow.enableAutoTopUp({
-			limits: {
-				relayer: addressOf(settings.relayerAddress, 'relayer'),
-				amount: BigInt(settings.amount),
-				threshold: BigInt(settings.threshold),
-				maxRelayFee: BigInt(settings.maxRelayFee),
-				minInterval: settings.minInterval,
-			},
-			allowance,
-		});
-		return settings;
-	}
-
-	public async disableAutoTopUp(escrow: Escrow): Promise<AutoTopUp> {
-		const current = await this.autoTopUp();
-		const settings = await this.updateAutoTopUp({
-			enabled: false,
-			amount: current.amount,
-			threshold: current.threshold,
-			maxRelayFee: current.maxRelayFee,
-			timesPerDay: current.timesPerDay,
-		});
-		if (current.limits !== null) await escrow.disableAutoTopUp();
-		return settings;
 	}
 
 	public createVoucherSigner(options: VoucherSignerOptions): VoucherSigner {

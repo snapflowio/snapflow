@@ -4730,7 +4730,7 @@ export const getEscrowAccountOptions = (options?: Options<GetEscrowAccountData>)
 export const getAutoTopUpQueryKey = (options?: Options<GetAutoTopUpData>) => createQueryKey('getAutoTopUp', options);
 
 /**
- * Get the active organization's auto top-up settings, on-chain limits and status
+ * Get the active organization's auto top-up: the limits its funding wallet set on the active deposit router, their status and the last attempt
  */
 export const getAutoTopUpOptions = (options?: Options<GetAutoTopUpData>) => queryOptions<GetAutoTopUpResponse, DefaultError, GetAutoTopUpResponse, ReturnType<typeof getAutoTopUpQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -4746,7 +4746,7 @@ export const getAutoTopUpOptions = (options?: Options<GetAutoTopUpData>) => quer
 });
 
 /**
- * Set the active organization's auto top-up terms and turn it on or off. The funding wallet then sends setAutoTopUp(relayerAddress, amount, threshold, maxRelayFee, minInterval) with them; once it has, Snapflow's relayer pulls the amount whenever the escrow balance falls below the threshold, at most timesPerDay times a day
+ * Pause or resume the active organization's auto top-up. The terms live only on chain: the funding wallet sets them with setAutoTopUp(amount, threshold, maxRelayFee, minInterval) on the deposit router and removes them with disableAutoTopUp
  */
 export const updateAutoTopUpMutation = (options?: Partial<Options<UpdateAutoTopUpData>>): MutationOptions<UpdateAutoTopUpResponse, DefaultError, Options<UpdateAutoTopUpData>> => {
     const mutationOptions: MutationOptions<UpdateAutoTopUpResponse, DefaultError, Options<UpdateAutoTopUpData>> = {

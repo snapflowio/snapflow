@@ -52,7 +52,6 @@ import { SandboxErrorCode } from '../../sandbox/enums/sandbox-error-code.enum';
 import { SandboxPlacementErrorCode } from '../../sandbox/enums/sandbox-placement-error-code.enum';
 import { SECRET_PROBLEM_CODE } from '../../secrets/constants/secret.constants';
 import { SETTINGS_PROBLEM_CODE } from '../../settings/constants/settings.constants';
-import { AutoTopUpErrorCode } from '../../settlement/constants/auto-top-up.constants';
 import { HeldFundsErrorCode } from '../../settlement/constants/held-funds.constants';
 import { HostSettlementErrorCode } from '../../settlement/constants/host-settlement.constants';
 import { SettlementErrorCode } from '../../settlement/constants/payment-channel.constants';
@@ -86,7 +85,6 @@ const REGISTERED_API_ERROR_CODES = [
 	...Object.values(SettlementErrorCode),
 	...Object.values(HostSettlementErrorCode),
 	...Object.values(PayoutRegistrationErrorCode),
-	...Object.values(AutoTopUpErrorCode),
 	...Object.values(PaymentWalletErrorCode),
 	...Object.values(UserWalletErrorCode),
 	...Object.values(HeldFundsErrorCode),

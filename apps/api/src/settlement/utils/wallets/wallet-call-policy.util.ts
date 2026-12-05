@@ -175,17 +175,11 @@ function escrowCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
 	}
 }
 
-function routerCall(data: Hex, context: WalletCallContext): WalletCallVerdict {
+function routerCall(data: Hex): WalletCallVerdict {
 	const call = decodedCall(snapflowDepositRouterAbi, data);
-	if (!call || !ROUTER_FUNCTIONS.has(call.functionName)) {
-		return refused('Only deposit router auto top-up functions are relayed');
-	}
-	switch (call.functionName) {
-		case 'setAutoTopUp':
-			return isAddressEqual(call.args[0], context.relayer) ? ALLOWED : OUTGOING;
-		default:
-			return ALLOWED;
-	}
+	return call && ROUTER_FUNCTIONS.has(call.functionName)
+		? ALLOWED
+		: refused('Only deposit router auto top-up functions are relayed');
 }
 
 function newOwnerVerdict(
@@ -250,7 +244,7 @@ function plainCall(
 	if (isAddressEqual(to, context.usdc)) return usdcCall(data, context);
 	if (isAddressEqual(to, context.escrow)) return escrowCall(data, context);
 	if (isAddressEqual(to, context.depositRouter)) {
-		return routerCall(data, context);
+		return routerCall(data);
 	}
 	if (isAddressEqual(to, context.safe)) return ownerCall(data, context);
 	return refused('The target contract is not on the relay allowlist');

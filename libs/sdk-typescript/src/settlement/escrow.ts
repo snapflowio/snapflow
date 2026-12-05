@@ -103,17 +103,11 @@ export type AutoTopUpFrequency =
 	| { minInterval: EscrowAutoTopUpLimits['minInterval']; timesPerDay?: never }
 	| { timesPerDay: number; minInterval?: never };
 
-export type AutoTopUpTerms = Omit<
-	EscrowAutoTopUpLimits,
-	'relayer' | 'minInterval'
-> &
+export type AutoTopUpTerms = Omit<EscrowAutoTopUpLimits, 'minInterval'> &
 	AutoTopUpFrequency;
 
-export type AutoTopUpLimits = AutoTopUpTerms &
-	Pick<EscrowAutoTopUpLimits, 'relayer'>;
-
 export interface AutoTopUpSetup {
-	limits: AutoTopUpLimits;
+	limits: AutoTopUpTerms;
 	allowance: bigint;
 }
 
@@ -149,8 +143,8 @@ export function autoTopUpInterval(timesPerDay: number): number {
 	return Math.floor(SECONDS_PER_DAY / timesPerDay);
 }
 
-function escrowAutoTopUpLimits(limits: AutoTopUpLimits): EscrowAutoTopUpLimits {
-	const { relayer, amount, threshold, maxRelayFee } = limits;
+function escrowAutoTopUpLimits(limits: AutoTopUpTerms): EscrowAutoTopUpLimits {
+	const { amount, threshold, maxRelayFee } = limits;
 	const minInterval =
 		limits.timesPerDay === undefined
 			? limits.minInterval
@@ -166,7 +160,7 @@ function escrowAutoTopUpLimits(limits: AutoTopUpLimits): EscrowAutoTopUpLimits {
 			`Auto top-ups must be at least ${MIN_AUTO_TOP_UP_INTERVAL} seconds apart, at most ${SECONDS_PER_DAY / MIN_AUTO_TOP_UP_INTERVAL} times a day`
 		);
 	}
-	return { relayer, amount, threshold, maxRelayFee, minInterval };
+	return { amount, threshold, maxRelayFee, minInterval };
 }
 
 function contractStep(
@@ -576,12 +570,11 @@ export class Escrow {
 
 	private autoTopUpSteps({ limits, allowance }: AutoTopUpSetup): EscrowStep[] {
 		assertPositive(allowance, 'allowance');
-		const { relayer, amount, threshold, maxRelayFee, minInterval } =
+		const { amount, threshold, maxRelayFee, minInterval } =
 			escrowAutoTopUpLimits(limits);
 		return [
 			this.approvalStep(this.depositRouterAddress, allowance),
 			this.routerStep('setAutoTopUp', [
-				relayer,
 				amount,
 				threshold,
 				maxRelayFee,

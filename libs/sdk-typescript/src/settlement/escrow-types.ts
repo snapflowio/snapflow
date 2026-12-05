@@ -46,11 +46,10 @@ export type AutoTopUpState = ContractFunctionReturnType<
 type SetAutoTopUpArgs = RouterWriteArgs<'setAutoTopUp'>;
 
 export interface EscrowAutoTopUpLimits {
-	relayer: SetAutoTopUpArgs[0];
-	amount: SetAutoTopUpArgs[1];
-	threshold: SetAutoTopUpArgs[2];
-	maxRelayFee: SetAutoTopUpArgs[3];
-	minInterval: SetAutoTopUpArgs[4];
+	amount: SetAutoTopUpArgs[0];
+	threshold: SetAutoTopUpArgs[1];
+	maxRelayFee: SetAutoTopUpArgs[2];
+	minInterval: SetAutoTopUpArgs[3];
 }
 
 export type SignerLimitRaise = Omit<SignerScope, 'host'>;

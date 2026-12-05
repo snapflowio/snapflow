@@ -29,6 +29,10 @@ import {
 	SECONDS_PER_HOUR,
 } from '#lib/utils/format.ts';
 import { formatHourlyPrice, formatUsd } from '#lib/utils/usd.ts';
+import {
+	AUTO_TOP_UP_FAILURE_FIXES,
+	AUTO_TOP_UP_FAILURE_REASONS,
+} from './auto-top-up-state.ts';
 import { fundingDialogHref } from './funding-dialog-link.ts';
 import { signerBudgetLow, signerSpentLabel } from './signer-budget.ts';
 
@@ -44,6 +48,7 @@ export const BillingFix = {
 	SignerLimit: 'signer-limit',
 	Signer: 'signer',
 	AutoTopUp: 'auto-top-up',
+	AutoTopUpAgain: 'auto-top-up-again',
 	SpendLimits: 'spend-limits',
 	Support: 'support',
 } as const;
@@ -55,6 +60,7 @@ export const BILLING_FIX_LABELS = {
 	[BillingFix.SignerLimit]: 'Raise limit',
 	[BillingFix.Signer]: 'Turn on payments',
 	[BillingFix.AutoTopUp]: 'Check auto top-up',
+	[BillingFix.AutoTopUpAgain]: 'Set up again',
 	[BillingFix.SpendLimits]: 'Spend limits',
 	[BillingFix.Support]: 'Contact support',
 } as const satisfies Record<BillingFix, string>;
@@ -66,6 +72,7 @@ const FIX_DIALOGS = {
 	[BillingFix.SignerLimit]: FundingDialog.SignerLimit,
 	[BillingFix.Signer]: FundingDialog.AutomaticPayments,
 	[BillingFix.AutoTopUp]: FundingDialog.AutoTopUp,
+	[BillingFix.AutoTopUpAgain]: FundingDialog.AutoTopUp,
 	[BillingFix.SpendLimits]: FundingDialog.SpendLimits,
 } as const satisfies Record<Exclude<BillingFix, 'support'>, FundingDialog>;
 
@@ -97,10 +104,9 @@ export interface BillingAttentionSources {
 }
 
 const AUTO_TOP_UP_ADVICE = {
-	[AutoTopUpStatus.Disabled]: 'Deposit more USDC or turn on auto top-up.',
-	[AutoTopUpStatus.NotAuthorized]:
-		'Deposit more USDC, or approve auto top-up from the funding wallet.',
-	[AutoTopUpStatus.Active]: 'Deposit more USDC or raise the top-up amount.',
+	[AutoTopUpStatus.Off]: 'Deposit more USDC or turn on auto top-up.',
+	[AutoTopUpStatus.On]: 'Deposit more USDC or raise the top-up amount.',
+	[AutoTopUpStatus.Paused]: 'Deposit more USDC or resume auto top-up.',
 	[AutoTopUpStatus.Failing]: 'Auto top-up is failing, so deposit by hand.',
 } as const satisfies Record<AutoTopUpStatus, string>;
 
@@ -315,21 +321,25 @@ function autoTopUpNotice(
 		autoTopUp.lastFailedAt
 			? `Auto top-up failed on ${formatDateTime(autoTopUp.lastFailedAt)}`
 			: 'Auto top-up is failing',
-		autoTopUp.lastError ?? "Check the funding wallet's USDC and allowance.",
+		autoTopUp.failure
+			? `${AUTO_TOP_UP_FAILURE_REASONS[autoTopUp.failure]} ${AUTO_TOP_UP_FAILURE_FIXES[autoTopUp.failure]}`
+			: "Check the funding wallet's USDC and allowance.",
 		BillingFix.AutoTopUp,
 		NoticeReach.Billing
 	);
 }
 
-function outOfSyncNotice(
+function newContractNotice(
 	autoTopUp: AutoTopUp | undefined
 ): BillingNotice | null {
-	if (!(autoTopUp?.enabled && !autoTopUp.inSync)) return null;
+	if (!(autoTopUp?.status === AutoTopUpStatus.Off && autoTopUp.previousTerms)) {
+		return null;
+	}
 	return notice(
 		'warning',
-		'Auto top-up terms are out of sync',
-		'Apply them again from the funding wallet.',
-		BillingFix.AutoTopUp,
+		'Auto top-up is off on the new contract',
+		'Set it up again with your last terms from the funding wallet.',
+		BillingFix.AutoTopUpAgain,
 		NoticeReach.Billing
 	);
 }
@@ -406,7 +416,7 @@ function billingNotices({
 		outOfFundsNotice(overview, autoTopUp),
 		automaticPaymentsNotice(overview),
 		autoTopUpNotice(autoTopUp),
-		outOfSyncNotice(autoTopUp),
+		newContractNotice(autoTopUp),
 		budgetNotice(overview),
 		lowRunwayNotice(overview, autoTopUp),
 		signerNotice(delegation),

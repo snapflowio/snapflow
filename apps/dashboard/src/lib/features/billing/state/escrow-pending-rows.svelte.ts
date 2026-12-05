@@ -15,6 +15,7 @@ import {
 	escrowPendingUnavailable,
 } from '#lib/api/settlement/escrow-pending.ts';
 import { toast } from '#lib/components/ui/toast/toasts.svelte.ts';
+import { latestAutoTopUpChange } from '#lib/features/billing/lib/auto-top-up-state.ts';
 import {
 	escrowIndexingDelayed,
 	type PendingEscrowRow,
@@ -60,6 +61,9 @@ export class EscrowPendingRows {
 			: [];
 	});
 	readonly delayed = $derived(escrowIndexingDelayed(this.#changes));
+	readonly autoTopUpChange = $derived(
+		latestAutoTopUpChange(this.#changes?.autoTopUpChanges)
+	);
 
 	constructor(account: () => EscrowAccount | undefined) {
 		this.#account = account;

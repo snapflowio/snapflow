@@ -7,8 +7,12 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import type { AutoTopUp, UpdateAutoTopUp } from '@snapflow/api-client';
+import type { UpdateAutoTopUp } from '@snapflow/api-client';
 import { client } from '@snapflow/api-client/client.gen';
+import {
+	getAutoTopUpQueryKey,
+	getBillingOverviewQueryKey,
+} from '@snapflow/api-client/svelte-query';
 import {
 	type AutoTopUpSetup,
 	type Escrow,
@@ -24,13 +28,12 @@ import {
 	WalletService,
 } from '@snapflow/sdk';
 import { mutationOptions } from '@tanstack/svelte-query';
-import {
-	type Address,
-	type ContractFunctionName,
-	type erc20Abi,
-	getAddress,
-	type Hash,
-	type TransactionReceipt,
+import type {
+	Address,
+	ContractFunctionName,
+	erc20Abi,
+	Hash,
+	TransactionReceipt,
 } from 'viem';
 import {
 	ESCROW_DEPOSIT_MUTATION_KEY,
@@ -86,8 +89,7 @@ export interface FundingDeposit extends EscrowDepositFor {
 }
 
 interface AutoTopUpChange extends EscrowFunderOnly {
-	settings: UpdateAutoTopUp;
-	allowance: bigint;
+	setup: AutoTopUpSetup;
 }
 
 interface SignerChange extends EscrowFunderOnly {
@@ -113,19 +115,6 @@ const ALLOWANCE_APPROVAL: ContractFunctionName<typeof erc20Abi, 'nonpayable'> =
 
 const settlement = new SettlementService(client);
 const wallets = new WalletService(client);
-
-function autoTopUpSetup(terms: AutoTopUp, allowance: bigint): AutoTopUpSetup {
-	return {
-		limits: {
-			relayer: getAddress(terms.relayerAddress),
-			amount: BigInt(terms.amount),
-			threshold: BigInt(terms.threshold),
-			maxRelayFee: BigInt(terms.maxRelayFee),
-			minInterval: terms.minInterval,
-		},
-		allowance,
-	};
-}
 
 async function escrowOf(funder: EscrowFunderSource): Promise<Escrow> {
 	return settlement.escrow(await funder());
@@ -258,19 +247,14 @@ export function completeWithdrawalMutationOptions() {
 	});
 }
 
-export function enableAutoTopUpMutationOptions() {
+export function setAutoTopUpMutationOptions() {
 	return mutationOptions({
-		mutationFn: walletMutationFn(
-			async ({ funder, settings, allowance }: AutoTopUpChange) => {
-				const escrow = await escrowOf(funder);
-				const terms = await settlement.updateAutoTopUp(settings);
-				await escrow.enableAutoTopUp(autoTopUpSetup(terms, allowance));
-				return terms;
-			}
+		mutationFn: walletMutationFn(async ({ funder, setup }: AutoTopUpChange) =>
+			(await escrowOf(funder)).enableAutoTopUp(setup)
 		),
 		meta: {
-			success: `Auto top-up is on. ${INDEXING_NOTE}`,
-			failure: walletFailure('Auto top-up could not be turned on'),
+			success: 'Auto top-up sent. It turns on once the transaction confirms.',
+			failure: walletFailure('Auto top-up could not be saved'),
 			invalidates: [...escrowQueryKeys(), USDC_BALANCE_QUERY_KEY],
 		},
 	});
@@ -278,23 +262,24 @@ export function enableAutoTopUpMutationOptions() {
 
 export function disableAutoTopUpMutationOptions() {
 	return mutationOptions({
-		mutationFn: walletMutationFn(async ({ funder }: EscrowFunderOnly) => {
-			const escrow = await escrowOf(funder);
-			const current = await settlement.autoTopUp();
-			const terms = await settlement.updateAutoTopUp({
-				enabled: false,
-				amount: current.amount,
-				threshold: current.threshold,
-				maxRelayFee: current.maxRelayFee,
-				timesPerDay: current.timesPerDay,
-			});
-			if (current.limits !== null) await escrow.disableAutoTopUp();
-			return terms;
-		}),
+		mutationFn: walletMutationFn(async ({ funder }: EscrowFunderOnly) =>
+			(await escrowOf(funder)).disableAutoTopUp()
+		),
 		meta: {
-			success: 'Auto top-up is off',
+			success: 'Auto top-up turns off once the transaction confirms',
 			failure: walletFailure('Auto top-up could not be turned off'),
 			invalidates: escrowQueryKeys(),
+		},
+	});
+}
+
+export function pauseAutoTopUpMutationOptions() {
+	return mutationOptions({
+		mutationFn: (paused: UpdateAutoTopUp['paused']) =>
+			settlement.updateAutoTopUp({ paused }),
+		meta: {
+			failure: 'Auto top-up could not be changed',
+			invalidates: [getAutoTopUpQueryKey(), getBillingOverviewQueryKey()],
 		},
 	});
 }

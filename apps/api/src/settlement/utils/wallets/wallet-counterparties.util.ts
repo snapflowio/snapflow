@@ -12,7 +12,6 @@ import { type Address, getAddress, isAddressEqual } from 'viem';
 import type { WalletCallContext } from './wallet-call-policy.util';
 import {
 	type DecodedWalletCall,
-	type DepositRouterCall,
 	decodedWalletCalls,
 	type EscrowCall,
 	type SafeOwnerCall,
@@ -34,10 +33,6 @@ function escrowCounterparties(call: EscrowCall): Address[] {
 	}
 }
 
-function routerCounterparties(call: DepositRouterCall): Address[] {
-	return call.functionName === 'setAutoTopUp' ? [call.args[0]] : [];
-}
-
 function ownerCounterparties(call: SafeOwnerCall): Address[] {
 	switch (call.functionName) {
 		case 'addOwnerWithThreshold':
@@ -57,8 +52,6 @@ function counterparties(decoded: DecodedWalletCall | null): Address[] {
 				: [];
 		case WalletCallTarget.ESCROW:
 			return escrowCounterparties(decoded.call);
-		case WalletCallTarget.DEPOSIT_ROUTER:
-			return routerCounterparties(decoded.call);
 		case WalletCallTarget.SAFE:
 			return ownerCounterparties(decoded.call);
 		default:

@@ -45,7 +45,6 @@ struct Account {
 }
 
 struct AutoTopUp {
-    address relayer;
     uint32 minInterval;
     uint64 lastTopUpAt;
     uint128 amount;

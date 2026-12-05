@@ -8,6 +8,7 @@ pragma solidity 0.8.38;
 
 import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import { console } from "forge-std/console.sol";
+import { SnapflowEscrow } from "../src/SnapflowEscrow.sol";
 import { EscrowRoles } from "../src/types/EscrowTypes.sol";
 import { MockUSDC } from "./mocks/MockUSDC.sol";
 import { EscrowDeployer } from "./base/EscrowDeployer.sol";
@@ -54,6 +55,9 @@ contract DeployLocal is EscrowDeployer {
             for (uint256 i; i < funded.length; ++i) {
                 usdc.mint(funded[i], amount);
             }
+        } else if (predictRouter(msg.sender).code.length == 0) {
+            deployment.escrow = SnapflowEscrow(predictEscrow(msg.sender));
+            deployment.router = _deployRouter(deployment.escrow);
         }
         vm.stopBroadcast();
 

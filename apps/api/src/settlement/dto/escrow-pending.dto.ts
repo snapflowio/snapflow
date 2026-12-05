@@ -10,7 +10,9 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { Address, Hash } from 'viem';
 import {
+	PENDING_AUTO_TOP_UP_CHANGE_KINDS,
 	PENDING_WITHDRAWAL_CHANGE_KINDS,
+	type PendingAutoTopUpChangeKind,
 	type PendingWithdrawalChangeKind,
 } from '../constants/escrow.constants';
 import {
@@ -101,6 +103,24 @@ export class PendingWithdrawalChangeDto {
 	blockTimestamp: Date;
 }
 
+@ApiSchema({ name: 'PendingAutoTopUpChange' })
+export class PendingAutoTopUpChangeDto {
+	@ApiProperty({
+		enum: PENDING_AUTO_TOP_UP_CHANGE_KINDS,
+		enumName: 'PendingAutoTopUpChangeKind',
+	})
+	kind: PendingAutoTopUpChangeKind;
+
+	@ApiProperty({ type: String })
+	transactionHash: Hash;
+
+	@ApiProperty({ type: 'integer' })
+	blockNumber: number;
+
+	@ApiProperty(DATE_PROPERTY)
+	blockTimestamp: Date;
+}
+
 @ApiSchema({ name: 'EscrowPendingChanges' })
 export class EscrowPendingChangesDto {
 	@ApiProperty({ type: 'integer' })
@@ -134,4 +154,12 @@ export class EscrowPendingChangesDto {
 			'Withdrawal requests, cancellations and completions of the funding wallet on chain and not indexed yet, newest first',
 	})
 	withdrawalChanges: PendingWithdrawalChangeDto[];
+
+	@ApiProperty({
+		type: PendingAutoTopUpChangeDto,
+		isArray: true,
+		description:
+			'Auto top-up limits the funding wallet set or removed on the active deposit router, on chain and not indexed yet, newest first',
+	})
+	autoTopUpChanges: PendingAutoTopUpChangeDto[];
 }

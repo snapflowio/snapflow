@@ -49,7 +49,7 @@ import {
 } from '../../../notification/utils/notice-outbox.util';
 import { SettingsService } from '../../../settings/services/settings.service';
 import { autoTopUpHealthy } from '../../../settlement/queries/auto-top-up-state.query';
-import { configuredEscrow } from '../../../settlement/utils/escrow/escrow-identity.util';
+import { configuredDepositRouter } from '../../../settlement/utils/escrow/escrow-identity.util';
 import { Snapshot } from '../../../snapshot/entities/snapshot.entity';
 import { SnapshotState } from '../../../snapshot/enums/snapshot-state.enum';
 import { SnapshotService } from '../../../snapshot/services/snapshot.service';
@@ -278,8 +278,7 @@ export class SandboxFundingPolicyService {
 		if (
 			await autoTopUpHealthy(
 				manager,
-				configuredEscrow(this.config),
-				this.config.get('settlement.relayerAddress'),
+				configuredDepositRouter(this.config),
 				state.organizationId
 			)
 		) {

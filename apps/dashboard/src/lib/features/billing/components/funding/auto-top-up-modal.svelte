@@ -11,7 +11,7 @@
 import type { AutoTopUp } from '@snapflow/api-client';
 import { createMutation } from '@tanstack/svelte-query';
 import { watch } from 'runed';
-import { enableAutoTopUpMutationOptions } from '#lib/api/settlement/escrow-writes.ts';
+import { setAutoTopUpMutationOptions } from '#lib/api/settlement/escrow-writes.ts';
 import KeyValueRow from '#lib/components/page/key-value-row.svelte';
 import Chip from '#lib/components/ui/chip/chip.svelte';
 import ChipInput from '#lib/components/ui/chip/chip-input.svelte';
@@ -58,29 +58,44 @@ const draft = new AutoTopUpDraft(
 	() => current,
 	() => minimumDeposit
 );
-const enable = createMutation(() => enableAutoTopUpMutationOptions());
+const save = createMutation(() => setAutoTopUpMutationOptions());
 const RELAY_INFO =
 	"Snapflow's relayer keeps this from each top-up for its gas. It can only pull into your own escrow balance.";
+const WALLET_FAILED =
+	'The wallet request did not go through, so nothing changed on chain.';
+const NO_GAP = '—';
+
+const submitLabel = $derived.by(() => {
+	if (save.isError) return 'Try again';
+	if (current.terms) return 'Save';
+	return current.previousTerms ? 'Set up again' : 'Turn on';
+});
+const gap = $derived(
+	draft.minInterval === null
+		? NO_GAP
+		: `at least ${formatDuration(draft.minInterval, DurationStyle.Long)}`
+);
 
 watch(
 	() => open,
 	(isOpen) => {
-		if (isOpen) draft.reset();
+		if (!isOpen) return;
+		draft.reset();
+		save.reset();
 	}
 );
 
 function close(): void {
-	if (enable.isPending) return;
+	if (save.isPending) return;
 	open = false;
 }
 
 function submit(event: SubmitEvent): void {
 	event.preventDefault();
-	const settings = draft.settings();
-	const allowance = draft.allowanceUnits();
-	if (!settings || allowance === null || enable.isPending) return;
-	enable.mutate(
-		{ funder: source.funder, settings, allowance },
+	const setup = draft.setup();
+	if (!setup || save.isPending) return;
+	save.mutate(
+		{ funder: source.funder, setup },
 		{
 			onSuccess: () => {
 				open = false;
@@ -100,11 +115,11 @@ function submit(event: SubmitEvent): void {
 
 <ChipModal
 	bind:open
-	dismissDisabled={enable.isPending}
+	dismissDisabled={save.isPending}
 	srTitle="Auto top-up"
 	onsubmit={submit}
 >
-	<ChipModalHeader onClose={close} closeDisabled={enable.isPending}>
+	<ChipModalHeader onClose={close} closeDisabled={save.isPending}>
 		Auto top-up
 	</ChipModalHeader>
 	<ChipModalBody>
@@ -137,7 +152,7 @@ function submit(event: SubmitEvent): void {
 		<ChipModalField
 			label="At most"
 			for={ids.timesPerDay}
-			hint={`From ${MINIMUM_TIMES_PER_DAY} to ${MAXIMUM_TIMES_PER_DAY}. The escrow enforces the gap between top-ups on-chain.`}
+			hint={`From ${MINIMUM_TIMES_PER_DAY} to ${MAXIMUM_TIMES_PER_DAY}. The deposit router enforces the gap between top-ups on chain.`}
 		>
 			<ChipInput
 				id={ids.timesPerDay}
@@ -150,7 +165,7 @@ function submit(event: SubmitEvent): void {
 		<ChipModalField
 			label="USDC allowance"
 			for={ids.allowance}
-			hint="Total the deposit router may pull from the funding wallet into the escrow; top-ups stop once it is used up."
+			hint="Total the deposit router may pull from the funding wallet. One wallet request approves it and saves these terms."
 		>
 			<ChipInput
 				id={ids.allowance}
@@ -167,23 +182,21 @@ function submit(event: SubmitEvent): void {
 				info={RELAY_INFO}
 				value={`up to ${formatUsd(draft.maxRelayFee)} per top-up`}
 			/>
-			<KeyValueRow
-				align="end"
-				label="Gap between top-ups"
-				value={`at least ${formatDuration(current.minInterval, DurationStyle.Long)}`}
-			/>
+			<KeyValueRow align="end" label="Gap between top-ups" value={gap} />
 		</ChipModalReviewSection>
-		<ChipModalError message={draft.error} />
+		<ChipModalError
+			message={draft.error ?? (save.isError ? WALLET_FAILED : null)}
+		/>
 	</ChipModalBody>
-	<ChipModalFooter onCancel={close} cancelDisabled={enable.isPending}>
+	<ChipModalFooter onCancel={close} cancelDisabled={save.isPending}>
 		{#snippet primaryAction()}
 			<Chip
 				type="submit"
 				variant="primary"
-				loading={enable.isPending}
+				loading={save.isPending}
 				disabled={draft.error !== null}
 			>
-				{current.enabled ? 'Apply' : 'Turn on'}
+				{submitLabel}
 			</Chip>
 		{/snippet}
 	</ChipModalFooter>

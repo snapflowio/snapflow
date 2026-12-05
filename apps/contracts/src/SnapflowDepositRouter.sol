@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: AGPL-3.0
 pragma solidity 0.8.38;
 
+import { IAccessControl } from "@openzeppelin-contracts/access/IAccessControl.sol";
 import { IERC20 } from "@openzeppelin-contracts/token/ERC20/IERC20.sol";
 import { IERC20Permit } from "@openzeppelin-contracts/token/ERC20/extensions/IERC20Permit.sol";
 import { SafeERC20 } from "@openzeppelin-contracts/token/ERC20/utils/SafeERC20.sol";
@@ -19,6 +20,8 @@ import { AutoTopUp } from "./types/EscrowTypes.sol";
 
 contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
+
+    bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
 
     ISnapflowEscrow public immutable escrow;
 
@@ -67,18 +70,8 @@ contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransie
         _payRelayFee(payer, relayFee);
     }
 
-    function setAutoTopUp(
-        address relayer,
-        uint128 amount,
-        uint128 threshold,
-        uint128 maxRelayFee,
-        uint32 minInterval
-    )
-        external
-    {
-        if (relayer == address(0) || relayer == msg.sender) revert InvalidAutoTopUpRelayer(relayer);
+    function setAutoTopUp(uint128 amount, uint128 threshold, uint128 maxRelayFee, uint32 minInterval) external {
         _requireNotBlocked(msg.sender);
-        _requireNotBlocked(relayer);
         if (amount == 0 || threshold == 0) revert ZeroAmount();
         if (maxRelayFee > EscrowLimits.MAX_RELAY_FEE) revert RelayFeeTooHigh(maxRelayFee, EscrowLimits.MAX_RELAY_FEE);
         if (maxRelayFee >= amount) revert RelayFeeTooHigh(maxRelayFee, amount);
@@ -86,28 +79,25 @@ contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransie
             revert AutoTopUpIntervalTooShort(minInterval, EscrowLimits.MIN_AUTO_TOP_UP_INTERVAL);
         }
         AutoTopUp storage config = _autoTopUps[msg.sender];
-        config.relayer = relayer;
         config.amount = amount;
         config.threshold = threshold;
         config.maxRelayFee = maxRelayFee;
         config.minInterval = minInterval;
-        emit AutoTopUpSet(msg.sender, relayer, amount, threshold, maxRelayFee, minInterval);
+        emit AutoTopUpSet(msg.sender, amount, threshold, maxRelayFee, minInterval);
     }
 
     function disableAutoTopUp() external {
-        if (_autoTopUps[msg.sender].relayer == address(0)) revert AutoTopUpNotEnabled(msg.sender);
         delete _autoTopUps[msg.sender];
         emit AutoTopUpDisabled(msg.sender);
     }
 
     // forge-lint: disable-next-item(arbitrary-send-erc20)
     function autoTopUp(address customer, uint256 relayFee) external nonReentrant {
+        if (!isRelayer(msg.sender)) revert NotAuthorized(msg.sender);
         AutoTopUp storage config = _autoTopUps[customer];
-        address relayer = config.relayer;
-        if (relayer == address(0)) revert AutoTopUpNotEnabled(customer);
-        if (msg.sender != relayer) revert NotAuthorized(msg.sender);
+        if (config.amount == 0) revert AutoTopUpNotEnabled(customer);
         if (relayFee > config.maxRelayFee) revert RelayFeeTooHigh(relayFee, config.maxRelayFee);
-        _requireNotBlocked(relayer);
+        _requireNotBlocked(msg.sender);
         uint256 available = escrow.availableOf(customer);
         if (available >= config.threshold) revert AutoTopUpNotNeeded(customer, available);
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -117,7 +107,7 @@ contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransie
 
         uint256 amount = config.amount;
         config.lastTopUpAt = now64;
-        emit AutoTopUpExecuted(customer, relayer, amount, relayFee);
+        emit AutoTopUpExecuted(customer, msg.sender, amount, relayFee);
         // slither-disable-next-line arbitrary-send-erc20
         token.safeTransferFrom(customer, address(this), amount);
         _deposit(customer, customer, amount - relayFee);
@@ -126,6 +116,10 @@ contract SnapflowDepositRouter is ISnapflowDepositRouter, ReentrancyGuardTransie
 
     function autoTopUpOf(address customer) external view returns (AutoTopUp memory) {
         return _autoTopUps[customer];
+    }
+
+    function isRelayer(address account) public view returns (bool) {
+        return IAccessControl(address(escrow)).hasRole(PAUSER_ROLE, account);
     }
 
     function _deposit(address customer, address payer, uint256 amount) private {

@@ -8,36 +8,47 @@
  */
 
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { getAddress } from 'viem';
+import { databaseNow } from '../../../infra/database/utils/database-time.util';
 import { EscrowAutoTopUp } from '../../entities/escrow-auto-top-up.entity';
-import type { EscrowIdentity, EscrowLogOf } from '../../types/escrow.types';
+import type {
+	EscrowIdentity,
+	EscrowLog,
+	EscrowLogOf,
+} from '../../types/escrow.types';
+
+function routerLimits(
+	escrow: EscrowIdentity,
+	log: Pick<EscrowLog, 'address'>,
+	customerAddress: EscrowAutoTopUp['customerAddress']
+) {
+	return {
+		chainId: escrow.chainId,
+		contractAddress: getAddress(log.address),
+		customerAddress,
+	};
+}
 
 export async function projectAutoTopUpSet(
 	manager: EntityManager,
 	escrow: EscrowIdentity,
 	log: EscrowLogOf<'AutoTopUpSet'>
 ): Promise<void> {
-	const { customer, relayer, amount, threshold, maxRelayFee, minInterval } =
-		log.args;
+	const { customer, amount, threshold, maxRelayFee, minInterval } = log.args;
+	const key = routerLimits(escrow, log, customer);
 	const limits = {
-		relayerAddress: relayer,
 		amountMicroUsd: amount.toString(),
 		thresholdMicroUsd: threshold.toString(),
 		maxRelayFeeMicroUsd: maxRelayFee.toString(),
 		minIntervalSeconds: minInterval,
+		termsSetAt: await databaseNow(manager),
 	};
-	const existing = await manager.findOne(EscrowAutoTopUp, {
-		...escrow,
-		customerAddress: customer,
-	});
+	const existing = await manager.findOne(EscrowAutoTopUp, key);
 	if (existing) {
 		manager.assign(existing, limits);
 		return;
 	}
-	manager.create(EscrowAutoTopUp, {
-		...escrow,
-		customerAddress: customer,
-		...limits,
-	});
+	manager.create(EscrowAutoTopUp, { ...key, ...limits });
 	await manager.flush();
 }
 
@@ -46,10 +57,10 @@ export async function projectAutoTopUpDisabled(
 	escrow: EscrowIdentity,
 	log: EscrowLogOf<'AutoTopUpDisabled'>
 ): Promise<void> {
-	await manager.nativeDelete(EscrowAutoTopUp, {
-		...escrow,
-		customerAddress: log.args.customer,
-	});
+	await manager.nativeDelete(
+		EscrowAutoTopUp,
+		routerLimits(escrow, log, log.args.customer)
+	);
 }
 
 export async function projectAutoTopUpExecuted(
@@ -59,10 +70,10 @@ export async function projectAutoTopUpExecuted(
 	blockTimestamp: Date
 ): Promise<void> {
 	const { customer } = log.args;
-	const config = await manager.findOne(EscrowAutoTopUp, {
-		...escrow,
-		customerAddress: customer,
-	});
+	const config = await manager.findOne(
+		EscrowAutoTopUp,
+		routerLimits(escrow, log, customer)
+	);
 	if (!config) {
 		throw new Error(`Auto top-up of ${customer} ran without being set`);
 	}
