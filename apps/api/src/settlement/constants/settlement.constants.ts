@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
+import { DECIMAL_STRING_PATTERN } from '@snapflow/schemas/common/constants/string-patterns.constants';
 import type { Chain, PrepareTransactionRequestParameterType } from 'viem';
 import { base, baseSepolia, foundry } from 'viem/chains';
 import {
@@ -68,7 +69,7 @@ export const EVM_ADDRESS_API_PROPERTY = {
 
 export const UINT_STRING_API_PROPERTY = {
 	type: String,
-	pattern: '^\\d+$',
+	pattern: DECIMAL_STRING_PATTERN.source,
 } as const;
 
 export const SETTLEMENT_PARTY_READ_PERMISSION: Readonly<
