@@ -56,7 +56,10 @@ export class BuildContextUploadService {
 				: undefined;
 		return {
 			...this.objectStorage.location(),
-			credential,
+			credential: credential && {
+				...credential,
+				expiresAt: credential.expiresAt.toISOString(),
+			},
 			uploads: targets.map((target) => ({
 				...target,
 				exists: existing.has(target.key),
