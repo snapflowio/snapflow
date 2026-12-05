@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -75,7 +76,7 @@ func (s *session) create(ctx context.Context, flags instanceFlags) (string, erro
 	}
 	id := uuid.NewString()
 	request := microvm.CreateRequest{
-		ID: id, UserID: id, Image: flags.image, OSUser: flags.osUser,
+		ID: id, UserID: id, Image: flags.image, Entrypoint: strings.Fields(flags.entrypoint), OSUser: flags.osUser,
 		ImagePullPolicy: microvm.PullNever, InitialState: microvm.InitialStateStopped,
 		CPUQuota: flags.cpus, MemoryQuota: flags.memoryGiB, StorageQuota: flags.storageGiB,
 		Capabilities: []guest.SandboxCapability{},

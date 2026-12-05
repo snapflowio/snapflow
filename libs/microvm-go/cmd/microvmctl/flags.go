@@ -36,6 +36,7 @@ const (
 	defaultStorageGiB             int64 = 4
 	defaultBuilderWorkspaceGiB    int64 = 8
 	defaultOSUser                       = "root"
+	defaultEntrypoint                   = "sleep infinity"
 	snapflowdStateRoot                  = "/var/lib/snapflow"
 	snapflowdDevelopmentStateRoot       = "/var/lib/snapflow-development"
 )
@@ -53,6 +54,7 @@ type sessionFlags struct {
 type instanceFlags struct {
 	sessionFlags
 	image      string
+	entrypoint string
 	osUser     string
 	cpus       int64
 	memoryGiB  int64
@@ -97,6 +99,7 @@ func (session *sessionFlags) register(flags *flag.FlagSet) {
 func (instance *instanceFlags) register(flags *flag.FlagSet) {
 	instance.sessionFlags.register(flags)
 	flags.StringVar(&instance.image, "image", os.Getenv(envImage), "OCI image the instance boots")
+	flags.StringVar(&instance.entrypoint, "entrypoint", defaultEntrypoint, "workload command; empty keeps the image entrypoint")
 	flags.StringVar(&instance.osUser, "user", defaultOSUser, "guest OS user of the workload")
 	flags.Int64Var(&instance.cpus, "cpus", defaultCPUs, "vCPUs")
 	flags.Int64Var(&instance.memoryGiB, "memory-gib", defaultMemoryGiB, "memory in GiB")
