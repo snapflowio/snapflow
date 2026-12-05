@@ -4104,8 +4104,8 @@
       "checks": [
         {
           "name": "CHK_billing_evidence_bundle_version",
-          "expression": "\"schemaVersion\" = 5",
-          "definition": "check (\"schemaVersion\" = 5)"
+          "expression": "\"schemaVersion\" = 1",
+          "definition": "check (\"schemaVersion\" = 1)"
         }
       ],
       "triggers": [],
@@ -10979,7 +10979,7 @@
           "length": -1,
           "precision": null,
           "scale": null,
-          "default": "'2'",
+          "default": "'1'",
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -27023,7 +27023,7 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "2",
+          "default": "1",
           "comment": null,
           "collation": null,
           "enumItems": [],

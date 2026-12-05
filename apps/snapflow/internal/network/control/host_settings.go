@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	HostSettingsSchemaVersion = 5
+	HostSettingsSchemaVersion = 1
 	decimalBase               = 10
 	int64Bits                 = 64
 	kilobitsPerMegabit        = 1000

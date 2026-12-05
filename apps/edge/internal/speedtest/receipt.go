@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	receiptDomain         = "snapflow.speedtest-receipt.v2"
+	receiptDomain         = "snapflow.speedtest-receipt.v1"
 	receiptFieldSeparator = "\n"
 	decimalBase           = 10
 )

@@ -197,9 +197,9 @@ export const BILLING_USAGE_QUERY = {
 	maximumLimit: 100,
 } as const;
 
-export const BILLING_LINE_SCHEMA_VERSION = 4;
+export const BILLING_LINE_SCHEMA_VERSION = 1;
 export const SANDBOX_RESOURCE_SKU = 'sandbox';
-export const BILLING_EXPORT_SCHEMA_VERSION = 4;
+export const BILLING_EXPORT_SCHEMA_VERSION = 1;
 export const BILLING_EXPORT_FOCUS_VERSION = '1.2';
 export const BILLING_POLICY_VERSION = 1;
 export const DEFAULT_BUDGET_WARNING_THRESHOLD_BASIS_POINTS = 8_000;

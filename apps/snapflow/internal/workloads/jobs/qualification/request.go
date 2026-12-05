@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	schemaVersion          = 2
-	policyVersion          = 2
+	schemaVersion          = 1
+	policyVersion          = 1
 	expectedAudience       = "snapflow-control-plane"
 	maximumDurationSeconds = 120
 	maximumDiskSampleBytes = 8 * 1024 * 1024
