@@ -1455,7 +1455,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -1464,10 +1466,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -1476,8 +1479,10 @@
             "in": "query",
             "description": "Name or slug fragment",
             "schema": {
-              "maxLength": 256,
-              "type": "string"
+              "description": "Name or slug fragment",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             }
           },
           {
@@ -1486,6 +1491,7 @@
             "in": "query",
             "description": "Organization types to include",
             "schema": {
+              "description": "Organization types to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/AdminOrganizationType"
@@ -1498,6 +1504,7 @@
             "in": "query",
             "description": "Organization statuses to include",
             "schema": {
+              "description": "Organization statuses to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/AdminOrganizationStatus"
@@ -1511,6 +1518,7 @@
             "description": "Field to sort by",
             "schema": {
               "default": "created_at",
+              "description": "Field to sort by",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/AdminOrganizationSortField"
@@ -1525,6 +1533,7 @@
             "description": "Direction to sort by",
             "schema": {
               "default": "desc",
+              "description": "Direction to sort by",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/SortDirection"
@@ -2427,7 +2436,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -2436,10 +2447,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -2448,8 +2460,10 @@
             "in": "query",
             "description": "Name or email fragment",
             "schema": {
-              "maxLength": 256,
-              "type": "string"
+              "description": "Name or email fragment",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
             }
           },
           {
@@ -2458,6 +2472,7 @@
             "in": "query",
             "description": "Roles to include",
             "schema": {
+              "description": "Roles to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/SystemRole"
@@ -2470,6 +2485,7 @@
             "in": "query",
             "description": "Account statuses to include",
             "schema": {
+              "description": "Account statuses to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/AdminUserStatus"
@@ -2482,6 +2498,7 @@
             "in": "query",
             "description": "Waitlist access statuses to include",
             "schema": {
+              "description": "Waitlist access statuses to include",
               "type": "array",
               "items": {
                 "$ref": "#/components/schemas/UserAccessStatus"
@@ -2495,6 +2512,7 @@
             "description": "Field to sort by",
             "schema": {
               "default": "created_at",
+              "description": "Field to sort by",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/AdminUserSortField"
@@ -2509,6 +2527,7 @@
             "description": "Direction to sort by",
             "schema": {
               "default": "desc",
+              "description": "Direction to sort by",
               "allOf": [
                 {
                   "$ref": "#/components/schemas/SortDirection"
@@ -2964,7 +2983,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -2973,10 +2994,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -2985,8 +3007,10 @@
             "in": "query",
             "description": "From date (ISO 8601 format)",
             "schema": {
+              "description": "From date (ISO 8601 format)",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           },
           {
@@ -2995,8 +3019,10 @@
             "in": "query",
             "description": "To date (ISO 8601 format)",
             "schema": {
+              "description": "To date (ISO 8601 format)",
+              "type": "string",
               "format": "date-time",
-              "type": "string"
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
             }
           }
         ],
@@ -9842,7 +9868,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -9851,10 +9879,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -9976,7 +10005,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -9985,10 +10016,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -10301,7 +10333,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -10310,10 +10344,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -11808,7 +11843,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -11817,10 +11854,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -11829,7 +11867,8 @@
             "in": "query",
             "description": "Include deleted volumes in the response",
             "schema": {
-              "default": false
+              "description": "Include deleted volumes in the response",
+              "type": "string"
             }
           }
         ],
@@ -12357,7 +12396,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -12366,10 +12407,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           }
         ],
@@ -12556,7 +12598,9 @@
             "in": "query",
             "description": "Opaque cursor returned by the previous page",
             "schema": {
-              "type": "string"
+              "description": "Opaque cursor returned by the previous page",
+              "type": "string",
+              "minLength": 1
             }
           },
           {
@@ -12565,10 +12609,11 @@
             "in": "query",
             "description": "Number of results per page",
             "schema": {
-              "minimum": 1,
-              "maximum": 200,
               "default": 100,
-              "type": "number"
+              "description": "Number of results per page",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
             }
           },
           {
@@ -12576,7 +12621,11 @@
             "required": false,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/WebhookDeliveryStatus"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/WebhookDeliveryStatus"
+                }
+              ]
             }
           }
         ],
@@ -13668,7 +13717,8 @@
         },
         "required": [
           "version"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AcceptedMachineUsageReceiptDto": {
         "type": "object",
@@ -13709,31 +13759,32 @@
         "properties": {
           "liveResources": {
             "type": "array",
-            "description": "Resource kinds that must be deleted first",
             "items": {
               "$ref": "#/components/schemas/LiveOrganizationResource"
-            }
+            },
+            "description": "Resource kinds that must be deleted first"
           },
           "heldFunds": {
             "type": "array",
-            "description": "Funds that must be withdrawn first",
             "items": {
               "$ref": "#/components/schemas/HeldFund"
-            }
+            },
+            "description": "Funds that must be withdrawn first"
           },
           "sharedOrganizations": {
-            "description": "Shared organizations the account solely owns; transfer or delete them first",
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Shared organizations the account solely owns; transfer or delete them first"
           }
         },
         "required": [
           "liveResources",
           "heldFunds",
           "sharedOrganizations"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminCreateDockerRegistry": {
         "type": "object",
@@ -13884,7 +13935,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
@@ -13896,41 +13948,50 @@
             "type": "boolean"
           },
           "createdBy": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
-            "nullable": true
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "memberCount": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "suspended": {
             "type": "boolean"
           },
           "suspendedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "suspensionReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "suspendedUntil": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "suspensionCleanupGracePeriodHours": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "deletedAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "creditBalanceMicroUsd": {
             "type": "string"
@@ -13951,7 +14012,8 @@
           "deletedAt",
           "createdAt",
           "creditBalanceMicroUsd"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminOrganizationPage": {
         "type": "object",
@@ -13963,14 +14025,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminOrganizationSortField": {
         "type": "string",
@@ -14136,7 +14199,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
             "type": "string"
@@ -14145,11 +14209,7 @@
             "type": "string"
           },
           "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SystemRole"
-              }
-            ]
+            "$ref": "#/components/schemas/SystemRole"
           },
           "emailVerified": {
             "type": "boolean"
@@ -14175,26 +14235,29 @@
             ]
           },
           "accessDecidedAt": {
+            "nullable": true,
+            "description": "When an administrator last approved or rejected the account",
             "type": "string",
             "format": "date-time",
-            "nullable": true,
-            "description": "When an administrator last approved or rejected the account"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "banned": {
             "type": "boolean"
           },
           "banReason": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "banExpires": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -14212,7 +14275,8 @@
           "banReason",
           "banExpires",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminUserPage": {
         "type": "object",
@@ -14224,14 +14288,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AdminUserSortField": {
         "type": "string",
@@ -14251,7 +14316,9 @@
         "type": "object",
         "properties": {
           "statusCode": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "HTTP status code of the response",
             "example": 404
           },
@@ -14287,8 +14354,9 @@
           },
           "timestamp": {
             "type": "string",
-            "description": "Time the error occurred",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Time the error occurred"
           }
         },
         "required": [
@@ -14298,7 +14366,8 @@
           "message",
           "path",
           "timestamp"
-        ]
+        ],
+        "additionalProperties": {}
       },
       "ApiErrorCode": {
         "type": "string",
@@ -14661,8 +14730,7 @@
           "abuse_report_court_action_invalid",
           "abuse_report_counter_notice_forward_invalid",
           "sanctioned_region"
-        ],
-        "description": "Stable machine-readable error code. Branch on this value, never on the message text."
+        ]
       },
       "ApiKeyBudget": {
         "type": "object",
@@ -14773,7 +14841,7 @@
             "type": "string"
           },
           "actorType": {
-            "type": "object"
+            "type": "string"
           },
           "actorDisplayName": {
             "type": "string"
@@ -14782,7 +14850,7 @@
             "type": "string"
           },
           "credentialType": {
-            "type": "object"
+            "type": "string"
           },
           "credentialId": {
             "type": "string"
@@ -14803,7 +14871,9 @@
             "type": "string"
           },
           "statusCode": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "errorMessage": {
             "type": "string"
@@ -14819,11 +14889,12 @@
           },
           "metadata": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": {}
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -14833,7 +14904,8 @@
           "credentialType",
           "action",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AuditLogPage": {
         "type": "object",
@@ -14845,14 +14917,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AutoTopUp": {
         "type": "object",
@@ -16215,7 +16288,8 @@
           "hash",
           "key",
           "exists"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BuildContextUploadsDto": {
         "type": "object",
@@ -16255,7 +16329,8 @@
           "region",
           "bucket",
           "uploads"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BuildInfo": {
         "type": "object",
@@ -16467,11 +16542,13 @@
         "properties": {
           "name": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
             "example": "ci-deploy"
           },
           "expiresIn": {
-            "type": "number",
             "description": "Lifetime in seconds; omit for a key that does not expire",
+            "type": "integer",
             "minimum": 86400,
             "maximum": 31536000
           },
@@ -16483,6 +16560,7 @@
                 "type": "string"
               }
             },
+            "description": "Actions granted per resource",
             "example": {
               "sandboxes": [
                 "write"
@@ -16491,32 +16569,36 @@
                 "write",
                 "delete"
               ]
-            },
-            "description": "Actions granted per resource"
+            }
           }
         },
         "required": [
           "name",
           "permissions"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateBuildContextUploadsDto": {
         "type": "object",
         "properties": {
           "hashes": {
+            "minItems": 1,
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
             "description": "SHA-256 hex digests of the build context archives",
             "example": [
               "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+            ]
           }
         },
         "required": [
           "hashes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateBuildInfo": {
         "type": "object",
@@ -16547,12 +16629,15 @@
         "properties": {
           "hostname": {
             "type": "string",
+            "minLength": 4,
+            "maxLength": 253,
             "example": "app.example.com"
           }
         },
         "required": [
           "hostname"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateDockerRegistry": {
         "type": "object",
@@ -17062,8 +17147,8 @@
             }
           },
           "secretEnv": {
-            "description": "Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.",
             "type": "array",
+            "description": "Platform-managed secret bindings exposed as environment variables to every sandbox process. Values are resolved only for transient machine delivery.",
             "items": {
               "$ref": "#/components/schemas/SecretBindingDto"
             }
@@ -17207,30 +17292,37 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1024
           },
           "value": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 65536
           }
         },
         "required": [
           "name",
           "value"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSecretVersionDto": {
         "type": "object",
         "properties": {
           "value": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 65536
           }
         },
         "required": [
           "value"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSignedInAbuseReport": {
         "type": "object",
@@ -17358,29 +17450,34 @@
             "type": "string"
           },
           "sizeGiB": {
-            "type": "number",
-            "description": "Persistent block volume size in GiB",
-            "example": 10,
+            "type": "integer",
             "minimum": 1,
-            "maximum": 2048
+            "maximum": 2048,
+            "description": "Persistent block volume size in GiB",
+            "example": 10
           }
         },
         "required": [
           "name",
           "sizeGiB"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateWebhookEndpoint": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
             "example": "https://example.com/webhooks/snapflow"
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 512
           },
           "eventTypes": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WebhookSubscribableEventType"
@@ -17390,32 +17487,35 @@
         "required": [
           "url",
           "eventTypes"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreatedApiKeyDto": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "organizationId": {
             "type": "string",
             "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "description": "Organization the key acts for"
           },
           "name": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "key": {
             "type": "string",
             "description": "The secret key; it is shown only in this response"
           },
           "start": {
-            "type": "string",
+            "nullable": true,
             "description": "First characters of the key, for display",
-            "nullable": true
+            "type": "string"
           },
           "permissions": {
             "type": "object",
@@ -17425,6 +17525,7 @@
                 "type": "string"
               }
             },
+            "description": "Actions granted per resource",
             "example": {
               "sandboxes": [
                 "write"
@@ -17433,17 +17534,18 @@
                 "write",
                 "delete"
               ]
-            },
-            "description": "Actions granted per resource"
+            }
           },
           "expiresAt": {
+            "nullable": true,
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -17455,7 +17557,8 @@
           "permissions",
           "expiresAt",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreatedMachineEnrollmentKey": {
         "type": "object",
@@ -17535,40 +17638,42 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "exposureId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "hostname": {
             "type": "string"
           },
           "cnameTarget": {
-            "type": "string",
             "nullable": true,
-            "description": "Hostname the domain must CNAME to; null while the ingress provider cannot be reached"
+            "description": "Hostname the domain must CNAME to; null while the ingress provider cannot be reached",
+            "type": "string"
           },
           "state": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CustomDomainState"
-              }
-            ]
+            "$ref": "#/components/schemas/CustomDomainState"
           },
           "desiredGeneration": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "observedGeneration": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "providerHostnameStatus": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "certificateStatus": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "verificationRecords": {
             "type": "array",
@@ -17577,27 +17682,37 @@
             }
           },
           "activatedAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "verificationExpiresAt": {
-            "type": "string",
+            "description": "When an unverified domain is released; null once the domain has been verified",
             "nullable": true,
-            "description": "When an unverified domain is released; null once the domain has been verified"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastSynchronizedAt": {
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastError": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -17611,7 +17726,8 @@
           "verificationRecords",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CustomDomainPageDto": {
         "type": "object",
@@ -17623,14 +17739,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CustomDomainState": {
         "type": "string",
@@ -17665,7 +17782,8 @@
           "type",
           "name",
           "value"
-        ]
+        ],
+        "additionalProperties": false
       },
       "DecideAbuseReport": {
         "type": "object",
@@ -20066,8 +20184,7 @@
           "host_earnings",
           "ledger_credit",
           "wallet_usdc"
-        ],
-        "description": "Funds that must be withdrawn first"
+        ]
       },
       "HostEscrowBalance": {
         "type": "object",
@@ -21463,8 +21580,7 @@
           "registries",
           "secrets",
           "exposures"
-        ],
-        "description": "Resource kinds that must be deleted first"
+        ]
       },
       "Location": {
         "type": "object",
@@ -26137,8 +26253,9 @@
             "description": "Session token sent with every request"
           },
           "expiresAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the credential stops working"
           }
         },
@@ -26147,30 +26264,32 @@
           "secretAccessKey",
           "sessionToken",
           "expiresAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationDeletionBlockersDto": {
         "type": "object",
         "properties": {
           "liveResources": {
             "type": "array",
-            "description": "Resource kinds that must be deleted first",
             "items": {
               "$ref": "#/components/schemas/LiveOrganizationResource"
-            }
+            },
+            "description": "Resource kinds that must be deleted first"
           },
           "heldFunds": {
             "type": "array",
-            "description": "Funds that must be withdrawn first",
             "items": {
               "$ref": "#/components/schemas/HeldFund"
-            }
+            },
+            "description": "Funds that must be withdrawn first"
           }
         },
         "required": [
           "liveResources",
           "heldFunds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OrganizationLimits": {
         "type": "object",
@@ -27320,7 +27439,8 @@
         "required": [
           "projectKey",
           "host"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PublicConfig": {
         "type": "object",
@@ -27358,10 +27478,10 @@
           },
           "socialProviders": {
             "type": "array",
-            "description": "Social sign-in providers enabled on this deployment",
             "items": {
               "$ref": "#/components/schemas/SocialProvider"
-            }
+            },
+            "description": "Social sign-in providers enabled on this deployment"
           },
           "settlement": {
             "$ref": "#/components/schemas/PublicSettlementConfig"
@@ -27385,7 +27505,8 @@
           "settlement",
           "receiptsAvailable",
           "passkeyRpId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PublicHumanVerificationConfig": {
         "type": "object",
@@ -27402,7 +27523,8 @@
         "required": [
           "siteKey",
           "action"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PublicLegalConfig": {
         "type": "object",
@@ -27417,10 +27539,14 @@
           },
           "dmcaRestoreAfterBusinessDays": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Business days after a DMCA counter-notice before counter-noticed material is restored (17 USC 512(g)(2)(C))"
           },
           "dmcaRestoreByBusinessDays": {
             "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Business days after a DMCA counter-notice by which counter-noticed material must be restored (17 USC 512(g)(2)(C))"
           }
         },
@@ -27429,19 +27555,20 @@
           "hostTermsVersion",
           "dmcaRestoreAfterBusinessDays",
           "dmcaRestoreByBusinessDays"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PublicSettlementConfig": {
         "type": "object",
         "properties": {
           "chainId": {
             "type": "number",
-            "description": "EIP-155 chain id of the settlement chain",
             "enum": [
               8453,
               84532,
               31337
-            ]
+            ],
+            "description": "EIP-155 chain id of the settlement chain"
           },
           "escrowAddress": {
             "type": "string",
@@ -27461,13 +27588,14 @@
           },
           "platformMarkupBasisPoints": {
             "type": "integer",
+            "minimum": -9007199254740991,
             "maximum": 2000,
             "description": "Snapflow's markup on host prices in basis points of the host price, fixed by the escrow contract"
           },
           "walletConnectProjectId": {
-            "type": "string",
             "nullable": true,
-            "description": "WalletConnect project id the dashboard links phone wallets with; null when phone wallets are off"
+            "description": "WalletConnect project id the dashboard links phone wallets with; null when phone wallets are off",
+            "type": "string"
           }
         },
         "required": [
@@ -27478,7 +27606,8 @@
           "feeReceiverAddress",
           "platformMarkupBasisPoints",
           "walletConnectProjectId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "QuotaIncreaseRequest": {
         "type": "object",
@@ -28010,6 +28139,7 @@
         "type": "object",
         "properties": {
           "bindings": {
+            "maxItems": 256,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SecretBindingDto"
@@ -28018,7 +28148,8 @@
         },
         "required": [
           "bindings"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RequestSystemExposureDto": {
         "type": "object",
@@ -28058,15 +28189,16 @@
         "type": "object",
         "properties": {
           "targetSizeGiB": {
-            "type": "number",
-            "description": "New volume size in GiB. Persistent volumes cannot shrink.",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 16384
+            "maximum": 16384,
+            "description": "New volume size in GiB. Persistent volumes cannot shrink."
           }
         },
         "required": [
           "targetSizeGiB"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ResolveSshRelayDto": {
         "type": "object",
@@ -29158,7 +29290,9 @@
             "type": "string"
           },
           "version": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "secretVersionId": {
             "type": "string"
@@ -29168,7 +29302,8 @@
           "name",
           "secretId",
           "secretVersionId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxSecretBindingSetDto": {
         "type": "object",
@@ -29177,7 +29312,9 @@
             "type": "string"
           },
           "resourceVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "bindings": {
             "type": "array",
@@ -29190,7 +29327,8 @@
           "sandboxId",
           "resourceVersion",
           "bindings"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SandboxState": {
         "type": "string",
@@ -29249,19 +29387,26 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 128,
+            "pattern": "^(?!__proto__$)[A-Za-z_][A-Za-z0-9_]*$",
             "example": "DATABASE_PASSWORD"
           },
           "secretId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "version": {
-            "type": "number"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "name",
           "secretId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SecretDto": {
         "type": "object",
@@ -29276,22 +29421,28 @@
             "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "currentVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "resourceVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -29303,7 +29454,8 @@
           "resourceVersion",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SecretPageDto": {
         "type": "object",
@@ -29315,14 +29467,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SecretVersionDto": {
         "type": "object",
@@ -29334,18 +29487,25 @@
             "type": "string"
           },
           "version": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "resourceVersion": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "revokedAt": {
-            "type": "object",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -29355,7 +29515,8 @@
           "resourceVersion",
           "createdAt",
           "revokedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SecretVersionPageDto": {
         "type": "object",
@@ -29367,14 +29528,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SetDrainingPolicy": {
         "type": "object",
@@ -29418,7 +29580,8 @@
         },
         "required": [
           "granted"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SetSnapshotGeneralStatusDto": {
         "type": "object",
@@ -29439,12 +29602,13 @@
           "userIds": {
             "minItems": 1,
             "maxItems": 100,
-            "description": "Users to approve or reject",
             "type": "array",
             "items": {
               "type": "string",
-              "format": "uuid"
-            }
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "Users to approve or reject"
           },
           "status": {
             "description": "Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.",
@@ -29458,7 +29622,8 @@
         "required": [
           "userIds",
           "status"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Settings": {
         "type": "object",
@@ -30091,8 +30256,7 @@
         "enum": [
           "google",
           "github"
-        ],
-        "description": "Social sign-in providers enabled on this deployment"
+        ]
       },
       "SortDirection": {
         "type": "string",
@@ -31000,12 +31164,16 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1024
           }
-        }
+        },
+        "additionalProperties": false
       },
       "UpdateSettings": {
         "type": "object",
@@ -31299,12 +31467,17 @@
         "type": "object",
         "properties": {
           "url": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri",
+            "example": "https://example.com/webhooks/snapflow"
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 512
           },
           "eventTypes": {
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WebhookSubscribableEventType"
@@ -31313,7 +31486,8 @@
           "enabled": {
             "type": "boolean"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "Url": {
         "type": "object",
@@ -31347,13 +31521,14 @@
             "description": "Whether the email address is verified"
           },
           "acceptedTermsVersion": {
-            "type": "string",
             "nullable": true,
-            "description": "Version of the Terms of Service the user accepted; null before any"
+            "description": "Version of the Terms of Service the user accepted; null before any",
+            "type": "string"
           },
           "createdAt": {
-            "format": "date-time",
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Creation timestamp"
           }
         },
@@ -31364,15 +31539,15 @@
           "emailVerified",
           "acceptedTermsVersion",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UserAccessDecision": {
         "type": "string",
         "enum": [
           "approved",
           "rejected"
-        ],
-        "description": "Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead."
+        ]
       },
       "UserAccessResult": {
         "type": "object",
@@ -31384,14 +31559,17 @@
             }
           },
           "changed": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Users whose access changed; the others already had it"
           }
         },
         "required": [
           "users",
           "changed"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UserAccessStatus": {
         "type": "string",
@@ -31592,8 +31770,7 @@
           "pending",
           "completed",
           "error"
-        ],
-        "description": "Portable volume backup state"
+        ]
       },
       "VolumeDto": {
         "type": "object",
@@ -31609,7 +31786,9 @@
             "example": "my-volume"
           },
           "sizeGiB": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Persistent block volume size in GiB"
           },
           "filesystem": {
@@ -31618,16 +31797,20 @@
             "example": "ext4"
           },
           "generation": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Current durable data generation"
           },
           "backupArtifactId": {
-            "type": "string",
-            "description": "Latest completed portable backup artifact ID"
+            "description": "Latest completed portable backup artifact ID",
+            "type": "string"
           },
           "backupGeneration": {
-            "type": "number",
-            "description": "Latest completed portable backup generation"
+            "description": "Latest completed portable backup generation",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "backupState": {
             "description": "Portable volume backup state",
@@ -31638,13 +31821,16 @@
             ]
           },
           "lastBackupAt": {
+            "description": "Latest successful portable backup timestamp",
             "type": "string",
-            "description": "Latest successful portable backup timestamp"
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "organizationId": {
-            "type": "object",
+            "nullable": true,
             "description": "Owner organization ID",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+            "example": "123e4567-e89b-12d3-a456-426614174000",
+            "type": "string"
           },
           "state": {
             "description": "Volume state",
@@ -31657,25 +31843,31 @@
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Creation timestamp",
             "example": "2023-01-01T00:00:00.000Z"
           },
           "updatedAt": {
             "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "Last update timestamp",
             "example": "2023-01-01T00:00:00.000Z"
           },
           "lastUsedAt": {
-            "type": "string",
             "description": "Last used timestamp",
             "example": "2023-01-01T00:00:00.000Z",
-            "nullable": true
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "errorReason": {
-            "type": "string",
             "description": "The error reason of the volume",
             "example": "Error processing volume",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -31688,9 +31880,9 @@
           "organizationId",
           "state",
           "createdAt",
-          "updatedAt",
-          "errorReason"
-        ]
+          "updatedAt"
+        ],
+        "additionalProperties": false
       },
       "VolumePageDto": {
         "type": "object",
@@ -31702,14 +31894,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "VolumeState": {
         "type": "string",
@@ -31721,8 +31914,7 @@
           "restoring",
           "deleted",
           "error"
-        ],
-        "description": "Volume state"
+        ]
       },
       "VoucherDelegation": {
         "type": "object",
@@ -31857,21 +32049,20 @@
         "type": "object",
         "properties": {
           "signupMode": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SignupMode"
-              }
-            ]
+            "$ref": "#/components/schemas/SignupMode"
           },
           "pending": {
-            "type": "number",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
             "description": "Accounts waiting for approval"
           }
         },
         "required": [
           "signupMode",
           "pending"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WalletCall": {
         "type": "object",
@@ -32040,43 +32231,42 @@
             "description": "Value of the webhook-id header"
           },
           "eventType": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WebhookEventType"
-              }
-            ]
+            "$ref": "#/components/schemas/WebhookEventType"
           },
           "payload": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": {}
           },
           "status": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WebhookDeliveryStatus"
-              }
-            ]
+            "$ref": "#/components/schemas/WebhookDeliveryStatus"
           },
           "attempts": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "nextAttemptAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastAttemptAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastResponseStatus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -32091,7 +32281,8 @@
           "lastAttemptAt",
           "lastResponseStatus",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookDeliveryAttempt": {
         "type": "object",
@@ -32100,34 +32291,35 @@
             "type": "string"
           },
           "trigger": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WebhookAttemptTrigger"
-              }
-            ]
+            "$ref": "#/components/schemas/WebhookAttemptTrigger"
           },
           "succeeded": {
             "type": "boolean"
           },
           "responseStatus": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "responseBody": {
-            "type": "string",
             "nullable": true,
-            "description": "Response body truncated to the first 4 KiB"
+            "description": "Response body truncated to the first 4 KiB",
+            "type": "string"
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "durationMilliseconds": {
-            "type": "number"
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -32139,7 +32331,8 @@
           "error",
           "durationMilliseconds",
           "createdAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookDeliveryPage": {
         "type": "object",
@@ -32151,14 +32344,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookDeliveryStatus": {
         "type": "string",
@@ -32178,8 +32372,8 @@
             "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "eventTypes": {
             "type": "array",
@@ -32199,32 +32393,38 @@
             ]
           },
           "disabledAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "failingSince": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "lastSucceededAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "previousSecretExpiresAt": {
-            "format": "date-time",
+            "nullable": true,
             "type": "string",
-            "nullable": true
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "createdAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "updatedAt": {
+            "type": "string",
             "format": "date-time",
-            "type": "string"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -32240,7 +32440,8 @@
           "previousSecretExpiresAt",
           "createdAt",
           "updatedAt"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookEndpointDisabledReason": {
         "type": "string",
@@ -32259,14 +32460,15 @@
             }
           },
           "nextCursor": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
           "items",
           "nextCursor"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookEndpointSecret": {
         "type": "object",
@@ -32282,7 +32484,8 @@
         "required": [
           "endpoint",
           "secret"
-        ]
+        ],
+        "additionalProperties": false
       },
       "WebhookEventType": {
         "type": "string",

@@ -552,11 +552,9 @@ export type ApiError = {
      * Time the error occurred
      */
     timestamp: string;
+    [key: string]: unknown;
 };
 
-/**
- * Stable machine-readable error code. Branch on this value, never on the message text.
- */
 export const ApiErrorCode = {
     BadRequest: 'bad_request',
     ValidationFailed: 'validation_failed',
@@ -918,9 +916,6 @@ export const ApiErrorCode = {
     SanctionedRegion2: 'sanctioned_region'
 } as const;
 
-/**
- * Stable machine-readable error code. Branch on this value, never on the message text.
- */
 export type ApiErrorCode = typeof ApiErrorCode[keyof typeof ApiErrorCode];
 
 export type ApiKeyBudget = {
@@ -984,14 +979,10 @@ export type ApproveQuotaIncreaseRequest = {
 export type AuditLog = {
     id: string;
     actorId: string;
-    actorType: {
-        [key: string]: unknown;
-    };
+    actorType: string;
     actorDisplayName?: string;
     actorEmail?: string;
-    credentialType: {
-        [key: string]: unknown;
-    };
+    credentialType: string;
     credentialId?: string;
     organizationId?: string;
     userId?: string;
@@ -3266,9 +3257,6 @@ export const GpuType = { H100: 'h100', RtxPro6000: 'rtx_pro_6000' } as const;
 
 export type GpuType = typeof GpuType[keyof typeof GpuType];
 
-/**
- * Funds that must be withdrawn first
- */
 export const HeldFund = {
     EscrowBalance: 'escrow_balance',
     FrozenEscrow: 'frozen_escrow',
@@ -3278,9 +3266,6 @@ export const HeldFund = {
     WalletUsdc: 'wallet_usdc'
 } as const;
 
-/**
- * Funds that must be withdrawn first
- */
 export type HeldFund = typeof HeldFund[keyof typeof HeldFund];
 
 export type HostEscrowBalance = {
@@ -3907,9 +3892,6 @@ export const ListingVisibility = { Private: 'private', Public: 'public' } as con
 
 export type ListingVisibility = typeof ListingVisibility[keyof typeof ListingVisibility];
 
-/**
- * Resource kinds that must be deleted first
- */
 export const LiveOrganizationResource = {
     Sandboxes: 'sandboxes',
     Snapshots: 'snapshots',
@@ -3920,9 +3902,6 @@ export const LiveOrganizationResource = {
     Exposures: 'exposures'
 } as const;
 
-/**
- * Resource kinds that must be deleted first
- */
 export type LiveOrganizationResource = typeof LiveOrganizationResource[keyof typeof LiveOrganizationResource];
 
 export type Location = {
@@ -7658,9 +7637,7 @@ export type SecretVersionDto = {
     version: number;
     resourceVersion: number;
     createdAt: string;
-    revokedAt: {
-        [key: string]: unknown;
-    } | null;
+    revokedAt: string | null;
 };
 
 export type SecretVersionPageDto = {
@@ -8086,14 +8063,8 @@ export const SnapshotState = {
 
 export type SnapshotState = typeof SnapshotState[keyof typeof SnapshotState];
 
-/**
- * Social sign-in providers enabled on this deployment
- */
 export const SocialProvider = { Google: 'google', Github: 'github' } as const;
 
-/**
- * Social sign-in providers enabled on this deployment
- */
 export type SocialProvider = typeof SocialProvider[keyof typeof SocialProvider];
 
 export const SortDirection = { Asc: 'asc', Desc: 'desc' } as const;
@@ -8837,14 +8808,8 @@ export type User = {
     createdAt: string;
 };
 
-/**
- * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
- */
 export const UserAccessDecision = { Approved: 'approved', Rejected: 'rejected' } as const;
 
-/**
- * Approved lets the users sign in and emails them; rejected keeps pending users out without an email. Approved accounts cannot be rejected; ban them instead.
- */
 export type UserAccessDecision = typeof UserAccessDecision[keyof typeof UserAccessDecision];
 
 export type UserAccessResult = {
@@ -8942,9 +8907,6 @@ export const VerificationReviewState = {
 
 export type VerificationReviewState = typeof VerificationReviewState[keyof typeof VerificationReviewState];
 
-/**
- * Portable volume backup state
- */
 export const VolumeBackupState = {
     None: 'none',
     Pending: 'pending',
@@ -8952,9 +8914,6 @@ export const VolumeBackupState = {
     Error: 'error'
 } as const;
 
-/**
- * Portable volume backup state
- */
 export type VolumeBackupState = typeof VolumeBackupState[keyof typeof VolumeBackupState];
 
 export type VolumeDto = {
@@ -8997,9 +8956,7 @@ export type VolumeDto = {
     /**
      * Owner organization ID
      */
-    organizationId: {
-        [key: string]: unknown;
-    };
+    organizationId: string | null;
     /**
      * Volume state
      */
@@ -9019,7 +8976,7 @@ export type VolumeDto = {
     /**
      * The error reason of the volume
      */
-    errorReason: string | null;
+    errorReason?: string | null;
 };
 
 export type VolumePageDto = {
@@ -9027,9 +8984,6 @@ export type VolumePageDto = {
     nextCursor: string | null;
 };
 
-/**
- * Volume state
- */
 export const VolumeState = {
     Ready: 'ready',
     PendingDelete: 'pending_delete',
@@ -9040,9 +8994,6 @@ export const VolumeState = {
     Error: 'error'
 } as const;
 
-/**
- * Volume state
- */
 export type VolumeState = typeof VolumeState[keyof typeof VolumeState];
 
 export type VoucherDelegation = {
@@ -14690,7 +14641,7 @@ export type ListVolumesData = {
         /**
          * Include deleted volumes in the response
          */
-        includeDeleted?: unknown;
+        includeDeleted?: string;
     };
     url: '/volumes';
 };

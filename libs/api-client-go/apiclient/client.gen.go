@@ -4402,7 +4402,7 @@ type SettleMachineChannels struct {
 // SignupMode Open lets anyone create an account; waitlist creates accounts that cannot sign in until an administrator approves them; closed refuses new accounts. People with a pending organization invitation always get in.
 type SignupMode string
 
-// SocialProvider Social sign-in providers enabled on this deployment
+// SocialProvider defines model for SocialProvider.
 type SocialProvider string
 
 // SpeedtestTokenKey defines model for SpeedtestTokenKey.
