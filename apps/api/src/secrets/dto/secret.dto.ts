@@ -7,22 +7,9 @@
  * SPDX-License-Identifier: AGPL-3.0
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-	ArrayMaxSize,
-	IsArray,
-	IsInt,
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	IsUUID,
-	Matches,
-	MaxLength,
-	Min,
-	ValidateNested,
-} from 'class-validator';
-import { CursorPageDto } from '../../common/dto/cursor-page.dto';
+import { contract } from '@snapflow/schemas/common/utils/contract.util';
+import * as z from 'zod';
+import { cursorPage } from '../../common/dto/cursor-page.dto';
 import {
 	SECRET_ENVIRONMENT_NAME_PATTERN,
 	SECRET_LIMITS,
@@ -30,124 +17,157 @@ import {
 import type { Secret } from '../entities/secret.entity';
 import type { SecretVersion } from '../entities/secret-version.entity';
 
-export class CreateSecretDto {
-	@ApiProperty()
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(SECRET_LIMITS.NAME_MAX_LENGTH)
-	name: string;
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(SECRET_LIMITS.DESCRIPTION_MAX_LENGTH)
-	description?: string;
-	@ApiProperty()
-	@IsString()
-	@MaxLength(SECRET_LIMITS.VALUE_MAX_BYTES)
-	value: string;
+export const SECRET_BINDING_SCHEMA_ID = 'SecretBindingDto';
+
+const SECRET_ENVIRONMENT_NAME_EXAMPLE = 'DATABASE_PASSWORD';
+
+const secretName = z.string().nonempty().max(SECRET_LIMITS.NAME_MAX_LENGTH);
+const secretDescription = z
+	.string()
+	.max(SECRET_LIMITS.DESCRIPTION_MAX_LENGTH)
+	.optional();
+const secretValue = z.string().max(SECRET_LIMITS.VALUE_MAX_BYTES);
+
+export const createSecretSchema = contract(
+	'CreateSecretDto',
+	z.strictObject({
+		name: secretName,
+		description: secretDescription,
+		value: secretValue,
+	})
+);
+
+export type CreateSecretDto = z.output<typeof createSecretSchema>;
+
+export const updateSecretSchema = contract(
+	'UpdateSecretDto',
+	z.strictObject({
+		name: secretName.optional(),
+		description: secretDescription,
+	})
+);
+
+export type UpdateSecretDto = z.output<typeof updateSecretSchema>;
+
+export const createSecretVersionSchema = contract(
+	'CreateSecretVersionDto',
+	z.strictObject({ value: secretValue })
+);
+
+export type CreateSecretVersionDto = z.output<typeof createSecretVersionSchema>;
+
+export const secretBindingSchema = contract(
+	SECRET_BINDING_SCHEMA_ID,
+	z.strictObject({
+		name: z
+			.string()
+			.regex(SECRET_ENVIRONMENT_NAME_PATTERN)
+			.max(SECRET_LIMITS.ENVIRONMENT_NAME_MAX_LENGTH)
+			.meta({ example: SECRET_ENVIRONMENT_NAME_EXAMPLE }),
+		secretId: z.uuid(),
+		version: z.int().min(1).optional(),
+	})
+);
+
+export type SecretBindingDto = z.output<typeof secretBindingSchema>;
+
+export const replaceSandboxSecretBindingsSchema = contract(
+	'ReplaceSandboxSecretBindingsDto',
+	z.strictObject({
+		bindings: z
+			.array(secretBindingSchema)
+			.max(SECRET_LIMITS.BINDINGS_PER_SANDBOX),
+	})
+);
+
+export type ReplaceSandboxSecretBindingsDto = z.output<
+	typeof replaceSandboxSecretBindingsSchema
+>;
+
+const sandboxSecretBindingMetadataSchema = contract(
+	'SandboxSecretBindingMetadataDto',
+	z.object({
+		name: z.string().meta({ example: SECRET_ENVIRONMENT_NAME_EXAMPLE }),
+		secretId: z.string(),
+		version: z.int().optional(),
+		secretVersionId: z.string(),
+	})
+);
+
+export const sandboxSecretBindingSetSchema = contract(
+	'SandboxSecretBindingSetDto',
+	z.object({
+		sandboxId: z.string(),
+		resourceVersion: z.int(),
+		bindings: z.array(sandboxSecretBindingMetadataSchema),
+	})
+);
+
+export type SandboxSecretBindingSetDto = z.input<
+	typeof sandboxSecretBindingSetSchema
+>;
+
+export const secretVersionSchema = contract(
+	'SecretVersionDto',
+	z.object({
+		id: z.string(),
+		secretId: z.string(),
+		version: z.int(),
+		resourceVersion: z.int(),
+		createdAt: z.iso.datetime(),
+		revokedAt: z.iso.datetime().nullable(),
+	})
+);
+
+export type SecretVersionDto = z.input<typeof secretVersionSchema>;
+
+export function toSecretVersionDto(entity: SecretVersion): SecretVersionDto {
+	return {
+		id: entity.id,
+		secretId: entity.secretId,
+		version: entity.version,
+		resourceVersion: entity.resourceVersion,
+		createdAt: entity.createdAt.toISOString(),
+		revokedAt: entity.revokedAt?.toISOString() ?? null,
+	};
 }
 
-export class UpdateSecretDto {
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@IsNotEmpty()
-	@MaxLength(SECRET_LIMITS.NAME_MAX_LENGTH)
-	name?: string;
-	@ApiPropertyOptional()
-	@IsOptional()
-	@IsString()
-	@MaxLength(SECRET_LIMITS.DESCRIPTION_MAX_LENGTH)
-	description?: string;
+export const secretSchema = contract(
+	'SecretDto',
+	z.object({
+		id: z.string(),
+		organizationId: z.string(),
+		name: z.string(),
+		description: z.string().nullable(),
+		currentVersion: z.int(),
+		resourceVersion: z.int(),
+		createdAt: z.iso.datetime(),
+		updatedAt: z.iso.datetime(),
+	})
+);
+
+export type SecretDto = z.input<typeof secretSchema>;
+
+export function toSecretDto(entity: Secret): SecretDto {
+	return {
+		id: entity.id,
+		organizationId: entity.organizationId,
+		name: entity.name,
+		description: entity.description,
+		currentVersion: entity.currentVersion,
+		resourceVersion: entity.resourceVersion,
+		createdAt: entity.createdAt.toISOString(),
+		updatedAt: entity.updatedAt.toISOString(),
+	};
 }
 
-export class CreateSecretVersionDto {
-	@ApiProperty()
-	@IsString()
-	@MaxLength(SECRET_LIMITS.VALUE_MAX_BYTES)
-	value: string;
-}
+export const secretPageSchema = cursorPage('SecretPageDto', secretSchema);
 
-export class SecretBindingDto {
-	@ApiProperty({ example: 'DATABASE_PASSWORD' })
-	@IsString()
-	@Matches(SECRET_ENVIRONMENT_NAME_PATTERN)
-	@MaxLength(SECRET_LIMITS.ENVIRONMENT_NAME_MAX_LENGTH)
-	name: string;
-	@ApiProperty() @IsUUID() secretId: string;
-	@ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) version?: number;
-}
+export type SecretPageDto = z.input<typeof secretPageSchema>;
 
-export class ReplaceSandboxSecretBindingsDto {
-	@ApiProperty({ type: [SecretBindingDto] })
-	@IsArray()
-	@ArrayMaxSize(SECRET_LIMITS.BINDINGS_PER_SANDBOX)
-	@ValidateNested({ each: true })
-	@Type(() => SecretBindingDto)
-	bindings: SecretBindingDto[];
-}
+export const secretVersionPageSchema = cursorPage(
+	'SecretVersionPageDto',
+	secretVersionSchema
+);
 
-export class SandboxSecretBindingMetadataDto extends SecretBindingDto {
-	@ApiProperty() secretVersionId: string;
-}
-
-export class SandboxSecretBindingSetDto {
-	@ApiProperty() sandboxId: string;
-	@ApiProperty() resourceVersion: number;
-	@ApiProperty({ type: [SandboxSecretBindingMetadataDto] })
-	bindings: SandboxSecretBindingMetadataDto[];
-}
-
-export class SecretVersionDto {
-	@ApiProperty() id: string;
-	@ApiProperty() secretId: string;
-	@ApiProperty() version: number;
-	@ApiProperty() resourceVersion: number;
-	@ApiProperty() createdAt: Date;
-	@ApiProperty({ nullable: true }) revokedAt: Date | null;
-
-	static from(entity: SecretVersion): SecretVersionDto {
-		return {
-			id: entity.id,
-			secretId: entity.secretId,
-			version: entity.version,
-			resourceVersion: entity.resourceVersion,
-			createdAt: entity.createdAt,
-			revokedAt: entity.revokedAt,
-		};
-	}
-}
-
-export class SecretDto {
-	@ApiProperty() id: string;
-	@ApiProperty() organizationId: string;
-	@ApiProperty() name: string;
-	@ApiProperty({ type: String, nullable: true }) description: string | null;
-	@ApiProperty() currentVersion: number;
-	@ApiProperty() resourceVersion: number;
-	@ApiProperty() createdAt: Date;
-	@ApiProperty() updatedAt: Date;
-
-	static from(entity: Secret): SecretDto {
-		return {
-			id: entity.id,
-			organizationId: entity.organizationId,
-			name: entity.name,
-			description: entity.description,
-			currentVersion: entity.currentVersion,
-			resourceVersion: entity.resourceVersion,
-			createdAt: entity.createdAt,
-			updatedAt: entity.updatedAt,
-		};
-	}
-}
-
-export class SecretPageDto extends CursorPageDto<SecretDto> {
-	@ApiProperty({ type: SecretDto, isArray: true })
-	declare items: SecretDto[];
-}
-
-export class SecretVersionPageDto extends CursorPageDto<SecretVersionDto> {
-	@ApiProperty({ type: SecretVersionDto, isArray: true })
-	declare items: SecretVersionDto[];
-}
+export type SecretVersionPageDto = z.input<typeof secretVersionPageSchema>;

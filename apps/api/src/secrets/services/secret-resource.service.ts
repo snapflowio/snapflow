@@ -28,11 +28,13 @@ import {
 	SECRET_RESOURCE_VERSION_INITIAL,
 } from '../constants/secret.constants';
 import {
-	CreateSecretDto,
-	CreateSecretVersionDto,
-	SecretDto,
-	SecretVersionDto,
-	UpdateSecretDto,
+	type CreateSecretDto,
+	type CreateSecretVersionDto,
+	type SecretDto,
+	type SecretVersionDto,
+	toSecretDto,
+	toSecretVersionDto,
+	type UpdateSecretDto,
 } from '../dto/secret.dto';
 import { SandboxSecretBinding } from '../entities/sandbox-secret-binding.entity';
 import { Secret } from '../entities/secret.entity';
@@ -61,7 +63,7 @@ export class SecretResourceService {
 			limit,
 			cursor,
 		});
-		return { ...page, items: page.items.map(SecretDto.from) };
+		return { ...page, items: page.items.map(toSecretDto) };
 	}
 
 	findOne(organizationId: string, secretId: string): Promise<Secret> {
@@ -154,7 +156,7 @@ export class SecretResourceService {
 			limit,
 			cursor,
 		});
-		return { ...page, items: page.items.map(SecretVersionDto.from) };
+		return { ...page, items: page.items.map(toSecretVersionDto) };
 	}
 
 	async createVersion(
