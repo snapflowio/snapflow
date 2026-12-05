@@ -746,6 +746,9 @@ importers:
       '@snapflow/organization-access':
         specifier: workspace:*
         version: link:../../libs/organization-access
+      '@snapflow/schemas':
+        specifier: workspace:*
+        version: link:../../libs/schemas
       '@snapflow/toolbox-api-client':
         specifier: workspace:*
         version: link:../../libs/toolbox-api-client
@@ -936,6 +939,9 @@ importers:
       '@snapflow/organization-access':
         specifier: workspace:*
         version: link:../../libs/organization-access
+      '@snapflow/schemas':
+        specifier: workspace:*
+        version: link:../../libs/schemas
       '@snapflow/sdk':
         specifier: workspace:*
         version: link:../../libs/sdk-typescript
@@ -1249,6 +1255,15 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+
+  libs/schemas:
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   libs/sdk-typescript:
     dependencies:

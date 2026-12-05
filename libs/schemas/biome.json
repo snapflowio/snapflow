@@ -1,0 +1,30 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+	"extends": "//",
+	"files": {
+		"includes": ["**"]
+	},
+	"linter": {
+		"rules": {
+			"style": {
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"zod/v4": "Import 'zod': the dashboard maps that exact specifier to its configured Zod.",
+							"zod/mini": "Import 'zod': the dashboard maps that exact specifier to its configured Zod.",
+							"class-validator": "Schemas are Zod only.",
+							"class-transformer": "Schemas are Zod only."
+						},
+						"patterns": [
+							{
+								"group": ["node:*", "@nestjs/*", "@mikro-orm/*"],
+								"message": "Shared schemas run in the browser and the API: keep them runtime-neutral and import only 'zod'."
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

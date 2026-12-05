@@ -8,6 +8,7 @@ packages:
   - libs/contracts
   - libs/machine-proto
   - libs/organization-access
+  - libs/schemas
   - libs/sdk-typescript
   - libs/theme
   - libs/toolbox-api-client

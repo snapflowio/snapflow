@@ -33,6 +33,7 @@ const bundledWorkspaceLibraries = [
 	'contracts',
 	'machine-proto',
 	'organization-access',
+	'schemas',
 	'toolbox-api-client',
 ] as const;
 const bundledWorkspacePackages = new RegExp(
@@ -204,6 +205,7 @@ export default function createConfiguration(
 					workspaceDirectory,
 					'libs/machine-proto/index.ts'
 				),
+				'@snapflow/schemas': join(workspaceDirectory, 'libs/schemas/src'),
 			},
 			conditionNames: [
 				workspaceSourceCondition,

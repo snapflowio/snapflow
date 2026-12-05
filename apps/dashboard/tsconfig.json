@@ -15,6 +15,7 @@
 			"@snapflow/organization-access": [
 				"../../libs/organization-access/src/index.ts"
 			],
+			"@snapflow/schemas/*": ["../../libs/schemas/src/*.ts"],
 			"@snapflow/sdk": ["../../libs/sdk-typescript/src/index.ts"],
 			"@snapflow/sdk/retrying-fetch": [
 				"../../libs/sdk-typescript/src/utils/retrying-fetch.ts"

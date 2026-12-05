@@ -20,6 +20,7 @@ projects:
   contracts-ts: "libs/contracts"
   contracts-go: "libs/contracts-go"
   organization-access: "libs/organization-access"
+  schemas: "libs/schemas"
   api-client-go: "libs/api-client-go"
   common-go: "libs/common-go"
   computer-use: "libs/computer-use"

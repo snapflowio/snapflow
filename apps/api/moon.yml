@@ -7,6 +7,7 @@ tags:
 
 dependsOn:
   - "organization-access"
+  - "schemas"
 
 fileGroups:
   production:
@@ -21,6 +22,7 @@ tasks:
     script: "pnpm --filter @snapflow/api build"
     deps:
       - "organization-access:build"
+      - "schemas:build"
       - "platform-benchmark-image:tool"
     inputs:
       - "@group(production)"
@@ -33,6 +35,7 @@ tasks:
     script: "pnpm --filter @snapflow/api build:production"
     deps:
       - "organization-access:build"
+      - "schemas:build"
       - "platform-benchmark-image:tool"
     inputs:
       - "@group(production)"
@@ -159,6 +162,7 @@ tasks:
     script: "pnpm exec tsc -p apps/api/tsconfig.app.json --noEmit --pretty false && pnpm exec tsc -p apps/api/tsconfig.tools.json --pretty false"
     deps:
       - "organization-access:build"
+      - "schemas:build"
     inputs:
       - "@group(production)"
     options:

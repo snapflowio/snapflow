@@ -53,6 +53,7 @@
 		"@snapflow/contracts": "workspace:*",
 		"@snapflow/machine-proto": "workspace:*",
 		"@snapflow/organization-access": "workspace:*",
+		"@snapflow/schemas": "workspace:*",
 		"@snapflow/toolbox-api-client": "workspace:*",
 		"@socket.io/redis-adapter": "catalog:",
 		"@socket.io/redis-emitter": "catalog:",
